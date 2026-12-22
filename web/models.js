@@ -1,0 +1,267 @@
+// every 3d model in the game, built from code. vehicles face -z, people face -z, y is up, units are meters.
+"use strict";
+
+// what a vertex is made of. the vehicle shader turns these into paint, glass, chrome and lamps.
+const PART = { paint: 0, glass: 1, rubber: 2, head: 3, tail: 4, sirenR: 5, sirenB: 6, chrome: 7, trim: 8, white: 9, wood: 10, yellow: 11, black: 12 };
+
+class Mesh3 {
+  constructor() { this.p = []; this.a = []; }                 // positions, one tag per vertex
+  tri(a, b, c, t) { this.p.push(...a, ...b, ...c); this.a.push(t, t, t); return this; }
+  // corners go around the face; `out` is a point the face should look away from
+  quad(a, b, c, d, t, out) {
+    if (out) {
+      const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+      const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
+      const m = [(a[0] + c[0]) / 2 - out[0], (a[1] + c[1]) / 2 - out[1], (a[2] + c[2]) / 2 - out[2]];
+      if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0) [b, d] = [d, b];
+    }
+    return this.tri(a, b, c, t).tri(a, c, d, t);
+  }
+  box(x, y, z, w, h, l, t, taper = 1) {
+    const X = w / 2, Z = l / 2, o = [x, y + h / 2, z];
+    const B = [[x - X, y, z - Z], [x + X, y, z - Z], [x + X, y, z + Z], [x - X, y, z + Z]];
+    const T = [[x - X * taper, y + h, z - Z * taper], [x + X * taper, y + h, z - Z * taper], [x + X * taper, y + h, z + Z * taper], [x - X * taper, y + h, z + Z * taper]];
+    this.quad(T[0], T[1], T[2], T[3], t, o); this.quad(B[0], B[1], B[2], B[3], t, o);
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; this.quad(B[i], B[j], T[j], T[i], t, o); }
+    return this;
+  }
+  // tube along an axis: 'x', 'y' or 'z'
+  cyl(x, y, z, r, len, axis, t, n = 14, r2 = r, capT = t) {
+    const P = (a, s, q) => { const c = Math.cos(a) * q, d = Math.sin(a) * q, k = s * len / 2; return axis === "x" ? [x + k, y + c, z + d] : axis === "y" ? [x + c, y + k, z + d] : [x + c, y + d, z + k]; };
+    const C0 = P(0, -1, 0), C1 = P(0, 1, 0), o = [x, y, z];
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU, b = (i + 1) / n * TAU;
+      this.quad(P(a, -1, r), P(b, -1, r), P(b, 1, r2), P(a, 1, r2), t, o);
+      this.quad(C0, P(a, -1, r), P(b, -1, r), P(b, -1, r), capT, o); if (r2 > 0.01) this.quad(C1, P(a, 1, r2), P(b, 1, r2), P(b, 1, r2), capT, o);
+    }
+    return this;
+  }
+  // skin a set of cross sections. each station is a list of the same number of points
+  loft(st, t, caps = true) {
+    const n = st[0].length;
+    for (let i = 0; i + 1 < st.length; i++) {
+      const o = [0, 0, 0]; for (const q of [...st[i], ...st[i + 1]]) for (let k = 0; k < 3; k++) o[k] += q[k] / (2 * n);
+      for (let j = 0; j < n; j++) { const k = (j + 1) % n; this.quad(st[i][j], st[i][k], st[i + 1][k], st[i + 1][j], t, o); }
+    }
+    if (caps) for (const [s, q] of [[st[0], st[1]], [st[st.length - 1], st[st.length - 2]]]) for (let j = 1; j + 1 < n; j++) {
+      const a = s[0], b = s[j], c = s[j + 1];
+      this.quad(a, b, c, c, t, q[0].map((v, k) => (q[0][k] + q[n >> 1][k]) / 2));
+    }
+    return this;
+  }
+  blob(x, y, z, r, t, detail = 1, squash = 1, wob = 0.18) {
+    const g = new THREE.IcosahedronGeometry(1, detail).attributes.position;
+    const sd = x * 3.1 + z * 7.7 + y;
+    for (let i = 0; i < g.count; i++) {
+      const a = g.getX(i), b = g.getY(i), c = g.getZ(i), k = r * (1 + wob * Math.sin(a * 5 + sd) * Math.cos(c * 6 - sd) + wob * 0.6 * Math.sin(b * 9 + sd * 2));
+      this.p.push(x + a * k, y + b * k * squash, z + c * k); this.a.push(t);
+    }
+    return this;
+  }
+  // smooth normals where faces meet softly, hard edges where they don't
+  geometry(crease = 0.7, attr = "part") {
+    const p = new Float32Array(this.p), n = p.length / 9, fn = [], map = new Map();
+    const K = i => Math.round(p[i] * 200) + "," + Math.round(p[i + 1] * 200) + "," + Math.round(p[i + 2] * 200);
+    for (let f = 0; f < n; f++) {
+      const o = f * 9, ux = p[o + 3] - p[o], uy = p[o + 4] - p[o + 1], uz = p[o + 5] - p[o + 2], vx = p[o + 6] - p[o], vy = p[o + 7] - p[o + 1], vz = p[o + 8] - p[o + 2];
+      fn.push([uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx]);
+      for (let k = 0; k < 3; k++) { const q = K(o + k * 3); let l = map.get(q); if (!l) map.set(q, l = []); l.push(f); }
+    }
+    const nor = new Float32Array(p.length), unit = v => { const l = Math.hypot(...v) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, U = fn.map(unit);
+    for (let f = 0; f < n; f++) for (let k = 0; k < 3; k++) {
+      const o = f * 9 + k * 3, s = [0, 0, 0];
+      for (const g of map.get(K(o))) if (U[f][0] * U[g][0] + U[f][1] * U[g][1] + U[f][2] * U[g][2] > crease) for (let q = 0; q < 3; q++) s[q] += fn[g][q];
+      const u = Math.hypot(...s) < 1e-6 ? [0, 1, 0] : unit(s); nor[o] = u[0]; nor[o + 1] = u[1]; nor[o + 2] = u[2];
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
+    g.setAttribute(attr, new THREE.BufferAttribute(new Float32Array(this.a), 1));
+    return g;
+  }
+}
+
+// ---------------------------------------------------------------- vehicles
+// handling: top (m/s), acc, grip (sideways hold), turn, mass, hp
+const VEH = {
+  compact: { name: "neches hatch", len: 3.9, wid: 1.74, ht: 1.42, top: 42, acc: 10, grip: 9, turn: 1.08, mass: 1, hp: 90, w: 12 },
+  sedan:   { name: "orleans", len: 4.8, wid: 1.86, ht: 1.42, top: 46, acc: 11, grip: 8.5, turn: 1, mass: 1.2, hp: 100, w: 22 },
+  sports:  { name: "calder gt", len: 4.5, wid: 1.92, ht: 1.16, top: 63, acc: 19, grip: 10.5, turn: 1.12, mass: 1.1, hp: 90, w: 5 },
+  muscle:  { name: "spindletop v8", len: 4.9, wid: 1.92, ht: 1.3, top: 57, acc: 17, grip: 6.6, turn: 1, mass: 1.35, hp: 110, w: 6 },
+  pickup:  { name: "big thicket 1500", len: 5.7, wid: 2.04, ht: 1.86, top: 46, acc: 11, grip: 7.4, turn: 0.92, mass: 1.7, hp: 140, w: 28 },
+  suv:     { name: "dowlen", len: 5.0, wid: 2.0, ht: 1.8, top: 45, acc: 10.5, grip: 7.6, turn: 0.94, mass: 1.6, hp: 130, w: 18 },
+  van:     { name: "gulf hauler", len: 5.4, wid: 2.04, ht: 2.2, top: 38, acc: 8, grip: 7, turn: 0.88, mass: 1.8, hp: 130, w: 7 },
+  truck:   { name: "box truck", len: 7.6, wid: 2.4, ht: 3.2, top: 33, acc: 6.5, grip: 6.4, turn: 0.74, mass: 3.2, hp: 200, w: 6 },
+  taxi:    { name: "beaumont yellow", len: 4.8, wid: 1.86, ht: 1.42, top: 48, acc: 12, grip: 8.6, turn: 1, mass: 1.2, hp: 100, w: 4 },
+  cop:     { name: "beaumont pd cruiser", len: 4.95, wid: 1.92, ht: 1.46, top: 55, acc: 15.5, grip: 9.4, turn: 1.08, mass: 1.45, hp: 130, w: 0 },
+  swat:    { name: "swat van", len: 6.2, wid: 2.3, ht: 2.7, top: 45, acc: 12, grip: 7.6, turn: 0.86, mass: 3.2, hp: 260, w: 0 },
+  lifted:  { name: "mudbug 4x4", len: 5.8, wid: 2.3, ht: 2.5, top: 44, acc: 13, grip: 7.2, turn: 0.9, mass: 2.2, hp: 180, w: 0 },
+};
+const PAINTS = [0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
+
+function vehicleGeometry(type) {
+  const s = VEH[type], m = new Mesh3(), L = s.len, W = s.wid / 2, P = PART;
+  const wheel = (z, r, w = 0.24, out = W) => { for (const k of [-1, 1]) { m.cyl(k * (out - w / 2 + 0.02), r, z, r, w, "x", P.rubber, 16); m.cyl(k * (out + 0.03), r, z, r * 0.6, 0.03, "x", P.chrome, 8, r * 0.52); } };
+  // a slice through the body: rocker, door, shoulder, deck
+  const slice = (z, w, y0, y1, ch = 0.12) => [[-w * 0.9, y0, z], [-w, y0 + 0.16, z], [-w, y1 - ch, z], [-w + ch * 1.1, y1, z], [w - ch * 1.1, y1, z], [w, y1 - ch, z], [w, y0 + 0.16, z], [w * 0.9, y0, z]];
+  const body = (rows, t = P.paint) => m.loft(rows.map(([z, w, y0, y1, c]) => slice(z * L, w * W, y0, y1, c)), t);
+  // greenhouse: glass all round, a painted roof and thin pillars
+  const cabin = (zf0, zf1, zr1, zr0, y0, y1, w0 = 0.9, w1 = 0.72, roof = P.paint) => {
+    const a = W * w0, b = W * w1, F0 = zf0 * L, F1 = zf1 * L, R1 = zr1 * L, R0 = zr0 * L, o = [0, (y0 + y1) / 2 - 0.2, (F0 + R0) / 2];
+    const lb = [-a, y0, F0], rb = [a, y0, F0], lt = [-b, y1 - 0.05, F1], rt = [b, y1 - 0.05, F1], LB = [-a, y0, R0], RB = [a, y0, R0], LT = [-b, y1 - 0.05, R1], RT = [b, y1 - 0.05, R1];
+    m.quad(lb, rb, rt, lt, P.glass, o); m.quad(LB, RB, RT, LT, P.glass, o); m.quad(lb, lt, LT, LB, P.glass, o); m.quad(rb, rt, RT, RB, P.glass, o);
+    const c = 0.1;
+    m.loft([[[-b - 0.02, y1 - 0.06, F1 - 0.03], [b + 0.02, y1 - 0.06, F1 - 0.03], [b + 0.02, y1 - 0.06, R1 + 0.03], [-b - 0.02, y1 - 0.06, R1 + 0.03]],
+            [[-b + c, y1, F1 + c], [b - c, y1, F1 + c], [b - c, y1, R1 - c], [-b + c, y1, R1 - c]]], roof);
+    const post = (p, q) => { const d = 0.045; m.loft([[[p[0] - d, p[1], p[2] - d], [p[0] + d, p[1], p[2] - d], [p[0] + d, p[1], p[2] + d], [p[0] - d, p[1], p[2] + d]], [[q[0] - d, q[1], q[2] - d], [q[0] + d, q[1], q[2] - d], [q[0] + d, q[1], q[2] + d], [q[0] - d, q[1], q[2] + d]]], roof, false); };
+    post(lb, lt); post(rb, rt); post(LB, LT); post(RB, RT);
+    const mz = lerp(F1, R1, 0.5), ax = lerp(a, b, 0.5); for (const k of [-1, 1]) m.box(k * (ax - 0.02), y0, mz, 0.09, y1 - y0 - 0.05, 0.09, roof);
+    for (const k of [-1, 1]) m.box(k * (W + 0.07), y0 - 0.02, F0 + 0.34, 0.2, 0.15, 0.13, P.trim);
+  };
+  const lamps = (y, zf, zr, w = 0.36, h = 0.13) => {
+    for (const k of [-1, 1]) { m.box(k * (W * 0.72), y, zf * L, w, h, 0.09, P.head); m.box(k * (W * 0.74), y + 0.06, zr * L, w, h, 0.08, P.tail); }
+    m.box(0, y - 0.1, zf * L + 0.01, W * 0.86, 0.2, 0.07, P.trim);
+    m.box(0, 0.24, zf * L + 0.04, W * 1.86, 0.16, 0.16, P.trim); m.box(0, 0.26, zr * L - 0.04, W * 1.86, 0.16, 0.16, P.trim);
+    m.box(0, y - 0.02, zr * L + 0.02, 0.36, 0.12, 0.04, P.white);
+  };
+  const lightbar = (y, z) => { m.box(0, y, z, 1.24, 0.06, 0.32, P.black); m.box(-0.36, y + 0.05, z, 0.5, 0.12, 0.26, P.sirenR); m.box(0.36, y + 0.05, z, 0.5, 0.12, 0.26, P.sirenB); };
+
+  if (type === "pickup" || type === "lifted") {
+    const u = type === "lifted" ? 0.55 : 0, r = type === "lifted" ? 0.56 : 0.4;
+    body([[-0.5, 0.84, 0.42 + u, 0.92 + u], [-0.46, 0.97, 0.34 + u, 1.06 + u], [-0.2, 1, 0.32 + u, 1.14 + u], [0.12, 1, 0.32 + u, 1.12 + u]]);
+    cabin(-0.215, -0.13, 0.085, 0.115, 1.12 + u, 1.86 + u, 0.9, 0.76);
+    m.box(0, 0.36 + u, 0.305 * L, W * 1.96, 0.3, 0.38 * L, P.paint);                              // bed floor
+    m.box(0, 0.662 + u, 0.305 * L, W * 1.7, 0.02, 0.36 * L, P.trim);
+    for (const k of [-1, 1]) m.box(k * (W * 0.93), 0.5 + u, 0.305 * L, 0.14, 0.62, 0.38 * L, P.paint);
+    m.box(0, 0.5 + u, 0.49 * L, W * 1.92, 0.6, 0.1, P.paint);
+    for (const k of [-1, 1]) { m.box(k * W * 0.7, 0.74 + u, -0.5 * L, 0.36, 0.2, 0.09, P.head); m.box(k * W * 0.93, 0.7 + u, 0.502 * L, 0.15, 0.32, 0.05, P.tail); }
+    m.box(0, 0.66 + u, -0.502 * L, W * 0.98, 0.32, 0.06, P.chrome); m.box(0, 0.36 + u, -0.5 * L, W * 1.94, 0.2, 0.2, P.chrome); m.box(0, 0.36 + u, 0.505 * L, W * 1.9, 0.18, 0.18, P.chrome);
+    if (u) { m.box(0, 0.62, 0, W * 1.1, 0.2, L * 0.72, P.black); for (const x of [-0.5, -0.17, 0.17, 0.5]) m.box(x, 1.88 + u, -0.1 * L, 0.2, 0.14, 0.1, P.head); }
+    wheel(-0.33 * L, r, u ? 0.42 : 0.28, W + (u ? 0.06 : 0)); wheel(0.31 * L, r, u ? 0.42 : 0.28, W + (u ? 0.06 : 0));
+  } else if (type === "truck") {
+    body([[-0.5, 0.86, 0.5, 1.24], [-0.47, 0.94, 0.45, 1.4], [-0.27, 0.94, 0.45, 1.45]]);
+    cabin(-0.48, -0.44, -0.29, -0.275, 1.4, 2.35, 0.92, 0.84);
+    m.box(0, 0.5, 0.1 * L, W * 1.2, 0.3, 0.78 * L, P.black);
+    m.box(0, 0.8, 0.12 * L, W * 2, 2.4, 0.74 * L, P.white); m.box(0, 3.2, 0.12 * L, W * 1.94, 0.04, 0.72 * L, P.trim); m.box(0, 3.21, 0.12 * L, W * 1.86, 0.05, 0.7 * L, P.white);
+    for (let i = 0; i < 6; i++) m.box(0, 3.25, (-0.18 + i * 0.12) * L, W * 1.8, 0.03, 0.06, P.trim);
+    for (const k of [-1, 1]) { m.box(k * W * 0.7, 0.8, -0.502 * L, 0.32, 0.2, 0.06, P.head); m.box(k * W * 0.8, 0.62, 0.49 * L, 0.24, 0.14, 0.06, P.tail); m.box(k * W * 0.5, 0.95, 0.492 * L, 0.03, 2.1, 0.03, P.trim); }
+    m.box(0, 0.62, -0.5 * L, W * 1.8, 0.24, 0.16, P.chrome);
+    wheel(-0.36 * L, 0.45, 0.3); wheel(0.24 * L, 0.45, 0.42); wheel(0.38 * L, 0.45, 0.42);
+  } else if (type === "van" || type === "swat") {
+    const h = s.ht, col = type === "swat" ? P.black : P.paint;
+    body([[-0.5, 0.82, 0.32, 0.86], [-0.44, 0.97, 0.28, 1.1], [-0.36, 1, 0.28, 1.2], [0.49, 1, 0.3, 1.24], [0.5, 0.95, 0.36, 1.2]], col);
+    cabin(-0.4, -0.27, 0.47, 0.495, 1.18, h, 0.95, 0.85, col);
+    m.box(0, 1.2, 0.17 * L, W * 1.94, h - 1.34, 0.62 * L, col, 0.95);
+    lamps(0.72, -0.5, 0.5);
+    if (type === "swat") { lightbar(h, -0.2 * L); m.box(0, h, 0.15 * L, 0.9, 0.1, 0.9, P.trim); for (const k of [-1, 1]) m.box(k * W * 1.0, 1.35, 0.16 * L, 0.03, 0.3, 2, P.white); }
+    else for (const k of [-0.5, 0.5]) m.box(k, h, 0.1 * L, 0.05, 0.07, 0.6 * L, P.trim);
+    wheel(-0.32 * L, 0.38); wheel(0.31 * L, 0.38);
+  } else if (type === "suv") {
+    body([[-0.5, 0.82, 0.38, 0.9], [-0.46, 0.96, 0.32, 1.03], [-0.24, 1, 0.3, 1.1], [0.48, 1, 0.32, 1.12], [0.5, 0.94, 0.4, 1.06]]);
+    cabin(-0.25, -0.13, 0.42, 0.485, 1.1, 1.8, 0.93, 0.78);
+    for (const k of [-1, 1]) m.box(k * W * 0.66, 1.8, 0.13 * L, 0.05, 0.08, 0.46 * L, P.trim);
+    lamps(0.74, -0.5, 0.5); wheel(-0.32 * L, 0.38); wheel(0.31 * L, 0.38);
+  } else if (type === "sports") {
+    body([[-0.5, 0.74, 0.24, 0.5, 0.08], [-0.45, 0.95, 0.18, 0.64], [-0.3, 1, 0.16, 0.76], [-0.05, 0.96, 0.16, 0.8], [0.25, 1.01, 0.16, 0.86], [0.46, 0.98, 0.2, 0.84], [0.5, 0.88, 0.3, 0.76]]);
+    cabin(-0.17, 0.0, 0.17, 0.36, 0.78, 1.16, 0.84, 0.62);
+    for (const k of [-0.22, 0.22]) m.box(k, 0.7, -0.24 * L, 0.05, 0.07, 0.24 * L, P.trim);
+    m.box(0, 1.0, 0.47 * L, W * 1.8, 0.05, 0.3, P.paint); for (const k of [-0.6, 0.6]) m.box(k, 0.82, 0.47 * L, 0.06, 0.2, 0.16, P.trim);
+    lamps(0.5, -0.49, 0.5, 0.42, 0.09); wheel(-0.31 * L, 0.33, 0.28); wheel(0.3 * L, 0.35, 0.32);
+  } else {
+    const hatch = type === "compact", mus = type === "muscle", h = s.ht, deck = mus ? 0.9 : 0.94;
+    const mid = type === "cop" ? P.white : P.paint, end = type === "cop" ? P.black : type === "taxi" ? P.yellow : P.paint, c2 = type === "taxi" ? P.yellow : mid;
+    body([[-0.5, 0.8, 0.3, 0.68], [-0.46, 0.96, 0.24, 0.8], [-0.22, 1, 0.22, deck - 0.02]], end);
+    body([[-0.22, 1, 0.22, deck - 0.02], [0.2, 1, 0.22, deck]], c2);
+    body([[0.2, 1, 0.22, deck], [0.46, 0.98, 0.24, deck], [0.5, 0.88, 0.32, deck - 0.1]], end);
+    if (hatch) cabin(-0.24, -0.07, 0.34, 0.47, deck, h, 0.92, 0.74, c2);
+    else cabin(mus ? -0.14 : -0.22, mus ? 0.0 : -0.07, mus ? 0.2 : 0.18, 0.33, deck, h, 0.9, 0.7, c2);
+    if (mus) { m.box(0, 0.88, -0.28 * L, 0.6, 0.12, 0.7, P.paint, 0.8); for (const k of [-0.2, 0.2]) { m.box(k, 0.93, -0.31 * L, 0.2, 0.012, 0.36 * L, P.white); m.box(k, h, 0.1 * L, 0.2, 0.012, 0.19 * L, P.white); m.box(k, 0.9, 0.42 * L, 0.2, 0.012, 0.15 * L, P.white); } }
+    if (type === "taxi") { m.box(0, h, 0.06 * L, 0.9, 0.2, 0.24, P.head); m.box(0, h + 0.2, 0.06 * L, 0.92, 0.03, 0.26, P.black); }
+    if (type === "cop") { lightbar(h, 0.05 * L); m.box(0, 0.36, -0.52 * L, 1.1, 0.42, 0.08, P.black); }
+    lamps(0.58, -0.5, 0.5); wheel(-0.31 * L, 0.34); wheel(0.29 * L, 0.34);
+  }
+  return m.geometry(0.72);
+}
+
+// ---------------------------------------------------------------- people
+// limb: 0 torso, 1 left arm, 2 right arm, 3 left leg, 4 right leg, 5 head. tint: 0 shirt, 1 pants, 2 skin, 3 hair or hat, 4 shoes, 5 gun
+function pedGeometry() {
+  const parts = [], add = (limb, tint, f) => { const m = new Mesh3(); f(m); const g = m.geometry(0.5, "tint"); const n = g.attributes.tint.count; g.attributes.tint.array.fill(tint); g.setAttribute("limb", new THREE.BufferAttribute(new Float32Array(n).fill(limb), 1)); parts.push(g); };
+  const ring = (y, w, d, z = 0, n = 8) => Array.from({ length: n }, (_, i) => { const a = (i + 0.5) / n * TAU; return [Math.cos(a) * w, y, Math.sin(a) * d + z]; });
+  add(0, 0, m => m.loft([ring(0.88, 0.17, 0.115), ring(1.08, 0.175, 0.12), ring(1.32, 0.215, 0.13), ring(1.44, 0.17, 0.1), ring(1.5, 0.07, 0.07)], 0));
+  add(0, 1, m => m.loft([ring(0.8, 0.165, 0.12), ring(0.92, 0.178, 0.122)], 1));
+  add(5, 2, m => m.loft([ring(1.48, 0.055, 0.06), ring(1.56, 0.08, 0.09), ring(1.66, 0.095, 0.115), ring(1.75, 0.085, 0.1), ring(1.8, 0.03, 0.04)], 2).box(0, 1.62, -0.12, 0.03, 0.05, 0.04, 2));
+  add(5, 3, m => m.loft([ring(1.65, 0.103, 0.115, 0.022), ring(1.74, 0.104, 0.118, 0.012), ring(1.815, 0.07, 0.085, 0.01), ring(1.84, 0.02, 0.02, 0.01)], 3));
+  for (const k of [-1, 1]) {
+    const arm = k < 0 ? 1 : 2, leg = k < 0 ? 3 : 4, off = (r, x) => r.map(p => [p[0] + x, p[1], p[2]]);
+    add(arm, 0, m => m.loft([ring(1.17, 0.055, 0.06), ring(1.36, 0.062, 0.066), ring(1.45, 0.045, 0.05)].map(r => off(r, k * 0.265)), 0));
+    add(arm, 2, m => m.loft([ring(0.84, 0.035, 0.045), ring(0.94, 0.036, 0.04), ring(1.18, 0.046, 0.05)].map(r => off(r, k * 0.27)), 2));
+    add(leg, 1, m => m.loft([ring(0.12, 0.06, 0.068), ring(0.45, 0.072, 0.08), ring(0.85, 0.09, 0.105)].map(r => off(r, k * 0.095)), 1));
+    add(leg, 4, m => m.loft([ring(0, 0.055, 0.13, -0.045), ring(0.07, 0.055, 0.125, -0.045), ring(0.14, 0.05, 0.06)].map(r => off(r, k * 0.095)), 4));
+  }
+  add(2, 5, m => { m.box(0.27, 0.62, 0.0, 0.05, 0.26, 0.07, 5); m.box(0.27, 0.8, 0.07, 0.045, 0.06, 0.12, 5); });
+  return mergeGeo(parts);
+}
+function mergeGeo(list) {
+  const g = new THREE.BufferGeometry();
+  for (const k of Object.keys(list[0].attributes)) {
+    const sz = list[0].attributes[k].itemSize, a = new Float32Array(list.reduce((s, q) => s + q.attributes[k].array.length, 0));
+    let o = 0; for (const q of list) { a.set(q.attributes[k].array, o); o += q.attributes[k].array.length; }
+    g.setAttribute(k, new THREE.BufferAttribute(a, sz));
+  }
+  return g;
+}
+
+// ---------------------------------------------------------------- scenery. tag 0 is bark or steel, 1 is leaves, others are listed per model
+function treeGeometry(kind) {
+  const m = new Mesh3();
+  if (kind === "oak") {
+    m.cyl(0, 1.4, 0, 0.34, 2.8, "y", 0, 8, 0.24);
+    for (const [x, y, z, r] of [[0, 4.6, 0, 2.5], [2, 4, 0.7, 1.9], [-1.8, 4.1, 1, 1.9], [0.5, 4, -2.1, 1.9], [-1.4, 3.8, -1.4, 1.7], [0.7, 4.2, 2, 1.7], [0.2, 5.9, 0.2, 1.7]]) m.blob(x, y, z, r, 1, 2, 0.78, 0.13);
+  } else if (kind === "pine") {
+    m.cyl(0, 4.5, 0, 0.26, 9, "y", 0, 7, 0.12);
+    for (const [y, r, dx, dz] of [[6, 2.1, 0.5, 0.2], [7.4, 2.3, -0.3, 0.4], [8.8, 1.9, 0.2, -0.4], [10.2, 1.4, -0.1, 0.1], [11.4, 0.8, 0, 0]]) m.blob(dx, y, dz, r, 1, 1, 0.5, 0.3);
+  } else if (kind === "palm") {
+    m.cyl(0.1, 3, 0, 0.2, 6, "y", 0, 7, 0.14);
+    for (let i = 0; i < 11; i++) {
+      const a = i / 11 * TAU + (i % 2) * 0.2, c = Math.cos(a), s = Math.sin(a), P = (d, y, w) => [[0.1 + c * d - s * w, y, s * d + c * w], [0.1 + c * d + s * w, y, s * d - c * w]];
+      const A = P(0.1, 6, 0.1), B = P(1.3, 6.45 - (i % 2) * 0.2, 0.36), C = P(2.5, 5.8 - (i % 2) * 0.4, 0.22), D = P(3, 5 - (i % 2) * 0.4, 0.04);
+      for (const [p, q] of [[A, B], [B, C], [C, D]]) { m.quad(p[0], p[1], q[1], q[0], 1, [0, -50, 0]); m.quad(p[0], p[1], q[1], q[0], 1, [0, 50, 0]); }
+    }
+  } else m.blob(0, 0.45, 0, 0.8, 1, 1, 0.8, 0.2);
+  return m.geometry(-1, "leaf");
+}
+function propGeometry(kind) {
+  const m = new Mesh3(), P = PART;
+  if (kind === "lamp") { m.cyl(0, 4, 0, 0.1, 8, "y", P.trim, 8, 0.06); m.box(0, 7.9, -1.1, 0.09, 0.09, 2.2, P.trim); m.box(0, 7.8, -2.2, 0.28, 0.12, 0.7, P.trim); m.box(0, 7.77, -2.2, 0.22, 0.04, 0.56, P.head); }
+  if (kind === "signal") { m.cyl(0, 3, 0, 0.12, 6, "y", P.trim, 8, 0.09); m.box(0, 5.8, -2.2, 0.1, 0.1, 4.4, P.trim); m.box(0, 5.15, -4.3, 0.34, 1.0, 0.3, P.black); }
+  if (kind === "hydrant") { m.cyl(0, 0.35, 0, 0.14, 0.7, "y", P.paint, 10, 0.12); m.cyl(0, 0.76, 0, 0.13, 0.14, "y", P.paint, 10, 0.03); m.cyl(0, 0.5, 0, 0.07, 0.44, "x", P.paint, 8); }
+  if (kind === "bin") { m.cyl(0, 0.5, 0, 0.27, 1, "y", P.paint, 10, 0.32); m.cyl(0, 1.03, 0, 0.34, 0.08, "y", P.trim, 10, 0.25); }
+  if (kind === "dumpster") { m.box(0, 0.12, 0, 2, 1.2, 1.3, P.paint, 1.04); m.box(0, 1.32, 0, 2.1, 0.08, 1.4, P.black); }
+  if (kind === "bench") { m.box(0, 0.42, 0, 1.7, 0.07, 0.45, P.wood); m.box(0, 0.6, 0.23, 1.7, 0.36, 0.06, P.wood); for (const k of [-0.7, 0.7]) m.box(k, 0, 0, 0.07, 0.42, 0.42, P.trim); }
+  if (kind === "mailbox") { m.box(0, 0, 0, 0.09, 1, 0.09, P.wood); m.box(0, 1, 0, 0.22, 0.24, 0.46, P.paint); }
+  if (kind === "powerpole") { m.cyl(0, 5, 0, 0.17, 10, "y", P.wood, 7, 0.12); m.box(0, 9.1, 0, 2.6, 0.14, 0.14, P.wood); for (const k of [-1.15, 0.5, 1.15]) m.cyl(k, 9.33, 0, 0.05, 0.2, "y", P.white, 6); m.cyl(0.3, 7.8, 0, 0.24, 0.8, "y", P.chrome, 8); }
+  if (kind === "stop") { m.box(0, 0, 0, 0.06, 2, 0.06, P.chrome); m.cyl(0, 2.3, 0, 0.4, 0.05, "z", P.paint, 8); m.cyl(0, 2.3, 0, 0.36, 0.06, "z", P.paint, 8); m.box(0, 2.24, -0.04, 0.5, 0.13, 0.02, P.white); m.box(0, 2.24, 0.04, 0.5, 0.13, 0.02, P.white); }
+  if (kind === "crate") { m.box(0, 0, 0, 0.9, 0.7, 0.7, P.wood); m.box(0, 0.7, 0, 0.94, 0.05, 0.74, P.trim); m.box(0, 0.2, 0, 0.94, 0.08, 0.74, P.trim); }
+  if (kind === "spool") { m.cyl(0, 0.5, 0, 0.32, 0.7, "x", P.yellow, 14); for (const k of [-0.36, 0.36]) m.cyl(k, 0.5, 0, 0.5, 0.06, "x", P.wood, 14); }
+  if (kind === "tv") { m.box(0, 0.25, 0, 1.5, 0.86, 0.07, P.black); m.box(0, 0.29, -0.04, 1.42, 0.78, 0.01, P.glass); }
+  if (kind === "gun") { m.box(0, 0.8, 0, 0.12, 0.16, 0.75, P.black); m.box(0, 0.6, 0.2, 0.1, 0.24, 0.16, P.black); }
+  if (kind === "heart") { m.box(0, 0.6, 0, 0.8, 0.55, 0.3, P.white); m.box(0, 0.8, -0.16, 0.36, 0.12, 0.03, P.tail); m.box(0, 0.68, -0.16, 0.12, 0.36, 0.03, P.tail); }
+  if (kind === "vest") { m.box(0, 0.5, 0, 0.6, 0.7, 0.26, P.paint, 0.85); }
+  if (kind === "gator") {                          // about four feet of bad attitude
+    const S = (z, w, y0, y1) => [[-w, y0, z], [-w, (y0 + y1) / 2, z], [-w * 0.5, y1, z], [w * 0.5, y1, z], [w, (y0 + y1) / 2, z], [w, y0, z]];
+    m.loft([S(-0.8, 0.06, 0.05, 0.12), S(-0.62, 0.08, 0.04, 0.15), S(-0.45, 0.12, 0.04, 0.22), S(-0.3, 0.1, 0.05, 0.2), S(-0.1, 0.17, 0.03, 0.25), S(0.2, 0.16, 0.03, 0.25), S(0.45, 0.08, 0.04, 0.17), S(1.0, 0.015, 0.04, 0.08)], P.paint);
+    for (const k of [-1, 1]) { for (const z of [-0.18, 0.22]) m.box(k * 0.2, 0, z, 0.18, 0.09, 0.09, P.paint); m.box(k * 0.06, 0.2, -0.45, 0.04, 0.05, 0.05, P.yellow); }
+  }
+  if (kind === "cash") { m.box(0, 0.25, 0, 0.5, 0.12, 0.28, P.paint); m.box(0, 0.25, 0, 0.12, 0.13, 0.29, P.white); }
+  return m.geometry(0.7);
+}
+function heliGeometry() {
+  const m = new Mesh3(), P = PART, R = (z, w, h, y) => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU; return [Math.cos(a) * w, y + Math.sin(a) * h, z]; });
+  m.loft([R(-2.2, 0.25, 0.25, 1.2), R(-1.7, 0.75, 0.7, 1.35), R(-0.7, 1, 0.95, 1.5)], P.glass);
+  m.loft([R(-0.7, 1, 0.95, 1.5), R(0.7, 0.95, 0.95, 1.55), R(1.9, 0.4, 0.45, 1.8), R(5.4, 0.13, 0.15, 2.05)], P.black);
+  m.box(0, 1.9, 5.3, 0.08, 1.2, 0.6, P.white); m.box(0, 2, 4.7, 1.6, 0.06, 0.4, P.white); m.cyl(0, 2.6, 0.1, 0.12, 0.6, "y", P.trim, 8);
+  for (const k of [-1, 1]) { m.box(k * 0.95, 0.12, 0, 0.08, 0.08, 3.4, P.trim); for (const z of [-0.8, 0.8]) m.box(k * 0.8, 0.15, z, 0.07, 0.75, 0.07, P.trim); m.box(k * 0.99, 1.35, 0.1, 0.04, 0.3, 1.3, P.white); }
+  m.box(-0.3, 0.55, -1.2, 0.2, 0.12, 0.2, P.sirenR); m.box(0.3, 0.55, -1.2, 0.2, 0.12, 0.2, P.sirenB);
+  return m.geometry(0.6);
+}
+function rotorGeometry() { const m = new Mesh3(); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU, c = Math.cos(a), s = Math.sin(a); m.quad([0, 0, 0], [c * 5 - s * 0.15, 0, s * 5 + c * 0.15], [c * 5 + s * 0.15, 0, s * 5 - c * 0.15], [s * 0.1, 0, -c * 0.1], PART.trim, [0, -9, 0]); } return m.geometry(0.5); }

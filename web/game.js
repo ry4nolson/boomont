@@ -1,0 +1,330 @@
+// the rules: driving, walking, stealing cars, guns, damage, the law, and dying.
+"use strict";
+const player = makePerson(0, 0, { isPlayer: 1, hp: 100, shirt: "#e8e4d8", pants: "#26324a", skin: "#c98f62", hair: "#2a1a10" });
+let car = player;                                        // whatever you control right now: a vehicle, or yourself on foot
+people.push(player);
+
+const GUNS = {
+  fist:    { name: "fists", dmg: 14, rate: 0.38, range: 1.9, ammo: Infinity },
+  pistol:  { name: "pistol", dmg: 17, rate: 0.26, range: 42, spread: 0.035, ammo: 34 },
+  smg:     { name: "smg", dmg: 11, rate: 0.085, range: 38, spread: 0.09, ammo: 90, auto: 1 },
+  shotgun: { name: "shotgun", dmg: 12, rate: 0.8, range: 22, spread: 0.17, pellets: 8, ammo: 14 },
+};
+
+const GAME = (() => {
+  const S = { state: "load", armor: 0, heat: 0, stars: 0, unseen: 0, guns: { fist: Infinity }, gun: "fist", cool: 0, dead: 0, busted: 0, slow: 1, enter: null, bustT: 0, stats: { hit: 0, wrecked: 0 }, lastSafe: [0, 0] };
+  const on = { death: [], hurtCar: [], crash: [], killed: [], enter: [], exit: [] };
+  const fire = (k, ...a) => { for (const f of on[k]) f(...a); };
+  const fwd = a => [Math.sin(a), -Math.cos(a)];
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  // ---------------------------------------------------------------- effects
+  const smoke = (x, y, z, k, dark = 0.3, size = 0.5) => R3.puff({ x, y, z, vx: rand(-0.6, 0.6), vy: rand(-0.6, 0.6), vz: rand(0.8, 2), life: 1 + Math.random(), size, grow: 1.4, r: dark, g: dark, b: dark, a: k, drag: 0.7 });
+  function sparks(x, y, z, n) { for (let i = 0; i < n; i++) R3.puff({ x, y, z, vx: rand(-7, 7), vy: rand(-7, 7), vz: rand(1, 6), life: rand(0.2, 0.55), size: 0.09, grow: 0, r: 5, g: 2.6, b: 0.8, a: 1, grav: 14, add: 1 }); }
+  function blood(x, y, z, n, vx = 0, vy = 0) { for (let i = 0; i < n; i++) R3.puff({ x, y, z: z + 1, vx: rand(-2, 2) + vx * 0.2, vy: rand(-2, 2) + vy * 0.2, vz: rand(0.5, 3), life: 0.6, size: 0.12, grow: 0.3, r: 0.32, g: 0.01, b: 0.01, a: 0.9, grav: 11 }); }
+  function boom(x, y, z = 0, by = null, size = 1) {
+    for (let i = 0; i < 34 * size; i++) { const a = Math.random() * TAU, s = rand(1, 11); R3.puff({ x, y, z: z + rand(0.3, 1.6), vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rand(1, 8), life: rand(0.35, 0.9), size: rand(0.7, 1.7), grow: 2.6, r: 5.5, g: rand(1.4, 2.6), b: 0.35, a: 1, drag: 2.6, add: 1 }); }
+    for (let i = 0; i < 20 * size; i++) { const a = Math.random() * TAU, s = rand(0.5, 5); R3.puff({ x, y, z: z + 1, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rand(2, 6), life: rand(1.8, 3.6), size: rand(1.1, 2), grow: 1.7, r: 0.05, g: 0.045, b: 0.04, a: 0.75, drag: 1.1 }); }
+    sparks(x, y, z + 1, 26); R3.splat(x, y, 4.2, z, 0.008, 0.007, 0.006, 0.85); flashes.push({ x, y, t: 0.5, r: 38, c: [9, 4.6, 1.6] });
+    const d = dist(car, { x, y }); shake = Math.max(shake, clamp(26 - d * 0.4, 0, 24)); SFX.boom(x, y);
+    for (const c of [...cars]) { const q = Math.hypot(c.x - x, c.y - y); if (q < 9 && q > 0.1 && !c.dead) { if (c.mode === "lane") loosen(c); const k = (9 - q) / 9; c.vx += (c.x - x) / q * k * 13 / c.spec.mass; c.vy += (c.y - y) / q * k * 13 / c.spec.mass; c.av += rand(-2, 2) * k; hurtCar(c, 95 * k, by); } }
+    for (const p of [...people]) { const q = Math.hypot(p.x - x, p.y - y); if (q < 7.5 && !p.down && !p.hidden) hurt(p, 130 * (1 - q / 8), (p.x - x) * 2, (p.y - y) * 2, by); }
+    NPC.scare(x, y, 60, 8); if (by === player) crime(0.9);
+  }
+  const flashes = [], fountains = [];
+  hooks.frame.push((dt, night) => {
+    for (let i = flashes.length - 1; i >= 0; i--) { const f = flashes[i]; f.t -= dt; if (f.t <= 0) { flashes.splice(i, 1); continue; } const k = Math.min(1, f.t * 4); R3.light(f.x, f.y, f.r, f.c[0] * k, f.c[1] * k, f.c[2] * k); }
+    for (let i = fountains.length - 1; i >= 0; i--) { const f = fountains[i]; if ((f.t -= dt) <= 0 || dist(f, car) > 160) { fountains.splice(i, 1); continue; } for (let k = 0; k < 3; k++) R3.puff({ x: f.x, y: f.y, z: 0.5, vx: rand(-1.4, 1.4), vy: rand(-1.4, 1.4), vz: rand(9, 12), life: 1.5, size: 0.22, grow: 0.5, r: 0.75, g: 0.85, b: 0.95, a: 0.5, grav: 13 }); }
+  });
+
+  // ---------------------------------------------------------------- driving
+  function drive(v, gas, steer, hb, dt) {
+    const sp = v.spec, [fx, fy] = fwd(v.a), rx = -fy, ry = fx, g = groundAt(v.x, v.y, v.z); let vf = v.vx * fx + v.vy * fy, vr = v.vx * rx + v.vy * ry;
+    const road = g.road, seg = g.seg, off = !road && WORLD.urbanAt(v.x, v.y) < 0.5, mud = off && sp !== VEH.lifted && sp !== VEH.pickup ? 1 : 0, wet = env.wet * 0.24, flood = (env.flood || 0) > 0.05 && v.z < 0.5 ? (v.type === "lifted" ? 0.9 : 0.42) : 1;
+    v.road = road; v.sinking = v.sinking || 0;
+    if (v.z > g.z + 0.12) { v.vz = (v.vz || 0) - 16 * dt; v.z = Math.max(g.z, v.z + v.vz * dt); if (v.z === g.z) { if (v.vz < -6) { hurtCar(v, -v.vz * 1.4, null); if (v === car) { shake = 8; SFX.crash(v.x, v.y, 6); } } v.vz = 0; } } else { v.z += (g.z - v.z) * Math.min(1, dt * 14); v.vz = 0; }
+    if (!road && !v.sinking && v.z < 0.6 && inWater(v.x, v.y)) { v.sinking = 0.01; SFX.splash(v.x, v.y); for (let i = 0; i < 14; i++) R3.puff({ x: v.x, y: v.y, z: 0.2, vx: rand(-4, 4), vy: rand(-4, 4), vz: rand(2, 7), life: 0.9, size: 0.4, grow: 1, r: 0.7, g: 0.78, b: 0.82, a: 0.6, grav: 12 }); }
+    const top = (mud ? 17 : off ? 30 : road && road.c <= 1 ? sp.top * 1.08 : sp.top) * flood * (v.boost || 1);
+    if (v.sinking) { v.sinking += dt; const k = Math.exp(-3 * dt); vf *= k; vr *= k; gas = 0; }
+    if (gas > 0) { if (vf < top) vf += (vf < 0 ? 22 : sp.acc * (1 - Math.max(0, vf) / (top * 1.18)) * (mud ? 0.6 : 1)) * gas * dt; } else if (gas < 0) vf += (vf > 0.5 ? 24 * (1 - wet) : 7.5) * gas * dt;
+    if (vf < -11) vf = -11; if (vf > top) vf -= (vf - top) * 2.2 * dt; vf -= vf * (gas ? 0.05 : 0.42) * dt; if (!gas && Math.abs(vf) < 0.35) vf = 0;
+    const grip = (hb ? 1.35 : off ? 5 : sp.grip) * (1 - wet); vr *= Math.exp(-grip * dt); if (hb) vf *= Math.exp(-0.75 * dt);
+    const s = Math.abs(vf), turn = steer * Math.min(1, s / 6) * (2.65 - Math.min(1.45, s / 32)) * sp.turn * Math.sign(vf || 1) * (hb ? 1.4 : 1); v.av += (turn - v.av) * Math.min(1, dt * 9); v.a += v.av * dt;
+    const slide = Math.abs(vr) > 3.2 || (hb && s > 5) || (gas > 0.9 && s < 5 && sp.acc > 15 && s > 0.8); v.slide = slide ? Math.min(1, Math.abs(vr) / 8 + 0.35) : 0; v.speedF = vf;
+    v.vx = fx * vf + rx * vr; v.vy = fy * vf + ry * vr; const ox = v.x, oy = v.y; v.x += v.vx * dt; v.y += v.vy * dt;
+    if (v.z > 1.2 && seg) {                              // guard rails: slide along them instead of flying off
+      const q = groundAt(v.x, v.y, v.z); if (q.z < v.z - 0.9) { const dx = seg.bx - seg.ax, dy = seg.by - seg.ay, L = Math.hypot(dx, dy) || 1, al = (v.vx * dx + v.vy * dy) / L, im = Math.sqrt(Math.max(0, v.vx ** 2 + v.vy ** 2 - al * al)); v.vx = dx / L * al * 0.985; v.vy = dy / L * al * 0.985; v.x = ox + v.vx * dt; v.y = oy + v.vy * dt; if (groundAt(v.x, v.y, v.z).z < v.z - 0.9) { v.x = ox; v.y = oy; v.vx *= 0.5; v.vy *= 0.5; } if (im > 3) { sparks(v.x, v.y, v.z + 0.6, 5); impact(v, im * 0.6); } }
+    }
+    // tire marks and smoke, dirt off the road
+    if (!v.sinking && (slide || mud) && s + Math.abs(vr) > 3) {
+      const b = -v.len * 0.3; for (const k of [-1, 1]) { const x = v.x + fx * b + rx * k * v.wid * 0.4, y = v.y + fy * b + ry * k * v.wid * 0.4, key = k < 0 ? "sk0" : "sk1", o = v[key]; if (o && slide) { if (Math.hypot(o[0] - x, o[1] - y) > 0.45) { R3.skid(o[0], o[1], x, y, 0.24, v.z, off ? 0.35 : 0.6 * v.slide); v[key] = [x, y]; } } else v[key] = [x, y];
+        if (Math.random() < dt * 26 && (v === car || Math.random() < 0.4)) { if (off) R3.puff({ x, y, z: v.z + 0.2, vx: rand(-1, 1), vy: rand(-1, 1), vz: 1, life: 0.9, size: 0.4, grow: 1.6, r: 0.36, g: 0.3, b: 0.2, a: 0.4, drag: 1 }); else if (env.wet < 0.4) R3.puff({ x, y, z: v.z + 0.2, vx: v.vx * 0.1, vy: v.vy * 0.1, vz: 0.7, life: 1.3, size: 0.45, grow: 1.9, r: 0.72, g: 0.72, b: 0.74, a: 0.34 * v.slide, drag: 1 }); } }
+    } else v.sk0 = v.sk1 = null;
+    if (env.wet > 0.4 && s > 9 && Math.random() < dt * 30) R3.puff({ x: v.x - fx * v.len / 2 + rand(-0.8, 0.8), y: v.y - fy * v.len / 2 + rand(-0.8, 0.8), z: v.z + 0.2, vx: v.vx * 0.3, vy: v.vy * 0.3, vz: 1, life: 0.6, size: 0.4, grow: 2.4, r: 0.6, g: 0.66, b: 0.72, a: 0.2, drag: 1 });
+    const ax = (vf - (v.pf || 0)) / Math.max(dt, 0.001); v.pf = vf; v.pitch += (clamp(ax * 0.0032, -0.055, 0.045) - v.pitch) * Math.min(1, dt * 6); v.roll += (clamp(-v.av * vf * 0.0042, -0.09, 0.09) * (sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 6);
+    v.bob = off && s > 3 ? Math.sin(v.x * 1.3 + v.y) * 0.05 : 0; v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
+  }
+  function corners(v) { const [fx, fy] = fwd(v.a), rx = -fy, ry = fx, hl = v.len / 2, hw = v.wid / 2; return [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [hl, 0], [-hl, 0], [0, hw], [0, -hw]].map(([f, r]) => [v.x + fx * f + rx * r, v.y + fy * f + ry * r]); }
+  function pushOut(x, y, p) {                            // way out of a footprint through its closest wall
+    let bd = Infinity, nx = 0, ny = 0; for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2) { const d = segDist2(x, y, p[j], p[j + 1], p[i], p[i + 1]); if (d < bd) { bd = d; const ex = p[i] - p[j], ey = p[i + 1] - p[j + 1], L = Math.hypot(ex, ey) || 1; nx = ey / L; ny = -ex / L; } }
+    const pen = Math.sqrt(bd) + 0.02; if (inPoly(x + nx * pen, y + ny * pen, p)) { nx = -nx; ny = -ny; } return [nx, ny, pen];
+  }
+  function hitWalls(v) {
+    if (v.z > 3.5) return; const near = query(v.x - 6, v.y - 6, v.x + 6, v.y + 6, "buildings");
+    for (let it = 0; it < 3 && near.length; it++) {
+      let hit = false;
+      for (const [x, y] of corners(v)) for (const b of near) {
+        if (x < b.bb[0] || x > b.bb[2] || y < b.bb[1] || y > b.bb[3] || !inPoly(x, y, b.p)) continue;
+        const [nx, ny, pen] = pushOut(x, y, b.p); v.x += nx * pen; v.y += ny * pen; const vn = v.vx * nx + v.vy * ny;
+        if (vn < 0) { v.vx -= vn * nx * 1.32; v.vy -= vn * ny * 1.32; v.vx *= 0.86; v.vy *= 0.86; v.av += clamp(((x - v.x) * ny - (y - v.y) * nx) * -vn * 0.05, -2, 2); if (vn < -3) { sparks(x, y, v.z + 0.6, 6); impact(v, -vn); } } hit = true; break;
+      }
+      if (!hit) break;
+    }
+  }
+  function impact(v, n) { hurtCar(v, Math.max(0, n - 4) * 1.9 / Math.sqrt(v.spec.mass), null); if ((v.hitT || 0) < performance.now()) { v.hitT = performance.now() + 250; SFX.crash(v.x, v.y, n); if (v === car) { shake = Math.max(shake, Math.min(16, n * 0.6)); fire("crash", n); } } }
+  function hitProps(v) {
+    if (v.z > 1.5) return; const sp = Math.hypot(v.vx, v.vy); if (sp < 1.5) return; const R = v.len / 2 + 0.6, [fx, fy] = fwd(v.a);
+    const test = (x, y, r) => { const dx = x - v.x, dy = y - v.y; if (Math.abs(dx) > R + r || Math.abs(dy) > R + r) return false; return Math.abs(dx * fx + dy * fy) < v.len / 2 + r && Math.abs(dx * -fy + dy * fx) < v.wid / 2 + r; };
+    for (const c of WORLD.near(v.x, v.y, 6)) {
+      for (const p of c.props) if (!p.hit && !(p.z > 1) && test(p.x, p.y, p.k === "dumpster" ? 0.9 : 0.15)) {
+        p.hit = 1; p.a = Math.atan2(v.vx, -v.vy); p.px = 0; p.fly = p.k === "lamp" || p.k === "powerpole" ? 0.5 : 0.9; const k = p.k === "lamp" || p.k === "powerpole" ? 0.15 : 0.75; p.vx = v.vx * k + rand(-1, 1); p.vy = v.vy * k + rand(-1, 1); const heavy = { lamp: 0.72, powerpole: 0.45, dumpster: 0.55, hydrant: 0.85 }[p.k] || 0.95; v.vx *= heavy; v.vy *= heavy; hurtCar(v, sp * (1 - heavy) * 1.1, null); sparks(p.x, p.y, 0.6, p.k === "lamp" ? 12 : 4); SFX.crash(p.x, p.y, 3 + sp * (1 - heavy)); if (v === car) { shake = Math.max(shake, sp * (1 - heavy) * 0.8); fire("crash", sp * (1 - heavy)); }
+        if (p.k === "hydrant") { fountains.push({ x: p.x, y: p.y, t: 40 }); } for (const l of c.lamps) if (Math.hypot(l.x - p.x, l.y - p.y) < 2.6 && p.k === "lamp") { l.off = 1; flashes.push({ x: l.x, y: l.y, t: 0.15, r: 12, c: [3, 3, 4] }); }
+      }
+      for (const t of c.trees) if (t.k !== "bush" && test(t.x, t.y, 0.28 * t.s)) { const dx = v.x - t.x, dy = v.y - t.y, d = Math.hypot(dx, dy) || 1, vn = (v.vx * dx + v.vy * dy) / d; v.x += dx / d * 0.12; v.y += dy / d * 0.12; if (vn < 0) { v.vx -= vn * dx / d * 1.35; v.vy -= vn * dy / d * 1.35; if (vn < -3) { impact(v, -vn); sparks(t.x, t.y, 0.7, 4); } } }
+    }
+  }
+  function loosen(a) { if (a.mode !== "lane") return; a.mode = "free"; a.idle = 0; a.stuck = 0; }
+  // each car is two circles, front and back. good enough from any camera and it lets them spin
+  function carsCollide(dt) {
+    for (const a of cars) {
+      const act = a === car || a.cop || (a.mode !== "lane" && Math.abs(a.vx) + Math.abs(a.vy) > 0.4); if (!act) continue;
+      for (const b of NPC.near(a.x, a.y, 9)) {
+        if (b === a || b.isPed || b.spec === undefined || Math.abs(a.z - b.z) > 2 || (b.id < a.id && (b === car || b.cop || (b.mode !== "lane" && Math.abs(b.vx) + Math.abs(b.vy) > 0.4)))) continue;
+        const ra = a.wid * 0.54, rb = b.wid * 0.54, oa = a.len / 2 - ra, ob = b.len / 2 - rb, [ax, ay] = fwd(a.a), [bx, by] = fwd(b.a); let best = 0, N = null;
+        for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const px = a.x + ax * oa * i, py = a.y + ay * oa * i, qx = b.x + bx * ob * j, qy = b.y + by * ob * j, d = Math.hypot(qx - px, qy - py), pen = ra + rb - d; if (pen > best) { best = pen; N = [(qx - px) / (d || 1), (qy - py) / (d || 1), px + (qx - px) * 0.5, py + (qy - py) * 0.5]; } }
+        if (!N) continue; const [nx, ny, cx, cy] = N, ma = a.spec.mass, mb = b.spec.mass * (b.dead ? 1.3 : 1), t = ma + mb; a.x -= nx * best * mb / t; a.y -= ny * best * mb / t; if (b.mode !== "lane") { b.x += nx * best * ma / t; b.y += ny * best * ma / t; }
+        const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (rel <= 0.2) continue; if (b.mode === "lane") { if (rel < 1.2 && a !== car) { a.vx *= 0.8; a.vy *= 0.8; continue; } loosen(b); } if (b.parked) b.parked = null;
+        const J = rel * 1.28 / t; a.vx -= nx * J * mb; a.vy -= ny * J * mb; b.vx += nx * J * ma; b.vy += ny * J * ma; const sa = (cx - a.x) * ny - (cy - a.y) * nx, sb = (cx - b.x) * ny - (cy - b.y) * nx; a.av -= clamp(sa * rel * 0.06 * mb / t, -2.4, 2.4); b.av += clamp(sb * rel * 0.09 * ma / t, -3, 3);
+        if (rel > 3) {
+          sparks(cx, cy, a.z + 0.6, Math.min(16, rel)); SFX.crash(cx, cy, rel); const mine = a === car || b === car, by_ = mine ? player : null; hurtCar(a, (rel - 2.5) * 1.9 * mb / t, b === car ? player : null); hurtCar(b, (rel - 2.5) * 2.4 * ma / t, by_);
+          if (mine) { const o = a === car ? b : a; shake = Math.max(shake, Math.min(16, rel * 0.7)); fire("crash", rel); if (a === car && o.driver && rel > 5) crime(o.cop ? 0.3 : 0.12); if (o.driver && !o.cop && o.temper < 0.25) o.panic = 5; }
+        }
+      }
+    }
+  }
+  function hurtCar(v, n, by) {
+    if (n <= 0 || v.dead) return; if (v === car) n *= (v.armorK || 1) * 0.62;      // your car takes a little less than everyone else's. it's more fun v.hp -= n; if (v === car) fire("hurtCar", n);
+    if (v.hp <= 0 && !v.burn) { v.burn = v.driver && v !== car ? 2 + Math.random() * 2 : 4; v.by = by; if (v === car) HUD.toast("it's on fire. get out."); }
+  }
+  function wreck(v) { v.dead = 1; v.hp = 0; v.burn = 0; v.siren = 0; v.mode = "free"; v.cop = 0; S.stats.wrecked++; if (v === car) { leave(true); hurt(player, 200, 0, 0, null); } v.driver = 0; boom(v.x, v.y, v.z, v.by || null); v.vz = 5; v.av += rand(-3, 3); }
+  function carUpkeep(v, dt) {
+    if (v.dead) { if ((v.smolder = (v.smolder ?? 26) - dt) > 0 && Math.random() < dt * 7) smoke(v.x, v.y, v.z + 1, 0.5, 0.04, 0.7); if (v.smolder > 14 && Math.random() < dt * 14) R3.puff({ x: v.x + rand(-0.8, 0.8), y: v.y + rand(-0.8, 0.8), z: v.z + 0.8, vx: 0, vy: 0, vz: 2, life: 0.5, size: 0.5, grow: 0.5, r: 4, g: 1.4, b: 0.2, a: 0.9, add: 1 }); if (v.smolder > 14) R3light.push([v.x, v.y, 13, 2.2, 0.9, 0.2]); return; }
+    const k = v.hp / v.spec.hp, [fx, fy] = fwd(v.a); if (k < 0.5 && Math.random() < dt * (k < 0.25 ? 16 : 6)) smoke(v.x + fx * v.len * 0.36, v.y + fy * v.len * 0.36, v.z + 1, 0.4, k < 0.25 ? 0.06 : 0.4);
+    if (v.burn) { if (Math.random() < dt * 34) R3.puff({ x: v.x + fx * v.len * 0.3 + rand(-0.6, 0.6), y: v.y + fy * v.len * 0.3 + rand(-0.6, 0.6), z: v.z + 1, vx: v.vx * 0.6, vy: v.vy * 0.6, vz: 2.6, life: 0.55, size: 0.55, grow: 0.7, r: 4.5, g: 1.6, b: 0.25, a: 1, add: 1 }); R3light.push([v.x, v.y, 14, 2.6, 1.1, 0.25]); if ((v.burn -= dt) <= 0) wreck(v); else if (v.burn < 2.5 && v.driver && v !== car && Math.hypot(v.vx, v.vy) < 3) eject(v); }
+    if (v.sinking > 2.4) { if (v === car) { leave(true); const q = S.lastSafe; player.x = q[0]; player.y = q[1]; player.z = q[2] || 0; NPC.warm(); HUD.toast("fished out. the car lives there now."); fire("exit", v); } v.gone = 1; }
+  }
+  const R3light = []; hooks.frame.push(() => { for (const l of R3light) R3.light(...l); R3light.length = 0; });
+
+  // ---------------------------------------------------------------- people getting hurt
+  function hurt(p, n, dx = 0, dy = 0, by = null) {
+    if (p.down || S.dead && p === player) return;
+    if (p === player) { if (S.god) return; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
+    p.hp -= n; blood(p.x, p.y, p.z, Math.min(9, 3 + n / 10), dx, dy); if (p.cop && by === player) crime(0.5);
+    if (p.hp <= 0) { p.down = 1; p.downT = 0; const l = Math.hypot(dx, dy); if (l > 0.5) p.a = Math.atan2(-dx, dy); p.x += dx * 0.07; p.y += dy * 0.07; R3.splat(p.x, p.y, rand(0.7, 1.2), p.z, 0.13, 0.006, 0.006, 0.8); fire("killed", p, by); if (by === player) { S.stats.hit++; crime(p.cop ? 1 : 0.55); if (Math.random() < 0.45) drop("cash", p.x + rand(-1, 1), p.y + rand(-1, 1), p.z, { n: 5 + Math.random() * 60 | 0 }); if (p.cop && Math.random() < 0.6) drop("gun", p.x + 0.8, p.y, p.z, { gun: "pistol" }); } }
+    else if (p.walk) { p.flee = 6; const l = Math.hypot(dx, dy) || 1; p.fx = dx / l || 1; p.fy = dy / l; SFX.scream(p); }
+  }
+  function carsVsPeople() {
+    for (const v of cars) {
+      const sp = Math.hypot(v.vx, v.vy); if (sp < 2.2) continue; const [fx, fy] = fwd(v.a);
+      for (const p of NPC.near(v.x, v.y, 5)) { if (!p.isPed || p.down || p.hidden || Math.abs((p.z || 0) - v.z) > 1.8 || (v.cop && p.cop)) continue; const dx = p.x - v.x, dy = p.y - v.y; if (Math.abs(dx * fx + dy * fy) > v.len / 2 + 0.25 || Math.abs(dx * -fy + dy * fx) > v.wid / 2 + 0.2) continue;
+        if (v.mode === "lane" && !v.panic && p !== player) { if (p.walk) { const k = Math.sign(dx * -fy + dy * fx) || 1; p.flee = 0.5; p.fx = -fy * k; p.fy = fx * k; } continue; }      // regular traffic doesn't run people over. they jump back
+        const n = sp < 4 ? 4 : sp * 5.2; if (p === player && (S.ouch || 0) > performance.now()) continue; if (p === player) S.ouch = performance.now() + 500; hurt(p, p === player ? sp * 2.6 : n, v.vx, v.vy, v === car ? player : null); SFX.thud(p.x, p.y); if (v === car) { v.vx *= 0.97; v.vy *= 0.97; fire("crash", 2); } if (!p.down) { p.x += v.vx * 0.09; p.y += v.vy * 0.09; } }
+    }
+  }
+  function eject(v, fast) {                              // put the driver out on the street
+    if (!v.driver) return null; v.driver = 0; if (v.mode === "lane" || v.mode === "cop") v.mode = "free"; const [fx, fy] = fwd(v.a), p = makePerson(v.x + fy * (v.wid / 2 + 0.7), v.y - fx * (v.wid / 2 + 0.7), { z: v.z, a: v.a }); people.push(p); if (v.type === "cop" || v.type === "swat") { v.cop = 0; makeCop(p, v.type === "swat"); } else { NPC.joinWalk(p); p.flee = fast ? 5 : 2.5; const l = Math.hypot(p.x - v.x, p.y - v.y) || 1; p.fx = (p.x - v.x) / l; p.fy = (p.y - v.y) / l; } return p;
+  }
+
+  // ---------------------------------------------------------------- getting in and out
+  function nearestCar() { let b = null, bd = 3.4; for (const v of cars) { if (v.dead || v.sinking || Math.abs(v.z - player.z) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2; if (d < bd) { bd = d; b = v; } } return b; }
+  function useDoor() {
+    if (S.dead || S.enter) return;
+    if (car !== player) { if (car.noExit) return HUD.toast(car.noExit); const v = car, sp = Math.hypot(v.vx, v.vy); leave(); if (sp > 7) { hurt(player, (sp - 5) * 1.6, 0, 0, null); player.vx = v.vx * 0.5; player.vy = v.vy * 0.5; } return; }
+    const v = nearestCar(); if (!v) return; if (v.noEnter) return HUD.toast(v.noEnter);
+    if (v.driver && Math.hypot(v.vx, v.vy) > 9) return; S.enter = { v, t: v.driver ? 0.55 : 0.3 }; if (v.mode === "lane") { loosen(v); v.vx *= 0.3; v.vy *= 0.3; } SFX.door(v.x, v.y);
+  }
+  function finishEnter() {
+    const v = S.enter.v; S.enter = null; if (v.dead || dist(v, player) > 7) return;
+    if (v.driver) { const c = v.cop || v.type === "cop"; eject(v, true); crime(c ? 1.3 : 0.4); SFX.scream(v); } else if (v.type === "cop" && !v.mission) crime(0.8); else if (v.lock && v.parked && !v.mission) { SFX.alarm(v); crime(0.15); }
+    v.parked = null; v.driver = 1; v.mode = "player"; v.idle = 0; v.cop = 0; player.hidden = 1; car = v; S.last = v; HUD.carName(v.spec.name); SFX.engineOn(v); fire("enter", v);
+  }
+  function leave(force) {
+    const v = car; if (v === player) return; const [fx, fy] = fwd(v.a); let x = v.x, y = v.y; for (const [s, f] of [[-1, 0.3], [1, 0.3], [0, -1], [0, 1]]) { const d = s ? v.wid / 2 + 0.6 : v.len / 2 + 0.7; x = v.x + (s ? -fy * s * d : fx * f * d) + (s ? fx * f : 0); y = v.y + (s ? fx * s * d : fy * f * d) + (s ? fy * f : 0); if (!buildingAt(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1) break; }
+    player.x = x; player.y = y; player.z = v.z; player.a = v.a; player.hidden = 0; player.vx = player.vy = 0; v.driver = 0; v.mode = "free"; v.siren = 0; car = player; SFX.engineOff(); if (!force) { SFX.door(v.x, v.y); fire("exit", v); }
+  }
+
+  // ---------------------------------------------------------------- walking
+  function walk(dt) {
+    let ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x, iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + pad.y + touch.y; ix += touch.x; const m = Math.hypot(ix, iy);
+    if (S.enter) { S.enter.t -= dt; const v = S.enter.v, dx = v.x - player.x, dy = v.y - player.y; player.a = Math.atan2(dx, -dy); player.vx = player.vy = 0; player.amp *= 0.8; if (m > 0.3 && S.enter.t > 0.35) S.enter = null; else if (S.enter.t <= 0) finishEnter(); return; }
+    if (m > 1) { ix /= m; iy /= m; } if (env.camMode === 2) { const c = Math.cos(camYaw), s = Math.sin(camYaw); [ix, iy] = [ix * c - iy * s, ix * s + iy * c]; }
+    const wet = !groundAt(player.x, player.y, player.z).road && player.z < 0.5 && inWater(player.x, player.y), run = keys.run || pad.run || touch.on, sp = wet ? 1.7 : (run ? 6.4 : 3.6) * ((env.flood || 0) > 0.05 ? 0.7 : 1) * (S.carry ? 0.78 : 1), k = Math.min(1, dt * 11);
+    player.vx += (ix * sp - player.vx) * k; player.vy += (iy * sp - player.vy) * k; const v = Math.hypot(player.vx, player.vy); let x = player.x + player.vx * dt, y = player.y + player.vy * dt;
+    for (let i = 0; i < 2; i++) { const b = buildingAt(x, y); if (b && player.z < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3); y += ny * (pen + 0.3); } }
+    for (const o of NPC.near(x, y, 6)) { if (o.isPed || Math.abs(o.z - player.z) > 1.6) continue; const [fx, fy] = fwd(o.a), dx = x - o.x, dy = y - o.y, f = dx * fx + dy * fy, r = dx * -fy + dy * fx, pf = o.len / 2 + 0.3 - Math.abs(f), pr = o.wid / 2 + 0.3 - Math.abs(r); if (pf > 0 && pr > 0) { if (pr < pf) { const s = Math.sign(r) || 1; x += -fy * s * pr; y += fx * s * pr; } else { const s = Math.sign(f) || 1; x += fx * s * pf; y += fy * s * pf; } } }
+    const g = groundAt(x, y, player.z); if (g.z < player.z - 1.2) { x = player.x; y = player.y; } else player.z += (g.z - player.z) * Math.min(1, dt * 12); player.x = x; player.y = y;
+    if (v > 0.5) { const da = angDiff(Math.atan2(player.vx, -player.vy), player.a); if (!(S.aimT > 0)) player.a += da * Math.min(1, dt * 12); player.phase += dt * v * 2.5; const st = Math.floor(player.phase / Math.PI); if (st !== S.stepN) { S.stepN = st; SFX.step(wet); } } player.amp += ((v > 5 ? 1 : v > 0.5 ? 0.6 : 0) - player.amp) * Math.min(1, dt * 10);
+    if (wet) { S.swim = (S.swim || 0) + dt; if (Math.random() < dt * 9) R3.puff({ x: player.x, y: player.y, z: 0.1, vx: rand(-1, 1), vy: rand(-1, 1), vz: 2, life: 0.5, size: 0.2, grow: 0.6, r: 0.7, g: 0.78, b: 0.8, a: 0.5, grav: 9 }); if (S.swim > 4) { hurt(player, 22 * dt, 0, 0, null); } } else { S.swim = 0; if (g.road) S.lastSafe = [player.x, player.y, player.z]; }
+  }
+
+  // ---------------------------------------------------------------- guns
+  // first thing a bullet meets: a wall, a car or a person
+  function ray(x, y, z, a, range, self, selfCar) {
+    const [dx, dy] = fwd(a); let best = range, what = null;
+    if (z < 5) for (let t = 0.6; t < best; t += 0.7) if (buildingAt(x + dx * t, y + dy * t)) { best = t; what = "wall"; break; }
+    const see = o => { const t = (o.x - x) * dx + (o.y - y) * dy; if (t < 0 || t > best + 3 || Math.abs((o.z || 0) - z) > 2.4) return; const l = Math.abs((o.x - x) * -dy + (o.y - y) * dx), r = o.isPed ? 0.62 : Math.abs(Math.cos(o.a - a)) * o.wid / 2 + Math.abs(Math.sin(o.a - a)) * o.len / 2; if (l < r) { const q = Math.max(0.2, t - (o.isPed ? 0.2 : r * 0.7)); if (q < best) { best = q; what = o; } } };
+    for (const p of people) if (p !== self && !p.down && !p.hidden) see(p); for (const v of cars) if (v !== selfCar) see(v); return [best, what, x + dx * best, y + dy * best];
+  }
+  function shoot(who, a, gun, dmgK = 1) {
+    const g = GUNS[gun], inCar = who === player && car !== player ? car : who.inCar || null, src = inCar || who, z = (src.z || 0) + (who.h || 0), [fx, fy] = fwd(a), o = inCar ? inCar.wid * 0.6 + 0.4 : 0.8, x = src.x + fx * o, y = src.y + fy * o;
+    SFX.shot(gun, x, y); flashes.push({ x: x + fx, y: y + fy, t: 0.07, r: 9, c: [6, 4.2, 1.8] }); R3.puff({ x: x + fx * 0.3, y: y + fy * 0.3, z: z + 1.3, vx: fx * 3, vy: fy * 3, vz: 0, life: 0.07, size: 0.42, grow: 0, r: 7, g: 4.6, b: 1.6, a: 1, add: 1 });
+    for (let i = 0; i < (g.pellets || 1); i++) {
+      const b = a + (Math.random() - 0.5) * 2 * g.spread * (who.aimK || 1), [d, hit, hx, hy] = ray(x, y, z, b, g.range, who, inCar), n = Math.min(9, Math.ceil(d / 3)); for (let k = 0; k < n; k++) { const t = (k + Math.random()) / n; R3.puff({ x: lerp(x, hx, t), y: lerp(y, hy, t), z: z + 1.3, vx: (hx - x) * 1.5, vy: (hy - y) * 1.5, vz: 0, life: 0.06, size: 0.1, grow: 0, r: 5, g: 3.6, b: 1.6, a: 1, add: 1 }); }
+      if (!hit) continue; if (hit === "wall") { sparks(hx, hy, z + 1.2, 3); continue; } const dm = g.dmg * dmgK * (0.8 + Math.random() * 0.4), bfx = Math.sin(b), bfy = -Math.cos(b);
+      if (hit.isPed) hurt(hit, dm, bfx * 7, bfy * 7, who); else { sparks(hx, hy, z + 0.9, 3); SFX.ping(hx, hy); hurtCar(hit, dm * 0.7, who); if (hit === car && who !== player) { if (Math.random() < 0.35) hurt(player, dm * 0.35, 0, 0, who); } else if (who === player) { if (hit.cop) crime(0.2); if (hit.driver && hit !== car && hit.mode === "lane") { hit.panic = 7; if (Math.random() < 0.16) { loosen(hit); eject(hit, true); } } } }
+    }
+    if (who === player) { NPC.scare(x, y, 32, 5); let w = 0; for (const p of people) if (!p.down && p !== player && dist(p, src) < 45) w++; crime(w ? 0.07 : 0.015); shake = Math.max(shake, gun === "shotgun" ? 5 : 2); }
+  }
+  function autoAim(a, range, cone) { let b = null, bs = 1e9; for (const p of people) { if (p === player || p.down || p.hidden) continue; const d = dist(p, car), da = Math.abs(angDiff(Math.atan2(p.x - car.x, -(p.y - car.y)), a)); if (d < range && da < cone) { const s = d * (1 + da * 2) * (p.cop ? 0.5 : 1); if (s < bs) { bs = s; b = p; } } } return b; }
+  function attack(dt) {
+    S.cool -= dt; S.aimT = Math.max(0, (S.aimT || 0) - dt); if (player.pose >= 3) { player.pose += dt * 3; if (player.pose >= 4) player.pose = 0; } else player.pose = S.aimT > 0 && S.gun !== "fist" ? 1 : S.carry ? 1 : 0; player.gun = S.gun !== "fist" && !S.carry ? 1 : 0;
+    const key = keys.fire || (keys.hb && car === player) || touch.fire || (pad.on && pad.fire && car === player), want = mouse.down || key; if (!want) { S.held = false; return; } if (S.cool > 0 || S.enter || S.carry) return; const g = GUNS[S.gun]; if (car !== player && S.gun === "fist") return; if (S.held && !g.auto && S.gun !== "fist" && !key) return; S.held = true;
+    let a; if (mouse.down) { const [mx, my] = R3.ground(mouse.x, mouse.y, (car.z || 0) + 1.1); a = Math.atan2(mx - car.x, -(my - car.y)); } else { a = car.a; const t = autoAim(a, g.range, S.gun === "fist" ? 1.6 : 1.1); if (t) a = Math.atan2(t.x - car.x, -(t.y - car.y)); }
+    S.cool = g.rate; S.aimT = 0.7; if (car === player) player.a = a;
+    if (S.gun === "fist") { player.pose = 3; SFX.swing(); for (const p of people) if (p !== player && !p.down && !p.hidden && dist(p, player) < g.range && Math.abs(angDiff(Math.atan2(p.x - player.x, -(p.y - player.y)), a)) < 1) { const [fx, fy] = fwd(a); hurt(p, g.dmg, fx * 5, fy * 5, player); SFX.thud(p.x, p.y); crime(0.1); break; } return; }
+    shoot(player, a, S.gun); if (--S.guns[S.gun] <= 0) { delete S.guns[S.gun]; S.gun = "fist"; HUD.toast("out of ammo"); }
+  }
+  function giveGun(g, n) { S.guns[g] = Math.min(400, (S.guns[g] || 0) + (n || GUNS[g].ammo)); S.gun = g; HUD.toast(GUNS[g].name); SFX.pickup(); }
+  function cycleGun(d = 1) { const l = Object.keys(GUNS).filter(g => S.guns[g]); S.gun = l[(l.indexOf(S.gun) + d + l.length) % l.length]; SFX.tick(); }
+
+  // ---------------------------------------------------------------- things to pick up
+  const items = env.items = [];
+  function drop(k, x, y, z, o = {}) { const it = Object.assign({ k, x, y, z, bz: z, a: Math.random() * 6, s: 1.5, col: { gun: 0xffffff, cash: 0x2f8a4a, vest: 0x2b4f86, heart: 0xffffff }[k] || 0xffffff, t: 45 }, o); items.push(it); return it; }
+  function stepItems(dt) {
+    for (let i = items.length - 1; i >= 0; i--) {
+      const it = items[i]; if (it.fixed) { if (it.off > 0) { it.off -= dt; it.z = it.off > 0 ? -9 : it.bz; continue; } } else if (it.t < 1e8 && (it.t -= dt) <= 0) { items.splice(i, 1); continue; } if (it.still) continue; it.a += dt * 2; it.z = it.bz + 0.15 + Math.sin(it.a * 1.6) * 0.1; if (Math.abs(it.x - car.x) > 60 || Math.abs(it.y - car.y) > 60) continue; const c = { gun: [1.2, 1, 0.5], cash: [0.2, 1.3, 0.4], vest: [0.3, 0.6, 1.6], heart: [1.6, 0.4, 0.4] }[it.k]; if (c) R3light.push([it.x, it.y, 4, ...c]);
+      if (car !== player || dist(it, player) > 1.5 || Math.abs(it.bz - player.z) > 1.5) continue;
+      if (it.k === "cash") { pay(it.n); SFX.cash(); } else if (it.k === "gun") giveGun(it.gun); else if (it.k === "vest") { if (S.armor >= 100) continue; S.armor = 100; SFX.pickup(); HUD.toast("vest"); } else if (it.k === "heart") { if (player.hp >= 100) continue; player.hp = 100; SFX.pickup(); HUD.toast("patched up"); } else continue;
+      if (it.fixed) it.off = 90; else items.splice(i, 1);
+    }
+  }
+  function pay(n) { SAVE.cash = Math.max(0, SAVE.cash + n); HUD.cash(n); save(); }
+
+  // ---------------------------------------------------------------- the law
+  function crime(n) { if (S.dead || S.immune) return; const was = S.stars; if (was >= 3) n *= 0.45; else if (was >= 1) n *= 0.75; S.heat = Math.min(5.95, S.heat + n); S.unseen = 0; S.stars = Math.floor(S.heat); if (S.stars > was) HUD.stars(S.stars); }
+  function setStars(n) { S.heat = n ? n + 0.4 : 0; S.stars = n; S.unseen = 0; HUD.stars(n); }
+  function makeCop(p, swat) { Object.assign(p, { cop: 1, walk: 0, hp: swat ? 75 : 45, shirt: swat ? "#15171b" : "#1b2a4a", pants: swat ? "#15171b" : "#141c2e", hair: "#10131c", gun: 1, swat, cool: 1, aimK: 1.6 }); return p; }
+  const COPS = [0, 2, 3, 5, 6, 8]; let copT = 0, blockT = 20, heli = null;
+  function spawnCop() {
+    for (let i = 0; i < 12; i++) {
+      const sp = Math.hypot(car.vx, car.vy), a = sp > 6 && Math.random() < 0.6 ? Math.atan2(car.vy, car.vx) + rand(-1, 1) : Math.random() * TAU, d = rand(105, 190), n = nearestRoad(car.x + Math.cos(a) * d, car.y + Math.sin(a) * d, 50, false, 6); if (!n) continue; const s = n.s, x = (s.ax + s.bx) / 2, y = (s.ay + s.by) / 2; if (!NPC.hiddenSpot(x, y, 8) || dist({ x, y }, car) > 260) continue;
+      let h = Math.atan2(s.bx - s.ax, -(s.by - s.ay)); if (Math.sin(h) * (car.x - x) - Math.cos(h) * (car.y - y) < 0) h += Math.PI; const v = makeVehicle(S.stars >= 4 && Math.random() < 0.4 ? "swat" : "cop", x, y, h, { mode: "cop", cop: 1, driver: 1, crew: 2, siren: 1, z: (s.az + s.bz) / 2 }); const [fx, fy] = fwd(h); v.vx = fx * 14; v.vy = fy * 14; cars.push(v); return v;
+    }
+  }
+  function roadblock() {
+    const sp = Math.hypot(car.vx, car.vy); if (sp < 14) return false; const q = snapToRoad(car.x + car.vx / sp * 170, car.y + car.vy / sp * 170, 60, 4); if (!q.r || q.z > 0.5 || !NPC.hiddenSpot(q.x, q.y, 10) || dist(q, car) > 260) return false; const sx = Math.cos(q.a), sy = Math.sin(q.a), n = q.r.w > 12 ? 3 : 2;
+    for (let i = 0; i < n; i++) { const o = (i - (n - 1) / 2) * 5.2, v = makeVehicle("cop", q.x + sx * o, q.y + sy * o, q.a + Math.PI / 2 + rand(-0.25, 0.25), { mode: "free", cop: 1, siren: 1, block: 1, t: 60, driver: 0 }); cars.push(v); const p = makeCop(makePerson(v.x - sx, v.y - sy, { z: 0 }), 0); p.hold = 30; people.push(p); } return true;
+  }
+  function canSee(o, r) { return dist(o, car) < r && clearLine(o.x, o.y, car.x, car.y); }
+  function navigate(v) {                                 // next road vertex on the way to you
+    const J = NPC.junction, tx = car.x, ty = car.y; let nav = v.nav;
+    if (!nav || Math.hypot(nav.x - v.x, nav.y - v.y) > 120) { const n = nearestRoad(v.x, v.y, 60, false, 6); if (!n) return [tx, ty]; const s = n.s, da = Math.hypot(s.ax - tx, s.ay - ty), db = Math.hypot(s.bx - tx, s.by - ty); nav = v.nav = da < db ? { x: s.ax, y: s.ay } : { x: s.bx, y: s.by }; nav.seen = []; }
+    if (Math.hypot(nav.x - v.x, nav.y - v.y) < 9) {
+      let best = null, bs = 1e9; const k0 = nav.x + "," + nav.y; for (const { r, i } of J.get(k0) || []) { if (r.c > 6) continue; for (const d of [1, -1]) { const j = i + d; if (j < 0 || j >= r.p.length / 2) continue; const x = r.p[2 * j], y = r.p[2 * j + 1], k = x + "," + y, sc = Math.hypot(x - tx, y - ty) + (nav.seen.includes(k) ? 90 : 0) - Math.min(60, Math.hypot(x - nav.x, y - nav.y)) * 0.1; if (sc < bs) { bs = sc; best = { x, y, k }; } } } if (best) { nav.seen.push(k0); if (nav.seen.length > 14) nav.seen.shift(); nav.x = best.x; nav.y = best.y; }
+    }
+    return [nav.x, nav.y];
+  }
+  function copCar(v, dt) {
+    if (v.dead || v.block) { drive(v, 0, 0, true, dt); return; } const d = dist(v, car), los = d < 60 && Math.abs(v.z - car.z) < 3 && clearLine(v.x, v.y, car.x, car.y), ps = Math.hypot(car.vx, car.vy), sp = v.speedF || 0; let tx, ty, want;
+    if (!S.stars) { v.siren = 0; v.quiet = (v.quiet || 0) + dt; if (v.driver) { v.cop = 0; v.mode = "free"; v.temper = 0; if (!NPC.rejoin(v)) v.nav = null; } return drive(v, 0, 0, false, dt); }
+    if (!v.driver) { drive(v, 0, 0, true, dt); return; }
+    if (los) { const lead = clamp(d / 30, 0, 1.1); tx = car.x + car.vx * lead; ty = car.y + car.vy * lead; want = S.stars === 1 ? ps + clamp((d - 9) * 0.9, -4, 14) : ps + 9 + d * 0.3; v.nav = null; } else { [tx, ty] = navigate(v); want = 27; }
+    const da = angDiff(Math.atan2(tx - v.x, -(ty - v.y)), v.a), ad = Math.abs(da); if (ad > 0.5) want = Math.min(want, 13); if (ad > 1.2) want = Math.min(want, 8); if (!los) want = Math.min(want, 9 + Math.hypot(tx - v.x, ty - v.y) * 0.75);
+    if (car === player || ps < 2.5) { if (d < 15 && los) { want = 0; if (Math.abs(sp) < 3 && v.crew > 0) { v.outT = (v.outT || 0) + dt; if (v.outT > 0.35) deploy(v); } } }
+    if (Math.abs(sp) < 1.2 && want > 5) v.stuckT = (v.stuckT || 0) + dt; else v.stuckT = Math.max(0, (v.stuckT || 0) - dt); if (v.stuckT > 1.1) { v.rev = 1.1; v.stuckT = 0; }
+    let gas = clamp((want - sp) * 0.4, -1, 1), st = clamp(da * 2.3, -1, 1), hb = ad > 0.9 && sp > 13; if (v.rev > 0) { v.rev -= dt; gas = -1; st = -st; hb = false; } drive(v, gas, st, hb, dt);
+    if (S.stars >= 3 && los && d < 34 && (v.cool = (v.cool || 1) - dt) < 0) { v.cool = v.type === "swat" ? 0.35 : 0.75; const s = { x: v.x, y: v.y, z: v.z, inCar: v, aimK: 2.2, cop: 1 }; shoot(s, Math.atan2(car.x - v.x, -(car.y - v.y)), "pistol", 0.55); }
+  }
+  function deploy(v) { v.outT = 0; const [fx, fy] = fwd(v.a); for (let i = 0; i < v.crew; i++) { const k = i ? 1 : -1, p = makeCop(makePerson(v.x - fy * k * (v.wid / 2 + 0.6), v.y + fx * k * (v.wid / 2 + 0.6), { z: v.z, a: v.a }), v.type === "swat"); p.car = v; people.push(p); } v.crew = 0; v.driver = 0; SFX.door(v.x, v.y); if (S.stars <= 2) SFX.shout(v); }
+  function officer(p, dt) {
+    if (p.down) { p.downT = (p.downT || 0) + dt; return; } const d = dist(p, car), los = d < 40 && clearLine(p.x, p.y, car.x, car.y); p.cool -= dt; let mx = 0, my = 0, sp = 5.1;
+    const go = (x, y) => { const l = Math.hypot(x - p.x, y - p.y) || 1; mx = (x - p.x) / l; my = (y - p.y) / l; };
+    if (!S.stars || S.dead || S.busted) { p.pose = 0; const v = p.car; if (v && !v.dead && v !== car && dist(p, v) < 60 && !v.driver) { go(v.x, v.y); sp = 2.4; if (dist(p, v) < 2.6) { p.gone = 1; v.crew = (v.crew || 0) + 1; v.driver = 1; v.cop = 0; v.mode = "free"; } } }
+    else {
+      const v = p.car, away = car !== player && Math.hypot(car.vx, car.vy) > 7 && d > 18; if (away && v && !v.dead && v !== car && dist(p, v) < 40 && (!v.driver || v.crew)) { go(v.x, v.y); if (dist(p, v) < 2.6) { p.gone = 1; v.crew = (v.crew || 0) + 1; v.driver = 1; v.cop = 1; v.mode = "cop"; v.siren = 1; } }
+      else if (p.hold > 0) { p.hold -= dt; if (d < 14) p.hold = 0; } else if (S.stars <= 2 || d > 13 || !los) go(car.x, car.y); else if (d < 5) { go(car.x, car.y); mx = -mx; my = -my; sp = 2; }
+      const a = Math.atan2(car.x - p.x, -(car.y - p.y)); if (los && d < 24) { p.a += angDiff(a, p.a) * Math.min(1, dt * 9); p.pose = 1; if (p.cool <= 0 && (S.stars >= 2 && !(S.stars === 2 && d < 5) || p.hold > 0)) { p.cool = p.swat ? 0.28 : 0.8 + Math.random() * 0.5; if (!(car !== player && S.stars < 3 && Math.hypot(car.vx, car.vy) < 2)) shoot(p, a, p.swat ? "smg" : "pistol", 0.55); } } else p.pose = 0;
+      if (d < (car === player ? 1.5 : car.wid / 2 + 2.1) && Math.hypot(car.vx, car.vy) < (car === player ? 4.2 : 1.6) && S.stars <= 3) S.bustNow = 1;
+    }
+    const l = Math.hypot(mx, my); if (l > 0.1) { let x = p.x + mx * sp * dt, y = p.y + my * sp * dt; const b = buildingAt(x, y); if (b && p.z < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3) - ny * sp * dt; y += ny * (pen + 0.3) + nx * sp * dt; } p.x = x; p.y = y; const g = groundAt(x, y, p.z); p.z += (g.z - p.z) * Math.min(1, dt * 10); p.phase += dt * sp * 2.6; p.amp = sp > 3 ? 1 : 0.55; if (!p.pose) p.a += angDiff(Math.atan2(mx, -my), p.a) * Math.min(1, dt * 9); } else p.amp *= 0.85;
+  }
+  function law(dt) {
+    let near = 0, seen = false; for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; if (!v.cop || v === car) continue; copCar(v, dt); const d = dist(v, car); if (v.block && (v.t -= dt) < 0 && NPC.hiddenSpot(v.x, v.y, 8)) v.gone = 1; if (d > 300 || (!v.driver && d > 130 && NPC.hiddenSpot(v.x, v.y, 8))) { v.gone = 1; continue; } if (v.driver && !v.dead) near++; if (S.stars && !seen && canSee(v, 75)) seen = true; }
+    S.bustNow = 0; for (let i = people.length - 1; i >= 0; i--) { const p = people[i]; if (!p.cop) continue; officer(p, dt); if (p.gone || (dist(p, car) > 120 && NPC.hiddenSpot(p.x, p.y, 5))) { people.splice(i, 1); continue; } if (!p.down) { near += 0.4; if (S.stars && !seen && canSee(p, 40)) seen = true; } }
+    if (S.stars && !S.dead && !S.busted) {
+      if ((copT -= dt) < 0 && near < COPS[S.stars] * (S.copK ?? 1)) { copT = S.stars === 1 ? 2.4 : 1.3; spawnCop(); } if (S.stars >= 3 && (blockT -= dt) < 0) blockT = roadblock() ? 24 : 2;
+      if (S.stars >= 3 || S.forceHeli) { if (!heli) heli = { x: car.x + 190, y: car.y - 150, z: 34, a: 0, vx: 0, vy: 0, sx: car.x, sy: car.y, cool: 3 }; } else if (heli) heli.leave = 1;
+      if (seen || (heli && !heli.leave && Math.hypot(heli.sx - car.x, heli.sy - car.y) < 9)) S.unseen = 0; else S.unseen += dt; if (S.unseen > 7 + S.stars * 1.6 && !S.lockHeat) { S.unseen = 5; const n = S.stars - 1; S.heat = n ? n + 0.5 : 0; S.stars = n; HUD.stars(n); if (!n) { HUD.toast("lost 'em"); SFX.clear(); } }
+      if (S.bustNow) { S.bustT += dt; if (S.bustT > (car === player ? 0.9 : 1.7)) die("busted"); } else S.bustT = Math.max(0, S.bustT - dt * 2);
+    } else { S.heat = Math.max(0, S.heat - dt * 0.03); if (heli) heli.leave = 1; }
+    if (heli) flyHeli(dt);
+  }
+  function flyHeli(dt) {
+    const h = heli, tx = h.leave ? h.x + 300 : car.x - car.vx * 0.2 + Math.cos(clockT * 0.35) * 17, ty = h.leave ? h.y - 300 : car.y + Math.sin(clockT * 0.35) * 17; h.vx += clamp((tx - h.x) * 0.9 - h.vx * 1.15, -24, 24) * dt; h.vy += clamp((ty - h.y) * 0.9 - h.vy * 1.15, -24, 24) * dt; const s = Math.hypot(h.vx, h.vy); if (s > 46) { h.vx *= 46 / s; h.vy *= 46 / s; } h.x += h.vx * dt; h.y += h.vy * dt; const face = s > 5 ? Math.atan2(h.vx, -h.vy) : Math.atan2(car.x - h.x, -(car.y - h.y)); h.a += angDiff(face, h.a) * Math.min(1, dt * 2); h.tilt = -Math.min(0.35, s * 0.009); h.z += ((env.camMode === 2 ? 30 : 24) + (car.z || 0) - h.z) * dt;
+    const k = Math.min(1, dt * 1.9); h.sx += (car.x + car.vx * 0.25 - h.sx) * k; h.sy += (car.y + car.vy * 0.25 - h.sy) * k; if (S.stars >= 4 && !h.leave && (h.cool -= dt) < 0 && Math.hypot(h.sx - car.x, h.sy - car.y) < 7) { h.cool = 0.42; const s2 = { x: h.x, y: h.y, z: car.z || 0, h: 0 }, a = Math.atan2(car.x - h.x, -(car.y - h.y)); SFX.shot("pistol", h.x, h.y); if (Math.random() < 0.4) car === player ? hurt(player, 6, 0, 0, s2) : hurtCar(car, 5, null); sparks(car.x + rand(-2, 2), car.y + rand(-2, 2), (car.z || 0) + 0.3, 4); }
+    if (h.leave && dist(h, car) > 330) heli = null;
+  }
+  hooks.frame.push((dt, night) => { R3.drawHeli(heli); if (heli && !heli.leave) { const k = 0.5 + night * 1.5; R3.light(heli.sx, heli.sy, 11, 3 * k, 3.2 * k, 3.6 * k); R3.glow(heli.x + Math.sin(heli.a), heli.y - Math.cos(heli.a), heli.z + 0.5, 1.8, 3, 3.2, 3.8); if (night > 0.3) for (let i = 1; i < 14; i++) { const t = i / 14; R3.glow(lerp(heli.x, heli.sx, t), lerp(heli.y, heli.sy, t), lerp(heli.z, car.z || 0, t), 0.9 + t * 5, 0.035, 0.038, 0.045); } } });
+
+  // ---------------------------------------------------------------- dying, jail, and starting over
+  function die(how) {
+    if (S.dead || S.busted) return; S.dead = how === "wasted" ? 4 : 0; S.busted = how === "busted" ? 4 : 0; S.enter = null; S.slow = 0.3; HUD.big(how, how === "wasted" ? "#d8402f" : "#5fa0ff"); SFX.fail(); if (how === "wasted") { if (car !== player) leave(true); player.down = 1; player.downT = 0; R3.splat(player.x, player.y, 1.2, player.z, 0.13, 0.006, 0.006, 0.85); } else player.pose = 2; fire("death", how);
+  }
+  let hosp = [], jail = [];
+  function restart() {
+    const was = S.dead ? "wasted" : "busted", list = was === "wasted" ? hosp : jail; let b = list[0], bd = 1e9; for (const h of list) { const d = Math.hypot(h.x - car.x, h.y - car.y); if (d < bd) { bd = d; b = h; } } if (car !== player) leave(true); for (let i = cars.length - 1; i >= 0; i--) if (cars[i].cop) cars.splice(i, 1); for (let i = people.length - 1; i >= 0; i--) if (people[i].cop) people.splice(i, 1);
+    Object.assign(player, { x: b.x, y: b.y, z: 0, hp: 100, down: 0, hidden: 0, pose: 0, vx: 0, vy: 0 }); S.dead = S.busted = 0; S.slow = 1; S.armor = 0; S.guns = { fist: Infinity }; S.gun = "fist"; S.carry = null; S.bustT = 0; setStars(0); heli = null; env.grey = 0; env.hurt = 0; const fee = Math.min(SAVE.cash, was === "wasted" ? 150 : 250); pay(-fee); camX = b.x; camY = b.y; NPC.warm(); HUD.toast(was === "wasted" ? `hospital bill: $${fee}` : `bail: $${fee}. they kept the guns.`); const v = makeVehicle(pick(["compact", "sedan", "pickup"]), b.x + Math.cos(b.a) * 0 + Math.sin(b.a) * 9, b.y - Math.cos(b.a) * 9, b.a, { mission: 0, lock: 0 }); cars.push(v);
+  }
+
+  // ---------------------------------------------------------------- places
+  const places = [];                                     // {kind, x, y}: spray shops and pawn shops
+  function curb(p, off = 1.6) { const q = snapToRoad(p.x, p.y, 200, 6), s = Math.sin(q.a), c = Math.cos(q.a), w = (q.r ? q.r.w / 2 : 3) + off, k = (p.x - q.x) * c + (p.y - q.y) * s > 0 ? 1 : -1; return { x: q.x + c * w * k, y: q.y + s * w * k, a: q.a, z: q.z }; }
+  hooks.ready.push(() => {
+    const poi = re => MAP.pois.filter(p => re.test(p.k)); hosp = poi(/amenity:hospital/).map(p => curb(p)); jail = poi(/amenity:police/).map(p => curb(p)); if (!hosp.length) hosp = [curb({ x: 0, y: 0 })]; if (!jail.length) jail = hosp;
+    for (const p of poi(/shop:car_repair/)) { let q = snapToRoad(p.x, p.y, 200, 7); if (buildingAt(q.x, q.y)) q = snapToRoad(p.x, p.y, 200, 6); if (!buildingAt(q.x, q.y)) places.push({ kind: "spray", x: q.x, y: q.y, z: q.z }); } for (const p of poi(/shop:(money_lender|pawnbroker)/)) { const q = curb(p); places.push({ kind: "pawn", x: q.x, y: q.y, z: q.z }); }
+    const put = (re, k, o, n = 99) => poi(re).slice(0, n).forEach(p => { const q = curb(p, 2.2); drop(k, q.x, q.y, q.z, Object.assign({ fixed: 1 }, o)); });
+    put(/amenity:bar/, "gun", { gun: "pistol" }); put(/man_made:works|shop:storage_rental/, "gun", { gun: "smg" }, 12); put(/shop:hardware|leisure:park/, "gun", { gun: "shotgun" }, 9); put(/amenity:(clinic|pharmacy|doctors)/, "heart", {}); put(/amenity:(police|fire_station)/, "vest", {});
+  });
+  const WARES = [["pistol", 200], ["shotgun", 600], ["smg", 900], ["vest", 300]]; let atPlace = null;
+  function stepPlaces() {
+    atPlace = null; for (const p of places) { const d = dist(p, car); if (d > 5) continue;
+      if (p.kind === "spray" && car !== player && d < 4.2 && Math.hypot(car.vx, car.vy) < 2.5) { if (p.used > clockT) continue; const need = car.hp < car.spec.hp * 0.98 || S.stars; if (!need) { atPlace = "spray & pray. come back when it's worse."; continue; } if (SAVE.cash < 100) { atPlace = "spray & pray is $100. you don't have $100."; continue; } if (S.lockSpray) { atPlace = S.lockSpray; continue; } p.used = clockT + 6; pay(-100); car.hp = car.spec.hp; car.burn = 0; if (car.type !== "cop" && car.type !== "swat" && car.type !== "taxi") car.color = pick(PAINTS); setStars(0); fire("exit", { spray: 1 }); HUD.fade(); SFX.spray(); HUD.toast("new paint. new you."); car.painted = 1; }
+      if (p.kind === "pawn" && car === player && d < 2.6) atPlace = "cash landslide pawn: " + WARES.map(([n, c], i) => `[${i + 1}] ${n} $${c}`).join("  "); }
+  }
+  function buy(i) { if (!atPlace || !atPlace.startsWith("cash") || !WARES[i]) return false; const [n, c] = WARES[i]; if (SAVE.cash < c) { HUD.toast("can't afford it"); return true; } pay(-c); SFX.cash(); if (n === "vest") S.armor = 100; else giveGun(n); return true; }
+
+  // ---------------------------------------------------------------- one tick
+  let clockT = 0;
+  function tick(dt) {
+    clockT += dt; NPC.step(dt);
+    if (car === player) walk(dt); else { const v = car, st = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; S.st = lerp(S.st || 0, stop ? 0 : st, Math.min(1, dt * 12)); drive(v, stop ? 0 : gas, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
+    for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.vx || v.vy || v.vz || v.av)) { drive(v, 0, 0, v.dead || !v.driver, dt); if (Math.hypot(v.vx, v.vy) < 0.25 && !(v.z > 0.5 && v.vz)) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
+    carsCollide(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted) attack(dt); stepItems(dt); stepPlaces();
+    for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; carUpkeep(v, dt); if (v.gone && v !== car) cars.splice(i, 1); }
+    if (S.dead > 0 && (S.dead -= dt / S.slow) <= 0.01) { S.dead = 0.01; restart(); } else if (S.busted > 0 && (S.busted -= dt / S.slow) <= 0.01) { S.busted = 0.01; restart(); }
+    env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
+    for (const f of hooks.step) f(dt);
+  }
+  return { S, on, tick, drive, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+})();
+const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };

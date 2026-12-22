@@ -1,6 +1,6 @@
 # grand theft beaumont
 
-top down, gta2 style driving game on the real beaumont, tx street grid. map data is openstreetmap.
+top down, gta2 style crime game on the real beaumont, tx street grid. map data is openstreetmap.
 
 ## run it
 
@@ -8,16 +8,32 @@ top down, gta2 style driving game on the real beaumont, tx street grid. map data
 cd web && python3 -m http.server 8000
 ```
 
-open http://localhost:8000. wasd or arrows to drive, space for handbrake, m for the city map (click to warp), r to reset, scroll to zoom.
+open http://localhost:8000. press anything to start.
+
+wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and swing or shoot on foot. mouse aims and shoots. q or 1 to 4 switch guns. v changes camera (top down, tilted, chase). r radio, h horn or siren, m map and gps (shift click to warp), p pause. controllers and touch work too.
 
 ## what's in it
 
-- three.js renderer (`web/render3d.js`): real 3d buildings under a top down camera, procedural textures from `web/textures.js` (asphalt, sidewalks, grass, siding, brick, shopfronts, office glass, metal, roofs), sun shadows.
-- traffic that keeps right, stops at the real signal and stop sign locations from osm, yields onto bigger roads, queues, and pulls around wrecks.
-- pedestrians on the sidewalks who cross at corners and crosswalks with the walk light and a gap in traffic.
-- cars and people spawn and despawn only offscreen.
-- mission 1, porch gator: start at animal control (yellow marker), grab the gator off a porch near the port, get it to the vet on dowlen before the timer runs out, then turn it loose at hillebrandt bayou. crashing, sliding, speeding over about 65 and hitting people all make the gator angrier. max it out and you fail.
-- code: `web/index.html` (map, car physics, camera, hud overlay), `web/render3d.js` + `web/textures.js` (drawing), `web/npc.js` (traffic, signals, peds), `web/mission.js` (mission).
+- day and night, storms, wet roads, headlights and street lights, bloom, shadows. three.js, everything generated in code, no asset files.
+- on foot, carjacking, fists and guns, car damage and fire, up to five stars, cruisers, roadblocks, swat, a helicopter, busted and wasted.
+- paint shops clear your stars. pawn shops sell guns. both sit where osm says those businesses are.
+- raised overpasses, from the osm bridge tags. you can drive over and under.
+- traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
+- six missions from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town.
+- three radio stations, engines, sirens and rain, all synthesized.
+
+## the code
+
+plain scripts, loaded in this order, all in `web/`:
+
+- `core.js` map loading, collision grid, road lookups, input, saves
+- `textures.js`, `models.js`, `shaders.js` surfaces, meshes, materials
+- `world.js` builds the city in 250 m blocks as you get near
+- `render3d.js` lights, camera, weather, particles, the frame itself
+- `npc.js` traffic and people
+- `game.js` driving, walking, guns, cops, shops
+- `audio.js`, `hud.js`, `missions.js`
+- `main.js` boot, clock, camera moves, menus
 
 ## rebuild the map
 
@@ -33,6 +49,7 @@ overpass-api.de throws 502/504 on the big queries. maps.mail.ru/osm/tools/overpa
 
 - most buildings have no height in osm. tagged ones (edison plaza, san jacinto, goodhue, etc.) use their real level count. untagged ones default to about one story, a little taller for big footprints, churches and offices.
 - road widths come from the road class (and lane count when tagged).
-- no layers yet: you can drive onto an overpass from the road under it.
+- overpass heights and ramp slopes are worked out from the bridge tags, not surveyed.
+- parking stalls, trees, street lights and driveways are made up wherever osm is blank.
 
 map data © openstreetmap contributors, odbl.

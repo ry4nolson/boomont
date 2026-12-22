@@ -1,424 +1,119 @@
-<meta name="claude:viewport-fit-sides" content="cover">
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>Grand Theft Beaumont</title>
+<meta name="claude:search" content="A playable open world crime game in the browser, set on the real street grid of Beaumont, Texas. Drive, walk, steal cars, outrun police, and play six missions based on local news stories, with day and night, storms, radio stations and a gps map. Seen from above like the early GTA games, with a chase camera option.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&display=swap">
 <style>
-  :root { --hud: #f2efe6; --hud-dim: #b9b4a4; --accent: #ffcf3f; --bg: #1b1c18; }
-  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
-  canvas { display: block; position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
-  #gl canvas { z-index: 0; }
-  #c { z-index: 1; }
-  #hud, #speed, #help, #msg, #osm, .touch { z-index: 2; }
-  #hud { position: fixed; left: calc(16px + env(safe-area-inset-left,0px)); top: calc(14px + env(safe-area-inset-top,0px)); color: var(--hud); font: 600 15px/1.35 ui-monospace, Menlo, monospace;
-         text-shadow: 0 1px 0 #000, 0 0 6px #000; pointer-events: none; }
-  #street { font-size: 22px; color: var(--accent); text-transform: lowercase; }
-  #place { color: var(--hud-dim); text-transform: lowercase; }
-  #speed { position: fixed; right: 16px; bottom: 14px; color: var(--hud); font: 700 34px ui-monospace, Menlo, monospace;
-           text-shadow: 0 2px 0 #000; pointer-events: none; }
-  #speed small { font-size: 14px; color: var(--hud-dim); }
-  #help { position: fixed; left: 16px; bottom: 14px; color: var(--hud-dim); font: 13px/1.45 ui-monospace, Menlo, monospace;
-          text-shadow: 0 1px 0 #000; pointer-events: none; }
-  #msg { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); color: var(--accent);
-         font: 900 56px Impact, "Arial Black", sans-serif; letter-spacing: 2px; text-shadow: 0 3px 0 #000, 0 0 16px #000;
-         pointer-events: none; opacity: 0; transition: opacity .25s; text-transform: lowercase; text-align: center; white-space: pre-line; }
-  #osm { position: fixed; right: 16px; bottom: 56px; color: var(--hud-dim); font: 11px ui-monospace, Menlo, monospace; text-shadow: 0 1px 0 #000; }
-  #osm a { color: inherit; }
-  #loading { z-index: 5; position: fixed; inset: 0; display: grid; place-items: center; color: var(--hud);
-             font: 700 20px ui-monospace, Menlo, monospace; background: var(--bg); }
-  .touch { position: fixed; bottom: 70px; width: 76px; height: 76px; border-radius: 50%; background: rgba(255,255,255,.12);
-           border: 2px solid rgba(255,255,255,.25); color: #fff; font: 700 26px sans-serif; display: none;
-           place-items: center; user-select: none; -webkit-user-select: none; touch-action: none; }
-  body.is-touch .touch { display: grid; }
-  body.is-touch #help { display: none; }
+  :root { --ink: #f6f0e2; --dim: #c9c0ac; --sodium: #ffb03a; --bad: #ff5a3c; --cash: #8fd672; --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; background: #0c0d10; overflow: hidden; color: var(--ink); font: 600 18px/1.25 "Barlow Condensed", "Arial Narrow", sans-serif; -webkit-user-select: none; user-select: none; }
+  #gl, #gl canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  body.playing #gl { cursor: crosshair; }
+  #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.45); }
+
+  #tr { position: absolute; right: calc(24px + var(--sr)); top: calc(18px + var(--st)); text-align: right; }
+  #stars { display: flex; gap: 3px; justify-content: flex-end; height: 30px; }
+  #stars svg { width: 30px; height: 30px; fill: rgba(0,0,0,.38); stroke: rgba(246,240,226,.34); stroke-width: 1.4; }
+  #stars svg.on { fill: var(--sodium); stroke: #2a1a04; }
+  #stars.evade svg.on { animation: ev .7s steps(2) infinite; }
+  @keyframes ev { 50% { fill: rgba(255,255,255,.25); } }
+  #cash { font-size: 36px; font-weight: 800; line-height: 1.1; color: var(--cash); }
+  #cashd { height: 22px; font-size: 20px; opacity: 0; } #cashd.go { animation: cd 1.5s ease-out; } #cashd.up { color: var(--cash); } #cashd.dn { color: var(--bad); }
+  @keyframes cd { 0% { opacity: 0; transform: translateY(8px); } 15%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+  #gun { font-size: 22px; } #clock { color: var(--dim); }
+
+  #bl { position: absolute; left: calc(24px + var(--sl)); bottom: calc(22px + var(--sb)); width: 236px; }
+  #radar { display: block; width: 236px; height: 168px; border-radius: 6px 6px 0 0; box-shadow: 0 0 0 2px rgba(0,0,0,.6); }
+  #vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: rgba(0,0,0,.6); padding: 4px 3px; border-radius: 0 0 6px 6px; box-shadow: 0 0 0 2px rgba(0,0,0,.6); }
+  #vitals i { display: block; height: 8px; background: rgba(255,255,255,.14); } #vitals b { display: block; height: 100%; transition: width .18s; }
+  #hp { background: #7fc462; } #ap { background: #5c9fe0; } #vitals.low #hp { background: var(--bad); }
+  #street { position: absolute; left: 252px; bottom: 0; white-space: nowrap; font-size: 23px; font-weight: 800; }
+
+  #speedo { position: absolute; right: calc(24px + var(--sr)); bottom: calc(20px + var(--sb)); text-align: right; line-height: 1; }
+  #mph { font-size: 62px; font-weight: 800; font-variant-numeric: tabular-nums; } #speedo small { font-size: 20px; color: var(--dim); margin-left: 4px; }
+  #cb { height: 5px; width: 128px; margin: 6px 0 0 auto; background: rgba(0,0,0,.5); } #carhp { height: 100%; background: var(--sodium); transition: width .2s; margin-left: auto; }
+  #carname, #station { position: absolute; right: calc(24px + var(--sr)); opacity: 0; white-space: nowrap; } #carname { bottom: 128px; font-size: 30px; font-weight: 800; font-style: italic; } #station { bottom: 162px; color: var(--sodium); font-size: 20px; }
+  .in { animation: nm 3.6s ease-out; } @keyframes nm { 0% { opacity: 0; transform: translateX(24px); } 10%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+
+  #top { position: absolute; left: 50%; top: calc(20px + var(--st)); transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; }
+  #timer { font-size: 42px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } #timer.low { color: var(--bad); }
+  #meter { display: flex; align-items: center; gap: 10px; } #meter i { display: block; width: 170px; height: 10px; background: rgba(0,0,0,.55); box-shadow: 0 0 0 1px rgba(255,255,255,.2); } #mb { display: block; height: 100%; }
+  #low { position: absolute; left: 50%; bottom: calc(34px + var(--sb)); transform: translateX(-50%); width: max(300px, min(620px, calc(100vw - 800px))); display: grid; justify-items: center; gap: 10px; text-align: center; }
+  #obj { font-size: 24px; line-height: 1.15; text-wrap: balance; background: rgba(10,10,12,.6); padding: 7px 16px 8px; border-radius: 4px; }
+  #hint, #toast { background: rgba(10,10,12,.72); padding: 6px 14px 7px; border-radius: 4px; font-size: 19px; } #toast { opacity: 0; transform: translateY(6px); transition: .2s; } #toast.on { opacity: 1; transform: none; } #hint { color: var(--sodium); }
+  #help { position: absolute; left: calc(24px + var(--sl)); top: calc(20px + var(--st)); color: var(--dim); font-size: 17px; line-height: 1.5; transition: opacity 1s; } #help.gone { opacity: 0; } #help b { color: var(--ink); font-weight: 800; display: inline-block; min-width: 62px; }
+
+  #big { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; opacity: 0; transition: opacity .3s; padding: 0 24px; } #big.on { opacity: 1; }
+  #bigt { font-size: clamp(54px, 10vw, 132px); font-weight: 800; font-style: italic; line-height: .9; text-shadow: 0 4px 0 rgba(0,0,0,.55), 0 0 40px rgba(0,0,0,.6); } #big.on #bigt { animation: bg .5s cubic-bezier(.2,1.5,.4,1); } @keyframes bg { from { transform: scale(1.5); opacity: 0; } }
+  #bigs { font-size: clamp(20px, 2.3vw, 27px); margin: 16px auto 0; max-width: 34em; text-wrap: balance; }
+  .bars { position: absolute; left: 0; right: 0; height: 9vh; background: #000; transition: transform .45s; } #b1 { top: 0; transform: translateY(-100%); } #b2 { bottom: 0; transform: translateY(100%); } body.cine .bars { transform: none; } body.cine :is(#tr, #bl, #speedo, #low, #top, #help) { opacity: 0; } #tr, #bl, #speedo, #low, #top { transition: opacity .3s; }
+  #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; } #fade.on { opacity: 1; transition: none; }
+
+  #title { position: fixed; inset: 0; cursor: pointer; background: linear-gradient(90deg, rgba(8,8,12,.72), rgba(8,8,12,.12) 62%, transparent); display: flex; flex-direction: column; justify-content: center; padding: 24px calc(6vw + var(--sr)) 24px calc(6vw + var(--sl)); }
+  #title h1 { margin: 0; font-size: clamp(68px, 14.5vw, 214px); font-weight: 800; font-style: italic; line-height: .8; text-shadow: 0 6px 30px rgba(0,0,0,.5); } #title h1 span { display: block; } #title h1 span:last-child { color: var(--sodium); }
+  #title p { font-size: clamp(20px, 2.2vw, 28px); margin: 30px 0 0; max-width: 27em; text-wrap: balance; } #go { margin-top: 34px; font-size: 26px; font-weight: 800; animation: bl 1.6s ease-in-out infinite; } @keyframes bl { 50% { opacity: .35; } }
+  #title footer { position: absolute; left: calc(6vw + var(--sl)); bottom: calc(20px + var(--sb)); font-size: 15px; color: var(--dim); } a { color: inherit; }
+
+  #pause { position: fixed; inset: 0; background: rgba(9,9,12,.8); overflow: auto; } #pause section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px 7vw; padding: max(9vh, 28px) 6vw 40px; max-width: 1200px; }
+  #pause h2 { font-size: 72px; line-height: .9; font-weight: 800; font-style: italic; margin: 0 0 8px; } #pause footer { padding: 0 6vw 24px; font-size: 15px; color: var(--dim); } #done { color: var(--sodium); font-size: 22px; margin-bottom: 22px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; } #pause button { display: block; font-size: 32px; font-weight: 800; padding: 6px 0; min-height: 46px; text-align: left; } #pause button:hover, button:focus-visible { color: var(--sodium); outline: none; }
+  #pause .opt { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 22px; max-width: 420px; min-height: 48px; } #pause .opt button { font-size: 24px; color: var(--sodium); } #pause input { accent-color: var(--sodium); width: 180px; height: 32px; } dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 22px; margin: 22px 0 0; font-size: 20px; } dt { font-weight: 800; } dd { margin: 0; color: var(--dim); }
+  #bigmap { position: fixed; inset: 0; background: #1b1d17; } #bigc { width: 100%; height: 100%; cursor: grab; touch-action: none; display: block; } #bigmap p { position: absolute; left: calc(24px + var(--sl)); bottom: calc(18px + var(--sb)); margin: 0; padding: 6px 12px; background: rgba(10,10,12,.75); border-radius: 4px; pointer-events: none; } #b-closemap { position: absolute; right: calc(18px + var(--sr)); top: calc(14px + var(--st)); padding: 10px 16px; font-size: 22px; font-weight: 800; background: rgba(10,10,12,.75); border-radius: 4px; }
+  #load { position: fixed; inset: 0; background: #0c0d10; display: grid; align-content: end; padding: 0 6vw 12vh; } #load h2 { font-size: clamp(44px, 8vw, 104px); font-weight: 800; font-style: italic; line-height: .85; margin: 0 0 24px; } #load div { height: 5px; background: #26272c; } #bar { display: block; height: 100%; width: 0; background: var(--sodium); transition: width .2s; } #loadt { margin: 12px 0 0; color: var(--dim); min-height: 1.3em; }
+
+  #tc { display: none; } body.touch #tc { display: block; } body.touch #help { display: none; } #tc > * { position: absolute; pointer-events: auto; touch-action: none; } #stick { left: calc(26px + var(--sl)); bottom: calc(30px + var(--sb)); width: 132px; height: 132px; border-radius: 50%; background: rgba(10,10,12,.35); box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); } #nub { position: absolute; left: 38px; top: 38px; width: 56px; height: 56px; border-radius: 50%; background: rgba(246,240,226,.55); }
+  #tc button { min-width: 74px; height: 74px; border-radius: 37px; background: rgba(10,10,12,.5); box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); font-weight: 800; font-size: 20px; padding: 0 10px; } #t-gas { right: calc(24px + var(--sr)); bottom: calc(118px + var(--sb)); } #t-brake { right: calc(24px + var(--sr)); bottom: calc(34px + var(--sb)); } #t-hb { right: calc(112px + var(--sr)); bottom: calc(34px + var(--sb)); } #t-door { right: calc(112px + var(--sr)); bottom: calc(118px + var(--sb)); } #tc #t-map, #tc #t-pause { height: 44px; min-width: 60px; font-size: 17px; bottom: calc(210px + var(--sb)); } #t-map { right: calc(24px + var(--sr)); } #t-pause { right: calc(94px + var(--sr)); }
+  body.touch #bl { left: calc(14px + var(--sl)); top: calc(14px + var(--st)); bottom: auto; transform: scale(.62); transform-origin: 0 0; } body.touch #speedo { right: 50%; transform: translateX(50%); bottom: calc(14px + var(--sb)); } body.touch #mph { font-size: 38px; } body.touch #cb { margin: 4px auto 0; width: 80px; } body.touch #low { bottom: calc(92px + var(--sb)); width: min(420px, calc(100vw - 400px)); } body.touch #obj { font-size: 18px; } body.touch #street { bottom: auto; top: 100%; left: 0; padding-top: 8px; font-size: 26px; } body.touch :is(#carname, #station) { display: none; } @media (max-height: 560px) { #pause h2 { font-size: 46px; } #pause button { font-size: 24px; } #pause section { padding-top: 24px; } }
+  @media (max-width: 900px) { #low { width: calc(100vw - 48px); bottom: calc(248px + var(--sb)); } #obj { font-size: 21px; } #street { left: 0; bottom: 100%; padding-bottom: 6px; font-size: 19px; } #help { display: none; } #pause section { grid-template-columns: minmax(0, 1fr); } #cash { font-size: 28px; } #stars svg { width: 24px; height: 24px; } body.touch #low { width: calc(100vw - 48px); bottom: calc(270px + var(--sb)); } #top { top: calc(150px + var(--st)); } }
+  @media (prefers-reduced-motion: reduce) { #go, #stars.evade svg.on { animation: none; } }
 </style>
+</head>
+<body>
 <div id="gl"></div>
-<canvas id="c"></canvas>
-<div id="hud"><div id="street"></div><div id="place"></div></div>
-<div id="speed">0 <small>mph</small></div>
-<div id="help">wasd / arrows drive &middot; space handbrake &middot; m map (click to warp) &middot; scroll zoom &middot; r reset</div>
-<div id="msg"></div>
-<div id="osm">map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap contributors</a></div>
-<div id="loading">loading beaumont...</div>
-<div class="touch" data-k="left" style="left:16px">&#9664;</div>
-<div class="touch" data-k="right" style="left:104px">&#9654;</div>
-<div class="touch" data-k="down" style="right:104px">&#9660;</div>
-<div class="touch" data-k="up" style="right:16px">&#9650;</div>
-<script>
-"use strict";
-const cv = document.getElementById("c"), ctx = cv.getContext("2d");
-const $ = id => document.getElementById(id);
-let W = 0, H = 0, DPR = 1;
-function resize() {
-  DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
-  cv.width = W * DPR; cv.height = H * DPR;
-}
-addEventListener("resize", resize); resize();
-
-// ------------------------------------------------------------ palette
-// other scripts (npc.js, mission.js) plug in here
-const hooks = { step: [], ground: [], world: [], screen: [], bigmap: [], hud: [], ready: [] };
-let miniView = null;
-
-
-// ------------------------------------------------------------ map + spatial grid
-const CELL = 128;
-let MAP, grid = new Map(), stamp = 1;
-function cellKey(i, j) { return i * 100003 + j; }
-function bbox(p) {
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (let i = 0; i < p.length; i += 2) {
-    const x = p[i], y = p[i + 1];
-    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
-  }
-  return [x0, y0, x1, y1];
-}
-function insert(obj, type, b) {
-  const i0 = Math.floor(b[0] / CELL), i1 = Math.floor(b[2] / CELL);
-  const j0 = Math.floor(b[1] / CELL), j1 = Math.floor(b[3] / CELL);
-  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
-    const k = cellKey(i, j);
-    let c = grid.get(k);
-    if (!c) grid.set(k, c = { roads: [], buildings: [], water: [], rivers: [], areas: [], rails: [], segs: [] });
-    c[type].push(obj);
-  }
-}
-function query(x0, y0, x1, y1, type) {
-  stamp++;
-  const out = [];
-  const i0 = Math.floor(x0 / CELL), i1 = Math.floor(x1 / CELL);
-  const j0 = Math.floor(y0 / CELL), j1 = Math.floor(y1 / CELL);
-  for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
-    const c = grid.get(cellKey(i, j));
-    if (!c) continue;
-    for (const o of c[type]) if (o._s !== stamp) { o._s = stamp; out.push(o); }
-  }
-  return out;
-}
-
-function prepare(m) {
-  MAP = m;
-  for (const r of m.roads) {
-    r.bb = bbox(r.p);
-    insert(r, "roads", r.bb);
-    // segments for driving queries, inserted per segment so long highways stay cheap
-    for (let i = 0; i + 3 < r.p.length; i += 2) {
-      const s = { r, i, ax: r.p[i], ay: r.p[i + 1], bx: r.p[i + 2], by: r.p[i + 3] };
-      insert(s, "segs", [Math.min(s.ax, s.bx) - r.w, Math.min(s.ay, s.by) - r.w, Math.max(s.ax, s.bx) + r.w, Math.max(s.ay, s.by) + r.w]);
-    }
-  }
-  for (const b of m.buildings) {
-    b.bb = bbox(b.p);
-    b.cx = (b.bb[0] + b.bb[2]) / 2; b.cy = (b.bb[1] + b.bb[3]) / 2;
-    insert(b, "buildings", b.bb);
-  }
-  for (const w of m.water) { w.bb = bbox(w.o.flat()); insert(w, "water", w.bb); }
-  for (const r of m.rivers) { r.bb = bbox(r.p); insert(r, "rivers", [r.bb[0] - r.w, r.bb[1] - r.w, r.bb[2] + r.w, r.bb[3] + r.w]); }
-  for (const a of m.areas) { a.bb = bbox(a.p); insert(a, "areas", a.bb); }
-  for (const p of m.rails) insert({ p }, "rails", bbox(p));
-  buildMinimap();
-}
-
-// ------------------------------------------------------------ geometry helpers
-function segDist2(px, py, ax, ay, bx, by) {
-  const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;
-  let t = L ? ((px - ax) * dx + (py - ay) * dy) / L : 0;
-  t = t < 0 ? 0 : t > 1 ? 1 : t;
-  const qx = ax + t * dx - px, qy = ay + t * dy - py;
-  return qx * qx + qy * qy;
-}
-function inPoly(x, y, p) {
-  let ins = false;
-  for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2) {
-    const xi = p[i], yi = p[i + 1], xj = p[j], yj = p[j + 1];
-    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ins = !ins;
-  }
-  return ins;
-}
-function inWater(x, y) {
-  for (const w of query(x - 1, y - 1, x + 1, y + 1, "water")) {
-    if (w.k === "wet") continue;
-    let ins = false;
-    for (const r of w.o) if (inPoly(x, y, r)) ins = !ins;
-    for (const r of w.i) if (inPoly(x, y, r)) ins = !ins;
-    if (ins) return true;
-  }
-  for (const r of query(x - 1, y - 1, x + 1, y + 1, "rivers")) {
-    if (r.w < 10) continue;
-    for (let i = 0; i + 3 < r.p.length; i += 2)
-      if (segDist2(x, y, r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]) < (r.w / 2) ** 2) return true;
-  }
-  return false;
-}
-// nearest drivable road segment around a point
-function nearestRoad(x, y, rad = 40, needName = false) {
-  let best = null, bd = rad * rad;
-  for (const s of query(x - rad, y - rad, x + rad, y + rad, "segs")) {
-    if (s.r.c > 8 || (needName && s.r.n === undefined)) continue;
-    const d = segDist2(x, y, s.ax, s.ay, s.bx, s.by);
-    if (d < bd) { bd = d; best = s; }
-  }
-  return best ? { s: best, d: Math.sqrt(bd) } : null;
-}
-function onRoad(x, y) {
-  const n = nearestRoad(x, y, 12);
-  return n && n.d <= n.s.r.w / 2 + 0.6 ? n.s.r : null;
-}
-
-// ------------------------------------------------------------ car
-const car = { x: 0, y: 0, a: 0, vx: 0, vy: 0, av: 0, len: 4.6, wid: 2.0, lastSafe: null, sinking: 0, hitCd: 0 };
-const keys = {};
-const KEYMAP = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left",
-                 ArrowRight: "right", KeyD: "right", Space: "hb" };
-addEventListener("keydown", e => {
-  if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
-  if (e.code === "KeyM") bigMap = !bigMap;
-  if (e.code === "KeyR") respawn();
-});
-addEventListener("keyup", e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
-for (const el of document.querySelectorAll(".touch")) {
-  const k = el.dataset.k;
-  el.addEventListener("pointerdown", e => { keys[k] = true; el.setPointerCapture(e.pointerId); });
-  el.addEventListener("pointerup", () => keys[k] = false);
-  el.addEventListener("pointercancel", () => keys[k] = false);
-}
-if (matchMedia("(pointer: coarse)").matches) document.body.classList.add("is-touch");
-
-function placeOnRoad(x, y) {
-  const n = nearestRoad(x, y, 600, true) || nearestRoad(x, y, 3000);
-  if (!n) { car.x = x; car.y = y; return; }
-  const s = n.s, dx = s.bx - s.ax, dy = s.by - s.ay, L = Math.hypot(dx, dy) || 1;
-  let t = ((x - s.ax) * dx + (y - s.ay) * dy) / (L * L); t = Math.max(0, Math.min(1, t));
-  car.x = s.ax + dx * t; car.y = s.ay + dy * t;
-  car.a = Math.atan2(dx, -dy);
-  car.vx = car.vy = car.av = 0; car.sinking = 0;
-}
-function respawn() { const p = car.lastSafe || [0, 0]; placeOnRoad(p[0], p[1]); }
-
-let msgT = 0;
-function flash(t, secs = 2) { const m = $("msg"); m.textContent = t; m.style.opacity = 1; msgT = secs; }
-
-const MPS2MPH = 2.23694;
-function step(dt) {
-  const fx = Math.sin(car.a), fy = -Math.cos(car.a);   // forward
-  const rx = -fy, ry = fx;                               // right
-  let vf = car.vx * fx + car.vy * fy, vr = car.vx * rx + car.vy * ry;
-
-  const road = onRoad(car.x, car.y);
-  const water = !road && inWater(car.x, car.y);
-  const surfaceTop = road ? (road.c <= 1 ? 52 : 40) : 16;    // m/s, ~115 mph on the freeway
-  const accel = road ? 18 : 8;
-
-  if (car.sinking > 0) {
-    car.sinking += dt; vf *= Math.exp(-3 * dt); vr *= Math.exp(-3 * dt);
-    if (car.sinking > 2.2) { respawn(); flash("fished out", 1.5); }
-  } else {
-    if (keys.up) vf += (vf < 0 ? accel * 2 : accel) * dt * (vf > surfaceTop ? 0 : 1);
-    if (keys.down) vf -= (vf > 0.5 ? 22 : 7) * dt;
-    if (vf < -12) vf = -12;
-    if (vf > surfaceTop) vf -= (vf - surfaceTop) * 2.5 * dt;
-    if (water) { car.sinking = 0.01; flash("wasted", 2.2); }
-  }
-  vf -= vf * (keys.up || keys.down ? 0.05 : 0.45) * dt;
-  if (!keys.up && !keys.down && Math.abs(vf) < 0.4) vf = 0;
-
-  const grip = keys.hb ? 1.3 : (road ? 9 : 5);
-  vr *= Math.exp(-grip * dt);
-  if (keys.hb) vf *= Math.exp(-0.8 * dt);
-
-  const steer = (keys.right ? 1 : 0) - (keys.left ? 1 : 0);
-  const sp = Math.abs(vf);
-  const turn = steer * Math.min(1, sp / 6) * (2.6 - Math.min(1.3, sp / 35)) * Math.sign(vf || 1) * (keys.hb ? 1.35 : 1);
-  car.av += (turn - car.av) * Math.min(1, dt * 10);
-  car.a += car.av * dt;
-
-  car.vx = fx * vf + rx * vr; car.vy = fy * vf + ry * vr;
-  car.x += car.vx * dt; car.y += car.vy * dt;
-  collide(dt);
-  for (const f of hooks.step) f(dt);
-  if (road && car.sinking === 0) car.lastSafe = [car.x, car.y];
-}
-
-function carCorners() {
-  const fx = Math.sin(car.a), fy = -Math.cos(car.a), rx = -fy, ry = fx;
-  const hl = car.len / 2, hw = car.wid / 2;
-  return [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [hl, 0], [-hl, 0], [0, hw], [0, -hw]]
-    .map(([f, r]) => [car.x + fx * f + rx * r, car.y + fy * f + ry * r]);
-}
-function collide(dt) {
-  car.hitCd -= dt;
-  const near = query(car.x - 5, car.y - 5, car.x + 5, car.y + 5, "buildings");
-  if (!near.length) return;
-  for (let iter = 0; iter < 3; iter++) {
-    let hit = false;
-    for (const [px, py] of carCorners()) {
-      for (const b of near) {
-        if (px < b.bb[0] || px > b.bb[2] || py < b.bb[1] || py > b.bb[3] || !inPoly(px, py, b.p)) continue;
-        // push out through the closest wall
-        let bd = Infinity, nx = 0, ny = 0;
-        const p = b.p;
-        for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2) {
-          const ax = p[j], ay = p[j + 1], bx = p[i], by = p[i + 1];
-          const d = segDist2(px, py, ax, ay, bx, by);
-          if (d < bd) { bd = d; const ex = bx - ax, ey = by - ay, L = Math.hypot(ex, ey) || 1; nx = ey / L; ny = -ex / L; }
-        }
-        // footprints are clockwise on screen so (ey,-ex) points outward; flip if it doesn't
-        const pen = Math.sqrt(bd) + 0.02;
-        if (inPoly(px + nx * pen, py + ny * pen, p)) { nx = -nx; ny = -ny; }
-        car.x += nx * pen; car.y += ny * pen;
-        const vn = car.vx * nx + car.vy * ny;
-        if (vn < 0) {
-          car.vx -= vn * nx * 1.35; car.vy -= vn * ny * 1.35;
-          car.vx *= 0.8; car.vy *= 0.8;
-          if (-vn > 9 && car.hitCd <= 0) { shake = Math.min(14, -vn * 0.6); car.hitCd = 0.4; }
-        }
-        hit = true;
-        break;
-      }
-    }
-    if (!hit) break;
-  }
-}
-
-// ------------------------------------------------------------ camera + render
-let camX = 0, camY = 0, scale = 5, zoomMul = 1, shake = 0, bigMap = false;
-addEventListener("wheel", e => { zoomMul = Math.max(0.35, Math.min(2.5, zoomMul * (e.deltaY > 0 ? 0.9 : 1.11))); }, { passive: true });
-
-function toScreen(x, y) { return [(x - camX) * scale + W / 2, (y - camY) * scale + H / 2]; }
-
-function polyPath(p) {
-  ctx.moveTo((p[0] - camX) * scale + W / 2, (p[1] - camY) * scale + H / 2);
-  for (let i = 2; i < p.length; i += 2) ctx.lineTo((p[i] - camX) * scale + W / 2, (p[i + 1] - camY) * scale + H / 2);
-}
-
-// the world is drawn by render3d.js; this canvas is the transparent overlay for labels, minimap and map
-function toScreen(x, y, h = 0) { return R3.project(x, y, h); }
-function render() {
-  R3.frame();
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
-  ctx.clearRect(0, 0, W, H);
-  const hw = W / 2 / scale + 30, hh = H / 2 / scale + 30;
-  const x0 = camX - hw, y0 = camY - hh, x1 = camX + hw, y1 = camY + hh;
-  labels(x0, y0, x1, y1);
-  for (const f of hooks.world) f(x0, y0, x1, y1);
-  minimap();
-  for (const f of hooks.screen) f();
-  if (bigMap) drawBigMap();
-}
-
-const LABEL_KINDS = /^(tourism:(museum|attraction|zoo|theme_park|gallery|artwork)|historic|amenity:(university|college|hospital|townhall|theatre|courthouse|library|stadium|arts_centre|place_of_worship|police|fire_station)|leisure:(stadium|park))/;
-function labels(x0, y0, x1, y1) {
-  if (!MAP.pois || scale < 2) return;
-  ctx.font = "600 12px ui-monospace, Menlo, monospace"; ctx.textAlign = "center";
-  let shown = 0;
-  for (const p of MAP.pois) {
-    if (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1 || !LABEL_KINDS.test(p.k)) continue;
-    const [x, y] = toScreen(p.x, p.y, 12);
-    ctx.fillStyle = "rgba(0,0,0,.6)"; ctx.fillText(p.n.toLowerCase(), x + 1, y + 1);
-    ctx.fillStyle = "#ffe9a8"; ctx.fillText(p.n.toLowerCase(), x, y);
-    if (++shown > 14) break;
-  }
-}
-
-// ------------------------------------------------------------ minimap
-let mini, miniS = 0.12, miniOx = 0, miniOy = 0;
-function buildMinimap() {
-  const b = MAP.bounds;
-  miniOx = b[0]; miniOy = b[1];
-  const w = Math.ceil((b[2] - b[0]) * miniS), h = Math.ceil((b[3] - b[1]) * miniS);
-  mini = document.createElement("canvas"); mini.width = w; mini.height = h;
-  const m = mini.getContext("2d");
-  m.fillStyle = "#3a4130"; m.fillRect(0, 0, w, h);
-  const path = p => { m.moveTo((p[0] - miniOx) * miniS, (p[1] - miniOy) * miniS); for (let i = 2; i < p.length; i += 2) m.lineTo((p[i] - miniOx) * miniS, (p[i + 1] - miniOy) * miniS); };
-  m.fillStyle = "#2f5b7a";
-  for (const wt of MAP.water) { if (wt.k === "wet") continue; m.beginPath(); for (const r of wt.o) path(r); for (const r of wt.i) path(r); m.fill("evenodd"); }
-  m.strokeStyle = "#2f5b7a"; m.lineCap = "round";
-  for (const r of MAP.rivers) { if (r.w < 10) continue; m.lineWidth = Math.max(1, r.w * miniS); m.beginPath(); path(r.p); m.stroke(); }
-  m.fillStyle = "#4e4f4a"; m.beginPath(); for (const bd of MAP.buildings) path(bd.p); m.fill();
-  for (const [cls, col, lw] of [[7, "#6b6b62", 0.6], [6, "#8d8c80", 0.9], [5, "#b9b29a", 1.2], [4, "#c9c2a8", 1.4], [3, "#d8cfa6", 1.7], [2, "#e6d58e", 2], [1, "#f0c95a", 2.4], [0, "#ffb640", 2.8]]) {
-    m.strokeStyle = col; m.lineWidth = lw; m.beginPath();
-    for (const r of MAP.roads) if (r.c === cls) path(r.p);
-    m.stroke();
-  }
-  if (MAP.boundary) { m.strokeStyle = "rgba(255,255,255,.35)"; m.setLineDash([6, 4]); m.lineWidth = 1.2; m.beginPath(); for (const r of MAP.boundary) path(r); m.stroke(); }
-}
-function minimap() {
-  const R = Math.min(90, W * 0.14), cx = W - R - 16, cy = R + 16, zoom = 2.2;
-  miniView = { R, cx, cy, zoom };
-  ctx.save(); ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.clip();
-  ctx.fillStyle = "#3a4130"; ctx.fillRect(cx - R, cy - R, R * 2, R * 2);
-  const mx = (car.x - miniOx) * miniS, my = (car.y - miniOy) * miniS;
-  ctx.imageSmoothingEnabled = true;
-  ctx.drawImage(mini, mx - R / zoom, my - R / zoom, R * 2 / zoom, R * 2 / zoom, cx - R, cy - R, R * 2, R * 2);
-  ctx.restore();
-  ctx.strokeStyle = "rgba(0,0,0,.7)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
-  ctx.save(); ctx.translate(cx, cy); ctx.rotate(car.a);
-  ctx.fillStyle = "#ff4a3a"; ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(5, 6); ctx.lineTo(-5, 6); ctx.closePath(); ctx.fill();
-  ctx.restore();
-}
-let bigRect = null;
-function drawBigMap() {
-  const pad = 30, s = Math.min((W - pad * 2) / mini.width, (H - pad * 2) / mini.height);
-  const w = mini.width * s, h = mini.height * s, x = (W - w) / 2, y = (H - h) / 2;
-  bigRect = { x, y, s };
-  ctx.fillStyle = "rgba(10,10,8,.75)"; ctx.fillRect(0, 0, W, H);
-  ctx.drawImage(mini, x, y, w, h);
-  ctx.fillStyle = "#ff4a3a"; ctx.beginPath();
-  ctx.arc(x + (car.x - miniOx) * miniS * s, y + (car.y - miniOy) * miniS * s, 6, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = "#f2efe6"; ctx.font = "700 14px ui-monospace, Menlo, monospace"; ctx.textAlign = "left";
-  ctx.fillText("click anywhere to warp there \u00b7 m to close", x + 8, y + 20);
-  for (const f of hooks.bigmap) f(x, y, s);
-}
-cv.addEventListener("click", e => {
-  if (!bigMap || !bigRect) return;
-  const wx = (e.clientX - bigRect.x) / bigRect.s / miniS + miniOx, wy = (e.clientY - bigRect.y) / bigRect.s / miniS + miniOy;
-  placeOnRoad(wx, wy); camX = car.x; camY = car.y; bigMap = false;
-});
-
-// ------------------------------------------------------------ hud
-let hudT = 0;
-function hud(dt) {
-  $("speed").innerHTML = `${Math.round(Math.hypot(car.vx, car.vy) * MPS2MPH)} <small>mph</small>`;
-  if ((hudT -= dt) > 0) return;
-  hudT = 0.25;
-  for (const f of hooks.hud) f();
-  const n = nearestRoad(car.x, car.y, 20, true);
-  $("street").textContent = n ? MAP.names[n.s.r.n] : "";
-  let best = null, bd = 90 * 90;
-  for (const p of MAP.pois) { const d = (p.x - car.x) ** 2 + (p.y - car.y) ** 2; if (d < bd && LABEL_KINDS.test(p.k)) { bd = d; best = p; } }
-  $("place").textContent = best ? "near " + best.n : "";
-}
-
-// ------------------------------------------------------------ loop
-let last = performance.now();
-function frame(t) {
-  const dt = Math.min(0.05, (t - last) / 1000); last = t;
-  if (!bigMap) for (let i = 0; i < 2; i++) step(dt / 2);
-  const sp = Math.hypot(car.vx, car.vy);
-  const target = Math.min(W, H) / (95 + sp * 2.2) * zoomMul;
-  scale += (target - scale) * Math.min(1, dt * 2);
-  // look ahead a bit in the direction of travel
-  camX += (car.x + car.vx * 0.5 - camX) * Math.min(1, dt * 5);
-  camY += (car.y + car.vy * 0.5 - camY) * Math.min(1, dt * 5);
-  shake *= Math.exp(-8 * dt); if (shake < 0.3) shake = 0;
-  if (msgT > 0 && (msgT -= dt) <= 0) $("msg").style.opacity = 0;
-  render(); hud(dt);
-  requestAnimationFrame(frame);
-}
-
-// wait for npc.js and mission.js to register their hooks first
-addEventListener("DOMContentLoaded", () => fetch("map.json").then(r => r.json()).then(m => {
-  prepare(m);
-  for (const f of hooks.ready) f();
-  placeOnRoad(77, 244); camX = car.x; camY = car.y; car.lastSafe = [car.x, car.y];
-  $("loading").remove();
-  flash("welcome to beaumont", 2.5);
-  requestAnimationFrame(frame);
-}).catch(e => { $("loading").textContent = "couldn't load map.json: " + e.message; console.error(e); }));
-
-window.__game = { car, keys, placeOnRoad, get map() { return MAP; } };
-</script>
+<div id="hud" hidden>
+  <div id="help"><b>wasd</b> move or drive<br><b>e</b> get in, get out<br><b>space</b> handbrake, or hit<br><b>mouse</b> aim and shoot<br><b>v</b> camera<br><b>m</b> map<br><b>r</b> radio<br><b>p</b> everything else</div>
+  <div id="top"><div id="timer" hidden></div><div id="meter" hidden><span id="ml"></span><i><b id="mb"></b></i></div></div>
+  <div id="tr"><div id="stars"></div><div id="cash">$0</div><div id="cashd"></div><div id="gun"></div><div id="clock"></div></div>
+  <div id="bl"><canvas id="radar"></canvas><div id="vitals"><i><b id="hp"></b></i><i><b id="ap"></b></i></div><div id="street"></div></div>
+  <div id="station"></div><div id="carname"></div>
+  <div id="speedo" hidden><span id="mph">0</span><small>mph</small><div id="cb"><div id="carhp"></div></div></div>
+  <div id="low"><div id="toast" role="status"></div><div id="hint" hidden></div><div id="obj" hidden></div></div>
+  <div class="bars" id="b1"></div><div class="bars" id="b2"></div>
+  <div id="big"><div id="bigt"></div><div id="bigs"></div></div>
+  <div id="tc"><div id="stick"><div id="nub"></div></div><button id="t-gas">gas</button><button id="t-brake">brake</button><button id="t-hb">slide</button><button id="t-door">get in</button><button id="t-map">map</button><button id="t-pause">menu</button></div>
+</div>
+<div id="title" hidden>
+  <h1><span>grand theft</span><span>beaumont</span></h1>
+  <p>every street is real. every mission came out of the news. none of it was your idea.</p>
+  <div id="go">press anything</div>
+  <footer>map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap contributors</a>. parody. no real people in here.</footer>
+</div>
+<div id="bigmap" hidden><canvas id="bigc"></canvas><p>click to set a waypoint. drag to move, scroll to zoom. shift click to skip the drive.</p><button id="b-closemap">close</button></div>
+<div id="pause" hidden><section>
+  <div><h2>paused</h2><div id="done"></div><button id="b-resume">keep going</button><button id="b-map">map</button><button id="b-unstuck">i'm stuck</button><button id="b-quit">quit this mission</button></div>
+  <div><div class="opt"><span>camera</span><button id="o-cam">top down</button></div><div class="opt"><span>graphics</span><button id="o-qual">auto</button></div><label class="opt"><span>volume</span><input id="o-vol" type="range" min="0" max="100"></label>
+    <dl><dt>wasd</dt><dd>move, drive</dd><dt>shift</dt><dd>run</dd><dt>e</dt><dd>get in, get out, take someone's car</dd><dt>space</dt><dd>handbrake. on foot, swing or shoot</dd><dt>mouse</dt><dd>aim and shoot, from a car too</dd><dt>q, 1 to 4</dt><dd>switch guns</dd><dt>v</dt><dd>camera: top down, tilted, chase</dd><dt>r</dt><dd>radio</dd><dt>h</dt><dd>horn, or siren if you earned one</dd><dt>m</dt><dd>map and gps</dd></dl></div>
+</section><footer>map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap contributors</a>, odbl. controllers work too.</footer></div>
+<div id="fade"></div>
+<div id="load"><h2>grand theft<br>beaumont</h2><div><b id="bar"></b></div><p id="loadt">unfolding the map</p></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<script src="core.js"></script>
 <script src="textures.js"></script>
+<script src="models.js"></script>
+<script src="shaders.js"></script>
+<script src="world.js"></script>
 <script src="render3d.js"></script>
 <script src="npc.js"></script>
-<script src="mission.js"></script>
+<script src="game.js"></script>
+<script src="audio.js"></script>
+<script src="hud.js"></script>
+<script src="missions.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
