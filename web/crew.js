@@ -34,7 +34,7 @@ const CREW = (() => {
     const [tx, ty] = beside(p), dx = tx - p.x, dy = ty - p.y, d = Math.hypot(dx, dy), pv = Math.hypot(player.vx, player.vy); if (d > 28 || p.stuck > 2.5) return put(p);
     p.go = p.go ? d > 0.35 : d > (pv > 0.5 ? 0.6 : 1.6); let want = p.go ? Math.min(S.mount ? 24 : 9, d * 2.2 + pv * 0.7) : 0; p.v += clamp(want - p.v, -dt * 26, dt * 22); if (p.v < 0.05) { p.v = 0; if (!p.go && pv < 0.5) p.a += angDiff(player.a + p.side * 0.4, p.a) * Math.min(1, dt * 1.2); return; }
     p.a += angDiff(Math.atan2(dx, -dy), p.a) * Math.min(1, dt * 9); const s = Math.min(p.v * dt, d), ux = dx / (d || 1) * s, uy = dy / (d || 1) * s; let moved = 1;
-    if (!buildingAt(p.x + ux, p.y + uy)) { p.x += ux; p.y += uy; } else if (!buildingAt(p.x + ux, p.y)) p.x += ux; else if (!buildingAt(p.x, p.y + uy)) p.y += uy; else moved = 0; p.stuck = moved && d < 12 ? 0 : (p.stuck || 0) + dt;
+    if (!buildingAt(p.x + ux, p.y + uy)) { p.x += ux; p.y += uy; } else if (!buildingAt(p.x + ux, p.y)) p.x += ux; else if (!buildingAt(p.x, p.y + uy)) p.y += uy; else moved = 0; BUMP.around(p, tx, ty, p.v, dt); p.stuck = moved && d < 12 ? 0 : (p.stuck || 0) + dt;
   }
   function stepPets(dt) {
     const foot = car === player && !player.hidden; if (S.mount && (!foot || S.dead || S.busted || S.enter)) off(true);

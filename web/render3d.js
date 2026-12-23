@@ -144,6 +144,7 @@ const R3 = (() => {
     m.max = max; scene.add(m); return m;
   }
   const done = m => { m.instanceMatrix.needsUpdate = true; for (const k in m.A) m.A[k].needsUpdate = true; m.visible = m.count > 0; };
+  const known = (k, geo, ...a) => { BUMP.learn(k, geo); return inst(geo, ...a); };      // the collisions go by the size of the model
   function initThings() {
     const vm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1 });
     // two of each car, a plain one for far off and the full one for up close. the full ones get made one at a time while the title is up
@@ -155,10 +156,10 @@ const R3 = (() => {
     const lm = patch(new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 }), { leaf: 1, fade: 1 }), leafDepth = map => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); }; return d; }, ld2 = leafDepth(lt);
     lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); }
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
-    for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...SPOTS.KINDS, ...HOMES.KINDS]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
+    for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...SPOTS.KINDS, ...HOMES.KINDS]) props[k] = known(k, propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     // big mama's plants. they're props, so you can run them over, but they get leaves instead of paint
-    { const jt = JUNGLE.sheet(), jm = patch(new THREE.MeshStandardMaterial({ map: jt, roughness: 0.9, side: THREE.DoubleSide }), { leaf: 1, lush: 1, fade: 1 }), jd = leafDepth(jt); for (const k of JUNGLE.KINDS) { props[k] = inst(JUNGLE.geometry(k), jm, 160, [["iCol", 3], ["iSt", 4]]); props[k].customDepthMaterial = jd; } }
-    fence = inst(propGeometry("fence"), pm, 1600, [["iCol", 3], ["iSt", 4]]);
+    { const jt = JUNGLE.sheet(), jm = patch(new THREE.MeshStandardMaterial({ map: jt, roughness: 0.9, side: THREE.DoubleSide }), { leaf: 1, lush: 1, fade: 1 }), jd = leafDepth(jt); for (const k of JUNGLE.KINDS) { props[k] = known(k, JUNGLE.geometry(k), jm, 160, [["iCol", 3], ["iSt", 4]]); props[k].customDepthMaterial = jd; } }
+    fence = known("fence", propGeometry("fence"), pm, 1600, [["iCol", 3], ["iSt", 4]]);
     const hm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1, heli: 1 });
     under = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "varying vec2 u; void main() { u = uv * 2. - 1.; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }", fragmentShader: "varying vec2 u; void main() { vec2 q = smoothstep(vec2(1.), vec2(.45), abs(u)); gl_FragColor = vec4(0., 0., 0., q.x * q.y * .62); }" }), 160, [], false); under.renderOrder = 3;
     heli = inst(heliGeometry(), hm, 1, [["iCol", 3], ["iSt", 4]]); rotor = new THREE.Mesh(rotorGeometry(), new THREE.MeshBasicMaterial({ color: 0x101112, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); rotor.visible = false; scene.add(rotor);
@@ -177,7 +178,8 @@ const R3 = (() => {
       hydrant = new THREE.Group(); const m = patch(new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 }), { fade: 1 }), add = (geo, x, y, z, rx = 0, rz = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); q.castShadow = q.receiveShadow = true; hydrant.add(q); };
       add(new THREE.CylinderGeometry(1.7, 1.9, 0.5, 24), 0, 0.25, 0); add(new THREE.CylinderGeometry(1.15, 1.25, 4.6, 24), 0, 2.6, 0); add(new THREE.CylinderGeometry(1.45, 1.45, 0.4, 24), 0, 4.9, 0); add(new THREE.SphereGeometry(1.2, 24, 12, 0, TAU, 0, Math.PI / 2), 0, 5.1, 0); add(new THREE.CylinderGeometry(0.3, 0.3, 0.7, 6), 0, 6.5, 0); add(new THREE.CylinderGeometry(0.55, 0.55, 3.6, 16), 0, 3.5, 0, 0, Math.PI / 2); add(new THREE.CylinderGeometry(0.75, 0.75, 1.7, 16), 0, 3.3, 0.9, Math.PI / 2);
       const b = buildingAt(fm.x, fm.y), sp = b ? snapToRoad(b.cx, b.cy, 200) : { x: fm.x, y: fm.y }; let hx = fm.x, hy = fm.y; if (b) for (let t = 0.05; t < 1; t += 0.03) { hx = lerp(b.cx, sp.x, t); hy = lerp(b.cy, sp.y, t); if (!buildingAt(hx, hy) && !buildingAt(hx + 2, hy + 2) && !buildingAt(hx - 2, hy - 2)) break; }
-      hydrant.position.set(hx, 0, hy); scene.add(hydrant); R3api.hydrant = { x: hx, y: hy };
+      hydrant.position.set(hx, 0, hy); hydrant.updateMatrix(); hydrant.matrixAutoUpdate = false; scene.add(hydrant); R3api.hydrant = { x: hx, y: hy };
+      BUMP.put({ x: hx, y: hy, c: 1, s: 0, hw: 1.6, hl: 1.6, z0: 0, z1: 6.8, ht: 6.8, k: "bighydrant", keep: 0.5, hard: 6, o: { k: "bighydrant", x: hx, y: hy, z: 0, a: 0, s: 1, col: 0xf3f1ea, pose(p) { BUMP.pose(p, hydrant.matrix); hydrant.matrixWorldNeedsUpdate = true; } } });
     }
     // signals: an arm over each approach, on the far side of the junction
     for (const [x, y, c] of MAP.signals) {
@@ -187,7 +189,7 @@ const R3 = (() => {
         const hx = -d.x, hy = -d.y; if (q && q.n < 3) { const tx = K.x - x, ty = K.y - y; if (Math.hypot(tx, ty) > 2 && tx * hx + ty * hy < 0) continue; }
         const fwd = q && q.n >= 3 ? q.w / 2 + 2 : 1, off = d.w / 2 + 0.9, px = x + hx * fwd - hy * off, py = y + hy * fwd + hx * off; if (buildingAt(px, py)) continue;
         const dd = Math.abs(((Math.atan2(hy, hx) - K.a) % Math.PI + Math.PI) % Math.PI);
-        sigArms.push({ x: px, y: py, z: d.z || 0, a: Math.atan2(hy, hx), hx: px + hy * 4.3, hy: py - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1 });
+        sigArms.push({ k: "signal", col: 0x44474a, x: px, y: py, z: d.z || 0, a: Math.atan2(hy, hx), hx: px + hy * 4.3, hy: py - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1 }); BUMP.addProp(sigArms[sigArms.length - 1]);
       }
     }
   }
@@ -290,26 +292,24 @@ const R3 = (() => {
 
   function drawTrees(x, y, R) {
     { const m = trees.oak.material, w = env.camMode >= 2 || env.cine ? THREE.DoubleSide : THREE.FrontSide; if (m.side !== w) { m.side = w; m.needsUpdate = true; } }      // crowns are open underneath, and only a low camera can tell
-    R = Math.min(R, 330); const k = Math.round(x / 24) + "," + Math.round(y / 24) + "," + WORLD.version + "," + Math.round(R / 40); if (k === treeKey) return; treeKey = k;
+    R = Math.min(R, 330); const k = Math.round(x / 24) + "," + Math.round(y / 24) + "," + WORLD.version + "," + Math.round(R / 40); if (env.treeHit > 0) env.treeHit -= frameDt; else if (k === treeKey) return; treeKey = k;
     for (const t in trees) trees[t].count = 0;
     const all = []; for (const c of WORLD.near(x, y, R + 30)) for (const t of c.trees) { const d = (t.x - x) ** 2 + (t.y - y) ** 2; if (d < (R + 30) ** 2) all.push(d, t); }
-    for (let i = 0; i < all.length; i += 2) { const t = all[i + 1], m = trees[t.k === "oak" && t.a > Math.PI ? "oak2" : t.k]; if (m.count >= m.max) continue; place(m, m.count, t.x, t.y, t.z || 0, t.a, 0, 0, t.s); m.A.iCol.setXYZ(m.count, ...t.col); m.count++; }
+    for (let i = 0; i < all.length; i += 2) { const t = all[i + 1], m = trees[t.k === "oak" && t.a > Math.PI ? "oak2" : t.k]; if (m.count >= m.max || t.gone) continue; if (t.hit) m.setMatrixAt(m.count, BUMP.pose(t, M4)); else place(m, m.count, t.x, t.y, t.z || 0, t.a, 0, 0, t.s); m.A.iCol.setXYZ(m.count, ...t.col); m.count++; }
     for (const t in trees) done(trees[t]);
   }
   // there are hundreds of panels, so they only get sorted out when you've moved, or while one's in the air
   let fenceKey = ""; function drawFences(x, y, R, dt) {
     R = Math.min(R, 230); const k = Math.round(x / 20) + "," + Math.round(y / 20) + "," + WORLD.version + "," + Math.round(R / 30); if (env.fenceHit > 0) env.fenceHit -= dt; else if (k === fenceKey) return; fenceKey = k; fence.count = 0;
-    for (const c of WORLD.near(x, y, R + 25)) for (const p of c.fences) { if (Math.abs(p.x - x) > R + 25 || Math.abs(p.y - y) > R + 25) continue; if (p.fly) fly(p, dt); addProp(fence, p); } done(fence);
+    for (const c of WORLD.near(x, y, R + 25)) for (const p of c.fences) { if (Math.abs(p.x - x) > R + 25 || Math.abs(p.y - y) > R + 25) continue; addProp(fence, p); } done(fence);
   }
-  function fly(p, dt) { p.fly -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.97; p.px = Math.min(Math.PI / 2, (p.px || 0) + dt * 6); if (p.fly <= 0) p.fly = 0; }
-  function addProp(m, p, extra) { const i = m.count; if (i >= m.max) return; place(m, i, p.x, p.y, p.z || 0, p.a, p.px || 0, p.pr || 0, p.s || 1); m.A.iCol.setXYZ(i, ...hex(p.col)); m.A.iSt.setXYZW(i, extra || 0, 0, 0, 0); m.count++; }
+  function addProp(m, p, extra) { const i = m.count; if (i >= m.max || p.gone) return; if (p.hit) m.setMatrixAt(i, BUMP.pose(p, M4)); else place(m, i, p.x, p.y, p.z || 0, p.a, p.px || 0, p.pr || 0, p.s || 1); m.A.iCol.setXYZ(i, ...hex(p.col)); m.A.iSt.setXYZW(i, extra || 0, 0, 0, 0); m.count++; }
   function drawProps(x, y, night, inLM, dt, view) {
     for (const k in props) props[k].count = 0;
     const R = Math.min(250, view - 15);
     for (const c of WORLD.near(x, y, R)) {
       for (const p of c.props) {
         if (Math.abs(p.x - x) > R || Math.abs(p.y - y) > R) continue;
-        if (p.hit && p.fly) fly(p, dt);
         addProp(props[p.k], p);
       }
       if (c.strings && night > 0.02) for (const s of c.strings) { const k = night * (0.75 + 0.25 * Math.sin(U.uT.value * 2.3 + s.i * 1.9)); glow(s.x, s.y, s.z, s.size * 1.6, s.c[0] * k * 2, s.c[1] * k * 2, s.c[2] * k * 2); if (s.spill) light(s.x, s.y, s.spill, s.c[0] * 0.5 * k, s.c[1] * 0.5 * k, s.c[2] * 0.5 * k); }
@@ -321,7 +321,7 @@ const R3 = (() => {
   const SIG = { g: [0.1, 2.6, 0.7], y: [3, 1.7, 0.1], r: [3.2, 0.12, 0.08] };
   function drawSignals(inLM, night) {
     const m = props.signal;
-    for (const s of sigArms) { if (!inLM(s.x, s.y, 5)) continue; addProp(m, { x: s.x, y: s.y, z: s.z, a: s.a, col: 0x44474a }); const st = window.signalState ? signalState(s.c, s.axis) : "r", c = SIG[st], o = st === "r" ? 0.42 : st === "g" ? -0.42 : 0, lx = Math.sin(s.a), ly = -Math.cos(s.a); for (const e of [0, -2.1]) glow(s.hx + lx * (o + e), s.hy + ly * (o + e), s.z + 5.72, 1.35, c[0] * 1.4, c[1] * 1.4, c[2] * 1.4); shine(s.hx, s.hy, 5.7, 2.4, c[0] * 2, c[1] * 2, c[2] * 2, 0.3 + night * 0.7); light(s.hx, s.hy, 9, c[0] * (0.1 + night * 0.3), c[1] * (0.1 + night * 0.3), c[2] * (0.1 + night * 0.3)); }
+    for (const s of sigArms) { if (!inLM(s.x, s.y, 5)) continue; addProp(m, s); if (s.hit) continue; const st = window.signalState ? signalState(s.c, s.axis) : "r", c = SIG[st], o = st === "r" ? 0.42 : st === "g" ? -0.42 : 0, lx = Math.sin(s.a), ly = -Math.cos(s.a); for (const e of [0, -2.1]) glow(s.hx + lx * (o + e), s.hy + ly * (o + e), s.z + 5.72, 1.35, c[0] * 1.4, c[1] * 1.4, c[2] * 1.4); shine(s.hx, s.hy, 5.7, 2.4, c[0] * 2, c[1] * 2, c[2] * 2, 0.3 + night * 0.7); light(s.hx, s.hy, 9, c[0] * (0.1 + night * 0.3), c[1] * (0.1 + night * 0.3), c[2] * (0.1 + night * 0.3)); }
     for (const k in props) done(props[k]);
   }
   let frameDt = 0.016, tick = 0;

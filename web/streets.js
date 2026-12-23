@@ -14,7 +14,7 @@ const streetName = (() => {
 })();
 
 const STREETS = K => {
-  const { bucket, tw, box, clearOfRoads, tex, patch, mats, rng } = K, isMLK = r => r.n !== undefined && r.c <= 3 && /martin luther king/i.test(MAP.names[r.n]) && !/frontage/i.test(MAP.names[r.n]);
+  const { loose, bucket, tw, box, clearOfRoads, tex, patch, mats, rng } = K, isMLK = r => r.n !== undefined && r.c <= 3 && /martin luther king/i.test(MAP.names[r.n]) && !/frontage/i.test(MAP.names[r.n]);
   // corners worth slowing down for: bigger signs, and one on each side so you can't miss it. real names, first two words are enough
   const FAMOUS = [["folsom", "odom"]];
   const MED = 1.0;                                 // half the median
@@ -32,9 +32,9 @@ const STREETS = K => {
   }
   // each sign is a little tent, so you can read it from the street and from straight up
   function blades(c) {
-    for (const { x, y, l, k: big, face } of c.blades || []) { const g = [0.62, 0.64, 0.66]; box(x, 0, y, 0.13 * big, 3.05 + big, 0.13 * big, 0, "kit", g);
+    for (const { x, y, l, k: big, face } of c.blades || []) loose("blade", x, y, 0, 0.09 * big, 0.09 * big, 3.05 + big, () => { const g = [0.62, 0.64, 0.66]; box(x, 0, y, 0.13 * big, 3.05 + big, 0.13 * big, 0, "kit", g);
       l.forEach((q, i) => { if (face) { const t = i ? 0.2 : -0.2; q = { nm: q.nm, ux: face.ux * Math.cos(t) - face.uy * Math.sin(t), uy: face.uy * Math.cos(t) + face.ux * Math.sin(t) }; }      // a famous corner turns both names at whoever's coming
-        const W = 4.6 * big, H = 0.52 * big, y0 = 3.05 + (1 - i) * 0.62 * big, j = cells.get(q.nm), u0 = (j % 6 * CW + 1) / 2048, u1 = (j % 6 * CW + CW - 1) / 2048, v1 = 1 - ((j / 6 | 0) * CR + 1) / 2048, v0 = 1 - ((j / 6 | 0) * CR + CR - 1) / 2048, b = bucket("blade"); for (const k of [1, -1]) { const nx = -q.uy * k, ny = q.ux * k, X = ny, Z = -nx, P = (e, h, o, u, v) => [x + X * e * W / 2 + nx * o * big, y0 + h, y + Z * e * W / 2 + ny * o * big, u, v]; b.quad(P(-1, 0, 0.3, u0, v0), P(1, 0, 0.3, u1, v0), P(1, H, 0.02, u1, v1), P(-1, H, 0.02, u0, v1), [nx * 0.88, 0.47, ny * 0.88], [1, 1, 1]); } }); }
+        const W = 4.6 * big, H = 0.52 * big, y0 = 3.05 + (1 - i) * 0.62 * big, j = cells.get(q.nm), u0 = (j % 6 * CW + 1) / 2048, u1 = (j % 6 * CW + CW - 1) / 2048, v1 = 1 - ((j / 6 | 0) * CR + 1) / 2048, v0 = 1 - ((j / 6 | 0) * CR + CR - 1) / 2048, b = bucket("blade"); for (const k of [1, -1]) { const nx = -q.uy * k, ny = q.ux * k, X = ny, Z = -nx, P = (e, h, o, u, v) => [x + X * e * W / 2 + nx * o * big, y0 + h, y + Z * e * W / 2 + ny * o * big, u, v]; b.quad(P(-1, 0, 0.3, u0, v0), P(1, 0, 0.3, u1, v0), P(1, H, 0.02, u1, v1), P(-1, H, 0.02, u0, v1), [nx * 0.88, 0.47, ny * 0.88], [1, 1, 1]); } }); }, { keep: 0.93, hard: 1.5 });
   }
   // ------------------------------------------------------------ mlk
   // the median, wherever there's room and no cross street

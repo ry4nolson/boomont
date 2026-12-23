@@ -83,7 +83,7 @@ function inWater(x, y) {
 }
 function buildingAt(x, y) {
   for (const b of query(x, y, x, y, "buildings"))
-    if (x > b.bb[0] && x < b.bb[2] && y > b.bb[1] && y < b.bb[3] && inPoly(x, y, b.p)) return b;
+    if (!b.thin && x > b.bb[0] && x < b.bb[2] && y > b.bb[1] && y < b.bb[3] && inPoly(x, y, b.p)) return b;      // thin is a garden wall. those come down, bump.js has them
   return null;
 }
 // straight line between two points with no building in the way

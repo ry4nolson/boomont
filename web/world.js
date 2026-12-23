@@ -64,6 +64,30 @@ const WORLD = (() => {
   let out = {};                                  // material name -> Bucket, for whatever is being built right now
   const bucket = m => out[m] || (out[m] = new Bucket(m === "asphalt"));
   let aoP = [], aoK = [];
+  // ---------------------------------------------------------------- what you can hit
+  // the block being built keeps a list of what's in it. solids stay put: porch posts, bridge legs, whatever's holding up a roof.
+  // things come down when you hit them: signs, gas pumps, the trailers at NotOK. bump.js does the hitting
+  let cur = null, held = 0;
+  function solid(x, y, hw, hl, a, z0, z1) {
+    if (!cur || held || z0 > 0.8 || z1 < 0.7 || hw < 0.02 || hl < 0.02) return; const b = buildingAt(x, y); if (b && !b.gas) return;
+    if (query(x, y, x, y, "segs").some(s => s.r.c <= 7 && Math.min(s.az, s.bz) < 2 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 0.2) ** 2)) return;
+    cur.solids.push({ x, y, c: Math.cos(a), s: Math.sin(a), hw, hl, z0, z1 });
+  }
+  // draw is whatever puts it in the block's mesh. this remembers which triangles those were, so they can get up and leave.
+  // o.legs is for anything you can drive under: [x, y, half wide, half long] for each one, from the middle
+  function loose(k, x, y, a, hw, hl, ht, draw, o = {}) {
+    if (!cur || held) return draw(); const c = cur, was = {}, id = k + Math.round(x * 10) + "," + Math.round(y * 10); for (const m in out) was[m] = out[m].pos.length / 3;
+    held++; draw(); held--; const parts = []; for (const m in out) { const n0 = was[m] || 0, B = out[m]; if (B.pos.length / 3 <= n0) continue; if (c.broke.has(id)) { B.pos.length = B.nor.length = B.col.length = n0 * 3; B.uv.length = n0 * 2; if (B.rd) B.rd.length = n0 * 4; if (!n0) delete out[m]; } else parts.push([m, n0, B.pos.length / 3]); }
+    if (parts.length) c.things.push({ k, x, y, x0: x, y0: y, z: 0, a: 0, turn: a, hw, hl, ht, keep: 0.8, hard: 2, col: [0.5, 0.5, 0.5], ...o, parts, pose: p => topple(c, id, p) });
+  }
+  const _m = new THREE.Matrix4();
+  function topple(c, id, p) {
+    if (!p.mesh) { c.broke.add(id); p.mesh = []; if (!c.meshes) return;
+      for (const [m, n0, n1] of p.parts) { const from = c.meshes.find(q => q.name === m); if (!from) continue; const g = new THREE.BufferGeometry(), A = from.geometry.attributes; for (const k in A) { const s = A[k].itemSize; g.setAttribute(k, new THREE.BufferAttribute(A[k].array.slice(n0 * s, n1 * s), s)); }
+        const q = g.attributes.position.array, w = A.position.array; for (let i = 0; i < q.length; i += 3) { q[i] -= p.x0; q[i + 2] -= p.y0; } g.computeBoundingSphere(); w.fill(0, n0 * 3, n1 * 3); A.position.needsUpdate = true;      // what's left behind is a pile of triangles with no size
+        const me = new THREE.Mesh(g, mats[m]); me.name = "down"; me.matrixAutoUpdate = false; me.castShadow = from.castShadow; me.receiveShadow = true; me.renderOrder = from.renderOrder; me.layers.mask = from.layers.mask; scene.add(me); c.meshes.push(me); p.mesh.push(me); } }
+    BUMP.pose(p, _m); for (const m of p.mesh) { m.matrix.copy(_m); m.matrixWorldNeedsUpdate = true; m.visible = !p.gone; }
+  }
 
   const tri2 = (outer, holes) => {
     const V = r => { const a = []; for (let i = 0; i < r.length; i += 2) a.push(new THREE.Vector2(r[i], r[i + 1])); if (a.length > 3 && a[0].equals(a[a.length - 1])) a.pop(); return a; };
@@ -224,7 +248,7 @@ const WORLD = (() => {
     const c = Math.cos(a), s = Math.sin(a), [tx, ty] = tw[mat], pt = (u, v) => [x + u * c - v * s, z + u * s + v * c], kit = mat === "kit", U = kit ? () => 0.125 : v => v, V = kit ? () => 0.875 : v => v;      // the kit's first square is plain paint
     const q = [pt(-w / 2, -l / 2), pt(w / 2, -l / 2), pt(w / 2, l / 2), pt(-w / 2, l / 2)], b = bucket(mat);
     for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4], n = [(A[0] + B[0]) / 2 - x, 0, (A[1] + B[1]) / 2 - z], len = Math.hypot(B[0] - A[0], B[1] - A[1]) / tx, d = Math.hypot(n[0], n[2]) || 1; n[0] /= d; n[2] /= d; b.quad([A[0], y, A[1], U(0), V(0)], [B[0], y, B[1], U(len), V(0)], [B[0], y + h, B[1], U(len), V(h / ty)], [A[0], y + h, A[1], U(0), V(h / ty)], n, col); }
-    const [ux, uy] = tw[top], T = q.map(v => [v[0], y + h, v[1], U(v[0] / ux), V(-v[1] / uy)]); bucket(top).quad(T[0], T[1], T[2], T[3], UP, col);
+    solid(x, z, w / 2, l / 2, a, y, y + h); const [ux, uy] = tw[top], T = q.map(v => [v[0], y + h, v[1], U(v[0] / ux), V(-v[1] / uy)]); bucket(top).quad(T[0], T[1], T[2], T[3], UP, col);
   }
   function disc(x, z, r, y, h, mat, col = WHITE, gx = 0, gz = 0, rd = null) {
     const [w, t] = tw[mat], b = bucket(mat), N = 20;
@@ -289,8 +313,8 @@ const WORLD = (() => {
     }
   }
   function spire(x, y, z, r, h) { const b = bucket("shingle"), c = [0.4, 0.44, 0.5]; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + TAU / 8, e = a + TAU / 4, m = a + TAU / 8; b.tri([x + Math.cos(a) * r * 1.41, y, z + Math.sin(a) * r * 1.41, 0, 0], [x + Math.cos(e) * r * 1.41, y, z + Math.sin(e) * r * 1.41, 0.5, 0], [x, y + h, z, 0.25, 1.5], [Math.cos(m) * 0.96, 0.28, Math.sin(m) * 0.96], c); } }
-  const shapes = BUILDS({ chunkAt, bucket, tw, box, flat, inset, slope, walls, strip, spire, rng, toned, SHING, Y, polyArea: p => polyArea(p), clearOfRoads: (...a) => clearOfRoads(...a) });
-  const streets = STREETS({ bucket, tw, box, tex, patch, mats, rng, Y, clearOfRoads: (...a) => clearOfRoads(...a) });
+  const shapes = BUILDS({ loose, solid, chunkAt, bucket, tw, box, flat, inset, slope, walls, strip, spire, rng, toned, SHING, Y, polyArea: p => polyArea(p), clearOfRoads: (...a) => clearOfRoads(...a) });
+  const streets = STREETS({ loose, bucket, tw, box, tex, patch, mats, rng, Y, clearOfRoads: (...a) => clearOfRoads(...a) });
   function polyArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
 
   // ---------------------------------------------------------------- signs
@@ -364,6 +388,9 @@ const WORLD = (() => {
       landmarks.push({ n: s.nm, x: s.px, y: s.py, gx: q.x, gy: q.y, k, look: SPOTS.LOOK[s.nm] }); }
   }
   function poleSign(q) {
+    const a = Math.atan2(q.ux, -q.uy), big = q.w > 9, r = big ? 0.25 : 0.17; loose("bigsign", q.x, q.y, a, r, r, q.top, () => poleSign2(q), { keep: big ? 0.55 : 0.68, hard: big ? 7 : 4.5, legs: big ? [-0.3, 0.3].map(e => [e * q.w, 0, r, r]) : null });
+  }
+  function poleSign2(q) {
     const [cx, cy, cw] = cell2.get(q.nm), h = q.w / 2, y1 = q.top, y0 = y1 - h, u0 = cx / 2048, u1 = (cx + cw) / 2048, v1 = 1 - cy / 2048, v0 = 1 - (cy + cw / 2) / 2048, a = Math.atan2(q.ux, -q.uy), b = bucket("sign2"), T = 0.32;
     for (const k of [1, -1]) { const nx = q.ux * k, nz = q.uy * k, X = nz, Z = -nx, P = (e, y, u, v) => [q.x + X * e * q.w / 2 + nx * T, y, q.y + Z * e * q.w / 2 + nz * T, u, v]; b.quad(P(-1, y0, u0, v0), P(1, y0, u1, v0), P(1, y1, u1, v1), P(-1, y1, u0, v1), [nx, 0, nz], WHITE); }
     box(q.x, y0 - 0.12, q.y, q.w + 0.2, h + 0.24, T * 1.9, a, "metal", [0.34, 0.34, 0.36]);
@@ -378,6 +405,9 @@ const WORLD = (() => {
   }
   function sign(s) {
     if (s.pole && s.at && !s.big) return;      // the tall one out front is plenty
+    if (s.pole) loose("bigsign", s.x, s.y, 0, 0.12, 0.12, s.h + s.w * 0.1, () => sign2(s), { keep: 0.75, hard: 3, legs: [-0.4, 0.4].map(e => [e * s.w, -s.w * 0.166 * 0.31, 0.12, 0.12]) }); else sign2(s);
+  }
+  function sign2(s) {
     const gas = s.pole ? null : query(s.x - 1, s.y - 1, s.x + 1, s.y + 1, "buildings").find(b => b.top && inPoly(s.x, s.y, b.p)); if (gas) return gasSign(s, gas);
     const w = s.w, t = w * 0.166, u = (s.row % 4) * 0.25, v = 1 - (Math.floor(s.row / 4) + 1) * 85 / 2048, dv = 85 / 2048, own = s.b && !s.pole && s.x === s.b.cx, y0 = Math.max(s.h, own && s.b.signY || 0), up = t * 0.62, bk = t * 0.78, z = s.y + bk / 2, b = bucket("sign");
     b.quad([s.x - w / 2, y0, z, u, v], [s.x + w / 2, y0, z, u + 0.25, v], [s.x + w / 2, y0 + up, z - bk, u + 0.25, v + dv], [s.x - w / 2, y0 + up, z - bk, u, v + dv], [0, 0.78, 0.62], WHITE);
@@ -499,9 +529,14 @@ const WORLD = (() => {
   function wires(c) {
     if (!poles) planPoles(); const X0 = c.i * CH, Y0 = c.j * CH, P = []; const run = (a, b, sag, n = 7) => { let p = a; for (let i = 1; i <= n; i++) { const t = i / n, q = [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - sag * 4 * t * (1 - t), lerp(a[2], b[2], t)]; P.push(...p, ...q); p = q; } };
     const mine = polesNear(X0 + CH / 2, Y0 + CH / 2, CH / 2).filter(q => q.x >= X0 && q.x < X0 + CH && q.y >= Y0 && q.y < Y0 + CH); c.poles = mine;
-    for (const q of mine) for (const o of q.to) { const f = Math.cos(q.a - o.a) < 0 ? -1 : 1; for (const k of [-1.15, 0.5, 1.15]) run([q.x + Math.cos(q.a) * k, 9.43, q.y + Math.sin(q.a) * k], [o.x + Math.cos(o.a) * k * f, 9.43, o.y + Math.sin(o.a) * k * f], 0.9); for (const h of [6.4, 6.6]) run([q.x, h, q.y], [o.x, h, o.y], 1.1); }
-    for (const b of c.blds) { if (b.t > 1 || b.p.length < 6) continue; let w = null, bd = 42; for (const q of polesNear(b.cx, b.cy, 42)) { const d = Math.hypot(q.x - b.cx, q.y - b.cy); if (d < bd) { bd = d; w = q; } } if (!w) continue; let e = null, ed = 1e9; for (let i = 0; i < b.p.length; i += 2) { const d = Math.hypot(b.p[i] - w.x, b.p[i + 1] - w.y); if (d < ed) { ed = d; e = [b.p[i], b.h + 0.3, b.p[i + 1]]; } } run([w.x, 8, w.y], e, 0.5, 5); }
-    if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.LineSegments(g, mats.wire); m.matrixAutoUpdate = false; m.castShadow = true; m.renderOrder = 4; scene.add(m); c.meshes.push(m); }
+    for (const q of mine) for (const o of q.to) { if (q.down || o.down) continue; const f = Math.cos(q.a - o.a) < 0 ? -1 : 1; for (const k of [-1.15, 0.5, 1.15]) run([q.x + Math.cos(q.a) * k, 9.43, q.y + Math.sin(q.a) * k], [o.x + Math.cos(o.a) * k * f, 9.43, o.y + Math.sin(o.a) * k * f], 0.9); for (const h of [6.4, 6.6]) run([q.x, h, q.y], [o.x, h, o.y], 1.1); }
+    for (const b of c.blds) { if (b.t > 1 || b.p.length < 6) continue; let w = null, bd = 42; for (const q of polesNear(b.cx, b.cy, 42)) { const d = Math.hypot(q.x - b.cx, q.y - b.cy); if (d < bd) { bd = d; w = q; } } if (!w || w.down) continue; let e = null, ed = 1e9; for (let i = 0; i < b.p.length; i += 2) { const d = Math.hypot(b.p[i] - w.x, b.p[i + 1] - w.y); if (d < ed) { ed = d; e = [b.p[i], b.h + 0.3, b.p[i + 1]]; } } run([w.x, 8, w.y], e, 0.5, 5); }
+    if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.LineSegments(g, mats.wire); m.matrixAutoUpdate = false; m.castShadow = true; m.renderOrder = 4; scene.add(m); c.meshes.push(m); c.wire = m; }
+  }
+  // a pole came down, and it took its wires with it
+  function snip(x, y) {
+    for (const q of polesNear(x, y, 1)) if (Math.hypot(q.x - x, q.y - y) < 1) q.down = 1;
+    for (const c of near(x, y, 70)) if (c.built && c.wire) { scene.remove(c.wire); c.wire.geometry.dispose(); c.meshes.splice(c.meshes.indexOf(c.wire), 1); c.wire = null; wires(c); }
   }
 
   // ---------------------------------------------------------------- back yards
@@ -597,7 +632,7 @@ const WORLD = (() => {
   }
   // done in small bites so a new block doesn't hitch the game. it stops at every yield if the frame's time is up
   function* buildChunk(c) {
-    let k0 = 0; for (const s of c.segs) { segGeom(s); if (++k0 % 12 === 0) yield; }
+    cur = c; c.solids = []; c.things = []; c.broke = c.broke || new Set(); let k0 = 0; for (const s of c.segs) { segGeom(s); if (++k0 % 12 === 0) yield; }
     yield;
     for (const [r, k] of c.ends) {
       const x = r.p[2 * k], z = r.p[2 * k + 1], h = r.z ? r.z[k] : 0, ww = walkW(r), lift = (8 - Math.min(8, r.c)) * 0.0016;
@@ -611,12 +646,12 @@ const WORLD = (() => {
     }
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
-    yield; pave(c); yield; lots(c); yield; litter(c); yield;
+    cur = null; yield; pave(c); yield; lots(c); yield; litter(c); yield;
     c.meshes = []; flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
     if (!c.trees) { yield; scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); }
-    c.built = true;
+    c.built = true; BUMP.index(c);
   }
-  function dropChunk(c) { for (const m of c.meshes) { scene.remove(m); m.geometry.dispose(); } c.meshes = c.fine = null; c.built = false; }
+  function dropChunk(c) { BUMP.clear(c); c.wire = null; for (const m of c.meshes) { scene.remove(m); m.geometry.dispose(); } c.meshes = c.fine = null; c.built = false; }
 
   let version = 0, lastSweep = 0, job = null;        // job is the block that's half built
   // build what's near (closest first). returns true if anything changed
@@ -661,7 +696,7 @@ const WORLD = (() => {
       for (let i = 0; i + 1 < n; i++) chunkAt((r.p[2 * i] + r.p[2 * i + 2]) / 2, (r.p[2 * i + 1] + r.p[2 * i + 3]) / 2).segs.push({ r, i, ax: r.p[2 * i], ay: r.p[2 * i + 1], bx: r.p[2 * i + 2], by: r.p[2 * i + 3], az: r.z ? r.z[i] : 0, bz: r.z ? r.z[i + 1] : 0 });
       if (r.c <= 8) for (const k of [0, n - 1]) chunkAt(r.p[2 * k], r.p[2 * k + 1]).ends.push([r, k]);
     }
-    for (const b of MAP.buildings) chunkAt(b.cx, b.cy).blds.push(b);
+    for (const b of MAP.buildings) { if (b.lm === "wall" || b.lm === "gate") b.thin = 1; chunkAt(b.cx, b.cy).blds.push(b); }
     MAP._stops = new Map(); for (const s of MAP.stops) { const k = ck(s[0], s[1]); if (!MAP._stops.has(k)) MAP._stops.set(k, []); MAP._stops.get(k).push(s); }
     streets.init(nodes, NK, chunkAt); makeSigns(); shapes.sortOut(MAP);
   }
@@ -669,5 +704,5 @@ const WORLD = (() => {
     const o = offsets(p), b = bucket("metal");
     for (const s of [-0.72, 0.72]) for (let i = 0; i + 3 < p.length; i += 2) { const v = (k, d) => { const x = p[2 * k] + o[2 * k] * (s + d), z = p[2 * k + 1] + o[2 * k + 1] * (s + d); return [x, 0.12, z, 0.02, 0]; }, k = i / 2; b.quad(v(k, 0.06), v(k, -0.06), v(k + 1, -0.06), v(k + 1, 0.06), UP, [0.7, 0.6, 0.52]); }
   }
-  return { init, stream, near, landmarks, get blades() { return [...chunks.values()].flatMap(c => c.blades || []); }, get posts() { return [...chunks.values()].flatMap(c => c.posts); }, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
+  return { init, stream, near, snip, landmarks, get blades() { return [...chunks.values()].flatMap(c => c.blades || []); }, get posts() { return [...chunks.values()].flatMap(c => c.posts); }, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
 })();
