@@ -94,7 +94,7 @@ map data © openstreetmap contributors, overture maps, microsoft, odbl. aerial p
 
 ## the look
 
-roads carry a second set of coordinates (`rd`: across, along, half width, lanes and age) so the shader knows where tires run, and `TEX.wear` is the cracks and stains. trees are cards with leaves on them (`treeGeometry`), cars are one skin (`shell` in models.js) with panel gaps drawn by the shader. poles, wires, fences, parking rows, yard junk and store lights are planned in world.js from the map, nothing is placed by hand. on wet nights `shine` in render3d.js draws every light twice.
+roads carry a second set of coordinates (`rd`) so the shader knows where tires run, see "bad roads". `TEX.wear` is the stains. trees are cards with leaves on them (`treeGeometry`), cars are one skin (`shell` in models.js) with panel gaps drawn by the shader. poles, wires, fences, parking rows, yard junk and store lights are planned in world.js from the map, nothing is placed by hand. on wet nights `shine` in render3d.js draws every light twice.
 
 ## scans
 
@@ -115,6 +115,16 @@ roads carry a second set of coordinates (`rd`: across, along, half width, lanes 
 every door, window and painted board is one square of one picture (`T.kit` in textures.js), so a whole block of them is one draw. walls have no windows painted on them anymore. a color over 3 is neon: paint in the day, light at night. thin stuff (sills, rails) goes in `kit2`, which has no shadow and turns off past 230 m. a small unsigned store on a street of houses gets treated as a house, because the scan got a lot of those wrong.
 
 blocks get built in small bites now (`buildChunk` is a generator), so driving into a new one hitches less than it used to.
+
+## bad roads
+
+on purpose. real boomont streets are tan concrete slabs held together with tar. `made()` in world.js picks what a road is made of and how old it is, and packs that in one number: neighborhood concrete (the worst), big road, asphalt, interstate (the best of the bunch, you still have to drive on it), mlk, and the dark ring road at the mall. the `o.lane` part of shaders.js draws it: slabs, joints, sealed cracks, shattered slabs, broken corners, patches, potholes and puddles. `bad` in there is the one number to turn up or down. `TEX.tar` is the crack picture: red is tar, green is shattered, blue is pebbles.
+
+none of it changes how anything drives. potholes and curbs are only looks.
+
+`kerb()` in world.js pours the curbs in short pieces. some are chipped, sunk or missing, and they drop at driveways. mlk skips all of this.
+
+`r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`trackPoint` in npc.js). signals lie on their side, red on the left.
 
 ## the cars
 

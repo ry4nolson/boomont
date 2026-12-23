@@ -264,6 +264,20 @@ const TEX = (() => {
     cell(15, () => { g.lineCap = "round"; g.lineWidth = 9; const l = (c, ...p) => { g.strokeStyle = c; g.beginPath(); p.forEach(q => g.lineTo(...q)); g.stroke(); }; l("rgba(226,120,24,.8)", [20, 70], [236, 78]); l("rgba(226,120,24,.8)", [60, 44], [60, 104]); l("rgba(226,120,24,.8)", [160, 48], [190, 76], [160, 106]); l("rgba(40,110,200,.75)", [30, 190], [220, 176]); l("rgba(40,110,200,.75)", [90, 160], [90, 214]); });
   }), n: null, m: null };
 
+  // what holds a boomont street together, 16 m a tile. red is the black tar the city pours in the cracks, green is a slab that gave up, blue is pebbles
+  T.tar = { c: canvas(1024, 1024, (g, w, h) => {
+    g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "lighter"; g.lineCap = "round";
+    const im = g.getImageData(0, 0, w, h); for (let i = 0; i < w * h; i++) im.data[i * 4 + 2] = 60 + rnd() * 135 | 0; g.putImageData(im, 0, 0);
+    const seg = (a, b, col, lw) => wrap(w, h, (ox, oy) => { if (Math.max(a[0], b[0]) + ox < -20 || Math.min(a[0], b[0]) + ox > w + 20 || Math.max(a[1], b[1]) + oy < -20 || Math.min(a[1], b[1]) + oy > h + 20) return; g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(a[0] + ox, a[1] + oy); g.lineTo(b[0] + ox, b[1] + oy); g.stroke(); });
+    // it wanders, it forks, and whoever ran the tar wand didn't have a steady hand
+    const go = (x, y, a, n, d) => { const a0 = a; let lw = 3.6 + rnd() * 2.4; for (let k = 0; k < n; k++) { a += (rnd() - 0.5) * 1.5 + (a0 - a) * 0.3; const l = 7 + rnd() * 9, q = [x + Math.cos(a) * l, y + Math.sin(a) * l]; lw = clamp(lw + (rnd() - 0.5) * 2.2, 2.2, 7); if (rnd() > 0.03) seg([x, y], q, "rgb(255,0,0)", lw); [x, y] = q; if (d && k > 5 && rnd() < 0.055) go(x, y, a0 + (rnd() < 0.5 ? -1 : 1) * (0.8 + rnd() * 0.7), n * 0.6 | 0, d - 1); } };
+    for (let i = 0; i < 11; i++) go((i % 4 + rnd()) * w / 4, ((i >> 2) + rnd()) * h / 4, rnd() * 7, 22 + rnd() * 22 | 0, 2);
+    // shattered: a crooked grid of chunks
+    const N = 17, pt = Array.from({ length: N * N }, () => [rnd() * 0.85, rnd() * 0.85]), at = (i, j) => { const q = pt[(j + N) % N * N + (i + N) % N]; return [(i + q[0]) * w / N, (j + q[1]) * h / N]; };
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) for (const [u, v] of [[1, 0], [0, 1], [1, 1]]) { if (rnd() < (u && v ? 0.7 : 0.12)) continue; let a = at(i, j); const b = at(i + u, j + v), lw = 1.4 + rnd() * 2.4; for (let k = 1; k <= 5; k++) { const t = k / 5, e = k < 5 ? 9 : 0, q = [lerp(a[0], b[0], 1 / (6 - k)) + (rnd() - 0.5) * e, lerp(a[1], b[1], 1 / (6 - k)) + (rnd() - 0.5) * e]; seg(a, q, "rgb(0,230,0)", lw); a = q; } }
+    g.globalCompositeOperation = "source-over";
+  }), n: null, m: null };
+
   // ------------------------------------------------------------ photos of real stuff
   // scans from poly haven (cc0, list in CREDITS.md) go under the windows and paint lines drawn here. if they don't load, the drawn ones above stay
   T.scans = async () => {
