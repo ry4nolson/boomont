@@ -44,6 +44,7 @@ found something broken? open an issue. say where you were (the street name on th
 want to fix it yourself? fork it, change something in `web/`, reload the page, send a pull request. there's no build step, it's plain javascript in the order index.html loads it. small pull requests go in faster than big ones.
 
 - if you touched a road or anything in core.js, run `node tools/drivecheck.js`. it drives every lane in town and lists anything that would stop a car. it needs node and nothing else.
+- every pull request gets checked for how hard it is on a phone, see "staying fast".
 - if you touched traffic, run `node tools/trafficcheck.js`. it drives a minute of traffic in six parts of town and counts cars that spin, slide, overlap or get stuck.
 - names and jokes are all in `web/names.js`.
 - no real logos or brand names, and don't put anybody's real name, face or address in it. the people in `web/crew/` said yes themselves.
@@ -83,9 +84,11 @@ plain scripts, loaded in this order, all in `web/`:
 - `game.js` driving, walking, guns, cops, shops
 - `audio.js`, `hud.js`, `missions.js`
 - `bump.js` what's solid, what breaks, and how things fall over
+- `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `cockpit.js` the view from the driver's seat
+- `stress.js` the stress test, does nothing unless you ask for it
 - `main.js` boot, clock, camera moves, menus
 
 ## rebuild the map
@@ -132,6 +135,22 @@ lights come in two halves, both in render3d.js. `light` is what lands on the gro
 `uHt` is a height map of whatever's near the camera, drawn from above every frame. it darkens ground next to tall things and stops street lights at walls. `TEX.litter` is one sheet of 16 flat things (manholes, leaves, weeds, patches). `litter()` in world.js lays them down, `clutter()` and `extras()` do the things that stand up. cars and people get `iMo` (steer, wheel spin, driver) per instance.
 
 `Q` in main.js is the list of graphics levels. auto walks down it when frames get slow. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
+
+## staying fast
+
+two halves. the stress test finds out what a real phone or computer can take, and the budget keeps updates under it.
+
+**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about two and a half minutes: every graphics level, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. it does both cameras and ends with something you can copy and send. it doesn't change your settings.
+
+**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in both cameras, and counts draw calls, triangles, memory and download size at the worst spot in town. it runs by itself on every pull request (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it.
+
+```
+npm install --no-save playwright three@0.158.0
+npx playwright install chromium
+node tools/budget.js
+```
+
+it only counts. it can't tell you if the javascript got slow or a shader got heavier, there's no graphics chip on those machines. that's what the stress test is for, so run it again after anything big.
 
 ## the buildings
 
@@ -240,6 +259,12 @@ it's in bump.js. everything is a box that can be turned, and cars check their wh
 - something that never moves: `solid(x, y, half width, half length, angle, bottom, top)`. save that for buildings.
 
 people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed cars get let through so the road doesn't lock up, so you'll still catch one now and then. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
+
+## cars coming apart
+
+`web/wreck.js`. bumpers, hood, trunk and front doors come off when you hit something hard enough, and wheels go too when a car blows up. pieces bounce, slide, and get kicked down the road if somebody drives into them. a car stays stripped until it's fixed (paint shop, or "bring it here" for the rat rod).
+
+`cut` splits every car by its shape when it loads and gives each corner a `zone` number, so a new car in carkinds.js gets this without any work. a loose piece is the same model drawn again with everything but that zone folded away, so there are no new models. `hit` is how hard is hard enough. 48 pieces at most (`MOST`), oldest goes first.
 
 ## signs and landmarks
 
