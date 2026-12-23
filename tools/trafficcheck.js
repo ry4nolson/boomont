@@ -1,14 +1,15 @@
 // runs the real traffic with no browser and counts what looks wrong: cars turning on a dime, sliding sideways, inside each other, or stuck.
-// node tools/trafficcheck.js [seconds] [seed]
+// node tools/trafficcheck.js [seconds] [seed] [--town lumberton]
 // it loads the game's own files, so it drives the same roads by the same rules the game does. about a minute for 60 seconds.
-const fs = require("fs"), path = require("path"), vm = require("vm"), web = path.join(__dirname, "../web"), secs = +(process.argv[2] || 60); let seed = +(process.argv[3] || 1);
+const fs = require("fs"), path = require("path"), vm = require("vm"), web = path.join(__dirname, "../web"), nums = process.argv.slice(2).filter(a => +a), secs = +(nums[0] || 60); let seed = +(nums[1] || 1);
 const el = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? () => [][Symbol.iterator]() : el(), apply: () => el(), set: () => true });
 const M = Object.create(Math); for (const k of Object.getOwnPropertyNames(Math)) M[k] = Math[k]; M.random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 const box = { console, performance, Math: M, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} }, navigator: {}, document: el(), location: { search: "", hash: "" }, matchMedia: () => ({ matches: false }), innerWidth: 1400, innerHeight: 900, THREE: el(), GAME: { eject() {} }, SFX: el(), R3: el(), HUD: el(), WORLD: { near: () => [] } };
 box.window = box.self = box; vm.createContext(box); const run = (s, f) => vm.runInContext(s, box, { filename: f }), load = f => run(fs.readFileSync(path.join(web, f), "utf8"), f);
 ["names.js", "core.js", "models.js"].forEach(load); run("let camX = 0, camY = 0, scale = 5, camYaw = 0, car = {}, player = {}; const env = { hour: 14, rain: 0, camMode: 0 };"); ["bump.js", "traffic.js", "npc.js"].filter(f => fs.existsSync(path.join(web, f))).forEach(load);
-box.__m = JSON.parse(fs.readFileSync(path.join(web, "map.json"), "utf8")); run("prepare(__m); for (const f of hooks.ready) f();");
+box.__m = require("./towns.js")(web, box); run("prepare(__m); for (const f of hooks.ready) f();");
 const PLACES = { downtown: [60, 190], "far west": [-3176, -900], "old town": [-650, 60], "west side": [-2190, 1000], "south side": [1000, 1000], south: [-369, 1880] }, dt = 1 / 60;
+if (box.__t) for (const { id, box: b } of run("TOWNS.all")) { box.X = (b[0] + b[2]) / 2; box.Y = (b[1] + b[3]) / 2; const s = run("snapToRoad(X, Y)"); PLACES[id] = [s.x, s.y]; }
 let bad = 0;
 for (const [name, [x, y]] of Object.entries(PLACES)) {
   box.X = x; box.Y = y; run("car = player = Object.assign(makePerson(0, 0), { x: X + 9999, y: Y + 9999 }); camX = X; camY = Y; cars.length = people.length = 0; NPC.warm();");
