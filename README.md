@@ -33,7 +33,7 @@ cloudflare serves the `web/` folder as is. it watches this repo, so whatever get
 
 ## the website
 
-https://boomont.netlify.app. `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the game's address is in one spot, the `/play` redirect in `netlify.toml`.
+https://boomont.netlify.app. `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the site gets the game's address from one spot, the `/play` redirect in `netlify.toml`.
 
 to look at it: `cd site && python3 -m http.server 8001`.
 
