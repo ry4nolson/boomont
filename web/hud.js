@@ -6,13 +6,14 @@ const HUD = (() => {
 
   const roadName = n => n.split(";")[0].toLowerCase().replace(/^i (\d)/, "i-$1");      // "I 10;US 69;US 96" is just i-10 to everybody here
   // ---------------------------------------------------------------- gps. shortest drive on the real street grid
-  function findRoute(ax, ay, bx, by) {
+  function findRoute(ax, ay, bx, by, any) {
     const J = NPC.junction, a = nearestRoad(ax, ay, 90, false, 6), b = nearestRoad(bx, by, 420, false, 6); if (!a || !b) return null;
     const K = (r, i) => r.p[2 * i] + "," + r.p[2 * i + 1], goalA = K(b.s.r, b.s.i), goalB = K(b.s.r, b.s.i + 1), H = (x, y) => Math.hypot(x - bx, y - by) / 27, heap = [], g = new Map(), from = new Map();
     const push = n => { heap.push(n); let i = heap.length - 1; while (i) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } }, pop = () => { const t = heap[0], l = heap.pop(); if (heap.length) { heap[0] = l; let i = 0; for (;;) { let c = 2 * i + 1; if (c >= heap.length) break; if (c + 1 < heap.length && heap[c + 1][0] < heap[c][0]) c++; if (heap[i][0] <= heap[c][0]) break; [heap[c], heap[i]] = [heap[i], heap[c]]; i = c; } } return t; };
     const SP = [27, 22, 16, 15, 13, 13, 9]; for (const i of a.s.r.o ? [a.s.i + 1] : [a.s.i, a.s.i + 1]) { const x = a.s.r.p[2 * i], y = a.s.r.p[2 * i + 1], c = Math.hypot(x - ax, y - ay) / 12; g.set(x + "," + y, c); push([c + H(x, y), x, y, c]); }
-    let end = null, n = 0; while (heap.length && n++ < 60000) { const [, x, y, c] = pop(), k = x + "," + y; if (c > g.get(k) + 1e-6) continue; if (k === goalA || k === goalB) { end = k; break; } for (const { r, i } of J.get(k) || []) { if (r.c > 6) continue; for (const d of r.o ? [1] : [1, -1]) { const j = i + d; if (j < 0 || j >= r.p.length / 2) continue; const u = r.p[2 * j], v = r.p[2 * j + 1], q = u + "," + v, nc = c + Math.hypot(u - x, v - y) / SP[r.c] + 0.02; if (nc < (g.get(q) ?? 1e9)) { g.set(q, nc); from.set(q, k); push([nc + H(u, v), u, v, nc]); } } } }
-    if (!end) return null; const pts = []; for (let k = end; k; k = from.get(k)) { const c = k.indexOf(","); pts.push([+k.slice(0, c), +k.slice(c + 1)]); } pts.reverse(); pts.push([bx, by]); return pts;
+    let end = null, n = 0; while (heap.length && n++ < 60000) { const [, x, y, c] = pop(), k = x + "," + y; if (c > g.get(k) + 1e-6) continue; if (k === goalA || k === goalB) { end = k; break; } for (const { r, i } of J.get(k) || []) { if (r.c > 6) continue; for (const d of r.o && !any ? [1] : [1, -1]) { const j = i + d; if (j < 0 || j >= r.p.length / 2) continue; const u = r.p[2 * j], v = r.p[2 * j + 1], q = u + "," + v, nc = c + Math.hypot(u - x, v - y) / SP[r.c] + 0.02; if (nc < (g.get(q) ?? 1e9)) { g.set(q, nc); from.set(q, k); push([nc + H(u, v), u, v, nc]); } } } }
+    if (!end) return any ? null : findRoute(ax, ay, bx, by, true);      // no legal way there. it's boomont, go the wrong way
+    const pts = []; for (let k = end; k; k = from.get(k)) { const c = k.indexOf(","); pts.push([+k.slice(0, c), +k.slice(c + 1)]); } pts.reverse(); pts.push([bx, by]); return pts;
   }
   function gps(dt) {
     const t = MISSIONS.target || waypoint; if (!t) { route = null; return; } if (waypoint && !MISSIONS.target && Math.hypot(waypoint.x - car.x, waypoint.y - car.y) < 15) { waypoint = null; route = null; api.toast("you're here"); return; }
