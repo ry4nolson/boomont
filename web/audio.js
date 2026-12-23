@@ -66,7 +66,7 @@ const SFX = (() => {
     let skid = 0, dirt = 0, wind = 0;
     if (eng) {
       const v = eng.v, gas = Math.abs(S.gas || 0), f = v.rpm || 0.16;
-      const want = 0.04 + clamp(f, 0, 1.1) * 0.74 + gas * 0.14 + (v.slide > 0.3 && gas ? 0.2 : 0); eng.rpm += (want - eng.rpm) * Math.min(1, dt * 7); const big = v.spec.mass > 1.5 ? 0.72 : v.type === "sports" ? 1.4 : v.type === "muscle" ? 0.82 : 1; for (const o of eng.o) set(o.frequency, (48 + eng.rpm * 190) * o.k * big, 0.03); set(eng.lp.frequency, 260 + eng.rpm * 1500 + gas * 900); set(eng.g.gain, v.sinking ? 0 : 0.045 + eng.rpm * 0.06 + gas * 0.04);
+      const want = 0.04 + clamp(f, 0, 1.1) * 0.74 + gas * 0.14 + (v.slide > 0.3 && gas ? 0.2 : 0); eng.rpm += (want - eng.rpm) * Math.min(1, dt * 7); const big = v.spec.mass > 1.5 ? 0.72 : v.type === "sports" ? 1.4 : v.type === "muscle" ? 0.82 : v.type === "ratrod" ? 0.76 : 1; for (const o of eng.o) set(o.frequency, (48 + eng.rpm * 190) * o.k * big, 0.03); set(eng.lp.frequency, 260 + eng.rpm * 1500 + gas * 900); set(eng.g.gain, v.sinking ? 0 : 0.045 + eng.rpm * 0.06 + gas * 0.04);
       const spd = Math.hypot(v.vx, v.vy); skid = v.slide && v.road ? v.slide * Math.min(1, spd / 9) * (1 - env.wet * 0.6) : 0; dirt = !v.road && spd > 2 ? Math.min(1, spd / 14) : 0; wind = clamp((spd - 14) / 40, 0, 1);
     }
     for (const c of cars) if (c !== car && c.slide > 0.4 && c.cop) { const q = at(c.x, c.y, 16); skid = Math.max(skid, q.v * 0.6); }

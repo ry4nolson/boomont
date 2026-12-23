@@ -11,7 +11,7 @@ const SKINS = ["#e3b592", "#b97f52", "#7d4a22", "#d19a62", "#4f3120", "#f0cdb0"]
 
 function makeVehicle(type, x, y, a, o = {}) {
   const spec = VEH[type], r = Math.random;
-  return Object.assign({ id: ++vehId, type, spec, x, y, z: 0, a, vx: 0, vy: 0, av: 0, len: spec.len, wid: spec.wid, ht: spec.ht, hp: spec.hp, color: pick(PAINTS), mode: "free", driver: 0, steer: 0, brake: 0, roll: 0, pitch: 0, lock: r() < 0.3 }, o);
+  return Object.assign({ id: ++vehId, type, spec, x, y, z: 0, a, vx: 0, vy: 0, av: 0, len: spec.len, wid: spec.wid, ht: spec.ht, hp: spec.hp, color: spec.paint || pick(PAINTS), mode: "free", driver: 0, steer: 0, brake: 0, roll: 0, pitch: 0, lock: r() < 0.3 }, o);
 }
 function makePerson(x, y, o = {}) {
   const cap = Math.random() < 0.28 ? pick(["#a8322a", "#23395c", "#d9d4c4", "#c9b27c", "#2c2f33", "#c56a24"]) : null, big = Math.random();

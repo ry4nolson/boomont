@@ -97,6 +97,20 @@ const VEH = {
   swat:    { name: "swat van", len: 6.2, wid: 2.3, ht: 2.7, top: 42, mu: 0.72, pw: 60, pull: 0.45, rwd: 1, acc: 12, grip: 7.6, turn: 0.86, mass: 3.2, hp: 260, w: 0 },
   lifted:  { name: "mudbug 4x4", len: 5.8, wid: 2.3, ht: 2.5, top: 44, mu: 0.72, pw: 82, pull: 0.52, rwd: 1, acc: 13, grip: 7.2, turn: 0.9, mass: 2.2, hp: 180, w: 0 },
 };
+// ryan's car. the mesh is real, shrunk down by tools/s2000/. everything else on the road is drawn by the code below
+VEH.ratrod = { name: "the rat rod", len: 3.94, wid: 1.8, ht: 1.28, top: 77, mu: 0.97, pw: 205, pull: 0.86, rwd: 1, acc: 22, grip: 9, turn: 1.14, mass: 1.05, hp: 100, w: 0, paint: 0x3b3b39 };
+const RATROD = {
+  data: null,
+  async load() { try { const r = await fetch("s2000.json"); if (!r.ok) throw r.status; this.data = Uint8Array.from(atob((await r.json()).d), c => c.charCodeAt(0)).buffer; } catch (e) { console.warn("no rat rod", e); } },
+  // 16 bytes a vertex: position in 1/8000 m, what it's made of, normal, which wheel, glass coordinates
+  geometry() {
+    const d = new DataView(this.data), n = d.getUint32(0, true), ni = d.getUint32(4, true), p = new Float32Array(n * 3), nor = new Float32Array(n * 3), part = new Float32Array(n), seam = new Float32Array(n * 2), whl = new Float32Array(n * 4);
+    const W = [null, [-0.735, 0.314, -1.425, 1], [0.735, 0.314, -1.425, 1], [-0.755, 0.325, 0.975, 0], [0.755, 0.325, 0.975, 0]];
+    for (let i = 0; i < n; i++) { const o = 8 + i * 16; for (let k = 0; k < 3; k++) { p[i * 3 + k] = d.getInt16(o + k * 2, true) / 8000; nor[i * 3 + k] = d.getInt8(o + 8 + k) / 127; } part[i] = d.getUint16(o + 6, true); const w = W[d.getUint8(o + 11)]; if (w) whl.set(w, i * 4); seam[i * 2] = d.getUint16(o + 12, true) / 1000; seam[i * 2 + 1] = d.getInt16(o + 14, true) / 10000; }
+    const g = new THREE.BufferGeometry(); for (const [k, a, s] of [["position", p, 3], ["normal", nor, 3], ["part", part, 1], ["seam", seam, 2], ["whl", whl, 4]]) g.setAttribute(k, new THREE.BufferAttribute(a, s));
+    g.setIndex(new THREE.BufferAttribute(new Uint16Array(this.data, 8 + n * 16, ni), 1)); return g;
+  },
+};
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 
 // a car body as one smooth skin. slices run nose to tail, each one goes from one rocker panel up over the top and down the other
@@ -128,6 +142,7 @@ function shell(m, s, k, paint) {
 }
 
 function vehicleGeometry(type) {
+  if (type === "ratrod" && RATROD.data) return RATROD.geometry();      // didn't load? it falls through and gets a plain body
   const s = VEH[type], m = new Mesh3(), L = s.len, W = s.wid / 2, P = PART;
   const wheel = (z, r, w = 0.24, out = W) => { for (const k of [-1, 1]) { const at = m.p.length / 3; (m.w = m.w || []).push([at, 0, k * (out - w / 2), r, z, z < 0 ? 1 : 0]); m.cyl(k * (out - w / 2 + 0.02), r, z, r, w, "x", P.rubber, 16); m.cyl(k * (out + 0.03), r, z, r * 0.6, 0.03, "x", P.chrome, 8, r * 0.52); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; m.box(k * (out + 0.045), r + Math.cos(a) * r * 0.32 - 0.03, z + Math.sin(a) * r * 0.32, 0.02, 0.07, 0.07, P.trim); } m.w[m.w.length - 1][1] = m.p.length / 3; } };
   // a slice through the body: rocker, door, shoulder, deck

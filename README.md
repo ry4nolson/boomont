@@ -88,3 +88,7 @@ roads carry a second set of coordinates (`rd`: across, along, half width, lanes 
 `uHt` is a height map of whatever's near the camera, drawn from above every frame. it darkens ground next to tall things and stops street lights at walls. `TEX.litter` is one sheet of 16 flat things (manholes, leaves, weeds, patches). `litter()` in world.js lays them down, `clutter()` and `extras()` do the things that stand up. cars and people get `iMo` (steer, wheel spin, driver) per instance.
 
 `Q` in main.js is the list of graphics levels. auto walks down it when frames get slow. the lowest costs about a quarter of the highest.
+
+## the rat rod
+
+`VEH.ratrod` and `RATROD` in models.js. it's the car you start in, there's one of it, and traffic never spawns it. the mesh is `web/s2000.json`, made by `tools/s2000/`: `export.js` pulls every triangle out of ryan's shop page, `bake.mjs` shrinks it and tags what each piece is made of (run it with X0=.90 X1=1.32, that's where the intake sits). part numbers over 99 are packed colors, see the vehicle shader. credit for the body shell is in CREDITS.md and both footers, and it has to stay.

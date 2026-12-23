@@ -16,6 +16,10 @@ every texture scan is from poly haven (https://polyhaven.com), license cc0. that
 | plaster.webp | painted_plaster_wall | https://polyhaven.com/a/painted_plaster_wall |
 | iron.webp | corrugated_iron_02 | https://polyhaven.com/a/corrugated_iron_02 |
 
-cars, people, trees and props are our own code.
+## the rat rod
+
+`web/s2000.json`. the engine, front cage, wheels, lights and exhaust are ryan's own model. the body shell, top and glass are based on "Honda S2000" (https://sketchfab.com/3d-models/honda-s2000-da3ed72a753f45df908a1e67492fc091) by Waqas Alam (https://sketchfab.com/WaqasAlam), licensed cc by 4.0 (http://creativecommons.org/licenses/by/4.0/). changed: front end and bumpers cut off, badge removed, shrunk, recolored. this one needs the credit, so it's in the footer on the title and pause screens. don't take it out.
+
+the other cars, people, trees and props are our own code.
 
 map: openstreetmap contributors, overture maps, microsoft (odbl). aerial photos: usda naip and txgio. laser scan: usgs and txgio.

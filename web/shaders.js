@@ -167,11 +167,15 @@ float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
       ${o.inst ? "if (vDr > .5) { float q = fract(vDr); vec3 sh = q < .3 ? vec3(.42, .4, .37) : q < .55 ? vec3(.08, .12, .22) : q < .8 ? vec3(.25, .07, .055) : vec3(.05); float arm = smoothstep(.06, .035, abs(abs(x + .34) - .12 - (s - .45) * .12)) * step(.42, s) * step(s, .72); c = mix(c, vec3(.36, .22, .15), arm * .8); c = mix(c, sh, smoothstep(.2, .16, abs(x + .35)) * smoothstep(.6, .68, s)); c = mix(c, vec3(.1, .065, .045), smoothstep(.1, .075, length(vec2(x + .35, (s - .92) * .8)))); }" : ""} } } else if (P == 2.) c = vec3(.022); else if (P == 3.) c = vec3(.85, .84, .78); else if (P == 4.) c = vec3(.32, .012, .012);
   else if (P == 5.) c = vec3(.5, .02, .02); else if (P == 6.) c = vec3(.02, .05, .6); else if (P == 7.) c = vec3(.62, .63, .65); else if (P == 8.) c = vec3(.07, .072, .076);
  else if (P == 10.) c = vec3(.2, .13, .08);
+  else if (P == 13.) { c = min(c, vec3(.5)) * (.82 + .5 * texture2D(uNoise, (vWP.xz + vWP.y) / 1.7).r) + .004; }      // bedliner
+  else if (P == 14.) c = vec3(.62, .1, .018) * (.85 + .3 * texture2D(uNoise, (vWP.xz + vWP.y) / 1.7).r);
+  else if (P == 15.) { c = vec3(.03); vec2 e = vec2(vSm.x * 14. + vSm.y * 26., vSm.x * 14. - vSm.y * 26.), w = fwidth(e); vec2 q = abs(fract(e) - .5); if (max(w.x, w.y) < .45 && max(q.x, q.y) < .39) discard; }      // expanded metal
+  else if (P > 99.) { float k = P - 100.; c = vec3(floor(k / 1024.), floor(mod(k, 1024.) / 32.), mod(k, 32.)) / 31.; c *= c; }
   diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
     if (col) f = f.replace("#include <color_fragment>", "#include <color_fragment>" + col);
     // ---------------------------------------------------------------- roughness and metal
     let rough = "";
-    if (o.veh) rough = "\nroughnessFactor = P == 1. ? .06 : P == 0. || P == 9. || P == 11. || P == 12. ? .3 : P == 7. ? .2 : P == 2. ? .9 : .5; roughnessFactor = mix(roughnessFactor, .95, burnt);";
+    if (o.veh) rough = "\nroughnessFactor = P == 1. ? .06 : P == 0. || P == 9. || P == 11. || P == 12. ? .3 : P == 7. ? .2 : P == 2. || P == 13. ? .9 : P == 14. ? .7 : .5; roughnessFactor = mix(roughnessFactor, .95, burnt);";
     if (mask) rough = "\nfloat win = texture2D(uMask, vMapUv).r; roughnessFactor = mix(roughnessFactor, .12, win);";
     if (o.road || o.ground) rough = `
 float pud = 0.;
