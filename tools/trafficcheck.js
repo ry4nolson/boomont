@@ -1,0 +1,27 @@
+// runs the real traffic with no browser and counts what looks wrong: cars turning on a dime, sliding sideways, inside each other, or stuck.
+// node tools/trafficcheck.js [seconds] [seed]
+// it loads the game's own files, so it drives the same roads by the same rules the game does. about a minute for 60 seconds.
+const fs = require("fs"), path = require("path"), vm = require("vm"), web = path.join(__dirname, "../web"), secs = +(process.argv[2] || 60); let seed = +(process.argv[3] || 1);
+const el = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? () => [][Symbol.iterator]() : el(), apply: () => el(), set: () => true });
+const M = Object.create(Math); for (const k of Object.getOwnPropertyNames(Math)) M[k] = Math[k]; M.random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
+const box = { console, performance, Math: M, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} }, navigator: {}, document: el(), location: { search: "", hash: "" }, matchMedia: () => ({ matches: false }), innerWidth: 1400, innerHeight: 900, THREE: el(), GAME: { eject() {} }, SFX: el(), R3: el(), HUD: el(), WORLD: { near: () => [] } };
+box.window = box.self = box; vm.createContext(box); const run = (s, f) => vm.runInContext(s, box, { filename: f }), load = f => run(fs.readFileSync(path.join(web, f), "utf8"), f);
+["names.js", "core.js", "models.js"].forEach(load); run("let camX = 0, camY = 0, scale = 5, camYaw = 0, car = {}, player = {}; const env = { hour: 14, rain: 0, camMode: 0 };"); ["traffic.js", "npc.js"].forEach(load);
+box.__m = JSON.parse(fs.readFileSync(path.join(web, "map.json"), "utf8")); run("prepare(__m); for (const f of hooks.ready) f();");
+const PLACES = { downtown: [60, 190], "far west": [-3176, -900], "old town": [-650, 60], "west side": [-2190, 1000], "south side": [1000, 1000], south: [-369, 1880] }, dt = 1 / 60;
+let bad = 0;
+for (const [name, [x, y]] of Object.entries(PLACES)) {
+  box.X = x; box.Y = y; run("car = player = Object.assign(makePerson(0, 0), { x: X + 9999, y: Y + 9999 }); camX = X; camY = Y; cars.length = people.length = 0; NPC.warm();");
+  const cars = run("cars"), was = new Map(), hits = new Set(); let n = 0, spin = 0, slide = 0, still = 0, sum = 0, stuck = 0;
+  for (let k = 0; k < secs * 60; k++) {
+    run(`NPC.step(${dt})`); if (k < 60) continue;
+    for (const c of cars) {
+      if (c.mode !== "lane") continue; const p = was.get(c.id), q = { x: c.x, y: c.y, a: c.a, t: 0, f: p && p.f }; was.set(c.id, q); if (!p) continue;
+      const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy), v = d / dt, da = c.a - p.a; n++; sum += v; if (Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) / dt > 1.7) spin++; if (v > 0.5 && Math.abs(dy * Math.sin(c.a) + dx * Math.cos(c.a)) / d > 0.35) slide++;
+      if (v < 0.2) { still++; q.t = p.t + dt; if (q.t > 60 && !q.f) { q.f = 1; stuck++; } }
+    }
+    if (k % 6 === 0) { const l = cars.filter(c => !c.parked); for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j]; if (Math.abs(a.x - b.x) > 10 || Math.abs(a.y - b.y) > 10 || Math.abs(a.z - b.z) > 2) continue; for (const e of [-0.3, 0, 0.3]) for (const f of [-0.3, 0, 0.3]) if (Math.hypot(a.x + Math.sin(a.a) * a.len * e - b.x - Math.sin(b.a) * b.len * f, a.y - Math.cos(a.a) * a.len * e - b.y + Math.cos(b.a) * b.len * f) < (a.wid + b.wid) * 0.45) hits.add(a.id + "-" + b.id); } }
+  }
+  bad += spin + slide + stuck; console.log(name.padEnd(11), "average", (sum / n * 2.237).toFixed(0), "mph, stopped", (still / n * 100).toFixed(0) + "%, spinning", spin, "sliding", slide, "overlapping pairs", hits.size, "stuck", stuck);
+}
+process.exitCode = bad ? 1 : 0;

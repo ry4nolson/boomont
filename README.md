@@ -38,6 +38,7 @@ found something broken? open an issue. say where you were (the street name on th
 want to fix it yourself? fork it, change something in `web/`, reload the page, send a pull request. there's no build step, it's plain javascript in the order index.html loads it. small pull requests go in faster than big ones.
 
 - if you touched a road or anything in core.js, run `node tools/drivecheck.js`. it drives every lane in town and lists anything that would stop a car. it needs node and nothing else.
+- if you touched traffic, run `node tools/trafficcheck.js`. it drives a minute of traffic in six parts of town and counts cars that spin, slide, overlap or get stuck.
 - names and jokes are all in `web/names.js`.
 - no real logos or brand names, and don't put anybody's real name, face or address in it. the people in `web/crew/` said yes themselves.
 - anything you didn't make yourself (models, textures, sounds) needs a license that's ok in a public game, and a line in CREDITS.md.
@@ -70,7 +71,8 @@ plain scripts, loaded in this order, all in `web/`:
 - `homes.js` is the places people asked for by name (the school, NotOK, the houses)
 - `photo.js` streams the aerial photos, `yard.js` is the skeleton yard (lights and hats change by month)
 - `render3d.js` lights, camera, weather, particles, the frame itself
-- `npc.js` traffic and people
+- `traffic.js` how traffic drives: routes, lanes, corners, right of way
+- `npc.js` people, and what shows up on the road and when
 - `game.js` driving, walking, guns, cops, shops
 - `audio.js`, `hud.js`, `missions.js`
 - `crew.js` the one of a kind people, and maloo and moon
@@ -136,7 +138,17 @@ none of it changes how anything drives. potholes and curbs are only looks.
 
 `kerb()` in world.js pours the curbs in short pieces. some are chipped, sunk or missing, and they drop at driveways. mlk skips all of this.
 
-`r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`trackPoint` in npc.js). signals lie on their side, red on the left.
+`r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`lanes` in traffic.js). signals lie on their side, red on the left.
+
+## how traffic drives
+
+`web/traffic.js`. each car plans a few blocks ahead, turns that into one line down real lanes with a curve through every corner (`build`), and steers along it. nothing sets a car's position or heading directly. it only gets a steering angle and a speed, so it can't slide sideways or spin in place.
+
+- speed comes from the line. every point knows how fast you can be going there and still make the next bend.
+- `leader` is whatever's in front, car or person, and `drive` keeps a gap to it that grows with speed.
+- `marks` and `rules` are lights, stop signs and bigger roads. `conflict` compares two cars' lines at a junction and `rank` says who goes first. lefts wait for oncoming, right on red after a stop.
+- `lanework` gets over before a turn, or around somebody slow. `pass` goes around a wreck or a parked car.
+- if two cars really do lock up, they get to pass through each other after a while. that's `ghostT`. it's rare and it beats a jam that never ends.
 
 ## the cars
 
