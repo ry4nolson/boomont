@@ -1,0 +1,68 @@
+// checks what the game asks a phone to do, everywhere in town, and fails if it's over the limits in budget.json.
+// node tools/budget.js [--web folder] [--base folder] [--json out.json] [--jobs 3] [--seed 409]
+// it opens the real game in a headless browser set up like a phone, visits a spot about every 260 m in both cameras, and
+// counts what gets sent to the graphics chip. nothing really gets drawn, so it's the same on any machine and takes about a minute.
+// --base does the same to another copy (main, usually) so you can see what an update added.
+// needs: npm install --no-save playwright three@0.158.0
+const fs = require("fs"), http = require("http"), path = require("path"), zlib = require("zlib"), { chromium } = require("playwright");
+const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : process.argv[i + 1]; };
+const LIMITS = JSON.parse(fs.readFileSync(path.join(__dirname, "budget.json"), "utf8")).limits, JOBS = +arg("jobs", 3);
+const THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js");
+const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp", ".css": "text/css" };
+
+// runs in the page before the game does. same dice every time, frames stepped by hand, and every call to the chip gets counted
+function spy() {
+  let sd = 409; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+  const Q = []; window.requestAnimationFrame = f => Q.push(f); let t = 0;
+  const K = window.__k = { calls: 0, tris: 0, tex: 0, buf: 0, draw: true, seed: n => { sd = n; }, step(n) { for (let i = 0; i < n; i++) { K.calls = K.tris = 0; t += 1000 / 60; for (const f of Q.splice(0)) f(t); } } };
+  const P = WebGL2RenderingContext.prototype, wrap = (n, f) => { const o = P[n]; P[n] = function (...a) { return f.call(this, a, () => o.apply(this, a)); }; };
+  for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"]) wrap(n, (a, go) => { K.calls++; if (a[0] === 4) K.tris += (n.includes("Elements") ? a[1] : a[2]) / 3 * (n.includes("Instanced") ? a[a.length - 1] : 1); if (K.draw) go(); });
+  for (const n of ["clear", "blitFramebuffer", "generateMipmap", "invalidateFramebuffer"]) wrap(n, (a, go) => { if (K.draw) go(); });
+  // memory: how big every texture and buffer on the chip is
+  const size = new Map(), bound = {}; let unit = 0; const put = (kind, o, v) => { if (!o) return; K[kind] += v - (size.get(o) || 0); size.set(o, v); }, drop = kind => (a, go) => { if (size.has(a[0])) { K[kind] -= size.get(a[0]); size.delete(a[0]); } go(); };
+  const BPP = { 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8229: 1, 0x822B: 2, 0x822D: 2, 0x822F: 4, 0x8CAC: 4, 0x81A6: 4, 0x81A5: 2, 0x88F0: 4, 0x8C3A: 4 }, bpp = f => BPP[f] || 4, face = g => g >= 0x8515 && g <= 0x851A ? 0x8513 : g;
+  wrap("activeTexture", (a, go) => { unit = a[0]; go(); }); wrap("bindTexture", (a, go) => { bound[unit + "," + a[0]] = a[1]; go(); }); wrap("bindBuffer", (a, go) => { bound["b" + a[0]] = a[1]; go(); });
+  wrap("texStorage2D", (a, go) => { const [g, levels, f, w, h] = a; put("tex", bound[unit + "," + g], w * h * bpp(f) * (levels > 1 ? 4 / 3 : 1) * (g === 0x8513 ? 6 : 1)); go(); });
+  wrap("texImage2D", (a, go) => { const src = a.length < 9 ? a[a.length - 1] : null, w = src ? src.width : a[3], h = src ? src.height : a[4], g = face(a[0]); if (a[1] === 0) put("tex", bound[unit + "," + g], w * h * bpp(a[2]) * (g === 0x8513 ? 6 : 1)); go(); });
+  wrap("bufferData", (a, go) => { put("buf", bound["b" + a[0]], typeof a[1] === "number" ? a[1] : a[1] ? a[1].byteLength : 0); go(); }); wrap("deleteTexture", drop("tex")); wrap("deleteBuffer", drop("buf"));
+}
+// one share of the town. also in the page
+async function visit([job, jobs, dice]) {
+  const T0 = performance.now(), K = window.__k, stream = WORLD.stream; WORLD.stream = (x, y, r) => stream(x, y, r, 1e9);      // blocks finish loading no matter how slow this machine is
+  K.draw = false; K.step(2); MAIN.play(); SAVE.quality = "fixed"; MAIN.setLevel(1); R3.allCars(); K.step(5);
+  for (let i = 0, was = -1, same = 0; i < 60 && same < 4; i++) { const n = CREW.folks.length + CREW.pets.length; same = n && n === was ? same + 1 : 0; was = n; await new Promise(r => setTimeout(r, 500)); }
+  const spots = [], seen = new Set(), rows = []; let tex = 0, buf = 0; for (const r of MAP.roads) if (r.c <= 6) for (let i = 0; i < r.p.length; i += 2) { const k = Math.round(r.p[i] / 260) + "," + Math.round(r.p[i + 1] / 260); if (!seen.has(k)) { seen.add(k); spots.push([r.p[i], r.p[i + 1], MAP.names[r.n] ? streetName(MAP.names[r.n]) : ""]); } }
+  spots.sort((a, b) => a[0] - b[0]); const from = Math.floor(spots.length * job / jobs), to = Math.floor(spots.length * (job + 1) / jobs); Object.assign(env, { frozen: true, forced: "clear", hour: 15, rain: 0, wet: 0, cloudy: 0 }); zoomMul = 1;
+  for (let i = from; i < to; i++) {
+    const [x, y, n] = spots[i]; K.seed(dice + i); MAIN.warp(x, y);
+    for (const cam of [0, 2]) { env.camMode = cam; scale = Math.min(innerWidth, innerHeight * 1.25) / 74; let calls = 0, tris = 0; K.step(cam ? 5 : 12); for (const back of cam ? [false, true] : [false]) { keys.behind = back; K.step(2); calls = Math.max(calls, K.calls); tris = Math.max(tris, K.tris); } keys.behind = false; rows.push({ cam, x: Math.round(x), y: Math.round(y), n, calls, tris }); }
+    tex = Math.max(tex, K.tex); buf = Math.max(buf, K.buf); if (i % 8 === 0) await new Promise(r => setTimeout(r));
+  }
+  return { ms: performance.now() - T0, rows, tex, buf, folks: CREW.folks.length };
+}
+async function measure(web) {
+  let sent = 0, counting = true;
+  const srv = http.createServer((q, r) => fs.readFile(path.join(web, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")), (e, b) => { if (e) { r.writeHead(404); return r.end(); } const ext = path.extname(q.url.split("?")[0]) || ".html"; if (counting) sent += /js|json|html|css/.test(ext) ? zlib.gzipSync(b, { level: 5 }).length : b.length; r.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream" }); r.end(b); })).listen(0);
+  const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), errors = [];
+  try {
+    const open = async () => {
+      const p = await (await browser.newContext({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); p.on("pageerror", e => errors.push(e.message)); p.setDefaultTimeout(180000);
+      await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(spy);
+      await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 }); return p;
+    };
+    const first = await open(), start = sent; counting = false; const pages = [first, ...await Promise.all(Array.from({ length: JOBS - 1 }, open))], parts = await Promise.all(pages.map((p, i) => p.evaluate(visit, [i, JOBS, +arg("seed", 409)])));
+    if (errors.length) throw new Error("the game threw an error: " + errors[0]); if (parts.some(p => !p.folks)) throw new Error("the crew never loaded, so the memory number would be wrong");
+    const rows = parts.flatMap(p => p.rows), worst = (cam, k) => rows.filter(r => r.cam === cam).reduce((a, b) => b[k] > a[k] ? b : a), MB = 1048576, at = r => `${r.n || "no name"} (${r.x}, ${r.y})`, m = {};
+    for (const [n, cam] of [["down", 0], ["behind", 2]]) { const c = worst(cam, "calls"), t = worst(cam, "tris"); m["calls_" + n] = [c.calls, at(c)]; m["tris_" + n] = [t.tris / 1e6, at(t)]; }
+    m.textures = [Math.max(...parts.map(p => p.tex)) / MB]; m.shapes = [Math.max(...parts.map(p => p.buf)) / MB]; m.download = [start / MB]; return { m, rows };
+  } finally { await browser.close(); srv.close(); }
+}
+const LABEL = { calls_down: "draw calls, straight down", calls_behind: "draw calls, behind the car", tris_down: "million triangles, straight down", tris_behind: "million triangles, behind the car", textures: "pictures in memory, mb", shapes: "shapes in memory, mb", download: "download before you can play, mb" };
+(async () => {
+  const base = arg("base"), now = await measure(path.resolve(arg("web", path.join(__dirname, "../web")))), was = base ? await measure(path.resolve(base)) : null, f = v => v < 10 ? v.toFixed(2) : String(Math.round(v)), over = [];
+  const T = [`| what | ${was ? "main | " : ""}this one | limit | room left | worst spot |`, `|---|${was ? "---|" : ""}---|---|---|---|`];
+  for (const k in LABEL) { const [v, spot] = now.m[k], lim = LIMITS[k]; if (v > lim) over.push(`${LABEL[k]}: ${f(v)}, the limit is ${f(lim)}${spot ? `, at ${spot}` : ""}`); T.push(`| ${LABEL[k]} | ${was ? f(was.m[k][0]) + " | " : ""}${f(v)} | ${f(lim)} | ${v > lim ? "over" : Math.round((1 - v / lim) * 100) + "%"} | ${spot || ""} |`); }
+  const text = (over.length ? "over budget.\n\n" + over.map(o => "- " + o).join("\n") : "under budget.") + "\n\n" + T.join("\n"); console.log(text);
+  if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## what this asks of a phone\n\n" + text + "\n"); if (arg("json")) fs.writeFileSync(arg("json"), JSON.stringify(now, null, 1));
+  if (over.length) { if (process.env.GITHUB_ACTIONS) for (const o of over) console.log("::error::" + o); process.exit(1); }
+})().catch(e => { console.error("the check itself broke: " + e.message); process.exit(2); });
