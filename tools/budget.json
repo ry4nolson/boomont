@@ -4,8 +4,11 @@
   "limits": {
     "calls_down": 350,
     "calls_behind": 1200,
+    "calls_seat": 1450,
     "tris_down": 1.3,
     "tris_behind": 3.2,
+    "tris_seat": 4.2,
+    "sent": 1.45,
     "textures": 375,
     "shapes": 165,
     "download": 7
