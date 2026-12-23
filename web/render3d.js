@@ -193,7 +193,7 @@ const R3 = (() => {
     const h = (Hd / 2) / (Math.tan(FOV * Math.PI / 360) * scale), mode = env.camMode || 0; let sx = 0, sy = 0; if (shake > 0) { sx = (Math.random() - 0.5) * shake / 14; sy = (Math.random() - 0.5) * shake / 14; }
     const z = focus.z || 0;
     if (mode >= 2) {
-      const d = focus.isPed ? 5.2 : 7.6 + Math.min(4, Math.hypot(focus.vx, focus.vy) * 0.07) + focus.len * 0.3, up = focus.isPed ? 2.7 : 3.1 + (focus.ht || 1.5) * 0.45, fx = Math.sin(camYaw), fy = -Math.cos(camYaw);
+      const zm = clamp(1 / zoomMul, 0.6, 2.4), d = (focus.isPed ? 5.2 : 7.6 + Math.min(4, Math.hypot(focus.vx, focus.vy) * 0.07) + focus.len * 0.3) * zm, up = (focus.isPed ? 2.7 : 3.1 + (focus.ht || 1.5) * 0.45) * zm, fx = Math.sin(camYaw), fy = -Math.cos(camYaw);
       let k = 1; for (let t = 0.25; t <= 1; t += 0.125) if (z < 4 && buildingAt(focus.x - fx * d * t, focus.y - fy * d * t)) { k = Math.max(0.25, t - 0.15); break; }
       camPos.set(focus.x - fx * d * k + sx * 0.3, z + up + (1 - k) * 2.5, focus.y - fy * d * k + sy * 0.3); camLook.set(focus.x + fx * 6, z + 1.2, focus.y + fy * 6); camera.up.set(0, 1, 0); camera.near = 0.6; camera.far = 1900;
       if (mode === 3 && !focus.isPed) { const a = focus.a, hx = Math.sin(a), hy = -Math.cos(a), o = focus.len * 0.2, ey = z + (focus.ht || focus.spec.ht) * 0.86 + (focus.bob || 0); camPos.set(focus.x + hx * o, ey, focus.y + hy * o); camLook.set(focus.x + hx * 30, ey - 0.7 + (focus.pitch || 0) * 26, focus.y + hy * 30); camera.up.set(Math.cos(a) * (focus.roll || 0) * 0.5, 1, Math.sin(a) * (focus.roll || 0) * 0.5); camera.near = 0.25; }
@@ -246,6 +246,7 @@ const R3 = (() => {
   function pass(m, t) { fsQuad.material = m; renderer.setRenderTarget(t); renderer.render(fsScene, fsCam); }
 
   function drawTrees(x, y, R) {
+    { const m = trees.oak.material, w = env.camMode >= 2 || env.cine ? THREE.DoubleSide : THREE.FrontSide; if (m.side !== w) { m.side = w; m.needsUpdate = true; } }      // crowns are open underneath, and only a low camera can tell
     R = Math.min(R, 330); const k = Math.round(x / 24) + "," + Math.round(y / 24) + "," + WORLD.version + "," + Math.round(R / 40); if (k === treeKey) return; treeKey = k;
     for (const t in trees) trees[t].count = 0;
     const all = []; for (const c of WORLD.near(x, y, R + 30)) for (const t of c.trees) { const d = (t.x - x) ** 2 + (t.y - y) ** 2; if (d < (R + 30) ** 2) all.push(d, t); }

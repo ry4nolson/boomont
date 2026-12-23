@@ -10,13 +10,13 @@ cd web && python3 -m http.server 8000
 
 open http://localhost:8000. press anything to start.
 
-wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and swing or shoot on foot. mouse aims and shoots. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (shift click to warp), p pause. - and + or the wheel zooms. speed pulls the camera up from wherever you left it.
+wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and swing or shoot on foot. mouse aims and shoots. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (shift click to warp), p pause. v puts the camera behind the car and back. - and + or the wheel zooms. speed pulls the camera up from wherever you left it.
 
 it opens as just driving: you start in a car and the cops, missions, guns and pickups stay off until you turn on "cops and missions" in the pause menu (`SAVE.crime`).
 
 touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
 
-controller: triggers drive, left stick steers, b or rb slides, y gets in and out, right stick zooms, d-pad up radio, start pauses. the pause menu says whether the page can see one (`pollPad` in core.js, `padUI` in main.js).
+controller: triggers drive, left stick steers, b or rb slides, y gets in and out, right stick zooms, lb switches the camera, d-pad up radio, start pauses. the pause menu says whether the page can see one (`pollPad` in core.js, `padUI` in main.js).
 
 ## what's in it
 

@@ -269,7 +269,7 @@ function pollPad() {
   if (!pad.on) { if (!used) { pad.state = "idle"; pad.name = g.id; return; } pad.on = true; pad.name = g.id; }
   pad.state = "on"; pad.x = dz(g.axes[0]) + (b(15) > 0.5 ? 1 : 0) - (b(14) > 0.5 ? 1 : 0); pad.y = dz(g.axes[1]); pad.rx = dz(rx); pad.gas = Math.max(rt, b(0)); pad.brake = Math.max(lt, b(2)); pad.hb = b(1) > 0.5 || b(5) > 0.5; { const z = std ? dz(g.axes[3]) : 0; pad.zoom = Math.abs(z) > 0.3 ? -z : 0; }
   pad.fire = b(7) > 0.5 || b(2) > 0.5; pad.run = b(0) > 0.5;
-  const map = { 0: "PadA", 3: "KeyE", 9: "KeyP", 8: "KeyM", 12: "KeyR", 13: "KeyQ", 10: "KeyH" };
+  const map = { 0: "PadA", 3: "KeyE", 9: "KeyP", 8: "KeyM", 12: "KeyR", 13: "KeyQ", 4: "KeyV", 10: "KeyH" };
   for (const i in map) { const d = b(i) > 0.5; if (d && !pad.was[i]) for (const f of press) f(map[i], {}); pad.was[i] = d; }
 }
 

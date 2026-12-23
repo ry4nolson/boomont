@@ -13,7 +13,8 @@ const SFX = (() => {
     loops = { skid: loop("bandpass", 1500, 3.5), dirt: loop("lowpass", 380, 0.5), wind: loop("bandpass", 500, 0.4), rain: loop("highpass", 1700, 0.3), city: loop("lowpass", 170, 0.6), heli: loop("lowpass", 260, 1.2), fire: loop("bandpass", 700, 0.5) };
     const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.type = "square"; lfo.frequency.value = 13; lg.gain.value = 0; lfo.connect(lg).connect(loops.heli.g.gain); lfo.start(); loops.heliL = lg;
     for (let i = 0; i < 2; i++) { const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner(); o.type = "sawtooth"; o2.type = "square"; f.type = "bandpass"; f.frequency.value = 1100; f.Q.value = 0.8; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(p).connect(fx); o.start(); o2.start(); sirens.push({ o, o2, g, p }); }
-    const cr = ac.createOscillator(), cg = ac.createGain(), ct = ac.createOscillator(), ctg = ac.createGain(), out = ac.createGain(); cr.frequency.value = 4300; ct.type = "square"; ct.frequency.value = 17; ctg.gain.value = 0.5; cg.gain.value = 0.5; ct.connect(ctg).connect(cg.gain); out.gain.value = 0; cr.connect(cg).connect(out).connect(fx); cr.start(); ct.start(); loops.crickets = out;
+// night bugs. band limited noise that swells, because a pure tone up here is just a beep that never stops
+    const bugs = [[3600, 5, 0.23], [5200, 4, 0.37]].map(([f, q, r]) => { const l = loop("bandpass", f, q), o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = r; a.gain.value = 0; o.connect(a).connect(l.g.gain); o.start(); return { g: l.g, a }; }); loops.bugs = bugs;
     if (car !== player) engineOn(car);
   }
   // how loud and which side, from where it happens
@@ -67,7 +68,7 @@ const SFX = (() => {
       const spd = Math.hypot(v.vx, v.vy); skid = v.slide && v.road ? v.slide * Math.min(1, spd / 9) * (1 - env.wet * 0.6) : 0; dirt = !v.road && spd > 2 ? Math.min(1, spd / 14) : 0; wind = clamp((spd - 14) / 40, 0, 1);
     }
     for (const c of cars) if (c !== car && c.slide > 0.4 && c.cop) { const q = at(c.x, c.y, 16); skid = Math.max(skid, q.v * 0.6); }
-    set(loops.skid.g.gain, skid * 0.2); set(loops.skid.b.frequency, 1200 + skid * 700); set(loops.dirt.g.gain, dirt * 0.5); set(loops.wind.g.gain, wind * 0.16); set(loops.rain.g.gain, env.rain * 0.13, 0.4); set(loops.city.g.gain, 0.2, 0.5); set(loops.crickets.gain, clamp(U.uNight.value - env.rain, 0, 1) * (1 - WORLD.urbanAt(car.x, car.y)) * 0.014, 0.6);
+    set(loops.skid.g.gain, skid * 0.2); set(loops.skid.b.frequency, 1200 + skid * 700); set(loops.dirt.g.gain, dirt * 0.5); set(loops.wind.g.gain, wind * 0.16); set(loops.rain.g.gain, env.rain * 0.13, 0.4); set(loops.city.g.gain, 0.2, 0.5); { let green = 0; for (let i = 0; i < 9; i++) green += 1 - WORLD.urbanAt(car.x + (i % 3 - 1) * 30, car.y + ((i / 3 | 0) - 1) * 30); const b = clamp(U.uNight.value - env.rain, 0, 1) * green / 9 * 0.011; for (const q of loops.bugs) { set(q.g.gain, b, 1.5); set(q.a.gain, b * 0.5, 1.5); } }
     const fires = cars.reduce((m, c) => c.burn || (c.dead && c.smolder > 14) ? Math.max(m, at(c.x, c.y).v) : m, 0); set(loops.fire.g.gain, fires * 0.3);
     const h = GAME.heli, hv = h ? at(h.x, h.y, 40).v : 0; set(loops.heli.g.gain, hv * 0.55); set(loops.heliL.gain, hv * 0.5);
     const near = cars.filter(c => c.siren && !c.dead).map(c => [Math.hypot(c.x - car.x, c.y - car.y), c]).sort((a, b) => a[0] - b[0]);

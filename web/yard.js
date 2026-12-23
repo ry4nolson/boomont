@@ -30,7 +30,7 @@ const YARD = (() => {
     birdbox(m) { for (const k of [-0.18, 0.18]) m.box(k, 0, 0, 0.09, 1.1, 0.09, P.wood); m.box(0, 1.1, 0, 0.62, 0.66, 0.42, P.trim); m.box(0, 1.76, 0, 0.72, 0.06, 0.54, P.black); },
     pumpkin(m) { m.blob(0, 0.26, 0, 0.34, P.paint, 1, 0.8, 0.05); m.box(0, 0.5, 0, 0.07, 0.12, 0.07, P.wood); for (const k of [-0.12, 0.12]) m.box(k, 0.3, -0.31, 0.09, 0.09, 0.06, P.head); m.box(0, 0.16, -0.31, 0.26, 0.06, 0.06, P.head); },
     flamingo(m) { bone(m, [0.04, 0, 0], [0.04, 0.6, 0], 0.014); m.blob(0, 0.72, 0.03, 0.2, W, 1, 0.7, 0.05); path(m, [[0, 0.75, -0.15], [0, 1.02, -0.3], [0, 1.2, -0.2]], 0.02); m.box(0, 1.15, -0.32, 0.05, 0.05, 0.16, P.black); },
-    bauble(m) { m.blob(0, 0, 0, 0.17, P.paint, 1, 1, 0); m.box(0, 0.16, 0, 0.05, 0.05, 0.05, P.chrome); },
+    bauble(m) { m.blob(0, 0, 0, 0.17, P.paint, 1, 1, 0); m.box(0, 0.16, 0, 0.05, 0.05, 0.05, P.chrome); m.box(0, 0.2, 0, 0.015, 3.5, 0.015, P.black); },
   };
   // map meters. most things look at the street, which is west
   const AT = { x: -7460, y: 1541, wall: [-7449.2, 1532, 1547.5] }, FACE = -Math.PI / 2;
