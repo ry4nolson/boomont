@@ -40,12 +40,16 @@ const PED_VERT = `
 attribute float limb, tint; attribute vec4 iA; attribute vec3 iShirt, iPants, iSkin, iHair;
 varying vec3 vTint;
 vec3 pose(vec3 p, bool dir) {
-  float s = sin(iA.x) * iA.y, a = 0.; float piv = 0.;
+  float s = sin(iA.x) * iA.y, a = 0.; float piv = 0., co = cos(iA.x);
+  // knees fold on the way forward, elbows stay bent, shoulders turn against the hips
+  if (limb == 3. || limb == 4.) { float k = max(0., (limb == 3. ? co : -co)) * iA.y * 1.5; if (p.y < .47 || dir) { float w = dir ? .5 : 1.; float c = cos(k * w), n = sin(k * w); if (!dir) p.y -= .47; p.yz = vec2(p.y * c - p.z * n, p.y * n + p.z * c); if (!dir) p.y += .47; } }
+  if ((limb == 1. || limb == 2.) && iA.z < .5 && p.y < 1.18 && !dir) { float k = -(.25 + iA.y * .9); float c = cos(k), n = sin(k); p.y -= 1.18; p.yz = vec2(p.y * c - p.z * n, p.y * n + p.z * c); p.y += 1.18; }
   if (limb == 1.) { a = s; piv = 1.42; } else if (limb == 2.) { a = -s; piv = 1.42; } else if (limb == 3.) { a = -s * .9; piv = .86; } else if (limb == 4.) { a = s * .9; piv = .86; }
   if (iA.z > .5 && iA.z < 1.5) { if (limb == 2.) a = 1.5; else if (limb == 1.) a = 1.2; }
   if (iA.z > 1.5 && iA.z < 2.5 && (limb == 1. || limb == 2.)) a = 2.9;
   if (iA.z > 2.5 && limb == 2.) a = 1.6 * sin(clamp((iA.z - 3.) * 3.14, 0., 3.14));
   if (piv > 0.) { if (!dir) p.y -= piv; float c = cos(a), n = sin(a); p.yz = vec2(p.y * c - p.z * n, p.y * n + p.z * c); if (!dir) p.y += piv; }
+  if (iA.z < 1.5) { if (limb < 2.5) { float w = s * .22, c = cos(w), n = sin(w); p.xz = vec2(p.x * c + p.z * n, -p.x * n + p.z * c); } if (!dir) { p.y += (abs(co) - .5) * .05 * iA.y; p.x += co * .025 * iA.y; } }
   return p;
 }`;
 function patch(mat, o = {}) {
@@ -56,7 +60,7 @@ function patch(mat, o = {}) {
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = v.replace("#include <common>", `#include <common>
 uniform float uT; varying vec3 vWP; ${o.lane ? "attribute vec4 rd; varying vec4 vRd;" : ""} ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
-${o.veh ? "attribute float part; attribute vec2 seam; varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt;" : "") : ""}
+${o.veh ? "attribute float part; attribute vec2 seam; varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt; attribute vec4 whl; attribute vec3 iMo; varying float vDr;" : "") : ""}
 ${o.leaf ? "attribute float leaf; varying float vLeaf; varying vec3 vLN; varying vec2 vLU; varying float vTr; attribute vec3 iCol; varying vec3 vCol;" : ""}
 ${o.ped ? PED_VERT : ""}`);
     if (o.ped) v = v.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nobjectNormal = pose(objectNormal, true);")
@@ -66,8 +70,8 @@ vTint = tint < .5 ? iShirt : tint < 1.5 ? iPants : tint < 2.5 ? iSkin : tint < 3
     if (o.leaf) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>
 vLeaf = leaf; vLN = normal; vLU = uv; vTr = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .211); vCol = iCol;
 if (uPhOn > .5) { vec3 f = textureLod(uFar, (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }
-{ float ph = uT * 1.3 + instanceMatrix[3].x * .3 + instanceMatrix[3].z * .2; float k = transformed.y * transformed.y * .0022; transformed.x += sin(ph) * k + step(1.5, leaf) * sin(uT * 3.7 + position.z * 3. + ph) * .05; transformed.z += cos(ph * .8) * k; }`);
-    if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; vSm = seam; ${o.inst ? "vCol = iCol; vSt = iSt;" : "vCol = vec3(1.); vSt = vec4(0.);"}
+{ vec2 gp = instanceMatrix[3].xz; float gust = .35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.); float ph = uT * 1.3 + gp.x * .3 + gp.y * .2; float k = transformed.y * transformed.y * .0024 * gust; transformed.x += k * .5; transformed.x += sin(ph) * k + step(1.5, leaf) * sin(uT * (3.7 + gust) + position.z * 3. + ph) * (.03 + .045 * gust); transformed.z += cos(ph * .8) * k; }`);
+    if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; vSm = seam; ${o.inst ? "vCol = iCol; vSt = iSt; vDr = iMo.z; if (whl.y > .01) { vec3 q = transformed - whl.xyz; float c = cos(iMo.y), s = sin(iMo.y); q.yz = vec2(q.y * c + q.z * s, -q.y * s + q.z * c); float a = -iMo.x * whl.w, d = cos(a), e = sin(a); q.xz = vec2(q.x * d + q.z * e, -q.x * e + q.z * d); transformed = q + whl.xyz; }" : "vCol = vec3(1.); vSt = vec4(0.);"}
 ${o.inst ? "if (iSt.w > .02) { float d = sin(position.x * 9. + iSt.z) * cos(position.z * 5. + iSt.w * 9.) * iSt.w; transformed += normal * d * .11; }" : ""}`);
     v = v.replace("#include <project_vertex>", `#include <project_vertex>
 { vec4 wp_ = vec4(transformed, 1.);
@@ -77,7 +81,7 @@ wp_ = instanceMatrix * wp_;
 vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec4 vRd;\n" : "") +
-      (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped ? "varying vec3 vTint;\n" : ""));
+      (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr;\n" : "") : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped ? "varying vec3 vTint;\n" : ""));
     if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
@@ -106,6 +110,7 @@ float vegW = 0.;
     A *= 1. - .26 * wr.r; A *= 1. + .1 * (wr.b - .3); A = mix(A, A * .42, wr.g * .5); A = mix(A, t * .8, smoothstep(.25, .6, wr.g) * smoothstep(.5, .62, nC.g) * .8);      // weeds come up through the cracks
     { float an = floor(h21(floor(vWP.xz / 70.)) * 6.) * .5236, w = sin(dot(vWP.xz, vec2(cos(an), sin(an))) * 2.3); G *= 1. + .07 * smoothstep(-.35, .35, w) * smoothstep(.42, .55, nA.b + nA.r * .3) - .02; }      // somebody mowed
     { float bare = smoothstep(.66, .74, nC.b * .45 + nB.r * .55); G = mix(G, vec3(.3, .235, .16) * (.8 + .4 * nE.r), bare * .75); }
+    { vec2 gp = vWP.xz; float gu = sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31), rip = texture2D(uNoise, (gp - vec2(uT * 3.4, uT * 1.1)) / 31.).g; G *= 1. + (.05 + .13 * max(0., gu)) * smoothstep(.42, .66, rip) * (1. - uNight); }      // and you can see it cross the grass
     vegW = veg; gr = mix(A, G, veg) * (.88 + .24 * nB.r); gr *= 1. - .35 * smoothstep(.12, .0, abs(veg - .5) - .3) * smoothstep(.5, .6, nC.g); }
   diffuseColor.rgb = gr; }`;
     if (o.road) col = `
@@ -158,7 +163,8 @@ float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
     if (vSm.x != .5 && vSm.y > .5) { float k = vSm.y - .76; c *= 1. + .16 * smoothstep(.0, .012, k) * smoothstep(.07, .02, k) - .2 * smoothstep(.0, -.012, k) * smoothstep(-.06, -.02, k); } }      // panel gaps, about a pixel wide however far up you are
   else if (P == 1.) { c = vec3(.018, .024, .03); float s = vSm.x, x = vSm.y, ax = abs(x);
     if (s > 19.5) { s -= 20.; c = mix(vec3(.05, .047, .043), vec3(.02), smoothstep(.2, .26, s)); float seat = smoothstep(.62, .56, ax) * smoothstep(.34, .4, s) * smoothstep(.86, .8, s); c = mix(c, vec3(.085, .08, .072), seat); c = mix(c, vec3(.11, .104, .094), smoothstep(.12, .1, abs(ax - .34)) * smoothstep(.2, .26, s) * smoothstep(.5, .44, s)); }
-    else if (s > 9.5) { s -= 10.; c = mix(vec3(.07, .067, .062), vec3(.016), smoothstep(.36, .42, s)); c *= 1. - .5 * smoothstep(.05, .0, s); float st = length(vec2((x + .34) * 1.25, (s - .46) * .9)); c = mix(c, vec3(.075), smoothstep(.03, .015, abs(st - .15))); float seat = smoothstep(.22, .18, abs(ax - .35)) * smoothstep(.62, .7, s); c = mix(c, vec3(.1, .094, .085), seat); c = mix(c, vec3(.3, .32, .33), smoothstep(.05, .04, abs(x)) * smoothstep(.86, .9, s) * .5); } } else if (P == 2.) c = vec3(.022); else if (P == 3.) c = vec3(.85, .84, .78); else if (P == 4.) c = vec3(.32, .012, .012);
+    else if (s > 9.5) { s -= 10.; c = mix(vec3(.07, .067, .062), vec3(.016), smoothstep(.36, .42, s)); c *= 1. - .5 * smoothstep(.05, .0, s); float st = length(vec2((x + .34) * 1.25, (s - .46) * .9)); c = mix(c, vec3(.075), smoothstep(.03, .015, abs(st - .15))); float seat = smoothstep(.22, .18, abs(ax - .35)) * smoothstep(.62, .7, s); c = mix(c, vec3(.1, .094, .085), seat); c = mix(c, vec3(.3, .32, .33), smoothstep(.05, .04, abs(x)) * smoothstep(.86, .9, s) * .5);
+      ${o.inst ? "if (vDr > .5) { float q = fract(vDr); vec3 sh = q < .3 ? vec3(.42, .4, .37) : q < .55 ? vec3(.08, .12, .22) : q < .8 ? vec3(.25, .07, .055) : vec3(.05); float arm = smoothstep(.06, .035, abs(abs(x + .34) - .12 - (s - .45) * .12)) * step(.42, s) * step(s, .72); c = mix(c, vec3(.36, .22, .15), arm * .8); c = mix(c, sh, smoothstep(.2, .16, abs(x + .35)) * smoothstep(.6, .68, s)); c = mix(c, vec3(.1, .065, .045), smoothstep(.1, .075, length(vec2(x + .35, (s - .92) * .8)))); }" : ""} } } else if (P == 2.) c = vec3(.022); else if (P == 3.) c = vec3(.85, .84, .78); else if (P == 4.) c = vec3(.32, .012, .012);
   else if (P == 5.) c = vec3(.5, .02, .02); else if (P == 6.) c = vec3(.02, .05, .6); else if (P == 7.) c = vec3(.62, .63, .65); else if (P == 8.) c = vec3(.07, .072, .076);
  else if (P == 10.) c = vec3(.2, .13, .08);
   diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
@@ -171,7 +177,7 @@ float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
 float pud = 0.;
 if (uWet > .01) { float n = texture2D(uNoise, vWP.xz / 37.).r * .65 + texture2D(uNoise, vWP.xz / 9.).g * .35;
   ${o.lane ? "n += rut * .035 + gut * .1;" : ""} pud = smoothstep(.60 - .16 * uWet, .66 - .1 * uWet, n) * uWet ${o.ground ? "* mix(.95, .15, vegW)" : ""};
-  diffuseColor.rgb *= 1. - .42 * uWet - .2 * pud; roughnessFactor = mix(mix(roughnessFactor, ${o.ground ? "mix(.38, .8, vegW)" : ".34"}, uWet), .05, pud); }`;
+  diffuseColor.rgb *= 1. - .42 * uWet - .2 * pud; roughnessFactor = mix(mix(roughnessFactor, ${o.ground ? "mix(.38, .8, vegW)" : ".34"}, uWet), .05 + .25 * uNight, pud); }`;
     if (rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>" + rough);
     if (o.veh) f = f.replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = P == 7. ? .95 : P == 0. || P == 12. ? .35 : .0;");
     // puddles sit flat, and rain rings run across them
@@ -239,12 +245,13 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }`;
 const COMPOSITE_FRAG = `
-varying vec2 vUv; uniform sampler2D tA, tB; uniform float uExp, uBloom, uVig, uGrain, uSat, uAb, uHurt, uT, uFlash, uGrey, uCon; uniform vec3 uTint, uLift;
+varying vec2 vUv; uniform sampler2D tA, tB; uniform float uExp, uBloom, uVig, uGrain, uSat, uAb, uHurt, uT, uFlash, uGrey, uCon, uHeat; uniform vec3 uTint, uLift;
 vec3 aces(vec3 x) { const mat3 a = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777), b = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602);
   x = a * x; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .4329510) + .238081); return clamp(b * x, 0., 1.); }
 void main() {
   vec2 c = vUv - .5; float r = dot(c, c); vec2 o = c * r * uAb;
-  vec3 h = vec3(texture2D(tA, vUv - o).r, texture2D(tA, vUv).g, texture2D(tA, vUv + o).b);
+  vec2 w = vUv; if (uHeat > .01) w += uHeat * .00045 * vec2(sin(vUv.y * 90. + uT * 5.) + sin(vUv.x * 61. - uT * 3.7), sin(vUv.x * 83. + uT * 4.3) + sin(vUv.y * 47. - uT * 6.));
+  vec3 h = vec3(texture2D(tA, w - o).r, texture2D(tA, w).g, texture2D(tA, w + o).b);
   h = h + texture2D(tB, vUv).rgb * uBloom;
   h *= uExp * (1. + uFlash); h = aces(h);
   h = pow(h, vec3(1. / 2.2));

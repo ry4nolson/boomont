@@ -129,7 +129,7 @@ function shell(m, s, k, paint) {
 
 function vehicleGeometry(type) {
   const s = VEH[type], m = new Mesh3(), L = s.len, W = s.wid / 2, P = PART;
-  const wheel = (z, r, w = 0.24, out = W) => { for (const k of [-1, 1]) { m.cyl(k * (out - w / 2 + 0.02), r, z, r, w, "x", P.rubber, 16); m.cyl(k * (out + 0.03), r, z, r * 0.6, 0.03, "x", P.chrome, 8, r * 0.52); } };
+  const wheel = (z, r, w = 0.24, out = W) => { for (const k of [-1, 1]) { const at = m.p.length / 3; (m.w = m.w || []).push([at, 0, k * (out - w / 2), r, z, z < 0 ? 1 : 0]); m.cyl(k * (out - w / 2 + 0.02), r, z, r, w, "x", P.rubber, 16); m.cyl(k * (out + 0.03), r, z, r * 0.6, 0.03, "x", P.chrome, 8, r * 0.52); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; m.box(k * (out + 0.045), r + Math.cos(a) * r * 0.32 - 0.03, z + Math.sin(a) * r * 0.32, 0.02, 0.07, 0.07, P.trim); } m.w[m.w.length - 1][1] = m.p.length / 3; } };
   // a slice through the body: rocker, door, shoulder, deck
   const slice = (z, w, y0, y1, ch = 0.12) => [[-w * 0.9, y0, z], [-w, y0 + 0.16, z], [-w, y1 - ch, z], [-w + ch * 1.1, y1, z], [w - ch * 1.1, y1, z], [w, y1 - ch, z], [w, y0 + 0.16, z], [w * 0.9, y0, z]];
   const body = (rows, t = P.paint) => m.loft(rows.map(([z, w, y0, y1, c]) => slice(z * L, w * W, y0, y1, c)), t);
@@ -194,7 +194,7 @@ function vehicleGeometry(type) {
     if (type === "cop") { lightbar(h + 0.03, 0.04 * L); m.box(0, 0.34, -0.515 * L, 1.0, 0.4, 0.07, P.black); }
     if (type !== "cop") m.box(0.05, h + 0.02, 0.13 * L, 0.05, 0.06, 0.16, P.black, 0.5);      // the little fin on the roof
   }
-  return m.geometry(0.72);
+  const g = m.geometry(0.72), wh = new Float32Array(g.attributes.position.count * 4); for (const [a, b, ...q] of m.w || []) for (let i = a; i < b; i++) wh.set(q, i * 4); g.setAttribute("whl", new THREE.BufferAttribute(wh, 4)); return g;
 }
 
 // ---------------------------------------------------------------- people
@@ -278,6 +278,7 @@ function propGeometry(kind) {
   if (kind === "trash") { m.box(0, 0.1, 0, 0.56, 0.95, 0.66, P.paint, 1.1); m.box(0, 1.05, 0.02, 0.64, 0.07, 0.78, P.trim); m.cyl(0, 0.12, 0.3, 0.12, 0.6, "x", P.black, 8); }
   if (kind === "boat") { const st = [[-2.7, 0.06, 0.95], [-1.9, 0.62, 0.8], [-0.6, 0.98, 0.62], [2.3, 0.95, 0.6]]; m.loft(st.map(([z, w, y]) => [[-w * 0.5, y, z], [-w, y + 0.52, z], [w, y + 0.52, z], [w * 0.5, y, z]]), P.paint); m.box(0, 1.02, 0.7, 1.55, 0.13, 3, P.white); m.box(0, 1.14, 0.2, 0.7, 0.5, 0.6, P.trim); for (const z of [-0.9, 1.7]) m.box(0, 1.14, z, 1.5, 0.2, 0.4, P.wood); m.box(0, 0.8, 2.6, 0.4, 0.95, 0.42, P.black); m.box(0, 0.4, -2, 0.1, 0.1, 3.4, P.chrome); for (const k of [-0.85, 0.85]) { m.box(k * 0.8, 0.42, 1, 0.09, 0.09, 2.8, P.chrome); m.cyl(k * 1.12, 0.3, 1.1, 0.3, 0.2, "x", P.rubber, 12); } }
   if (kind === "cart") { m.box(0, 0.5, 0, 0.5, 0.45, 0.8, P.chrome, 1.15); m.box(0, 0.62, 0, 0.42, 0.36, 0.7, P.trim, 1.15); m.box(0, 0.98, 0.5, 0.52, 0.05, 0.05, P.paint); for (const k of [-0.22, 0.22]) m.box(k, 0.08, 0, 0.04, 0.44, 0.7, P.chrome); }
+  if (kind === "dog") { m.loft([[-0.42, 0.03, 0.05], [-0.36, 0.07, 0.09], [-0.24, 0.07, 0.1], [-0.18, 0.09, 0.12], [0.1, 0.09, 0.11], [0.26, 0.07, 0.09], [0.3, 0.02, 0.03]].map(([z, w, h], i) => Array.from({ length: 8 }, (_, k) => { const a = k / 8 * TAU; return [Math.cos(a) * w, (i < 3 ? 0.52 : 0.4) + Math.sin(a) * h, z]; })), P.paint); for (const x of [-0.06, 0.06]) { m.box(x, 0, -0.16, 0.05, 0.36, 0.05, P.paint); m.box(x, 0, 0.2, 0.05, 0.36, 0.05, P.paint); m.box(x, 0.56, -0.27, 0.05, 0.1, 0.03, P.trim); } m.box(0, 0.42, 0.38, 0.03, 0.03, 0.2, P.paint); }
   if (kind === "cone") { m.box(0, 0, 0, 0.42, 0.05, 0.42, P.black); m.cyl(0, 0.4, 0, 0.15, 0.7, "y", P.paint, 10, 0.03); m.cyl(0, 0.46, 0, 0.115, 0.12, "y", P.white, 10, 0.095); }
   if (kind === "barrel") { m.cyl(0, 0.05, 0, 0.36, 0.1, "y", P.black, 12); for (let i = 0; i < 4; i++) m.cyl(0, 0.24 + i * 0.24, 0, 0.29 - i * 0.012, 0.24, "y", i % 2 ? P.white : P.paint, 12, 0.28 - i * 0.012); }
   if (kind === "xfmr") { m.box(0, 0, 0, 1.9, 0.12, 1.7, P.white); m.box(0, 0.12, 0, 1.5, 1.2, 1.25, P.paint); m.box(0, 1.32, 0.04, 1.6, 0.07, 1.36, P.paint); m.box(0, 0.2, -0.64, 0.03, 1.05, 0.02, P.trim); }

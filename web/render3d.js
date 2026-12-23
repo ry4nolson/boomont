@@ -102,7 +102,7 @@ const R3 = (() => {
     let n = 0;
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]; p.t += dt; if (p.t >= p.life) continue; parts[n++] = p;
-      const f = Math.exp(-(p.drag || 0) * dt); p.vx *= f; p.vy *= f; p.vz = p.vz * f - (p.grav || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < 0.05 && p.grav) { p.z = 0.05; p.vz *= -0.35; p.vx *= 0.6; p.vy *= 0.6; }
+      if (p.leaf) { p.vx += Math.sin(p.t * 5 + p.rot) * dt * 2.4; p.vy += Math.cos(p.t * 4.1 + p.rot * 2) * dt * 2; if (p.z < 0.2) p.vx = p.vy = p.vz = 0; } const f = Math.exp(-(p.drag || 0) * dt); p.vx *= f; p.vy *= f; p.vz = p.vz * f - (p.grav || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < 0.05 && p.grav) { p.z = 0.05; p.vz *= -0.35; p.vx *= 0.6; p.vy *= 0.6; }
       const k = p.t / p.life, a = p.a * (p.add ? 1 - k : Math.min(1, k * 8) * (1 - k)), s = p.size + p.grow * p.t;
       if (p.add) pushP(pB, pnB++, p.x, p.z, p.y, s, p.r, p.g, p.b, a, 1); else pushP(pA, pnA++, p.x, p.z, p.y, s, p.r, p.g, p.b, a, i % 7 * 0.13);
     }
@@ -133,7 +133,7 @@ const R3 = (() => {
   const done = m => { m.instanceMatrix.needsUpdate = true; for (const k in m.A) m.A[k].needsUpdate = true; m.visible = m.count > 0; };
   function initThings() {
     const vm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1 });
-    for (const t in VEH) veh[t] = inst(vehicleGeometry(t), vm, 60, [["iCol", 3], ["iSt", 4]]);
+    for (const t in VEH) veh[t] = inst(vehicleGeometry(t), vm, 60, [["iCol", 3], ["iSt", 4], ["iMo", 3]]);
     peds = inst(pedGeometry(), patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { ped: 1 }), 160, [["iA", 4], ["iShirt", 3], ["iPants", 3], ["iSkin", 3], ["iHair", 3]]); peds.customDepthMaterial = pedDepth();
     // the canvas leaves the clear parts black, which would put a dark edge on every leaf once it's shrunk. so they get a middle gray
     const lc = TEX.leaf.c, li = lc.getContext("2d").getImageData(0, 0, lc.width, lc.height), ld = new Uint8Array(li.data.length); for (let y = 0; y < lc.height; y++) for (let x = 0, w = lc.width; x < w; x++) { const i = (y * w + x) * 4, o = ((lc.height - 1 - y) * w + x) * 4, a = li.data[i + 3], v = a > 40 ? li.data[i] : 90; ld[o] = ld[o + 1] = ld[o + 2] = v; ld[o + 3] = a; }
@@ -142,7 +142,7 @@ const R3 = (() => {
     ld2.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); };
     lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); }
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
-    for (const k of ["lamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", ...YARD.KINDS, ...SPOTS.KINDS]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
+    for (const k of ["lamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...SPOTS.KINDS]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     fence = inst(propGeometry("fence"), pm, 1600, [["iCol", 3], ["iSt", 4]]);
     const hm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1, heli: 1 });
     under = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "varying vec2 u; void main() { u = uv * 2. - 1.; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }", fragmentShader: "varying vec2 u; void main() { vec2 q = smoothstep(vec2(1.), vec2(.45), abs(u)); gl_FragColor = vec4(0., 0., 0., q.x * q.y * .62); }" }), 160, [], false); under.renderOrder = 3;
@@ -196,7 +196,7 @@ const R3 = (() => {
     // post
     fsScene = new THREE.Scene(); fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsQuad.frustumCulled = false; fsScene.add(fsQuad);
     const sm = (frag, u) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false }), v = x => ({ value: x });
-    matComp = sm(COMPOSITE_FRAG, { tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.34), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
+    matComp = sm(COMPOSITE_FRAG, { tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.34), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uHeat: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
     matDown = sm(DOWN_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()), uFirst: v(0) }); matUp = sm(UP_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()) }); matUp.transparent = true; matUp.blending = THREE.CustomBlending; matUp.blendSrc = THREE.OneFactor; matUp.blendDst = THREE.OneFactor;
     resize(); addEventListener("resize", resize);
   }
@@ -228,7 +228,7 @@ const R3 = (() => {
     camera.position.copy(camPos); camera.lookAt(camLook); const wide = mode >= 2 && !focus.isPed ? 58 + Math.min(16, Math.hypot(focus.vx, focus.vy) * 0.32) : mode >= 2 || env.cine ? 55 : FOV; camera.fov += (wide - camera.fov) * (mode >= 2 ? Math.min(1, dt * 4) : 1); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
   function frame(dt, focus) {
-    ln = pnA = pnB = 0; U.uT.value = (U.uT.value + dt) % 5000;
+    frameDt = dt; ln = pnA = pnB = 0; U.uT.value = (U.uT.value + dt) % 5000;
     setCamera(dt, focus);
     const mode = env.camMode || 0, far = mode >= 2 || env.cine, vx = env.cine ? camLook.x : focus.x, vy = env.cine ? camLook.z : focus.y, viewR = far ? 620 : Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 ? 190 : 60);
     WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 7); lastX = vx; lastY = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
@@ -247,7 +247,7 @@ const R3 = (() => {
     const inLM = (x, y, r) => Math.abs(x - cx) < lh + r && Math.abs(y - cy) < lh + r;
 
     U.uSunL.value.copy(sun.color).multiplyScalar(sun.intensity * (1 - night)); U.uSunD.value.copy(sd); uTrace.value = quality.trace === false ? 0 : 1;
-    WORLD.mats.wire.opacity = far ? 0.8 : clamp(scale / 15, 0.2, 0.75); drawTrees(vx, vy, viewR); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt); drawSignals(inLM, night);
+    WORLD.mats.wire.opacity = far ? 0.8 : clamp(scale / 15, 0.2, 0.75); drawTrees(vx, vy, viewR); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt, viewR); drawSignals(inLM, night);
     drawVehicles(night, inLM); drawPeds();
     for (const f of hooks.frame) f(dt, night, inLM);
     stepParticles(dt);
@@ -260,12 +260,12 @@ const R3 = (() => {
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
     heights(cx, cy, far ? 200 : span * 1.35 + 20); renderer.info.reset(); renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam);
-    renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
+    renderer.autoClear = true; if (quality.half) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (tick ^= 1) === 1; } else renderer.shadowMap.autoUpdate = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
     if (quality.bloom) {
       let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set(0.5 / src.width, 0.5 / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
       renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
     }
-    const u = matComp.uniforms; u.tA.value = hdr.texture; u.tB.value = bloomA[0].texture; u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8]; u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uSat.value = d[10] * (1 - over * 0.25);
+    const u = matComp.uniforms; u.tA.value = hdr.texture; u.tB.value = bloomA[0].texture; u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8]; u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uHeat.value = (1 - night) * (1 - over) * (1 - env.wet) * clamp(1 - Math.abs(H - 14.5) / 4, 0, 1); u.uSat.value = d[10] * (1 - over * 0.25);
     u.uTint.value.set(...d[9]); u.uLift.value.set(0.0, 0.004, 0.012); u.uAb.value = 0.004 + shake * 0.0022; pass(matComp, null);
   }
   function pass(m, t) { fsQuad.material = m; renderer.setRenderTarget(t); renderer.render(fsScene, fsCam); }
@@ -285,9 +285,9 @@ const R3 = (() => {
   }
   function fly(p, dt) { p.fly -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.97; p.px = Math.min(Math.PI / 2, (p.px || 0) + dt * 6); if (p.fly <= 0) p.fly = 0; }
   function addProp(m, p, extra) { const i = m.count; if (i >= m.max) return; place(m, i, p.x, p.y, p.z || 0, p.a, p.px || 0, p.pr || 0, p.s || 1); m.A.iCol.setXYZ(i, ...hex(p.col)); m.A.iSt.setXYZW(i, extra || 0, 0, 0, 0); m.count++; }
-  function drawProps(x, y, night, inLM, dt) {
+  function drawProps(x, y, night, inLM, dt, view) {
     for (const k in props) props[k].count = 0;
-    const R = 250;
+    const R = Math.min(250, view - 15);
     for (const c of WORLD.near(x, y, R)) {
       for (const p of c.props) {
         if (Math.abs(p.x - x) > R || Math.abs(p.y - y) > R) continue;
@@ -306,13 +306,14 @@ const R3 = (() => {
     for (const s of sigArms) { if (!inLM(s.x, s.y, 5)) continue; addProp(m, { x: s.x, y: s.y, z: s.z, a: s.a, col: 0x44474a }); const c = SIG[window.signalState ? signalState(s.c, s.axis) : "r"]; glow(s.hx, s.hy, s.z + 6.1, 0.95, ...c); shine(s.hx, s.hy, 6.1, 2.4, c[0] * 2, c[1] * 2, c[2] * 2, 0.3 + night * 0.7); light(s.hx, s.hy, 9, c[0] * (0.1 + night * 0.3), c[1] * (0.1 + night * 0.3), c[2] * (0.1 + night * 0.3)); }
     for (const k in props) done(props[k]);
   }
+  let frameDt = 0.016, tick = 0;
   function drawVehicles(night, inLM) {
     for (const t in veh) veh[t].count = 0; under.count = 0;
     const on = night > 0.25 || env.rain > 0.3 ? 1 : 0;
     for (const a of window.cars || cars) {
       const m = veh[a.type], i = m.count; if (i >= m.max || !inLM(a.x, a.y, 12)) continue;
       const lit = on && a.driver ? 1 : 0, siren = a.siren ? 1 : 0, wreck = a.dead ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
-      place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) - (a.sinking || 0) * 1.1, a.a, a.pitch || 0, a.roll || 0); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); m.count++;
+      place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) - (a.sinking || 0) * 1.1, a.a, a.pitch || 0, a.roll || 0); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / 0.35) % (Math.PI * 2); m.A.iMo.setXYZ(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 : 0); } m.count++;
       const fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2;
       if (under.count < under.max) { Eu.set(0, -a.a, 0); Q.setFromEuler(Eu); M4.compose(V.set(a.x, (a.z || 0) + 0.15, a.y), Q, S.set(a.wid * 1.45, 1, a.len * 1.2)); under.setMatrixAt(under.count++, M4); }
       if (a.sig && a.driver && (U.uT.value * 1.4 + a.id * 0.37) % 1 < 0.5) for (const e of [L * 0.94, -L * 0.96]) glow(a.x + fx * e - fy * a.sig * a.wid * 0.44, a.y + fy * e + fx * a.sig * a.wid * 0.44, (a.z || 0) + 0.75, 0.42, 3.2, 1.25, 0.08);
@@ -327,7 +328,7 @@ const R3 = (() => {
     let n = 0; const m = peds, A = m.A;
     for (const p of env.people || []) {
       if (n >= m.max || p.hidden) continue;
-      if (p.down) place(m, n, p.x + Math.sin(p.a) * 0.8, p.y - Math.cos(p.a) * 0.8, (p.z || 0) + 0.16, p.a, Math.min(1, (p.downT || 1) * 5) * Math.PI / 2, 0, 1.18); else place(m, n, p.x, p.y, p.z || 0, p.a, p.amp > 0.9 ? -0.16 : 0, 0, 1.18);
+      if (p.down) place(m, n, p.x + Math.sin(p.a) * 0.8, p.y - Math.cos(p.a) * 0.8, (p.z || 0) + 0.16, p.a, Math.min(1, (p.downT || 1) * 5) * Math.PI / 2, 0, 1.18); else place(m, n, p.x, p.y, p.z || 0, p.a, p.amp > 0.9 ? -0.16 : 0, 0, 1.18); if (p.wide) { M4.fromArray(m.instanceMatrix.array, n * 16); M4.scale(S.set(p.wide, p.tall, p.wide)); m.setMatrixAt(n, M4); }
       A.iA.setXYZW(n, p.phase || 0, p.down ? 0.4 : p.amp ?? 0, p.down ? 2 : p.pose || 0, p.gun ? 1 : 0); A.iShirt.setXYZ(n, ...hex(p.shirt)); A.iPants.setXYZ(n, ...hex(p.pants)); A.iSkin.setXYZ(n, ...hex(p.skin)); A.iHair.setXYZ(n, ...hex(p.hair)); n++;
     }
     m.count = n; done(m);

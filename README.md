@@ -43,6 +43,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `npc.js` traffic and people
 - `game.js` driving, walking, guns, cops, shops
 - `audio.js`, `hud.js`, `missions.js`
+- `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `main.js` boot, clock, camera moves, menus
 
 ## rebuild the map
@@ -83,3 +84,7 @@ roads carry a second set of coordinates (`rd`: across, along, half width, lanes 
 ## the small city
 
 `tools/layout.py` says which pieces of the full size map get cut out, where they land, and which roads get made up between them. `python3 tools/shrink.py FULL WORK web` builds it (add `map` at the end to skip the photo). FULL is the full size map.json and real.json from `full-size-city/`, WORK has photo.npy and lut.npy. it also checks for one way streets nobody can get out of.
+
+`uHt` is a height map of whatever's near the camera, drawn from above every frame. it darkens ground next to tall things and stops street lights at walls. `TEX.litter` is one sheet of 16 flat things (manholes, leaves, weeds, patches). `litter()` in world.js lays them down, `clutter()` and `extras()` do the things that stand up. cars and people get `iMo` (steer, wheel spin, driver) per instance.
+
+`Q` in main.js is the list of graphics levels. auto walks down it when frames get slow. the lowest costs about a quarter of the highest.

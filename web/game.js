@@ -69,8 +69,8 @@ const GAME = (() => {
         if (Math.random() < dt * 26 && (v === car || Math.random() < 0.4)) { if (off) R3.puff({ x, y, z: v.z + 0.2, vx: rand(-1, 1), vy: rand(-1, 1), vz: 1, life: 0.9, size: 0.4, grow: 1.6, r: 0.36, g: 0.3, b: 0.2, a: 0.4, drag: 1 }); else if (env.wet < 0.4) R3.puff({ x, y, z: v.z + 0.2, vx: v.vx * 0.1, vy: v.vy * 0.1, vz: 0.7, life: 1.3, size: 0.45, grow: 1.9, r: 0.72, g: 0.72, b: 0.74, a: 0.34 * v.slide, drag: 1 }); } }
     } else v.sk0 = v.sk1 = null;
     if (env.wet > 0.4 && s > 9 && Math.random() < dt * 30) R3.puff({ x: v.x - fx * v.len / 2 + rand(-0.8, 0.8), y: v.y - fy * v.len / 2 + rand(-0.8, 0.8), z: v.z + 0.2, vx: v.vx * 0.3, vy: v.vy * 0.3, vz: 1, life: 0.6, size: 0.4, grow: 2.4, r: 0.6, g: 0.66, b: 0.72, a: 0.2, drag: 1 });
-    const ax = clamp((vf - (v.pf || 0)) / Math.max(dt, 0.001), -14, 9); v.pf = vf; v.pitch += (clamp(ax * 0.0042, -0.045, 0.03) - v.pitch) * Math.min(1, dt * 6); v.roll += (clamp(-v.av * vf * 0.0062, -0.07, 0.07) * (sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 6);
-    v.bob = off && s > 3 ? Math.sin(v.x * 1.3 + v.y) * 0.05 : 0; v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
+    const ax = clamp((vf - (v.pf || 0)) / Math.max(dt, 0.001), -14, 9); v.pf = vf; v.pitch += (clamp(ax * 0.0058, -0.062, 0.042) - v.pitch) * Math.min(1, dt * 6); v.roll += (clamp(-v.av * vf * 0.0085, -0.095, 0.095) * (sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 6);
+    v.wheel = (v.wheel || 0) + (steer * Math.max(0.12, lock) - (v.wheel || 0)) * Math.min(1, dt * 12); v.bob = off && s > 3 ? Math.sin(v.x * 1.3 + v.y) * 0.05 : s > 2 ? Math.sin((v.x + v.y) * 1.9) * Math.sin((v.x - v.y) * 0.31) * 0.02 : 0; v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
   }
   function corners(v) { const [fx, fy] = fwd(v.a), rx = -fy, ry = fx, hl = v.len / 2, hw = v.wid / 2; return [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [hl, 0], [-hl, 0], [0, hw], [0, -hw]].map(([f, r]) => [v.x + fx * f + rx * r, v.y + fy * f + ry * r]); }
   function pushOut(x, y, p) {                            // way out of a footprint through its closest wall

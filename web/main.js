@@ -28,9 +28,9 @@ const MAIN = (() => {
   }
 
   // drop resolution first, then shadows, if the frame rate can't hold. climbs back once if there's room
-  const Q = [{ px: 1, shadow: 2048, bloom: true, trace: true, sky: true }, { px: 0.8, shadow: 2048, bloom: true, trace: true, sky: true }, { px: 0.72, shadow: 1024, bloom: true, trace: false, sky: true }, { px: 0.55, shadow: 1024, bloom: true, trace: false, sky: true }, { px: 0.5, shadow: 512, bloom: false, trace: false, sky: false }];
+  const Q = [{ px: 1, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.8, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.72, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.55, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.5, shadow: 512, bloom: false, trace: false, sky: false, half: true }];
   function setLevel(n) { qLevel = n; R3.setQuality(Q[n]); NPC.density = n > 3 ? 0.6 : 1; }
-  function autoQuality(ms) { if (SAVE.quality !== "auto" || S.state !== "play" || document.hidden) return; slowFrames.push(ms); if (slowFrames.length < 110) return; const a = slowFrames.sort((x, y) => x - y)[70]; slowFrames = []; if (a > 21 && qLevel < Q.length - 1) setLevel(qLevel + 1); }
+  function autoQuality(ms) { if (SAVE.quality !== "auto" || S.state !== "play" || document.hidden) return; slowFrames.push(ms); if (slowFrames.length < (qLevel < 2 ? 70 : 110)) return; const a = slowFrames.sort((x, y) => x - y)[slowFrames.length * 0.64 | 0]; slowFrames = []; if (a > 21 && qLevel < Q.length - 1) setLevel(Math.min(Q.length - 1, qLevel + (a > 42 ? 2 : 1))); }      // really slow skips a step
   function setQual(v) { SAVE.quality = v; save(); $("o-qual").textContent = v; setLevel({ auto: touch.on ? 1 : 0, high: 0, medium: 2, low: 4 }[v]); }
 
   // ---------------------------------------------------------------- the loop
