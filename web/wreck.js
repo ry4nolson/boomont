@@ -8,27 +8,44 @@ const WRECK = (() => {
   const MID = {}, HALF = {}, MOST = 48, loose = [];                       // where each piece's middle is and how big it is, by kind of car
 
   // ---------------------------------------------------------------- cutting a car up
-  // works off the shape, so a new car in carkinds.js gets this for free. the glass says where the hood stops and the doors start
+  // works off the shape, so a new car in carkinds.js gets this for free. the glass says where the hood stops and the doors start.
+  // every piece is a plain box, and triangles that cross an edge of it get sliced there. that's what keeps the hole's edges straight.
+  // BOX goes to the shader: ends and width of the car, then the hood and trunk openings, then how high each one's lid is front and back
+  const BOX = {};
   function cut(geo, type) {
-    const p = geo.attributes.position.array, part = geo.attributes.part.array, whl = geo.attributes.whl.array, ix = geo.index.array, n = p.length / 3, L = VEH[type].len;
-    let z0 = 1e9, z1 = -1e9, g0 = 1e9, g1 = -1e9, y0 = 1e9; for (let i = 0; i < n; i++) { const z = p[i * 3 + 2]; if (whl[i * 4 + 1] > 0.01) continue; if (z < z0) z0 = z; if (z > z1) z1 = z; if (Math.round(part[i]) === PART.glass && Math.abs(p[i * 3]) < 0.35 && Math.abs(z) < L * 0.45) { if (z < g0) g0 = z; if (z > g1) g1 = z; y0 = Math.min(y0, p[i * 3 + 1]); } }
+    const names = Object.keys(geo.attributes), size = names.map(n => geo.attributes[n].itemSize), V = names.map(n => Array.from(geo.attributes[n].array)), p = V[names.indexOf("position")], part = V[names.indexOf("part")], whl = V[names.indexOf("whl")], n0 = p.length / 3, W = VEH[type].wid, L = VEH[type].len;
+    let z0 = 1e9, z1 = -1e9, g0 = 1e9, g1 = -1e9, y0 = 1e9; for (let i = 0; i < n0; i++) { const z = p[i * 3 + 2]; if (whl[i * 4 + 1] > 0.01) continue; if (z < z0) z0 = z; if (z > z1) z1 = z; if (Math.round(part[i]) === PART.glass && Math.abs(p[i * 3]) < 0.35 && Math.abs(z) < L * 0.45) { if (z < g0) g0 = z; if (z > g1) g1 = z; y0 = Math.min(y0, p[i * 3 + 1]); } }
     if (g0 > g1) { g0 = -L * 0.2; g1 = L * 0.25; y0 = 0.95; }
-    const zone = new Float32Array(n).fill(-1), dup = new Map(), src = [], out = new Uint32Array(ix.length), box = {}; let next = n;
-    for (let t = 0; t < ix.length; t += 3) {
-      const a = ix[t], b = ix[t + 1], c = ix[t + 2], x = (p[a * 3] + p[b * 3] + p[c * 3]) / 3, y = (p[a * 3 + 1] + p[b * 3 + 1] + p[c * 3 + 1]) / 3, z = (p[a * 3 + 2] + p[b * 3 + 2] + p[c * 3 + 2]) / 3; let k = 0;
-      if (whl[a * 4 + 1] > 0.01) { const l = whl[a * 4] < 0, f = whl[a * 4 + 3] > 0.5; k = f ? l ? 7 : 8 : l ? 0 : 9; }
-      else {
-        const u = [0, 1, 2].map(e => p[b * 3 + e] - p[a * 3 + e]), v = [0, 1, 2].map(e => p[c * 3 + e] - p[a * 3 + e]), nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0], l = Math.hypot(nx, ny, nz) || 1;
-        if (y < y0 * 0.64 && y > 0.12 && z < z0 + 0.42) k = Z.front; else if (y < y0 * 0.64 && y > 0.12 && z > z1 - 0.42) k = Z.rear;
-        else if (!NOHOOD.has(type) && ny / l > 0.55 && y > y0 * 0.72 && y < y0 + 0.25 && z < g0 - 0.03 && z > z0 + 0.12 && Math.abs(x) < 0.8) k = Z.hood;
-        else if (!NOTRUNK.has(type) && ny / l > 0.55 && y > y0 * 0.72 && z > g1 + 0.03 && z < z1 - 0.08 && Math.abs(x) < 0.75) k = Z.trunk;
-        else if (Math.abs(nx) / l > 0.6 && y > 0.3 && y < y0 + 0.03 && z > g0 + 0.12 && z < g0 + 1.2 && Math.abs(x) > VEH[type].wid * 0.36) k = x < 0 ? Z.left : Z.right;
+    // [piece, x from, to, y from, to, z from, to]
+    const hw = W * 0.36, low = y0 * 0.64, lid = y0 * 0.74, far = 9, R = [[Z.front, -far, far, 0.12, low, -far, z0 + 0.34], [Z.rear, -far, far, 0.12, low, z1 - 0.34, far]];
+    if (!NOHOOD.has(type) && g0 - z0 > 0.6) R.push([Z.hood, -hw, hw, lid, y0 + 0.25, z0 + 0.2, g0 - 0.05]); if (!NOTRUNK.has(type) && z1 - g1 > 0.4) R.push([Z.trunk, -hw, hw, lid, y0 + 0.25, g1 + 0.06, z1 - 0.13]);
+    for (const e of [-1, 1]) R.push([e < 0 ? Z.left : Z.right, e < 0 ? -far : W * 0.36, e < 0 ? -W * 0.36 : far, 0.3, y0 - 0.02, g0 + 0.14, g0 + 1.2]);
+    // only paint gets sliced, trim goes with whichever side most of it's on. slicing everything cost 2,000 triangles a car
+    const ix = geo.index.array, fine = ix.length > 27000, skin = new Set([PART.paint, PART.white, PART.yellow, PART.black]); let T = []; for (let t = 0; t < ix.length; t += 3) T.push([ix[t], ix[t + 1], ix[t + 2]]);
+    const mids = new Map(), split = (a, b, e, at) => { const key = Math.min(a, b) + "," + Math.max(a, b) + "," + e + "," + at; let j = mids.get(key); if (j !== undefined) return j; const k = (at - p[a * 3 + e]) / (p[b * 3 + e] - p[a * 3 + e]); j = p.length / 3; V.forEach((A, q) => { const s = size[q], hard = names[q] === "part" || names[q] === "whl"; for (let i = 0; i < s; i++) A.push(hard ? A[a * s + i] : A[a * s + i] + (A[b * s + i] - A[a * s + i]) * k); }); mids.set(key, j); return j; };
+    const span = (t, e) => { const a = p[t[0] * 3 + e], b = p[t[1] * 3 + e], c = p[t[2] * 3 + e]; return [Math.min(a, b, c), Math.max(a, b, c)]; };
+    for (const r of R) for (const e of [0, 1, 2]) for (const at of [r[1 + e * 2], r[2 + e * 2]]) {
+      if (Math.abs(at) === far) continue; const out = [], lids = r[0] === Z.hood || r[0] === Z.trunk, slack = fine ? lids ? 0.005 : 0.025 : lids ? 0.03 : 0.07;
+      for (const t of T) {
+        const s = span(t, e); let no = whl[t[0] * 4 + 1] > 0.01 || !skin.has(Math.round(part[t[0]])) || s[0] > at - slack || s[1] < at + slack; for (let q = 0; q < 3 && !no; q++) if (q !== e) { const u = span(t, q); no = u[1] < r[1 + q * 2] + 0.002 || u[0] > r[2 + q * 2] - 0.002; }
+        if (no) { out.push(t); continue; }
+        const up = t.map(i => p[i * 3 + e] > at), one = up.filter(Boolean).length === 1, k = up.indexOf(one), A = t[k], B = t[(k + 1) % 3], C = t[(k + 2) % 3], ab = split(A, B, e, at), ac = split(A, C, e, at); out.push([A, ab, ac], [ab, B, C], [ab, C, ac]);
       }
-      for (const [e, i] of [[0, a], [1, b], [2, c]]) { let j = i; if (zone[i] < 0) zone[i] = k; else if (zone[i] !== k) { const q = i * 16 + k; j = dup.get(q); if (j === undefined) { dup.set(q, j = next++); src.push([i, k]); } } out[t + e] = j; }
+      T = out;
+    }
+    const n = p.length / 3, zone = new Array(n).fill(-1), dup = new Map(), src = [], ids = [], box = {}; let next = n;
+    for (const [a, b, c] of T) {
+      const m = [0, 1, 2].map(e => (p[a * 3 + e] + p[b * 3 + e] + p[c * 3 + e]) / 3); let k = 0;
+      if (whl[a * 4 + 1] > 0.01) { const l = whl[a * 4] < 0, f = whl[a * 4 + 3] > 0.5; k = f ? l ? 7 : 8 : l ? 0 : 9; }
+      else { const r = R.find(r => m[0] > r[1] && m[0] < r[2] && m[1] > r[3] && m[1] < r[4] && m[2] > r[5] && m[2] < r[6]); if (r) k = r[0]; }
+      for (const i of [a, b, c]) { let j = i; if (zone[i] < 0) zone[i] = k; else if (zone[i] !== k) { const q = i * 16 + k; j = dup.get(q); if (j === undefined) { dup.set(q, j = next++); src.push([i, k]); } } ids.push(j); }
       if (k) { const B = box[k] || (box[k] = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); for (const i of [a, b, c]) for (let e = 0; e < 3; e++) { B[e] = Math.min(B[e], p[i * 3 + e]); B[e + 3] = Math.max(B[e + 3], p[i * 3 + e]); } }
     }
-    for (const name in geo.attributes) { const A = geo.attributes[name], s = A.itemSize, d = new Float32Array(next * s); d.set(A.array); src.forEach(([i], q) => { for (let e = 0; e < s; e++) d[(n + q) * s + e] = A.array[i * s + e]; }); geo.setAttribute(name, new THREE.BufferAttribute(d, s)); }
-    const zz = new Float32Array(next); zz.set(zone); src.forEach(([, k], q) => { zz[n + q] = k; }); geo.setAttribute("zone", new THREE.BufferAttribute(zz, 1)); geo.setIndex(new THREE.BufferAttribute(next < 65536 ? new Uint16Array(out) : out, 1));
+    V.forEach((A, q) => { const s = size[q], d = new Float32Array(next * s); d.set(A); src.forEach(([i], k) => { for (let e = 0; e < s; e++) d[(n + k) * s + e] = A[i * s + e]; }); geo.setAttribute(names[q], new THREE.BufferAttribute(d, s)); });
+    const zz = new Float32Array(next); zz.set(zone); src.forEach(([, k], q) => { zz[n + q] = k; }); geo.setAttribute("zone", new THREE.BufferAttribute(zz, 1)); geo.setIndex(new THREE.BufferAttribute(next < 65536 ? new Uint16Array(ids) : new Uint32Array(ids), 1));
+    // how high the body is along the front and back edge of an opening, out by the fender. scoops and such don't count
+    const rim = (r, z) => { let y = 0; if (r) for (let i = 0; i < n; i++) if (Math.abs(p[i * 3 + 2] - z) < 0.06 && Math.abs(Math.abs(p[i * 3]) - hw) < 0.03) y = Math.max(y, p[i * 3 + 1]); return y || y0; }, H = R.find(r => r[0] === Z.hood), K = R.find(r => r[0] === Z.trunk);
+    if (!BOX[type]) BOX[type] = { uCar: { value: new THREE.Vector4(z0, z1, hw, y0) }, uBay: { value: H ? new THREE.Vector4(H[5], H[6], rim(H, H[5]), rim(H, H[6])) : new THREE.Vector4(z0 + 0.2, g0, y0, y0) }, uBoot: { value: K ? new THREE.Vector4(K[5], K[6], rim(K, K[5]), rim(K, K[6])) : new THREE.Vector4(g1, z1, y0, y0) } };
     MID[type] = {}; HALF[type] = {}; for (const k in box) { const B = box[k]; MID[type][k] = [(B[0] + B[3]) / 2, (B[1] + B[4]) / 2, (B[2] + B[5]) / 2]; HALF[type][k] = [(B[3] - B[0]) / 2, (B[4] - B[1]) / 2, (B[5] - B[2]) / 2]; }
     return geo;
   }
@@ -50,17 +67,20 @@ const WRECK = (() => {
   }
   // n is how much that hurt. a tap does nothing, and the deeper pieces wait till the car's in worse shape
   function hit(v, n, x, y) {
-    if (n < 3 || !MID[v.type]) return; const k = v.hp / v.spec.hp, l = side(v, x, y).filter(z => has(v, z)); if (!l.length) return;
+    if (!MID[v.type]) return; const at = side(v, x, y), e = SIDE.indexOf(at[0]), b = v.bent || (v.bent = [0, 0, 0, 0]); b[e] = Math.min(1, b[e] + n * 0.026);      // the metal gives where you got hit, and keeps giving
+    if (n < 3) return; const k = v.hp / v.spec.hp, l = at.filter(z => has(v, z)); if (!l.length) return;
     const z = l[0]; const bump = z === Z.front || z === Z.rear; if (k < (bump ? 0.86 : 0.66) || n > (bump ? 4.5 : 11)) drop(v, z); if (n > 13 && l[1]) drop(v, l[1]);
   }
   // blown up. all of it goes, in every direction
-  function burst(v) { for (let z = 1; z <= N; z++) if (z < 7 || Math.random() < 0.6) drop(v, z, 2.2); }
-  const fix = v => { v.gone_ = 0; };
+  function burst(v) { v.bent = [rand(0.5, 1), rand(0.4, 1), rand(0.2, 0.8), rand(0.2, 0.8)]; for (let z = 1; z <= N; z++) if (z < 7 || Math.random() < 0.6) drop(v, z, 2.2); }
+  const fix = v => { v.gone_ = 0; v.bent = null; };
+  // what's missing and how bent each side is, squeezed into one number for the shader. bent goes in eighths
+  const SIDE = [Z.front, Z.rear, Z.left, Z.right], pack = v => { let k = 0; if (v.bent) for (let i = 3; i >= 0; i--) k = k * 8 + Math.round(v.bent[i] * 7); return k * 512 + (v.gone_ || 0); };
 
   // ---------------------------------------------------------------- on the ground
   const near0 = (a, to) => to + Math.round((a - to) / Math.PI) * Math.PI;      // flat either way up
   function step(dt) {
-    for (const v of cars) if (v.gone_ && !v.dead && v.hp > v.spec.hp * 0.98) fix(v);
+    for (const v of cars) if ((v.gone_ || v.bent) && !v.dead && v.hp > v.spec.hp * 0.98) fix(v);
     for (let i = loose.length - 1; i >= 0; i--) {
       const o = loose[i]; o.t += dt; const far = Math.hypot(o.x - car.x, o.y - car.y); if (far > 220 || o.t > 60 && far > 90) { loose.splice(i, 1); continue; }
       const sp = Math.hypot(o.vx, o.vy), door = o.z === Z.left || o.z === Z.right, tall = o.w ? lerp(o.hx[1], o.hx[0], clamp(o.r / 1.5, 0, 1)) : door ? o.hx[0] : Math.min(o.hx[1], 0.16);
@@ -81,5 +101,5 @@ const WRECK = (() => {
     }
   }
   hooks.step.push(step);
-  return { Z, N, MID, loose, cut, only, has, drop, hit, burst, fix, side };
+  return { Z, N, MID, BOX, loose, pack, cut, only, has, drop, hit, burst, fix, side };
 })();
