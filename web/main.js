@@ -10,14 +10,29 @@ const MAIN = (() => {
     scale += (target - scale) * Math.min(1, dt * (foot ? 2.2 : 1.5)); let ax = 0, ay = 0; if (foot && mouse.down && env.camMode < 2) { const [mx, my] = R3.ground(mouse.x, mouse.y, player.z); ax = clamp((mx - player.x) * 0.2, -6, 6); ay = clamp((my - player.y) * 0.2, -6, 6); }
     const lead = foot && !S.mount ? 0.3 : 0.62, k = Math.min(1, dt * 4.5); camX += (car.x + car.vx * lead + ax - camX) * k + car.vx * dt * (1 - k) * 0.9; camY += (car.y + car.vy * lead + ay - camY) * k + car.vy * dt * (1 - k) * 0.9;
     if (Math.hypot(camX - car.x, camY - car.y) > 90) { camX = car.x; camY = car.y; }
-    if (env.camMode >= 2) { if (foot) { const m = (mouse.x / innerWidth - 0.5) * 2; if (mouse.moved > 0 && Math.abs(m) > 0.22) camYaw += Math.sign(m) * (Math.abs(m) - 0.22) * 3.4 * dt; if (keys.left && !keys.right) camYaw -= 0.9 * dt; if (keys.right && !keys.left) camYaw += 0.9 * dt; camYaw += (pad.rx * 2.4 + pad.x * 0.9 + touch.x * 1.1) * dt; if (S.mount && sp > 3) { const d = angDiff(player.a, camYaw); if (Math.abs(d) < 2.2) camYaw += d * dt * 1.3; } } else { const back = car.speedF < -1.5 ? 0 : 1, want = car.a + clamp(car.av * 0.1, -0.2, 0.2); if (back) camYaw += angDiff(want, camYaw) * Math.min(1, dt * 4.2); } } else camYaw = car.a;
+    if (env.camMode >= 2) lookAround(dt, foot, sp); else camYaw = camBase = car.a;
     shake *= Math.exp(-7 * dt); if (shake < 0.2) shake = 0;
   }
+  // the right stick, the mouse or a thumb swings the camera around you. let go in a moving car and it drifts back behind
+  function lookAround(dt, foot, sp) {
+    const curve = v => v * (0.4 + 0.6 * Math.abs(v)), stick = !pad.down, dx = (stick ? curve(pad.rx) * 3.4 * dt : 0) + look.dx, dy = (stick ? curve(pad.ry) * 1.9 * dt : 0) + look.dy; look.dx = look.dy = 0;
+    if (dx || dy || look.held) { look.t = 0; if (pad.rx || pad.ry) look.wait = 0.9; else look.wait = 1.6; } else look.t += dt; look.p = clamp(look.p + dy, -0.7, 0.95);
+    if (foot) {
+      camBase += look.yaw + dx; look.yaw = 0; if (look.t > 0.6) { camBase += ((keys.right ? 0.9 : 0) - (keys.left ? 0.9 : 0) + pad.x * 0.9 + touch.x * 1.1) * dt; if (S.mount && sp > 3) { const d = angDiff(player.a, camBase); if (Math.abs(d) < 2.2) camBase += d * dt * 1.3; } }
+    } else {
+      if (car.speedF >= -1.5) camBase += angDiff(car.a + clamp(car.av * 0.1, -0.2, 0.2), camBase) * Math.min(1, dt * 8.5); look.yaw = angDiff(look.yaw + dx, 0);
+      if (look.t > look.wait && sp > 2) { const k = Math.min(1, dt * 2.8); look.yaw -= look.yaw * k; look.p -= look.p * k; }
+    }
+    camYaw = camBase + look.yaw + (pad.behind || keys.behind ? Math.PI : 0);
+  }
+  look.dx = look.dy = 0; const faceCam = a => { camYaw = camBase = a; look.yaw = look.p = 0; look.t = 9; };
+  // near, middle and far, like holding down on the d-pad and hitting x
+  const DIST = [[1.35, "close"], [1, "middle"], [0.6, "far"]]; function nextDist() { const i = DIST.findIndex(([z]) => Math.abs(z - zoomMul) < 0.02), [z, n] = DIST[(i + 1 || 1) % 3]; zoomBy(z / zoomMul); HUD.toast(n, 1); }
   // your zoom sets the height. speed pulls up from there
   function zoomBy(k) { zoomMul = clamp(zoomMul * k, 0.35, 2.6); SAVE.zoom = zoomMul; clearTimeout(zoomBy.t); zoomBy.t = setTimeout(save, 600); }
   // straight down is the game. behind the car is there when you want it. 1 and 3 (tilted, hood) only work from the console
   const CAMN = { 0: "straight down", 2: "behind the car" };
-  function setCam(m) { env.camMode = m; SAVE.view = m; camYaw = car.a; $("o-cam").textContent = CAMN[m] || m; save(); }
+  function setCam(m) { env.camMode = m; SAVE.view = m; faceCam(car.a); document.body.classList.toggle("chase", m >= 2); $("o-cam").textContent = CAMN[m] || m; save(); }
   const nextCam = () => { setCam(env.camMode === 2 ? 0 : 2); HUD.toast(CAMN[env.camMode], 1.4); };
   function setCrime(on) { SAVE.crime = on; save(); $("o-crime").textContent = on ? "on" : "off"; document.body.classList.toggle("calm", !on); if (!on) { GAME.setStars(0); GAME.clearHeli(); if (MISSIONS.cur) MISSIONS.fail(""); } touch.was = null; HUD.dirty(); }
 
@@ -38,10 +53,12 @@ const MAIN = (() => {
   function setQual(v) { SAVE.quality = v; save(); $("o-qual").textContent = v; setLevel({ auto: touch.on ? 1 : 0, high: 0, medium: 2, low: 4 }[v]); }
 
   // ---------------------------------------------------------------- the loop
+  let dotWas = false; const looking = () => env.camMode >= 2 && S.state === "play" && !HUD.mapOpen;
   function frame(t) {
-    requestAnimationFrame(frame); const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); if (raw < 0.25) autoQuality(raw * 1000); countFps(raw); pollPad(); padUI(); if (touch.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + pad.zoom + (touch.z || 0); if (z && S.state === "play") zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
+    requestAnimationFrame(frame); const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); if (raw < 0.25) autoQuality(raw * 1000); countFps(raw); pollPad(); padUI(); if (touch.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (env.camMode < 2 || pad.down ? pad.zoom : 0) + (touch.z || 0); if (z && S.state === "play") zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
+    if (mouse.lock && !looking()) document.exitPointerLock(); if (!looking()) look.held = false; const dot = SAVE.crime && looking() && (mouse.lock || pad.on && car === player && pad.brake > 0.3); if (dot !== dotWas) show("dot", dotWas = dot);
     if (S.state === "title") { titleT += dt; const a = titleT * 0.045 + 2.3, r = 235; env.cine = { pos: [60 + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, 190 + Math.sin(a) * r], look: [40, 24, 170] }; camX = 60; camY = 190; scale = 4; NPC.step(dt); R3.frame(dt, { x: 60, y: 190, z: 0, vx: 0, vy: 0, len: 4 }); return; }
-    if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") return; HUD.mapPad(dt); SFX.update(dt); return; }
+    if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") { if (pad.ry) $("pause").scrollTop += pad.ry * dt * 900; return; } HUD.mapPad(dt); SFX.update(dt); return; }
     const g = dt * S.slow; for (let i = 0; i < 2; i++) GAME.tick(g / 2); weather(g); moveCamera(dt); if (helpT > 0 && (helpT -= dt) <= 0) $("help").classList.add("gone");
     R3.frame(g, car); HUD.update(dt); SFX.update(dt);
   }
@@ -51,7 +68,7 @@ const MAIN = (() => {
   function padUI() {                                     // tell people what we can see, since phones are weird about controllers
     const k = pad.state + (performance.now() - padSeen < 9e9); if (k === padWas) return; const first = pad.state === "on"; padWas = k; document.body.classList.toggle("pad", pad.on); $("o-pad").textContent = { on: "connected", idle: "found it. press a button", none: "none yet. press a button on it", blocked: "this app won't let the game see it. try chrome" }[pad.state]; if (first && S.state === "play") HUD.toast("controller's working", 2);
   }
-  function play() { if (S.state !== "title") return; SFX.start(); S.state = "play"; env.cine = null; HUD.fade(); show("title", false); show("hud", true); document.body.classList.add("playing"); camX = player.x; camY = player.y; scale = Math.min(innerWidth, innerHeight) / 60; NPC.warm(); if (!SAVE.crime) { const v = cars.find(c => c.keep && c.type === "ratrod"); if (v) { GAME.enterNow(v); camX = v.x; camY = v.y; camYaw = v.a; } } if (matchMedia("(pointer: coarse)").matches) fullScreen(true); helpT = 26; setTimeout(() => HUD.toast(SAVE.crime ? "nice car. whose is it?" : "take it easy out there", 3.5), 900); $("gl").focus && document.activeElement && document.activeElement.blur(); }
+  function play() { if (S.state !== "title") return; SFX.start(); S.state = "play"; env.cine = null; HUD.fade(); show("title", false); show("hud", true); document.body.classList.add("playing"); camX = player.x; camY = player.y; scale = Math.min(innerWidth, innerHeight) / 60; NPC.warm(); if (!SAVE.crime) { const v = cars.find(c => c.keep && c.type === "ratrod"); if (v) { GAME.enterNow(v); camX = v.x; camY = v.y; faceCam(v.a); } } if (matchMedia("(pointer: coarse)").matches) fullScreen(true); helpT = 26; setTimeout(() => HUD.toast(SAVE.crime ? "nice car. whose is it?" : "take it easy out there", 3.5), 900); $("gl").focus && document.activeElement && document.activeElement.blur(); }
   function pause(p) { if (S.state !== "play" && S.state !== "pause") return; S.state = p ? "pause" : "play"; show("pause", p); SFX.pause(p); if (p && pad.on) $("b-resume").focus(); if (p) $("done").textContent = `${Object.keys(SAVE.done).length} of ${MISSIONS.list.length} missions`; }
   // picked on the map. you land with your car, even if you'd left it somewhere
   function jump(x, y, k = 6) {
@@ -60,14 +77,25 @@ const MAIN = (() => {
     if (v && cars.includes(v) && !v.dead && !v.sinking && !v.driver) { const c = Math.cos(player.a = snapToRoad(x, y, 300, k).a), s = Math.sin(player.a); Object.assign(v, { x: car.x, y: car.y, z: car.z, a: player.a, vx: 0, vy: 0, av: 0, parked: null }); player.x += c * 2.4; player.y += s * 2.4; }
     HUD.toast("and you're there"); return true;
   }
-  function warp(x, y, k = 6) { const q = snapToRoad(x, y, 300, k); Object.assign(car, { x: q.x, y: q.y, z: q.z, a: q.a, vx: 0, vy: 0, av: 0 }); player.x = q.x; player.y = q.y; player.z = q.z; camX = q.x; camY = q.y; HUD.fade(); NPC.warm(); HUD.dirty(); }
+  function warp(x, y, k = 6) { const q = snapToRoad(x, y, 300, k); Object.assign(car, { x: q.x, y: q.y, z: q.z, a: q.a, vx: 0, vy: 0, av: 0 }); player.x = q.x; player.y = q.y; player.z = q.z; camX = q.x; camY = q.y; faceCam(q.a); HUD.fade(); NPC.warm(); HUD.dirty(); }
+  // gta 6's buttons, turned into the keys that already do each thing. it has no straight down view, so that's on the d-pad next to its camera stuff
+  let armed = "", escT = 0;
+  function padPress(c) {
+    const foot = car === player, ride = !foot || S.mount;
+    if (c === "PadA") { if (foot) GAME.jump(); return ""; } if (c === "PadB") { GAME.lights(); return ""; } if (c === "PadX") { if (pad.down) { armed = ""; nextDist(); } return ""; }
+    if (c === "PadL3") { if (ride) return "KeyH"; S.run = S.run ? 0 : 1; return ""; } if (c === "PadDownTap") return "KeyV"; if (c === "PadLeftHold") return foot ? "" : "KeyR";
+    if (c === "PadLeftTap") { if (S.mount) return "KeyR"; GAME.blink(-1); return ""; } if (c === "PadRightTap") { GAME.blink(1); return ""; }
+    return { PadY: "KeyE", PadLB: SAVE.crime ? "KeyQ" : "", PadView: "KeyM", PadMenu: "KeyP" }[c] || "";
+  }
   press.push((c, e) => {
-    if (S.state === "title") { if (!/^(Meta|Alt|Tab)/.test(c)) play(); return; } if (S.state === "pause") { if (c === "Escape" || c === "KeyP") pause(false); else if (!e.code) menuPad(c); return; } if (S.state !== "play") return;
-    if (c === "KeyM" || (c === "Escape" && HUD.mapOpen)) return HUD.openMap(!HUD.mapOpen); if (HUD.mapOpen) { if (c === "PadA" || c === "Enter") HUD.mapGo(); else if (c === "KeyE" && pad.on) HUD.openMap(false); return; } if (c === "Escape" || c === "KeyP") return pause(true); if (c === "KeyE" || c === "KeyF" || c === "Enter") return GAME.useDoor(); if (c === "KeyV") return nextCam(); if (c === "KeyR" && S.mount) return CREW.swap(); if (c === "KeyH" && S.mount) return CREW.say(); if (c === "KeyR" && car !== player) return SFX.nextStation(); if (c === "KeyQ") return GAME.cycleGun(); if (c === "KeyH" && car !== player) { if (car.spec === VEH.cop || car.spec === VEH.swat) car.siren = car.siren ? 0 : 1; else { SFX.horn(car, 0.5); for (const p of NPC.near(car.x, car.y, 14)) if (p.walk && !p.down && Math.random() < 0.6) { p.flee = 1; p.fx = Math.sign(p.x - car.x) || 1; p.fy = Math.sign(p.y - car.y); } } return; }
+    const dp = /^Pad(Down|Left|Right)(Tap|Hold)?$/.exec(c); if (dp && !dp[2]) armed = S.state === "play" && !HUD.mapOpen ? dp[1] : ""; else if (dp) { const ok = armed === dp[1]; if (ok) armed = ""; if (!ok || S.state !== "play" || HUD.mapOpen) return; }
+    if (S.state === "title") { if (!/^(Meta|Alt|Tab)/.test(c)) play(); return; } if (S.state === "pause") { if ((c === "Escape" && performance.now() > escT) || c === "KeyP" || c === "PadMenu" || c === "PadB") pause(false); else if (!e.code) menuPad(c); return; } if (S.state !== "play") return;
+    if (!e.code && !HUD.mapOpen && !(c = padPress(c))) return;
+    if (c === "KeyM" || (c === "Escape" && HUD.mapOpen)) return HUD.openMap(!HUD.mapOpen); if (HUD.mapOpen) { if (c === "PadA" || c === "Enter") HUD.mapGo(); else if (/^Pad(B|Y|View|Menu)$/.test(c)) HUD.openMap(false); return; } if (c === "Escape" || c === "KeyP") return pause(true); if (c === "KeyE" || c === "KeyF" || c === "Enter") return GAME.useDoor(); if (c === "KeyV") return nextCam(); if (c === "Space") return GAME.jump(); if (c === "KeyL") return GAME.lights(); if (c === "Comma" || c === "Period") return GAME.blink(c === "Comma" ? -1 : 1); if (c === "KeyR" && S.mount) return CREW.swap(); if (c === "KeyH" && S.mount) return CREW.say(); if (c === "KeyR" && car !== player) return SFX.nextStation(); if (c === "KeyQ") return GAME.cycleGun(); if (c === "KeyH" && car !== player) { if (car.spec === VEH.cop || car.spec === VEH.swat) car.siren = car.siren ? 0 : 1; else { SFX.horn(car, 0.5); for (const p of NPC.near(car.x, car.y, 14)) if (p.walk && !p.down && Math.random() < 0.6) { p.flee = 1; p.fx = Math.sign(p.x - car.x) || 1; p.fy = Math.sign(p.y - car.y); } } return; }
     const n = /^Digit([1-4])$/.exec(c); if (n && !GAME.buy(n[1] - 1)) { const g = Object.keys(GUNS)[n[1] - 1]; if (S.guns[g]) { S.gun = g; SFX.tick(); } }
   });
   // menus from a controller: d-pad picks, a presses
-  function menuPad(c) { const l = [...document.querySelectorAll("#pause button:not(:disabled)")], i = l.indexOf(document.activeElement); if (c === "PadA") (l[i] || l[0]).click(); else if (c === "KeyR" || c === "KeyQ") l[(i + (c === "KeyQ" ? 1 : -1) + l.length) % l.length].focus(); }
+  function menuPad(c) { const l = [...document.querySelectorAll("#pause button:not(:disabled)")], i = l.indexOf(document.activeElement); if (c === "PadA") (l[i] || l[0]).click(); else if (c === "PadUp" || c === "PadDown") l[(i + (c === "PadDown" ? 1 : -1) + l.length) % l.length].focus(); }
   const TOUCHN = { point: "point where to go", pedals: "wheel and pedals" };
   // full screen. browsers only allow it from a real tap or key, never from a controller button, so there's a button to tap
   const canFull = () => !!(document.fullscreenEnabled || document.webkitFullscreenEnabled), isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement); let fullNo = false;
@@ -76,9 +104,23 @@ const MAIN = (() => {
     const d = document, e = d.documentElement; try { if (isFull()) { await (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; } if (!canFull()) return; await (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: "hide" }); }
     catch (x) { if (!quiet) { fullNo = true; if (S.state === "play") HUD.toast("this app won't let the game go full screen. try chrome", 4); else $("go").textContent = "this app won't do full screen. try chrome. press anything"; } } fullUI();
   }
+  // a click in the behind the car view hands the mouse to the camera. some apps don't allow that, so holding the button and dragging works too
+  let lockOk = false, lockNo = false, finger = null, fx = 0, fy = 0, skip = 0;
+  function grab(el) { try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(() => { if (!lockOk) lockNo = true; }); } catch (x) { lockNo = true; } }
   function wire() {
     for (const n of ["b-full", "b-full2"]) $(n).onclick = e => { e.stopPropagation(); fullScreen(false); }; for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, fullUI); fullUI();
-    const gl = $("gl"); gl.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && e.button === 0) { mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; } }); addEventListener("pointerup", e => { if (e.pointerType === "mouse") mouse.down = false; }); addEventListener("pointermove", e => { if (e.pointerType === "mouse") { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = 2.5; } });
+    const gl = $("gl"); gl.addEventListener("pointerdown", e => {
+      if (e.pointerType !== "mouse") { if (finger === null && looking()) { finger = e.pointerId; fx = e.clientX; fy = e.clientY; look.held = true; } return; }
+      mouse.x = e.clientX; mouse.y = e.clientY; if (!looking()) { if (e.button === 0) mouse.down = true; return; } if (mouse.lock) { if (e.button === 0) mouse.down = true; return; }
+      if (e.button === 0 && lockNo && SAVE.crime) mouse.down = true; else { look.held = true; if (!lockNo) grab(gl); }
+    });
+    for (const k of ["pointerup", "pointercancel"]) addEventListener(k, e => { if (e.pointerType === "mouse") mouse.down = look.held = false; else if (e.pointerId === finger) { finger = null; look.held = false; } });
+    addEventListener("pointermove", e => {
+      if (e.pointerType === "mouse") { const mx = mouse.lock ? e.movementX : e.clientX - mouse.x, my = mouse.lock ? e.movementY : e.clientY - mouse.y; mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = 2.5; if (skip > 0) skip--; else if (looking() && (mouse.lock || look.held) && Math.hypot(mx, my) < 250) { look.dx += mx * 0.0026; look.dy += my * 0.002; } }      // browsers throw in one wild jump right as the mouse locks
+      else if (e.pointerId === finger) { if (looking()) { look.dx += (e.clientX - fx) * 0.0065; look.dy += (e.clientY - fy) * 0.0045; } fx = e.clientX; fy = e.clientY; }
+    });
+    document.addEventListener("pointerlockchange", () => { mouse.lock = !!document.pointerLockElement; skip = 1; if (mouse.lock) { if (!lockOk) HUD.toast("mouse looks around. esc lets go of it", 3); lockOk = true; } else { mouse.down = false; if (looking()) { escT = performance.now() + 400; pause(true); } } });
+    document.addEventListener("pointerlockerror", () => { if (!lockOk) lockNo = true; }); gl.addEventListener("contextmenu", e => e.preventDefault());
     gl.addEventListener("wheel", e => { zoomBy(e.deltaY > 0 ? 0.92 : 1.09); }, { passive: true }); $("title").addEventListener("click", play);
     // the test blocks: a corner of old town where the look gets pushed first
     const tryOut = wet => { pause(false); if (S.stars) return HUD.toast("lose the cops first"); warp(-650, 60); env.hour = wet ? 21.5 : 15; storm = wet; weatherT = wet ? 240 : 200; Object.assign(env, wet ? { cloudy: 1, rain: 0.9, wet: 1 } : { cloudy: 0, rain: 0, wet: 0 }); };
@@ -94,14 +136,14 @@ const MAIN = (() => {
     const move = e => { let x = e.clientX - cx, y = e.clientY - cy; const m = Math.hypot(x, y); if (m > R * 1.35) { cx += x / m * (m - R * 1.35); cy += y / m * (m - R * 1.35); st.style.left = cx + "px"; st.style.top = cy + "px"; x = e.clientX - cx; y = e.clientY - cy; } const k = Math.min(1, Math.hypot(x, y) / R), a = Math.atan2(y, x), v = k < 0.14 ? 0 : (k - 0.14) / 0.86; touch.sx = Math.cos(a) * v; touch.sy = Math.sin(a) * v; nub.style.transform = `translate(${Math.cos(a) * k * R * 0.72}px, ${Math.sin(a) * k * R * 0.72}px)`; };
     zone.addEventListener("pointerdown", e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; zone.setPointerCapture(id); cx = e.clientX; cy = e.clientY; st.style.left = cx + "px"; st.style.top = cy + "px"; st.classList.add("on"); move(e); }); zone.addEventListener("pointermove", e => { if (e.pointerId === id) move(e); }); for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) zone.addEventListener(k, e => { if (e.pointerId === id) { id = null; home(); } }); home();
     const hold = (n, on, off) => { const b = $(n); b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("on"); on(); }); for (const k of ["pointerup", "pointercancel"]) b.addEventListener(k, () => { b.classList.remove("on"); off && off(); }); };
-    hold("t-gas", () => { if (car === player) touch.fire = true; else touch.g = 1; }, () => { touch.g = 0; touch.fire = false; }); hold("t-brake", () => { touch.b = 1; }, () => { touch.b = 0; }); hold("t-hb", () => { touch.hb = true; }, () => { touch.hb = false; }); hold("t-door", () => GAME.useDoor()); hold("t-in", () => { touch.z = 1; }, () => { touch.z = 0; }); hold("t-out", () => { touch.z = -1; }, () => { touch.z = 0; }); hold("t-map", () => HUD.openMap(true)); hold("t-pause", () => pause(true)); hold("t-cam", () => nextCam()); hold("t-radio", () => { if (car !== player) SFX.nextStation(); else CREW.swap(); });
+    hold("t-gas", () => { if (car === player) touch.fire = true; else touch.g = 1; }, () => { touch.g = 0; touch.fire = false; }); hold("t-brake", () => { touch.b = 1; }, () => { touch.b = 0; }); hold("t-hb", () => { if (car === player) GAME.jump(); else touch.hb = true; }, () => { touch.hb = false; }); hold("t-door", () => GAME.useDoor()); hold("t-in", () => { touch.z = 1; }, () => { touch.z = 0; }); hold("t-out", () => { touch.z = -1; }, () => { touch.z = 0; }); hold("t-map", () => HUD.openMap(true)); hold("t-pause", () => pause(true)); hold("t-cam", () => nextCam()); hold("t-radio", () => { if (car !== player) SFX.nextStation(); else CREW.swap(); });
     addEventListener("contextmenu", e => e.preventDefault());
   }
   function touchDrive(DT) {                                // turns the thumb into wheel and pedals, every frame
     const foot = car === player, pt = SAVE.touch === "point", x = touch.sx || 0, y = touch.sy || 0; touch.x = x; touch.y = foot ? y : 0; touch.gas = 0;
-    if (touch.was !== foot + SAVE.touch) { touch.was = foot + SAVE.touch; touch.g = touch.b = 0; touch.fire = touch.hb = false; $("t-gas").textContent = foot ? "hit" : "gas"; $("t-gas").hidden = foot ? !SAVE.crime : pt; $("t-brake").hidden = $("t-hb").hidden = foot; $("t-door").textContent = foot ? "get in" : "get out"; }
+    if (touch.was !== foot + SAVE.touch) { touch.was = foot + SAVE.touch; touch.g = touch.b = 0; touch.fire = touch.hb = false; $("t-gas").textContent = foot ? "hit" : "gas"; $("t-gas").hidden = foot ? !SAVE.crime : pt; $("t-brake").hidden = foot; $("t-hb").textContent = foot ? "jump" : "slide"; $("t-door").textContent = foot ? "get in" : "get out"; }
     if (foot) return; const v = car.speedF || 0; if (!pt) { touch.gas = touch.b ? -1 : touch.g || 0; return; } const m = Math.hypot(x, y); touch.x = 0;
-    if (m > 0) { const up = env.camMode >= 2 ? camYaw : 0, da = angDiff(Math.atan2(x, -y) + up, car.a), ad = Math.abs(da); touch.back = touch.back ? ad > 1.7 : ad > 2.35 && v < 4;
+    if (m > 0) { const up = env.camMode >= 2 ? camBase : 0, da = angDiff(Math.atan2(x, -y) + up, car.a), ad = Math.abs(da); touch.back = touch.back ? ad > 1.7 : ad > 2.35 && v < 4;
       if (touch.back) { touch.gas = -m; touch.x = clamp(-angDiff(Math.atan2(x, -y) + up + Math.PI, car.a) * 2, -1, 1); } else { touch.x = clamp(da * 2.4, -1, 1); const want = ad > 2.35 ? 0 : 7 + 60 * m * m * Math.max(0, 1 - ad * 1.1); touch.gas = v > want + 1.5 ? -clamp((v - want) * 0.12, 0.15, 1) : m > 0.92 || v < want ? Math.min(1, m * 1.15) : 0; } } else touch.back = false;
     // nosed into a wall: back out on its own, wheel turned the other way, then carry on
     if (touch.out > 0) { touch.out -= DT; touch.gas = -0.8; touch.x = -Math.sign(touch.x || 1); } else if (m > 0.4 && !touch.back && touch.gas > 0.3 && Math.abs(v) < 0.7) { if ((touch.stuck += DT) > 0.9) { touch.stuck = 0; touch.out = 1.1; } } else touch.stuck = 0; if (!m) touch.out = 0;
