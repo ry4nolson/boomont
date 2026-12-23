@@ -111,6 +111,8 @@ map data © openstreetmap contributors, overture maps, microsoft, odbl. aerial p
 
 roads carry a second set of coordinates (`rd`) so the shader knows where tires run, see "bad roads". `TEX.wear` is the stains. trees are cards with leaves on them (`treeGeometry`), cars are one skin (`shell` in models.js) with panel gaps drawn by the shader. poles, wires, fences, parking rows, yard junk and store lights are planned in world.js from the map, nothing is placed by hand. on wet nights `shine` in render3d.js draws every light twice.
 
+lights come in two halves, both in render3d.js. `light` is what lands on the ground, drawn from above into one texture: pools under lamps, low beams (hot stripe, dim spill, longer on the right), tail lights. `glow` is the lamp itself: a small hot lens with a faint halo. use `aim` for anything that points somewhere, so you don't see it from behind or from on top. `haze` is for lit up air. a bare `glow` with a big size turns back into a ball, so don't.
+
 ## scans
 
 `web/m/` is photos of real asphalt, brick, grass and so on, evened out so they tile. `TEX.scans` in textures.js puts windows and store fronts on top. where each came from is in CREDITS.md.
