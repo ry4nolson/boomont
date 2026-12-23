@@ -104,6 +104,8 @@ house(-2560, 1622, 26, 14, 0, 7.2, lm="plantation"); house(-2590, 1623, 34, 10, 
 # the road around the mall is two real lanes
 for a, b in (((-1865.4, -1904.4), (-2084.4, -1401)), ((-2132.4, -2000), (-2084.4, -1401)), ((-2084.4, -1401), (-1553.8, -1608.3)), ((-1553.8, -1608.3), (-1817.4, -1898.4))):
     l = [r for r in R if r["c"] == 7 and math.dist(pts(r)[0], a) < 1 and math.dist(pts(r)[-1], b) < 1]; assert l, a; l[0]["w"] = 9
+MOVE = {(-1673.1, -1593.3): (-1671.4, -1595.2), (-1670.1, -1588.6): (-1667.0, -1592.2), (-1659.8, -1580.1): (-1656.8, -1583.6), (-1618.4, -1509.5): (-1614.8, -1508.6), (-1623.3, -1504.1): (-1620.6, -1500.4)}      # off the corners of the mall
+for r in R: put(r, [MOVE.get(q, q) for q in pts(r)])
 
 # the aerial photo still has the old parking lots here. nobody parks on a lawn that isn't theirs
 for x0, y0, x1, y1 in ((-1830, -500, -1690, -260), (-1910, -900, -1770, -640), (-2380, 880, -2255, 1440), (-2640, 1400, -2490, 1660), (-4280, 100, -3940, 380), (-1200, 1200, -960, 1560)): m["areas"].append({"k": "clear", "p": [x0, y0, x1, y0, x1, y1, x0, y1]})
