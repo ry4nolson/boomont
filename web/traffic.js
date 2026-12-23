@@ -1,0 +1,245 @@
+// how traffic drives. every car plans a route a few blocks ahead, turns it into one smooth line down real lanes, and then
+// steers along it like a car: front wheels turn, back wheels follow. it can't slide sideways or spin in place, because
+// nothing here ever sets where a car is or which way it points, only how hard it steers and how hard it brakes.
+// npc.js spawns them and hands over what this needs to know about the road graph.
+"use strict";
+const TRAFFIC = K => {
+  const { near, options, junction, key, segDir, carOK, CAR_SPEED, control, light, inView } = K;
+  const REAR = 0.28, AHEAD = 120;                        // back axle, as a share of length behind the middle. how far ahead a route gets planned
+  let clock = 0;
+
+  // ---------------------------------------------------------------- lanes and corners
+  // lanes match the paint in world.js. 0 is the one by the middle line (or the far left on a one way)
+  function lanes(r) {
+    if (r._ln) return r._ln; const half = r.w / 2; if (r.five) return r._ln = [r.w * 0.2, r.w * 0.4];
+    const n = Math.max(1, Math.round((r.o ? r.w : half) / 3.5)), W = (r.o ? r.w : half) / n; let l = Array.from({ length: n }, (_, k) => (r.o ? -half : 0) + (k + 0.5) * W + (r.med && !k ? 0.6 : 0));
+    // the two halves of a divided road get drawn over each other when the map has them too close. stay on our side of the middle
+    if (r.o && n > 1 && r.c > 1) { let d = 99; for (let i = 0; i + 3 < r.p.length; i += 2) { const dx = r.p[i + 2] - r.p[i], dy = r.p[i + 3] - r.p[i + 1], L = Math.hypot(dx, dy); if (L < 12) continue; const x = r.p[i] + dx / 2, y = r.p[i + 1] + dy / 2; for (const s of query(x - 12, y - 12, x + 12, y + 12, "segs")) { if (s.r === r || !s.r.o || s.r.c > 6) continue; const ex = s.bx - s.ax, ey = s.by - s.ay, E = Math.hypot(ex, ey) || 1; if ((ex * dx + ey * dy) / E / L > -0.9 || segT(x, y, s.ax, s.ay, s.bx, s.by) % 1 === 0) continue; d = Math.min(d, Math.sqrt(segDist2(x, y, s.ax, s.ay, s.bx, s.by))); } } const ok = l.filter(o => -o < d / 2 - 1.1); l = ok.length ? ok : l.slice(-1); }
+    return r._ln = l;
+  }
+  const nodes = new Map();                               // arms, widest road and biggest road at a point
+  function node(k) {
+    let q = nodes.get(k); if (q) return q; q = { n: 0, w: 0, c: 9, arms: [] };
+    for (const { r, i } of junction.get(k) || []) if (carOK(r)) { q.w = Math.max(q.w, r.w); q.c = Math.min(q.c, r.c); for (const d of [1, -1]) if (i + d >= 0 && i + d < r.p.length / 2) { q.n++; const [x, y] = segDir(r, i, d); q.arms.push([x, y, r]); } } nodes.set(k, q); return q;
+  }
+  // a road that just stops. nobody drives down one unless they live there
+  function deadEnd(r, d) { const f = d > 0 ? "_e1" : "_e0"; if (r[f] !== undefined) return r[f]; const n = r.p.length / 2 - 1, i = d > 0 ? n : 0, [x, y] = segDir(r, i, -d); return r[f] = !options(r, i, -x, -y, carOK, true).length; }
+
+  function leg(r, i, d, lane) { const [fx, fy, L] = segDir(r, i, d), ax = r.p[2 * i], ay = r.p[2 * i + 1], e = i + d, x = r.p[2 * e], y = r.p[2 * e + 1]; return { r, i, d, fx, fy, L, ax, ay, x, y, za: r.z ? r.z[i] : 0, zb: r.z ? r.z[e] : 0, k: key(x, y), lane: Math.min(lane, lanes(r).length - 1), turn: 0, want: -1 }; }
+  const off = l => l.back ? lanes(l.r)[0] : lanes(l.r)[l.lane];
+  // how the road bends from one leg to the next, and which lane you have to be in for it
+  function meet(a, b) {
+    a.th = Math.atan2(a.fx * b.fy - a.fy * b.fx, a.fx * b.fx + a.fy * b.fy); a.turn = Math.abs(a.th) > 0.6 ? Math.sign(a.th) : 0; const n = lanes(a.r).length, m = lanes(b.r).length; a.want = -1;
+    if (a.turn) { a.want = a.turn > 0 ? n - 1 : 0; b.lane = a.turn > 0 ? m - 1 : 0; return; }
+    if (a.r !== b.r && a.r.o && b.r.o && node(a.k).n > 2) {     // freeway forks and merges: which side is the other road on?
+      const o = junction.get(a.k), other = b.r.c > a.r.c ? o.find(q => q.r !== b.r && q.r !== a.r && q.r.o && q.i === 0) || o.find(q => q.r === a.r && q.i < a.r.p.length / 2 - 1) : null;
+      if (other && n > 1) { const [ox, oy] = segDir(other.r, other.i, 1), s = ox * b.fy - oy * b.fx; if (Math.abs(s) > 0.01) a.want = s > 0 ? n - 1 : 0; }
+      if (b.r.c < a.r.c && m > 1) { b.lane = a.fx * b.fy - a.fy * b.fx < 0 ? m - 1 : 0; return; }
+    }
+    const at = off(a); let best = 0; lanes(b.r).forEach((o, k) => { if (Math.abs(o - at) < Math.abs(lanes(b.r)[best] - at)) best = k; }); b.lane = best;
+  }
+  function choose(l, straight) {
+    let o = options(l.r, l.i + l.d, l.fx, l.fy, carOK, true); if (straight) o = o.filter(q => q.dx * l.fx + q.dy * l.fy > 0.83); if (!o.length) return null;
+    for (const q of o) if (!q.r.o && o.length > 1 && deadEnd(q.r, q.d)) q.w *= 0.08; let t = Math.random() * o.reduce((s, q) => s + q.w, 0); for (const q of o) if ((t -= q.w) <= 0) return q; return o[o.length - 1];
+  }
+  // plan more road. legs are never changed in place, so whoever kept the old list still has a good one
+  function extend(a, from) {
+    let legs = a.legs; const cur = a.cur || 0, drop = Math.max(0, cur - 5); if (drop) legs = legs.slice(drop); else legs = legs.slice(); a.cur = cur - drop;
+    let have = 0; for (let j = from ?? a.cur; j < legs.length; j++) have += legs[j].L; const want = AHEAD + CAR_SPEED[a.r.c] * 4;
+    while (have < want && legs.length < 90) {
+      const j = legs.length - 1, l = legs[j] = { ...legs[j] }, q = l.pick || choose(l); let b;
+      if (q) { b = leg(q.r, q.i, q.d, 0); meet(l, b); } else if (!l.r.o) { b = leg(l.r, l.i + l.d, -l.d, 0); l.th = -Math.PI; l.turn = -1; l.want = 0; l.uturn = 1; } else break;
+      legs.push(b); have += b.L;
+    }
+    a.legs = legs; build(a, drop);
+  }
+  function relane(a, lane) {                             // move over: same route, different lane, and the car eases across
+    const legs = a.legs.slice(); legs[a.cur] = { ...legs[a.cur], lane }; for (let j = a.cur; j + 1 < legs.length && !legs[j].turn; j++) { legs[j + 1] = { ...legs[j + 1] }; meet(legs[j], legs[j + 1]); }
+    a.legs = legs; build(a, 0); settle(a);
+  }
+
+  // find ourselves on a new line: how far along, and how far off to the side
+  function settle(a) { const rx = a.x - Math.sin(a.a) * a.len * REAR, ry = a.y + Math.cos(a.a) * a.len * REAR; for (let k = 0; k < 2; k++) { const q = loc(a.path, a.s, a.pi); a.pi = q.i; a.s = clamp(a.s + (rx - q.x) * q.hx + (ry - q.y) * q.hy, 0, a.path.len); } const q = loc(a.path, a.s, a.pi); a.pi = q.i; a.sh = clamp(-(rx - q.x) * q.hy + (ry - q.y) * q.hx, -12, 12); }
+
+  // ---------------------------------------------------------------- the line it drives
+  // straight down the lane, with a real curve through every corner. each point knows how fast you can be going there and still make what's next
+  function build(a, drop) {
+    const L = a.legs, old = a.path, X = [], Y = [], Z = [], start = [0], P = { X, Y, Z, S: [0], V: [], start, marks: [] };
+    const add = (x, y, z) => { const n = X.length; if (n) { const d = Math.hypot(x - X[n - 1], y - Y[n - 1]); if (d < 0.05) return; P.S[n] = P.S[n - 1] + d; } X.push(x); Y.push(y); Z.push(z); };
+    const on = (l, t) => { const o = off(l); return [l.ax + l.fx * t - l.fy * o, l.ay + l.fy * t + l.fx * o, lerp(l.za, l.zb, clamp(t / l.L, 0, 1))]; }, curve = (p, q, l, m, h, g) => { const n = Math.max(3, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.9)); for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t, b0 = u * u * u, b1 = 3 * u * u * t, b2 = 3 * u * t * t, b3 = t * t * t; if (i === n >> 1) start.push((P.S[P.S.length - 1] || 0)); add(b0 * p[0] + b1 * (p[0] + l.fx * h) + b2 * (q[0] - m.fx * g) + b3 * q[0], b0 * p[1] + b1 * (p[1] + l.fy * h) + b2 * (q[1] - m.fy * g) + b3 * q[1], lerp(p[2], q[2], t)); } };
+    // a stretch gets split between the corners at its two ends. the sharper one gets more of it
+    const share = (p, l) => { const u = p ? Math.abs(p.th) : 0, w = Math.abs(l.th || 0); return u > 0.6 && w < 0.3 ? 0.15 : w > 0.6 && u < 0.3 ? 0.85 : 0.5; };
+    add(...on(L[0], 0)); const cut = [];                 // cut: where the corner starts, and how far short of the junction that is
+    for (let j = 0; j + 1 < L.length; j++) {
+      const l = L[j], m = L[j + 1], A = l.L * share(j && L[j - 1], l), B = m.L * (1 - share(l, m)), th = l.th, oa = off(l), ob = off(m), at = Math.abs(th);
+      if (l.uturn) {                                     // end of the road. swing wide and come back
+        const k = Math.min(1, l.L / 31), R = 4.6, pt = (f, s) => [l.x + l.fx * f * k - l.fy * s, l.y + l.fy * f * k + l.fx * s, l.zb], q = [pt(-15, oa), pt(-9, oa + 0.8), pt(-5.5, R - 0.4)]; for (let i = 0; i <= 12; i++) { const g = i / 12 * Math.PI; q.push(pt(-3.2 + Math.sin(g) * R, Math.cos(g) * R)); } q.push(pt(-5.5, 0.4 - R), pt(-9, -ob - 0.8), pt(-15, -ob));
+        cut.push([0, 0]); add(...q[0]); cut[j][0] = P.S[X.length - 1]; for (let i = 0; i + 1 < q.length; i++) { const c = q[Math.max(0, i - 1)], d = q[i], e = q[i + 1], f = q[Math.min(q.length - 1, i + 2)]; if (i === 9) start.push(P.S[X.length - 1]); for (let s = 1; s <= 3; s++) { const t = s / 3, w = [0, 1].map(o => 0.5 * (2 * d[o] + (e[o] - c[o]) * t + (2 * c[o] - 5 * d[o] + 4 * e[o] - f[o]) * t * t + (3 * d[o] - c[o] - 3 * e[o] + f[o]) * t * t * t)); add(w[0], w[1], d[2]); } } cut[j][1] = 15 * k; continue;
+      }
+      let ta = 0, tb = 0, h = 0, g = 0;                         // how far before and after the junction the curve runs
+      if (at > 0.12) { const s = Math.sin(th), c = Math.cos(th), ia = (oa * c - ob) / s, ib = (oa - ob * c) / s, R = l.turn > 0 ? 7 : l.turn < 0 ? 11 : 400, tan = Math.tan(at / 2), W = 4 / 3 * Math.tan(at / 4) / tan, p = Math.min(R * tan, A + ia), q = Math.min(R * tan, B - ib); if (Math.min(p, q) > 0.8) { const T = l.turn ? 0 : Math.min(p, q); ta = (T || p) - ia; tb = (T || q) + ib; h = W * (T || p); g = W * (T || q); } }
+      if (!h) { const H = Math.max(1, 8 * Math.abs(oa - ob), l.turn ? 6 : 3); ta = Math.min(A, H); tb = Math.min(B, H); }
+      const p = on(l, l.L - ta), q = on(m, tb); if (!h) h = g = Math.hypot(q[0] - p[0], q[1] - p[1]) * 0.38; add(...p); cut.push([P.S[X.length - 1], ta]); curve(p, q, l, m, h, g);
+    }
+    add(...on(L[L.length - 1], L[L.length - 1].L)); const n = X.length, S = P.S; start.push(S[n - 1]); P.len = S[n - 1];
+    // speed for the bend, looked at over the length of a car so a kink in the map isn't a hairpin. then work backwards so there's room to slow down
+    const H = []; for (let i = 0; i + 1 < n; i++) { let h = Math.atan2(Y[i + 1] - Y[i], X[i + 1] - X[i]); if (i) h = H[i - 1] + angDiff(h, H[i - 1]); H.push(h); } H.push(H[n - 2] || 0);
+    const heavy = a.spec.mass > 3, side = (heavy ? 1.9 : 2.6) + a.temper * 1.2, wet = env.rain > 0.4 ? 0.85 : 1, V = P.V; let lo = 0, hi = 0, j = 0;
+    for (let i = 0; i < n; i++) { while (S[lo] < S[i] - 6) lo++; while (hi + 1 < n && S[hi + 1] < S[i] + 6) hi++; while (j + 1 < L.length && S[i] > start[j + 1]) j++; const c = Math.abs(H[hi] - H[Math.max(0, lo - 1)]) / 12; V[i] = Math.min(CAR_SPEED[L[j].r.c] * (0.88 + a.temper * 0.24) * wet, Math.sqrt(side / Math.max(c, 1e-4)) * wet, L[j].r.c >= 6 && L[j].uturn ? 8 : 99); }
+    for (let i = n - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * (heavy ? 1.5 : 2.1) * (S[i + 1] - S[i])));
+    marks(a, L, P, cut); a.path = P; if (old) { a.s = clamp(a.s - old.start[a.cur + drop] + start[a.cur], 0, P.len); a.stopS = undefined; a.lead = null; } a.pi = 0; a.cfT = 0; a.tk = 0;
+  }
+  // every place on the way with a rule: lights, stop signs, bigger roads. line is where your front bumper goes
+  function marks(a, L, P, cut) {
+    let lastSig = -1, sigS = -99, app = null;
+    for (let j = 0; j + 1 < L.length; j++) {
+      const l = L[j], q = node(l.k), c = control.get(l.k), real = q.n >= 3, [cs, ta] = cut[j], at = d => d >= ta ? cs - (d - ta) : cs + Math.min(1, ta - d), jn = P.start[j + 1], w = q.w / 2; if (!real && (!c || c.cross)) { if (Math.abs(l.th) > 1) P.marks.push({ line: cs - 4.5, jn, w: 3, k: l.k, x: l.x, y: l.y, fx: l.fx, fy: l.fy, turn: l.turn, real: true, kind: "bend", c: l.r.c, leg: j }); continue; }      // a blind corner. the outside lane gives the inside one room
+      let ahead = 0, behind = l.L; if (!real) { for (let e = j + 1; e < L.length; e++) { ahead += L[e].L; if (node(L[e].k).n >= 3) break; if (e === L.length - 1) ahead = 999; } for (let e = j - 1; ; e--) { if (e < 0) { behind = 998; break; } if (node(L[e].k).n >= 3) break; behind += L[e].L; } if (behind < 45 && behind < ahead) continue; }      // that sign was for the folks going the other way
+      const m = { line: at(real ? w + (c && c.sig !== undefined ? 6.8 : 3) : 1), jn, w, k: l.k, x: l.x, y: l.y, fx: l.fx, fy: l.fy, turn: l.turn, real, kind: "", c: l.r.c, leg: j };
+      if (c && c.sig !== undefined) { if (c.sig === lastSig && jn - sigS < 60) m.kind = "in"; else { m.kind = "sig"; m.sig = c.sig; } lastSig = c.sig; sigS = jn; if (!real) app = { m, jn }; }
+      else if (c && c.stop) { m.kind = "stop"; if (!real) app = { m, jn }; }
+      else if (app && jn - app.jn < 45) { m.kind = "in"; m.from = app.m.kind; app = null; if (m.from === "sig" && !m.turn) for (const e of P.marks) if (e.sig !== undefined && jn - e.jn < 45) e.turn = m.turn; }
+      else {                                             // no sign. the bigger road goes first, and the one that ends gives way to the one that doesn't
+        const nx = L[j + 1], big = Math.min(...q.arms.filter(e => e[2] !== l.r).map(e => e[2].c), 9), thru = q.arms.some(e => e[0] * l.fx + e[1] * l.fy > 0.8); if (l.r.c === 5 && nx.r.c < 5 && !l.turn || l.r.c <= 1) m.kind = "merge"; else m.kind = l.r.c > big || !thru && q.n === 3 ? "yield" : l.r.c < big || q.n === 3 ? "main" : "even";
+      }
+      // two junctions nearly on top of each other are one junction. there's nowhere to wait in between
+      const p = P.marks[P.marks.length - 1]; if (real && p && p.real && m.kind !== "merge" && p.kind !== "merge" && p.kind !== "bend" && m.line < p.jn + p.w + a.len * 0.5) { if (m.kind === "sig" && !(p.sig !== undefined || p.from === "sig")) m.line = Math.min(jn - 4, p.jn + 2); else if (m.kind !== "in" || m.from === undefined) { m.from = p.kind === "in" ? p.from : p.kind; m.kind = "in"; } }
+      P.marks.push(m);
+    }
+  }
+  const Q = { x: 0, y: 0, z: 0, hx: 0, hy: 0, i: 0 };    // where loc() leaves its answer
+  function loc(P, s, i = 0) { const S = P.S, n = S.length; while (i > 0 && S[i] > s) i--; while (i < n - 2 && S[i + 1] < s) i++; const d = S[i + 1] - S[i] || 1, t = (s - S[i]) / d, dx = (P.X[i + 1] - P.X[i]) / d, dy = (P.Y[i + 1] - P.Y[i]) / d; Q.x = P.X[i] + dx * d * t; Q.y = P.Y[i] + dy * d * t; Q.z = lerp(P.Z[i], P.Z[i + 1], clamp(t, 0, 1)); Q.hx = dx; Q.hy = dy; Q.i = i; return Q; }
+  const vmax = (P, i, s) => { const d = P.S[i + 1] - P.S[i] || 1, t = clamp((s - P.S[i]) / d, 0, 1); return Math.sqrt(lerp(P.V[i] ** 2, P.V[i + 1] ** 2, t)); };
+  const front = a => a.s + (REAR + 0.5) * a.len;
+
+  // ---------------------------------------------------------------- who's in the way
+  // spots along the way, every meter and a half, from the back bumper to as far as it matters
+  function swath(a, far) { const P = a.path, s0 = a.s - (0.5 - REAR) * a.len, n = Math.max(2, Math.min(70, Math.ceil(far / 1.5))), W = { s0, n, x: [], y: [], hx: [], hy: [] }; let i = a.pi || 0; for (let k = 0; k < n; k++) { const s = s0 + k * 1.5; if (s > P.len + 3) { W.n = k; break; } const q = loc(P, s, i); i = q.i; const sh = a.sh * Math.exp(-Math.max(0, s - a.s) / 14); W.x.push(q.x - q.hy * sh); W.y.push(q.y + q.hx * sh); W.hx.push(q.hx); W.hy.push(q.hy); } return W; }
+  // the closest thing sitting on our line
+  function leader(a, W, sf) {
+    let gap = Infinity, who = null, vel = 0; const far = W.n * 1.5;
+    for (const o of near(a.x, a.y, Math.min(80, far))) {
+      if (o === a || o.down || o.hidden || o === a.around || Math.abs((o.z || 0) - a.z) > 3 || a.skipT > 0 && (o === a.skip || !a.skip && o.mode === "lane" && o.v < 0.5 && Math.cos(o.a - a.a) < 0.7)) continue; const dx = o.x - a.x, dy = o.y - a.y; if (dx * Math.sin(a.a) - dy * Math.cos(a.a) < -a.len * 0.4 && dx * dx + dy * dy > 200) continue;
+      let b = 1e9, k = 0; for (let i = 0; i < W.n; i++) { const q = (W.x[i] - o.x) ** 2 + (W.y[i] - o.y) ** 2; if (q < b) { b = q; k = i; } } if (b > 60 || !k) continue;
+      const hx = W.hx[k], hy = W.hy[k], ex = o.x - W.x[k], ey = o.y - W.y[k], al = ex * hx + ey * hy, lat = Math.abs(-ex * hy + ey * hx); let hl = 0.4, hw = 0.4, c = 1;
+      if (!o.isPed) { const ox = Math.sin(o.a), oy = -Math.cos(o.a), s = Math.abs(ox * hy - oy * hx); c = ox * hx + oy * hy; hl = Math.abs(c) * o.len / 2 + s * o.wid / 2; hw = s * o.len / 2 + Math.abs(c) * o.wid / 2; }
+      const s = W.s0 + k * 1.5 + al; if (s < sf - a.len * 0.35 || lat > a.wid / 2 + hw + (o.isPed ? 0.75 : 0.2)) continue; if (s - hl < sf - 1 && !o.isPed && c > 0.5 && o.mode === "lane" && o.id < a.id && s < sf) continue;
+      const g = s - hl - sf; if (g < gap) { gap = g; who = o; vel = o.mode === "lane" ? Math.max(0, o.v * c) : Math.max(0, (o.vx || 0) * hx + (o.vy || 0) * hy); }
+    }
+    return who ? { s: sf + gap, who, vel, t: clock } : null;
+  }
+
+  // ---------------------------------------------------------------- junctions
+  // who goes first. bigger number wins
+  function rank(a) { const m = a.at; if (!m) return 6; const t = m.turn; let r; const k = m.kind === "in" ? m.from || "sig" : m.kind; if (k === "sig") r = m.red ? 1 : t < 0 ? 4 : t > 0 ? 5.5 : 6; else if (k === "stop") r = t ? 1.5 : 2; else if (k === "yield") r = t ? 2 : 2.5; else if (k === "even") r = 3; else r = t < 0 ? 4 : 6; return r + (a.inside ? 1 : 0) + (a.waitT > 5 + a.temper * 2 ? 5 + a.waitT * 0.2 : 0); }
+  const T = (d, v) => d <= 0 ? 0 : (-v + Math.sqrt(v * v + 4 * d)) / 2;      // seconds to cover d meters pulling away from v
+  function conflict(a, sf) {
+    const P = a.path, m = a.at; let end = m.jn + m.w + 7; for (const q of P.marks) if (q.kind === "in" && q.real && q.jn > m.jn && q.jn < end + 18) end = q.jn + q.w + 7; const W = swath(a, end - a.s + a.len), i0 = Math.max(1, Math.floor((sf - W.s0) / 1.5)), rA = rank(a); let hold = Infinity, zip = null; const cx = m.x, cy = m.y;
+    for (const o of near(cx, cy, 50)) {
+      if (o === a || o.isPed || o.parked || o.dead || Math.abs((o.z || 0) - a.z) > 3 || a.skipT > 0 && (o === a.skip || !a.skip && o.mode === "lane" && o.v < 0.5 && Math.cos(o.a - a.a) < 0.7)) continue; let U, of, stop = Infinity; const lane = o.mode === "lane" && o.path;
+      if (lane) { of = front(o); stop = o.stopS !== undefined && o.stopS > of - 1 && (o.v < 0.3 || o.v * o.v / 8 < o.stopS - of) ? o.stopS + 0.4 : Infinity; const far = Math.min(o.len + 12 + o.v * 4.2, stop - o.s + o.len * (0.5 - REAR)); if (o.swT !== clock) { o.sw = swath(o, o.len + 12 + o.v * 4.2); o.swT = clock; } U = o.sw; U.m = Math.min(U.n, Math.max(1, Math.floor(far / 1.5))); }
+      else { const v = Math.hypot(o.vx, o.vy); if (v < 2) continue; const ux = o.vx / v, uy = o.vy / v, n = Math.min(40, Math.ceil((o.len + v * 2.2) / 1.5)); U = { s0: 0, n, m: n, x: [], y: [], hx: [], hy: [] }; for (let k = 0; k < n; k++) { const d = k * 1.5 - o.len / 2; U.x.push(o.x + ux * d); U.y.push(o.y + uy * d); U.hx.push(ux); U.hy.push(uy); } of = o.len; }
+      const lim = ((a.wid + o.wid) / 2 + 0.45) ** 2; let I = -1, J = 0; for (let i = i0; i < W.n && I < 0; i++) for (let j = 0; j < U.m; j++) if ((W.x[i] - U.x[j]) ** 2 + (W.y[i] - U.y[j]) ** 2 < lim) { I = i; J = j; break; } if (I < 0) continue;
+      const cos = W.hx[I] * U.hx[J] + W.hy[I] * U.hy[J], dA = W.s0 + I * 1.5 - sf, dO = U.s0 + J * 1.5 - of, vO = lane ? o.v : Math.hypot(o.vx, o.vy); if (cos > 0.9 && (I <= i0 + 1 || dO <= 0)) continue;      // one of us is already behind the other
+      const rO = lane ? rank(o) : 20;
+      if (cos > 0.7 && (m.kind === "merge" || a.inside && rO <= rA + 1)) { if (dO < dA && (!zip || dA - dO < zip.gap)) zip = { gap: Math.max(0.5, dA - dO - o.len), who: o, vel: vO }; continue; }      // zipper
+      const tO = dO <= 0 ? 0 : dO / Math.max(vO, 3), outO = (dO + o.len + 3) / Math.max(vO, 2.5), tA = dA / Math.max(a.v, 3), outA = T(dA + a.len + 3, a.v); if (dA < a.v * a.v / 13 && a.v > 2 && !(dO <= 0)) continue;
+      let go; if (dO <= 0) go = vO > 1 && outO < tA - 0.2; else if (dO < vO * vO / 9 && vO > 2) go = outA < tO - 0.6 || outO < tA; else if (rA > rO) go = true; else if (rA < rO) go = outA < tO - 0.8 || outO < tA; else go = (a.arr || 1e9) < (o.arr || 1e9) || (a.arr || 1e9) === (o.arr || 1e9) && a.id < o.id;
+      if (!go) hold = Math.min(hold, sf + dA);
+    }
+    a.zip = zip; if (hold === Infinity) return hold; let at = Math.max(sf, hold - 1.4); for (const q of P.marks) if (q.real && q.line > sf - 0.7 && q.line < at) at = q.line; return at;
+  }
+  // the line we have to stop at, if there is one
+  function rules(a, sf, dt) {
+    const v = a.v, look = Math.max(16, v * v / 3.4 + 12), P = a.path; let stop = Infinity; a.at = null; a.inside = false; for (const m of P.marks) if (m.kind === "sig" && sf > m.line + 0.8 && a.s - a.len < m.jn + m.w) { a.passSig = m.sig; a.passT = clock + 15; }      // been through this one. the far half of the same light doesn't count
+    for (const m of P.marks) {
+      if (a.s - a.len * 0.3 > m.jn + m.w || m.line > sf + look && m.jn > sf + look) { if (m.line > sf + look) break; continue; }
+      if (!a.at && m.real) { a.at = m; a.inside = sf > m.line + 0.8; } if (sf > m.line + 0.8 || m.line > stop) continue; const d = m.line - sf;
+      if (m.kind === "sig") {
+        if (m.sig === a.passSig && clock < a.passT) continue;
+        const st = light(m.sig, m.fx, m.fy); m.red = false; if (st === "g") { a.yel = 0; continue; } if (a.yel !== m.k + st[0] && st === "y") { a.yel = m.k + "y"; a.yelGo = v > 2 && v * v / 6 > d; } if (a.yelGo && a.yel === m.k + "y") continue;      // make up your mind once
+        if (a.lineK !== m.k) { a.lineK = m.k; a.lineT = 0; } if (d < 2 && v < 0.3) a.lineT = (a.lineT || 0) + dt; if (st === "r" && m.turn > 0 && a.lineT > 1.2 + a.temper) { m.red = true; continue; } stop = m.line;      // right on red, after a stop
+      } else if (m.kind === "stop" && a.stopDone !== m.k) { if (a.lineK !== m.k) { a.lineK = m.k; a.lineT = 0; } if (d < 1.6 && v < 0.35) { a.lineT = (a.lineT || 0) + dt; a.arr = a.arr || clock; if (a.lineT > 0.7 + a.temper * 0.8) { a.stopDone = m.k; a.lineT = 0; } } stop = m.line; }
+    }
+    if (!a.at && !(a.at = P.marks.find(m => m.real && m.jn > sf && m.jn < sf + look) || null)) a.arr = 0; if (a.at && a.at.kind === "even" && !a.arr && a.at.line - sf < 8) a.arr = clock; if (v > 3 && !a.inside && a.at && a.at.line - sf > 10) { a.arr = 0; a.lineT = 0; }
+    return stop;
+  }
+
+  // ---------------------------------------------------------------- changing lanes
+  function clear(a, sh) {                                // room beside us, sh meters to the right?
+    const fx = Math.sin(a.a), fy = -Math.cos(a.a); for (const o of near(a.x, a.y, 45)) { if (o === a || o.isPed || Math.abs((o.z || 0) - a.z) > 3) continue; const dx = o.x - a.x, dy = o.y - a.y, al = dx * fx + dy * fy, lat = -dx * fy + dy * fx, v = (o.vx || 0) * fx + (o.vy || 0) * fy - a.v, reach = (a.len + o.len) / 2 + 1.5; if (Math.abs(lat - sh) < (a.wid + o.wid) / 2 + 0.3 && al > -reach - Math.max(0, v) * 3 && al < reach + Math.max(0, -v) * 3) return false; } return true;
+  }
+  function lanework(a, sf, L, lead, dt) {
+    const l = L[a.cur], n = lanes(l.r).length; if ((a.laneT = (a.laneT || 0) - dt) > 0) return; a.laneT = 0.25; let want = -1, room = 0; const P = a.path;
+    for (let j = a.cur; j < L.length; j++) { room = P.start[j + 1] - sf; if (room > 60 + a.v * 7) break; if (L[j].want >= 0) { want = lanes(L[j].r).length === n ? L[j].want : L[j].want ? n - 1 : 0; if (L[j].lane === L[j].want) want = -1; else if (room < 26 && room > 14 && !L[j].uturn) { const q = choose(L[j], true); if (q) { const legs = L.slice(0, j + 1); legs[j] = { ...legs[j], pick: q }; a.legs = legs; extend(a); return; } } break; } }      // missed it. go straight, turn somewhere else
+    if (n < 2 || a.v < 2 || Math.abs(a.sh) > 0.6) return;
+    if (want < 0 && lead && lead.who.mode === "lane" && lead.vel < vmax(P, a.pi, a.s) * 0.65 && lead.s - sf < 25) { if ((a.slowT = (a.slowT || 0) + 0.25) > 2 && !P.marks.some(m => m.line > sf && m.line < sf + 70)) want = l.lane ? l.lane - 1 : 1; } else a.slowT = 0;
+    if (want < 0 || want === l.lane) return; const to = l.lane + Math.sign(want - l.lane), sh = lanes(l.r)[to] - off(l); a.blink = Math.sign(sh); if (!clear(a, sh)) return; relane(a, to); a.slowT = 0; a.laneT = 2.5;
+  }
+  function siren(a) { for (const o of near(a.x, a.y, 38)) if (o.siren && o !== a) { const dx = a.x - o.x, dy = a.y - o.y; if (dx * Math.sin(o.a) - dy * Math.cos(o.a) > 0) return true; } return false; }
+
+  // ---------------------------------------------------------------- behind the wheel
+  function drive(a, n, dt) {
+    if (!a.path) return false; let P = a.path; const v = a.v; while (a.cur + 1 < a.legs.length && a.s > P.start[a.cur + 1]) a.cur++; const l = a.legs[a.cur]; a.r = l.r; a.i = l.i; a.d = l.d;
+    if (P.len - a.s < AHEAD * 0.75 && !P.last) { const was = a.legs.length; extend(a); P = a.path; if (a.legs.length === was) P.last = 1; } if (P.last && P.len - a.s < 4) return cars.splice(n, 1);
+    const sf = front(a), panic = a.panic > 0, heavy = a.spec.mass > 3; if (panic) a.panic -= dt; if (a.skipT > 0) a.skipT -= dt;
+    // look around about 25 times a second, and at crossing traffic about 7. the hands and feet run every step
+    let stop = a.stopS ?? Infinity; a.tk = (a.tk || 0) - dt; a.td = (a.td || 0) + dt;
+    if (a.tk <= 0) {
+      const t = a.td; a.td = 0; stop = panic ? Infinity : rules(a, sf, t); a.cfT = (a.cfT || 0) - t; if (a.at && !panic && stop > a.at.line) { if (a.cfT <= 0) { a.cfT = 0.12 + Math.random() * 0.06; a.cf = conflict(a, sf); } stop = Math.min(stop, a.cf ?? Infinity); } else { a.cf = Infinity; a.zip = null; }
+      if (a.at && a.at.kind === "yield" && !a.inside && !panic && v > 5) stop = Math.min(stop, a.at.line + 5);
+      const o = a.lead = leader(a, swath(a, a.len + 16 + v * 2.6), sf); if (o && a.at && a.at.kind !== "merge" && a.at.kind !== "bend" && !a.inside && o.who.mode === "lane" && o.vel < 1.5 && o.s > a.at.line && o.s < a.at.jn + a.at.w + a.len + 3) stop = Math.min(stop, a.at.line);      // don't block the box
+      a.stopS = stop === Infinity ? undefined : stop; a.pulled = siren(a); a.tk = 0.03 + Math.random() * 0.02; lanework(a, sf, a.legs, a.lead, t); P = a.path;
+    }
+    const lead = a.lead, gap = lead ? Math.max(0.01, lead.s + lead.vel * (clock - lead.t) - sf) : Infinity;
+
+    // gas and brakes. ease off toward whatever's ahead, harder the closer it gets
+    const pull = (heavy ? 1.1 : 1.8) + a.temper * 0.8, b = 2.3, top = vmax(P, a.pi, a.s) * (panic ? 1.4 : 1); let v0 = top; if (a.around) v0 = Math.min(v0, 4); if (a.lost > 1.4) v0 = Math.min(v0, 3);
+    const pulled = a.pulled; if (pulled) v0 = Math.min(v0, 3); let acc = v > v0 ? Math.max(-4.5, (v0 - v) * 2.5) : pull * (1 - (v / Math.max(v0, 0.5)) ** 4);
+    const ease = (g, vo, s0, hw) => { const s = s0 + Math.max(0, v * hw + v * (v - vo) / (2 * Math.sqrt(pull * b))); acc = Math.min(acc, pull * (1 - (v / Math.max(v0, 0.5)) ** 4 - (s / Math.max(0.1, g)) ** 2)); };
+    if (stop < Infinity) { const g = stop - sf; if (g < 0.35 && v < 1.2) acc = Math.min(acc, -3); else ease(g + 0.6, 0, 0.6, 0.15); }
+    if (lead && !(panic && lead.who.isPed)) { const o = lead.who, still = !o.isPed && o.mode !== "lane" && o !== car && lead.vel < 0.5; ease(gap, lead.vel, o.isPed ? 2 : still ? 5.5 : 1.9, o.isPed ? 0.5 : 1.25 - a.temper * 0.5); if (gap < 0.6) acc = Math.min(acc, -6); }
+    if (a.zip && !panic) ease(a.zip.gap, a.zip.vel, 1.5, 0.8);
+    acc = clamp(acc, -8.5, panic ? 5 : pull); a.acc = (a.acc || 0) + (acc - (a.acc || 0)) * Math.min(1, dt * (acc < -4 ? 20 : 7)); a.v = Math.max(0, v + a.acc * dt); if (a.v < 0.04 && a.acc < 0.05) a.v = 0;
+    a.brake = a.acc < -0.7 || a.v < 0.15; if (a.v < 0.3 && stop < Infinity && a.at && stop > sf - 1 && a.cf < Infinity) a.waitT = (a.waitT || 0) + dt; else if (a.v > 2) a.waitT = 0; if (a.waitT > 14) { a.waitT = 6; a.skip = null; a.skipT = a.ghost = 3; }
+
+    // stuck behind something that isn't moving: lean on the horn, then go around
+    if (a.v < 0.4 && lead && gap < 8 && !(a.stopS < sf + gap)) {
+      const o = lead.who; a.stuck = (a.stuck || 0) + dt; if (a.stuck > 1.8 && !a.honked) { a.honked = 1; if (o === car || o.isPed) SFX.horn(a, 0.3 + a.temper * 0.5); }
+      if (o.isPed) { if (a.stuck > 12) a.honked = a.stuck = 0; } else if (o.mode !== "lane") { if (a.stuck > 3.2) { a.stuck = 2; pass(a, o); } } else if (a.stuck > 9 && Math.sin(a.a) * Math.sin(o.a) + Math.cos(a.a) * Math.cos(o.a) < 0.9) { a.skip = o; a.skipT = a.ghost = 3; a.stuck = 0; }      // two cars nosed into each other. somebody has to blink. ghost tells bump.js to let it
+    } else if (a.v > 2) a.stuck = a.honked = 0;
+    if (a.around) { const o = a.around, dx = o.x - a.x, dy = o.y - a.y, al = dx * Math.sin(a.a) - dy * Math.cos(a.a); if (al < -(a.len + o.len) / 2 - 0.5 || Math.hypot(dx, dy) > 24 || o.gone) { a.around = null; a.to = 0; } }
+
+    // the wheel. aim at a spot down the line and turn the front tires toward it
+    const want = pulled ? Math.max(0, l.r.w / 2 - a.wid / 2 - 0.2 - off(l)) : a.around ? a.to : 0, rate = clamp((want - a.sh) * 1.1, -Math.min(1.8, a.v * 0.24), Math.min(1.8, a.v * 0.24)); a.shv = (a.shv || 0) + (rate - (a.shv || 0)) * Math.min(1, dt * 4); a.sh += a.shv * dt;
+    const fx = Math.sin(a.a), fy = -Math.cos(a.a), wb = a.len * 0.58; let rx = a.x - fx * a.len * REAR, ry = a.y - fy * a.len * REAR; const ld = clamp(a.v * 0.42 + wb * 0.7, wb * 0.9, 16), q = loc(P, a.s + ld, a.pi), sh = a.sh + a.shv * ld / Math.max(3, a.v), tx = q.x - q.hy * sh - rx, ty = q.y + q.hx * sh - ry;
+    const al = angDiff(Math.atan2(tx, -ty), a.a), full = Math.min(0.66, Math.atan(wb * 7.5 / Math.max(1, a.v * a.v))), aim = Math.abs(al) > 1.5 ? full * Math.sign(al) : clamp(Math.atan2(2 * wb * Math.sin(al), Math.max(1, Math.hypot(tx, ty))), -full, full); a.wheel = (a.wheel || 0) + clamp(aim - (a.wheel || 0), -dt * 2.6, dt * 2.6) * Math.min(1, 0.25 + a.v * 0.5);
+    const yaw = a.v * Math.tan(a.wheel) / wb, step = a.v * dt; a.a += yaw * dt; const gx = Math.sin(a.a), gy = -Math.cos(a.a); rx += (fx + gx) / 2 * step; ry += (fy + gy) / 2 * step; const ox = a.x, oy = a.y; a.x = rx + gx * a.len * REAR; a.y = ry + gy * a.len * REAR; a.av = yaw;
+    // where that put the back axle along the line
+    { const c = loc(P, a.s + step, a.pi), e = (rx - c.x) * c.hx + (ry - c.y) * c.hy; a.s = clamp(a.s + step + clamp(e, -step * 0.6, step * 0.6 + 0.02), 0, P.len); const u = loc(P, a.s, c.i); a.pi = u.i; a.lost = Math.abs(-(rx - u.x) * u.hy + (ry - u.y) * u.hx - a.sh); }
+    // height, and leaning on the springs
+    const c = loc(P, Math.min(P.len, a.s + a.len * REAR), a.pi), k = Math.min(1, dt * 12), z1 = P.Z[c.i + 1] - P.Z[c.i], sl = Math.atan(z1 / (P.S[c.i + 1] - P.S[c.i] || 1)) || 0; a.z += (c.z - a.z) * k; a.nose = (a.nose || 0) + (sl - (a.nose || 0)) * Math.min(1, dt * 5);
+    a.pitch += (clamp(a.acc * 0.0035, -0.026, 0.018) - a.pitch) * Math.min(1, dt * 5); a.roll += (clamp(yaw * a.v * 0.007, -0.035, 0.035) - a.roll) * Math.min(1, dt * 5); a.bob = a.v > 2 ? Math.sin(a.s * 1.9 + a.id) * Math.sin(a.s * 0.37) * 0.018 : 0;
+    a.vx = (a.x - ox) / dt; a.vy = (a.y - oy) / dt;
+    // blinkers, a few seconds before the turn. about one in seven down here doesn't bother
+    let sig = 0; if (a.temper < 0.85) { for (let j = a.cur; j < a.legs.length; j++) { if (P.start[j + 1] - sf > 14 + a.v * 3) break; if (a.legs[j].turn) { sig = a.legs[j].turn; break; } } if (!sig && a.cur && a.legs[a.cur - 1].turn && a.s - P.start[a.cur] < 5) sig = a.legs[a.cur - 1].turn; if (!sig && (a.blink || a.around)) sig = a.around ? Math.sign(a.to) : a.blink; } if (a.laneT < 0.1 && Math.abs(a.sh) < 0.5) a.blink = 0; a.sig = sig;
+    return true;
+  }
+  // around a wreck, or somebody parked in the road. never into a car coming the other way
+  function pass(a, o) {
+    const l = a.legs[a.cur], fx = Math.sin(a.a), fy = -Math.cos(a.a), dx = o.x - a.x, dy = o.y - a.y, lat = -dx * fy + dy * fx + a.sh, s = Math.abs(Math.sin(o.a - a.a)), hw = s * o.len / 2 + (1 - s) * o.wid / 2, need = hw + a.wid / 2 + 0.7, edge = l.r.w / 2 - a.wid / 2, me = off(l), L = lat - need, R = lat + need;
+    const opts = [[L, me + L >= -edge], [R, me + R <= edge + 0.6]].filter(q => q[1]).sort((p, q) => Math.abs(p[0]) - Math.abs(q[0]));
+    for (const [to] of opts) { if (!l.r.o && me + to < a.wid / 2 && near(a.x + fx * 25, a.y + fy * 25, 40).some(q => q !== a && q !== o && !q.isPed && q.spec && Math.hypot(q.vx, q.vy) > 1 && Math.sin(q.a) * fx - Math.cos(q.a) * fy < -0.5 && (q.x - a.x) * fx + (q.y - a.y) * fy > 0)) continue; if (near(o.x - fy * (to - lat), o.y + fx * (to - lat), 3).some(q => q !== o && q !== a && !q.isPed)) continue; a.around = o; a.to = to; return; }
+  }
+
+  // ---------------------------------------------------------------- getting on the road
+  function start(a, r, i, d, t, v) {                     // t meters along that stretch
+    const n = lanes(r).length; Object.assign(a, { r, i, d, legs: [leg(r, i, d, Math.floor(Math.random() * n))], cur: 0, path: null, s: 0, sh: 0, shv: 0, pi: 0, v: 0, acc: 0, wheel: 0, at: null, around: null, zip: null, stopS: undefined, stuck: 0, waitT: 0, arr: 0, lineT: 0, skipT: 0, blink: 0 }); extend(a);
+    // stuff that's already on the road starts in the lane it's going to need
+    a.s = clamp(t, 0, a.path.len); let j = 0; while (j + 1 < a.legs.length && a.legs[j].want < 0) j++; if (a.legs[j].want >= 0 && a.legs[j].lane !== a.legs[j].want && v === undefined && a.path.start[j + 1] < 90) { relane(a, Math.min(n - 1, a.legs[j].want)); a.sh = 0; }
+    const q = loc(a.path, a.s); if (v === undefined) { a.a = Math.atan2(q.hx, -q.hy); a.x = q.x + q.hx * a.len * REAR; a.y = q.y + q.hy * a.len * REAR; a.z = q.z; const m = a.path.marks.find(m => m.line > front(a) && m.kind !== "merge" && m.kind !== "main"); a.v = Math.min(vmax(a.path, q.i, a.s) * 0.85, m ? Math.sqrt(3 * (m.line - front(a))) : 99); } return a;
+  }
+  // a car that got knocked around eases back into its lane from wherever it ended up
+  function resume(a, r, i, d, t) { start(a, r, i, d, t, 1); settle(a); a.v = clamp(a.vx * Math.sin(a.a) - a.vy * Math.cos(a.a), 0, 8); }
+  return { drive, start, resume, lanes, tick(dt) { clock += dt; } };
+};
