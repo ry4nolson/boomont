@@ -30,10 +30,9 @@ const MAIN = (() => {
   const DIST = [[1.35, "close"], [1, "middle"], [0.6, "far"]]; function nextDist() { const inside = env.camMode === 4 && car !== player; if (inside || env.camMode === 2 && car !== player && Math.abs(zoomMul - 0.6) < 0.02) { setCam(inside ? 2 : 4); if (inside) zoomBy(DIST[0][0] / zoomMul); HUD.toast(inside ? "close" : CAMN[4], 1); return; } const i = DIST.findIndex(([z]) => Math.abs(z - zoomMul) < 0.02), [z, n] = DIST[(i + 1 || 1) % 3]; zoomBy(z / zoomMul); HUD.toast(n, 1); }
   // your zoom sets the height. speed pulls up from there
   function zoomBy(k) { if (COCKPIT.on && env.camMode === 4) return; zoomMul = clamp(zoomMul * k, 0.35, 2.6); SAVE.zoom = zoomMul; clearTimeout(zoomBy.t); zoomBy.t = setTimeout(save, 600); }
-  // straight down is the game. behind the car is there when you want it. 1 and 3 (tilted, hood) only work from the console
-  const CAMN = { 0: "straight down", 2: "behind the car", 4: "in the car" };
+  // straight down is the game. the view button goes through VIEWS in this order, and skips the driver's seat when you're on foot. 3 (hood) only works from the console
+  const CAMN = { 0: "straight down", 1: "tilted", 2: "behind the car", 4: "in the car" }, VIEWS = [0, 1, 2, 4];
   function setCam(m) { env.camMode = m; SAVE.view = m; faceCam(car.a); document.body.classList.toggle("chase", m >= 2); $("o-cam").textContent = CAMN[m] || m; save(); }
-  const VIEWS = [0, 2, 4];      // the order the view button goes in. there's no seat to sit in on foot, so it skips that one
   const nextCam = () => { const l = VIEWS.filter(m => m !== 4 || car !== player); setCam(l[(l.indexOf(env.camMode) + 1) % l.length]); HUD.toast(CAMN[env.camMode], 1.4); };
   function setCrime(on) { SAVE.crime = on; save(); $("o-crime").textContent = on ? "on" : "off"; document.body.classList.toggle("calm", !on); if (!on) { GAME.setStars(0); GAME.clearHeli(); if (MISSIONS.cur) MISSIONS.fail(""); } touch.was = null; HUD.dirty(); }
 
