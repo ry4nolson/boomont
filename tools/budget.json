@@ -1,16 +1,17 @@
 {
   "about": "the most an update can ask of a phone. tools/budget.js checks these on every pull request. raise one only on purpose, and say why in the pull request.",
-  "from": "2026-12-23: today's worst spot plus about a quarter. ryan's m4 pro never broke in the stress test, so the phone decides. a guess until it gets run on one.",
+  "from": "ryan's android phone in the stress test, 2026-12-23: 60 fps straight down with about 1.1 million triangles, only 30 behind the car with about 3 million. draw calls barely mattered. limits are where things stand today plus a hair, so nothing gets heavier. goals are what 60 should take. pull each limit down as things get faster.",
   "limits": {
     "calls_down": 350,
-    "calls_behind": 1200,
-    "calls_seat": 1450,
-    "tris_down": 1.3,
-    "tris_behind": 3.2,
-    "tris_seat": 4.2,
-    "sent": 1.45,
-    "textures": 375,
-    "shapes": 165,
+    "calls_behind": 600,
+    "calls_seat": 850,
+    "tris_down": 1.15,
+    "tris_behind": 2.45,
+    "tris_seat": 3.7,
+    "sent": 1.25,
+    "textures": 330,
+    "shapes": 100,
     "download": 7
-  }
+  },
+  "goals": { "tris_down": 1.1, "tris_behind": 1.2, "tris_seat": 1.2 }
 }
