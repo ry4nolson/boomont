@@ -69,7 +69,7 @@ if (tint > 4.5 && iA.w < .5) transformed = vec3(0., -5., 0.); else transformed =
 vTint = tint < .5 ? iShirt : tint < 1.5 ? iPants : tint < 2.5 ? iSkin : tint < 3.5 ? iHair : vec3(.02);`);
     if (o.leaf) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>
 vLeaf = leaf; vLN = normal; vLU = uv; vTr = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .211); vCol = iCol;
-if (uPhOn > .5) { vec3 f = textureLod(uFar, (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }
+${o.lush ? "" : `if (uPhOn > .5) { vec3 f = textureLod(uFar, (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }`}
 { vec2 gp = instanceMatrix[3].xz; float gust = .35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.); float ph = uT * 1.3 + gp.x * .3 + gp.y * .2; float k = transformed.y * transformed.y * .0024 * gust; transformed.x += k * .5; transformed.x += sin(ph) * k + step(1.5, leaf) * sin(uT * (3.7 + gust) + position.z * 3. + ph) * (.03 + .045 * gust); transformed.z += cos(ph * .8) * k; }`);
     if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; vSm = seam; ${o.inst ? "vCol = iCol; vSt = iSt; vDr = iMo.z; if (whl.y > .01) { vec3 q = transformed - whl.xyz; float c = cos(iMo.y), s = sin(iMo.y); q.yz = vec2(q.y * c + q.z * s, -q.y * s + q.z * c); float a = -iMo.x * whl.w, d = cos(a), e = sin(a); q.xz = vec2(q.x * d + q.z * e, -q.x * e + q.z * d); transformed = q + whl.xyz; }" : "vCol = vec3(1.); vSt = vec4(0.);"}
 ${o.inst ? "if (iSt.w > .02) { float d = sin(position.x * 9. + iSt.z) * cos(position.z * 5. + iSt.w * 9.) * iSt.w; transformed += normal * d * .11; }" : ""}`);
@@ -171,6 +171,9 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
     lf = vCol * (.2 + 1.25 * l * l) * (.16 + .9 * ao * ao) * mix(vec3(.88, .94, .8), vec3(1.14, 1.05, .95), hue); lf = mix(lf, lf * vec3(1.5, 1.05, .6), step(.86, vTr) * .5 * hue); }
   else if (vLeaf < .5) lf = vec3(.16, .125, .095);
   diffuseColor.rgb = lf; }`;
+    if (o.lush) col = `
+{ vec4 t = texture2D(map, vLU); float lod = log2(max(length(dFdx(vLU)) * 1536., length(dFdy(vLU)) * 1024.) + 1e-4), ao = fract(vLeaf); if (vLeaf > 1.5 && t.a * (1. + max(0., lod) * .16) < .5) discard;
+  diffuseColor.rgb = t.rgb * t.rgb * vCol * (.22 + .95 * ao * ao) * (.86 + .28 * vTr); }`;      // these come with their own colors
     if (o.veh) col = `
 float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
 { vec3 c = vCol;
@@ -195,6 +198,7 @@ float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
   else if (P > 99.) { float k = P - 100.; c = vec3(floor(k / 1024.), floor(mod(k, 1024.) / 32.), mod(k, 32.)) / 31.; c *= c; }
   diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
     if (o.kit) col += "\nif (max(vColor.r, max(vColor.g, vColor.b)) > 3.) diffuseColor.rgb *= .3;";      // neon. paint in the day, light at night
+    if (o.lush) f = f.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;");      // light comes through a leaf, so both sides get it
     if (col) f = f.replace("#include <color_fragment>", "#include <color_fragment>" + col);
     // ---------------------------------------------------------------- roughness and metal
     let rough = "";
@@ -269,7 +273,7 @@ void main() {
   c += uSunC * (pow(s, 6.) * .22 + pow(s, 60.) * .5 + smoothstep(.9994, .9998, s) * 18.) * (1. - uOver);
   if (d.y > .02) { vec2 p = d.xz / (d.y + .12) * .13; float n = texture2D(uN, p + uTime * .0006).r * .6 + texture2D(uN, p * 3.1 - uTime * .0009).g * .4;
     float k = smoothstep(.56 - uOver * .4, .74 - uOver * .3, n) * smoothstep(.02, .2, d.y); c = mix(c, mix(uHor * 1.05 + uSunC * .22 * (1. + pow(s, 4.) * 2.), uHor * .8, uOver), k * .85); }
-  c += vec3(.8, .85, 1.) * uStars * step(.9975, fract(sin(dot(floor(d * 210.), vec3(12.98, 78.23, 37.7))) * 43758.5)) * smoothstep(.05, .4, d.y);
+  c += vec3(.8, .85, 1.) * uStars * step(.9955, fract(sin(dot(floor(d * 210.), vec3(12.98, 78.23, 37.7))) * 43758.5)) * smoothstep(.3, .05, length(fract(d * 210.) - .5)) * smoothstep(.05, .4, d.y);
   gl_FragColor = vec4(c, 1.);
 }`;
 const COMPOSITE_FRAG = `

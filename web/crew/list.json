@@ -2,7 +2,9 @@
   "people": [
     { "name": "ryan", "at": "garage" },
     { "name": "adam", "at": "labs" },
-    { "name": "madi", "at": [-3416.5, 432] }
+    { "name": "madi", "at": [-3416.5, 432] },
+    { "name": "louis", "at": [-3692, 400] },
+    { "name": "daryl", "at": [-1742, 106] }
   ],
   "pets": ["maloo", "moon"]
 }

@@ -62,7 +62,7 @@ const CREW = (() => {
   function pick_() { let b = null, bd = 4; for (const p of pets) if (!p.hidden) { const d = dist(p, player); if (d < bd) { bd = d; b = p; } } return b; }
   function on(p = pick_()) {
     if (!p || S.dead || S.busted || S.enter || S.carry || car !== player) return false; S.mount = p; p.big = 0; player.x = p.x; player.y = p.y; player.a = p.a; player.vx = player.vy = 0; player.pose = 0; S.aimT = 0; p.k.say(p); near_ = null;
-    SAVE.rode = (SAVE.rode || 0) + 1; save(); const o = pets.find(q => q !== p); if (SAVE.rode < 4 && o) HUD.toast(`${p.n}. ${touch.on ? "tap swap" : pad.on ? "d-pad up" : "r"} for ${o.n}`, 3); else HUD.toast(p.n, 1.4); ui(); return true;
+    SAVE.rode = (SAVE.rode || 0) + 1; save(); const o = pets.find(q => q !== p); if (SAVE.rode < 4 && o) HUD.toast(`${p.n}. ${touch.on ? "tap swap" : pad.on ? "d-pad left" : "r"} for ${o.n}`, 3); else HUD.toast(p.n, 1.4); ui(); return true;
   }
   function off(quiet) { const p = S.mount; if (!p) return; S.mount = null; player.perch = player.seat = 0; if (!quiet) { const [fx, fy] = fwd(player.a), side = [1, -1].find(k => !buildingAt(player.x - fy * k * 1.3, player.y + fx * k * 1.3)); if (side) { player.x -= fy * side * 1.3; player.y += fx * side * 1.3; } } player.vx = player.vy = 0; ui(); }
   function swap() { const p = S.mount, o = pets.find(q => q !== p); if (!p || !o) return; const x = player.x, y = player.y, vx = player.vx, vy = player.vy; S.mount = null; Object.assign(o, { x, y, z: player.z, a: player.a }); on(o); player.vx = vx; player.vy = vy; put(p); }
