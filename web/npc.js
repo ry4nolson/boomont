@@ -108,9 +108,9 @@ const NPC = (() => {
   function spawnParked(warm) {
     let n = 0; for (const c of cars) if (c.parked) n++;
     for (const ch of WORLD.near(camX, camY, 190)) for (const s of ch.spots) {
-      if (n > 46) return; const d = Math.hypot(s.x - camX, s.y - camY); if (s.used) { if (d > 330) s.used = false; continue; }
+      if (n > (s.t ? 60 : 46)) continue; const d = Math.hypot(s.x - camX, s.y - camY); if (s.used) { if (d > 330) s.used = false; continue; }
       if (d > 185 || (!warm && !hiddenSpot(s.x, s.y, 7)) || Math.hypot(s.x - car.x, s.y - car.y) < 6) continue;
-      const t = pickType(); s.used = true; if (t === "truck" || (t === "taxi")) continue; cars.push(makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s })); n++;
+      const t = s.t || pickType(); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; cars.push(makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s })); n++;
     }
   }
 

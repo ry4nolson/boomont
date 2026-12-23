@@ -143,7 +143,7 @@ const R3 = (() => {
     ld2.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); };
     lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); }
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
-    for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...SPOTS.KINDS]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
+    for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...SPOTS.KINDS, ...HOMES.KINDS]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     fence = inst(propGeometry("fence"), pm, 1600, [["iCol", 3], ["iSt", 4]]);
     const hm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1, heli: 1 });
     under = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "varying vec2 u; void main() { u = uv * 2. - 1.; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }", fragmentShader: "varying vec2 u; void main() { vec2 q = smoothstep(vec2(1.), vec2(.45), abs(u)); gl_FragColor = vec4(0., 0., 0., q.x * q.y * .62); }" }), 160, [], false); under.renderOrder = 3;
@@ -309,7 +309,7 @@ const R3 = (() => {
   }
   let frameDt = 0.016, tick = 0;
   let tickV = 0;
-  const WHEEL = { compact: 0.315, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, truck: 0.46, swat: 0.48, lifted: 0.54, ratrod: 0.32 };      // how big around the tires are
+  const WHEEL = { compact: 0.315, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, truck: 0.46, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32 };      // how big around the tires are
   function drawVehicles(night, inLM) {
     tickV++;
     if (vehTodo.length && tickV % 3 === 0) vehTodo.shift()();

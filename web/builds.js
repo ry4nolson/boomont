@@ -240,7 +240,7 @@ const BUILDS = K => {
   // ---------------------------------------------------------------- who gets what
   const KIND = [house, store, office, shop, church, flats, house];
   function build(b, S) { S.Es = edges(b); if (b.p.length < 6) return; if (b.lm && LAND[b.lm]) LAND[b.lm](b, S); else if (b.unit) refinery(b, S); else KIND[b.t || 0](b, S); }
-  const LAND = typeof LANDMARKS !== "undefined" ? LANDMARKS({ kit, bump, post, lean, band, gablet, windw, tube, tank, tower2, shopfront, backs, fuel, store, house, shop, spire, uvK, plain: [pu, pv], clear: (x, y, r) => !buildingAt(x, y) && clearOfRoads(x, y, r) && !inWater(x, y), awning, unit, rail, roof, rects, frontOf, clearOut, at, pt, proud, flat, box, walls, bucket, mul, deck, CELL, trimC, W1, ring }) : {};
+  const LAND = typeof LANDMARKS !== "undefined" ? LANDMARKS({ K, clamp, kit, bump, post, lean, band, gablet, windw, tube, tank, tower2, shopfront, backs, fuel, store, house, shop, spire, uvK, plain: [pu, pv], clear: (x, y, r) => !buildingAt(x, y) && clearOfRoads(x, y, r) && !inWater(x, y), awning, unit, rail, roof, rects, frontOf, clearOut, at, pt, proud, flat, box, walls, bucket, mul, deck, CELL, trimC, W1, ring }) : {};
   function canopy(b, col) {
     const Es = edges(b), E = [...Es].sort((x, y) => y.l - x.l)[0], q = [], p = b.p; for (let i = 0; i < p.length; i += 2) { const x = p[i] - E.x, y = p[i + 1] - E.y; q.push([x * E.ux + y * E.uy, x * E.nx + y * E.ny]); }
     const us = q.map(v => v[0]), ds = q.map(v => v[1]), u0 = Math.min(...us), u1 = Math.max(...us), d0 = Math.min(...ds), d1 = Math.max(...ds), F = { ...E, l: u1 - u0 }, L = u1 - u0, D = d1 - d0, white = [1.2, 1.2, 1.17], y0 = 4.55, y1 = 5.5; [F.x, F.y] = at(E, u0, 0);
