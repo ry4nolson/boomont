@@ -59,6 +59,15 @@ LINKS = [
     ("road", "refinery west", ("end", 600, 1100), ("node", 720, 1500), None, "Franklin Street"),
     ("road", "refinery south", ("pair", 560, 1981), ("node", 720, 2300), None, "Refinery Road"),
 ]
+# these go in last, after every loose end is tied up, so they don't move anything that was already there
+LATE = [
+    # folsom, from major to crow like the real one, then bent north so it crosses odom. that corner is the whole reason it's here.
+    # past crow it takes over a driveway, so that goes first. it has to stay this far west to be on flat ground, east of it odom climbs to the bridge
+    ("drop", (-1319.4, -1300.7), (-1318.8, -1254.7)), ("drop", (-1319.8, -1307), (-1319.4, -1300.7)), ("drop", (-1321, -1341.8), (-1319.8, -1307)), ("drop", (-1315.7, -1360.3), (-1314.6, -1418.7)),
+    ("point", (-889, -1379.4), (-1288, -1379.1), (-1212, -1379.2)),        # frint's bridge comes down sooner
+    ("road", "folsom", ("node", -3096.9, -902.2), ("node", -1266.6, -1641.9), [(-2960, -893), (-2850, -888), (-2330, -890), (-1580, -895), (-1430, -935), (-1365.6, -1000), (-1341, -1075), (-1322, -1170), (-1318.8, -1254.7), (-1321, -1341.8), (-1315.7, -1360.3), (-1314.8, -1403.8), (-1314.6, -1418.7), (-1291, -1520)], "Folsom Drive"),
+    ("move", (-2625.4, -928.4), (-2697.7, -840), (-2701, -888)),        # a street that used to cut the corner, now it just runs into folsom
+]
 # fills in the neches where the pieces left a hole. each one is a string of x, y, width
 RIVER = [
     [(1335, -180, 135), (1550, -195, 125), (1760, -210, 110), (1900, -225, 80)],

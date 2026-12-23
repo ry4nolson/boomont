@@ -16,7 +16,7 @@ from shapely.ops import unary_union
 from shapely.strtree import STRtree
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from layout import BASE, BOUNDS, CLEAR, CUTS, LINKS, RIVER
+from layout import BASE, BOUNDS, CLEAR, CUTS, LATE, LINKS, RIVER
 
 FULL, WORK, WEB = sys.argv[1:4]
 m = json.load(open(f"{FULL}/map.json")); R = json.load(open(f"{FULL}/real.json"))
@@ -131,8 +131,22 @@ def pair(x, y, out=26):
     return q, h, a["r"]
 
 
-for L in LINKS:
+def lay_link(L):
     kind = L[0]
+    if kind == "drop":                    # drop, one corner, another one: that much of a street goes away
+        for r in list(roads):
+            if L[1] in r["p"] and L[2] in r["p"]:
+                i, j = sorted((r["p"].index(L[1]), r["p"].index(L[2]))); a, b = r["p"][:i + 1], r["p"][j:]; r["p"] = a if len(a) > 1 else b
+                if len(r["p"]) < 2: roads.remove(r)
+                elif len(a) > 1 and len(b) > 1: roads.append({**r, "p": b})
+    if kind == "point":                   # point, one corner, the next one, a new one in between
+        for r in roads + new:
+            for i, ab in enumerate(zip(r["p"], r["p"][1:])):
+                if set(ab) == {L[1], L[2]}: r["p"].insert(i + 1, L[3]); break
+    if kind == "move":                    # move, one end of a street, its other end, where the first end goes: the closest spot on the last road made
+        for r in roads + new:
+            for e in (0, -1):
+                if math.dist(r["p"][e], L[1]) < 1 and math.dist(r["p"][-1 - e], L[2]) < 1: r["p"][e] = min(new[-1]["p"], key=lambda q: math.dist(q, L[3]))
     if kind == "ends":                    # ends, name, (x,y,flow,classes), (x,y,flow,classes)
         a, b = near(*L[2]), near(*L[3]); named[L[1]] = link(a, b)
     elif kind == "road":                  # road, name, from, to, how it arrives, width. from/to: ("end",x,y) ("pair",x,y) ("node",x,y[,on]) ("spot",x,y)
@@ -150,6 +164,7 @@ for L in LINKS:
         for i in range(len(chain) - 1): p += bez(chain[i], chain[i + 1], hs[i], hs[i + 1], 0.36)[1:]
         n = lay(p, like, c=min(4, max(3, like["c"])), w=10.2); named[L[1]] = n
         if len(L) > 5: n["n"] = NAMES.index(L[5]) if L[5] in NAMES else (NAMES.append(L[5]) or len(NAMES) - 1)
+        if "k" not in n and "n" in n: n["k"] = next((r["k"] for r in m["roads"] if r.get("n") == n["n"] and "k" in r), 0x8a8882)
     elif kind == "free":                  # one freeway side. free, name, start, end, via, bridge, lane name
         def at(s): 
             if s[0] == "end": e = near(s[1], s[2], s[3], (0,)); e["used"] = True; return P(e), (e["h"] if s[3] == "out" else (-e["h"][0], -e["h"][1])), e["r"]
@@ -168,6 +183,9 @@ for L in LINKS:
         i = min(range(len(p)), key=lambda i: abs(tot[i] - (L[3] if L[3] > 0 else tot[-1] + L[3]))); q = p[i]; t = tangent(f, q)
         if e["flow"] == "out": lay(bez(P(e), q, e["h"], t), e["r"], one=True, c=5, w=8)
         else: lay(bez(q, P(e), t, (-e["h"][0], -e["h"][1])), e["r"], one=True, c=5, w=8)
+
+
+for L in LINKS: lay_link(L)
 
 # streets that end at a cut: trim the ramps back to the last junction, leave the rest as dead ends
 count = collections.Counter(q for r in roads + new for q in r["p"])
@@ -406,6 +424,7 @@ for r in roads + new:
 for r in roads + new: r.pop("cul", None)
 roads = [r for r in roads if len(r["p"]) > 1]; new = [r for r in new if len(r["p"]) > 1]
 print("loose ends:", dict(stat))
+for L in LATE: lay_link(L)
 fw = lambda r: r["c"] == 0 or (r["c"] == 5)
 LS = lambda r: LineString(r["p"])
 made = list(new); bridges = 0

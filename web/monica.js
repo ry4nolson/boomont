@@ -14,6 +14,7 @@ const MONICA = (() => {
     [[M, "911, this is monica."], [C, "yeah let me get two larges."], [M, "sir, this is 911."], [C, "how long's the wait?"], [M, "for you? somebody can be there in four minutes."]],
     [[M, "all units, there's a couch in the middle of i-10."], ["unit 3", "what kind of couch?"], [M, "a nice one, three. don't you even."]],
     [[M, "caller can't find her car at parkfail."], ["unit 5", "same lady?"], [M, "same lady. take her a cold water. she's got three grandbabies and a bad knee."]],
+    [[C, "something smells awful out here."], [M, "where are you, hon?"], [C, "corner of foul and odor."], [M, "well. yes ma'am."]],
     [[C, "the whole sky's on fire."], [M, "which way are you looking, hon?"], [C, "at the refinery."], [M, "yes sir. it does that."]],
     [[M, "unit 3, small fire at HELL."], ["unit 3", "say again?"], [M, "you heard me. it's the bakery. bring an extinguisher and a good attitude."]],
     [[C, "i need somebody out here right now you blankety blank"], [M, "sir. i've got three units coming and my mama's in heaven listening. now breathe. what's on fire?"]],

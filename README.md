@@ -147,3 +147,5 @@ mlk keeps its real name and gets the good stuff: median with palms and azaleas w
 ## gas stations
 
 the roof over the pumps is a building on the real map (type 6). `sortOut` in web/builds.js finds the ones at a gas station and `canopy` builds them open, with pumps. cars drive under them and only the pumps are solid (`c.pumps`). a brand's colors are in PAINT in web/places.js: background, letters, trim, stripe on the canopy.
+
+folsom ("foul drive") is on the map only so there's a corner of foul and odor. it's in LATE in tools/layout.py, which runs after all the loose ends are tied up so it can't move anything else. famous corners (FAMOUS in web/streets.js) get two big signs with both names turned at the driver. rerunning shrink.py can shuffle which bits of freeway count as a bridge, so keep the old freeway roads when only streets changed.
