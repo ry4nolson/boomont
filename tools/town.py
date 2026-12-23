@@ -165,7 +165,11 @@ for h in H:                               # a freeway can't just turn into main 
             if h["p"][-e] not in hooked: continue
             p = h["p"][::-1] if e else h["p"]; a, b = split(p, 130)
             if len(b) < 2: continue
-            R.append({**h, "c": 2, "w": 8, "p": a[::-1] if e else a, "cut": (0, 0)}); h["p"] = b[::-1] if e else b
+            h["p"] = b[::-1] if e else b; steps = max(1, math.ceil((h["w"] - 8) / 1.2))      # and it narrows a little at a time, or the round ends stick out
+            for i in range(steps):
+                q, a = split(a, 130 / steps) if i < steps - 1 else (a, [])
+                R.append({**h, "c": 2, "w": round(8 + (h["w"] - 8) * i / steps, 1), "p": q[::-1] if e else q, "cut": (0, 0)})
+                if len(a) < 2: break
     R.append({**h, "cut": (0, 0)})
 
 # only what you can drive to
