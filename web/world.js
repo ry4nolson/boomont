@@ -101,7 +101,7 @@ const WORLD = (() => {
   const avgs = {}, lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   function toned(c, src, k = 1) {
     let a = avgs[src]; if (!a) { const g = TEX.canvas(16, 16, x => { x.imageSmoothingQuality = "high"; let q = TEX[src].c; while (q.width > 32) { const p = q; q = TEX.canvas(p.width / 2, p.height / 2, z => z.drawImage(p, 0, 0, p.width / 2, p.height / 2)); } x.drawImage(q, 0, 0, 16, 16); }).getContext("2d").getImageData(0, 0, 16, 16).data; a = [0, 0, 0]; for (let i = 0; i < g.length; i++) if (i % 4 < 3) a[i % 4] += lin(g[i] / 255) / 256; avgs[src] = a; }
-    let q = [16, 8, 0].map(s => lin((c >> s & 255) / 255)); const l = q[0] * 0.3 + q[1] * 0.55 + q[2] * 0.15; q[2] = Math.min(q[2], (q[0] + q[1]) * 0.47); q = q.map(v => Math.max(0.02, v * 0.32 / (l + 0.24)));   // same curve the ground gets
+    let q = [16, 8, 0].map(s => lin((c >> s & 255) / 255)); const l = q[0] * 0.3 + q[1] * 0.55 + q[2] * 0.15; q[2] = Math.min(q[2], (q[0] + q[1]) * 0.47); q = q.map(v => Math.max(0.02, v * 0.60 / (l + 0.55)));   // same curve the ground gets
     return q.map((v, i) => Math.min(3, v / a[i] * k));
   }
   function prepRoad(r) {
@@ -121,7 +121,7 @@ const WORLD = (() => {
     if (r.c <= 7) rib(half + 0.26, -half - 0.26, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66]);
     const lanes = Math.max(1, Math.round((r.o ? r.w : r.w / 2) / 3.5)), lane = r.c >= 7 ? r.w : r.o ? r.w / lanes : half / lanes, info = [r.c <= 1 ? -half : half, Math.floor(lane * 10) + 0.02 + 0.96 * (k3(r.p[0], r.p[1]) % 97 / 97)];
     const road = (y, col) => { const [w, h] = tw.asphalt, q = (e, a) => [...P(e, a, y, w, h), a, r._d[i + e], ...info]; bucket("asphalt").quad(q(0, half), q(0, -half), q(1, -half), q(1, half), UP, col); };
-    (dirt ? (y, col) => rib(half, -half, y, "dirt", col) : road)(Y.road + lift, r.k ? toned(r.k, dirt ? "dirt" : "asphalt", dirt ? 1 : 0.62) : dirt ? [1.1, 1, 0.85] : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
+    (dirt ? (y, col) => rib(half, -half, y, "dirt", col) : road)(Y.road + lift, r.k ? toned(r.k, dirt ? "dirt" : "asphalt", dirt ? 1 : 0.8) : dirt ? [1.1, 1, 0.85] : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
     if (up) deck(s, half + ww, za, zb, P);
     if (r.c > 5) return;
     // paint, skipping junctions
@@ -481,7 +481,7 @@ const WORLD = (() => {
   function flush(list) {
     for (const m in out) {
       const mesh = new THREE.Mesh(out[m].geometry(), mats[m]); mesh.matrixAutoUpdate = false; mesh.castShadow = SHADOW.has(m); mesh.receiveShadow = true;
-      mesh.renderOrder = m === "paint" ? 2 : m === "stain" ? 1 : 0; scene.add(mesh); if (list) list.push(mesh);
+      mesh.renderOrder = m === "paint" ? 2 : m === "stain" ? 1 : 0; if (SHADOW.has(m)) mesh.layers.enable(1); scene.add(mesh); if (list) list.push(mesh);
     }
     if (aoK.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(aoP, 3)); g.setAttribute("k", new THREE.Float32BufferAttribute(aoK, 1)); const mesh = new THREE.Mesh(g, mats.ao); mesh.matrixAutoUpdate = false; mesh.renderOrder = 1; scene.add(mesh); if (list) list.push(mesh); }
     out = {}; aoP = []; aoK = [];
@@ -491,7 +491,7 @@ const WORLD = (() => {
     for (const [r, k] of c.ends) {
       const x = r.p[2 * k], z = r.p[2 * k + 1], h = r.z ? r.z[k] : 0, ww = walkW(r), lift = (8 - Math.min(8, r.c)) * 0.0016;
       if (ww) disc(x, z, r.w / 2 + ww, h, Y.walk, "concrete"); disc(x, z, r.w / 2 + 0.26, h, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66]);
-      disc(x, z, r.w / 2, h, Y.road + lift - 0.0012, r.c === 8 ? "dirt" : "asphalt", r.k ? toned(r.k, r.c === 8 ? "dirt" : "asphalt", r.c === 8 ? 1 : 0.62) : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
+      disc(x, z, r.w / 2, h, Y.road + lift - 0.0012, r.c === 8 ? "dirt" : "asphalt", r.k ? toned(r.k, r.c === 8 ? "dirt" : "asphalt", r.c === 8 ? 1 : 0.8) : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
     }
     for (const b of c.blds) building(b);
     for (const s of c.signs) sign(s);

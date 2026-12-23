@@ -216,7 +216,7 @@ const TEX = (() => {
     const lay = (g, n, w, h, nx, ny) => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) g.drawImage(im[n], i * w / nx, j * h / ny, w / nx, h / ny); };
     const put = (name, need, w, h, draw, bump, mask) => { if (need.every(n => im[n])) add(name, w, h, draw, bump, mask); };
     put("asphalt", ["asphalt"], 1024, 1024, (g, w, h) => lay(g, "asphalt", w, h, 3, 3), 1.8);
-    put("grass", ["grass", "grass2"], 1024, 1024, (g, w, h) => { lay(g, "grass", w, h, 6, 6); g.globalAlpha = 1; const c = canvas(w, h, q => { lay(q, "grass2", w, h, 7, 7); q.globalCompositeOperation = "destination-in"; const o = canvas(w, h, z => blotches(z, w, h, 34, "rgba(0,0,0,.8)", 60, 170)); q.drawImage(o, 0, 0); }); g.drawImage(c, 0, 0); }, 2);
+    put("grass", ["grass", "grass2"], 1024, 1024, (g, w, h) => { lay(g, "grass", w, h, 6, 6); g.globalAlpha = 0.45; lay(g, "grass2", w, h, 5, 5); g.globalAlpha = 1; }, 2);
     put("concrete", ["concrete"], 512, 512, (g, w, h) => { lay(g, "concrete", w, h, 1, 1); g.strokeStyle = "rgba(48,44,38,.75)"; g.lineWidth = 5; g.strokeRect(0, 0, w, h); g.lineWidth = 4; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); }, 2.2);
     put("shingle", ["shingle"], 1024, 1024, (g, w, h) => lay(g, "shingle", w, h, 1, 1), 1.6);
     put("gravel", ["tar"], 512, 512, (g, w, h) => { lay(g, "tar", w, h, 3, 3); g.strokeStyle = "rgba(40,38,34,.3)"; g.lineWidth = 3; for (let x = 0; x < w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }, 1.4);

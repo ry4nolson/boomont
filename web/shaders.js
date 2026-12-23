@@ -6,7 +6,7 @@ const U = {
   uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 },
-  uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uPhR: { value: new THREE.Vector4() },
+  uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uPhR: { value: new THREE.Vector4() },
 };
 const GLSL_COMMON = `
 uniform float uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR;
@@ -14,15 +14,25 @@ uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear;
 uniform vec3 uLMc, uFog, uFocus, uCam; uniform vec4 uUrbanB;
 varying vec3 vWP;
 uniform sampler2D uPh, uFar; uniform float uPhS, uPhOn; uniform vec4 uFarB, uPhR;
+uniform sampler2D uHt; uniform vec4 uHtB; uniform vec3 uSunL, uSunD;
+// how much sky a spot can see. uHt is the height of everything around you, drawn from above, and its blurry copies say how
+// crowded it is at 2, 7 and 20 meters. red is buildings and trees, green is only buildings
+float skyAt(vec3 p) {
+  if (uHtB.w < .5) return 1.; vec2 u = (p.xz - uHtB.xy) / (2. * uHtB.z) + .5, e = min(u, 1. - u); float k = smoothstep(0., .06, min(e.x, e.y)); if (k <= 0.) return 1.;
+  float b = log2(768. / (2. * uHtB.z)), s = exp2(-b); float a1 = max(0., textureLod(uHt, u, b + 1.).r - p.y) / 2.6, a2 = max(0., textureLod(uHt, u, b + 2.7).r - p.y) / 6., a3 = 0.;
+  vec2 o = vec2(4.5, 0.) / (2. * uHtB.z); a3 = max(0., (textureLod(uHt, u + o.xy, b + 4.).r + textureLod(uHt, u - o.xy, b + 4.).r + textureLod(uHt, u + o.yx, b + 4.).r + textureLod(uHt, u - o.yx, b + 4.).r) * .25 - p.y) / 11.;
+  float o1 = a1 / sqrt(1. + a1 * a1), o2 = a2 / sqrt(1. + a2 * a2), o3 = a3 / sqrt(1. + a3 * a3);
+  return 1. - k * min(.9, o1 * .3 + o2 * .38 + o3 * .38);
+}
 // the aerial photo at a spot. one photo pixel is 75 cm, so the lookup gets nudged by noise to keep edges from looking like a blurry jpeg
 vec3 photo(vec2 w) {
   vec3 f = texture2D(uFar, (w - uFarB.xy) / uFarB.zw).rgb; vec2 a = w - uPhR.xy, b = uPhR.zw - w; float k = smoothstep(4., 60., min(min(a.x, a.y), min(b.x, b.y)));
   vec4 n = texture2D(uNoise, w / 9.) - .5; vec2 q = (w - uFarB.xy + n.rg * .8) / uPhS; vec4 p = texture2D(uPh, q); p.rgb = max(p.rgb + (p.rgb - texture2D(uPh, q, 2.5).rgb) * .55, p.rgb * .5);      // a little crisper than it really is
   vec3 c = mix(f, p.rgb, k * p.a); float l = dot(c, vec3(.3, .55, .15));
   float bl = c.b / (c.r + c.g + .002); c = mix(c, vec3(l) * vec3(1.03, 1.03, .92), smoothstep(.49, .54, bl) * (1. - smoothstep(.75, .95, bl) * smoothstep(.12, .2, l)));   // shade in the photo is blue, ours isn't. pools get to stay blue
-  c = mix(vec3(l), c, .84);
+  c = mix(vec3(l), c, .84); c *= 1. + 1.5 * smoothstep(.17, .02, l);      // somebody else's shadows. ours fall somewhere else
   c = mix(vec3(.05, .062, .032), c, smoothstep(.0, .05, l));                       // the darkest shade has nothing in it, so call it grass
-  return c * (.32 / (l + .24));                                                      // lift the baked in shadows, calm the bright stuff down
+  return c * (.60 / (l + .55));                                                      // calm the bright stuff down a little. pavement down here is nearly white and it should stay that way
 }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 `;
@@ -88,12 +98,12 @@ float vegW = 0.;
   gr = mix(gr, as, k);
   if (uPhOn > .5) { vec3 p = photo(vWP.xz); vec4 nC = texture2D(uNoise, vWP.xz / 5.3), wr = texture2D(uWear, vWP.zx / 24.); float l = dot(p, vec3(.3, .55, .15)), hi = max(p.r, max(p.g, p.b)) + .004;
     // the photo knows what's green, what's dry and what's paved. it doesn't know where one stops, so the noise decides that
-    float veg = max(smoothstep(.0, .12, p.g / (max(p.r, p.b) + .004) - 1.), smoothstep(.2, .42, (p.r - p.b) / hi)); veg = smoothstep(.3, .62, veg + (nC.r - .5) * .7 + (nC.b - .5) * .35);
+    float veg = max(smoothstep(.0, .12, p.g / (max(p.r, p.b) + .004) - 1.), smoothstep(.2, .42, (p.r - p.b) / hi)); vec4 nE = texture2D(uNoise, vWP.xz / 1.7); veg = smoothstep(.36, .56, veg + (nC.r - .5) * .16 + (nE.r - .5) * .34 + (nE.b - .5) * .2);
     vec2 g2 = mat2(.8, -.6, .6, .8) * vWP.xz; vec3 m0 = max(texture2D(map, vMapUv, 12.).rgb, .01), dg = texture2D(map, vMapUv).rgb / m0, dh = texture2D(map, g2 / 6.1).rgb / m0;
     vec3 t = p; t.b = min(t.b, t.g * .56); t.r = max(t.r, t.g * .78); t = mix(t, vec3(l) * vec3(.93, 1.1, .5), .35);
     float cl = texture2D(uNoise, g2 / 13.).b * .6 + nC.g * .4; vec3 G = t * mix(dg, dh, .5) * mix(vec3(.78, .84, .72), vec3(1.17, 1.12, 1.02), smoothstep(.3, .7, cl)); G = mix(G, vec3(l) * vec3(1.32, 1.08, .74), smoothstep(.6, .72, nC.g * .5 + nB.g * .5) * .4);
-    vec3 a0 = max(texture2D(uAsph, vWP.xz / 7., 12.).rgb, .01); p = mix(p, p * vec3(.74, .72, .7), smoothstep(.1, .22, l)); vec3 A = mix(p, vec3(l * .8) * vec3(1.04, 1., .95), .6) * mix(vec3(1.), texture2D(uAsph, vWP.xz / 7.).rgb / a0, .8);
-    A *= 1. - .42 * wr.r; A *= 1. + .1 * (wr.b - .3); A = mix(A, A * .34, wr.g * .8); A = mix(A, t * .8, smoothstep(.25, .6, wr.g) * smoothstep(.5, .62, nC.g) * .8);      // weeds come up through the cracks
+    vec3 a0 = max(texture2D(uAsph, vWP.xz / 7., 12.).rgb, .01); vec3 A = mix(p, vec3(l) * vec3(1.05, 1., .93), .45) * mix(vec3(1.), texture2D(uAsph, vWP.xz / 7.).rgb / a0, .8);
+    A *= 1. - .26 * wr.r; A *= 1. + .1 * (wr.b - .3); A = mix(A, A * .42, wr.g * .5); A = mix(A, t * .8, smoothstep(.25, .6, wr.g) * smoothstep(.5, .62, nC.g) * .8);      // weeds come up through the cracks
     vegW = veg; gr = mix(A, G, veg) * (.88 + .24 * nB.r); gr *= 1. - .35 * smoothstep(.12, .0, abs(veg - .5) - .3) * smoothstep(.5, .6, nC.g); }
   diffuseColor.rgb = gr; }`;
     if (o.road) col = `
@@ -115,13 +125,13 @@ float rut = 0., gut = 0.;
       vec2 pc = vec2(floor(al / 19.), id); float r2 = h21(pc * 1.7 + sd * 53.); if (r2 < .2) { float r3 = fract(r2 * 57.), r4 = fract(r2 * 131.); vec2 hs = vec2(.9 + r3 * 4.2, .55 + r4 * lw * .36), q = abs(vec2(al - (pc.x + .5) * 19. - (r4 - .5) * 6., (fract(x / lw) - .5) * lw + (r3 - .5) * .6)) - hs; float d = max(q.x, q.y) + (n2.b - .5) * .12;      // where somebody dug it up
         c = mix(c, c * (r3 < .6 ? .58 : 1.24), 1. - smoothstep(0., aa, d)); tar = max(tar, (1. - smoothstep(.05, .05 + aa, abs(d))) * .7); } }
     gut = smoothstep(.9, .05, ed + (n2.r - .5) * 1.3); c = mix(c, vec3(.2, .165, .115) * (.7 + .5 * n2.b), gut * .5); }      // sand and leaves end up against the curb
-  c *= 1. - .3 * wr.r; c *= 1. + .1 * (wr.b - .3); tar = max(tar, wr.g * .6 * step(0., vRd.z)); c = mix(c, vec3(.026), tar * .6);
+  c *= 1. - .22 * wr.r; c *= 1. + .1 * (wr.b - .3); tar = max(tar, wr.g * .6 * step(0., vRd.z)); c = mix(c, vec3(.026), tar * .6);
   diffuseColor.rgb = c; }`;
     if (o.roof) col = `
 { float n = texture2D(uNoise, vWP.xz / 31.).r; diffuseColor.rgb *= .84 + .32 * n; ${o.flat ? "" : `
   float al = texture2D(uNoise, vec2(vMapUv.x * .21, vMapUv.y * .035)).b * .6 + texture2D(uNoise, vec2(vMapUv.x * .05, vMapUv.y * .02)).g * .4; diffuseColor.rgb *= mix(vec3(1.06), vec3(.62, .64, .63), smoothstep(.5, .68, al) * .75);      // the black streaks every roof down here gets
 `}${o.flat ? `
-  if (uPhOn > .5 && abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .95) { vec3 d = texture2D(map, vMapUv).rgb / max(texture2D(map, vMapUv, 12.).rgb, .01); vec3 p_ = photo(vWP.xz); float l_ = dot(p_, vec3(.3, .55, .15)); p_ = mix(p_, vec3(.2, .195, .185), smoothstep(.17, .06, l_) * .75); diffuseColor.rgb = p_ * mix(vec3(1.), d, .7) * (.92 + .16 * n); }
+  if (uPhOn > .5 && abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .95) { vec3 d = texture2D(map, vMapUv).rgb / max(texture2D(map, vMapUv, 12.).rgb, .01); vec3 p_ = photo(vWP.xz); float l_ = dot(p_, vec3(.3, .55, .15)); p_ = mix(p_, vec3(.2, .195, .185), smoothstep(.13, .05, l_) * .75); p_ *= 1. + .35 * smoothstep(.28, .4, l_); diffuseColor.rgb = p_ * mix(vec3(1.), d, .7) * (.92 + .16 * n); }
   if (abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .95) { vec4 wr = texture2D(uWear, vWP.zx / 19.); float po = texture2D(uNoise, vWP.xz / 14.).r * .7 + texture2D(uNoise, vWP.xz / 5.).g * .3, ring = smoothstep(.46, .62, po) - smoothstep(.62, .78, po) * .5;      // where the rain sits and dries
     vec2 q = abs(fract(vMapUv * vec2(3.3, .8)) - .5); float pt = step(.86, h21(floor(vMapUv * vec2(3.3, .8)) + 5.)); diffuseColor.rgb *= (1. - ring * .2) * (1. - wr.r * .4) * (1. - pt * .22) * (1. - smoothstep(.485, .5, max(q.x, q.y)) * .25); }` : ""} }`;
     if (o.ped) col = "\ndiffuseColor.rgb = vTint;";
@@ -168,7 +178,9 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
   float m = texture2D(uNoise, p / 210.).r; diffuseColor.rgb = mix(vec3(.034, .05, .036), vec3(.085, .075, .042), m) ; }`);
     // ---------------------------------------------------------------- light map, windows, lamps
     let glow = `
-{ vec2 uv = (vWP.xz - uLMc.xy) / (2. * uLMc.z) + .5;
+{ vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float sk = skyAt(vWP + wn * 1.2); reflectedLight.indirectDiffuse *= sk; reflectedLight.indirectSpecular *= sk; reflectedLight.directDiffuse *= .82 + .18 * sk;
+  float side = 1. - smoothstep(.2, .7, abs(wn.y)); reflectedLight.indirectDiffuse += diffuseColor.rgb * uSunL * vec3(1., .93, .8) * side * exp(-max(0., vWP.y) * .16) * .055;      // sun off the ground, up the walls
+  vec2 uv = (vWP.xz + wn.xz * .9 - uLMc.xy) / (2. * uLMc.z) + .5;
   if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
     vec3 L = texture2D(uLM, uv).rgb * exp(-max(0., vWP.y - uFocus.y - 1.5) * .4); L /= 1. + max(L.r, max(L.g, L.b)) * .28;
     totalEmissiveRadiance += (diffuseColor.rgb + .012) * L;
@@ -190,7 +202,7 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
     f = f.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>" + glow);
     f = f.replace("#include <opaque_fragment>", `
 { float c = texture2D(uNoise, vWP.xz / 900. + uT * vec2(.0035, .0016)).r; outgoingLight *= 1. - uCloud * smoothstep(.44, .62, c);
-  float d = length(vWP.xz - uCam.xz); float fg = 1. - exp(-pow(d / uFogD, 2.2)); outgoingLight = mix(outgoingLight, uFog, fg); }
+  float d = length(vWP.xz - uCam.xz); float fg = 1. - exp(-pow(d / uFogD, 2.2)); vec3 vd = normalize(vWP - uCam); outgoingLight = mix(outgoingLight, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg); }
 #include <opaque_fragment>`);
     sh.vertexShader = v; sh.fragmentShader = f;
   };
