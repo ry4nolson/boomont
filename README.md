@@ -82,6 +82,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crew.js` the one of a kind people, and maloo and moon
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `cockpit.js` the view from the driver's seat
+- `glide.js` the ride from one view to the next when you hit v. `setCamera` in render3d.js says where a view wants the camera, this eases there. `W` is how fast (8.5 is about half a second)
 - `stress.js` the stress test, does nothing unless you ask for it
 - `main.js` boot, clock, camera moves, menus
 
