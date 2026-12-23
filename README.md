@@ -90,6 +90,14 @@ roads carry a second set of coordinates (`rd`: across, along, half width, lanes 
 
 `Q` in main.js is the list of graphics levels. auto walks down it when frames get slow. the lowest costs about a quarter of the highest.
 
+## the cars
+
+every car but the rat rod is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 12 its own car. no real makes or badges.
+
+a body is a skin stretched around the car's outline with the wheel arches cut out. lamps, grilles, bumpers and trim are patches laid on that skin, so they wrap the corners. the cab is a second skin on top. to change a car, edit its numbers in carkinds.js. size and how it drives live in `VEH` in models.js, and the wheels sit where they always did.
+
+there are two of each: about 15,000 triangles up close, about 3,500 far off. render3d.js picks by how big the car is on screen. the up close ones get made one at a time while the title is up.
+
 ## the rat rod
 
 `VEH.ratrod` and `RATROD` in models.js. it's the car you start in, there's one of it, and traffic never spawns it. the mesh is `web/s2000.json`, made by `tools/s2000/`: `export.js` pulls every triangle out of ryan's shop page, `bake.mjs` shrinks it and tags what each piece is made of (run it with X0=.90 X1=1.32, that's where the intake sits). part numbers over 99 are packed colors, see the vehicle shader. credit for the body shell is in CREDITS.md and both footers, and it has to stay.

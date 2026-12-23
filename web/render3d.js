@@ -9,7 +9,7 @@ const R3 = (() => {
   let renderer, scene, camera, sun, hemi, sky, skyMat, envs = [], sigArms = [];
   let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
-  const veh = {}, trees = {}, props = {}; let peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
+  const veh = {}, vehNear = {}, vehTodo = [], trees = {}, props = {}; let peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -133,7 +133,8 @@ const R3 = (() => {
   const done = m => { m.instanceMatrix.needsUpdate = true; for (const k in m.A) m.A[k].needsUpdate = true; m.visible = m.count > 0; };
   function initThings() {
     const vm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1 });
-    for (const t in VEH) veh[t] = inst(vehicleGeometry(t), vm, 60, [["iCol", 3], ["iSt", 4], ["iMo", 3]]);
+    // two of each car, a plain one for far off and the full one for up close. the full ones get made one at a time while the title is up
+    const va = [["iCol", 3], ["iSt", 4], ["iMo", 3]]; for (const t in VEH) { if (t === "ratrod" && RATROD.data) { veh[t] = vehNear[t] = inst(RATROD.geometry(), vm, 12, va); continue; } const k = t === "ratrod" ? "sports" : t; veh[t] = inst(carGeometry(k, false), vm, 60, va); vehTodo.push(() => vehNear[t] = inst(carGeometry(k), vm, 24, va)); }
     folk = FOLK.init(inst); if (!folk) peds = inst(pedGeometry(), patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { ped: 1 }), 160, [["iA", 4], ["iShirt", 3], ["iPants", 3], ["iSkin", 3], ["iHair", 3]]); if (peds) peds.customDepthMaterial = pedDepth();
     // the canvas leaves the clear parts black, which would put a dark edge on every leaf once it's shrunk. so they get a middle gray
     const lc = TEX.leaf.c, li = lc.getContext("2d").getImageData(0, 0, lc.width, lc.height), ld = new Uint8Array(li.data.length); for (let y = 0; y < lc.height; y++) for (let x = 0, w = lc.width; x < w; x++) { const i = (y * w + x) * 4, o = ((lc.height - 1 - y) * w + x) * 4, a = li.data[i + 3], v = a > 40 ? li.data[i] : 90; ld[o] = ld[o + 1] = ld[o + 2] = v; ld[o + 3] = a; }
@@ -308,24 +309,26 @@ const R3 = (() => {
   }
   let frameDt = 0.016, tick = 0;
   let tickV = 0;
+  const WHEEL = { compact: 0.315, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, truck: 0.46, swat: 0.48, lifted: 0.54, ratrod: 0.32 };      // how big around the tires are
   function drawVehicles(night, inLM) {
     tickV++;
-    for (const t in veh) veh[t].count = 0; under.count = 0;
+    if (vehTodo.length && tickV % 3 === 0) vehTodo.shift()();
+    for (const t in veh) { veh[t].count = 0; if (vehNear[t]) vehNear[t].count = 0; } under.count = 0; const pxm = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2;
     const on = night > 0.25 || env.rain > 0.3 ? 1 : 0;
     for (const a of window.cars || cars) {
-      const m = veh[a.type], i = m.count; if (i >= m.max || !inLM(a.x, a.y, 12)) continue;
+      if (!inLM(a.x, a.y, 12)) continue; const near = vehNear[a.type], big = pxm / Math.max(1, Math.hypot(a.x - camera.position.x, (a.z || 0) - camera.position.y, a.y - camera.position.z)); a.fine = big > (a.fine ? 21 : 24); const m = near && a.fine && near.count < near.max ? near : veh[a.type], i = m.count; if (i >= m.max) continue;
       const lit = on && a.driver ? 1 : 0, siren = a.siren ? 1 : 0, wreck = a.dead ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
       if (a.up === undefined || ((tickV + a.id) & 7) === 0) { const g = groundAt(a.x, a.y, a.z || 0).road ? 0.118 : 0.062; if (a.up === undefined) a.lift = g; a.up = g; } a.lift += (a.up - a.lift) * Math.min(1, frameDt * 9);      // the pavement has a thickness. tires go on top of it, not in it
-      place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0), (a.roll || 0) + (a.tip || 0)); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / 0.35) % (Math.PI * 2); m.A.iMo.setXYZ(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 : 0); } m.count++;
+      place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0), (a.roll || 0) + (a.tip || 0)); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / (WHEEL[a.type] || 0.34)) % (Math.PI * 2); m.A.iMo.setXYZ(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 : 0); } m.count++;
       const fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2;
       if (under.count < under.max) { Eu.set(0, -a.a, 0); Q.setFromEuler(Eu); M4.compose(V.set(a.x, (a.z || 0) + 0.15, a.y), Q, S.set(a.wid * 1.45, 1, a.len * 1.2)); under.setMatrixAt(under.count++, M4); }
       if (a.sig && a.driver && (U.uT.value * 1.4 + a.id * 0.37) % 1 < 0.5) for (const e of [L * 0.94, -L * 0.96]) glow(a.x + fx * e - fy * a.sig * a.wid * 0.44, a.y + fy * e + fx * a.sig * a.wid * 0.44, (a.z || 0) + 0.75, 0.42, 3.2, 1.25, 0.08);
-      if (lit && !a.dead) for (const k of [-0.62, 0.62]) { light(a.x + fx * L - fy * k, a.y + fy * L + fx * k, 34, 1.25, 1.15, 0.92, 1, a.a, beamCut(a)); glow(a.x + fx * L - fy * k, a.y + fy * L + fx * k, (a.z || 0) + 0.7, 0.5, 1.6, 1.5, 1.2); }
+      if (lit && !a.dead) for (const k of [-0.62, 0.62]) { light(a.x + fx * L - fy * k, a.y + fy * L + fx * k, 34, 1.25, 1.15, 0.92, 1, a.a, beamCut(a)); glow(a.x + fx * L - fy * k, a.y + fy * L + fx * k, (a.z || 0) + (a.type === "lifted" ? 1.34 : a.spec.ht > 1.7 ? 0.98 : 0.7), 0.5, 1.6, 1.5, 1.2); }
       if (a.driver && !a.dead && (a.brake || lit)) for (const k of [-0.6, 0.6]) shine(a.x - fx * L - fy * k, a.y - fy * L + fx * k, 0.8, 1.5, a.brake ? 5 : 2, 0.08, 0.05, 0.4 + night * 0.6); if (a.driver && !a.dead && (a.brake || lit)) light(a.x - fx * (L + 1), a.y - fy * (L + 1), a.brake ? 6 : 3.5, a.brake ? 1.4 : 0.5, 0.03, 0.02);
       if (siren) { const f = Math.sin(U.uT.value * 17) > 0, z = (a.z || 0) + a.spec.ht + 0.2, k = 0.5 + night * 0.7; light(a.x - fy * (f ? -4 : 4), a.y + fx * (f ? -4 : 4), 24, f ? 1.7 * k : 0.05, 0.05, f ? 0.04 : 2.4 * k); glow(a.x - fy * (f ? -0.4 : 0.4), a.y + fx * (f ? -0.4 : 0.4), z, 1.6, f ? 5 : 0.2, 0.3, f ? 0.2 : 6); }
       if (a.type === "taxi" && lit) glow(a.x, a.y, 1.8, 0.7, 1, 0.8, 0.2);
     }
-    for (const t in veh) done(veh[t]); done(under);
+    for (const t in veh) { done(veh[t]); if (vehNear[t]) done(vehNear[t]); } done(under);
   }
   const stand = (m, i, x, y, z, yaw, pitch, roll, s, tall, wide) => { place(m, i, x, y, z, yaw, pitch, roll, s); M4.scale(S.set(wide * tall, tall, wide * tall)); m.setMatrixAt(i, M4); };
   function drawPeds() {
@@ -344,6 +347,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { get scene() { return scene; }, init, frame, project, ground, light, glow, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, init, frame, project, ground, light, glow, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();

@@ -164,18 +164,23 @@ float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
   else if (P == 1.) { c = vec3(.018, .024, .03); float s = vSm.x, x = vSm.y, ax = abs(x);
     if (s > 19.5) { s -= 20.; c = mix(vec3(.05, .047, .043), vec3(.02), smoothstep(.2, .26, s)); float seat = smoothstep(.62, .56, ax) * smoothstep(.34, .4, s) * smoothstep(.86, .8, s); c = mix(c, vec3(.085, .08, .072), seat); c = mix(c, vec3(.11, .104, .094), smoothstep(.12, .1, abs(ax - .34)) * smoothstep(.2, .26, s) * smoothstep(.5, .44, s)); }
     else if (s > 9.5) { s -= 10.; c = mix(vec3(.07, .067, .062), vec3(.016), smoothstep(.36, .42, s)); c *= 1. - .5 * smoothstep(.05, .0, s); float st = length(vec2((x + .34) * 1.25, (s - .46) * .9)); c = mix(c, vec3(.075), smoothstep(.03, .015, abs(st - .15))); float seat = smoothstep(.22, .18, abs(ax - .35)) * smoothstep(.62, .7, s); c = mix(c, vec3(.1, .094, .085), seat); c = mix(c, vec3(.3, .32, .33), smoothstep(.05, .04, abs(x)) * smoothstep(.86, .9, s) * .5);
-      ${o.inst ? "if (vDr > .5) { float q = fract(vDr); vec3 sh = q < .3 ? vec3(.42, .4, .37) : q < .55 ? vec3(.08, .12, .22) : q < .8 ? vec3(.25, .07, .055) : vec3(.05); float arm = smoothstep(.06, .035, abs(abs(x + .34) - .12 - (s - .45) * .12)) * step(.42, s) * step(s, .72); c = mix(c, vec3(.36, .22, .15), arm * .8); c = mix(c, sh, smoothstep(.2, .16, abs(x + .35)) * smoothstep(.6, .68, s)); c = mix(c, vec3(.1, .065, .045), smoothstep(.1, .075, length(vec2(x + .35, (s - .92) * .8)))); }" : ""} } } else if (P == 2.) c = vec3(.022); else if (P == 3.) c = vec3(.85, .84, .78); else if (P == 4.) c = vec3(.32, .012, .012);
+      ${o.inst ? "if (vDr > .5) { float q = fract(vDr); vec3 sh = q < .3 ? vec3(.42, .4, .37) : q < .55 ? vec3(.08, .12, .22) : q < .8 ? vec3(.25, .07, .055) : vec3(.05); float arm = smoothstep(.06, .035, abs(abs(x + .34) - .12 - (s - .45) * .12)) * step(.42, s) * step(s, .72); c = mix(c, vec3(.36, .22, .15), arm * .8); c = mix(c, sh, smoothstep(.2, .16, abs(x + .35)) * smoothstep(.6, .68, s)); c = mix(c, vec3(.1, .065, .045), smoothstep(.1, .075, length(vec2(x + .35, (s - .92) * .8)))); }" : ""} } } else if (P == 2.) c = vec3(.022); else if (P == 3.) c = vec3(.66, .67, .66); else if (P == 4.) c = vec3(.32, .012, .012);
   else if (P == 5.) c = vec3(.5, .02, .02); else if (P == 6.) c = vec3(.02, .05, .6); else if (P == 7.) c = vec3(.62, .63, .65); else if (P == 8.) c = vec3(.07, .072, .076);
  else if (P == 10.) c = vec3(.2, .13, .08);
   else if (P == 13.) { c = min(c, vec3(.5)) * (.82 + .5 * texture2D(uNoise, (vWP.xz + vWP.y) / 1.7).r) + .004; }      // bedliner
   else if (P == 14.) c = vec3(.62, .1, .018) * (.85 + .3 * texture2D(uNoise, (vWP.xz + vWP.y) / 1.7).r);
   else if (P == 15.) { c = vec3(.03); vec2 e = vec2(vSm.x * 14. + vSm.y * 26., vSm.x * 14. - vSm.y * 26.), w = fwidth(e); vec2 q = abs(fract(e) - .5); if (max(w.x, w.y) < .45 && max(q.x, q.y) < .39) discard; }      // expanded metal
+  else if (P == 16.) c = vec3(.4, .405, .415);
+  else if (P == 17.) c = vec3(.6, .19, .015);
+  else if (P == 18.) c = vec3(.5, .52, .54);
+  else if (P == 19.) c = vec3(.14, .006, .007);
+  else if (P == 20.) c = vec3(.045, .046, .05);
   else if (P > 99.) { float k = P - 100.; c = vec3(floor(k / 1024.), floor(mod(k, 1024.) / 32.), mod(k, 32.)) / 31.; c *= c; }
   diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
     if (col) f = f.replace("#include <color_fragment>", "#include <color_fragment>" + col);
     // ---------------------------------------------------------------- roughness and metal
     let rough = "";
-    if (o.veh) rough = "\nroughnessFactor = P == 1. ? .06 : P == 0. || P == 9. || P == 11. || P == 12. ? .3 : P == 7. ? .2 : P == 2. || P == 13. ? .9 : P == 14. ? .7 : .5; roughnessFactor = mix(roughnessFactor, .95, burnt);";
+    if (o.veh) rough = "\nroughnessFactor = P == 1. ? .06 : P == 0. || P == 9. || P == 11. || P == 12. ? .3 : P == 7. ? .2 : P == 2. || P == 13. ? .9 : P == 14. ? .7 : P == 16. || P == 20. ? .34 : P > 16.5 && P < 19.5 || P == 3. || P == 4. ? .12 : .5; roughnessFactor = mix(roughnessFactor, .95, burnt);";
     if (mask) rough = "\nfloat win = texture2D(uMask, vMapUv).r; roughnessFactor = mix(roughnessFactor, .12, win);";
     if (o.road || o.ground) rough = `
 float pud = 0.;
@@ -183,7 +188,7 @@ if (uWet > .01) { float n = texture2D(uNoise, vWP.xz / 37.).r * .65 + texture2D(
   ${o.lane ? "n += rut * .035 + gut * .1;" : ""} pud = smoothstep(.60 - .16 * uWet, .66 - .1 * uWet, n) * uWet ${o.ground ? "* mix(.95, .15, vegW)" : ""};
   diffuseColor.rgb *= 1. - .42 * uWet - .2 * pud; roughnessFactor = mix(mix(roughnessFactor, ${o.ground ? "mix(.38, .8, vegW)" : ".34"}, uWet), .05 + .25 * uNight, pud); }`;
     if (rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>" + rough);
-    if (o.veh) f = f.replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = P == 7. ? .95 : P == 0. || P == 12. ? .35 : .0;");
+    if (o.veh) f = f.replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = P == 7. ? .95 : P == 16. ? .7 : P == 20. || P == 18. ? .5 : P == 0. || P == 12. ? .35 : .0;");
     // puddles sit flat, and rain rings run across them
     if (o.road || o.ground) f = f.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); vec2 rr = vec2(0.);
