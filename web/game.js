@@ -88,7 +88,7 @@ const GAME = (() => {
     const pen = Math.sqrt(bd) + 0.02; if (inPoly(x + nx * pen, y + ny * pen, p)) { nx = -nx; ny = -ny; } return [nx, ny, pen];
   }
   function hitWalls(v) {
-    if (v.z > 3.5) return; const near = query(v.x - 6, v.y - 6, v.x + 6, v.y + 6, "buildings");
+    if (v.z > 3.5) return; const near = query(v.x - 6, v.y - 6, v.x + 6, v.y + 6, "buildings").filter(b => !b.gas);
     for (let it = 0; it < 3 && near.length; it++) {
       let hit = false;
       for (const [x, y] of corners(v)) for (const b of near) {
@@ -109,7 +109,7 @@ const GAME = (() => {
         p.hit = 1; p.a = Math.atan2(v.vx, -v.vy); p.px = 0; p.fly = p.k === "lamp" || p.k === "finelamp" || p.k === "powerpole" ? 0.5 : 0.9; const k = p.k === "lamp" || p.k === "finelamp" || p.k === "powerpole" || p.k === "lotlamp" ? 0.15 : p.k === "shed" || p.k === "pool" ? 0.08 : 0.75; p.vx = v.vx * k + rand(-1, 1); p.vy = v.vy * k + rand(-1, 1); const heavy = { lamp: 0.72, powerpole: 0.45, dumpster: 0.55, hydrant: 0.85, shed: 0.4, pool: 0.45, boat: 0.5, lotlamp: 0.5 }[p.k] || 0.95; v.vx *= heavy; v.vy *= heavy; hurtCar(v, sp * (1 - heavy) * 1.1, null); sparks(p.x, p.y, 0.6, p.k === "lamp" ? 12 : 4); SFX.crash(p.x, p.y, 3 + sp * (1 - heavy)); if (v === car) { shake = Math.max(shake, sp * (1 - heavy) * 0.8); fire("crash", sp * (1 - heavy)); }
         if (p.k === "hydrant") { fountains.push({ x: p.x, y: p.y, t: 40 }); } for (const l of c.lamps) if (Math.hypot(l.x - p.x, l.y - p.y) < 2.6 && (p.k === "lamp" || p.k === "finelamp")) { l.off = 1; flashes.push({ x: l.x, y: l.y, t: 0.15, r: 12, c: [3, 3, 4] }); }
       }
-      for (const l of [c.trees, c.posts]) for (const t of l) if (t.k !== "bush" && test(t.x, t.y, 0.28 * t.s)) { const dx = v.x - t.x, dy = v.y - t.y, d = Math.hypot(dx, dy) || 1, vn = (v.vx * dx + v.vy * dy) / d; v.x += dx / d * 0.12; v.y += dy / d * 0.12; if (vn < 0) { v.vx -= vn * dx / d * 1.35; v.vy -= vn * dy / d * 1.35; if (vn < -3) { impact(v, -vn); sparks(t.x, t.y, 0.7, 4); } } }
+      for (const l of [c.trees, c.posts, c.pumps || []]) for (const t of l) if (t.k !== "bush" && test(t.x, t.y, 0.28 * t.s)) { const dx = v.x - t.x, dy = v.y - t.y, d = Math.hypot(dx, dy) || 1, vn = (v.vx * dx + v.vy * dy) / d; v.x += dx / d * 0.12; v.y += dy / d * 0.12; if (vn < 0) { v.vx -= vn * dx / d * 1.35; v.vy -= vn * dy / d * 1.35; if (vn < -3) { impact(v, -vn); sparks(t.x, t.y, 0.7, 4); } } }
     }
   }
   function loosen(a) { if (a.mode !== "lane") return; a.mode = "free"; a.idle = 0; a.stuck = 0; }

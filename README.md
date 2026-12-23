@@ -143,3 +143,7 @@ poleSigns() in world.js stands a tall two sided sign on the street in front of e
 the names are in the STREET list at the bottom of web/names.js. real name on the left without the north, south, street or drive, ours on the right. anything not in the list keeps its real name. web/streets.js puts them on the hud, the big map, monica's calls and the green signs on the corners. missions still match roads by their real names, so changing a joke can't break one.
 
 mlk keeps its real name and gets the good stuff: median with palms and azaleas where it's wide enough, live oaks, globe lamps ("finelamp"), fresh blacktop, brick in the walks, no poles, litter or cones. that's `r.nice` and `r.med` on the road, and the rest of web/streets.js.
+
+## gas stations
+
+the roof over the pumps is a building on the real map (type 6). `sortOut` in web/builds.js finds the ones at a gas station and `canopy` builds them open, with pumps. cars drive under them and only the pumps are solid (`c.pumps`). a brand's colors are in PAINT in web/places.js: background, letters, trim, stripe on the canopy.

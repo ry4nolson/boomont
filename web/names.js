@@ -10,7 +10,7 @@ const BRAND = [
   [/parkdale mall/i, "parkfail"], [/port of beaumont/i, "port of last resort"], [/spindletop/i, "swindletop"], [/^lamar university$/i, "la mirage university"],
   [/mcdonald'?s/i, null], [/whataburger/i, "whazaburden"], [/wendy'?s/i, null], [/burger king/i, null], [/taco bell/i, "taco smells"], [/\bsonic\b/i, "chronic drive-in"], [/popeye/i, null], [/chick-fil/i, null],
   [/jack in the/i, "jack's in a box"], [/dairy queen/i, "donkey quit"], [/^subway/i, "sub-par"], [/domino'?s/i, "chunkers"], [/pizza hut/i, null], [/little caesar/i, "lil' brutus"], [/raising cane/i, null], [/\bkfc\b/i, null], [/starbucks/i, null],
-  [/\bexxon|^mobil\b/i, "exxoff"], [/^shell\b/i, "shill"], [/^chevron/i, "chevwrong"], [/^valero/i, "valhero"], [/^texaco/i, "texahno"], [/^conoco/i, "co-no-go"], [/^circle k/i, "circle pay"],
+  [/\bexxon/i, "effoff"], [/^exxpress/i, "effpress mart"], [/^mobil\b/i, "immobil"], [/^shell\b/i, "shill"], [/^chevron/i, "chevwrong"], [/^valero/i, "valhero"], [/^texaco/i, "texahno"], [/^conoco/i, "co-no-go"], [/^circle k/i, "circle pay"],
   [/wal-?mart/i, "wal-most"], [/^target/i, "targette"], [/^kroger/i, "croaker"], [/dollar general/i, "dollar general admission"], [/family dollar/i, null], [/dollar tree/i, null],
   [/^pho\b/i, "pho gettaboutit"], [/walgreens/i, "wahgrins"], [/\bcvs\b/i, null], [/best buy/i, "worst buy"], [/home depot/i, "home despot"], [/\blowe'?s/i, "lower's"], [/autozone/i, null], [/o'?reilly/i, "oh really auto"],
   [/wells fargo/i, null], [/^chase\b/i, null], [/capital one/i, "capita none"], [/motel 6/i, "motel 5"], [/la quinta/i, "la quit-a"], [/holiday inn/i, "holiday out"], [/hampton inn/i, "hamperton"],
@@ -33,7 +33,7 @@ const BY_KIND = {
 const PLACES = { garage: "olson's garage", labs: "olson labs", bar: "the far left" };
 // parts of town. x0, y0, x1, y1 in map meters, and the first one you're inside of wins
 const ZONES = [
-  ["port of last resort", 850, 560, 1560, 1290], ["downturn", 60, 20, 1350, 1100], ["la mirage university", -540, 1230, 560, 2130], ["swindletop", -540, 2130, 560, 2730], ["exxoff refinery", 690, 1290, 1710, 2440],
+  ["port of last resort", 850, 560, 1560, 1290], ["downturn", 60, 20, 1350, 1100], ["la mirage university", -540, 1230, 560, 2130], ["swindletop", -540, 2130, 560, 2730], ["effoff refinery", 690, 1290, 1710, 2440],
   ["parkfail", -2250, -1960, -1310, -1250], ["old town", -950, -250, 60, 1100],
 ];
 // ------------------------------------------------------------ street names. left is the real one without the north, south, street or drive, right is ours. those parts get put back on their own

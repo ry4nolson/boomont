@@ -241,12 +241,23 @@ const BUILDS = K => {
   const KIND = [house, store, office, shop, church, flats, house];
   function build(b, S) { S.Es = edges(b); if (b.p.length < 6) return; if (b.lm && LAND[b.lm]) LAND[b.lm](b, S); else if (b.unit) refinery(b, S); else KIND[b.t || 0](b, S); }
   const LAND = typeof LANDMARKS !== "undefined" ? LANDMARKS({ kit, bump, post, lean, band, gablet, windw, tube, tank, tower2, shopfront, backs, fuel, store, house, shop, spire, uvK, plain: [pu, pv], clear: (x, y, r) => !buildingAt(x, y) && clearOfRoads(x, y, r) && !inWater(x, y), awning, unit, rail, roof, rects, frontOf, clearOut, at, pt, proud, flat, box, walls, bucket, mul, deck, CELL, trimC, W1, ring }) : {};
+  function canopy(b, col) {
+    const Es = edges(b), E = [...Es].sort((x, y) => y.l - x.l)[0], q = [], p = b.p; for (let i = 0; i < p.length; i += 2) { const x = p[i] - E.x, y = p[i + 1] - E.y; q.push([x * E.ux + y * E.uy, x * E.nx + y * E.ny]); }
+    const us = q.map(v => v[0]), ds = q.map(v => v[1]), u0 = Math.min(...us), u1 = Math.max(...us), d0 = Math.min(...ds), d1 = Math.max(...ds), F = { ...E, l: u1 - u0 }, L = u1 - u0, D = d1 - d0, white = [1.2, 1.2, 1.17], y0 = 4.55, y1 = 5.5; [F.x, F.y] = at(E, u0, 0);
+    const [cx, cy] = at(F, L / 2, (d0 + d1) / 2); b.top = { x: cx, y: cy, ux: F.ux, uy: F.uy, L, D, top: y1 }; box(cx, y0, cy, L, y1 - y0, D, F.a, "kit", white, "gravel"); box(cx, y0 + 0.26, cy, L + 0.1, 0.44, D + 0.1, F.a, "kit", col, "kit");
+    { const g = bucket("kit"), v = (u, d) => [...pt(F, u, d, y0), 0.125, 0.875], dn = [0, -1, 0]; g.quad(v(0, d0), v(L, d0), v(L, d1), v(0, d1), dn, white); }
+    const rows = D > 15 ? 2 : 1, n = Math.max(1, Math.round(L / 8)), c = K.chunkAt(b.cx, b.cy); c.pumps = c.pumps || [];
+    for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { const u = (i + 0.5) * L / n, d = lerp(d0, d1, (r + 0.5) / rows); post(F, u, d, 0, y0, 0.38, [0.9, 0.9, 0.9]); bump(F, u - 2.3, u + 2.3, 0, 0.18, d - 0.6, d + 0.6, [1, 0.98, 0.94], "concrete");
+      for (const e of [-1.35, 1.35]) { bump(F, u + e - 0.45, u + e + 0.45, 0.18, 1.95, d - 0.32, d + 0.32, [1.1, 1.1, 1.08]); bump(F, u + e - 0.47, u + e + 0.47, 1.5, 1.9, d - 0.34, d + 0.34, mul(col, 1.1)); bump(F, u + e - 0.24, u + e + 0.24, 1.05, 1.4, d - 0.34, d + 0.34, [0.06, 0.08, 0.09]); const [x, y] = at(F, u + e, d); c.pumps.push({ x, y, s: 2.9 }); } }
+  }
   // before the map gets cut into blocks: what the footprints can't tell you
   function sortOut(map) {
     for (const b of map.buildings) { const z = SPOTS.where(b.cx, b.cy), n = b.p.length / 2, A = Math.abs(polyArea(b.p)), w = b.bb[2] - b.bb[0], l = b.bb[3] - b.bb[1];
-      if (z === "exxoff refinery" && b.cx > 755) { const round = n >= 8 && Math.abs(w / l - 1) < 0.16 && A / (w * l) < 0.84 && A > 60, sq = b.t === 1 && n <= 8 && Math.abs(w / l - 1) < 0.2 && A > 400 && A < 2600; b.unit = round || sq ? "tank" : b.h > 20 && A < 60 ? "stack" : "unit"; if (b.unit !== "tank" && b.t === 2) b.unit = "rack"; b.t = 3; continue; }
+      if (z === "effoff refinery" && b.cx > 755) { const round = n >= 8 && Math.abs(w / l - 1) < 0.16 && A / (w * l) < 0.84 && A > 60, sq = b.t === 1 && n <= 8 && Math.abs(w / l - 1) < 0.2 && A > 400 && A < 2600; b.unit = round || sq ? "tank" : b.h > 20 && A < 60 ? "stack" : "unit"; if (b.unit !== "tank" && b.t === 2) b.unit = "rack"; b.t = 3; continue; }
       if (b.t === 1 && !b.signed && !b.lab && A < 480 && b.h < 8 && z !== "old town" && z !== "downturn" && z !== "parkfail" && z !== "port of last resort") { const nr = nearestRoad(b.cx, b.cy, 60, false, 6); if (!nr || nr.s.r.c < 6) continue; let h = 0, s = 0; for (const o of query(b.cx - 60, b.cy - 60, b.cx + 60, b.cy + 60, "buildings")) if (o !== b) o.t ? o.t === 1 && s++ : h++; if (h >= 2 && h >= s) b.t = 0; } }      // the scan called a lot of houses stores
-    for (const q of map.pois) if (q.k === "amenity:fuel") { let b = buildingAt(q.x, q.y), d = 40; if (!b) for (const o of query(q.x - 40, q.y - 40, q.x + 40, q.y + 40, "buildings")) { const e = Math.hypot(o.cx - q.x, o.cy - q.y); if (o.t === 1 && e < d) { d = e; b = o; } } if (b && b.t === 1) b.fuel = 1; }
+    // the roof over the pumps is on the map as a building. it isn't one, you can drive under it
+    for (const q of map.pois) if (q.k === "amenity:fuel") for (const o of query(q.x - 20, q.y - 20, q.x + 20, q.y + 20, "buildings")) if (o.t === 6 && !o.lm && (inPoly(q.x, q.y, o.p) || Math.hypot(o.cx - q.x, o.cy - q.y) < 14)) { o.t = 7; o.gas = q.sign || "gas"; o.h = 5.5; }
+    for (const q of map.pois) if (q.k === "amenity:fuel" && !(buildingAt(q.x, q.y) || {}).gas) { let b = buildingAt(q.x, q.y), d = 40; if (!b) for (const o of query(q.x - 40, q.y - 40, q.x + 40, q.y + 40, "buildings")) { const e = Math.hypot(o.cx - q.x, o.cy - q.y); if (o.t === 1 && e < d) { d = e; b = o; } } if (b && b.t === 1) b.fuel = 1; }
   }
-  return { build, sortOut };
+  return { build, sortOut, canopy };
 };
