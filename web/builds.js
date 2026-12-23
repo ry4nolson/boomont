@@ -3,7 +3,7 @@
 // doors, windows and plain painted boards all come out of one picture (the kit, in textures.js), so a whole block is still one draw
 "use strict";
 const BUILDS = K => {
-  const { bucket, tw, box, flat, inset, slope, walls, polyArea, rng, strip, spire, clearOfRoads } = K, W1 = [1, 1, 1], UP = [0, 1, 0], DOWN = [0, -1, 0];
+  const { loose, solid, bucket, tw, box, flat, inset, slope, walls, polyArea, rng, strip, spire, clearOfRoads } = K, W1 = [1, 1, 1], UP = [0, 1, 0], DOWN = [0, -1, 0];
   const CELL = { plain: 0, sash: 1, wide: 2, shop: 3, door: 4, shopdoor: 5, garage: 6, rollup: 7, steel: 8, vent: 9, planks: 10, arch: 11, strip: 12, fan: 13, gridwin: 14, sky: 15 };
   const uvK = (cell, r = 0) => { const c = cell & 3, w = cell >> 2, e = 0.006; return [r + c / 4 + e, 1 - (w + 1) / 4 + e, r + (c + 1) / 4 - e, 1 - w / 4 - e]; };
   const PL = uvK(0), pu = (PL[0] + PL[2]) / 2, pv = (PL[1] + PL[3]) / 2;
@@ -18,6 +18,7 @@ const BUILDS = K => {
   // a box stuck on a wall. no back, and no bottom unless it's up in the air
   function bump(E, u0, u1, y0, y1, d0, d1, col = trimC, mat = "kit", top = mat) {
     const fine = mat === "kit" && y1 - y0 < 1.5 && [u1 - u0, y1 - y0, d1 - d0].sort((a, b) => a - b)[1] < 0.32;      // sills, rails and the like. no shadow, and gone when the block is far off
+    if (d1 > 0.45 && y0 < 0.8) { const d = Math.max(0, d0), [x, z] = at(E, (u0 + u1) / 2, (d + d1) / 2); solid(x, z, (u1 - u0) / 2, (d1 - d) / 2, E.a ?? Math.atan2(E.uy, E.ux), y0, y1); }      // sticks out far enough to walk into
     const b = bucket(fine ? "kit2" : mat), k = mat === "kit", [tx, ty] = tw[mat] || [1, 1], q = (u, d, y, a, c) => [...pt(E, u, d, y), k ? pu : a / tx, k ? pv : c / ty], N = [E.nx, 0, E.ny], S = [E.ux, 0, E.uy];
     b.quad(q(u0, d1, y0, u0, y0), q(u1, d1, y0, u1, y0), q(u1, d1, y1, u1, y1), q(u0, d1, y1, u0, y1), N, col);
     b.quad(q(u0, d0, y0, d0, y0), q(u0, d1, y0, d1, y0), q(u0, d1, y1, d1, y1), q(u0, d0, y1, d0, y1), [-S[0], 0, -S[2]], col); b.quad(q(u1, d0, y0, d0, y0), q(u1, d1, y0, d1, y0), q(u1, d1, y1, d1, y1), q(u1, d0, y1, d0, y1), S, col);
@@ -191,7 +192,7 @@ const BUILDS = K => {
   }
   const edges2 = p => { const l = []; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n, dx = p[2 * j] - p[2 * i], dy = p[2 * j + 1] - p[2 * i + 1], L = Math.hypot(dx, dy); if (L < 0.3) continue; l.push({ i, x: p[2 * i], y: p[2 * i + 1], ux: dx / L, uy: dy / L, nx: dy / L, ny: -dx / L, l: L, a: Math.atan2(dy, dx), res: [] }); } return l; };
   // round things. legs puts it up in the air
-  function tube(x, z, r, y0, y1, col, mat = "kit", r2 = r, n = 14, cap = 0) { const b = bucket(mat), k = mat === "kit", [tx, ty] = tw[mat] || [1, 1], f = (a, R, y) => [x + Math.cos(a) * R, y, z + Math.sin(a) * R, k ? pu : a * r / tx, k ? pv : y / ty]; for (let i = 0; i < n; i++) { const a = i / n * TAU, c = (i + 1) / n * TAU, m = (a + c) / 2, N = [Math.cos(m), (r - r2) / (y1 - y0 || 1), Math.sin(m)]; b.quad(f(a, r, y0), f(c, r, y0), f(c, r2, y1), f(a, r2, y1), N, mul(col, 0.94 + 0.06 * Math.cos(m * 2 + 1))); if (cap !== false && r2 > 0.05) { const t = [x, y1 + cap, z, k ? pu : 0, k ? pv : 0]; b.tri(f(a, r2, y1), f(c, r2, y1), t, [Math.cos(m) * cap * 0.1, 1, Math.sin(m) * cap * 0.1], col); } } }
+  function tube(x, z, r, y0, y1, col, mat = "kit", r2 = r, n = 14, cap = 0) { solid(x, z, r * 0.88, r * 0.88, 0, y0, y1); const b = bucket(mat), k = mat === "kit", [tx, ty] = tw[mat] || [1, 1], f = (a, R, y) => [x + Math.cos(a) * R, y, z + Math.sin(a) * R, k ? pu : a * r / tx, k ? pv : y / ty]; for (let i = 0; i < n; i++) { const a = i / n * TAU, c = (i + 1) / n * TAU, m = (a + c) / 2, N = [Math.cos(m), (r - r2) / (y1 - y0 || 1), Math.sin(m)]; b.quad(f(a, r, y0), f(c, r, y0), f(c, r2, y1), f(a, r2, y1), N, mul(col, 0.94 + 0.06 * Math.cos(m * 2 + 1))); if (cap !== false && r2 > 0.05) { const t = [x, y1 + cap, z, k ? pu : 0, k ? pv : 0]; b.tri(f(a, r2, y1), f(c, r2, y1), t, [Math.cos(m) * cap * 0.1, 1, Math.sin(m) * cap * 0.1], col); } } }
   function tank(x, z, y, r, h, col, legs) { if (legs) for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(x + i * r * 0.62, y, z + j * r * 0.62, 0.16, 1.8, 0.16, 0, "kit", [0.3, 0.3, 0.3]); const o = y + (legs ? 1.8 : 0); tube(x, z, r, o, o + h, col, legs ? "kit" : "metal", r, legs ? 12 : 26, r * (legs ? 0.5 : 0.12)); }
 
   // ---------------------------------------------------------------- apartments and motels
@@ -240,15 +241,15 @@ const BUILDS = K => {
   // ---------------------------------------------------------------- who gets what
   const KIND = [house, store, office, shop, church, flats, house];
   function build(b, S) { S.Es = edges(b); if (b.p.length < 6) return; if (b.lm && LAND[b.lm]) LAND[b.lm](b, S); else if (b.unit) refinery(b, S); else KIND[b.t || 0](b, S); }
-  const LAND = typeof LANDMARKS !== "undefined" ? LANDMARKS({ K, clamp, kit, bump, post, lean, band, gablet, windw, tube, tank, tower2, shopfront, backs, fuel, store, house, shop, spire, uvK, plain: [pu, pv], clear: (x, y, r) => !buildingAt(x, y) && clearOfRoads(x, y, r) && !inWater(x, y), awning, unit, rail, roof, rects, frontOf, clearOut, at, pt, proud, flat, box, walls, bucket, mul, deck, CELL, trimC, W1, ring }) : {};
+  const LAND = typeof LANDMARKS !== "undefined" ? LANDMARKS({ K, loose, clamp, kit, bump, post, lean, band, gablet, windw, tube, tank, tower2, shopfront, backs, fuel, store, house, shop, spire, uvK, plain: [pu, pv], clear: (x, y, r) => !buildingAt(x, y) && clearOfRoads(x, y, r) && !inWater(x, y), awning, unit, rail, roof, rects, frontOf, clearOut, at, pt, proud, flat, box, walls, bucket, mul, deck, CELL, trimC, W1, ring }) : {};
   function canopy(b, col) {
     const Es = edges(b), E = [...Es].sort((x, y) => y.l - x.l)[0], q = [], p = b.p; for (let i = 0; i < p.length; i += 2) { const x = p[i] - E.x, y = p[i + 1] - E.y; q.push([x * E.ux + y * E.uy, x * E.nx + y * E.ny]); }
     const us = q.map(v => v[0]), ds = q.map(v => v[1]), u0 = Math.min(...us), u1 = Math.max(...us), d0 = Math.min(...ds), d1 = Math.max(...ds), F = { ...E, l: u1 - u0 }, L = u1 - u0, D = d1 - d0, white = [1.2, 1.2, 1.17], y0 = 4.55, y1 = 5.5; [F.x, F.y] = at(E, u0, 0);
     const [cx, cy] = at(F, L / 2, (d0 + d1) / 2); b.top = { x: cx, y: cy, ux: F.ux, uy: F.uy, L, D, top: y1 }; box(cx, y0, cy, L, y1 - y0, D, F.a, "kit", white, "gravel"); box(cx, y0 + 0.26, cy, L + 0.1, 0.44, D + 0.1, F.a, "kit", col, "kit");
     { const g = bucket("kit"), v = (u, d) => [...pt(F, u, d, y0), 0.125, 0.875], dn = [0, -1, 0]; g.quad(v(0, d0), v(L, d0), v(L, d1), v(0, d1), dn, white); }
-    const rows = D > 15 ? 2 : 1, n = Math.max(1, Math.round(L / 8)), c = K.chunkAt(b.cx, b.cy); c.pumps = c.pumps || [];
-    for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { const u = (i + 0.5) * L / n, d = lerp(d0, d1, (r + 0.5) / rows); post(F, u, d, 0, y0, 0.38, [0.9, 0.9, 0.9]); bump(F, u - 2.3, u + 2.3, 0, 0.18, d - 0.6, d + 0.6, [1, 0.98, 0.94], "concrete");
-      for (const e of [-1.35, 1.35]) { bump(F, u + e - 0.45, u + e + 0.45, 0.18, 1.95, d - 0.32, d + 0.32, [1.1, 1.1, 1.08]); bump(F, u + e - 0.47, u + e + 0.47, 1.5, 1.9, d - 0.34, d + 0.34, mul(col, 1.1)); bump(F, u + e - 0.24, u + e + 0.24, 1.05, 1.4, d - 0.34, d + 0.34, [0.06, 0.08, 0.09]); const [x, y] = at(F, u + e, d); c.pumps.push({ x, y, s: 2.9 }); } }
+    const rows = D > 15 ? 2 : 1, n = Math.max(1, Math.round(L / 8));
+    for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { const u = (i + 0.5) * L / n, d = lerp(d0, d1, (r + 0.5) / rows); post(F, u, d, 0, y0, 0.38, [0.9, 0.9, 0.9]); solid(...at(F, u, d), 0.19, 0.19, F.a, 0, y0); bump(F, u - 2.3, u + 2.3, 0, 0.18, d - 0.6, d + 0.6, [1, 0.98, 0.94], "concrete");
+      for (const e of [-1.35, 1.35]) loose("pump", ...at(F, u + e, d), F.a, 0.47, 0.34, 1.95, () => { bump(F, u + e - 0.45, u + e + 0.45, 0.18, 1.95, d - 0.32, d + 0.32, [1.1, 1.1, 1.08]); bump(F, u + e - 0.47, u + e + 0.47, 1.5, 1.9, d - 0.34, d + 0.34, mul(col, 1.1)); bump(F, u + e - 0.24, u + e + 0.24, 1.05, 1.4, d - 0.34, d + 0.34, [0.06, 0.08, 0.09]); }, { keep: 0.75, hard: 3, col: mul(col, 0.8) }); }
   }
   // before the map gets cut into blocks: what the footprints can't tell you
   function sortOut(map) {

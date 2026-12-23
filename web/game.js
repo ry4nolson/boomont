@@ -88,42 +88,55 @@ const GAME = (() => {
     const pen = Math.sqrt(bd) + 0.02; if (inPoly(x + nx * pen, y + ny * pen, p)) { nx = -nx; ny = -ny; } return [nx, ny, pen];
   }
   function hitWalls(v) {
-    if (v.z > 3.5) return; const near = query(v.x - 6, v.y - 6, v.x + 6, v.y + 6, "buildings").filter(b => !b.gas);
-    for (let it = 0; it < 3 && near.length; it++) {
+    if (v.z > 3.5) return; const near = query(v.x - 6, v.y - 6, v.x + 6, v.y + 6, "buildings").filter(b => !b.gas && !b.thin); if (!near.length) return;
+    const off = (x, y, nx, ny, pen) => { v.x += nx * pen; v.y += ny * pen; const vn = v.vx * nx + v.vy * ny; if (vn >= 0) return; v.vx -= vn * nx * 1.32; v.vy -= vn * ny * 1.32; v.vx *= 0.86; v.vy *= 0.86; v.av += clamp(((x - v.x) * ny - (y - v.y) * nx) * -vn * 0.05, -2, 2); if (vn < -3) { sparks(x, y, v.z + 0.6, 6); impact(v, -vn); } if (vn < -6) v.knock = 0.3; };
+    for (let it = 0; it < 3; it++) {
       let hit = false;
-      for (const [x, y] of corners(v)) for (const b of near) {
-        if (x < b.bb[0] || x > b.bb[2] || y < b.bb[1] || y > b.bb[3] || !inPoly(x, y, b.p)) continue;
-        const [nx, ny, pen] = pushOut(x, y, b.p); v.x += nx * pen; v.y += ny * pen; const vn = v.vx * nx + v.vy * ny;
-        if (vn < 0) { v.vx -= vn * nx * 1.32; v.vy -= vn * ny * 1.32; v.vx *= 0.86; v.vy *= 0.86; v.av += clamp(((x - v.x) * ny - (y - v.y) * nx) * -vn * 0.05, -2, 2); if (vn < -3) { sparks(x, y, v.z + 0.6, 6); impact(v, -vn); } } hit = true; break;
-      }
+      for (const [x, y] of corners(v)) for (const b of near) { if (x < b.bb[0] || x > b.bb[2] || y < b.bb[1] || y > b.bb[3] || !inPoly(x, y, b.p)) continue; off(x, y, ...pushOut(x, y, b.p)); hit = true; break; }
+      // and the other way around: the corner of the building in the side of the car
+      for (const b of near) for (let i = 0; i < b.p.length; i += 2) { const x = b.p[i], y = b.p[i + 1]; if (Math.abs(x - v.x) + Math.abs(y - v.y) > v.len) continue; const h = BUMP.round(x, y, 0, BUMP.carBox(v)); if (h && h[2] > 0.001) { off(x, y, -h[0], -h[1], h[2]); hit = true; } }
       if (!hit) break;
     }
   }
   function impact(v, n) { hurtCar(v, Math.max(0, n - 4) * 1.9 / Math.sqrt(v.spec.mass), null); if ((v.hitT || 0) < performance.now()) { v.hitT = performance.now() + 250; SFX.crash(v.x, v.y, n); if (v === car) { shake = Math.max(shake, Math.min(16, n * 0.6)); fire("crash", n); } } }
+  // it's coming down. e is what got hit, bump.js handles how it falls
+  function smash(e, vx, vy) {
+    const p = e.o, sp = Math.hypot(vx, vy); BUMP.knock(e, vx, vy); if (e.soft) return; sparks(e.x, e.y, (e.z0 || 0) + 0.6, e.tree || e.k === "fence" ? 0 : e.ht > 3 ? 12 : 4); if (e.k === "fence" || e.tree) BUMP.bits(e.x, e.y, 0.5, e.tree ? 8 : 6, e.tree ? [0.3, 0.2, 0.12] : BUMP.tint(p));
+    if (e.k === "hydrant" || e.k === "bighydrant") for (let i = e.k === "hydrant" ? 1 : 4; i--;) fountains.push({ x: e.x, y: e.y, t: 40 });
+    if (e.k === "lamp" || e.k === "finelamp" || e.k === "lotlamp") for (const c of WORLD.near(e.x, e.y, 4)) for (const l of c.lamps) if (!l.off && (l.lot || !l.wall) && Math.hypot(l.x - e.x, l.y - e.y) < 2.6) { l.off = 1; flashes.push({ x: l.x, y: l.y, t: 0.15, r: 12, c: [3, 3, 4] }); }
+    return sp;
+  }
+  // everything that isn't a building or a car. what breaks costs you some speed. what doesn't pushes back
   function hitProps(v) {
-    if (v.z > 1.5) return; const sp = Math.hypot(v.vx, v.vy); if (sp < 1.5) return; const R = v.len / 2 + 0.6, [fx, fy] = fwd(v.a);
-    const test = (x, y, r) => { const dx = x - v.x, dy = y - v.y; if (Math.abs(dx) > R + r || Math.abs(dy) > R + r) return false; return Math.abs(dx * fx + dy * fy) < v.len / 2 + r && Math.abs(dx * -fy + dy * fx) < v.wid / 2 + r; };
-    for (const c of WORLD.near(v.x, v.y, 6)) {
-      for (const l of [c.props, c.fences]) for (const p of l) if (!p.hit && !(p.z > 1) && test(p.x, p.y, { dumpster: 0.9, fence: 0.5, shed: 1.3, pool: 2.4, tramp: 1.6, boat: 1 }[p.k] || 0.15)) {
-        if (p.k === "fence") env.fenceHit = 1.2;
-        p.hit = 1; p.a = Math.atan2(v.vx, -v.vy); p.px = 0; p.fly = p.k === "lamp" || p.k === "finelamp" || p.k === "powerpole" ? 0.5 : 0.9; const k = p.k === "lamp" || p.k === "finelamp" || p.k === "powerpole" || p.k === "lotlamp" ? 0.15 : p.k === "shed" || p.k === "pool" ? 0.08 : 0.75; p.vx = v.vx * k + rand(-1, 1); p.vy = v.vy * k + rand(-1, 1); const heavy = { lamp: 0.72, powerpole: 0.45, dumpster: 0.55, hydrant: 0.85, shed: 0.4, pool: 0.45, boat: 0.5, lotlamp: 0.5 }[p.k] || 0.95; v.vx *= heavy; v.vy *= heavy; hurtCar(v, sp * (1 - heavy) * 1.1, null); sparks(p.x, p.y, 0.6, p.k === "lamp" ? 12 : 4); SFX.crash(p.x, p.y, 3 + sp * (1 - heavy)); if (v === car) { shake = Math.max(shake, sp * (1 - heavy) * 0.8); fire("crash", sp * (1 - heavy)); }
-        if (p.k === "hydrant") { fountains.push({ x: p.x, y: p.y, t: 40 }); } for (const l of c.lamps) if (Math.hypot(l.x - p.x, l.y - p.y) < 2.6 && (p.k === "lamp" || p.k === "finelamp")) { l.off = 1; flashes.push({ x: l.x, y: l.y, t: 0.15, r: 12, c: [3, 3, 4] }); }
-      }
-      for (const l of [c.trees, c.posts, c.pumps || []]) for (const t of l) if (t.k !== "bush" && test(t.x, t.y, 0.28 * t.s)) { const dx = v.x - t.x, dy = v.y - t.y, d = Math.hypot(dx, dy) || 1, vn = (v.vx * dx + v.vy * dy) / d; v.x += dx / d * 0.12; v.y += dy / d * 0.12; if (vn < 0) { v.vx -= vn * dx / d * 1.35; v.vy -= vn * dy / d * 1.35; if (vn < -3) { impact(v, -vn); sparks(t.x, t.y, 0.7, 4); } } }
+    const dt = BUMP.dt; let lean = false;
+    for (const e of BUMP.near(v.x, v.y, v.len / 2 + 0.3)) {
+      if (e.z1 < v.z + 0.15 || e.z0 > v.z + v.ht) continue; const h = BUMP.over(BUMP.carBox(v), e); if (!h) continue; const [nx, ny, pen, cx, cy] = h, sp = Math.hypot(v.vx, v.vy);
+      if (e.soft) { if (sp > 1) smash(e, v.vx, v.vy); continue; }
+      const vn = (v.vx - v.av * (cy - v.y)) * nx + (v.vy + v.av * (cx - v.x)) * ny, m = Math.sqrt(v.spec.mass || 1), gas = v === car && Math.abs(S.pedal || 0) > 0.3; let go = !e.solid && vn > e.hard / m;
+      if (!e.solid && !go && gas) { lean = true; v.leanT = (v.leanT || 0) + dt; if (v.leanT > 0.45) { go = true; v.leanT = 0; } }      // too slow to snap it off, so you push till it gives
+      if (go) { const k = clamp(1 - (1 - e.keep) / m, 0.25, 1), lost = sp * (1 - k); smash(e, v.vx + nx * 0.5, v.vy + ny * 0.5); v.vx *= k; v.vy *= k; hurtCar(v, lost * 1.1, null); SFX.crash(cx, cy, 3 + lost); if (e.keep < 0.8 && sp > 8) v.av += clamp(((cx - v.x) * ny - (cy - v.y) * nx) * -lost * 0.06, -1.2, 1.2); if (v === car) { shake = Math.max(shake, Math.min(14, lost * 0.8)); fire("crash", lost); } continue; }
+      v.x -= nx * pen; v.y -= ny * pen; const n = v.vx * nx + v.vy * ny; if (n > 0) { v.vx -= nx * n * 1.25; v.vy -= ny * n * 1.25; if (n > 3) { impact(v, n); sparks(cx, cy, v.z + 0.7, 4); } if (n > 6) v.knock = 0.3; }
     }
+    if (!lean) v.leanT = Math.max(0, (v.leanT || 0) - dt * 0.5); BUMP.trample(v);
+  }
+  // still stuck inside something after all that? then you get set down next to it
+  let wedge = 0; const wedgeAt = [0, 0];
+  function unstick(dt) {
+    if (car === player || S.dead || car.sinking || car.air || Math.abs(S.pedal || 0) < 0.4) { wedge = 0; return; } if (Math.hypot(car.x - wedgeAt[0], car.y - wedgeAt[1]) > 0.8) { wedge = 0; wedgeAt[0] = car.x; wedgeAt[1] = car.y; return; }
+    if ((wedge += dt) < 1.6) return; wedge = 0; if (!BUMP.hits(car, car.x, car.y, car.a, -0.12)) return; const q = BUMP.open(car); if (!q) return; car.x = q[0]; car.y = q[1]; car.vx = car.vy = car.av = 0; BUMP.stats.freed++; HUD.toast("popped you loose");
   }
   function loosen(a) { if (a.mode !== "lane") return; a.mode = "free"; a.idle = 0; a.stuck = 0; }
-  // each car is two circles, front and back. good enough from any camera and it lets them spin
+  // the whole box, corners included
   function carsCollide(dt) {
     for (const a of cars) {
       const act = a === car || a.cop || (a.mode !== "lane" && Math.abs(a.vx) + Math.abs(a.vy) > 0.4); if (!act) continue;
       for (const b of NPC.near(a.x, a.y, 9)) {
         if (b === a || b.isPed || b.spec === undefined || Math.abs(a.z - b.z) > 2 || (b.id < a.id && (b === car || b.cop || (b.mode !== "lane" && Math.abs(b.vx) + Math.abs(b.vy) > 0.4)))) continue;
-        const ra = a.wid * 0.54, rb = b.wid * 0.54, oa = a.len / 2 - ra, ob = b.len / 2 - rb, [ax, ay] = fwd(a.a), [bx, by] = fwd(b.a); let best = 0, N = null;
-        for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) { const px = a.x + ax * oa * i, py = a.y + ay * oa * i, qx = b.x + bx * ob * j, qy = b.y + by * ob * j, d = Math.hypot(qx - px, qy - py), pen = ra + rb - d; if (pen > best) { best = pen; N = [(qx - px) / (d || 1), (qy - py) / (d || 1), px + (qx - px) * 0.5, py + (qy - py) * 0.5]; } }
-        if (!N) continue; const [nx, ny, cx, cy] = N, ma = a.spec.mass, mb = b.spec.mass * (b.dead ? 1.3 : 1), t = ma + mb; a.x -= nx * best * mb / t; a.y -= ny * best * mb / t; if (b.mode !== "lane") { b.x += nx * best * ma / t; b.y += ny * best * ma / t; }
+        const N = BUMP.over(BUMP.carBox(a), BUMP.carBox(b)); if (!N) continue;
+        const [nx, ny, best, cx, cy] = N, ma = a.spec.mass, mb = b.spec.mass * (b.dead ? 1.3 : 1), t = ma + mb, give = b.mode === "lane" ? 1 : mb / t; a.x -= nx * best * give; a.y -= ny * best * give; if (give < 1) { b.x += nx * best * ma / t; b.y += ny * best * ma / t; hitWalls(b); }
         const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (rel <= 0.2) continue; if (b.mode === "lane") { if (rel < 1.2 && a !== car) { a.vx *= 0.8; a.vy *= 0.8; continue; } loosen(b); } if (b.parked) b.parked = null;
         const J = rel * 1.28 / t; a.vx -= nx * J * mb; a.vy -= ny * J * mb; b.vx += nx * J * ma; b.vy += ny * J * ma; const sa = (cx - a.x) * ny - (cy - a.y) * nx, sb = (cx - b.x) * ny - (cy - b.y) * nx; a.av -= clamp(sa * rel * 0.06 * mb / t, -2.4, 2.4); b.av += clamp(sb * rel * 0.09 * ma / t, -3, 3);
+        if (rel > 4) a.knock = b.knock = clamp(rel * 0.04, 0.3, 0.6);
         if (rel > 3) {
           sparks(cx, cy, a.z + 0.6, Math.min(16, rel)); SFX.crash(cx, cy, rel); const mine = a === car || b === car, by_ = mine ? player : null; hurtCar(a, (rel - 2.5) * 1.9 * mb / t, b === car ? player : null); hurtCar(b, (rel - 2.5) * 2.4 * ma / t, by_);
           if (mine) { const o = a === car ? b : a; shake = Math.max(shake, Math.min(16, rel * 0.7)); fire("crash", rel); if (a === car && o.driver && rel > 5) crime(o.cop ? 0.3 : 0.12); if (o.driver && !o.cop && o.temper < 0.25) o.panic = 5; }
@@ -156,8 +169,9 @@ const GAME = (() => {
   function carsVsPeople() {
     for (const v of cars) {
       const sp = Math.hypot(v.vx, v.vy); if (sp < 2.2) continue; const [fx, fy] = fwd(v.a);
-      for (const p of NPC.near(v.x, v.y, 5)) { if (!p.isPed || p.down || p.hidden || Math.abs((p.z || 0) - v.z) > 1.8 || (v.cop && p.cop)) continue; const dx = p.x - v.x, dy = p.y - v.y; if (Math.abs(dx * fx + dy * fy) > v.len / 2 + 0.25 || Math.abs(dx * -fy + dy * fx) > v.wid / 2 + 0.2) continue;
-        if (v.mode === "lane" && !v.panic && p !== player) { if (p.walk) { const k = Math.sign(dx * -fy + dy * fx) || 1; p.flee = 0.5; p.fx = -fy * k; p.fy = fx * k; } continue; }      // regular traffic doesn't run people over. they jump back
+      const lane = v.mode === "lane" && !v.panic, see = lane ? sp * 0.45 : 0;
+      for (const p of NPC.near(v.x, v.y, 5 + see)) { if (!p.isPed || p.down || p.hidden || Math.abs((p.z || 0) - v.z) > 1.8 || (v.cop && p.cop)) continue; const dx = p.x - v.x, dy = p.y - v.y, ahead = dx * fx + dy * fy; if (ahead > v.len / 2 + 0.25 + (p === player ? 0 : see) || ahead < -v.len / 2 - 0.25 || Math.abs(dx * -fy + dy * fx) > v.wid / 2 + 0.2) continue;
+        if (lane && p !== player) { if (p.walk) { const k = Math.sign(dx * -fy + dy * fx) || 1; p.flee = 0.5; p.fx = -fy * k; p.fy = fx * k; } continue; }      // regular traffic doesn't run people over. they jump back
         const n = sp < 4 ? 4 : sp * 5.2; if (p === player && (S.ouch || 0) > performance.now()) continue; if (p === player) S.ouch = performance.now() + 500; hurt(p, p === player ? sp * 2.6 : n, v.vx, v.vy, v === car ? player : null); SFX.thud(p.x, p.y); if (v === car) { v.vx *= 0.97; v.vy *= 0.97; fire("crash", 2); } if (!p.down) { p.x += v.vx * 0.09; p.y += v.vy * 0.09; } }
     }
   }
@@ -204,7 +218,8 @@ const GAME = (() => {
     player.vx += (ix * sp - player.vx) * k; player.vy += (iy * sp - player.vy) * k; const v = Math.hypot(player.vx, player.vy); let x = player.x + player.vx * dt, y = player.y + player.vy * dt;
     if (M && player.z < 3) for (const [ox, oy] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) { const b = buildingAt(x + ox, y + oy); if (b) { const [nx, ny, pen] = pushOut(x + ox, y + oy, b.p); if (pen < 2) { x += nx * pen; y += ny * pen; } } }
     for (let i = 0; i < 2; i++) { const b = buildingAt(x, y); if (b && player.z < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3); y += ny * (pen + 0.3); } }
-    for (const o of NPC.near(x, y, 6)) { if (o.isPed || Math.abs(o.z - player.z) > 1.6) continue; const [fx, fy] = fwd(o.a), dx = x - o.x, dy = y - o.y, f = dx * fx + dy * fy, r = dx * -fy + dy * fx, pf = o.len / 2 + pad_ - Math.abs(f), pr = o.wid / 2 + pad_ - Math.abs(r); if (pf > 0 && pr > 0) { if (pr < pf) { const s = Math.sign(r) || 1; x += -fy * s * pr; y += fx * s * pr; } else { const s = Math.sign(f) || 1; x += fx * s * pf; y += fy * s * pf; } } }
+    if (M && v > 6) for (const e of BUMP.near(x, y, 1)) if (!e.solid && v > e.hard + 3 && e.z1 > player.z + 0.2 && BUMP.round(x, y, pad_, e)) { smash(e, player.vx, player.vy); if (!e.soft) { player.vx *= e.keep; player.vy *= e.keep; SFX.crash(x, y, 4); } }      // a dog that size goes through fences
+    { const ox = player.x, oy = player.y; player.x = x; player.y = y; BUMP.around(player, x, y, 0, 0, pad_); x = player.x; y = player.y; player.x = ox; player.y = oy; }
     const g = groundAt(x, y, player.z); if (g.z < player.z - 1.2) { x = player.x; y = player.y; } else player.z += (g.z - player.z) * Math.min(1, dt * 12); player.x = x; player.y = y;
     if (v > 0.5) { const da = angDiff(Math.atan2(player.vx, -player.vy), player.a); if (!(S.aimT > 0)) player.a += da * Math.min(1, dt * 12); player.phase += dt * v * 2.5; const st = Math.floor(player.phase / Math.PI); if (st !== S.stepN) { S.stepN = st; SFX.step(wet); } } player.amp += ((v > 5 ? 1 : v > 0.5 ? 0.6 : 0) - player.amp) * Math.min(1, dt * 10);
     if (S.run && !(Math.hypot(pad.x, pad.y) > 0.2)) S.run = 0; if (player.hop || S.hopV) { S.hopV -= 15 * dt; player.hop = Math.max(0, (player.hop || 0) + S.hopV * dt); if (!player.hop) { S.hopV = 0; SFX.step(wet); } }
@@ -301,7 +316,7 @@ const GAME = (() => {
       const a = Math.atan2(car.x - p.x, -(car.y - p.y)); if (los && d < 24) { p.a += angDiff(a, p.a) * Math.min(1, dt * 9); p.pose = 1; if (p.cool <= 0 && (S.stars >= 2 && !(S.stars === 2 && d < 5) || p.hold > 0)) { p.cool = p.swat ? 0.28 : 0.8 + Math.random() * 0.5; if (!(car !== player && S.stars < 3 && Math.hypot(car.vx, car.vy) < 2)) shoot(p, a, p.swat ? "smg" : "pistol", 0.55); } } else p.pose = 0;
       if (d < (car === player ? 1.5 : car.wid / 2 + 2.1) && Math.hypot(car.vx, car.vy) < (car === player ? 4.2 : 1.6) && S.stars <= 3) S.bustNow = 1;
     }
-    const l = Math.hypot(mx, my); if (l > 0.1) { let x = p.x + mx * sp * dt, y = p.y + my * sp * dt; const b = buildingAt(x, y); if (b && p.z < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3) - ny * sp * dt; y += ny * (pen + 0.3) + nx * sp * dt; } p.x = x; p.y = y; const g = groundAt(x, y, p.z); p.z += (g.z - p.z) * Math.min(1, dt * 10); p.phase += dt * sp * 2.6; p.amp = sp > 3 ? 1 : 0.55; if (!p.pose) p.a += angDiff(Math.atan2(mx, -my), p.a) * Math.min(1, dt * 9); } else p.amp *= 0.85;
+    const l = Math.hypot(mx, my); if (l > 0.1) { let x = p.x + mx * sp * dt, y = p.y + my * sp * dt; const b = buildingAt(x, y); if (b && p.z < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3) - ny * sp * dt; y += ny * (pen + 0.3) + nx * sp * dt; } p.x = x; p.y = y; BUMP.around(p, x + mx * 6, y + my * 6, sp, dt); const g = groundAt(p.x, p.y, p.z); p.z += (g.z - p.z) * Math.min(1, dt * 10); p.phase += dt * sp * 2.6; p.amp = sp > 3 ? 1 : 0.55; if (!p.pose) p.a += angDiff(Math.atan2(mx, -my), p.a) * Math.min(1, dt * 9); } else p.amp *= 0.85;
   }
   function law(dt) {
     let near = 0, seen = false; for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; if (!v.cop || v === car) continue; copCar(v, dt); const d = dist(v, car); if (v.block && (v.t -= dt) < 0 && NPC.hiddenSpot(v.x, v.y, 8)) v.gone = 1; if (d > 300 || (!v.driver && d > 130 && NPC.hiddenSpot(v.x, v.y, 8))) { v.gone = 1; continue; } if (v.driver && !v.dead) near++; if (S.stars && !seen && canSee(v, 75)) seen = true; }
@@ -356,7 +371,7 @@ const GAME = (() => {
     if (car === player) walk(dt); else { const v = car, st = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const slow = 5.5 - Math.min(2.5, Math.abs(v.speedF || 0) * 0.07); S.st = (S.st || 0) + clamp((stop ? 0 : st) - (S.st || 0), -dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5), dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5)); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 7, dt * 5); if (S.pedal * gas < 0) S.pedal = 0; drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
     if (car.sig && Math.abs(angDiff(car.a, S.sigA)) > 1 && Math.abs(S.st) < 0.2) car.sig = 0;      // the blinker shuts off after the turn
     for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.vx || v.vy || v.vz || v.av)) { drive(v, 0, 0, v.dead || !v.driver, dt); if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
-    carsCollide(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && SAVE.crime) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
+    carsCollide(dt); unstick(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && SAVE.crime) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
     for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; carUpkeep(v, dt); if (v.gone && v !== car) cars.splice(i, 1); }
     if (S.dead > 0 && (S.dead -= dt / S.slow) <= 0.01) { S.dead = 0.01; restart(); } else if (S.busted > 0 && (S.busted -= dt / S.slow) <= 0.01) { S.busted = 0.01; restart(); }
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);

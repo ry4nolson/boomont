@@ -1,7 +1,7 @@
 // the places people actually drive to. each one gets built by hand here instead of by type. keyed by the name on the sign
 "use strict";
 const LANDMARKS = T => {
-  const { kit, bump, post, lean, band, gablet, windw, tube, tank, tower2, shopfront, awning, unit, rail, roof, rects, frontOf, clearOut, at, pt, proud, flat, box, walls, bucket, mul, deck, CELL, trimC, W1, ring, plain, backs, fuel, clear } = T;
+  const { loose, kit, bump, post, lean, band, gablet, windw, tube, tank, tower2, shopfront, awning, unit, rail, roof, rects, frontOf, clearOut, at, pt, proud, flat, box, walls, bucket, mul, deck, CELL, trimC, W1, ring, plain, backs, fuel, clear } = T;
   const NEON = { pink: [6, 0.7, 2.6], cyan: [0.6, 4.6, 6], orange: [7, 2.2, 0.3], green: [0.8, 6, 2.6], red: [6, 0.4, 0.2], amber: [6, 3.6, 0.9] };      // over 3 glows at night
   // a whole box in a wall's own directions: u along it, d out from it
   const blk = (E, u0, u1, y0, y1, d0, d1, col, mat = "kit", top) => { const [x, z] = at(E, (u0 + u1) / 2, (d0 + d1) / 2); box(x, y0, z, u1 - u0, y1 - y0, d1 - d0, E.a, mat, col, top || mat); };
@@ -94,9 +94,9 @@ const LANDMARKS = T => {
     // the oil well that started it, next to a little museum
     swindletop(b, S) {
       T.house(b, S); const wd = [0.52, 0.38, 0.26]; let at2 = null; for (const r of [16, 20, 25, 30]) { for (let i = 0; i < 12 && !at2; i++) { const a = i / 12 * TAU, x = b.cx + Math.cos(a) * r, z = b.cy + Math.sin(a) * r; if ([[-4, -4], [4, -4], [4, 4], [-4, 4], [0, 0]].every(([p, q]) => clear(x + p, z + q, 0.8))) at2 = [x, z]; } if (at2) break; } if (!at2) return; const [x, z] = at2, H = 24, r = y => 3.3 - (3.3 - 0.8) * y / H, C = [[-1, -1], [1, -1], [1, 1], [-1, 1]], P = (i, y) => [x + C[i % 4][0] * r(y), y, z + C[i % 4][1] * r(y)];
-      box(x, 0, z, 8, 0.4, 8, 0, "kit", mul(wd, 0.8)); for (let i = 0; i < 4; i++) { beam(P(i, 0.3), P(i, H), 0.34, wd); for (let k = 0; k < 7; k++) { const y0 = 0.6 + k * (H - 1) / 7, y1 = 0.6 + (k + 1) * (H - 1) / 7; beam(P(i, y1), P(i + 1, y1), 0.2, wd); beam(P(i, y0), P(i + 1, y1), 0.14, wd); beam(P(i + 1, y0), P(i, y1), 0.14, wd); } } box(x, H, z, 2.6, 0.2, 2.6, 0, "kit", wd); for (const s of [-1, 1]) box(x, H + 0.2, z + s * 1.2, 2.6, 1, 0.1, 0, "kit", wd);
+      box(x, 0, z, 8, 0.4, 8, 0, "kit", mul(wd, 0.8)); loose("derrick", x, z, 0, 3.3, 3.3, 30, () => { for (let i = 0; i < 4; i++) { beam(P(i, 0.3), P(i, H), 0.34, wd); for (let k = 0; k < 7; k++) { const y0 = 0.6 + k * (H - 1) / 7, y1 = 0.6 + (k + 1) * (H - 1) / 7; beam(P(i, y1), P(i + 1, y1), 0.2, wd); beam(P(i, y0), P(i + 1, y1), 0.14, wd); beam(P(i + 1, y0), P(i, y1), 0.14, wd); } } box(x, H, z, 2.6, 0.2, 2.6, 0, "kit", wd); for (const s of [-1, 1]) box(x, H + 0.2, z + s * 1.2, 2.6, 1, 0.1, 0, "kit", wd);
       tube(x, z, 0.2, 0.4, H + 1, [0.2, 0.2, 0.22], "kit", 0.2, 8, 0); for (const [r0, r1, y0, y1] of [[0.35, 0.6, H + 1, H + 5], [0.6, 1.7, H + 5, H + 8.5], [1.7, 0.4, H + 8.5, H + 9.6]]) tube(x, z, r0, y0, y1, [0.035, 0.03, 0.028], "kit", r1, 9, 0); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; beam([x + Math.cos(a) * 1.2, H + 8.4, z + Math.sin(a) * 1.2], [x + Math.cos(a) * 2.7, H + 5.5 + i % 3, z + Math.sin(a) * 2.7], 0.22, [0.035, 0.03, 0.028]); }
-      box(x + 5.4, 0, z, 1.6, 2.4, 3, 0, "metal", [0.6, 0.4, 0.3]);
+      }, { keep: 0.35, hard: 8, col: [0.3, 0.22, 0.15] }); loose("shack", x + 5.4, z, 0, 0.8, 1.5, 2.4, () => box(x + 5.4, 0, z, 1.6, 2.4, 3, 0, "metal", [0.6, 0.4, 0.3]));
     },
     // brick, white columns and a clock tower. tuition goes up every fall
     "la mirage university"(b, S) {

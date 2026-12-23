@@ -106,11 +106,11 @@ const NPC = (() => {
   // parked cars come from the driveways and stalls the world builder laid out
   let parkT = 0;
   function spawnParked(warm) {
-    let n = 0; for (const c of cars) if (c.parked) n++;
+    const fresh = []; let n = 0; for (const c of cars) if (c.parked) n++;
     for (const ch of WORLD.near(camX, camY, 190)) for (const s of ch.spots) {
       if (n > (s.t ? 60 : 46)) continue; const d = Math.hypot(s.x - camX, s.y - camY); if (s.used) { if (d > 330) s.used = false; continue; }
       if (d > 185 || (!warm && !hiddenSpot(s.x, s.y, 7)) || Math.hypot(s.x - car.x, s.y - car.y) < 6) continue;
-      const t = s.t || pickType(); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; cars.push(makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s })); n++;
+      const t = s.t || pickType(); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; cars.push(v); fresh.push(v); n++;
     }
   }
 
@@ -189,15 +189,18 @@ const NPC = (() => {
     const dpx = a.x - car.x, dpy = a.y - car.y, dp = Math.hypot(dpx, dpy), ps = Math.hypot(car.vx, car.vy);
     if (a.flee > 0) {
       a.flee -= dt; const sp = 4.6, nx = a.x + a.fx * sp * dt, ny = a.y + a.fy * sp * dt;
-      if (buildingAt(nx, ny) || inWater(nx, ny)) { const t = a.fx; a.fx = -a.fy; a.fy = t; } else { a.x = nx; a.y = ny; } a.phase += dt * 13; a.amp = 1; a.pose = a.hands ? 2 : 0; turnToward(a, a.fx, a.fy, 0.3); return;
+      if (buildingAt(nx, ny) || inWater(nx, ny)) { const t = a.fx; a.fx = -a.fy; a.fy = t; } else { a.x = nx; a.y = ny; } BUMP.around(a, a.x + a.fx * 6, a.y + a.fy * 6, sp, dt); a.phase += dt * 13; a.amp = 1; a.pose = a.hands ? 2 : 0; turnToward(a, a.fx, a.fy, 0.3); return;
     }
     a.pose = 0;
     if (!car.isPed && dp < 15 && ps > 8 && (car.vx * dpx + car.vy * dpy) / (dp * ps) > 0.75) { const sx = -car.vy / ps, sy = car.vx / ps, k = sx * dpx + sy * dpy > 0 ? 1 : -1; a.flee = 1 + Math.random(); a.fx = sx * k; a.fy = sy * k; if (Math.random() < 0.25) SFX.scream(a); return; }
     let [tx, ty, fx, fy, L] = trackPoint(a); const dx = tx - a.x, dy = ty - a.y, dd = Math.hypot(dx, dy);
-    if (dd > 3.5) { if (!a.crossing && !canCross(a, dx, dy)) { a.wait += dt; a.amp *= 0.8; if (a.wait > 30) { a.side = -a.side; a.wait = 0; } turnToward(a, dx / dd, dy / dd, 0.1); return; } a.crossing = 1; } else a.crossing = 0;
+    if (dd > 3.5 && !(a.goT > 0)) { if (!a.crossing && !canCross(a, dx, dy)) { a.wait += dt; a.amp *= 0.8; if (a.wait > 30) { a.side = -a.side; a.wait = 0; } turnToward(a, dx / dd, dy / dd, 0.1); return; } a.crossing = 1; } else a.crossing = 0;
     a.wait = 0; const sp = a.crossing ? a.speed * 1.35 : a.speed;
     if (dd > 0.6) { const k = Math.min(dd, sp * dt * (dd > 1.5 ? 1 : 1.3)) / dd; a.x += dx * k; a.y += dy * k; turnToward(a, dx / dd, dy / dd, 0.2); } else { a.x = tx; a.y = ty; turnToward(a, fx, fy, 0.2); }
-    if (dd < 1.5) a.s += sp * dt; a.phase += dt * sp * 4.6; a.amp = 0.55; if (a.dog) { const d = a.dog, tx2 = a.x + Math.sin(a.a) * 1.5 + Math.cos(a.a) * 0.6, ty2 = a.y - Math.cos(a.a) * 1.5 + Math.sin(a.a) * 0.6, k = Math.min(1, dt * 3); if (Math.hypot(tx2 - d.x, ty2 - d.y) > 6) { d.x = tx2; d.y = ty2; } d.x += (tx2 + Math.sin(clock * 0.9) * 0.5 - d.x) * k; d.y += (ty2 - d.y) * k; d.a = a.a + Math.sin(clock * 1.7) * 0.4; d.z = Math.abs(Math.sin(a.phase * 1.6)) * 0.04; loose.push(d); }
+    if (dd < 1.5) a.s += sp * dt; else if (a.goT > 0) a.s += sp * dt * 0.8;
+    // something's in the way. go around it, and if that takes too long, forget it and turn back
+    if (BUMP.around(a, tx + fx * 4, ty + fy * 4, sp, dt)) { if ((a.jam = (a.jam || 0) + dt) > 7) { a.jam = 0; a.goT = 0; a.i += a.d; a.d = -a.d; a.s = Math.max(0, L - a.s); L = 1e9; } } else a.jam = Math.max(0, (a.jam || 0) - dt * 0.5);
+    a.phase += dt * sp * 4.6; a.amp = 0.55; if (a.dog) { const d = a.dog, tx2 = a.x + Math.sin(a.a) * 1.5 + Math.cos(a.a) * 0.6, ty2 = a.y - Math.cos(a.a) * 1.5 + Math.sin(a.a) * 0.6, k = Math.min(1, dt * 3); if (Math.hypot(tx2 - d.x, ty2 - d.y) > 6) { d.x = tx2; d.y = ty2; } d.x += (tx2 + Math.sin(clock * 0.9) * 0.5 - d.x) * k; d.y += (ty2 - d.y) * k; d.a = a.a + Math.sin(clock * 1.7) * 0.4; d.z = Math.abs(Math.sin(a.phase * 1.6)) * 0.04; loose.push(d); }
     if (a.s >= L) {
       const c = control.get(key(px(a.r, a.i + a.d), py(a.r, a.i + a.d))), nxt = nextStep(a.r, a.i + a.d, fx, fy, pedOK, false);
       if (!nxt) { a.i += a.d; a.d = -a.d; a.s = 0; } else { a.s = 0; a.r = nxt.r; a.i = nxt.i; a.d = nxt.d; } if (c && (c.cross || c.sig !== undefined) && Math.random() < 0.4) a.side = -a.side;
@@ -226,7 +229,7 @@ const NPC = (() => {
     }
   }
   function work(a, n, dt) {
-    const go = (x, y, sp) => { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < 0.25) return true; const s = Math.min(d, sp * dt); a.x += dx / d * s; a.y += dy / d * s; a.phase += dt * sp * 4.6; a.amp = 0.5; turnToward(a, dx / d, dy / d, Math.min(1, dt * 6)); return false; };
+    const go = (x, y, sp) => { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < 0.25) return true; const s = Math.min(d, sp * dt); a.x += dx / d * s; a.y += dy / d * s; a.phase += dt * sp * 4.6; a.amp = 0.5; turnToward(a, dx / d, dy / d, Math.min(1, dt * 6)); if (BUMP.around(a, x, y, sp, dt)) { a.jam = (a.jam || 0) + dt; if (d < 1.6 || a.jam > 9 && (a.job !== "shop" || !inView(a.x, a.y, 3))) { a.jam = 0; return true; } } return false; };
     if (!car.isPed && Math.hypot(car.x - a.x, car.y - a.y) < 9 && Math.hypot(car.vx, car.vy) > 7) { a.job = null; a.push = null; joinWalk(a); a.walk = 1; if (!a.r) { people.splice(n, 1); return; } a.flee = 3; const k = Math.atan2(a.y - car.y, a.x - car.x); a.fx = Math.cos(k); a.fy = Math.sin(k); return; }
     if (a.job === "shop") { if (go(a.to[0], a.to[1], a.speed)) { people.splice(n, 1); return; } }
     else if (a.job === "mow") { const w = a.lawn, v = w.v0 + a.row * 0.6, u = a.dir > 0 ? w.R : w.L, [tx, ty] = w.at(u, Math.min(v, w.v1)); if (go(tx, ty, 1.15)) { a.row++; a.dir = -a.dir; if (w.v0 + a.row * 0.6 > w.v1) a.row = 0; } }
@@ -248,7 +251,7 @@ const NPC = (() => {
     for (let n = cars.length - 1; n >= 0; n--) {
       const a = cars[n]; if (a === car || a.keep || a.cop) continue;
       if (gone(a, a.parked ? 190 : 160)) { cars.splice(n, 1); continue; }
-      if (a.mode === "lane") laneCar(a, n, dt);
+      if (a.mode === "lane") BUMP.hold(a, () => laneCar(a, n, dt));
       else if (a.driver && !a.dead && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
     }
     for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.job && !a.down) { if (gone(a, 90)) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && gone(a, 90)) people.splice(n, 1); continue; } if (gone(a, 90)) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
