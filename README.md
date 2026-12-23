@@ -135,6 +135,8 @@ lights come in two halves, both in render3d.js. `light` is what lands on the gro
 
 `Q` in main.js is the list of graphics levels. auto walks down it when frames get slow. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
 
+`web/awake.js` keeps the phone's screen on while you're playing, and lets it sleep on the pause menu. it uses the browser's wake lock, or a tiny hidden video where that's blocked. `AWAKE.how` in the console says which one is on.
+
 ## staying fast
 
 two halves. the stress test finds out what a real phone or computer can take, and the budget keeps updates under it.
