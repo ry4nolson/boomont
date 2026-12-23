@@ -151,14 +151,15 @@ const TRAFFIC = K => {
   }
   // the line we have to stop at, if there is one
   function rules(a, sf, dt) {
-    const v = a.v, look = Math.max(16, v * v / 3.4 + 12), P = a.path; let stop = Infinity; a.at = null; a.inside = false; for (const m of P.marks) if (m.real && m.kind !== "in" && sf > m.line + 0.8) a.gone = m.k;
+    const v = a.v, look = Math.max(16, v * v / 3.4 + 12), P = a.path; let stop = Infinity; a.at = null; a.inside = false; for (const m of P.marks) if (m.kind === "sig" && sf > m.line + 0.8 && a.s - a.len < m.jn + m.w) { a.passSig = m.sig; a.passT = clock + 15; }      // been through this one. the far half of the same light doesn't count
     for (const m of P.marks) {
       if (a.s - a.len * 0.3 > m.jn + m.w || m.line > sf + look && m.jn > sf + look) { if (m.line > sf + look) break; continue; }
       if (!a.at && m.real) { a.at = m; a.inside = sf > m.line + 0.8; } if (sf > m.line + 0.8 || m.line > stop) continue; const d = m.line - sf;
       if (m.kind === "sig") {
-        const st = light(m.sig, m.fx, m.fy); m.red = false; if (st === "g" || st === "y" && v > 2 && v * v / 6 > d) continue;
-        if (d < 2 && v < 0.3) a.lineT = (a.lineT || 0) + dt; if (st === "r" && m.turn > 0 && a.lineT > 1.2 + a.temper) { m.red = true; continue; } stop = m.line;      // right on red, after a stop. mostly
-      } else if (m.kind === "stop" && a.stopDone !== m.k) { if (d < 1.6 && v < 0.35) { a.lineT = (a.lineT || 0) + dt; a.arr = a.arr || clock; if (a.lineT > 0.7 + a.temper * 0.8) { a.stopDone = m.k; a.lineT = 0; } } stop = m.line; }
+        if (m.sig === a.passSig && clock < a.passT) continue;
+        const st = light(m.sig, m.fx, m.fy); m.red = false; if (st === "g") { a.yel = 0; continue; } if (a.yel !== m.k + st[0] && st === "y") { a.yel = m.k + "y"; a.yelGo = v > 2 && v * v / 6 > d; } if (a.yelGo && a.yel === m.k + "y") continue;      // make up your mind once
+        if (a.lineK !== m.k) { a.lineK = m.k; a.lineT = 0; } if (d < 2 && v < 0.3) a.lineT = (a.lineT || 0) + dt; if (st === "r" && m.turn > 0 && a.lineT > 1.2 + a.temper) { m.red = true; continue; } stop = m.line;      // right on red, after a stop
+      } else if (m.kind === "stop" && a.stopDone !== m.k) { if (a.lineK !== m.k) { a.lineK = m.k; a.lineT = 0; } if (d < 1.6 && v < 0.35) { a.lineT = (a.lineT || 0) + dt; a.arr = a.arr || clock; if (a.lineT > 0.7 + a.temper * 0.8) { a.stopDone = m.k; a.lineT = 0; } } stop = m.line; }
     }
     if (!a.at && !(a.at = P.marks.find(m => m.real && m.jn > sf && m.jn < sf + look) || null)) a.arr = 0; if (a.at && a.at.kind === "even" && !a.arr && a.at.line - sf < 8) a.arr = clock; if (v > 3 && !a.inside && a.at && a.at.line - sf > 10) { a.arr = 0; a.lineT = 0; }
     return stop;
