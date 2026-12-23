@@ -57,10 +57,10 @@ const NPC = (() => {
   function nextStep(r, i, hx, hy, ok, car) { const o = options(r, i, hx, hy, ok, car); if (!o.length) return null; let t = Math.random() * o.reduce((a, q) => a + q.w, 0); for (const q of o) if ((t -= q.w) <= 0) return q; return o[o.length - 1]; }
 
   // ---------------------------------------------------------------- what can be seen
-  const viewHalf = () => { if (env.camMode === 2) return [150, 150]; const k = env.camMode === 1 ? 1.35 : 1; return [innerWidth / 2 / scale * k, innerHeight / 2 / scale * k + (env.camMode === 1 ? 14 : 0)]; };
+  const viewHalf = () => { if (env.camMode >= 2) return [150, 150]; const k = env.camMode === 1 ? 1.35 : 1; return [innerWidth / 2 / scale * k, innerHeight / 2 / scale * k + (env.camMode === 1 ? 14 : 0)]; };
   function inView(x, y, m) { const [hw, hh] = viewHalf(); return Math.abs(x - camX) < hw + m && Math.abs(y - camY) < hh + m; }
   // behind the chase camera is as good as offscreen
-  const hiddenSpot = (x, y, m) => !inView(x, y, m) || (env.camMode === 2 && Math.hypot(x - camX, y - camY) > 45 && (x - camX) * Math.sin(camYaw) - (y - camY) * Math.cos(camYaw) < -20);
+  const hiddenSpot = (x, y, m) => !inView(x, y, m) || (env.camMode >= 2 && Math.hypot(x - camX, y - camY) > 45 && (x - camX) * Math.sin(camYaw) - (y - camY) * Math.cos(camYaw) < -20);
   const ahash = new Map(), AC = 16;
   function rehash() { ahash.clear(); for (const list of [cars, people]) for (const a of list) { if (a.hidden) continue; const k = Math.floor(a.x / AC) * 7919 + Math.floor(a.y / AC); let c = ahash.get(k); if (!c) ahash.set(k, c = []); c.push(a); } }
   function near(x, y, rad) { const out = []; for (let i = Math.floor((x - rad) / AC); i <= Math.floor((x + rad) / AC); i++) for (let j = Math.floor((y - rad) / AC); j <= Math.floor((y + rad) / AC); j++) { const c = ahash.get(i * 7919 + j); if (c) out.push(...c); } return out; }

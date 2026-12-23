@@ -89,12 +89,12 @@ const MISSIONS = (() => {
   GAME.on.death.push(() => { if (cur) fail(""); }); GAME.on.crash.push(n => { if (cur && cur.crash) cur.crash(n); }); GAME.on.exit.push(v => { if (v.spray && cur && cur.spray) { cur.spray(); cur.spray = null; } });
   hooks.step.push(dt => {
     if (wait > 0) wait -= dt; target = null;
-    if (!cur) { if (wait > 0 || S.stars || S.dead || S.busted) return; for (const d of list) if (D(d.at, car) < 4 && speed(car) < 4) return start(d); return; }
+    if (!cur) { if (!SAVE.crime || wait > 0 || S.stars || S.dead || S.busted) return; for (const d of list) if (D(d.at, car) < 4 && speed(car) < 4) return start(d); return; }
     const m = cur; if (m.vital && (m.vital.dead || m.vital.sinking > 1 || m.vital.gone)) return fail("you wrecked the ride"); const s = m.steps[m.i]; if (s.tick) s.tick(dt); if (cur !== m) return;
     if (s.need && car !== s.need) { target = { x: s.need.x, y: s.need.y, z: s.need.z, r: 3.4 }; if (!m.nag) { m.nag = 1; HUD.objective("get back in"); } } else { if (m.nag) { m.nag = 0; HUD.objective(s.text); } target = s.target ? s.target() : null; } if (s.done()) next();
     if (S.carry) { const [x, y] = [Math.sin(player.a), -Math.cos(player.a)]; Object.assign(S.carry, { x: player.x + x * 0.75, y: player.y + y * 0.75, z: player.z + 0.75, a: player.a }); }
     if (cur) for (const it of cur.items) if (it.on) { const v = it.on, f = [Math.sin(v.a), -Math.cos(v.a)], b = v.type === "pickup" ? 0.68 : v.type === "lifted" ? 1.24 : 1.43, o = v.type === "sedan" ? 0 : -v.len * 0.2 - it.slot * 0.95; it.x = v.x + f[0] * o; it.y = v.y + f[1] * o; it.z = v.z + b; if (it.k !== "gator") it.a = v.a + (it.k === "tv" ? 0 : 0); }
   });
-  hooks.frame.push(() => { const l = []; if (cur) { if (target && !target.isPed) l.push({ x: target.x, y: target.y, z: target.z, r: target.spec ? 3.2 : target.r || 5, col: "#ffd23f" }); } else if (!S.stars) for (const d of list) if (D(d.at, car) < 260) l.push({ x: d.at.x, y: d.at.y, z: d.at.z, r: 3, col: "#ffb03a" }); for (const p of GAME.places) if (l.length < 8 && D(p, car) < 200) l.push({ x: p.x, y: p.y, z: p.z, r: p.kind === "spray" ? 3.4 : 1.6, col: p.kind === "spray" ? "#3fc878" : "#4f97ff" }); R3.setMarkers(l); });
-  return { open: () => cur ? [] : list, get cur() { return cur; }, get target() { return target; }, start, fail, get list() { return list; }, next };
+  hooks.frame.push(() => { const l = []; if (cur) { if (target && !target.isPed) l.push({ x: target.x, y: target.y, z: target.z, r: target.spec ? 3.2 : target.r || 5, col: "#ffd23f" }); } else if (!S.stars && SAVE.crime) for (const d of list) if (D(d.at, car) < 260) l.push({ x: d.at.x, y: d.at.y, z: d.at.z, r: 3, col: "#ffb03a" }); if (SAVE.crime) for (const p of GAME.places) if (l.length < 8 && D(p, car) < 200) l.push({ x: p.x, y: p.y, z: p.z, r: p.kind === "spray" ? 3.4 : 1.6, col: p.kind === "spray" ? "#3fc878" : "#4f97ff" }); R3.setMarkers(l); });
+  return { open: () => cur || !SAVE.crime ? [] : list, get cur() { return cur; }, get target() { return target; }, start, fail, get list() { return list; }, next };
 })();

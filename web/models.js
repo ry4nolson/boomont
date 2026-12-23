@@ -83,18 +83,18 @@ class Mesh3 {
 // ---------------------------------------------------------------- vehicles
 // handling: top (m/s), acc, grip (sideways hold), turn, mass, hp
 const VEH = {
-  compact: { name: "neches hatch", len: 3.9, wid: 1.74, ht: 1.42, top: 42, acc: 10, grip: 9, turn: 1.08, mass: 1, hp: 90, w: 12 },
-  sedan:   { name: "orleans", len: 4.8, wid: 1.86, ht: 1.42, top: 46, acc: 11, grip: 8.5, turn: 1, mass: 1.2, hp: 100, w: 22 },
-  sports:  { name: "calder gt", len: 4.5, wid: 1.92, ht: 1.16, top: 63, acc: 19, grip: 10.5, turn: 1.12, mass: 1.1, hp: 90, w: 5 },
-  muscle:  { name: "spindletop v8", len: 4.9, wid: 1.92, ht: 1.3, top: 57, acc: 17, grip: 6.6, turn: 1, mass: 1.35, hp: 110, w: 6 },
-  pickup:  { name: "big thicket 1500", len: 5.7, wid: 2.04, ht: 1.86, top: 46, acc: 11, grip: 7.4, turn: 0.92, mass: 1.7, hp: 140, w: 28 },
-  suv:     { name: "dowlen", len: 5.0, wid: 2.0, ht: 1.8, top: 45, acc: 10.5, grip: 7.6, turn: 0.94, mass: 1.6, hp: 130, w: 18 },
-  van:     { name: "gulf hauler", len: 5.4, wid: 2.04, ht: 2.2, top: 38, acc: 8, grip: 7, turn: 0.88, mass: 1.8, hp: 130, w: 7 },
-  truck:   { name: "box truck", len: 7.6, wid: 2.4, ht: 3.2, top: 33, acc: 6.5, grip: 6.4, turn: 0.74, mass: 3.2, hp: 200, w: 6 },
-  taxi:    { name: "beaumont yellow", len: 4.8, wid: 1.86, ht: 1.42, top: 48, acc: 12, grip: 8.6, turn: 1, mass: 1.2, hp: 100, w: 4 },
-  cop:     { name: "beaumont pd cruiser", len: 4.95, wid: 1.92, ht: 1.46, top: 55, acc: 15.5, grip: 9.4, turn: 1.08, mass: 1.45, hp: 130, w: 0 },
-  swat:    { name: "swat van", len: 6.2, wid: 2.3, ht: 2.7, top: 45, acc: 12, grip: 7.6, turn: 0.86, mass: 3.2, hp: 260, w: 0 },
-  lifted:  { name: "mudbug 4x4", len: 5.8, wid: 2.3, ht: 2.5, top: 44, acc: 13, grip: 7.2, turn: 0.9, mass: 2.2, hp: 180, w: 0 },
+  compact: { name: "neches hatch", len: 3.9, wid: 1.74, ht: 1.42, top: 50, mu: 0.86, pw: 58, pull: 0.42, rwd: 0, acc: 10, grip: 9, turn: 1.08, mass: 1, hp: 90, w: 12 },
+  sedan:   { name: "orleans", len: 4.8, wid: 1.86, ht: 1.42, top: 55, mu: 0.86, pw: 74, pull: 0.48, rwd: 0, acc: 11, grip: 8.5, turn: 1, mass: 1.2, hp: 100, w: 22 },
+  sports:  { name: "calder gt", len: 4.5, wid: 1.92, ht: 1.16, top: 75, mu: 1.0, pw: 150, pull: 0.74, rwd: 1, acc: 19, grip: 10.5, turn: 1.12, mass: 1.1, hp: 90, w: 5 },
+  muscle:  { name: "spindletop v8", len: 4.9, wid: 1.92, ht: 1.3, top: 69, mu: 0.88, pw: 138, pull: 0.74, rwd: 1, acc: 17, grip: 6.6, turn: 1, mass: 1.35, hp: 110, w: 6 },
+  pickup:  { name: "big thicket 1500", len: 5.7, wid: 2.04, ht: 1.86, top: 48, mu: 0.78, pw: 80, pull: 0.5, rwd: 1, acc: 11, grip: 7.4, turn: 0.92, mass: 1.7, hp: 140, w: 28 },
+  suv:     { name: "dowlen", len: 5.0, wid: 2.0, ht: 1.8, top: 51, mu: 0.8, pw: 76, pull: 0.5, rwd: 0, acc: 10.5, grip: 7.6, turn: 0.94, mass: 1.6, hp: 130, w: 18 },
+  van:     { name: "gulf hauler", len: 5.4, wid: 2.04, ht: 2.2, top: 43, mu: 0.72, pw: 52, pull: 0.42, rwd: 1, acc: 8, grip: 7, turn: 0.88, mass: 1.8, hp: 130, w: 7 },
+  truck:   { name: "box truck", len: 7.6, wid: 2.4, ht: 3.2, top: 33, mu: 0.62, pw: 30, pull: 0.36, rwd: 1, acc: 6.5, grip: 6.4, turn: 0.74, mass: 3.2, hp: 200, w: 6 },
+  taxi:    { name: "beaumont yellow", len: 4.8, wid: 1.86, ht: 1.42, top: 52, mu: 0.84, pw: 72, pull: 0.48, rwd: 0, acc: 12, grip: 8.6, turn: 1, mass: 1.2, hp: 100, w: 4 },
+  cop:     { name: "beaumont pd cruiser", len: 4.95, wid: 1.92, ht: 1.46, top: 64, mu: 0.95, pw: 112, pull: 0.62, rwd: 0, acc: 15.5, grip: 9.4, turn: 1.08, mass: 1.45, hp: 130, w: 0 },
+  swat:    { name: "swat van", len: 6.2, wid: 2.3, ht: 2.7, top: 42, mu: 0.72, pw: 60, pull: 0.45, rwd: 1, acc: 12, grip: 7.6, turn: 0.86, mass: 3.2, hp: 260, w: 0 },
+  lifted:  { name: "mudbug 4x4", len: 5.8, wid: 2.3, ht: 2.5, top: 44, mu: 0.72, pw: 82, pull: 0.52, rwd: 1, acc: 13, grip: 7.2, turn: 0.9, mass: 2.2, hp: 180, w: 0 },
 };
 const PAINTS = [0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 

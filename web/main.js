@@ -7,13 +7,16 @@ const MAIN = (() => {
   // ---------------------------------------------------------------- camera
   function moveCamera(dt) {
     const sp = Math.hypot(car.vx, car.vy), foot = car === player, short = Math.min(innerWidth, innerHeight * 1.25), span = foot ? 44 : 74 + Math.min(58, sp * 1.75), target = short / span * zoomMul * (env.camMode === 1 ? 1.12 : 1);
-    scale += (target - scale) * Math.min(1, dt * (foot ? 2.2 : 1.5)); let ax = 0, ay = 0; if (foot && mouse.down && env.camMode !== 2) { const [mx, my] = R3.ground(mouse.x, mouse.y, player.z); ax = clamp((mx - player.x) * 0.2, -6, 6); ay = clamp((my - player.y) * 0.2, -6, 6); }
+    scale += (target - scale) * Math.min(1, dt * (foot ? 2.2 : 1.5)); let ax = 0, ay = 0; if (foot && mouse.down && env.camMode < 2) { const [mx, my] = R3.ground(mouse.x, mouse.y, player.z); ax = clamp((mx - player.x) * 0.2, -6, 6); ay = clamp((my - player.y) * 0.2, -6, 6); }
     const lead = foot ? 0.3 : 0.62, k = Math.min(1, dt * 4.5); camX += (car.x + car.vx * lead + ax - camX) * k + car.vx * dt * (1 - k) * 0.9; camY += (car.y + car.vy * lead + ay - camY) * k + car.vy * dt * (1 - k) * 0.9;
     if (Math.hypot(camX - car.x, camY - car.y) > 90) { camX = car.x; camY = car.y; }
-    if (env.camMode === 2) { if (foot) { const m = (mouse.x / innerWidth - 0.5) * 2; if (mouse.moved > 0 && Math.abs(m) > 0.22) camYaw += Math.sign(m) * (Math.abs(m) - 0.22) * 3.4 * dt; if (keys.left && !keys.right) camYaw -= 0.9 * dt; if (keys.right && !keys.left) camYaw += 0.9 * dt; camYaw += (pad.x + touch.x) * 1.4 * dt; } else { const back = car.speedF < -1.5 ? 0 : 1, want = car.a + clamp(car.av * 0.1, -0.2, 0.2); if (back) camYaw += angDiff(want, camYaw) * Math.min(1, dt * 4.2); } } else camYaw = car.a;
+    if (env.camMode >= 2) { if (foot) { const m = (mouse.x / innerWidth - 0.5) * 2; if (mouse.moved > 0 && Math.abs(m) > 0.22) camYaw += Math.sign(m) * (Math.abs(m) - 0.22) * 3.4 * dt; if (keys.left && !keys.right) camYaw -= 0.9 * dt; if (keys.right && !keys.left) camYaw += 0.9 * dt; camYaw += (pad.rx * 2.4 + pad.x * 0.9 + touch.x * 1.1) * dt; } else { const back = car.speedF < -1.5 ? 0 : 1, want = car.a + clamp(car.av * 0.1, -0.2, 0.2); if (back) camYaw += angDiff(want, camYaw) * Math.min(1, dt * 4.2); } } else camYaw = car.a;
     shake *= Math.exp(-7 * dt); if (shake < 0.2) shake = 0;
   }
-  function setCam(m) { env.camMode = m; SAVE.cam = m; camYaw = car.a; save(); HUD.toast(["straight down", "tilted", "behind you"][m], 1.4); $("o-cam").textContent = ["top down", "tilted", "chase"][m]; }
+  const CAMS = ["top down", "tilted", "chase", "from the hood"];
+  function setCam(m) { env.camMode = m; SAVE.cam = m; camYaw = car.a; save(); HUD.toast(CAMS[m], 1.4); $("o-cam").textContent = CAMS[m]; }
+  const nextCam = () => setCam((env.camMode + 1) % (car === player ? 3 : 4));
+  function setCrime(on) { SAVE.crime = on; save(); $("o-crime").textContent = on ? "on" : "off"; document.body.classList.toggle("calm", !on); if (!on) { GAME.setStars(0); GAME.clearHeli(); if (MISSIONS.cur) MISSIONS.fail(""); } touch.was = null; HUD.dirty(); }
 
   // ---------------------------------------------------------------- weather and time
   function weather(dt) {
@@ -25,11 +28,11 @@ const MAIN = (() => {
   const Q = [{ px: 1, shadow: 2048, bloom: true }, { px: 0.8, shadow: 2048, bloom: true }, { px: 0.65, shadow: 1024, bloom: true }, { px: 0.5, shadow: 1024, bloom: true }, { px: 0.5, shadow: 512, bloom: false }];
   function setLevel(n) { qLevel = n; R3.setQuality(Q[n]); NPC.density = n > 3 ? 0.6 : 1; }
   function autoQuality(ms) { if (SAVE.quality !== "auto" || S.state !== "play" || document.hidden) return; slowFrames.push(ms); if (slowFrames.length < 110) return; const a = slowFrames.sort((x, y) => x - y)[70]; slowFrames = []; if (a > 21 && qLevel < Q.length - 1) setLevel(qLevel + 1); }
-  function setQual(v) { SAVE.quality = v; save(); $("o-qual").textContent = v; setLevel({ auto: 0, high: 0, medium: 2, low: 4 }[v]); }
+  function setQual(v) { SAVE.quality = v; save(); $("o-qual").textContent = v; setLevel({ auto: touch.on ? 1 : 0, high: 0, medium: 2, low: 4 }[v]); }
 
   // ---------------------------------------------------------------- the loop
   function frame(t) {
-    requestAnimationFrame(frame); const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); if (raw < 0.25) autoQuality(raw * 1000); pollPad(); mouse.moved = Math.max(0, mouse.moved - dt);
+    requestAnimationFrame(frame); const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); if (raw < 0.25) autoQuality(raw * 1000); pollPad(); padUI(); if (touch.on) touchDrive(dt); mouse.moved = Math.max(0, mouse.moved - dt);
     if (S.state === "title") { titleT += dt; const a = titleT * 0.045 + 2.3, r = 235; env.cine = { pos: [60 + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, 190 + Math.sin(a) * r], look: [40, 24, 170] }; camX = 60; camY = 190; scale = 4; NPC.step(dt); R3.frame(dt, { x: 60, y: 190, z: 0, vx: 0, vy: 0, len: 4 }); return; }
     if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") return; SFX.update(dt); return; }
     const g = dt * S.slow; for (let i = 0; i < 2; i++) GAME.tick(g / 2); weather(g); moveCamera(dt); if (helpT > 0 && (helpT -= dt) <= 0) $("help").classList.add("gone");
@@ -37,29 +40,47 @@ const MAIN = (() => {
   }
 
   // ---------------------------------------------------------------- menus
-  function play() { if (S.state !== "title") return; SFX.start(); S.state = "play"; env.cine = null; HUD.fade(); show("title", false); show("hud", true); document.body.classList.add("playing"); camX = player.x; camY = player.y; scale = Math.min(innerWidth, innerHeight) / 60; NPC.warm(); helpT = 26; setTimeout(() => HUD.toast(SAVE.cash || Object.keys(SAVE.done).length ? "back at it" : "nice car. whose is it?", 3.5), 900); $("gl").focus && document.activeElement && document.activeElement.blur(); }
-  function pause(p) { if (S.state !== "play" && S.state !== "pause") return; S.state = p ? "pause" : "play"; show("pause", p); SFX.pause(p); if (p) $("done").textContent = `${Object.keys(SAVE.done).length} of ${MISSIONS.list.length} missions`; }
+  let padWas = "";
+  function padUI() {                                     // tell people what we can see, since phones are weird about controllers
+    const k = pad.state + (performance.now() - padSeen < 9e9); if (k === padWas) return; const first = pad.state === "on"; padWas = k; document.body.classList.toggle("pad", pad.on); $("o-pad").textContent = { on: "connected", idle: "found it. press a button", none: "none yet. press a button on it", blocked: "this app won't let the game see it. try chrome" }[pad.state]; if (first && S.state === "play") HUD.toast("controller's working", 2);
+  }
+  function play() { if (S.state !== "title") return; SFX.start(); S.state = "play"; env.cine = null; HUD.fade(); show("title", false); show("hud", true); document.body.classList.add("playing"); camX = player.x; camY = player.y; scale = Math.min(innerWidth, innerHeight) / 60; NPC.warm(); if (!SAVE.crime) { const v = cars.find(c => c.keep && c.type === "sports"); if (v) { GAME.enterNow(v); camX = v.x; camY = v.y; camYaw = v.a; } } if (matchMedia("(pointer: coarse)").matches) { try { const f = document.documentElement.requestFullscreen({ navigationUI: "hide" }); f && f.catch(() => {}); } catch (e) {} } helpT = 26; setTimeout(() => HUD.toast(SAVE.crime ? "nice car. whose is it?" : "take it easy out there", 3.5), 900); $("gl").focus && document.activeElement && document.activeElement.blur(); }
+  function pause(p) { if (S.state !== "play" && S.state !== "pause") return; S.state = p ? "pause" : "play"; show("pause", p); SFX.pause(p); if (p && pad.on) $("b-resume").focus(); if (p) $("done").textContent = `${Object.keys(SAVE.done).length} of ${MISSIONS.list.length} missions`; }
   function warp(x, y) { const q = snapToRoad(x, y); Object.assign(car, { x: q.x, y: q.y, z: q.z, a: q.a, vx: 0, vy: 0, av: 0 }); player.x = q.x; player.y = q.y; player.z = q.z; camX = q.x; camY = q.y; HUD.fade(); NPC.warm(); HUD.dirty(); }
   press.push((c, e) => {
-    if (S.state === "title") { if (!/^(Meta|Alt|Tab)/.test(c)) play(); return; } if (S.state === "pause") { if (c === "Escape" || c === "KeyP") pause(false); return; } if (S.state !== "play") return;
-    if (c === "KeyM" || (c === "Escape" && HUD.mapOpen)) return HUD.openMap(!HUD.mapOpen); if (HUD.mapOpen) return; if (c === "Escape" || c === "KeyP") return pause(true); if (c === "KeyE" || c === "KeyF" || c === "Enter") return GAME.useDoor(); if (c === "KeyV") return setCam((env.camMode + 1) % 3); if (c === "KeyR" && car !== player) return SFX.nextStation(); if (c === "KeyQ") return GAME.cycleGun(); if (c === "KeyH" && car !== player) { if (car.spec === VEH.cop || car.spec === VEH.swat) car.siren = car.siren ? 0 : 1; else { SFX.horn(car, 0.5); for (const p of NPC.near(car.x, car.y, 14)) if (p.walk && !p.down && Math.random() < 0.6) { p.flee = 1; p.fx = Math.sign(p.x - car.x) || 1; p.fy = Math.sign(p.y - car.y); } } return; }
+    if (S.state === "title") { if (!/^(Meta|Alt|Tab)/.test(c)) play(); return; } if (S.state === "pause") { if (c === "Escape" || c === "KeyP") pause(false); else if (!e.code) menuPad(c); return; } if (S.state !== "play") return;
+    if (c === "KeyM" || (c === "Escape" && HUD.mapOpen)) return HUD.openMap(!HUD.mapOpen); if (HUD.mapOpen) return; if (c === "Escape" || c === "KeyP") return pause(true); if (c === "KeyE" || c === "KeyF" || c === "Enter") return GAME.useDoor(); if (c === "KeyV") return nextCam(); if (c === "KeyR" && car !== player) return SFX.nextStation(); if (c === "KeyQ") return GAME.cycleGun(); if (c === "KeyH" && car !== player) { if (car.spec === VEH.cop || car.spec === VEH.swat) car.siren = car.siren ? 0 : 1; else { SFX.horn(car, 0.5); for (const p of NPC.near(car.x, car.y, 14)) if (p.walk && !p.down && Math.random() < 0.6) { p.flee = 1; p.fx = Math.sign(p.x - car.x) || 1; p.fy = Math.sign(p.y - car.y); } } return; }
     const n = /^Digit([1-4])$/.exec(c); if (n && !GAME.buy(n[1] - 1)) { const g = Object.keys(GUNS)[n[1] - 1]; if (S.guns[g]) { S.gun = g; SFX.tick(); } }
   });
+  // menus from a controller: d-pad picks, a presses
+  function menuPad(c) { const l = [...document.querySelectorAll("#pause button")], i = l.indexOf(document.activeElement); if (c === "PadA") (l[i] || l[0]).click(); else if (c === "KeyR" || c === "KeyQ") l[(i + (c === "KeyQ" ? 1 : -1) + l.length) % l.length].focus(); }
+  const TOUCHN = { point: "point where to go", pedals: "wheel and pedals" };
   function wire() {
     const gl = $("gl"); gl.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && e.button === 0) { mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; } }); addEventListener("pointerup", e => { if (e.pointerType === "mouse") mouse.down = false; }); addEventListener("pointermove", e => { if (e.pointerType === "mouse") { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = 2.5; } });
-    gl.addEventListener("wheel", e => { zoomMul = clamp(zoomMul * (e.deltaY > 0 ? 0.92 : 1.09), 0.45, 2.2); }, { passive: true }); $("title").addEventListener("pointerdown", play);
+    gl.addEventListener("wheel", e => { zoomMul = clamp(zoomMul * (e.deltaY > 0 ? 0.92 : 1.09), 0.45, 2.2); }, { passive: true }); $("title").addEventListener("click", play);
     $("b-resume").onclick = () => pause(false); $("b-unstuck").onclick = () => { pause(false); if (!S.stars) warp(car.x, car.y); else HUD.toast("lose the cops first"); }; $("b-quit").onclick = () => { pause(false); if (MISSIONS.cur) MISSIONS.fail("you walked away"); }; $("b-map").onclick = () => { pause(false); HUD.openMap(true); };
-    $("o-cam").onclick = () => setCam((env.camMode + 1) % 3); $("o-qual").onclick = () => setQual({ auto: "high", high: "medium", medium: "low", low: "auto" }[SAVE.quality]); $("o-vol").value = SAVE.vol * 100; $("o-vol").oninput = e => SFX.setVol(e.target.value / 100); $("b-closemap").onclick = () => HUD.openMap(false);
+    $("o-cam").onclick = nextCam; $("o-crime").onclick = () => setCrime(!SAVE.crime); $("o-touch").onclick = () => { SAVE.touch = SAVE.touch === "point" ? "pedals" : "point"; save(); $("o-touch").textContent = TOUCHN[SAVE.touch]; }; $("o-touch").textContent = TOUCHN[SAVE.touch]; $("o-qual").onclick = () => setQual({ auto: "high", high: "medium", medium: "low", low: "auto" }[SAVE.quality]); $("o-vol").value = SAVE.vol * 100; $("o-vol").oninput = e => SFX.setVol(e.target.value / 100); $("b-closemap").onclick = () => HUD.openMap(false);
     document.addEventListener("visibilitychange", () => { if (document.hidden && S.state === "play") pause(true); });
     if (matchMedia("(pointer: coarse)").matches) touchPad();
   }
+  // the stick shows up wherever your left thumb lands. "point" means push the way you want to go and the car sorts it out
   function touchPad() {
-    document.body.classList.add("touch"); touch.on = true; const st = $("stick"), nub = $("nub"); let id = null, cx = 0, cy = 0;
-    const move = e => { let x = (e.clientX - cx) / 46, y = (e.clientY - cy) / 46; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } touch.x = Math.abs(x) < 0.15 ? 0 : x; touch.y = Math.abs(y) < 0.15 ? 0 : y; nub.style.transform = `translate(${x * 40}px, ${y * 40}px)`; }, end = e => { if (e.pointerId === id) { id = null; touch.x = touch.y = 0; nub.style.transform = ""; } };
-    st.addEventListener("pointerdown", e => { id = e.pointerId; st.setPointerCapture(id); const r = st.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; move(e); }); st.addEventListener("pointermove", e => { if (e.pointerId === id) move(e); }); st.addEventListener("pointerup", end); st.addEventListener("pointercancel", end);
-    const hold = (n, on, off) => { const b = $(n); b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); on(); }); for (const k of ["pointerup", "pointercancel"]) b.addEventListener(k, () => off && off()); };
-    hold("t-gas", () => { if (car === player) touch.fire = true; else touch.gas = 1; }, () => { touch.gas = 0; touch.fire = false; }); hold("t-brake", () => { touch.gas = -1; }, () => { touch.gas = 0; }); hold("t-hb", () => { touch.hb = true; }, () => { touch.hb = false; }); hold("t-door", () => GAME.useDoor()); hold("t-map", () => HUD.openMap(true)); hold("t-pause", () => pause(true));
-    hooks.step.push(() => { const f = car === player; if (f !== touch.was) { touch.was = f; touch.gas = 0; touch.fire = touch.hb = false; $("t-gas").textContent = f ? "hit" : "gas"; $("t-brake").hidden = $("t-hb").hidden = f; $("t-door").textContent = f ? "get in" : "get out"; } });
+    document.body.classList.add("touch"); touch.on = true; const zone = $("tzone"), st = $("stick"), nub = $("nub"), R = 62; let id = null, cx = 0, cy = 0; const home = () => { st.style.left = st.style.top = ""; nub.style.transform = ""; st.classList.remove("on"); touch.sx = touch.sy = 0; }; touch.stuck = touch.out = 0;
+    const move = e => { let x = e.clientX - cx, y = e.clientY - cy; const m = Math.hypot(x, y); if (m > R * 1.35) { cx += x / m * (m - R * 1.35); cy += y / m * (m - R * 1.35); st.style.left = cx + "px"; st.style.top = cy + "px"; x = e.clientX - cx; y = e.clientY - cy; } const k = Math.min(1, Math.hypot(x, y) / R), a = Math.atan2(y, x), v = k < 0.14 ? 0 : (k - 0.14) / 0.86; touch.sx = Math.cos(a) * v; touch.sy = Math.sin(a) * v; nub.style.transform = `translate(${Math.cos(a) * k * R * 0.72}px, ${Math.sin(a) * k * R * 0.72}px)`; };
+    zone.addEventListener("pointerdown", e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; zone.setPointerCapture(id); cx = e.clientX; cy = e.clientY; st.style.left = cx + "px"; st.style.top = cy + "px"; st.classList.add("on"); move(e); }); zone.addEventListener("pointermove", e => { if (e.pointerId === id) move(e); }); for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) zone.addEventListener(k, e => { if (e.pointerId === id) { id = null; home(); } }); home();
+    const hold = (n, on, off) => { const b = $(n); b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("on"); on(); }); for (const k of ["pointerup", "pointercancel"]) b.addEventListener(k, () => { b.classList.remove("on"); off && off(); }); };
+    hold("t-gas", () => { if (car === player) touch.fire = true; else touch.g = 1; }, () => { touch.g = 0; touch.fire = false; }); hold("t-brake", () => { touch.b = 1; }, () => { touch.b = 0; }); hold("t-hb", () => { touch.hb = true; }, () => { touch.hb = false; }); hold("t-door", () => GAME.useDoor()); hold("t-map", () => HUD.openMap(true)); hold("t-pause", () => pause(true)); hold("t-cam", () => nextCam());
+    addEventListener("contextmenu", e => e.preventDefault());
+  }
+  function touchDrive(DT) {                                // turns the thumb into wheel and pedals, every frame
+    const foot = car === player, pt = SAVE.touch === "point", x = touch.sx || 0, y = touch.sy || 0; touch.x = x; touch.y = foot ? y : 0; touch.gas = 0;
+    if (touch.was !== foot + SAVE.touch) { touch.was = foot + SAVE.touch; touch.g = touch.b = 0; touch.fire = touch.hb = false; $("t-gas").textContent = foot ? "hit" : "gas"; $("t-gas").hidden = foot ? !SAVE.crime : pt; $("t-brake").hidden = $("t-hb").hidden = foot; $("t-door").textContent = foot ? "get in" : "get out"; }
+    if (foot) return; const v = car.speedF || 0; if (!pt) { touch.gas = touch.b ? -1 : touch.g || 0; return; } const m = Math.hypot(x, y); touch.x = 0;
+    if (m > 0) { const up = env.camMode >= 2 ? camYaw : 0, da = angDiff(Math.atan2(x, -y) + up, car.a), ad = Math.abs(da); touch.back = touch.back ? ad > 1.7 : ad > 2.35 && v < 4;
+      if (touch.back) { touch.gas = -m; touch.x = clamp(-angDiff(Math.atan2(x, -y) + up + Math.PI, car.a) * 2, -1, 1); } else { touch.x = clamp(da * 2.4, -1, 1); const want = ad > 2.35 ? 0 : 7 + 60 * m * m * Math.max(0, 1 - ad * 1.1); touch.gas = v > want + 1.5 ? -clamp((v - want) * 0.12, 0.15, 1) : m > 0.92 || v < want ? Math.min(1, m * 1.15) : 0; } } else touch.back = false;
+    // nosed into a wall: back out on its own, wheel turned the other way, then carry on
+    if (touch.out > 0) { touch.out -= DT; touch.gas = -0.8; touch.x = -Math.sign(touch.x || 1); } else if (m > 0.4 && !touch.back && touch.gas > 0.3 && Math.abs(v) < 0.7) { if ((touch.stuck += DT) > 0.9) { touch.stuck = 0; touch.out = 1.1; } } else touch.stuck = 0; if (!m) touch.out = 0;
+    if (touch.b) { touch.gas = -1; touch.out = 0; }
   }
 
   async function boot() {
@@ -67,10 +88,10 @@ const MAIN = (() => {
     try {
       if (typeof THREE === "undefined") throw new Error("the 3d library didn't load. check the connection and reload.");
       const fonts = document.fonts ? Promise.race([Promise.all([document.fonts.load('800 40px "Barlow Condensed"'), document.fonts.load('600 20px "Barlow Condensed"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0;
-      const res = await fetch("map.json"); if (!res.ok) throw new Error("map.json " + res.status); let got = 0; const parts = [], rd = res.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; say("pulling 15,000 buildings off the truck", Math.min(0.6, got / 4.4e6 * 0.6)); }
+      const res = await fetch("map.json"); if (!res.ok) throw new Error("map.json " + res.status); let got = 0; const parts = [], rd = res.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; say("pulling 55,000 buildings off the truck", Math.min(0.6, got / 8.7e6 * 0.6)); }
       const map = JSON.parse(await new Blob(parts).text()); await fonts; say("pouring concrete", 0.66); await breathe(); prepare(map); say("planting pines", 0.78); await breathe(); R3.init(); say("starting the refinery", 0.9); await breathe(); for (const f of hooks.ready) f(); HUD.init();
       const st = snapToRoad(77, 244), spot = GAME.curb({ x: 77, y: 262 }, -1.1); Object.assign(player, { x: spot.x + Math.cos(st.a) * 2.6, y: spot.y + Math.sin(st.a) * 2.6, a: st.a }); if (buildingAt(player.x, player.y)) { player.x = st.x; player.y = st.y; } S.lastSafe = [st.x, st.y, 0]; cars.push(makeVehicle("sports", spot.x, spot.y, spot.a, { color: 0xb3261e, lock: 0, keep: 1 }));
-      camX = player.x; camY = player.y; env.camMode = SAVE.cam; wire(); setQual(SAVE.quality); $("o-cam").textContent = ["top down", "tilted", "chase"][env.camMode]; WORLD.stream(60, 190, 420, 4000); NPC.warm(); say("", 1); S.state = "title"; show("load", false); show("title", true); requestAnimationFrame(t => { last = t; frame(t); });
+      camX = player.x; camY = player.y; env.camMode = SAVE.cam; wire(); setQual(SAVE.quality); $("o-cam").textContent = CAMS[env.camMode]; setCrime(SAVE.crime); WORLD.stream(60, 190, 420, 4000); NPC.warm(); say("", 1); S.state = "title"; show("load", false); show("title", true); requestAnimationFrame(t => { last = t; frame(t); });
     } catch (e) { console.error(e); $("loadt").textContent = "couldn't start: " + e.message; }
   }
   addEventListener("DOMContentLoaded", boot);

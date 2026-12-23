@@ -185,20 +185,21 @@ const R3 = (() => {
   function setCamera(dt, focus) {
     const h = (Hd / 2) / (Math.tan(FOV * Math.PI / 360) * scale), mode = env.camMode || 0; let sx = 0, sy = 0; if (shake > 0) { sx = (Math.random() - 0.5) * shake / 14; sy = (Math.random() - 0.5) * shake / 14; }
     const z = focus.z || 0;
-    if (mode === 2) {
+    if (mode >= 2) {
       const d = focus.isPed ? 5.2 : 7.6 + Math.min(4, Math.hypot(focus.vx, focus.vy) * 0.07) + focus.len * 0.3, up = focus.isPed ? 2.7 : 3.1 + (focus.ht || 1.5) * 0.45, fx = Math.sin(camYaw), fy = -Math.cos(camYaw);
       let k = 1; for (let t = 0.25; t <= 1; t += 0.125) if (z < 4 && buildingAt(focus.x - fx * d * t, focus.y - fy * d * t)) { k = Math.max(0.25, t - 0.15); break; }
       camPos.set(focus.x - fx * d * k + sx * 0.3, z + up + (1 - k) * 2.5, focus.y - fy * d * k + sy * 0.3); camLook.set(focus.x + fx * 6, z + 1.2, focus.y + fy * 6); camera.up.set(0, 1, 0); camera.near = 0.6; camera.far = 1900;
+      if (mode === 3 && !focus.isPed) { const a = focus.a, hx = Math.sin(a), hy = -Math.cos(a), o = focus.len * 0.2, ey = z + (focus.ht || focus.spec.ht) * 0.86 + (focus.bob || 0); camPos.set(focus.x + hx * o, ey, focus.y + hy * o); camLook.set(focus.x + hx * 30, ey - 0.7 + (focus.pitch || 0) * 26, focus.y + hy * 30); camera.up.set(Math.cos(a) * (focus.roll || 0) * 0.5, 1, Math.sin(a) * (focus.roll || 0) * 0.5); camera.near = 0.25; }
     } else {
       const tilt = mode === 1 ? 0.62 : 0.0; camPos.set(camX + sx, z + h * Math.cos(tilt), camY + sy + h * Math.sin(tilt)); camLook.set(camX + sx, z, camY + sy); camera.up.set(0, mode === 1 ? 1 : 0, mode === 1 ? 0 : -1); camera.near = Math.max(2, h * 0.08); camera.far = h * 3.2 + 260;
     }
     if (env.cine) { camPos.set(...env.cine.pos); camLook.set(...env.cine.look); camera.up.set(0, 1, 0); camera.near = 1; camera.far = 2600; }
-    camera.position.copy(camPos); camera.lookAt(camLook); const wide = mode === 2 && !focus.isPed ? 58 + Math.min(16, Math.hypot(focus.vx, focus.vy) * 0.32) : mode === 2 || env.cine ? 55 : FOV; camera.fov += (wide - camera.fov) * (mode === 2 ? Math.min(1, dt * 4) : 1); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    camera.position.copy(camPos); camera.lookAt(camLook); const wide = mode >= 2 && !focus.isPed ? 58 + Math.min(16, Math.hypot(focus.vx, focus.vy) * 0.32) : mode >= 2 || env.cine ? 55 : FOV; camera.fov += (wide - camera.fov) * (mode >= 2 ? Math.min(1, dt * 4) : 1); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
   function frame(dt, focus) {
     ln = pnA = pnB = 0; U.uT.value = (U.uT.value + dt) % 5000;
     setCamera(dt, focus);
-    const mode = env.camMode || 0, far = mode === 2 || env.cine, vx = env.cine ? camLook.x : focus.x, vy = env.cine ? camLook.z : focus.y, viewR = far ? 620 : Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 ? 190 : 60);
+    const mode = env.camMode || 0, far = mode >= 2 || env.cine, vx = env.cine ? camLook.x : focus.x, vy = env.cine ? camLook.z : focus.y, viewR = far ? 620 : Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 ? 190 : 60);
     WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 7); lastX = vx; lastY = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
     // sun, sky, haze
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);
@@ -255,7 +256,7 @@ const R3 = (() => {
       }
       if (night > 0.02) for (const l of c.lamps) if (!l.off && inLM(l.x, l.y, 20)) { const k = night, w = l.col; light(l.x, l.y, 25, (w ? 2.0 : 2.5) * k, (w ? 1.75 : 1.5) * k, (w ? 1.35 : 0.62) * k); glow(l.x, l.y, l.z - 0.1, 1.3, 1.5 * k, (w ? 1.3 : 0.9) * k, (w ? 1 : 0.35) * k); }
     }
-    for (const p of env.items || []) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);
+    if (SAVE.crime) for (const p of env.items || []) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);
   }
   const SIG = { g: [0.1, 2.6, 0.7], y: [3, 1.7, 0.1], r: [3.2, 0.12, 0.08] };
   function drawSignals(inLM, night) {

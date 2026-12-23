@@ -17,7 +17,7 @@ const SFX = (() => {
     if (car !== player) engineOn(car);
   }
   // how loud and which side, from where it happens
-  function at(x, y, ref = 14) { const dx = x - car.x, dy = y - car.y, d = Math.hypot(dx, dy), yaw = env.camMode === 2 ? camYaw : 0; return { v: d > 220 ? 0 : 1 / (1 + (d / ref) ** 1.6), p: clamp((dx * Math.cos(yaw) + dy * Math.sin(yaw)) / (d + 14), -0.9, 0.9) }; }
+  function at(x, y, ref = 14) { const dx = x - car.x, dy = y - car.y, d = Math.hypot(dx, dy), yaw = env.camMode >= 2 ? camYaw : 0; return { v: d > 220 ? 0 : 1 / (1 + (d / ref) ** 1.6), p: clamp((dx * Math.cos(yaw) + dy * Math.sin(yaw)) / (d + 14), -0.9, 0.9) }; }
   function out(x, y, ref) { const g = ac.createGain(), p = ac.createStereoPanner(), q = x === undefined ? { v: 1, p: 0 } : at(x, y, ref); g.gain.value = q.v; p.pan.value = q.p; g.connect(p).connect(fx); return { g, v: q.v }; }
   function burst(dst, t, dur, type, f0, f1, vol, q = 0.8) { const s = ac.createBufferSource(); s.buffer = noiseBuf; const b = ac.createBiquadFilter(), g = ac.createGain(); b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f0, t); b.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); s.connect(b).connect(g).connect(dst); s.start(t, Math.random()); s.stop(t + dur + 0.02); }
   function tone(dst, t, dur, type, f0, f1, vol, att = 0.004) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(18, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.exponentialRampToValueAtTime(0.0005, t + dur); o.connect(g).connect(dst); o.start(t); o.stop(t + dur + 0.02); return o; }
@@ -62,8 +62,8 @@ const SFX = (() => {
     if (!ac || ac.state !== "running") return; const t = now(), set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k), S = GAME.S;
     let skid = 0, dirt = 0, wind = 0;
     if (eng) {
-      const v = eng.v, sp = Math.abs(v.speedF || 0), G = [0, 9, 17, 27, 40, 60], gas = Math.abs(S.gas || 0); while (eng.gear < 4 && sp > G[eng.gear + 1]) eng.gear++; while (eng.gear > 0 && sp < G[eng.gear] - 2.5) eng.gear--; const f = (sp - G[eng.gear]) / (G[eng.gear + 1] - G[eng.gear]);
-      const want = 0.16 + clamp(f, 0, 1.1) * 0.62 + gas * 0.16 + (v.slide > 0.3 && gas ? 0.2 : 0); eng.rpm += (want - eng.rpm) * Math.min(1, dt * 7); const big = v.spec.mass > 1.5 ? 0.72 : v.type === "sports" ? 1.4 : v.type === "muscle" ? 0.82 : 1; for (const o of eng.o) set(o.frequency, (48 + eng.rpm * 190) * o.k * big, 0.03); set(eng.lp.frequency, 260 + eng.rpm * 1500 + gas * 900); set(eng.g.gain, v.sinking ? 0 : 0.045 + eng.rpm * 0.06 + gas * 0.04);
+      const v = eng.v, gas = Math.abs(S.gas || 0), f = v.rpm || 0.16;
+      const want = 0.04 + clamp(f, 0, 1.1) * 0.74 + gas * 0.14 + (v.slide > 0.3 && gas ? 0.2 : 0); eng.rpm += (want - eng.rpm) * Math.min(1, dt * 7); const big = v.spec.mass > 1.5 ? 0.72 : v.type === "sports" ? 1.4 : v.type === "muscle" ? 0.82 : 1; for (const o of eng.o) set(o.frequency, (48 + eng.rpm * 190) * o.k * big, 0.03); set(eng.lp.frequency, 260 + eng.rpm * 1500 + gas * 900); set(eng.g.gain, v.sinking ? 0 : 0.045 + eng.rpm * 0.06 + gas * 0.04);
       const spd = Math.hypot(v.vx, v.vy); skid = v.slide && v.road ? v.slide * Math.min(1, spd / 9) * (1 - env.wet * 0.6) : 0; dirt = !v.road && spd > 2 ? Math.min(1, spd / 14) : 0; wind = clamp((spd - 14) / 40, 0, 1);
     }
     for (const c of cars) if (c !== car && c.slide > 0.4 && c.cop) { const q = at(c.x, c.y, 16); skid = Math.max(skid, q.v * 0.6); }
