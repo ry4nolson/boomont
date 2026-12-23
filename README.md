@@ -21,6 +21,21 @@ touch: put your left thumb anywhere on the left side and push the way you want t
 
 controller: triggers drive, left stick steers, b or rb slides, y gets in and out, right stick zooms, lb switches the camera, d-pad up radio, start pauses. the pause menu says whether the page can see one (`pollPad` in core.js, `padUI` in main.js).
 
+## how to help
+
+found something broken? open an issue. say where you were (the street name on the screen is enough) and add a screenshot.
+
+want to fix it yourself? fork it, change something in `web/`, reload the page, send a pull request. there's no build step, it's plain javascript in the order index.html loads it. small pull requests go in faster than big ones.
+
+- if you touched a road or anything in core.js, run `node tools/drivecheck.js`. it drives every lane in town and lists anything that would stop a car. it needs node and nothing else.
+- names and jokes are all in `web/names.js`.
+- no real logos or brand names, and don't put anybody's real name or address in it.
+- anything you didn't make yourself (models, textures, sounds) needs a license that's ok in a public game, and a line in CREDITS.md.
+
+## license
+
+the code is mit, see LICENSE. that's only the code. the map data, photos, textures, people and the body of the rat rod came from other places and keep their own licenses. CREDITS.md has the list.
+
 ## what's in it
 
 - day and night, storms, wet roads, headlights and street lights, bloom, shadows. three.js. models and textures are generated in code, the ground is real aerial photos.
