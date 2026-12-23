@@ -4,11 +4,11 @@
 const streetName = (() => {
   const TAIL = / (street|avenue|boulevard|road|drive|parkway|lane|circle|place|loop|way|freeway|frontage road)( (north|south|east|west))?$/, SHORT = { street: "st", avenue: "ave", boulevard: "blvd", road: "rd", drive: "dr", parkway: "pkwy", lane: "ln", circle: "cir", place: "pl", freeway: "fwy", loop: "loop", way: "way", "frontage road": "feeder" }, memo = new Map();
   return (raw, how = "") => {
-    const key = how + raw; let v = memo.get(key); if (v !== undefined) return v; let n = raw.split(";")[0].toLowerCase().trim();
+    const key = how + raw; let v = memo.get(key); if (v !== undefined) return v; const [road, town] = raw.split("@"), T = town && TOWNS.streets[town] || {}, joke = q => T[q] || STREET[q]; let n = road.split(";")[0].toLowerCase().trim();
     if (/^i (\d)/.test(n)) v = n.replace(/^i /, "i-"); else if (/^interstate highway 10/.test(n)) v = "i-10 feeder";
     else if (/martin luther king/.test(n)) { const f = /frontage/.test(n), d = /^south /.test(n); v = how === "short" ? "mlk" : how === "blade" ? "martin luther king jr pkwy" : (d ? "south " : "") + "martin luther king jr. parkway" + (f ? " frontage road" : ""); }
-    else if (STREET[n]) v = STREET[n].replace(/ street$/, how === "short" ? "" : how === "blade" ? " st" : " street");
-    else { let pre = "", m = n.match(/^((?:north|south|east|west|old) )(?=\S+ \S)/); if (m && m[1]) { pre = m[1]; n = n.slice(pre.length); } let tail = "", t = n.replace(/ freeway frontage road$/, " frontage road").match(TAIL); if (t) { n = n.replace(/ freeway frontage road$/, " frontage road").slice(0, t.index); tail = t[1]; } n = STREET[n] || n; const old = pre === "old " ? pre : ""; v = how === "short" ? old + n : how === "blade" ? old + n + (tail ? " " + SHORT[tail] : "") : pre + n + (tail ? " " + tail : "") + (t && t[2] ? t[2] : ""); }
+    else if (joke(n)) v = joke(n).replace(/ street$/, how === "short" ? "" : how === "blade" ? " st" : " street");
+    else { let pre = "", m = n.match(/^((?:north|south|east|west|old) )(?=\S+ \S)/); if (m && m[1]) { pre = m[1]; n = n.slice(pre.length); } let tail = "", t = n.replace(/ freeway frontage road$/, " frontage road").match(TAIL); if (t) { n = n.replace(/ freeway frontage road$/, " frontage road").slice(0, t.index); tail = t[1]; } n = joke(n) || n; const old = pre === "old " ? pre : ""; v = how === "short" ? old + n : how === "blade" ? old + n + (tail ? " " + SHORT[tail] : "") : pre + n + (tail ? " " + tail : "") + (t && t[2] ? t[2] : ""); }
     memo.set(key, v); return v;
   };
 })();

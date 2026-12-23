@@ -1,5 +1,5 @@
 // drives every lane of every freeway, ramp and street with no browser and reports anything that would stop a car.
-// node tools/drivecheck.js [web folder] [--all] [--json out.json]
+// node tools/drivecheck.js [web folder] [--all] [--json out.json] [--town lumberton]
 // it loads the game's own core.js, so it sees the same heights, walls and rails the game does.
 const fs = require("fs"), path = require("path"), vm = require("vm");
 const args = process.argv.slice(2), web = args[0] && !args[0].startsWith("--") ? args[0] : path.join(__dirname, "../web"), all = args.includes("--all"), out = args.includes("--json") ? args[args.indexOf("--json") + 1] : null;
@@ -7,7 +7,7 @@ const el = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimi
 const box = { console, performance, Math, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} }, navigator: {}, document: el(), location: { search: "", hash: "" }, matchMedia: () => ({ matches: false }) };
 box.window = box.self = box; vm.createContext(box);
 for (const f of ["names.js", "core.js"]) vm.runInContext(fs.readFileSync(path.join(web, f), "utf8"), box, { filename: f });
-box.__m = JSON.parse(fs.readFileSync(path.join(web, "map.json"), "utf8"));
+box.__m = require("./towns.js")(web, box);
 const G = vm.runInContext("prepare(typeof unpack === 'function' ? unpack(__m) : __m); ({ MAP, query, groundAt, offsets, BANK, walkW, segDist2, segT, lerp, railsOf: typeof railsOf === 'function' ? railsOf : null })", box);
 const { MAP, query, groundAt, offsets, BANK, walkW, segDist2, segT, lerp } = G;
 

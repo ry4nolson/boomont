@@ -24,6 +24,8 @@ float skyAt(vec3 p) {
   float o1 = a1 / sqrt(1. + a1 * a1), o2 = a2 / sqrt(1. + a2 * a2), o3 = a3 / sqrt(1. + a3 * a3);
   return 1. - k * min(.9, o1 * .3 + o2 * .38 + o3 * .38);
 }
+// past the edge of the photo it's the made up ground, same as with no photo at all
+bool shot(vec2 w) { vec2 q = (w - uFarB.xy) / uFarB.zw; return uPhOn > .5 && min(q.x, q.y) > 0. && max(q.x, q.y) < 1.; }
 // the aerial photo at a spot. one photo pixel is 75 cm, so the lookup gets nudged by noise to keep edges from looking like a blurry jpeg
 vec3 photo(vec2 w) {
   vec3 f = texture2D(uFar, (w - uFarB.xy) / uFarB.zw).rgb; vec2 a = w - uPhR.xy, b = uPhR.zw - w; float k = smoothstep(4., 60., min(min(a.x, a.y), min(b.x, b.y)));
@@ -69,7 +71,7 @@ if (tint > 4.5 && iA.w < .5) transformed = vec3(0., -5., 0.); else transformed =
 vTint = tint < .5 ? iShirt : tint < 1.5 ? iPants : tint < 2.5 ? iSkin : tint < 3.5 ? iHair : vec3(.02);`);
     if (o.leaf) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>
 vLeaf = leaf; vLN = normal; vLU = uv; vTr = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .211); vCol = iCol;
-${o.lush ? "" : `if (uPhOn > .5) { vec3 f = textureLod(uFar, (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }`}
+${o.lush ? "" : `vec2 fq = (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw; if (uPhOn > .5 && min(fq.x, fq.y) > 0. && max(fq.x, fq.y) < 1.) { vec3 f = textureLod(uFar, fq, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }`}
 { vec2 gp = instanceMatrix[3].xz; float gust = .35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.); float ph = uT * 1.3 + gp.x * .3 + gp.y * .2; float k = transformed.y * transformed.y * .0024 * gust; transformed.x += k * .5; transformed.x += sin(ph) * k + step(1.5, leaf) * sin(uT * (3.7 + gust) + position.z * 3. + ph) * (.03 + .045 * gust); transformed.z += cos(ph * .8) * k; }`);
     if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; vSm = seam; ${o.inst ? "vCol = iCol; vSt = iSt; vDr = iMo.z; if (whl.y > .01) { vec3 q = transformed - whl.xyz; float c = cos(iMo.y), s = sin(iMo.y); q.yz = vec2(q.y * c + q.z * s, -q.y * s + q.z * c); float a = -iMo.x * whl.w, d = cos(a), e = sin(a); q.xz = vec2(q.x * d + q.z * e, -q.x * e + q.z * d); transformed = q + whl.xyz; }" : "vCol = vec3(1.); vSt = vec4(0.);"}
 ${o.inst ? `vOff = 0.; if (iMo.w < -.5) { if (abs(zone + iMo.w) > .5) transformed = vec3(0.); }      // a loose piece: only that part of the car. see wreck.js
@@ -102,7 +104,7 @@ float vegW = 0.;
   float k = ${o.bank ? "0." : "smoothstep(.5, .57, ur)"};
   vec3 as = texture2D(uAsph, vWP.xz / 11.).rgb * (1.15 + nB.g * .55) * vec3(1.08, 1.04, .95);
   gr = mix(gr, as, k);
-  if (uPhOn > .5) { vec3 p = photo(vWP.xz); vec4 nC = texture2D(uNoise, vWP.xz / 5.3), wr = texture2D(uWear, vWP.zx / 24.); float l = dot(p, vec3(.3, .55, .15)), hi = max(p.r, max(p.g, p.b)) + .004;
+  if (shot(vWP.xz)) { vec3 p = photo(vWP.xz); vec4 nC = texture2D(uNoise, vWP.xz / 5.3), wr = texture2D(uWear, vWP.zx / 24.); float l = dot(p, vec3(.3, .55, .15)), hi = max(p.r, max(p.g, p.b)) + .004;
     // the photo knows what's green, what's dry and what's paved. it doesn't know where one stops, so the noise decides that
     float veg = max(smoothstep(.0, .12, p.g / (max(p.r, p.b) + .004) - 1.), smoothstep(.2, .42, (p.r - p.b) / hi)); vec4 nE = texture2D(uNoise, vWP.xz / 1.7); veg = smoothstep(.36, .56, veg + (nC.r - .5) * .16 + (nE.r - .5) * .34 + (nE.b - .5) * .2);${o.bank ? " veg = 1.; p = mix(p, l * vec3(.9, 1.12, .5), .8);" : ""}
     vec2 g2 = mat2(.8, -.6, .6, .8) * vWP.xz; vec3 m0 = max(texture2D(map, vMapUv, 12.).rgb, .01), dg = texture2D(map, vMapUv).rgb / m0, dh = texture2D(map, g2 / 6.1).rgb / m0;
@@ -157,7 +159,7 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
 { float n = texture2D(uNoise, vWP.xz / 31.).r; diffuseColor.rgb *= .84 + .32 * n; ${o.flat ? "" : `
   float al = texture2D(uNoise, vec2(vMapUv.x * .21, vMapUv.y * .035)).b * .6 + texture2D(uNoise, vec2(vMapUv.x * .05, vMapUv.y * .02)).g * .4; diffuseColor.rgb *= mix(vec3(1.06), vec3(.62, .64, .63), smoothstep(.5, .68, al) * .75);      // the black streaks every roof down here gets
 `}${o.flat ? `
-  if (uPhOn > .5 && abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .95) { vec3 d = texture2D(map, vMapUv).rgb / max(texture2D(map, vMapUv, 12.).rgb, .01); vec3 p_ = photo(vWP.xz); float l_ = dot(p_, vec3(.3, .55, .15)); p_ = mix(p_, vec3(.29, .285, .27), smoothstep(.27, .12, l_) * .8); p_ *= 1. + .35 * smoothstep(.28, .4, l_); diffuseColor.rgb = p_ * mix(vec3(1.), d, .7) * (.92 + .16 * n); }
+  if (shot(vWP.xz) && abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .95) { vec3 d = texture2D(map, vMapUv).rgb / max(texture2D(map, vMapUv, 12.).rgb, .01); vec3 p_ = photo(vWP.xz); float l_ = dot(p_, vec3(.3, .55, .15)); p_ = mix(p_, vec3(.29, .285, .27), smoothstep(.27, .12, l_) * .8); p_ *= 1. + .35 * smoothstep(.28, .4, l_); diffuseColor.rgb = p_ * mix(vec3(1.), d, .7) * (.92 + .16 * n); }
   if (abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .95) { vec4 wr = texture2D(uWear, vWP.zx / 19.); float po = texture2D(uNoise, vWP.xz / 14.).r * .7 + texture2D(uNoise, vWP.xz / 5.).g * .3, ring = smoothstep(.46, .62, po) - smoothstep(.62, .78, po) * .5;      // where the rain sits and dries
     vec2 q = abs(fract(vMapUv * vec2(3.3, .8)) - .5); float pt = step(.86, h21(floor(vMapUv * vec2(3.3, .8)) + 5.)); diffuseColor.rgb *= (1. - ring * .2) * (1. - wr.r * .4) * (1. - pt * .22) * (1. - smoothstep(.485, .5, max(q.x, q.y)) * .25); }` : ""} }`;
     if (o.slab) col += `

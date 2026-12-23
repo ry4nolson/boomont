@@ -1,0 +1,19 @@
+# every pull request that touches the map gets driven, every lane, with every town. it has to say 0 bad spots
+name: drive
+on:
+  pull_request:
+    paths: ["web/map.json", "web/core.js", "web/names.js", "web/towns.js", "web/towns/**", "tools/drivecheck.js", "tools/towns.js", ".github/workflows/drive.yml"]
+permissions:
+  contents: read
+jobs:
+  drive:
+    name: 0 bad spots
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node tools/drivecheck.js
+      - run: node tools/drivecheck.js --town "$(ls -d web/towns/*/ | xargs -n1 basename | paste -sd,)"

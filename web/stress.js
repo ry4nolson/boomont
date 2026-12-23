@@ -8,8 +8,8 @@ const STRESS = (() => {
   if (!on) return { on };
   window.save = () => {};                                // whatever it does to your settings, it doesn't keep
   const S = GAME.S, wait = s => new Promise(r => setTimeout(r, s * 1000)), avg = l => l.reduce((a, b) => a + b, 0) / (l.length || 1), r1 = v => Math.round(v * 10) / 10;
-  const TOP = 0, BACK = 2, NAME = { [TOP]: "straight down", [BACK]: "behind the car" }, LEVELS = ["high", "high, fewer pixels", "medium", "medium, fewer pixels", "low"];
-  const SPOT = { [TOP]: [171, 280], [BACK]: [-1959, 756] };      // the heaviest corners in town for each camera, says tools/budget.js
+  const TOP = 0, BACK = 2, SEAT = 4, VIEWS = typeof COCKPIT === "undefined" ? [TOP, BACK] : [TOP, BACK, SEAT], NAME = { [TOP]: "straight down", [BACK]: "behind the car", [SEAT]: "driver's seat" }, LEVELS = ["high", "high, fewer pixels", "medium", "medium, fewer pixels", "low"];
+  const SPOT = { [TOP]: [171, 280], [BACK]: [-1959, 756], [SEAT]: [-1959, 756] };      // the heaviest corners in town for each camera, says tools/budget.js
   // moving cars, people. the first one is as busy as the game gets on its own
   const CROWD = [[46, 34], [80, 50], [120, 75], [180, 100], [270, 130], [400, 160], [600, 160]], CALLS = [250, 500, 1000, 2000, 4000, 8000], TRIS = [1, 2, 4, 8, 16, 32];
   const SMOOTH = 55, BROKE = 28, MEASURE = 2, SETTLE = 0.8;
@@ -36,7 +36,7 @@ const STRESS = (() => {
   // ---------------------------------------------------------------- setting up a scene
   let hold = null, wantCars = 0, wantPeople = 0, slots = [], drive = null;
   function go(cam) {
-    drive = null; cars.length = people.length = 0; const [x, y] = SPOT[cam], q = snapToRoad(x, y, 300, 6); cars.push(car); hold = { x: q.x, y: q.y, z: q.z || 0, a: q.a + (cam === BACK ? Math.PI : 0) }; MAIN.warp(x, y);      // the heavy view back there is the other way
+    drive = null; cars.length = people.length = 0; const [x, y] = SPOT[cam], q = snapToRoad(x, y, 300, 6); cars.push(car); hold = { x: q.x, y: q.y, z: q.z || 0, a: q.a + (cam === TOP ? 0 : Math.PI) }; MAIN.warp(x, y);      // the heavy view back there is the other way
     env.camMode = cam; camYaw = camBase = hold.a; look.yaw = look.p = 0; zoomMul = 1; scale = Math.min(innerWidth, innerHeight * 1.25) / 74; slots = lay(q.x, q.y); wantCars = wantPeople = 0; env.trafficMul = 0;
   }
   // real lanes first, then anywhere that isn't a building
@@ -85,9 +85,9 @@ const STRESS = (() => {
     say("waiting on the last few models", 0.02); for (let n = -1, same = 0, i = 0; i < 20 && same < 3; i++) { const m = CREW.folks.length + CREW.pets.length; same = m === n && m ? same + 1 : 0; n = m; await wait(1); }
     let k = 0.05; const tick = (t, d) => say(t, k += d);
     // 1. as busy as the game gets, at every graphics level
-    for (const cam of [TOP, BACK]) {
+    for (const cam of VIEWS) {
       go(cam); await crowd(...CROWD[0]); await wait(1.5);
-      for (let l = 0; l < 5; l++) { tick(`${NAME[cam]}, graphics on ${LEVELS[l]}`, 0.02); MAIN.setLevel(l); topUp(); keep("level", cam, await measure(), { level: l }); }
+      for (let l = 0; l < 5; l++) { tick(`${NAME[cam]}, graphics on ${LEVELS[l]}`, 0.015); MAIN.setLevel(l); topUp(); keep("level", cam, await measure(), { level: l }); }
       MAIN.setLevel(def); Object.assign(env, { hour: 21.5, forced: "storm", cloudy: 1, rain: 0.9, wet: 1 }); tick(`${NAME[cam]}, wet night`, 0.02); topUp(); keep("wet night", cam, await measure()); Object.assign(env, { hour: 15, forced: "clear", cloudy: 0, rain: 0, wet: 0 });
     }
     // 2. cars and people till it breaks
@@ -96,7 +96,7 @@ const STRESS = (() => {
     go(BACK); await crowd(...CROWD[0]);
     for (const [what, l, add] of [["draw calls", CALLS, addCalls], ["million triangles", TRIS, addTris]]) { for (const n of l) { tick(`${n} more ${what}`, 0.02); add(n); topUp(); const r = keep(what, BACK, await measure(), { n }); if (r.fps < BROKE) break; } clear(); await wait(0.5); }
     // 4. a drive, for the hiccups when new blocks load
-    for (const cam of [TOP, BACK]) { tick(`driving, ${NAME[cam]}`, 0.03); go(cam); const q = snapToRoad(...SPOT[cam], 300, 3); drive = { r: q.r, i: 0, d: 1, s: 0 }; env.trafficMul = 1; keep("drive", cam, await measure(9, 1.5)); }
+    for (const cam of VIEWS) { tick(`driving, ${NAME[cam]}`, 0.03); go(cam); const q = snapToRoad(...SPOT[cam], 300, 3); drive = { r: q.r, i: 0, d: 1, s: 0 }; env.trafficMul = 1; keep("drive", cam, await measure(9, 1.5)); }
     // 5. the same thing as the start of 2. if it's slower now, that's heat
     tick("one more look, to see if it got hot", 0.02); go(BACK); await crowd(...CROWD[0]); keep("again", BACK, await measure(MEASURE, 2)); say("done", 1); finish(def);
   }
@@ -107,8 +107,8 @@ const STRESS = (() => {
     const ln = r => `${r.fps} fps, slow ones ${r.slow} ms, code ${r.code}, gpu ${r.gpu ?? "?"}, ${r.calls} calls, ${r.tris}m tris`, of = (w, cam) => R.filter(r => r.what === w && r.cam === cam), T = [];
     const hz = Math.round(1000 / Math.min(...R.map(r => r.mid)));
     const head = [TOP, BACK].map(cam => { const l = of("crowd", cam), ok = l.filter(r => r.fps >= SMOOTH).pop(), bad = l.find(r => r.fps < BROKE), first = l[0]; return `${NAME[cam]}: ${ok ? `smooth up to ${ok.c} cars and ${ok.p} people` : `${Math.round(first.fps)} fps with normal traffic, so never quite smooth`}. ${bad ? `broke at ${bad.c} cars and ${bad.p} people` : "never broke"}.`; });
-    T.push("409 stress test, version 1", `${os}, ${chip}`, `${innerWidth}x${innerHeight}, pixel ratio ${r1(devicePixelRatio)}, screen about ${hz} hz, graphics on ${LEVELS[def]}`, "", ...head);
-    for (const cam of [TOP, BACK]) { T.push("", NAME[cam].toUpperCase()); for (const r of of("level", cam)) T.push(`${LEVELS[r.level]}: ${ln(r)}`); for (const r of of("wet night", cam)) T.push(`wet night: ${ln(r)}`); for (const r of of("crowd", cam)) T.push(`${r.c} cars ${r.p} people: ${ln(r)}`); for (const r of of("draw calls", cam)) T.push(`+${r.n} calls: ${ln(r)}`); for (const r of of("million triangles", cam)) T.push(`+${r.n}m tris: ${ln(r)}`); for (const r of of("drive", cam)) T.push(`driving: ${ln(r)}, worst ${r.worst} ms, ${r.long} hiccups`); for (const r of of("again", cam)) T.push(`same as the start, hot: ${ln(r)}`); }
+    T.push("409 stress test, version 2", `${os}, ${chip}`, `${innerWidth}x${innerHeight}, pixel ratio ${r1(devicePixelRatio)}, screen about ${hz} hz, graphics on ${LEVELS[def]}${typeof AWAKE === "undefined" ? "" : `, keep awake: ${AWAKE.how}`}`, "", ...head);
+    for (const cam of VIEWS) { T.push("", NAME[cam].toUpperCase()); for (const r of of("level", cam)) T.push(`${LEVELS[r.level]}: ${ln(r)}`); for (const r of of("wet night", cam)) T.push(`wet night: ${ln(r)}`); for (const r of of("crowd", cam)) T.push(`${r.c} cars ${r.p} people: ${ln(r)}`); for (const r of of("draw calls", cam)) T.push(`+${r.n} calls: ${ln(r)}`); for (const r of of("million triangles", cam)) T.push(`+${r.n}m tris: ${ln(r)}`); for (const r of of("drive", cam)) T.push(`driving: ${ln(r)}, worst ${r.worst} ms, ${r.long} hiccups`); for (const r of of("again", cam)) T.push(`same as the start, hot: ${ln(r)}`); }
     out.text = T.join("\n"); out.done = true; panel(head, out.text);
   }
   const el = (tag, css, text) => { const e = document.createElement(tag); e.style.cssText = css; if (text) e.textContent = text; return e; };
@@ -120,7 +120,7 @@ const STRESS = (() => {
     p.append(el("div", "font-size:44px;font-weight:800;font-style:italic;", "done"), big, copy); if (navigator.share) p.append(share); p.append(back, pre); document.body.append(p); hold = null; wantCars = wantPeople = 0; bar.remove(); S.state = "stress over";
   }
   hooks.ready.push(() => {
-    const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", "it piles on cars and people till the game breaks, about two and a half minutes. hold a phone sideways, turn off battery saver, and leave this on the screen the whole time. it's supposed to get ugly near the end."), b); document.body.append(p);
+    const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", "it piles on cars and people till the game breaks, about three minutes. hold a phone sideways, turn off battery saver, and leave this on the screen the whole time. it's supposed to get ugly near the end."), b); document.body.append(p);
     bar = el("div", "position:fixed;left:0;right:0;top:0;z-index:9;background:rgba(9,9,12,.8);padding:8px 6vw 10px;font-size:20px;"); bar.append(el("div", "margin-bottom:6px;"), el("div", "height:4px;width:0;background:var(--sodium);"));
     const start = () => { if (start.did) return; start.did = 1; MAIN.play(); p.remove(); document.body.append(bar); say("getting ready", 0); run().catch(e => { console.error(e); out.error = e.message; out.done = true; hold = null; before = null; const w = el("div", COVER); const again = el("button", BTN, "run it again"); again.onclick = () => location.reload(); w.append(el("div", "font-size:30px;max-width:26em;", e.message), again); document.body.append(w); }); };
     b.onclick = start; const t = setInterval(() => { if (S.state === "play") { clearInterval(t); start(); } }, 200);      // a key or a controller button starts the game underneath, so go with it
