@@ -156,31 +156,33 @@ const WORLD = (() => {
     const b = bucket("concrete"), dx = s.bx - s.ax, dz = s.by - s.ay, L = Math.hypot(dx, dz) || 1, C = [0.86, 0.85, 0.82], hi = Math.min(za, zb) > 4.6;
     for (const k of [1, -1]) {
       const n = [-dz / L * k, 0, dx / L * k], q = (e, off, y) => { const v = P(e, off * k, y, 3, 3); return [v[0], v[1], v[2], (e ? L : 0) / 3, v[1] / 3]; };
-      const lo = e => hi ? -1.1 : -(e ? zb : za);
-      b.quad(q(0, hw, 0.95), q(1, hw, 0.95), q(1, hw, lo(1)), q(0, hw, lo(0)), n, C);
-      b.quad(q(0, hw, 0.95), q(1, hw, 0.95), q(1, hw - 0.28, 0.95), q(0, hw - 0.28, 0.95), UP, [1.1, 1.1, 1.06]);
-      b.quad(q(0, hw - 0.28, 0.95), q(1, hw - 0.28, 0.95), q(1, hw - 0.28, 0.1), q(0, hw - 0.28, 0.1), n.map(v => -v), C);
+      for (const [t0, t1] of railsOf(s.r, s.i, k)) {
+        const w = (t, off, y) => { const a = q(0, off, y), c = q(1, off, y); return a.map((v, m) => lerp(v, c[m], t)); }, lo = t => hi ? -1.1 : -lerp(za, zb, t);
+        b.quad(w(t0, hw, 0.95), w(t1, hw, 0.95), w(t1, hw, lo(t1)), w(t0, hw, lo(t0)), n, C);
+        b.quad(w(t0, hw, 0.95), w(t1, hw, 0.95), w(t1, hw - 0.28, 0.95), w(t0, hw - 0.28, 0.95), UP, [1.1, 1.1, 1.06]);
+        b.quad(w(t0, hw - 0.28, 0.95), w(t1, hw - 0.28, 0.95), w(t1, hw - 0.28, 0.1), w(t0, hw - 0.28, 0.1), n.map(v => -v), C);
+      }
     }
     if (hi) {
       const q = (e, off) => { const v = P(e, off, -1.1, 3, 3); return v; };
       b.quad(q(0, hw), q(0, -hw), q(1, -hw), q(1, hw), [0, -1, 0], [0.5, 0.5, 0.5]);
       if (L > 8 || s.i % 3 === 0) {
         const mx = (s.ax + s.bx) / 2, mz = (s.ay + s.by) / 2, top = (za + zb) / 2 - 1.1;
-        for (const k of hw > 5 ? [-0.6, 0.6] : [0]) { const px = mx - dz / L * hw * k, pz = mz + dx / L * hw * k; if (!nearestGround(px, pz)) box(px, 0, pz, 1.1, top, 1.1, Math.atan2(dx, -dz), "concrete", [0.8, 0.79, 0.76]); }
+        for (const k of hw > 5 ? [-0.6, 0.6] : [0]) { const px = mx - dz / L * hw * k, pz = mz + dx / L * hw * k; if (!inRoad(px, pz, top)) box(px, 0, pz, 1.1, top, 1.1, Math.atan2(dx, -dz), "concrete", [0.8, 0.79, 0.76]); }
       }
     }
   }
-  // is there a street at ground level here? don't stand a bridge leg in it
-  function nearestGround(x, y) { for (const s of query(x, y, x, y, "segs")) if (s.r.c <= 7 && s.az < 1 && s.bz < 1 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 1) ** 2) return true; return false; }
+  // is there a road down there? don't stand a bridge leg in it
+  function inRoad(x, y, top) { for (const s of query(x, y, x, y, "segs")) if (s.r.c <= 7 && Math.min(s.az, s.bz) < top - 1 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 1.4) ** 2) return true; return false; }
   function box(x, y, z, w, h, l, a, mat, col = WHITE, top = mat) {
     const c = Math.cos(a), s = Math.sin(a), [tx, ty] = tw[mat], pt = (u, v) => [x + u * c - v * s, z + u * s + v * c], kit = mat === "kit", U = kit ? () => 0.125 : v => v, V = kit ? () => 0.875 : v => v;      // the kit's first square is plain paint
     const q = [pt(-w / 2, -l / 2), pt(w / 2, -l / 2), pt(w / 2, l / 2), pt(-w / 2, l / 2)], b = bucket(mat);
     for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4], n = [(A[0] + B[0]) / 2 - x, 0, (A[1] + B[1]) / 2 - z], len = Math.hypot(B[0] - A[0], B[1] - A[1]) / tx, d = Math.hypot(n[0], n[2]) || 1; n[0] /= d; n[2] /= d; b.quad([A[0], y, A[1], U(0), V(0)], [B[0], y, B[1], U(len), V(0)], [B[0], y + h, B[1], U(len), V(h / ty)], [A[0], y + h, A[1], U(0), V(h / ty)], n, col); }
     const [ux, uy] = tw[top], T = q.map(v => [v[0], y + h, v[1], U(v[0] / ux), V(-v[1] / uy)]); bucket(top).quad(T[0], T[1], T[2], T[3], UP, col);
   }
-  function disc(x, z, r, y, h, mat, col = WHITE) {
+  function disc(x, z, r, y, h, mat, col = WHITE, gx = 0, gz = 0) {
     const [w, t] = tw[mat], b = bucket(mat), N = 20;
-    for (let i = 0; i < N; i++) { const v = [[x, z], [x + Math.cos(i / N * TAU) * r, z + Math.sin(i / N * TAU) * r], [x + Math.cos((i + 1) / N * TAU) * r, z + Math.sin((i + 1) / N * TAU) * r]].map(([a, c]) => [a, y + h, c, a / w, -c / t]); b.tri(v[0], v[1], v[2], UP, col); }
+    for (let i = 0; i < N; i++) { const v = [[x, z], [x + Math.cos(i / N * TAU) * r, z + Math.sin(i / N * TAU) * r], [x + Math.cos((i + 1) / N * TAU) * r, z + Math.sin((i + 1) / N * TAU) * r]].map(([a, c]) => [a, y + h + (a - x) * gx + (c - z) * gz, c, a / w, -c / t]); b.tri(v[0], v[1], v[2], UP, col); }
   }
 
   // ---------------------------------------------------------------- buildings
@@ -550,8 +552,9 @@ const WORLD = (() => {
     for (const [r, k] of c.ends) {
       const x = r.p[2 * k], z = r.p[2 * k + 1], h = r.z ? r.z[k] : 0, ww = walkW(r), lift = (8 - Math.min(8, r.c)) * 0.0016;
       const q = nodes.get(NK(x, z)), wide = r.c === 6 && q && q.n === 1 && h < 0.5 ? [8.6, 7.2, 6].find(R => ![0, 1, 2, 3, 4, 5, 6, 7].some(i => { const X = x + Math.cos(i * 0.785) * (R + ww + 0.6), Z = z + Math.sin(i * 0.785) * (R + ww + 0.6); return buildingAt(X, Z) || inWater(X, Z); })) || 0 : 0, rad = Math.max(wide, r.w / 2);      // a street that ends gets a round to turn around in
-      if (ww) disc(x, z, rad + ww, h, Y.walk, "concrete"); disc(x, z, rad + 0.26, h, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66]);
-      disc(x, z, rad, h, Y.road + lift - 0.0012, r.c === 8 ? "dirt" : "asphalt", r.k ? toned(r.k, r.c === 8 ? "dirt" : "asphalt", r.c === 8 ? 1 : 0.8) : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
+      let gx = 0, gz = 0; if (r.z) { const j = k ? k - 1 : 1, dx = r.p[2 * j] - x, dz = r.p[2 * j + 1] - z, g = (r.z[j] - h) / (dx * dx + dz * dz || 1); gx = dx * g; gz = dz * g; }      // on a ramp it leans with the street
+      if (h < 0.05 || !q || q.n < 2) { if (ww) disc(x, z, rad + ww, h, Y.walk, "concrete", WHITE, gx, gz); disc(x, z, rad + 0.26, h, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66], gx, gz); }
+      disc(x, z, rad, h, Y.road + lift - 0.0012, r.c === 8 ? "dirt" : "asphalt", r.k ? toned(r.k, r.c === 8 ? "dirt" : "asphalt", r.c === 8 ? 1 : 0.8) : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE, gx, gz);
     }
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);

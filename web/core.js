@@ -125,7 +125,7 @@ function groundAt(x, y, z) {
     if (d < bd - 0.05 || (d < bd + 0.05 && best && s.r.c < best.c)) { bd = Math.min(bd, d); best = s.r; bh = h; bs = s; }
   }
   _g.z = bh; _g.road = best; _g.seg = bs; _g.bank = false; _g.wall = wall; _g.gx = _g.gy = 0;
-  if (eh > bh + (best ? 0.05 : 0)) { _g.z = eh; _g.road = _g.seg = null; _g.bank = true; _g.gx = ex; _g.gy = ey; }
+  if (eh > bh && !(best && best.c <= 6)) { _g.z = eh; _g.road = _g.seg = null; _g.bank = true; _g.gx = ex; _g.gy = ey; }
   else if (bs && bs.az !== bs.bz) { const ux = bs.bx - bs.ax, uy = bs.by - bs.ay, k = (bs.bz - bs.az) / (ux * ux + uy * uy || 1); _g.gx = ux * k; _g.gy = uy * k; }
   return _g;
 }
@@ -162,85 +162,107 @@ function banks(roads) {
         if (buildingAt(x, y)) q = 0;
         if (q < z - 0.03) run = Math.min(run, d / (1 - q / z));
       }
-      (k > 0 ? B.l : B.r)[i] = Math.max(run, z * 0.9);
+      (k > 0 ? B.l : B.r)[i] = Math.max(run, 0.15);
     }
   }
 }
+// who goes over who, and how high everything is.
+// 1. every place two roads cross without meeting, one goes over: the freeway over a street, unless the street's a real bridge and the freeway isn't.
+// 2. where pavement overlaps because two roads merge or split, they're glued: same height, so there's nothing to put a wall between.
+// 3. heights start at the crossings and the interstate and run downhill from there at a normal grade, through every road that's hooked on.
+const GAP = 5.9;
 function elevate(roads) {
-  const cross = (ax, ay, bx, by, cx, cy, dx, dy) => {
-    const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx);
-    if (Math.abs(d) < 1e-9) return false;
-    const t = ((cx - ax) * (dy - cy) - (cy - ay) * (dx - cx)) / d, u = ((cx - ax) * (by - ay) - (cy - ay) * (bx - ax)) / d;
-    return t > 0.002 && t < 0.998 && u > 0.002 && u < 0.998;
-  };
-  const crosses = (a, b) => {
-    const A = a.bb, B = b.bb;
-    if (A[0] > B[2] || A[2] < B[0] || A[1] > B[3] || A[3] < B[1]) return false;
-    for (let i = 0; i + 3 < a.p.length; i += 2) for (let j = 0; j + 3 < b.p.length; j += 2)
-      if (cross(a.p[i], a.p[i + 1], a.p[i + 2], a.p[i + 3], b.p[j], b.p[j + 1], b.p[j + 2], b.p[j + 3])) return true;
-    return false;
-  };
+  const K = (x, y) => x + "," + y, drive = roads.filter(r => r.c <= 7), R1 = v => Math.round(v * 10) / 10, C = 40;
   const plen = p => { let L = 0; for (let i = 0; i + 3 < p.length; i += 2) L += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); return L; };
-  const drive = roads.filter(r => r.c <= 7), up = [];
-  for (const r of drive) {
-    if (!r.b || r.c > 6) continue;
-    const over = drive.filter(o => o !== r && crosses(r, o));
-    if (!over.length && plen(r.p) < 130) continue;
-    r.deck = r.c === 5 && over.some(o => o.b) ? DECK * 2 : DECK;
-    if (r.d > 3.5) r.deck = clamp(r.d, 5.4, 18);           // measured by the lidar
-    up.push(r);
+  const box = (x0, y0, x1, y1, f) => { for (let i = Math.floor(Math.min(x0, x1) / C); i <= Math.floor(Math.max(x0, x1) / C); i++) for (let j = Math.floor(Math.min(y0, y1) / C); j <= Math.floor(Math.max(y0, y1) / C); j++) f(i * 4096 + j); };
+  const gridOf = (list, pad) => { const g = new Map(); for (const r of list) for (let i = 0; i + 3 < r.p.length; i += 2) { const s = [r, i]; box(Math.min(r.p[i], r.p[i + 2]) - pad, Math.min(r.p[i + 1], r.p[i + 3]) - pad, Math.max(r.p[i], r.p[i + 2]) + pad, Math.max(r.p[i + 1], r.p[i + 3]) + pad, k => { let l = g.get(k); if (!l) g.set(k, l = []); l.push(s); }); } return g; };
+  // put a point into a road, t of the way along segment i
+  const cuts = new Map(), cut = (r, i, t, x, y) => { let l = cuts.get(r); if (!l) cuts.set(r, l = []); l.push([i / 2 + t, x, y]); };
+  const splice = () => { for (const [r, l] of cuts) { l.sort((a, b) => a[0] - b[0]); const q = []; let k = 0; for (let i = 0; i < r.p.length; i += 2) { q.push(r.p[i], r.p[i + 1]); while (k < l.length && l[k][0] < i / 2 + 1) { const [, x, y] = l[k++], n = q.length; if ((q[n - 2] !== x || q[n - 1] !== y) && (r.p[i + 2] !== x || r.p[i + 3] !== y)) q.push(x, y); } } r.p = q; } cuts.clear(); };
+
+  // crossings
+  const X = [], big = drive.filter(r => r.c <= 1 || r.b && r.c <= 6), g0 = gridOf(big, 0), seen = new Set();
+  const over = (a, b) => { const A = a.c <= 1, B = b.c <= 1; if (A !== B) { const f = A ? a : b, o = A ? b : a; return o.b && !f.b ? o : f; } if (!a.b !== !b.b) return a.b ? a : b; if (a.c !== b.c) return a.c < b.c ? a : b; return (a.d || 0) >= (b.d || 0) ? a : b; };
+  for (const r of drive) for (let i = 0; i + 3 < r.p.length; i += 2) {
+    const ax = r.p[i], ay = r.p[i + 1], dx = r.p[i + 2] - ax, dy = r.p[i + 3] - ay, done = new Set();
+    box(ax, ay, ax + dx, ay + dy, k => { for (const s of g0.get(k) || []) {
+      const [o, j] = s; if (o === r || done.has(s)) continue; done.add(s);
+      const ex = o.p[j + 2] - o.p[j], ey = o.p[j + 3] - o.p[j + 1], D = dx * ey - dy * ex; if (Math.abs(D) < 1e-9) continue;
+      const t = ((o.p[j] - ax) * ey - (o.p[j + 1] - ay) * ex) / D, u = ((o.p[j] - ax) * dy - (o.p[j + 1] - ay) * dx) / D; if (t < 0 || t > 1 || u < 0 || u > 1) continue;
+      const x = ax + dx * t, y = ay + dy * t, near = (q, x, y) => { for (let m = 0; m < q.length; m += 2) if (Math.abs(q[m] - x) < 0.3 && Math.abs(q[m + 1] - y) < 0.3) return true; return false; };
+      if (near(r.p, x, y) && near(o.p, x, y)) continue;             // they meet here, it's a corner
+      const id = K(Math.round(x), Math.round(y)); if (seen.has(id)) continue; seen.add(id);
+      let same = false; for (let m = 0; m < r.p.length && !same; m += 2) if (Math.hypot(r.p[m] - x, r.p[m + 1] - y) < 45) for (let n = 0; n < o.p.length; n += 2) if (r.p[m] === o.p[n] && r.p[m + 1] === o.p[n + 1]) { same = true; break; } if (same) continue;      // one's a ramp for the other
+      const sin = Math.max(0.12, Math.abs(D) / (Math.hypot(dx, dy) * Math.hypot(ex, ey))), up = over(r, o), lo = up === r ? o : r;
+      X.push({ x, y, up, lo, reach: Math.min(150, (lo.w / 2 + walkW(lo) + 1.5) / sin + up.w / 2 * Math.sqrt(1 - sin * sin) / sin), wide: Math.min(170, (r.w + o.w) / 2 / sin + 12), ends: [r, o] });
+    } });
   }
-  // a driveway or a street that runs flat across the interstate has to climb up to it, so they share a point
-  const low = drive.filter(r => r.c > 1 && !up.includes(r));
-  for (const r of drive) if (r.c <= 1 && !up.includes(r)) for (const o of low) {
-    if (!crosses(r, o)) continue;
-    for (let i = 0; i + 3 < r.p.length; i += 2) for (let j = 0; j + 3 < o.p.length; j += 2) {
-      const a = r.p, b = o.p; if (!cross(a[i], a[i + 1], a[i + 2], a[i + 3], b[j], b[j + 1], b[j + 2], b[j + 3])) continue;
-      const ux = a[i + 2] - a[i], uy = a[i + 3] - a[i + 1], vx = b[j + 2] - b[j], vy = b[j + 3] - b[j + 1], t = ((b[j] - a[i]) * vy - (b[j + 1] - a[i + 1]) * vx) / (ux * vy - uy * vx), x = Math.round((a[i] + ux * t) * 10) / 10, y = Math.round((a[i + 1] + uy * t) * 10) / 10;
-      a.splice(i + 2, 0, x, y); b.splice(j + 2, 0, x, y); j += 2;
-    }
-  }
-  const K = (x, y) => x + "," + y, hop = new Set(drive.filter(r => r.c <= 1));       // the interstate, and whatever is hooked to it
+  const meet = new Map(); for (const r of drive) for (const i of [0, r.p.length - 2]) { const k = K(r.p[i], r.p[i + 1]); if (!meet.has(k)) meet.set(k, []); meet.get(k).push(r); }
+  const kin = r => { const s = new Set([r]); for (let n = 0; n < 2; n++) for (const q of [...s]) for (const i of [0, q.p.length - 2]) for (const o of meet.get(K(q.p[i], q.p[i + 1])) || []) if (o.c === q.c) s.add(o); return s; };
+  for (const c of X) { c.A = kin(c.up); c.B = kin(c.lo); }
+
+  // little pieces, so the ramps can bend: the interstate, what's hooked to it, and anything near a crossing
+  const hop = new Set(drive.filter(r => r.c <= 1));
   { const near = new Set(); for (const r of hop) for (let i = 0; i < r.p.length; i += 2) near.add(K(r.p[i], r.p[i + 1])); for (let k = 0; k < 2; k++) { const l = drive.filter(r => { for (let i = 0; i < r.p.length; i += 2) if (near.has(K(r.p[i], r.p[i + 1]))) return true; return false; }); for (const r of l) { hop.add(r); for (const i of [0, r.p.length - 2]) near.add(K(r.p[i], r.p[i + 1])); } } }
-  // chop long segments near a raised bridge so the ramps can bend
-  const ends = [];
-  for (const r of up) { const n = r.p.length; ends.push([r.p[0], r.p[1]], [r.p[n - 2], r.p[n - 1]]); }
-  for (const r of drive) {
-    if (!hop.has(r) && !ends.some(([x, y]) => x > r.bb[0] - 230 && x < r.bb[2] + 230 && y > r.bb[1] - 230 && y < r.bb[3] + 230)) continue;
+  for (const r of drive) if (r.b && r.c <= 6 || X.some(c => c.x > r.bb[0] - 230 && c.x < r.bb[2] + 230 && c.y > r.bb[1] - 230 && c.y < r.bb[3] + 230)) hop.add(r);
+  for (const r of hop) {
     const q = [r.p[0], r.p[1]];
     for (let i = 0; i + 3 < r.p.length; i += 2) {
-      const L = Math.hypot(r.p[i + 2] - r.p[i], r.p[i + 3] - r.p[i + 1]), n = Math.min(60, Math.max(1, Math.ceil(L / 22)));
-      for (let k = 1; k <= n; k++) q.push(k === n ? r.p[i + 2] : lerp(r.p[i], r.p[i + 2], k / n), k === n ? r.p[i + 3] : lerp(r.p[i + 1], r.p[i + 3], k / n));
+      const L = Math.hypot(r.p[i + 2] - r.p[i], r.p[i + 3] - r.p[i + 1]), n = Math.min(90, Math.max(1, Math.ceil(L / (r.c <= 1 || r.c === 5 ? 12 : 22))));
+      for (let k = 1; k <= n; k++) q.push(k === n ? r.p[i + 2] : R1(lerp(r.p[i], r.p[i + 2], k / n)), k === n ? r.p[i + 3] : R1(lerp(r.p[i + 1], r.p[i + 3], k / n)));
     }
     r.p = q;
   }
-  const h = new Map(), adj = new Map();
-  for (const r of drive) for (let i = 0; i + 3 < r.p.length; i += 2) {
-    const a = K(r.p[i], r.p[i + 1]), b = K(r.p[i + 2], r.p[i + 3]), L = Math.hypot(r.p[i + 2] - r.p[i], r.p[i + 3] - r.p[i + 1]);
-    if (!adj.has(a)) adj.set(a, []); if (!adj.has(b)) adj.set(b, []);
-    adj.get(a).push([b, L]); adj.get(b).push([a, L]);
+
+  // glue
+  const G = [], fast = drive.filter(r => hop.has(r) && r.c <= 6), g1 = gridOf(fast, 0);
+  const clear = (a, b, x, y) => { for (const c of X) if (Math.abs(c.x - x) < c.wide && Math.abs(c.y - y) < c.wide && Math.hypot(c.x - x, c.y - y) < c.wide && (c.A.has(a) && c.B.has(b) || c.A.has(b) && c.B.has(a))) return true; return false; };
+  for (const r of fast) for (let i = 0; i < r.p.length; i += 2) {
+    const x = r.p[i], y = r.p[i + 1], best = new Map();
+    box(x - 15, y - 15, x + 15, y + 15, k => { for (const s of g1.get(k) || []) { const [o, j] = s; if (o === r) continue; const d = segDist2(x, y, o.p[j], o.p[j + 1], o.p[j + 2], o.p[j + 3]), w = (r.w + o.w) / 2 + (r.c > 1 && o.c > 1 ? 2.5 : -0.5); if (d < w * w && d < (best.get(o) || [1e9])[0]) best.set(o, [d, j]); } });
+    for (const [o, [d, j]] of best) { if (clear(r, o, x, y)) continue; const t = segT(x, y, o.p[j], o.p[j + 1], o.p[j + 2], o.p[j + 3]); if (t <= 0.02 || t >= 0.98) { const m = t < 0.5 ? j : j + 2; G.push([K(x, y), K(o.p[m], o.p[m + 1])]); } else { const px = R1(lerp(o.p[j], o.p[j + 2], t)), py = R1(lerp(o.p[j + 1], o.p[j + 3], t)); cut(o, j, t, px, py); G.push([K(x, y), K(px, py)]); } }
   }
-  let open = [];
-  for (const r of up) for (let i = 0; i < r.p.length; i += 2) { const k = K(r.p[i], r.p[i + 1]); if ((h.get(k) || 0) < r.deck) { h.set(k, r.deck); open.push(k); } }
-  for (const r of drive) if (r.c <= 1) for (let i = 0; i < r.p.length; i += 2) { const k = K(r.p[i], r.p[i + 1]); if ((h.get(k) || 0) < RISE) { h.set(k, RISE); open.push(k); } }
-  while (open.length) {
-    const next = [];
-    for (const k of open) for (const [o, L] of adj.get(k) || []) {
-      const v = h.get(k) - L * GRADE;
-      if (v > 0.05 && v > (h.get(o) || 0) + 0.01) { h.set(o, v); next.push(o); }
-    }
-    open = next;
-  }
+  splice();
+
+  const h = new Map(), adj = new Map(), link = (a, b, L) => { if (!adj.has(a)) adj.set(a, []); if (!adj.has(b)) adj.set(b, []); adj.get(a).push([b, L]); adj.get(b).push([a, L]); };
+  for (const r of drive) for (let i = 0; i + 3 < r.p.length; i += 2) link(K(r.p[i], r.p[i + 1]), K(r.p[i + 2], r.p[i + 3]), Math.hypot(r.p[i + 2] - r.p[i], r.p[i + 3] - r.p[i + 1]));
+  for (const [a, b] of G) if (a !== b) link(a, b, 0);
+  let open = []; const lift = (k, v) => { if ((h.get(k) || 0) < v - 0.005) { h.set(k, v); open.push(k); } };
+  const spread = () => { while (open.length) { const next = [], was = open; open = next; for (const k of was) for (const [o, L] of adj.get(k) || []) { const v = h.get(k) - L * GRADE; if (v > 0.05) lift(o, v); } } };
+  for (const r of drive) if (r.c <= 1) for (let i = 0; i < r.p.length; i += 2) lift(K(r.p[i], r.p[i + 1]), RISE);
+  // long bridges over the water
+  for (const r of drive) if (r.b && r.c <= 6 && plen(r.p) >= 130) for (let i = 0; i < r.p.length; i += 2) if (inWater(r.p[i], r.p[i + 1])) lift(K(r.p[i], r.p[i + 1]), DECK + 1.4);
+  spread();
+  const zAt = (r, x, y) => { let b = 1e9, z = 0; for (let i = 0; i + 3 < r.p.length; i += 2) { const d = segDist2(x, y, r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]); if (d < b) { b = d; z = lerp(h.get(K(r.p[i], r.p[i + 1])) || 0, h.get(K(r.p[i + 2], r.p[i + 3])) || 0, segT(x, y, r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3])); } } return z; };
+  for (const c of X) { c.on = []; for (const r of c.A) for (let i = 0; i < r.p.length; i += 2) if (Math.hypot(r.p[i] - c.x, r.p[i + 1] - c.y) < c.reach + 6) c.on.push(K(r.p[i], r.p[i + 1])); }
+  for (let n = 0; n < 5; n++) { let any = false; for (const c of X) { const z = zAt(c.lo, c.x, c.y) + GAP; for (const k of c.on) if ((h.get(k) || 0) < z - 0.02) { lift(k, z); any = true; } } spread(); if (!any) break; }
   for (const r of drive) {
     let any = false; const z = [];
     for (let i = 0; i < r.p.length; i += 2) { const v = h.get(K(r.p[i], r.p[i + 1])) || 0; z.push(v); if (v > 0) any = true; }
     if (any) r.z = z;
   }
+  return X;
 }
+// where the wall along one side of a raised road gets drawn. it stops wherever somebody else's pavement carries on at the same height, so merges and splits stay open.
+// r, segment, side (1 left, -1 right) -> [[from, to], ...] along the segment, 0 to 1
+function railsOf(r, i, k) {
+  const p = r.p, o = offsets2(r), hw = r.w / 2 + walkW(r), L = Math.hypot(p[2 * i + 2] - p[2 * i], p[2 * i + 3] - p[2 * i + 1]), n = Math.max(1, Math.ceil(L)), out = []; let from = null;
+  const at = (e, s) => [p[2 * (i + e)] + o[2 * (i + e)] * hw * k, p[2 * (i + e) + 1] + o[2 * (i + e) + 1] * hw * k][s], x0 = at(0, 0), y0 = at(0, 1), x1 = at(1, 0), y1 = at(1, 1);
+  const near = query(Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1), "segs").filter(s => s.r !== r && s.r.c <= 7);
+  for (let m = 0; m < n; m++) {
+    const t = (m + 0.5) / n, x = lerp(x0, x1, t), y = lerp(y0, y1, t), z = lerp(r.z[i], r.z[i + 1], t); let hid = false;
+    for (const s of near) { const w = s.r.w / 2 + walkW(s.r) - 0.05; if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < w * w && Math.abs(lerp(s.az, s.bz, segT(x, y, s.ax, s.ay, s.bx, s.by)) - z) < 1.5) { hid = true; break; } }
+    if (hid) { if (from !== null) out.push([from, m / n]); from = null; } else if (from === null) from = m / n;
+  }
+  if (from !== null) out.push([from, 1]); return out;
+}
+const offsets2 = r => r._o || (r._o2 && r._o2.length === r.p.length ? r._o2 : r._o2 = offsets(r.p));
 
 function prepare(m) {
   MAP = m;
   for (const r of m.roads) r.bb = bbox(r.p);
+  for (const w of m.water) { w.bb = bbox(w.o.flat()); insert(w, "water", w.bb); }
+  for (const r of m.rivers) { r.bb = bbox(r.p); insert(r, "rivers", [r.bb[0] - r.w, r.bb[1] - r.w, r.bb[2] + r.w, r.bb[3] + r.w]); }
   elevate(m.roads); const raised = [];
   for (const r of m.roads) {
     insert(r, "roads", r.bb); const pad = r.z ? Math.max(r.w, r.w / 2 + 3 + BANK / SLOPE) : r.w;
@@ -260,8 +282,6 @@ function prepare(m) {
     const hi = Math.max(s.az, s.bz), lo = Math.min(s.az, s.bz); s.bank = hi > 0.05 && hi <= BANK;
     if (hi > BANK && lo <= 4.6) { const x = (s.ax + s.bx) / 2, y = (s.ay + s.by) / 2; s.solid = !query(x - 8, y - 8, x + 8, y + 8, "segs").some(q => q.r.c <= 7 && Math.max(q.az, q.bz) < 1 && segDist2(x, y, q.ax, q.ay, q.bx, q.by) < 64); }      // dirt behind the walls, nobody drives through it
   }
-  for (const w of m.water) { w.bb = bbox(w.o.flat()); insert(w, "water", w.bb); }
-  for (const r of m.rivers) { r.bb = bbox(r.p); insert(r, "rivers", [r.bb[0] - r.w, r.bb[1] - r.w, r.bb[2] + r.w, r.bb[3] + r.w]); }
   for (const a of m.areas) { a.bb = bbox(a.p); insert(a, "areas", a.bb); }
 }
 

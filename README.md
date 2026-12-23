@@ -146,7 +146,15 @@ anything that still can't reach a street straight ahead takes the closest clear 
 
 ## the interstate and jumping it
 
-elevate() in core.js lifts every freeway point to RISE (1.4 m, about four and a half feet) and grades the ramps down from there. anything raised less than BANK gets grass slopes (banks() works out how far each one can run, bank() in world.js draws it), anything higher keeps its walls and rails. a flat street that crosses the interstate with no bridge climbs up to it. groundAt() knows about the slopes, and drive() in game.js keeps whatever climb you had when you run out of slope. 45 mph lands you on the freeway, 65 or so clears the whole thing.
+elevate() in core.js lifts every freeway point to RISE (1.4 m, about four and a half feet) and grades the ramps down from there. anything raised less than BANK gets grass slopes (banks() works out how far each one can run, bank() in world.js draws it), anything higher keeps its walls and rails. groundAt() knows about the slopes, and drive() in game.js keeps whatever climb you had when you run out of slope. 45 mph lands you on the freeway, 65 or so clears the whole thing.
+
+## merges, splits and crossings
+
+elevate() decides three things. where two roads cross without a corner, one goes over: the freeway, unless only the street is a real bridge. where pavement overlaps because two roads merge or split, they're glued to the same height. then everything runs downhill from the high spots at GRADE. railsOf() draws a wall only where there's no other pavement at that height, so merges stay open.
+
+shrink.py can't tell when a hand made freeway link ends up on the wrong side of the road, so `tools/interchange.py` redraws those (i-10 at eastex, i-10 by mlk, cardinal, pine) and spreads the two sides of the freeway apart. run it after shrink.py.
+
+`node tools/drivecheck.js` drives every lane in town the legal way, about 550 km in 8 seconds, and lists walls, steps, low bridges and anything stacked too high. it should say 0 bad spots. run it after any change to the map or to core.js.
 
 ## how it drives
 

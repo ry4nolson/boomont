@@ -65,6 +65,7 @@ for (const r of MAP.roads) if (r.c <= 6) for (let i = 0; i + 3 < r.p.length; i +
   if (d > 0.6 && d < 4.4 && Math.max(za, zb) > 1) { seen.add(k); hit("low", r, x, y, a, za, s.r, zb - za); }
   else if (through && d <= 0.6) { seen.add(k); hit("flat", r, x, y, a, za, s.r, 0); }
 }
+for (const r of MAP.roads) if (r.z) for (let i = 0; i < r.z.length; i++) if (r.z[i] > 13) hit("tall", r, r.p[2 * i], r.p[2 * i + 1], 0, r.z[i], null);
 // gather hits from neighboring lanes into places
 const spots = []; for (const b of bad) { const s = spots.find(q => q.kind === b.kind && Math.hypot(q.x - b.x, q.y - b.y) < 25); if (s) s.lanes++; else spots.push({ ...b, lanes: 1 }); }
 const by = {}; for (const s of spots) { const k = s.kind + (s.c <= 1 || s.oc === 0 || s.oc === 1 ? " fwy" : s.c === 5 || s.oc === 5 ? " ramp" : ""); by[k] = (by[k] || 0) + 1; }
