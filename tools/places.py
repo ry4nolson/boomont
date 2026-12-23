@@ -101,6 +101,10 @@ street(None, 8, 4.6, [(-2560, 1424), (-2561, 1470), (-2556, 1530), (-2560, 1566)
 street(None, 8, 4.6, [(-2560, 1566)] + [(-2560 + 14 * math.sin(i / 14 * math.tau), 1580 - 14 * math.cos(i / 14 * math.tau)) for i in range(1, 14)] + [(-2560, 1566)], over=0)
 house(-2560, 1622, 26, 14, 0, 7.2, lm="plantation"); house(-2590, 1623, 34, 10, 0, 3.4, lm="wing"); 
 
+# the road around the mall is two real lanes
+for a, b in (((-1865.4, -1904.4), (-2084.4, -1401)), ((-2132.4, -2000), (-2084.4, -1401)), ((-2084.4, -1401), (-1553.8, -1608.3)), ((-1553.8, -1608.3), (-1817.4, -1898.4))):
+    l = [r for r in R if r["c"] == 7 and math.dist(pts(r)[0], a) < 1 and math.dist(pts(r)[-1], b) < 1]; assert l, a; l[0]["w"] = 9
+
 # the aerial photo still has the old parking lots here. nobody parks on a lawn that isn't theirs
 for x0, y0, x1, y1 in ((-1830, -500, -1690, -260), (-1910, -900, -1770, -640), (-2380, 880, -2255, 1440), (-2640, 1400, -2490, 1660), (-4280, 100, -3940, 380), (-1200, 1200, -960, 1560)): m["areas"].append({"k": "clear", "p": [x0, y0, x1, y0, x1, y1, x0, y1]})
 json.dump(m, open(F, "w"), separators=(",", ":")); print("buildings", len(m["buildings"]), "roads", len(R), "signals", len(m["signals"]))
