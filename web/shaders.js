@@ -3,13 +3,13 @@
 // and fading out whatever is between the camera and you.
 "use strict";
 const U = {
-  uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
+  uHeat: { value: 0 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uPhR: { value: new THREE.Vector4() },
 };
 const GLSL_COMMON = `
-uniform float uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR;
+uniform float uHeat, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR;
 uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear, uTar;
 uniform vec3 uLMc, uFog, uFocus, uCam; uniform vec4 uUrbanB;
 varying vec3 vWP;
@@ -252,7 +252,9 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
     f = f.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>" + glow);
     f = f.replace("#include <opaque_fragment>", `
 { float c = texture2D(uNoise, vWP.xz / 900. + uT * vec2(.0035, .0016)).r; outgoingLight *= 1. - uCloud * smoothstep(.44, .62, c);
-  float d = length(vWP.xz - uCam.xz); float fg = 1. - exp(-pow(d / uFogD, 2.2)); vec3 vd = normalize(vWP - uCam); outgoingLight = mix(outgoingLight, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg); }
+  float d = length(vWP.xz - uCam.xz); float fg = 1. - exp(-pow(d / uFogD, 2.2)); vec3 vd = normalize(vWP - uCam);${o.lane || o.p ? `
+  // hot pavement way down the road looks like water, because it's bouncing the sky. only the road does it, nothing on screen moves
+  if (uHeat > .01) { float n = texture2D(uNoise, vec2(vd.x * 2.3 + vd.z * 1.7, vd.y * 9. + uT * .035)).r * .6 + texture2D(uNoise, vec2(vd.z * 5.1 - vd.x * 4.3, vd.y * 21. - uT * .06)).g * .4; outgoingLight = mix(outgoingLight, uFog, uHeat * .6 * smoothstep(50., 120., d) * smoothstep(.075, .035, -vd.y + (n - .5) * .09)); }` : ""} outgoingLight = mix(outgoingLight, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg); }
 #include <opaque_fragment>`);
     sh.vertexShader = v; sh.fragmentShader = f;
   };
@@ -282,13 +284,12 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }`;
 const COMPOSITE_FRAG = `
-varying vec2 vUv; uniform sampler2D tA, tB; uniform float uExp, uBloom, uVig, uGrain, uSat, uAb, uHurt, uT, uFlash, uGrey, uCon, uHeat; uniform vec3 uTint, uLift;
+varying vec2 vUv; uniform sampler2D tA, tB; uniform float uExp, uBloom, uVig, uGrain, uSat, uAb, uHurt, uT, uFlash, uGrey, uCon; uniform vec3 uTint, uLift;
 vec3 aces(vec3 x) { const mat3 a = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777), b = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602);
   x = a * x; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .4329510) + .238081); return clamp(b * x, 0., 1.); }
 void main() {
   vec2 c = vUv - .5; float r = dot(c, c); vec2 o = c * r * uAb;
-  vec2 w = vUv; if (uHeat > .01) w += uHeat * .00045 * vec2(sin(vUv.y * 90. + uT * 5.) + sin(vUv.x * 61. - uT * 3.7), sin(vUv.x * 83. + uT * 4.3) + sin(vUv.y * 47. - uT * 6.));
-  vec3 h = vec3(texture2D(tA, w - o).r, texture2D(tA, w).g, texture2D(tA, w + o).b);
+  vec3 h = vec3(texture2D(tA, vUv - o).r, texture2D(tA, vUv).g, texture2D(tA, vUv + o).b);
   h = h + texture2D(tB, vUv).rgb * uBloom;
   h *= uExp * (1. + uFlash); h = aces(h);
   h = pow(h, vec3(1. / 2.2));

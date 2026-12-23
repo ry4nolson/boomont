@@ -157,6 +157,9 @@ function treeGeometry(kind) {
   if (kind.startsWith("oak")) {
     const two = kind === "oak2", N = two ? 6 : 8, R = two ? 2.3 : 2.75; m.cyl(0, 2.6, 0, 0.32, 5.2, "y", 0, 7, 0.17); m.blob(0, 4.4, 0, 2.4, 1, 1, 0.5, 0.15); clump([0, 5.2, 0], [0, 3.6, 0], 2.1, 38, 1.15, 0, 3.4, 7.4);
     for (let i = 0; i < N; i++) { const a = i / N * TAU + r() * 0.5, q = R * (0.8 + r() * 0.42), l = [Math.cos(a) * q, 4.2 + r() * 1.0, Math.sin(a) * q]; limb([0, 2.4, 0], l, 0.13); clump(l, [0, 3.6, 0], 1.2 + r() * 0.5, 15, 1.0, 0, 3.4, 7.4); }
+  } else if (kind === "pear") {                  // the round yard tree. short trunk, limbs going up, leaves nearly to the grass
+    m.cyl(0, 1.2, 0, 0.17, 2.4, "y", 0, 7, 0.13); m.blob(0, 4.6, 0, 1.75, 1, 1, 1.35, 0.12);
+    for (const [y, q, n, k] of [[2.6, 1.75, 7, 10], [3.8, 2.0, 8, 11], [5.1, 1.7, 7, 10], [6.3, 1.0, 5, 9], [7.1, 0.25, 2, 9]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + y + r() * 0.5, d = q * (0.85 + r() * 0.3), l = [Math.cos(a) * d, y + r() * 0.5 - 0.25, Math.sin(a) * d]; if (y < 6) limb([0, 1.5 + y * 0.12, 0], l, 0.06); clump(l, [0, 4.2, 0], 0.85, k, 0.72, 0, 1.6, 7.8); }
   } else if (kind === "pine") {                  // loblolly: a pole with everything up top, in rings of limbs with gaps between
     m.cyl(0, 4.95, 0, 0.22, 9.9, "y", 0, 6, 0.09); m.blob(0, 9.4, 0, 0.85, 1, 1, 1.6, 0.15);
     for (let k = 0; k < 5; k++) { const n = 7 - (k >> 1), y = 7.7 + k * 0.92, q = 2.25 - k * 0.38; for (let i = 0; i < n; i++) { const a = i / n * TAU + k * 0.9 + r() * 0.5, L = q * (0.8 + r() * 0.35), e = [Math.cos(a) * L, y + 0.2, Math.sin(a) * L]; limb([0, y - 0.35, 0], e, 0.05); for (const t of [0.52, 0.95]) card([e[0] * t, y + 0.12 + r() * 0.25, e[2] * t], unit([r() * 0.5 - 0.25, 1, r() * 0.5 - 0.25]), 0.82, 2, [Math.cos(a) * 0.6, 0.8, Math.sin(a) * 0.6], 0.35 + k * 0.15); } }

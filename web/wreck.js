@@ -50,8 +50,8 @@ const WRECK = (() => {
   }
   // n is how much that hurt. a tap does nothing, and the deeper pieces wait till the car's in worse shape
   function hit(v, n, x, y) {
-    if (n < 5 || !MID[v.type]) return; const k = v.hp / v.spec.hp, l = side(v, x, y).filter(z => has(v, z)); if (!l.length) return;
-    const z = l[0]; const bump = z === Z.front || z === Z.rear; if (k < (bump ? 0.86 : 0.66) || n > (bump ? 7.5 : 14)) drop(v, z); if (n > 16 && l[1]) drop(v, l[1]);
+    if (n < 3 || !MID[v.type]) return; const k = v.hp / v.spec.hp, l = side(v, x, y).filter(z => has(v, z)); if (!l.length) return;
+    const z = l[0]; const bump = z === Z.front || z === Z.rear; if (k < (bump ? 0.86 : 0.66) || n > (bump ? 4.5 : 11)) drop(v, z); if (n > 13 && l[1]) drop(v, l[1]);
   }
   // blown up. all of it goes, in every direction
   function burst(v) { for (let z = 1; z <= N; z++) if (z < 7 || Math.random() < 0.6) drop(v, z, 2.2); }
