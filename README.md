@@ -21,6 +21,10 @@ touch: put your left thumb anywhere on the left side and push the way you want t
 
 controller: triggers drive, left stick steers, b or rb slides, y gets in and out, right stick zooms, lb switches the camera, d-pad up radio, start pauses. the pause menu says whether the page can see one (`pollPad` in core.js, `padUI` in main.js).
 
+## the live site
+
+cloudflare serves the `web/` folder as is. it watches this repo, so whatever gets merged to main goes live by itself. settings are in `wrangler.jsonc`. to try it the way cloudflare serves it, run `npx wrangler dev` from the top folder.
+
 ## how to help
 
 found something broken? open an issue. say where you were (the street name on the screen is enough) and add a screenshot.

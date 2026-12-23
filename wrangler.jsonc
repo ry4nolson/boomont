@@ -1,0 +1,9 @@
+{
+  // the live site. cloudflare serves everything in web/ as plain files, there's no server code.
+  // multiplayer would add a "main" script and a durable object per room here.
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "boomont",
+  "compatibility_date": "2026-12-17",
+  "workers_dev": true,
+  "assets": { "directory": "./web" }
+}
