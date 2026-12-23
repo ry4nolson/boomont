@@ -215,7 +215,7 @@ const R3 = (() => {
     // post
     fsScene = new THREE.Scene(); fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsQuad.frustumCulled = false; fsScene.add(fsQuad);
     const sm = (frag, u) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false }), v = x => ({ value: x });
-    matComp = sm(COMPOSITE_FRAG, { tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.34), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uHeat: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
+    matComp = sm(COMPOSITE_FRAG, { tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.34), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
     matDown = sm(DOWN_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()), uFirst: v(0) }); matUp = sm(UP_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()) }); matUp.transparent = true; matUp.blending = THREE.CustomBlending; matUp.blendSrc = THREE.OneFactor; matUp.blendDst = THREE.OneFactor;
     resize(); addEventListener("resize", resize);
   }
@@ -263,6 +263,7 @@ const R3 = (() => {
     // shadows follow the view, snapped to whole texels so edges don't crawl
     const span = far ? 95 : Math.min(260, Math.hypot(Wd, Hd) / 2 / scale + (mode ? 40 : 14)), cx = env.cine ? vx : far ? focus.x + Math.sin(camYaw) * 55 : camX, cy = env.cine ? vy : far ? focus.y - Math.cos(camYaw) * 55 : camY - (mode === 1 ? 22 : 0), tx = span * 2 / quality.shadow * 4, sxx = Math.round(cx / tx) * tx, syy = Math.round(cy / tx) * tx;
     sun.position.set(sxx + sd.x * 300, sd.y * 300, syy + sd.z * 300); sun.target.position.set(sxx, 0, syy); const sc = sun.shadow.camera; if (sc.right !== span) { sc.left = sc.bottom = -span; sc.right = sc.top = span; sc.near = 20; sc.far = 640; sc.updateProjectionMatrix(); }
+    U.uHeat.value = mode >= 2 && !env.cine ? (1 - night) * (1 - over) * (1 - env.wet) * clamp(1 - Math.abs(H - 14.5) / 4, 0, 1) : 0;      // only from down low. from up top it just looks broken
     // light map window
     PHOTO.update(cx, cy);
     const lh = far ? 210 : span * 1.02 + 10; U.uLMc.value.set(cx, cy, lh);
@@ -287,7 +288,7 @@ const R3 = (() => {
       let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set(0.5 / src.width, 0.5 / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
       renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
     }
-    const u = matComp.uniforms; u.tA.value = hdr.texture; u.tB.value = bloomA[0].texture; u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8]; u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uHeat.value = (1 - night) * (1 - over) * (1 - env.wet) * clamp(1 - Math.abs(H - 14.5) / 4, 0, 1); u.uSat.value = d[10] * (1 - over * 0.25);
+    const u = matComp.uniforms; u.tA.value = hdr.texture; u.tB.value = bloomA[0].texture; u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8]; u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uSat.value = d[10] * (1 - over * 0.25);
     u.uTint.value.set(...d[9]); u.uLift.value.set(0.0, 0.004, 0.012); u.uAb.value = 0.004 + shake * 0.0022; pass(matComp, null);
   }
   function pass(m, t) { fsQuad.material = m; renderer.setRenderTarget(t); renderer.render(fsScene, fsCam); }
