@@ -112,7 +112,7 @@ roads carry a second set of coordinates (`rd`) so the shader knows where tires r
 
 `uHt` is a height map of whatever's near the camera, drawn from above every frame. it darkens ground next to tall things and stops street lights at walls. `TEX.litter` is one sheet of 16 flat things (manholes, leaves, weeds, patches). `litter()` in world.js lays them down, `clutter()` and `extras()` do the things that stand up. cars and people get `iMo` (steer, wheel spin, driver) per instance.
 
-`Q` in main.js is the list of graphics levels. auto walks down it when frames get slow. the lowest costs about a quarter of the highest.
+`Q` in main.js is the list of graphics levels. auto walks down it when frames get slow. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
 
 ## the buildings
 

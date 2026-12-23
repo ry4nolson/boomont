@@ -325,7 +325,7 @@ function pollPad() {
 }
 
 // ------------------------------------------------------------ saved progress
-const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, spots: [], me: "ryan" };
+const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, fps: false, spots: [], me: "ryan" };
 try {
   Object.assign(SAVE, JSON.parse(localStorage.getItem("gtb-save") || "{}"));
   const old = +localStorage.getItem("gtb-cash"); if (old && !SAVE.cash) SAVE.cash = old;       // from the first versions
