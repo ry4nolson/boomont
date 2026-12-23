@@ -122,6 +122,8 @@ map data © openstreetmap contributors, overture maps, microsoft, odbl. aerial p
 
 roads carry a second set of coordinates (`rd`) so the shader knows where tires run, see "bad roads". `TEX.wear` is the stains. trees are cards with leaves on them (`treeGeometry`), cars are one skin (`shell` in models.js) with panel gaps drawn by the shader. poles, wires, fences, parking rows, yard junk and store lights are planned in world.js from the map, nothing is placed by hand. on wet nights `shine` in render3d.js draws every light twice.
 
+on hot dry afternoons the far end of the road picks up the sky (`uHeat`, road material only, low cameras only). nothing on screen moves, that read as a bug.
+
 lights come in two halves, both in render3d.js. `light` is what lands on the ground, drawn from above into one texture: pools under lamps, low beams (hot stripe, dim spill, longer on the right), tail lights. `glow` is the lamp itself: a small hot lens with a faint halo. use `aim` for anything that points somewhere, so you don't see it from behind or from on top. `haze` is for lit up air. a bare `glow` with a big size turns back into a ball, so don't.
 
 ## scans
@@ -135,6 +137,8 @@ lights come in two halves, both in render3d.js. `light` is what lands on the gro
 `uHt` is a height map of whatever's near the camera, drawn from above every frame. it darkens ground next to tall things and stops street lights at walls. `TEX.litter` is one sheet of 16 flat things (manholes, leaves, weeds, patches). `litter()` in world.js lays them down, `clutter()` and `extras()` do the things that stand up. cars and people get `iMo` (steer, wheel spin, driver) per instance.
 
 `Q` in main.js is the list of graphics levels. auto walks down it when frames get slow. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
+
+`web/awake.js` keeps the phone's screen on while you're playing, and lets it sleep on the pause menu. it uses the browser's wake lock, or a tiny hidden video where that's blocked. `AWAKE.how` in the console says which one is on.
 
 ## staying fast
 
@@ -236,7 +240,7 @@ shrink.py can't tell when a hand made freeway link ends up on the wrong side of 
 
 what stands there is in `web/homes.js`: the buildings, the yards (`YARDS` is one long list of plants and junk), the buses that are always parked and the alarm at the fortress. a building in map.json with `lm` gets drawn by the function with that name. areas with `own` get painted over the aerial photo, `clear` ones only keep fake parking lots off somebody's grass.
 
-the skeleton yard is in `web/yard.js`. everything in it is sculpted in code with `web/bones.js`: bent sheets and tubes with smooth normals, no model files. every loose thing is its own prop, so you can run it over, and its lights go out with it. the bulbs are real little bulbs. a color made with `E()` is plain plastic by day and lights up at night, and one made with `C()` is just a color. it's about 250k triangles, so it gets built a piece at a time behind the title screen, and past 70 meters (50 on a phone, 38 on low) the big ones swap for the old blocky versions in `FAR` and the small ones aren't drawn. the carport has no walls, so you can park in it. `getMonth()` picks the outfit: december, october, or neither.
+the skeleton yard is in `web/yard.js`. everything in it is sculpted in code with `web/bones.js`: bent sheets and tubes with smooth normals, no model files. every loose thing is its own prop, so you can run it over, and its lights go out with it. the bulbs are real little bulbs. a color made with `E()` is plain plastic by day and lights up at night, and one made with `C()` is just a color. it's about 250k triangles, so it gets built a piece at a time behind the title screen, and past 70 meters (50 on a phone, 38 on low) the big ones swap for the old blocky versions in `FAR` and the small ones aren't drawn. the carport has no walls, so you can park in it. `getMonth()` picks the outfit: december, october, or neither. the trees stand where the real ones do (`plans/yard-trees.jpg`), and `pear` in models.js is the round kind that's out front.
 
 big mama's plants are in `web/jungle.js`. the trees all share one gray leaf sheet and get colored in later, but these have their own sheet in color, painted at load, so a banana leaf can have a rib and brown edges. each plant is bent strips of it. they're props, so a car flattens them. the oaks still stop you. the whole yard is about 80,000 triangles. `plans/big-mamas-before-after.jpg` is the difference.
 
