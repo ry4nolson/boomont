@@ -38,11 +38,11 @@ const BUMP = (() => {
     DIM[kind] = x1 < x0 ? null : { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hw: Math.max(0.05, (x1 - x0) / 2), hl: Math.max(0.05, (z1 - z0) / 2), ht: top };
   }
   // plants you drive right through. they lie down and that's it
-  const SOFT = new Set(["bush", "fern", "bigleaf", "bamboo", "banana", "creeper", "vinewall", "flamingo"]);
+  const SOFT = new Set(["bush", "fern", "bigleaf", "bamboo", "banana", "creeper", "vinewall", "flamingo", "roundbush", "yucca"]);
   const FOLDS = new Set(["pool", "tramp", "shed", "toys", "umbrella"]);                       // comes apart where it stands
   // how much of your speed is left, and how fast you have to be going. slower than that and you have to lean on it a second
-  const KEEP = { lamp: 0.72, finelamp: 0.75, lotlamp: 0.6, signal: 0.72, powerpole: 0.5, dumpster: 0.55, hydrant: 0.85, shed: 0.5, pool: 0.5, boat: 0.5, xfmr: 0.5, propane: 0.65, ac: 0.8, tramp: 0.8, swing: 0.85, logs: 0.7, spool: 0.8, orangetree: 0.7, carcover: 0.5, giant: 0.8, pirate: 0.8 };
-  const HARD = { lamp: 2.5, finelamp: 2.5, lotlamp: 3, signal: 3, powerpole: 4, dumpster: 2.5, shed: 3, pool: 2.5, boat: 3, xfmr: 3, propane: 2, logs: 2, carcover: 4 };
+  const KEEP = { lamp: 0.72, finelamp: 0.75, lotlamp: 0.6, signal: 0.72, powerpole: 0.5, dumpster: 0.55, hydrant: 0.85, shed: 0.5, pool: 0.5, boat: 0.5, xfmr: 0.5, propane: 0.65, ac: 0.8, tramp: 0.8, swing: 0.85, logs: 0.7, spool: 0.8, orangetree: 0.7, carcover: 0.5, giant: 0.8, pirate: 0.8, windmill: 0.85, trailer: 0.45, xtree: 0.7, planterbox: 0.8, birdbox: 0.85 };
+  const HARD = { lamp: 2.5, finelamp: 2.5, lotlamp: 3, signal: 3, powerpole: 4, dumpster: 2.5, shed: 3, pool: 2.5, boat: 3, xfmr: 3, propane: 2, logs: 2, carcover: 4, trailer: 4, xtree: 2 };
   const TREE = { oak: [0.66, 6, 0.28, 7.4, 1.25], pine: [0.66, 5, 0.26, 12.2, 1.45], palm: [0.7, 4, 0.22, 7, 1.4] };          // keep, hard, trunk, how tall, how far over it goes
 
   // ---------------------------------------------------------------- where everything is
@@ -58,7 +58,7 @@ const BUMP = (() => {
     return out;
   }
   const propBox = (p, d, s = p.s || 1) => { const c = Math.cos(p.a), n = Math.sin(p.a); return { x: p.x + (d.x * c - d.z * n) * s, y: p.y + (d.x * n + d.z * c) * s, c, s: n, hw: d.hw * s, hl: d.hl * s, z0: p.z || 0, z1: (p.z || 0) + d.ht * s }; };
-  function addProp(p) { const d = DIM[p.k]; if (!d || p.hit || p.px || (p.z || 0) > 1 && p.k !== "lamp" && p.k !== "signal") return null; const e = propBox(p, d); return put(Object.assign(e, { o: p, k: p.k, soft: SOFT.has(p.k), keep: KEEP[p.k] || 0.95, hard: HARD[p.k] || 0.6, ht: d.ht * (p.s || 1) })); }
+  function addProp(p) { const d = DIM[p.k]; if (!d || p.fix || p.hit || p.px || (p.z || 0) > 1 && p.k !== "lamp" && p.k !== "signal") return null; const e = propBox(p, d); return put(Object.assign(e, { o: p, k: p.k, soft: SOFT.has(p.k), keep: KEEP[p.k] || 0.95, hard: HARD[p.k] || 0.6, ht: d.ht * (p.s || 1) })); }
   function addTree(t) {
     if (t.hit) return null; const T = TREE[t.k], z0 = t.z || 0; if (!T) return put({ x: t.x, y: t.y, c: 1, s: 0, hw: 0.5 * t.s, hl: 0.5 * t.s, z0, z1: z0 + t.s, o: t, k: "bush", soft: 1, tree: 1, keep: 1, hard: 0, ht: t.s });
     return put({ x: t.x, y: t.y, c: 1, s: 0, hw: T[2] * t.s, hl: T[2] * t.s, z0, z1: z0 + T[3] * t.s, o: t, k: t.k, tree: 1, keep: clamp(T[0] + (1 - t.s) * 0.3, 0.45, 0.9), hard: T[1] * clamp(t.s, 0.4, 1.3), ht: T[3] * t.s });

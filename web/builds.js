@@ -253,6 +253,7 @@ const BUILDS = K => {
   }
   // before the map gets cut into blocks: what the footprints can't tell you
   function sortOut(map) {
+    YARD.sortOut();
     for (const b of map.buildings) { const z = SPOTS.where(b.cx, b.cy), n = b.p.length / 2, A = Math.abs(polyArea(b.p)), w = b.bb[2] - b.bb[0], l = b.bb[3] - b.bb[1];
       if (z === "effoff refinery" && b.cx > 755) { const round = n >= 8 && Math.abs(w / l - 1) < 0.16 && A / (w * l) < 0.84 && A > 60, sq = b.t === 1 && n <= 8 && Math.abs(w / l - 1) < 0.2 && A > 400 && A < 2600; b.unit = round || sq ? "tank" : b.h > 20 && A < 60 ? "stack" : "unit"; if (b.unit !== "tank" && b.t === 2) b.unit = "rack"; b.t = 3; continue; }
       if (b.t === 1 && !b.signed && !b.lab && A < 480 && b.h < 8 && z !== "old town" && z !== "downturn" && z !== "parkfail" && z !== "port of last resort") { const nr = nearestRoad(b.cx, b.cy, 60, false, 6); if (!nr || nr.s.r.c < 6) continue; let h = 0, s = 0; for (const o of query(b.cx - 60, b.cy - 60, b.cx + 60, b.cy + 60, "buildings")) if (o !== b) o.t ? o.t === 1 && s++ : h++; if (h >= 2 && h >= s) b.t = 0; } }      // the scan called a lot of houses stores
