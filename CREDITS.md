@@ -22,7 +22,7 @@ every texture scan is from poly haven (https://polyhaven.com), license cc0. that
 
 ## the crew and the pets
 
-everything in `web/crew/` (ryan, adam, madi, maloo, moon) is ry4nolson's own art, shrunk by `tools/crew/`. the mit license doesn't cover it, all rights reserved. ask before you use it in anything else. the way the people move is the same cc0 quaternius set as everybody else.
+everything in `web/crew/` (ryan, adam, madi, louis, daryl, maloo, moon) is ry4nolson's own art, shrunk by `tools/crew/`. the mit license doesn't cover it, all rights reserved. ask before you use it in anything else. the way the people move is the same cc0 quaternius set as everybody else.
 
 ## the people
 
