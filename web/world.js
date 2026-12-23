@@ -26,13 +26,13 @@ const WORLD = (() => {
       mats[name] = patch(m, opt);
     };
     U.uNoise.value = tex(TEX.noise.c, false); U.uAsph.value = tex(TEX.asphalt.c);
-    def("asphalt", "asphalt", 10, 10, { road: 1, fade: 1 }); def("concrete", "concrete", 3, 3, { road: 1, fade: 1 }); def("dirt", "dirt", 8, 8, { road: 1 });
+    def("asphalt", "asphalt", 10, 10, { road: 1 }); def("concrete", "concrete", 3, 3, { road: 1 }); def("dirt", "dirt", 8, 8, { road: 1 });
     def("lot", "lot", 6, 16, { road: 1 }); def("lawn", "grass", 14, 14, { road: 1 });
-    def("shingle", "shingle", 5, 5, { fade: 1, roof: 1 }); def("gravel", "gravel", 10, 10, { fade: 1, roof: 1 }); def("metal", "metal", 4, 4, { fade: 1, roof: 1 }, { roughness: 0.5, metalness: 0.35 });
+    def("shingle", "shingle", 5, 5, { fade: 1, roof: 1 }); def("gravel", "gravel", 10, 10, { fade: 1, roof: 1, flat: 1 }); def("metal", "metal", 4, 4, { fade: 1, roof: 1, flat: 1 }, { roughness: 0.5, metalness: 0.35 });
     for (const k of ["siding", "brick", "office", "corrugated", "stone", "apartment"]) def(k, k, 4, 3.2, { fade: 1 }, k === "office" ? { roughness: 0.45, metalness: 0.25 } : {});
     def("stucco", "stucco", 4, 3.2, { fade: 1, shop: 1 });
     mats.water = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0.02, normalMap: tex(TEX.water.n, false) }), { water: 1 });
-    mats.paint = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, transparent: true, opacity: 0.88, depthWrite: false }), { road: 1, fade: 1, p: 1 });
+    mats.paint = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, transparent: true, opacity: 0.88, depthWrite: false }), { road: 1, p: 1 });
     mats.ao = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "attribute float k; varying float vK; void main() { vK = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "varying float vK; void main() { gl_FragColor = vec4(0., 0., 0., vK * vK * .55); }" });
     tw.water = tw.paint = [8, 8];
     mats.ground = patch(new THREE.MeshStandardMaterial({ map: mats.lawn.map, normalMap: mats.lawn.normalMap, roughness: 0.95 }), { ground: 1 });
@@ -92,7 +92,14 @@ const WORLD = (() => {
   const Y = { area: 0.02, wet: 0.03, water: 0.045, drive: 0.055, lot: 0.06, walk: 0.075, curb: 0.09, road: 0.105, paint: 0.135 };
   const nodes = new Map();                       // "x,y" -> {n: arms, w: widest road}
   const NK = (x, y) => x + "," + y;
-  const walkW = r => r.c >= 2 && r.c <= 6 && r.c !== 5 ? 2.2 : 0;
+  const walkW = r => r.s === 0 ? 0 : r.c >= 2 && r.c <= 6 && r.c !== 5 ? 2.2 : 0;
+  // a measured color (0xrrggbb) as a tint for a texture, so the average comes out to what the photo says
+  const avgs = {}, lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  function toned(c, src, k = 1) {
+    let a = avgs[src]; if (!a) { const g = TEX.canvas(16, 16, x => x.drawImage(TEX[src].c, 0, 0, 16, 16)).getContext("2d").getImageData(0, 0, 16, 16).data; a = [0, 0, 0]; for (let i = 0; i < g.length; i++) if (i % 4 < 3) a[i % 4] += lin(g[i] / 255) / 256; avgs[src] = a; }
+    let q = [16, 8, 0].map(s => lin((c >> s & 255) / 255)); const l = q[0] * 0.3 + q[1] * 0.55 + q[2] * 0.15; q[2] = Math.min(q[2], (q[0] + q[1]) * 0.47); q = q.map(v => Math.max(0.02, v * 0.32 / (l + 0.24)));   // same curve the ground gets
+    return q.map((v, i) => Math.min(3, v / a[i] * k));
+  }
   function prepRoad(r) {
     if (r._o) return; r._o = offsets(r.p);
     const n = r.p.length / 2, d = r._d = new Float32Array(n); for (let i = 1; i < n; i++) d[i] = d[i - 1] + Math.hypot(r.p[2 * i] - r.p[2 * i - 2], r.p[2 * i + 1] - r.p[2 * i - 1]);
@@ -108,7 +115,7 @@ const WORLD = (() => {
     const ww = walkW(r), dirt = r.c === 8;
     if (ww) rib(half + ww, -half - ww, Y.walk, "concrete", WHITE);
     if (r.c <= 7) rib(half + 0.26, -half - 0.26, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66]);
-    rib(half, -half, Y.road + lift, dirt ? "dirt" : "asphalt", dirt ? [1.1, 1, 0.85] : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
+    rib(half, -half, Y.road + lift, dirt ? "dirt" : "asphalt", r.k ? toned(r.k, dirt ? "dirt" : "asphalt", dirt ? 1 : 0.62) : dirt ? [1.1, 1, 0.85] : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
     if (up) deck(s, half + ww, za, zb, P);
     if (r.c > 5) return;
     // paint, skipping junctions
@@ -216,7 +223,7 @@ const WORLD = (() => {
     if (ring) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = [p[2 * i], 0.145, p[2 * i + 1]], c = [p[2 * j], 0.145, p[2 * j + 1]], d = [ring[2 * j], 0.145, ring[2 * j + 1]], e = [ring[2 * i], 0.145, ring[2 * i + 1]]; aoP.push(...a, ...d, ...c, ...a, ...e, ...d); aoK.push(1, 0, 1, 1, 0, 0); }
     const pitched = (st === 0 || st === 4 || (st === 5 && h < 12) || (st === 6 && hs % 2)) && area < 2600;
     if (pitched) {
-      const rc = SHING[hs % SHING.length], eave = inset(p, -0.45) || p, pitch = st === 4 ? 0.95 : 0.52;
+      const rc = b.c ? toned(b.c, "shingle") : SHING[hs % SHING.length], eave = inset(p, -0.45) || p, pitch = st === 4 ? 0.95 : 0.52;
       if (n === 4) {                             // plain rectangles get a proper ridge
         const E = k => [eave[2 * (k % 4)], eave[2 * (k % 4) + 1]], L0 = Math.hypot(E(1)[0] - E(0)[0], E(1)[1] - E(0)[1]), L1 = Math.hypot(E(2)[0] - E(1)[0], E(2)[1] - E(1)[1]), s = L0 >= L1 ? 0 : 1;
         const A = E(s), B = E(s + 1), C = E(s + 2), D = E(s + 3), hw = Math.min(L0, L1) / 2, top = h + hw * pitch, hip = hs % 3 && st !== 4 ? Math.min(0.42, hw / Math.max(L0, L1)) : 0.0;
@@ -253,7 +260,8 @@ const WORLD = (() => {
       if (st === 2 && h > 18 && inside(b.cx, b.cy, 5)) { box(b.cx, h, b.cy, 8, 3.6, 6, ang, "stucco", [0.8, 0.78, 0.74], "gravel"); box(b.cx + 2, h + 3.6, b.cy, 0.2, 9, 0.2, 0, "metal"); }
     }
     // driveways: most houses here have one
-    if (st === 0 && area > 70 && hs % 5) {
+    if (PHOTO.on) b.drive = b.d ? { x: b.d[0], y: b.d[1], a: b.d[2] } : null;
+    else if (st === 0 && area > 70 && hs % 5) {
       const nr = nearestRoad(b.cx, b.cy, 48, false, 6);
       if (nr && nr.s.r.c >= 3 && !(nr.s.az > 0.3)) {
         const s = nr.s, t = segT(b.cx, b.cy, s.ax, s.ay, s.bx, s.by), rx = lerp(s.ax, s.bx, t), ry = lerp(s.ay, s.by, t), dx = b.cx - rx, dy = b.cy - ry, d = Math.hypot(dx, dy) || 1, sx = -dy / d, sy = dx / d, side = (hs >> 4) % 2 ? 1 : -1, off = Math.min(7, Math.sqrt(area) * 0.32) * side;
@@ -303,7 +311,7 @@ const WORLD = (() => {
   const GREENS = { oak: [[0.2, 0.3, 0.1], [0.16, 0.26, 0.09], [0.26, 0.32, 0.11], [0.3, 0.3, 0.1]], pine: [[0.12, 0.22, 0.1], [0.15, 0.24, 0.1], [0.1, 0.19, 0.09]], palm: [[0.25, 0.35, 0.12]], bush: [[0.17, 0.27, 0.09], [0.24, 0.3, 0.12], [0.5, 0.16, 0.26]] };
   function clearOfRoads(x, y, pad) { for (const s of query(x - pad, y - pad, x + pad, y + pad, "segs")) { const w = s.r.w / 2 + pad + (walkW(s.r) ? 1.4 : 0); if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < w * w) return false; } return true; }
   let urban = null;                              // coarse "is this pavement" grid, also a texture
-  function urbanAt(x, y) { const u = (x - urban.x) / urban.w * urban.n | 0, v = (y - urban.y) / urban.h * urban.n | 0; return u < 0 || v < 0 || u >= urban.n || v >= urban.n ? 0 : urban.d[(v * urban.n + u) * 4] / 255; }
+  function urbanAt(x, y) { if (PHOTO.on) return PHOTO.paved(x, y); const u = (x - urban.x) / urban.w * urban.n | 0, v = (y - urban.y) / urban.h * urban.n | 0; return u < 0 || v < 0 || u >= urban.n || v >= urban.n ? 0 : urban.d[(v * urban.n + u) * 4] / 255; }
   function makeUrban() {
     const B = MAP.bounds, n = 1024, w = B[2] - B[0], h = B[3] - B[1], X = x => (x - B[0]) / w * n, Z = y => (y - B[1]) / h * n;
     const c = TEX.canvas(n, n, g => {
@@ -323,7 +331,9 @@ const WORLD = (() => {
     const areas = query(x0, y0, x0 + CH, y0 + CH, "areas").filter(a => a.k === "wood" || a.k === "park" || a.k === "pitch" || a.k === "lot" || a.k === "farm" || a.k === "ind");
     const kindAt = (x, y) => { let k = ""; for (const a of areas) if (x > a.bb[0] && x < a.bb[2] && y > a.bb[1] && y < a.bb[3] && inPoly(x, y, a.p)) { k = a.k; if (k === "lot" || k === "pitch") return k; } return k; };
     const wild = c.blds.length < 3;
-    for (let i = 0, n = wild ? 230 : 150; i < n; i++) {
+    // the real ones, each where the laser scan saw it and as tall as it was
+    if (PHOTO.on) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, -0.6)) continue; c.trees.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
+    else for (let i = 0, n = wild ? 230 : 150; i < n; i++) {
       const x = x0 + R() * CH, y = y0 + R() * CH, t = R(), k = kindAt(x, y), ur = urbanAt(x, y);
       if (k === "lot" || k === "pitch" || k === "farm" || (c.auto && c.auto.some(q => Math.abs(q[0] - x) < 13 && Math.abs(q[1] - y) < 13))) continue;
       const p = k === "wood" ? 1 : k === "ind" ? 0.06 : wild && !k ? 0.75 : ur > 0.42 ? 0.22 : k === "park" ? 0.34 : 0.5; if (R() > p) continue;
@@ -349,6 +359,7 @@ const WORLD = (() => {
       if (b.drive && k3(b.cx, b.cy) % 2) { const nr = nearestRoad(b.drive.x, b.drive.y, 30, false, 6); if (nr) { const t = segT(b.drive.x, b.drive.y, nr.s.ax, nr.s.ay, nr.s.bx, nr.s.by), x = lerp(nr.s.ax, nr.s.bx, t), y = lerp(nr.s.ay, nr.s.by, t), d = Math.hypot(b.drive.x - x, b.drive.y - y) || 1, q = nr.s.r.w / 2 + 1.1; prop("mailbox", x + (b.drive.x - x) / d * q - (b.drive.y - y) / d * 2.4, y + (b.drive.y - y) / d * q + (b.drive.x - x) / d * 2.4, 0, b.drive.a, [0x26292c, 0xd8d6cf, 0x7c1417][k3(b.cx, b.cy) % 3]); } }
       if (b.t === 1 && R() < 0.5) { const x = b.bb[0] - 1.6, y = lerp(b.bb[1], b.bb[3], R()); if (clearOfRoads(x, y, 1) && !buildingAt(x, y)) prop("dumpster", x, y, 0, Math.PI / 2, [0x1f5136, 0x27466e, 0x4a4d50][R() * 3 | 0]); }
     }
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);
@@ -370,6 +381,7 @@ const WORLD = (() => {
 
   // osm leaves a lot of downtown blank. in real life it's parking, so any open patch of pavement gets stalls
   function pave(c) {
+    const real = PHOTO.on;
     const R = rng(c.i * 991 + c.j * 4817 + 3), first = !c.auto; if (first) c.auto = [];
     const taken = [];
     for (let gx = 0; gx < 17; gx++) for (let gy = 0; gy < 17; gy++) {
@@ -379,7 +391,8 @@ const WORLD = (() => {
       for (let u = -1; u <= 1 && ok; u += 0.5) for (let v = -1; v <= 1 && ok; v++) { const [qx, qy] = P(u * (hw + 0.5), v * (hl + 0.5)); if (buildingAt(qx, qy) || !clearOfRoads(qx, qy, 0.4) || urbanAt(qx, qy) < 0.4) ok = false; }
       if (!ok || inWater(x, y) || query(x, y, x, y, "areas").some(q => (q.k === "park" || q.k === "lot" || q.k === "pitch" || q.k === "cem") && inPoly(x, y, q.p))) continue;
       taken.push([x, y]); const V = (u, v) => { const [qx, qy] = P(u, v); return [qx, Y.lot, qy, (u + hw) / 6, -(v + hl) / 16]; }, t = 0.86 + R() * 0.3;
-      bucket("lot").quad(V(-hw, -hl), V(hw, -hl), V(hw, hl), V(-hw, hl), UP, [t, t, t * 0.98]);
+      if (real) { if (R() > 0.5) continue; for (let k = 0; k <= 6; k++) for (const v of [2.5, 7.5]) bucket("paint").quad(...[[-0.05, -2.4], [0.05, -2.4], [0.05, 2.4], [-0.05, 2.4]].map(q => { const p = V(-hw + k * 3 + q[0], -hl + v + q[1]); p[1] = Y.paint - 0.06; return p; }), UP, [0.55, 0.55, 0.52]); }
+      else bucket("lot").quad(V(-hw, -hl), V(hw, -hl), V(hw, hl), V(-hw, hl), UP, [t, t, t * 0.98]);
       if (first) { c.auto.push([x, y]); (c.autoSpots = c.autoSpots || []); for (let k = 0; k < 6; k++) for (const [o, an] of [[2.5, 0], [7.5, Math.PI]]) if (R() < 0.3) { const [qx, qy] = P(-hw + 1.5 + k * 3, -hl + o); c.autoSpots.push({ x: qx, y: qy, a: a + an }); } }
     }
   }
@@ -399,7 +412,7 @@ const WORLD = (() => {
     for (const [r, k] of c.ends) {
       const x = r.p[2 * k], z = r.p[2 * k + 1], h = r.z ? r.z[k] : 0, ww = walkW(r), lift = (8 - Math.min(8, r.c)) * 0.0016;
       if (ww) disc(x, z, r.w / 2 + ww, h, Y.walk, "concrete"); disc(x, z, r.w / 2 + 0.26, h, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66]);
-      disc(x, z, r.w / 2, h, Y.road + lift, r.c === 8 ? "dirt" : "asphalt", r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
+      disc(x, z, r.w / 2, h, Y.road + lift, r.c === 8 ? "dirt" : "asphalt", r.k ? toned(r.k, r.c === 8 ? "dirt" : "asphalt", r.c === 8 ? 1 : 0.62) : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
     }
     for (const b of c.blds) building(b);
     for (const s of c.signs) sign(s);
@@ -438,8 +451,8 @@ const WORLD = (() => {
      ground.receiveShadow = true; scene.add(ground);
     // the big flat stuff, in large tiles so the camera can skip most of it
     const big = new Map(), put = (x, y, f) => { const k = Math.floor(x / BIG) + "," + Math.floor(y / BIG); if (!big.has(k)) big.set(k, []); big.get(k).push(f); };
-    for (const a of MAP.areas) { const s = AREA[a.k]; if (s) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" ? Y.lot : Y.area, s[0], s[1])); }
-    for (const w of MAP.water) for (const o of w.o) put(o[0], o[1], () => w.k === "wet" ? flat(o, [], Y.wet, "lawn", [0.5, 0.6, 0.5]) : flat(o, w.i, Y.water, "water"));
+    for (const a of MAP.areas) { const s = AREA[a.k]; if (s && !PHOTO.on) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" ? Y.lot : Y.area, s[0], s[1])); }
+    for (const w of MAP.water) for (const o of w.o) put(o[0], o[1], () => w.k === "wet" ? PHOTO.on || flat(o, [], Y.wet, "lawn", [0.5, 0.6, 0.5]) : flat(o, w.i, Y.water, "water"));
     for (const r of MAP.rivers) put(r.p[0], r.p[1], () => { strip(r.p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(r.p, r.w / 2, Y.water, "water"); });
     for (const p of MAP.rails) put(p[0], p[1], () => { strip(p, 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); rails(p); });
     for (const l of big.values()) { for (const f of l) f(); flush(null); }

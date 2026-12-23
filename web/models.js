@@ -214,12 +214,12 @@ function mergeGeo(list) {
 // ---------------------------------------------------------------- scenery. tag 0 is bark or steel, 1 is leaves, others are listed per model
 function treeGeometry(kind) {
   const m = new Mesh3();
+  // leaves come in clumps. they're spread over a dome so it reads right from straight up, with a dark middle under them
+  const crown = (n, y, R, H, r, sq, seed) => { m.blob(0, y - H * 0.1, 0, R * 0.74, 1, 1, H / R * 0.8, 0.1); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = i * 2.39996 + seed, q = Math.sin(Math.min(1, t * 1.12) * Math.PI / 2), h = Math.cos(Math.min(1, t * 1.12) * Math.PI / 2), w = Math.sin(i * 7.3 + seed) * 0.13, k = r * (0.82 + 0.3 * Math.abs(Math.sin(i * 3.7 + seed))); m.blob(Math.cos(a) * R * (q * 0.86 + w), y + H * 0.72 * h + w, Math.sin(a) * R * (q * 0.86 + w), k, 1, 1, sq, 0.09); } const P = [], A = []; for (let i = 0; i < m.p.length; i += 9) { const o = m.p, ux = o[i + 3] - o[i], uy = o[i + 4] - o[i + 1], uz = o[i + 5] - o[i + 2], vx = o[i + 6] - o[i], vy = o[i + 7] - o[i + 1], vz = o[i + 8] - o[i + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (m.a[i / 3] === 1 && ny < -0.25 * Math.hypot(nx, ny, nz)) continue; P.push(...o.slice(i, i + 9)); A.push(...m.a.slice(i / 3, i / 3 + 3)); } m.p = P; m.a = A; };   // nobody ever sees the undersides
   if (kind === "oak") {
-    m.cyl(0, 1.4, 0, 0.34, 2.8, "y", 0, 8, 0.24);
-    for (const [x, y, z, r] of [[0, 4.6, 0, 2.5], [2, 4, 0.7, 1.9], [-1.8, 4.1, 1, 1.9], [0.5, 4, -2.1, 1.9], [-1.4, 3.8, -1.4, 1.7], [0.7, 4.2, 2, 1.7], [0.2, 5.9, 0.2, 1.7]]) m.blob(x, y, z, r, 1, 2, 0.78, 0.13);
+    m.cyl(0, 1.7, 0, 0.3, 3.4, "y", 0, 7, 0.2); crown(34, 4.7, 3.6, 2.6, 0.92, 0.85, 7);
   } else if (kind === "pine") {
-    m.cyl(0, 4.5, 0, 0.26, 9, "y", 0, 7, 0.12);
-    for (const [y, r, dx, dz] of [[6, 2.1, 0.5, 0.2], [7.4, 2.3, -0.3, 0.4], [8.8, 1.9, 0.2, -0.4], [10.2, 1.4, -0.1, 0.1], [11.4, 0.8, 0, 0]]) m.blob(dx, y, dz, r, 1, 1, 0.5, 0.3);
+    m.cyl(0, 4.7, 0, 0.24, 9.4, "y", 0, 6, 0.1); crown(24, 9.2, 2.2, 2.7, 0.62, 0.66, 3);
   } else if (kind === "palm") {
     m.cyl(0.1, 3, 0, 0.2, 6, "y", 0, 7, 0.14);
     for (let i = 0; i < 11; i++) {
@@ -252,6 +252,7 @@ function propGeometry(kind) {
     m.loft([S(-0.8, 0.06, 0.05, 0.12), S(-0.62, 0.08, 0.04, 0.15), S(-0.45, 0.12, 0.04, 0.22), S(-0.3, 0.1, 0.05, 0.2), S(-0.1, 0.17, 0.03, 0.25), S(0.2, 0.16, 0.03, 0.25), S(0.45, 0.08, 0.04, 0.17), S(1.0, 0.015, 0.04, 0.08)], P.paint);
     for (const k of [-1, 1]) { for (const z of [-0.18, 0.22]) m.box(k * 0.2, 0, z, 0.18, 0.09, 0.09, P.paint); m.box(k * 0.06, 0.2, -0.45, 0.04, 0.05, 0.05, P.yellow); }
   }
+  if (window.YARD_BUILD && YARD_BUILD[kind]) YARD_BUILD[kind](m);
   if (kind === "cash") { m.box(0, 0.25, 0, 0.5, 0.12, 0.28, P.paint); m.box(0, 0.25, 0, 0.12, 0.13, 0.29, P.white); }
   return m.geometry(0.7);
 }

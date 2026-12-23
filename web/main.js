@@ -13,9 +13,10 @@ const MAIN = (() => {
     if (env.camMode >= 2) { if (foot) { const m = (mouse.x / innerWidth - 0.5) * 2; if (mouse.moved > 0 && Math.abs(m) > 0.22) camYaw += Math.sign(m) * (Math.abs(m) - 0.22) * 3.4 * dt; if (keys.left && !keys.right) camYaw -= 0.9 * dt; if (keys.right && !keys.left) camYaw += 0.9 * dt; camYaw += (pad.rx * 2.4 + pad.x * 0.9 + touch.x * 1.1) * dt; } else { const back = car.speedF < -1.5 ? 0 : 1, want = car.a + clamp(car.av * 0.1, -0.2, 0.2); if (back) camYaw += angDiff(want, camYaw) * Math.min(1, dt * 4.2); } } else camYaw = car.a;
     shake *= Math.exp(-7 * dt); if (shake < 0.2) shake = 0;
   }
-  const CAMS = ["top down", "tilted", "chase", "from the hood"];
-  function setCam(m) { env.camMode = m; SAVE.cam = m; camYaw = car.a; save(); HUD.toast(CAMS[m], 1.4); $("o-cam").textContent = CAMS[m]; }
-  const nextCam = () => setCam((env.camMode + 1) % (car === player ? 3 : 4));
+  // your zoom sets the height. speed pulls up from there
+  function zoomBy(k) { zoomMul = clamp(zoomMul * k, 0.35, 2.6); SAVE.zoom = zoomMul; clearTimeout(zoomBy.t); zoomBy.t = setTimeout(save, 600); }
+  // straight down is the game. the other cameras still work for a look around from the console, but nothing in the game turns them on
+  function setCam(m) { env.camMode = m; camYaw = car.a; }
   function setCrime(on) { SAVE.crime = on; save(); $("o-crime").textContent = on ? "on" : "off"; document.body.classList.toggle("calm", !on); if (!on) { GAME.setStars(0); GAME.clearHeli(); if (MISSIONS.cur) MISSIONS.fail(""); } touch.was = null; HUD.dirty(); }
 
   // ---------------------------------------------------------------- weather and time
@@ -32,7 +33,7 @@ const MAIN = (() => {
 
   // ---------------------------------------------------------------- the loop
   function frame(t) {
-    requestAnimationFrame(frame); const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); if (raw < 0.25) autoQuality(raw * 1000); pollPad(); padUI(); if (touch.on) touchDrive(dt); mouse.moved = Math.max(0, mouse.moved - dt);
+    requestAnimationFrame(frame); const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); if (raw < 0.25) autoQuality(raw * 1000); pollPad(); padUI(); if (touch.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + pad.zoom + (touch.z || 0); if (z && S.state === "play") zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
     if (S.state === "title") { titleT += dt; const a = titleT * 0.045 + 2.3, r = 235; env.cine = { pos: [60 + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, 190 + Math.sin(a) * r], look: [40, 24, 170] }; camX = 60; camY = 190; scale = 4; NPC.step(dt); R3.frame(dt, { x: 60, y: 190, z: 0, vx: 0, vy: 0, len: 4 }); return; }
     if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") return; SFX.update(dt); return; }
     const g = dt * S.slow; for (let i = 0; i < 2; i++) GAME.tick(g / 2); weather(g); moveCamera(dt); if (helpT > 0 && (helpT -= dt) <= 0) $("help").classList.add("gone");
@@ -49,7 +50,7 @@ const MAIN = (() => {
   function warp(x, y) { const q = snapToRoad(x, y); Object.assign(car, { x: q.x, y: q.y, z: q.z, a: q.a, vx: 0, vy: 0, av: 0 }); player.x = q.x; player.y = q.y; player.z = q.z; camX = q.x; camY = q.y; HUD.fade(); NPC.warm(); HUD.dirty(); }
   press.push((c, e) => {
     if (S.state === "title") { if (!/^(Meta|Alt|Tab)/.test(c)) play(); return; } if (S.state === "pause") { if (c === "Escape" || c === "KeyP") pause(false); else if (!e.code) menuPad(c); return; } if (S.state !== "play") return;
-    if (c === "KeyM" || (c === "Escape" && HUD.mapOpen)) return HUD.openMap(!HUD.mapOpen); if (HUD.mapOpen) return; if (c === "Escape" || c === "KeyP") return pause(true); if (c === "KeyE" || c === "KeyF" || c === "Enter") return GAME.useDoor(); if (c === "KeyV") return nextCam(); if (c === "KeyR" && car !== player) return SFX.nextStation(); if (c === "KeyQ") return GAME.cycleGun(); if (c === "KeyH" && car !== player) { if (car.spec === VEH.cop || car.spec === VEH.swat) car.siren = car.siren ? 0 : 1; else { SFX.horn(car, 0.5); for (const p of NPC.near(car.x, car.y, 14)) if (p.walk && !p.down && Math.random() < 0.6) { p.flee = 1; p.fx = Math.sign(p.x - car.x) || 1; p.fy = Math.sign(p.y - car.y); } } return; }
+    if (c === "KeyM" || (c === "Escape" && HUD.mapOpen)) return HUD.openMap(!HUD.mapOpen); if (HUD.mapOpen) return; if (c === "Escape" || c === "KeyP") return pause(true); if (c === "KeyE" || c === "KeyF" || c === "Enter") return GAME.useDoor(); if (c === "KeyR" && car !== player) return SFX.nextStation(); if (c === "KeyQ") return GAME.cycleGun(); if (c === "KeyH" && car !== player) { if (car.spec === VEH.cop || car.spec === VEH.swat) car.siren = car.siren ? 0 : 1; else { SFX.horn(car, 0.5); for (const p of NPC.near(car.x, car.y, 14)) if (p.walk && !p.down && Math.random() < 0.6) { p.flee = 1; p.fx = Math.sign(p.x - car.x) || 1; p.fy = Math.sign(p.y - car.y); } } return; }
     const n = /^Digit([1-4])$/.exec(c); if (n && !GAME.buy(n[1] - 1)) { const g = Object.keys(GUNS)[n[1] - 1]; if (S.guns[g]) { S.gun = g; SFX.tick(); } }
   });
   // menus from a controller: d-pad picks, a presses
@@ -57,9 +58,9 @@ const MAIN = (() => {
   const TOUCHN = { point: "point where to go", pedals: "wheel and pedals" };
   function wire() {
     const gl = $("gl"); gl.addEventListener("pointerdown", e => { if (e.pointerType === "mouse" && e.button === 0) { mouse.down = true; mouse.x = e.clientX; mouse.y = e.clientY; } }); addEventListener("pointerup", e => { if (e.pointerType === "mouse") mouse.down = false; }); addEventListener("pointermove", e => { if (e.pointerType === "mouse") { mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = 2.5; } });
-    gl.addEventListener("wheel", e => { zoomMul = clamp(zoomMul * (e.deltaY > 0 ? 0.92 : 1.09), 0.45, 2.2); }, { passive: true }); $("title").addEventListener("click", play);
+    gl.addEventListener("wheel", e => { zoomBy(e.deltaY > 0 ? 0.92 : 1.09); }, { passive: true }); $("title").addEventListener("click", play);
     $("b-resume").onclick = () => pause(false); $("b-unstuck").onclick = () => { pause(false); if (!S.stars) warp(car.x, car.y); else HUD.toast("lose the cops first"); }; $("b-quit").onclick = () => { pause(false); if (MISSIONS.cur) MISSIONS.fail("you walked away"); }; $("b-map").onclick = () => { pause(false); HUD.openMap(true); };
-    $("o-cam").onclick = nextCam; $("o-crime").onclick = () => setCrime(!SAVE.crime); $("o-touch").onclick = () => { SAVE.touch = SAVE.touch === "point" ? "pedals" : "point"; save(); $("o-touch").textContent = TOUCHN[SAVE.touch]; }; $("o-touch").textContent = TOUCHN[SAVE.touch]; $("o-qual").onclick = () => setQual({ auto: "high", high: "medium", medium: "low", low: "auto" }[SAVE.quality]); $("o-vol").value = SAVE.vol * 100; $("o-vol").oninput = e => SFX.setVol(e.target.value / 100); $("b-closemap").onclick = () => HUD.openMap(false);
+    $("o-crime").onclick = () => setCrime(!SAVE.crime); $("o-touch").onclick = () => { SAVE.touch = SAVE.touch === "point" ? "pedals" : "point"; save(); $("o-touch").textContent = TOUCHN[SAVE.touch]; }; $("o-touch").textContent = TOUCHN[SAVE.touch]; $("o-qual").onclick = () => setQual({ auto: "high", high: "medium", medium: "low", low: "auto" }[SAVE.quality]); $("o-vol").value = SAVE.vol * 100; $("o-vol").oninput = e => SFX.setVol(e.target.value / 100); $("b-closemap").onclick = () => HUD.openMap(false);
     document.addEventListener("visibilitychange", () => { if (document.hidden && S.state === "play") pause(true); });
     if (matchMedia("(pointer: coarse)").matches) touchPad();
   }
@@ -69,7 +70,7 @@ const MAIN = (() => {
     const move = e => { let x = e.clientX - cx, y = e.clientY - cy; const m = Math.hypot(x, y); if (m > R * 1.35) { cx += x / m * (m - R * 1.35); cy += y / m * (m - R * 1.35); st.style.left = cx + "px"; st.style.top = cy + "px"; x = e.clientX - cx; y = e.clientY - cy; } const k = Math.min(1, Math.hypot(x, y) / R), a = Math.atan2(y, x), v = k < 0.14 ? 0 : (k - 0.14) / 0.86; touch.sx = Math.cos(a) * v; touch.sy = Math.sin(a) * v; nub.style.transform = `translate(${Math.cos(a) * k * R * 0.72}px, ${Math.sin(a) * k * R * 0.72}px)`; };
     zone.addEventListener("pointerdown", e => { if (id !== null) return; e.preventDefault(); id = e.pointerId; zone.setPointerCapture(id); cx = e.clientX; cy = e.clientY; st.style.left = cx + "px"; st.style.top = cy + "px"; st.classList.add("on"); move(e); }); zone.addEventListener("pointermove", e => { if (e.pointerId === id) move(e); }); for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) zone.addEventListener(k, e => { if (e.pointerId === id) { id = null; home(); } }); home();
     const hold = (n, on, off) => { const b = $(n); b.addEventListener("pointerdown", e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add("on"); on(); }); for (const k of ["pointerup", "pointercancel"]) b.addEventListener(k, () => { b.classList.remove("on"); off && off(); }); };
-    hold("t-gas", () => { if (car === player) touch.fire = true; else touch.g = 1; }, () => { touch.g = 0; touch.fire = false; }); hold("t-brake", () => { touch.b = 1; }, () => { touch.b = 0; }); hold("t-hb", () => { touch.hb = true; }, () => { touch.hb = false; }); hold("t-door", () => GAME.useDoor()); hold("t-map", () => HUD.openMap(true)); hold("t-pause", () => pause(true)); hold("t-cam", () => nextCam());
+    hold("t-gas", () => { if (car === player) touch.fire = true; else touch.g = 1; }, () => { touch.g = 0; touch.fire = false; }); hold("t-brake", () => { touch.b = 1; }, () => { touch.b = 0; }); hold("t-hb", () => { touch.hb = true; }, () => { touch.hb = false; }); hold("t-door", () => GAME.useDoor()); hold("t-in", () => { touch.z = 1; }, () => { touch.z = 0; }); hold("t-out", () => { touch.z = -1; }, () => { touch.z = 0; }); hold("t-map", () => HUD.openMap(true)); hold("t-pause", () => pause(true));
     addEventListener("contextmenu", e => e.preventDefault());
   }
   function touchDrive(DT) {                                // turns the thumb into wheel and pedals, every frame
@@ -88,10 +89,10 @@ const MAIN = (() => {
     try {
       if (typeof THREE === "undefined") throw new Error("the 3d library didn't load. check the connection and reload.");
       const fonts = document.fonts ? Promise.race([Promise.all([document.fonts.load('800 40px "Barlow Condensed"'), document.fonts.load('600 20px "Barlow Condensed"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0;
-      const res = await fetch("map.json"); if (!res.ok) throw new Error("map.json " + res.status); let got = 0; const parts = [], rd = res.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; say("pulling 55,000 buildings off the truck", Math.min(0.6, got / 8.7e6 * 0.6)); }
-      const map = JSON.parse(await new Blob(parts).text()); await fonts; say("pouring concrete", 0.66); await breathe(); prepare(map); say("planting pines", 0.78); await breathe(); R3.init(); say("starting the refinery", 0.9); await breathe(); for (const f of hooks.ready) f(); HUD.init();
+      const res = await fetch("map.json"); if (!res.ok) throw new Error("map.json " + res.status); let got = 0; const parts = [], rd = res.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; say("pulling 55,000 buildings off the truck", Math.min(0.6, got / 10.62e6 * 0.6)); }
+      const map = JSON.parse(await new Blob(parts).text()); await fonts; await PHOTO.load(); say("pouring concrete", 0.66); await breathe(); prepare(map); say("planting pines", 0.78); await breathe(); R3.init(); say("starting the refinery", 0.9); await breathe(); for (const f of hooks.ready) f(); HUD.init();
       const st = snapToRoad(77, 244), spot = GAME.curb({ x: 77, y: 262 }, -1.1); Object.assign(player, { x: spot.x + Math.cos(st.a) * 2.6, y: spot.y + Math.sin(st.a) * 2.6, a: st.a }); if (buildingAt(player.x, player.y)) { player.x = st.x; player.y = st.y; } S.lastSafe = [st.x, st.y, 0]; cars.push(makeVehicle("sports", spot.x, spot.y, spot.a, { color: 0xb3261e, lock: 0, keep: 1 }));
-      camX = player.x; camY = player.y; env.camMode = SAVE.cam; wire(); setQual(SAVE.quality); $("o-cam").textContent = CAMS[env.camMode]; setCrime(SAVE.crime); WORLD.stream(60, 190, 420, 4000); NPC.warm(); say("", 1); S.state = "title"; show("load", false); show("title", true); requestAnimationFrame(t => { last = t; frame(t); });
+      camX = player.x; camY = player.y; env.camMode = 0; zoomMul = SAVE.zoom || 1; wire(); setQual(SAVE.quality); setCrime(SAVE.crime); WORLD.stream(60, 190, 420, 4000); NPC.warm(); say("", 1); S.state = "title"; show("load", false); show("title", true); requestAnimationFrame(t => { last = t; frame(t); });
     } catch (e) { console.error(e); $("loadt").textContent = "couldn't start: " + e.message; }
   }
   addEventListener("DOMContentLoaded", boot);

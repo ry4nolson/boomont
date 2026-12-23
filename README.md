@@ -1,6 +1,6 @@
-# grand theft beaumont
+# 409
 
-top down, gta2 style crime game on the real beaumont, tx street grid. map data is openstreetmap.
+drive around the real beaumont, tx. the camera looks straight down, like gta 1 and 2, and everything leans and throws shadows so it feels taller than it is. real streets, real aerial photos on the ground, real building heights and real trees.
 
 ## run it
 
@@ -10,17 +10,17 @@ cd web && python3 -m http.server 8000
 
 open http://localhost:8000. press anything to start.
 
-wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and swing or shoot on foot. mouse aims and shoots. q or 1 to 4 switch guns. v changes camera (top down, tilted, chase, hood). r radio, h horn or siren, m map and gps (shift click to warp), p pause. 
+wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and swing or shoot on foot. mouse aims and shoots. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (shift click to warp), p pause. - and + or the wheel zooms. speed pulls the camera up from wherever you left it.
 
 it opens as just driving: you start in a car and the cops, missions, guns and pickups stay off until you turn on "cops and missions" in the pause menu (`SAVE.crime`).
 
 touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
 
-controller: triggers drive, left stick steers, b slides, y gets in and out, lb camera, d-pad up radio, start pauses. the pause menu says whether the page can see one (`pollPad` in core.js, `padUI` in main.js).
+controller: triggers drive, left stick steers, b or rb slides, y gets in and out, right stick zooms, d-pad up radio, start pauses. the pause menu says whether the page can see one (`pollPad` in core.js, `padUI` in main.js).
 
 ## what's in it
 
-- day and night, storms, wet roads, headlights and street lights, bloom, shadows. three.js, everything generated in code, no asset files.
+- day and night, storms, wet roads, headlights and street lights, bloom, shadows. three.js. models and textures are generated in code, the ground is real aerial photos.
 - on foot, carjacking, fists and guns, car damage and fire, up to five stars, cruisers, roadblocks, swat, a helicopter, busted and wasted.
 - paint shops clear your stars. pawn shops sell guns. both sit where osm says those businesses are.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
@@ -35,6 +35,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `core.js` map loading, collision grid, road lookups, input, saves
 - `textures.js`, `models.js`, `shaders.js` surfaces, meshes, materials
 - `world.js` builds the city in 250 m blocks as you get near
+- `photo.js` streams the aerial photos, `yard.js` is the skeleton yard (lights and hats change by month)
 - `render3d.js` lights, camera, weather, particles, the frame itself
 - `npc.js` traffic and people
 - `game.js` driving, walking, guns, cops, shops
@@ -51,11 +52,19 @@ python3 tools/build_map.py data/raw web/map.json
 
 overpass-api.de throws 502/504 on the big queries. maps.mail.ru/osm/tools/overpass works if you split the bbox into tiles.
 
+## the real stuff
+
+the photos, heights, trees and driveways come from public data. build_map.py alone loses all of it, so after a map rebuild run the rest too.
+
+- `tools/fetch/` pulls the sources off public s3: naip 2022 aerial photos (`naip.py`), usgs neches lidar 2016 (`lidar.py`), stratmap jefferson lidar 2017 for the south and west (`jl.py`, `jef.py`), the building footprints osm is missing (`ovfoot.py`). they're the scripts as they ran, so paths need a look first.
+- `tools/photo.py` cuts the photos into `web/p/*.webp` and `web/far.webp`.
+- `tools/real.py` measures roofs, bridges, trees, pavement and roof colors, and writes `web/map.json` and `web/real.json`.
+
 ## what's guessed
 
-- most buildings have no height in osm. tagged ones (edison plaza, san jacinto, goodhue, etc.) use their real level count. untagged ones default to about one story, a little taller for big footprints, churches and offices.
+- about 7,000 of the 55,000 buildings didn't show up in the scan, so their height is a guess from size and use.
 - road widths come from the road class (and lane count when tagged).
-- overpass heights and ramp slopes are worked out from the bridge tags, not surveyed.
-- parking stalls, trees, street lights and driveways are made up wherever osm is blank.
+- 195 bridge decks are measured. the rest, and the ramp slopes, are worked out from the bridge tags.
+- building walls, parking stalls, parked cars and street lights are made up.
 
-map data © openstreetmap contributors, odbl.
+map data © openstreetmap contributors, overture maps, microsoft, odbl. aerial photos usda naip and txgio. lidar usgs and txgio.

@@ -6,12 +6,24 @@ const U = {
   uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 },
+  uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uPhR: { value: new THREE.Vector4() },
 };
 const GLSL_COMMON = `
 uniform float uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR;
 uniform sampler2D uLM, uNoise, uUrban, uAsph;
 uniform vec3 uLMc, uFog, uFocus, uCam; uniform vec4 uUrbanB;
 varying vec3 vWP;
+uniform sampler2D uPh, uFar; uniform float uPhS, uPhOn; uniform vec4 uFarB, uPhR;
+// the aerial photo at a spot. one photo pixel is 75 cm, so the lookup gets nudged by noise to keep edges from looking like a blurry jpeg
+vec3 photo(vec2 w) {
+  vec3 f = texture2D(uFar, (w - uFarB.xy) / uFarB.zw).rgb; vec2 a = w - uPhR.xy, b = uPhR.zw - w; float k = smoothstep(4., 60., min(min(a.x, a.y), min(b.x, b.y)));
+  vec4 n = texture2D(uNoise, w / 9.) - .5; vec2 q = (w - uFarB.xy + n.rg * .8) / uPhS; vec4 p = texture2D(uPh, q); p.rgb = max(p.rgb + (p.rgb - texture2D(uPh, q, 2.5).rgb) * .55, p.rgb * .5);      // a little crisper than it really is
+  vec3 c = mix(f, p.rgb, k * p.a); float l = dot(c, vec3(.3, .55, .15));
+  float bl = c.b / (c.r + c.g + .002); c = mix(c, vec3(l) * vec3(1.03, 1.03, .92), smoothstep(.49, .54, bl) * (1. - smoothstep(.75, .95, bl) * smoothstep(.12, .2, l)));   // shade in the photo is blue, ours isn't. pools get to stay blue
+  c = mix(vec3(l), c, .84);
+  c = mix(vec3(.05, .062, .032), c, smoothstep(.0, .05, l));                       // the darkest shade has nothing in it, so call it grass
+  return c * (.32 / (l + .24));                                                      // lift the baked in shadows, calm the bright stuff down
+}
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 `;
 const PED_VERT = `
@@ -33,7 +45,7 @@ function patch(mat, o = {}) {
     Object.assign(sh.uniforms, U); if (mask) sh.uniforms.uMask = { value: mask };
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = v.replace("#include <common>", `#include <common>
-uniform float uT; varying vec3 vWP;
+uniform float uT; varying vec3 vWP; ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
 ${o.veh ? "attribute float part; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt;" : "") : ""}
 ${o.leaf ? "attribute float leaf; varying float vLeaf; varying vec3 vLN; varying vec3 vLP; attribute vec3 iCol; varying vec3 vCol;" : ""}
 ${o.ped ? PED_VERT : ""}`);
@@ -42,7 +54,8 @@ ${o.ped ? PED_VERT : ""}`);
 if (tint > 4.5 && iA.w < .5) transformed = vec3(0., -5., 0.); else transformed = pose(transformed, false);
 vTint = tint < .5 ? iShirt : tint < 1.5 ? iPants : tint < 2.5 ? iSkin : tint < 3.5 ? iHair : vec3(.02);`);
     if (o.leaf) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>
-vLeaf = leaf; vLN = normal; vLP = position; vCol = iCol;
+vLeaf = leaf; vLN = normal; float sc_ = length(instanceMatrix[0].xyz); vLP = position * sc_ + instanceMatrix[3].xyz * .37; vCol = iCol;
+if (uPhOn > .5) { vec3 f = textureLod(uFar, (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }
 { float ph = uT * 1.3 + instanceMatrix[3].x * .3 + instanceMatrix[3].z * .2; float k = transformed.y * transformed.y * .0022; transformed.x += sin(ph) * k + leaf * sin(uT * 3.7 + position.z * 3. + ph) * .035; transformed.z += cos(ph * .8) * k; }`);
     if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; ${o.inst ? "vCol = iCol; vSt = iSt;" : "vCol = vec3(1.); vSt = vec4(0.);"}
 ${o.inst ? "if (iSt.w > .02) { float d = sin(position.x * 9. + iSt.z) * cos(position.z * 5. + iSt.w * 9.) * iSt.w; transformed += normal * d * .11; }" : ""}`);
@@ -71,17 +84,23 @@ if (vWP.y > uFocus.y + 2.3) {
   float ur = texture2D(uUrban, (vWP.xz - uUrbanB.xy) / uUrbanB.zw).r + (nB.r - .5) * .34 + (nB.b - .5) * .1;
   float k = smoothstep(.5, .57, ur);
   vec3 as = texture2D(uAsph, vWP.xz / 11.).rgb * (1.15 + nB.g * .55) * vec3(1.08, 1.04, .95);
-  diffuseColor.rgb = mix(gr, as, k); }`;
+  gr = mix(gr, as, k);
+  if (uPhOn > .5) { vec3 p = photo(vWP.xz); float g = smoothstep(.02, .22, p.g / max(max(p.r, p.b), .004) - 1.);
+    vec3 dg = diffuseColor.rgb / max(texture2D(map, vMapUv, 12.).rgb, .01), da = texture2D(uAsph, vWP.xz / 7.).rgb / max(texture2D(uAsph, vWP.xz / 7., 12.).rgb, .01);
+    gr = p * mix(vec3(dot(da, vec3(.333))), mix(vec3(dot(dg, vec3(.333))), dg, .35), g) * (.86 + .28 * nB.r); }
+  diffuseColor.rgb = gr; }`;
     if (o.road) col = `
 { float n = texture2D(uNoise, vWP.xz / 83.).g, m = texture2D(uNoise, vWP.xz / 19.).r; diffuseColor.rgb *= .8 + .36 * n + .16 * (m - .5); }`;
     if (o.roof) col = `
-{ float n = texture2D(uNoise, vWP.xz / 31.).r; diffuseColor.rgb *= .84 + .32 * n; }`;
+{ float n = texture2D(uNoise, vWP.xz / 31.).r; diffuseColor.rgb *= .84 + .32 * n; ${o.flat ? `
+  if (uPhOn > .5 && abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .95) { vec3 d = texture2D(map, vMapUv).rgb / max(texture2D(map, vMapUv, 12.).rgb, .01); vec3 p_ = photo(vWP.xz); float l_ = dot(p_, vec3(.3, .55, .15)); p_ = mix(p_, vec3(.2, .195, .185), smoothstep(.17, .06, l_) * .75); diffuseColor.rgb = p_ * mix(vec3(1.), d, .7) * (.92 + .16 * n); }` : ""} }`;
     if (o.ped) col = "\ndiffuseColor.rgb = vTint;";
     if (o.leaf) col = `
-{ vec3 w = abs(vLN) + .001; w /= w.x + w.y + w.z; vec3 q = vLP * .23;
+{ vec3 w = abs(vLN) + .001; w /= w.x + w.y + w.z; vec3 q = vLP * .31;
   float l = dot(vec3(texture2D(map, q.zy).r, texture2D(map, q.xz).r, texture2D(map, q.xy).r), w);
-  if (vLeaf > .5) { vec3 vd = normalize(uCam - vWP); float e = abs(dot(normalize(cross(dFdx(vWP), dFdy(vWP))), vd)); if (l * .9 + e * 1.3 < .62) discard; }
-  vec3 lf = vCol * (.12 + 2.1 * l * l) * (.55 + .5 * smoothstep(-.6, .7, vLN.y));
+  float l3 = dot(vec3(texture2D(map, q.zy * 2.7).r, texture2D(map, q.xz * 2.7).r, texture2D(map, q.xy * 2.7).r), w); l = clamp(l * .55 + l3 * .75 - .12, 0., 1.);
+  if (vLeaf > .5) { vec3 vd = normalize(uCam - vWP); float e = abs(dot(normalize(cross(dFdx(vWP), dFdy(vWP))), vd)); if (l * 1.1 + e * 1.5 < .74) discard; }
+  vec3 lf = vCol * (.07 + 1.75 * l * l) * (.26 + .84 * smoothstep(-.25, .95, vLN.y));
   diffuseColor.rgb = mix(vec3(.16, .115, .08), lf, vLeaf); }`;
     if (o.veh) col = `
 float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);

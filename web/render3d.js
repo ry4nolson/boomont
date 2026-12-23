@@ -5,7 +5,7 @@ let camX = 0, camY = 0, scale = 5, zoomMul = 1, shake = 0, camYaw = 0;
 const env = { hour: 17.1, speed: 1 / 50, wet: 0, rain: 0, cloud: 0.25, target: 0, flash: 0, sepia: 0, grey: 0, hurt: 0, frozen: false, forced: null };   // speed: game hours per real second
 
 const R3 = (() => {
-  const FOV = 45;
+  let FOV = 58;                                  // how hard buildings lean away from the middle of the screen. 45 is mild, 75 is a lot
   let renderer, scene, camera, sun, hemi, sky, skyMat, envs = [], sigArms = [];
   let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
@@ -117,10 +117,10 @@ const R3 = (() => {
     const vm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1 });
     for (const t in VEH) veh[t] = inst(vehicleGeometry(t), vm, 60, [["iCol", 3], ["iSt", 4]]);
     peds = inst(pedGeometry(), patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { ped: 1 }), 160, [["iA", 4], ["iShirt", 3], ["iPants", 3], ["iSkin", 3], ["iHair", 3]]); peds.customDepthMaterial = pedDepth();
-    const lm = patch(new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(TEX.leaf.c), roughness: 0.9 }), { leaf: 1, fade: 1 }); lm.map.wrapS = lm.map.wrapT = THREE.RepeatWrapping;
+    const lm = patch(new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(TEX.leaf.c), roughness: 0.9 }), { leaf: 1, fade: 1 }); lm.map.wrapS = lm.map.wrapT = THREE.RepeatWrapping; lm.shadowSide = THREE.FrontSide;   // crowns have no undersides
     for (const [k, n] of [["oak", 1100], ["pine", 1300], ["palm", 400], ["bush", 1200]]) trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]);
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
-    for (const k of ["lamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator"]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
+    for (const k of ["lamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", ...YARD.KINDS]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     const hm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1, heli: 1 });
     heli = inst(heliGeometry(), hm, 1, [["iCol", 3], ["iSt", 4]]); rotor = new THREE.Mesh(rotorGeometry(), new THREE.MeshBasicMaterial({ color: 0x101112, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); rotor.visible = false; scene.add(rotor);
     marker = []; for (let i = 0; i < 8; i++) {
@@ -162,7 +162,7 @@ const R3 = (() => {
     $("gl").appendChild(renderer.domElement);
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 3000);
     hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target);
-    WORLD.init(scene, renderer);
+    WORLD.init(scene, renderer); PHOTO.init(renderer);
     skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uStars: { value: 0 }, uOver: { value: 0 }, uTime: U.uT, uN: U.uNoise }, vertexShader: "varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }", fragmentShader: SKY_FRAG });
     sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
     // reflections for a few times of day, rendered once
@@ -189,6 +189,7 @@ const R3 = (() => {
   // ---------------------------------------------------------------- per frame
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camInit = false, lastX = 1e9, lastY = 1e9, treeKey = "", propVer = -1;
   function setCamera(dt, focus) {
+    FOV = env.lean || 58;
     const h = (Hd / 2) / (Math.tan(FOV * Math.PI / 360) * scale), mode = env.camMode || 0; let sx = 0, sy = 0; if (shake > 0) { sx = (Math.random() - 0.5) * shake / 14; sy = (Math.random() - 0.5) * shake / 14; }
     const z = focus.z || 0;
     if (mode >= 2) {
@@ -217,6 +218,7 @@ const R3 = (() => {
     const span = far ? 95 : Math.min(260, Math.hypot(Wd, Hd) / 2 / scale + (mode ? 40 : 14)), cx = env.cine ? vx : far ? focus.x + Math.sin(camYaw) * 55 : camX, cy = env.cine ? vy : far ? focus.y - Math.cos(camYaw) * 55 : camY - (mode === 1 ? 22 : 0), tx = span * 2 / quality.shadow * 4, sxx = Math.round(cx / tx) * tx, syy = Math.round(cy / tx) * tx;
     sun.position.set(sxx + sd.x * 300, sd.y * 300, syy + sd.z * 300); sun.target.position.set(sxx, 0, syy); const sc = sun.shadow.camera; if (sc.right !== span) { sc.left = sc.bottom = -span; sc.right = sc.top = span; sc.near = 20; sc.far = 640; sc.updateProjectionMatrix(); }
     // light map window
+    PHOTO.update(cx, cy);
     const lh = far ? 210 : span * 1.02 + 10; U.uLMc.value.set(cx, cy, lh);
     const inLM = (x, y, r) => Math.abs(x - cx) < lh + r && Math.abs(y - cy) < lh + r;
 
@@ -260,6 +262,7 @@ const R3 = (() => {
         if (p.hit && p.fly) { p.fly -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.97; p.px = Math.min(Math.PI / 2, (p.px || 0) + dt * 6); if (p.fly <= 0) p.fly = 0; }
         addProp(props[p.k], p);
       }
+      if (c.strings && night > 0.02) for (const s of c.strings) { const k = night * (0.75 + 0.25 * Math.sin(U.uT.value * 2.3 + s.i * 1.9)); glow(s.x, s.y, s.z, s.size, s.c[0] * k, s.c[1] * k, s.c[2] * k); if (s.spill) light(s.x, s.y, s.spill, s.c[0] * 0.5 * k, s.c[1] * 0.5 * k, s.c[2] * 0.5 * k); }
       if (night > 0.02) for (const l of c.lamps) if (!l.off && inLM(l.x, l.y, 20)) { const k = night, w = l.col; light(l.x, l.y, 25, (w ? 2.0 : 2.5) * k, (w ? 1.75 : 1.5) * k, (w ? 1.35 : 0.62) * k); glow(l.x, l.y, l.z - 0.1, 1.3, 1.5 * k, (w ? 1.3 : 0.9) * k, (w ? 1 : 0.35) * k); }
     }
     if (SAVE.crime) for (const p of env.items || []) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);

@@ -150,6 +150,7 @@ function elevate(roads) {
     const over = drive.filter(o => o !== r && crosses(r, o));
     if (!over.length && plen(r.p) < 130) continue;
     r.deck = r.c === 5 && over.some(o => o.b) ? DECK * 2 : DECK;
+    if (r.d > 3.5) r.deck = clamp(r.d, 5.4, 18);           // measured by the lidar
     up.push(r);
   }
   // chop long segments near a raised bridge so the ramps can bend
@@ -242,11 +243,11 @@ function parody(p) {
 // ------------------------------------------------------------ input
 const keys = {};
 const mouse = { x: 0, y: 0, down: false, moved: 0 };
-const KEYMAP = { ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left",
+const KEYMAP = { Equal: "Equal", Minus: "Minus", NumpadAdd: "NumpadAdd", NumpadSubtract: "NumpadSubtract", ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left",
                  ArrowRight: "right", KeyD: "right", Space: "hb", ShiftLeft: "run", ShiftRight: "run", ControlLeft: "fire", ControlRight: "fire" };
 const press = [];                                         // functions called with each fresh key code
 addEventListener("keydown", e => {
-  if (e.metaKey) return;
+  if (e.metaKey || (e.ctrlKey && /^(Equal|Minus|Numpad)/.test(e.code))) return;          // leave the browser its own zoom
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
   if (!e.repeat) for (const f of press) f(e.code, e);
 });
@@ -254,21 +255,21 @@ addEventListener("keyup", e => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = fals
 addEventListener("blur", () => { for (const k in keys) keys[k] = false; mouse.down = false; });
 
 // gamepad: left stick steers, triggers drive, face buttons do the rest. built around the mcon, works with anything
-const pad = { on: false, x: 0, y: 0, rx: 0, gas: 0, brake: 0, hb: false, fire: false, run: false, was: [], name: "", state: "none" };
+const pad = { on: false, x: 0, y: 0, rx: 0, gas: 0, brake: 0, hb: false, fire: false, run: false, zoom: 0, was: [], name: "", state: "none" };
 let padSeen = 0;
 function pollPad() {
   let list; try { list = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : []; } catch (e) { pad.state = "blocked"; pad.on = false; return; }      // some apps won't let a page look
   // phones list odd things as gamepads (fingerprint readers, volume keys). want one with sticks that's been touched last
   const g = list.filter(q => q.axes.length >= 2 && q.buttons.length >= 8).sort((a, b) => b.timestamp - a.timestamp)[0];
-  if (!g) { if (pad.on) Object.assign(pad, { on: false, x: 0, y: 0, rx: 0, gas: 0, brake: 0, hb: false, fire: false, run: false, was: [] }); pad.state = "none"; return; }
+  if (!g) { if (pad.on) Object.assign(pad, { on: false, x: 0, y: 0, rx: 0, gas: 0, brake: 0, hb: false, fire: false, run: false, zoom: 0, was: [] }); pad.state = "none"; return; }
   const std = g.mapping === "standard", dz = v => { const a = Math.abs(v || 0); return a < 0.13 ? 0 : Math.sign(v) * Math.min(1, (a - 0.13) / 0.82); }, b = i => g.buttons[i] ? Math.max(g.buttons[i].value, g.buttons[i].pressed ? 1 : 0) : 0;
   let lt = b(6), rt = b(7), rx = g.axes[2];
   if (!std && g.axes.length >= 6) { const t = i => pad.rest && pad.rest[i] < -0.8 ? clamp((g.axes[i] + 1) / 2, 0, 1) : 0; pad.rest = pad.rest || [...g.axes]; lt = Math.max(lt, t(2), t(4)); rt = Math.max(rt, t(5)); if (pad.rest[2] < -0.8) rx = g.axes[3]; }      // unmapped pads send triggers as sticks
   const used = g.buttons.some(q => q.pressed) || Math.abs(dz(g.axes[0])) + Math.abs(dz(g.axes[1])) > 0; if (used) padSeen = performance.now();
   if (!pad.on) { if (!used) { pad.state = "idle"; pad.name = g.id; return; } pad.on = true; pad.name = g.id; }
-  pad.state = "on"; pad.x = dz(g.axes[0]) + (b(15) > 0.5 ? 1 : 0) - (b(14) > 0.5 ? 1 : 0); pad.y = dz(g.axes[1]); pad.rx = dz(rx); pad.gas = Math.max(rt, b(0)); pad.brake = Math.max(lt, b(2)); pad.hb = b(1) > 0.5 || b(5) > 0.5;
+  pad.state = "on"; pad.x = dz(g.axes[0]) + (b(15) > 0.5 ? 1 : 0) - (b(14) > 0.5 ? 1 : 0); pad.y = dz(g.axes[1]); pad.rx = dz(rx); pad.gas = Math.max(rt, b(0)); pad.brake = Math.max(lt, b(2)); pad.hb = b(1) > 0.5 || b(5) > 0.5; { const z = std ? dz(g.axes[3]) : 0; pad.zoom = Math.abs(z) > 0.3 ? -z : 0; }
   pad.fire = b(7) > 0.5 || b(2) > 0.5; pad.run = b(0) > 0.5;
-  const map = { 0: "PadA", 3: "KeyE", 9: "KeyP", 8: "KeyM", 12: "KeyR", 13: "KeyQ", 4: "KeyV", 10: "KeyH", 11: "KeyV" };
+  const map = { 0: "PadA", 3: "KeyE", 9: "KeyP", 8: "KeyM", 12: "KeyR", 13: "KeyQ", 10: "KeyH" };
   for (const i in map) { const d = b(i) > 0.5; if (d && !pad.was[i]) for (const f of press) f(map[i], {}); pad.was[i] = d; }
 }
 
