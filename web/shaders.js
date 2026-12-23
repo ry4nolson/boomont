@@ -126,13 +126,14 @@ float rut = 0., gut = 0.;
       float sl = floor(al / 4.6), q = h21(vec2(sl, id) + sd * 37.); c = mix(c, vec3(.33, .315, .285), .75) * (.86 + .26 * q); float jd = min(abs(fract(al / 4.6 + .5) - .5) * 4.6, j); tar = (1. - smoothstep(.02, .02 + aa, jd)) * .6; c *= 1. - .1 * step(.93, q); }
     else c *= mix(.86, 1.08, sd);
     rut = exp(-pow((t - .82) / .3, 2.)); float oil = exp(-pow(t / .32, 2.)); c *= 1. - rut * .1 - oil * (.08 + .22 * n2.g) * (lw > 2.4 ? 1. : 0.);
-    if (vRd.z > 0.) {
+    if (vRd.z > 0. && sd < .965) {
       float wob = (textureLod(uNoise, vec2(al / 23., sd * 7.), 0.).b - .5) * .7, on = smoothstep(.5, .56, textureLod(uNoise, vec2(al / 160., sd * 3.1 + id * .17), 0.).g); tar = max(tar, (1. - smoothstep(.02, .02 + aa, abs(j - .22 + wob * .4))) * on * .8);
       float k = floor(al / 13.), r1 = h21(vec2(k, 3.) + sd * 91.); if (r1 < .34) { float w2 = (textureLod(uNoise, vec2(of / 40., r1 * 9.), 0.).g - .5) * 2.2; tar = max(tar, .8 - .8 * smoothstep(.02, .02 + aa, abs(al - (k + .3 + r1 * .8) * 13. + w2))); }
       vec2 pc = vec2(floor(al / 19.), id); float r2 = h21(pc * 1.7 + sd * 53.); if (r2 < .2) { float r3 = fract(r2 * 57.), r4 = fract(r2 * 131.); vec2 hs = vec2(.9 + r3 * 4.2, .55 + r4 * lw * .36), q = abs(vec2(al - (pc.x + .5) * 19. - (r4 - .5) * 6., (fract(x / lw) - .5) * lw + (r3 - .5) * .6)) - hs; float d = max(q.x, q.y) + (n2.b - .5) * .12;      // where somebody dug it up
         c = mix(c, c * (r3 < .6 ? .58 : 1.24), 1. - smoothstep(0., aa, d)); tar = max(tar, (1. - smoothstep(.05, .05 + aa, abs(d))) * .7); } }
     gut = smoothstep(.9, .05, ed + (n2.r - .5) * 1.3); c = mix(c, vec3(.2, .165, .115) * (.7 + .5 * n2.b), gut * .5); }      // sand and leaves end up against the curb
   c *= 1. - .22 * wr.r; c *= 1. + .1 * (wr.b - .3); tar = max(tar, wr.g * .6 * step(0., vRd.z)); c = mix(c, vec3(.026), tar * .6);
+  if (hf > .1 && sd > .965) { float ed = hf - abs(of); c = vec3(.05, .051, .054) * (.9 + .35 * n2.r) * (1. - rut * .08); c = mix(c, vec3(.44, .42, .37), smoothstep(.42, .38, ed)); }      // mlk gets fresh blacktop and a clean gutter
   diffuseColor.rgb = c; }`;
     if (o.roof) col = `
 { float n = texture2D(uNoise, vWP.xz / 31.).r; diffuseColor.rgb *= .84 + .32 * n; ${o.flat ? "" : `

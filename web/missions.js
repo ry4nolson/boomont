@@ -32,7 +32,7 @@ const MISSIONS = (() => {
         const angry = dt => { if (car === truck) { if (speed(truck) > 29) m.mad += 5 * dt; if (keys.hb && speed(truck) > 8) m.mad += 9 * dt; } m.mad = Math.max(0, m.mad - 2.4 * dt); g.a += Math.sin(performance.now() / (m.mad > 60 ? 40 : 200)) * 0.03; HUD.meter("gator", m.mad, true); if (m.mad >= 100) fail("the gator got loose in the cab. it's animal control's truck now."); };
         m.crash = n => { if (g.on) m.mad += Math.min(38, n * 2.6); }; m.vital = truck;
         return [getIn(truck, "animal control is short a driver. take the truck."), goTo(road(porch), "someone's got a gator on their doormat near the port. go get it.", { r: 9 }), grab(g, "there it is. pick it up. gently."), putIn(truck, "put it in the bed before it thinks about it"),
-          Object.assign(getIn(truck, "get back in"), { tick: angry }), goTo(vet, "it's got a fishing hook in its mouth. vet on dowlen. drive nice.", { need: truck, enter: () => { m.t = D(truck, vet) / 15 + 45; }, tick: dt => { angry(dt); HUD.timer(m.t -= dt); if (m.t <= 0) fail("too slow. the hook's fine, you're fired."); }, after: () => HUD.timer(null) }),
+          Object.assign(getIn(truck, "get back in"), { tick: angry }), goTo(vet, "it's got a fishing hook in its mouth. vet on downleaux. drive nice.", { need: truck, enter: () => { m.t = D(truck, vet) / 15 + 45; }, tick: dt => { angry(dt); HUD.timer(m.t -= dt); if (m.t <= 0) fail("too slow. the hook's fine, you're fired."); }, after: () => HUD.timer(null) }),
           goTo(bayou, `hook's out. turn it loose at ${rel ? rel.n.toLowerCase() : "the bayou"}.`, { need: truck, tick: angry, r: 7, after: () => { m.bonus = Math.max(0, Math.round((60 - m.mad) * 10)); } })];
       }, end: "gator's home. it didn't say thanks." },
 
@@ -41,7 +41,7 @@ const MISSIONS = (() => {
       run(m) {
         const q = curbSpot(m.at, 14), v = spawnCar("cop", q, { siren: 1 }), end = road(corner(/^college/i, /dowlen/i, -2190, 1000) || { x: -2190, y: 1000 }); m.vital = v; v.hp = v.spec.hp = VEH.cop.hp; S.lockSpray = "nobody's painting a cop car."; let bark = 0; m.dog = 100; m.crash = n => { if (car === v) { m.dog -= Math.min(24, n * 1.25); SFX.shout(v); } };
         const dog = dt => { HUD.meter("dog", m.dog); m.dog = Math.min(100, m.dog + dt * 0.4); if ((bark -= dt) < 0) { bark = 2 + Math.random() * 4; if (car === v) SFX.thud(v.x, v.y); } if (m.dog <= 0) fail("you hurt the dog. come on, man."); };
-        return [getIn(v, "that cruiser's running and nobody's in it. perfect."), Object.assign(lose("there's a dog in the back. lose the cops. don't hurt the dog."), { enter: () => { GAME.setStars(3); HUD.toast("something in the back seat is breathing"); }, tick: dog }), goTo(end, "take him down to the south end of dowlen. somebody'll find him.", { need: v, tick: dog, after: () => { m.bonus = Math.round(m.dog * 6); v.siren = 0; } })];
+        return [getIn(v, "that cruiser's running and nobody's in it. perfect."), Object.assign(lose("there's a dog in the back. lose the cops. don't hurt the dog."), { enter: () => { GAME.setStars(3); HUD.toast("something in the back seat is breathing"); }, tick: dog }), goTo(end, "take him down to the south end of downleaux. somebody'll find him.", { need: v, tick: dog, after: () => { m.bonus = Math.round(m.dog * 6); v.siren = 0; } })];
       }, end: "he's fine. he's a good boy. you're not." },
 
     { id: "tv", letter: "t", name: "under the limit", story: "a guy ran from police with a stolen tv and never once broke the speed limit.", pay: 1500,

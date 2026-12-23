@@ -137,3 +137,9 @@ arcade on purpose. LAT in drive() is how hard the tires hold in a turn, about 2.
 ## signs and landmarks
 
 poleSigns() in world.js stands a tall two sided sign on the street in front of every named place, and sign() puts one flat on the walls as well as the old one on the roof (that one is for the straight down view). anything in SPOTS.LOOK (places.js) counts as a landmark: bigger sign, its own colors, and a label on the big map and the radar. the map label's jump lands you on the street its tall sign is on, a little short of it. to add a landmark, give it a LOOK. never add a home.
+
+## street names and mlk
+
+the names are in the STREET list at the bottom of web/names.js. real name on the left without the north, south, street or drive, ours on the right. anything not in the list keeps its real name. web/streets.js puts them on the hud, the big map, monica's calls and the green signs on the corners. missions still match roads by their real names, so changing a joke can't break one.
+
+mlk keeps its real name and gets the good stuff: median with palms and azaleas where it's wide enough, live oaks, globe lamps ("finelamp"), fresh blacktop, brick in the walks, no poles, litter or cones. that's `r.nice` and `r.med` on the road, and the rest of web/streets.js.

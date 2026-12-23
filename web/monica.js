@@ -45,7 +45,7 @@ const MONICA = (() => {
 
   let q = [], wait = 6, gap = 0, stars = 0, fastT = 0, cool = 0, hit = 0, was = false, deck = [], talking = false; const any = l => l[Math.random() * l.length | 0];
   const next = () => { if (!deck.length) deck = CALLS.map((c, i) => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map(v => v[1]); return deck.pop(); };
-  const clean = n => n.split(";")[0].toLowerCase().replace(/^i (\d)/, "i-$1").replace(/^(north|south|east|west) /, "").replace(/ (street|avenue|boulevard|road|drive|parkway|lane)( (north|south|east|west))?$/, "");
+  const clean = n => streetName(n, "short");
   function fill(t) {
     if (!t.includes("{")) return t; const n = nearestRoad(car.x, car.y, 60, true), st = n ? clean(MAP.names[n.s.r.n]) : "the back forty"; let road = st; for (let i = 0; i < 40 && road === st; i++) { const r = MAP.roads[Math.random() * MAP.roads.length | 0]; if (r.n !== undefined && r.c >= 2 && r.c <= 6 && r.c !== 5) road = clean(MAP.names[r.n]); }
     const a = Math.atan2(car.vx, -car.vy), way = ["north", "east", "south", "west"][Math.round(a / (Math.PI / 2) + 4) % 4], v = car === player ? "somebody on foot" : car.spec.name; return t.replace(/\{st\}/g, st).replace(/\{road\}/g, road).replace(/\{way\}/g, way).replace(/\{car\}/g, v).replace(/\{mph\}/g, String(Math.round(Math.hypot(car.vx, car.vy) * MPS2MPH / 5) * 5));

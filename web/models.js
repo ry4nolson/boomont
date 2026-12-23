@@ -162,7 +162,8 @@ function treeGeometry(kind) {
     for (let i = 0; i < 5; i++) card([r() * 0.5 - 0.25, 12 - i * 0.12, r() * 0.5 - 0.25], unit([r() - 0.5, 1, r() - 0.5]), 0.62, 2, [0, 1, 0], 1);
   } else if (kind === "palm") {
     m.cyl(0.1, 3, 0, 0.2, 6, "y", 0, 7, 0.14);
-    for (let i = 0; i < 15; i++) { const a = i / 15 * TAU + (i % 2) * 0.2, c = Math.cos(a), s = Math.sin(a), up = i % 3 * 0.22, n = unit([c * (0.45 - up), 1, s * (0.45 - up)]); card([0.1 + c * 1.45, 6.1 - 0.35 + up * 1.1, s * 1.45], n, 1.55, 3, [c * 0.4, 0.9, s * 0.4], 0.6 + up, [s, 0, -c], 0.55); }
+    // three rings of fronds: the new ones stand up, the old ones hang
+    for (let i = 0; i < 24; i++) { const a = i * 2.4, el = [0.75, 0.2, -0.5][i % 3] + r() * 0.2 - 0.1, c = Math.cos(a), s = Math.sin(a), ce = Math.cos(el), se = Math.sin(el), L = 1.5; card([0.1 + c * ce * L, 6.05 + se * L, s * ce * L], [-c * se, ce, -s * se], L, 3, [c * 0.4, 0.9, s * 0.4], 0.62 + el * 0.4, [c * ce, se, s * ce], 0.5); }
   } else { m.blob(0, 0.32, 0, 0.55, 1, 1, 0.8, 0.2); clump([0, 0.3, 0], [0, 0.1, 0], 0.72, 13, 0.5, 0, 0, 1.1); }
   // the lump only needs its top, nobody ever sees under there
   { const P = [], A = [], o = m.p; for (let i = 0; i < o.length; i += 9) { const vx = o[i + 6] - o[i], vz = o[i + 8] - o[i + 2], ux = o[i + 3] - o[i], uz = o[i + 5] - o[i + 2]; if (m.a[i / 3] === 1 && uz * vx - ux * vz < 0) continue; P.push(...o.slice(i, i + 9)); A.push(...m.a.slice(i / 3, i / 3 + 3)); } m.p = P; m.a = A; }
@@ -175,6 +176,10 @@ function treeGeometry(kind) {
 }
 function propGeometry(kind) {
   const m = new Mesh3(), P = PART;
+  if (kind === "finelamp") {                        // the good ones, only on mlk
+    m.cyl(0, 0.3, 0, 0.26, 0.6, "y", P.paint, 10, 0.2); m.cyl(0, 0.66, 0, 0.17, 0.12, "y", P.paint, 10); m.cyl(0, 2.3, 0, 0.075, 3.3, "y", P.paint, 10, 0.06); m.cyl(0, 3.9, 0, 0.12, 0.14, "y", P.paint, 10); m.box(0, 4.0, 0, 1.25, 0.07, 0.07, P.paint); m.cyl(0, 4.3, 0, 0.05, 0.7, "y", P.paint, 8);
+    for (const [x, y] of [[-0.58, 4.28], [0.58, 4.28], [0, 4.85]]) { m.cyl(x, y - 0.22, 0, 0.11, 0.1, "y", P.paint, 10); m.cyl(x, y - 0.09, 0, 0.13, 0.16, "y", P.head, 12, 0.22); m.cyl(x, y + 0.07, 0, 0.22, 0.16, "y", P.head, 12, 0.21); m.cyl(x, y + 0.2, 0, 0.21, 0.1, "y", P.head, 12, 0.1); m.cyl(x, y + 0.28, 0, 0.1, 0.08, "y", P.paint, 8, 0.02); }
+  }
   if (kind === "lamp") { m.cyl(0, 4, 0, 0.1, 8, "y", P.trim, 8, 0.06); m.box(0, 7.9, -1.1, 0.09, 0.09, 2.2, P.trim); m.box(0, 7.8, -2.2, 0.28, 0.12, 0.7, P.trim); m.box(0, 7.77, -2.2, 0.22, 0.04, 0.56, P.head); }
   if (kind === "signal") { m.cyl(0, 3, 0, 0.12, 6, "y", P.trim, 8, 0.09); m.box(0, 5.8, -2.2, 0.1, 0.1, 4.4, P.trim); m.box(0, 5.15, -4.3, 0.34, 1.0, 0.3, P.black); }
   if (kind === "hydrant") { m.cyl(0, 0.35, 0, 0.14, 0.7, "y", P.paint, 10, 0.12); m.cyl(0, 0.76, 0, 0.13, 0.14, "y", P.paint, 10, 0.03); m.cyl(0, 0.5, 0, 0.07, 0.44, "x", P.paint, 8); }
