@@ -13,13 +13,15 @@ cd boomont/web && python3 -m http.server 8000
 
 open http://localhost:8000. press anything to start.
 
-wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and swing or shoot on foot. mouse aims and shoots. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (tap a spot, then jump there. a saves/jumps on a pad), p pause. v puts the camera behind the car and back. - and + or the wheel zooms. speed pulls the camera up from wherever you left it.
+wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and jump on foot. mouse aims and shoots, ctrl too. l is headlights, comma and period are blinkers. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (tap a spot, then jump there. a saves/jumps on a pad), p pause. v puts the camera behind the car and back. back there, click once and the mouse looks around (or hold and drag if the browser won't lock it), and c looks behind you. - and + or the wheel zooms. speed pulls the camera up from wherever you left it.
 
 it opens as just driving: you start in a car and the cops, missions, guns and pickups stay off until you turn on "cops and missions" in the pause menu (`SAVE.crime`).
 
-touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
+touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. behind the car, drag anywhere on the right side to look around. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
 
-controller: triggers drive, left stick steers, b or rb slides, y gets in and out, right stick zooms, lb switches the camera, d-pad up radio, start pauses. the pause menu says whether the page can see one (`pollPad` in core.js, `padUI` in main.js).
+controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn, run on foot. rb shoots from the car, lb switches guns, x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps). hold d-pad down and hit x for close, middle and far. view is the map, menu pauses. two things gta 6 doesn't have: tap d-pad down to go between straight down and behind the car, and in straight down the right stick zooms. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
+
+the free look is `lookAround` in main.js. `camBase` is the way you're headed and `camYaw` is where the camera points, so steering and walking use the first one and drawing uses the second. let go in a moving car and it drifts back after about a second. parked, it stays put.
 
 ## the live site
 
