@@ -103,3 +103,7 @@ parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 gun, 0 keeps its o
 ## getting the rat rod back
 
 it comes out of the water by itself, you still in it. "bring it here" in the pause menu parks it next to you from anywhere, fixed (`bringRod` in game.js). it says no while cops are after you.
+
+## streets that end
+
+cutting the city up left about 300 streets and lot lanes ending in the middle of nothing. shrink.py ("no street just stops") hooks each one to the street it points at, or runs a street along the edge of the neighborhood, or trims it back to the last corner. it also drops pieces nobody could drive to. real dead ends stay, and residential ones get drawn with a round to turn around in (buildChunk in world.js). after changing layout.py, run `python3 tools/shrink.py FULL WORK web map` for the map alone, the photo and trees don't need it.
