@@ -10,7 +10,7 @@ const MONICA = (() => {
     [["unit 7", "i'm out at HELL."], [M, "10-4. unit 7 is in HELL."], ["unit 7", "it's packed, monica."], [M, "i'm praying for you. get me some tortillas."]],
     [["unit 4", "where's this call at?"], [M, "the far left."], ["unit 4", "of what?"], [M, "it's a bar, four. you know good and well what it is."]],
     [[M, "unit 9, are you still at parched?"], ["unit 9", "yes ma'am. welfare check."], [M, "it's been an hour, hon. tell him farewell."]],
-    [[C, "somebody died in the parking lot at market casket."], [M, "oh no. who, baby?"], [C, "my suburban."], [M, "well, praise the lord. i'll send you a tow."]],
+    [[C, "somebody died in the parking lot at marked casket."], [M, "oh no. who, baby?"], [C, "my suburban."], [M, "well, praise the lord. i'll send you a tow."]],
     [[M, "911, this is monica."], [C, "yeah let me get two larges."], [M, "sir, this is 911."], [C, "how long's the wait?"], [M, "for you? somebody can be there in four minutes."]],
     [[M, "all units, there's a couch in the middle of i-10."], ["unit 3", "what kind of couch?"], [M, "a nice one, three. don't you even."]],
     [[M, "caller can't find her car at parkfail."], ["unit 5", "same lady?"], [M, "same lady. take her a cold water. she's got three grandbabies and a bad knee."]],
