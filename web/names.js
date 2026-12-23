@@ -1,6 +1,7 @@
-// every made up business name in the game lives here and nowhere else. change the text in quotes. this is ryan's list, word for word.
+// every made up business name in the game lives here and nowhere else. change the text in quotes.
 // BRAND: a real place whose name matches the left side gets the name on the right. first match wins. null means it doesn't get a sign at all.
 // BY_KIND: anything else gets one of these, by what kind of place it is.
+// the rule: no real business name inside one of ours, and no real one with a letter or two stuck in it. a different joke beats a close one.
 "use strict";
 const CITY = "boomont";
 // ------------------------------------------------------------ brand names. knockoffs only.
@@ -9,25 +10,25 @@ const BRAND = [
   [/^thirsty'?s/i, "parched"], [/^the west( bar|$)/i, "the far left"], [/^elena'?s/i, "hyena's"], [/jason'?s deli/i, "johnson's deli"], [/market basket/i, "marked casket"], [/\bh-?e-?b\b/i, "HELL"],
   [/parkdale mall/i, "parkfail"], [/port of beaumont/i, "port of last resort"], [/spindletop/i, "swindletop"], [/^lamar university$/i, "la mirage university"],
   [/mcdonald'?s/i, null], [/whataburger/i, "whazaburden"], [/wendy'?s/i, null], [/burger king/i, null], [/taco bell/i, "taco smells"], [/\bsonic\b/i, "chronic drive-in"], [/popeye/i, null], [/chick-fil/i, null],
-  [/jack in the/i, "jack's in a box"], [/dairy queen/i, "donkey quit"], [/^subway/i, "sub-par"], [/domino'?s/i, "chunkers"], [/pizza hut/i, null], [/little caesar/i, "lil' brutus"], [/raising cane/i, null], [/\bkfc\b/i, null], [/starbucks/i, null],
-  [/\bexxon/i, "effoff"], [/^exxpress/i, "effpress mart"], [/^mobil\b/i, "immobil"], [/^shell\b/i, "shill"], [/^chevron/i, "chevwrong"], [/^valero/i, "valhero"], [/^texaco/i, "texahno"], [/^conoco/i, "co-no-go"], [/^circle k/i, "circle pay"],
-  [/wal-?mart/i, "wal-most"], [/^target/i, "targette"], [/^kroger/i, "croaker"], [/dollar general/i, "dollar general admission"], [/family dollar/i, null], [/dollar tree/i, null],
-  [/^pho\b/i, "pho gettaboutit"], [/walgreens/i, "wahblues"], [/\bcvs\b/i, null], [/best buy/i, "worst buy"], [/home depot/i, "home despot"], [/\blowe'?s/i, "lower's"], [/autozone/i, null], [/o'?reilly/i, "oh really auto"],
-  [/wells fargo/i, null], [/^chase\b/i, null], [/capital one/i, "capita none"], [/motel 6/i, "motel 5"], [/la quinta/i, "la quit-a"], [/holiday inn/i, "holiday out"], [/hampton inn/i, "hamperton"],
-  [/dillard'?s|jc ?penney/i, "dullard's"], [/^ross\b/i, "ross for loss"], [/cinemark|hollywood theaters/i, "cine-mark it down"], [/^rao'?s/i, "rao's-ish"],
+  [/jack in the/i, "clown in a crate"], [/dairy queen/i, "donkey quit"], [/^subway/i, "sub-par"], [/domino'?s/i, "chunkers"], [/pizza hut/i, null], [/little caesar/i, "lil' brutus"], [/raising cane/i, null], [/\bkfc\b/i, null], [/starbucks/i, null],
+  [/\bexxon/i, "effoff"], [/^exxpress/i, "effpress mart"], [/^mobil\b/i, "immobile"], [/^shell\b/i, "shill"], [/^chevron/i, "wrong pump"], [/^valero/i, "valhalla"], [/^texaco/i, "last gasp"], [/^conoco/i, "pump 4's broke"], [/^circle k/i, "triangle q"],
+  [/wal-?mart/i, "one open register"], [/^target/i, "went in for one thing"], [/^kroger/i, "croaker"], [/dollar general/i, "used to be a dollar"], [/family dollar/i, null], [/dollar tree/i, null],
+  [/^pho\b/i, "pho gettaboutit"], [/walgreens/i, "wahblues"], [/\bcvs\b/i, null], [/best buy/i, "extended warranty"], [/home depot/i, "third trip today"], [/\blowe'?s/i, "fourth trip today"], [/autozone/i, null], [/o'?reilly/i, "oh really auto"],
+  [/wells fargo/i, null], [/^chase\b/i, null], [/capital one/i, "capita none"], [/motel 6/i, "left the light off"], [/la quinta/i, "la cucaracha"], [/holiday inn/i, "inn trouble"], [/hampton inn/i, "soggy waffle inn"],
+  [/dillard'?s|jc ?penney/i, "dullard's"], [/^ross\b/i, "one left shoe"], [/cinemark|hollywood theaters/i, "the sticky floor"], [/^rao'?s/i, "holy crullers"],
 ];
 const BY_KIND = {
-  "amenity:fast_food": ["boudin hut", "fry daddy's", "wing dingers"],
-  "amenity:restaurant": ["gumbo jumbo", "crawdaddy's", "casa molé", "the brisket case", "pho gettaboutit", "catfish cabana", "nana's plate lunch"],
+  "amenity:fast_food": ["boudin regret", "fry daddy's", "wing dingers"],
+  "amenity:restaurant": ["gumbo jumbo", "claw & order", "queso emergency", "the brisket case", "pho gettaboutit", "catfish cabana", "nana's plate lunch"],
   "amenity:fuel": ["gas pains"],
-  "shop:convenience": ["stop n' rob", "neches mart", "ice beer bait", "lucky's"],
-  "amenity:bank": ["neches savings & groan"],
+  "shop:convenience": ["stop n' rob", "nachos mart", "ice beer bait", "scratch-off city"],
+  "amenity:bank": ["savings & groan"],
   "tourism:hotel": ["swindletop suites"], "tourism:motel": ["the no-tell"],
-  "shop:alcohol": ["spec-tacular liquor", "thirsty gator"],
+  "shop:alcohol": ["liquor? hardly knew her", "gator juice"],
   "shop:car": ["honest dave's autos", "repo depot"], "shop:car_repair": ["spray & pray"],
-  "shop:clothes": ["ross for loss", "denim & sons"], "amenity:bar": ["the leaky derrick", "crude awakening"], "amenity:cafe": ["rao's-ish"],
-  "shop:money_lender": ["cash landslide", "title maximum"], "shop:department_store": ["dullard's"],
-  "amenity:car_wash": ["suds & duds"], "shop:furniture": ["sofa so good"], "shop:tyres": ["tire swing"], "amenity:cinema": ["cine-mark it down"],
+  "shop:clothes": ["one left shoe", "denim & sons"], "amenity:bar": ["the leaky derrick", "crude awakening"], "amenity:cafe": ["holy crullers"],
+  "shop:money_lender": ["cash landslide", "kiss your truck goodbye"], "shop:department_store": ["dullard's"],
+  "amenity:car_wash": ["suds & duds"], "shop:furniture": ["sofa so good"], "shop:tyres": ["tire swing"], "amenity:cinema": ["the sticky floor"],
 };
 // ours, not based on anybody
 const PLACES = { garage: "olson's garage", labs: "olson labs", bar: "the far left" };

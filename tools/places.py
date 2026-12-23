@@ -107,6 +107,25 @@ for a, b in (((-1865.4, -1904.4), (-2084.4, -1401)), ((-2132.4, -2000), (-2084.4
 MOVE = {(-1673.1, -1593.3): (-1671.4, -1595.2), (-1670.1, -1588.6): (-1667.0, -1592.2), (-1659.8, -1580.1): (-1656.8, -1583.6), (-1618.4, -1509.5): (-1614.8, -1508.6), (-1623.3, -1504.1): (-1620.6, -1500.4)}      # off the corners of the mall
 for r in R: put(r, [MOVE.get(q, q) for q in pts(r)])
 
+# a corner on the west side that doubled back on itself in four meters. now it's a corner
+for r in R:
+    p = pts(r)
+    if len(p) == 3 and p[1:] == [(-1958.4, 835.3), (-1959.9, 831)]: put(r, [p[0], p[2]])
+# major, folsom and the cut through met in a little triangle with nobody in charge. now it's one corner with one light,
+# and the cut through picks back up a block down folsom
+Q, T = (-3096.9, -902.2), (-3044.7, -891.5); fol = next(r for r in R if name(r.get("n")) == "Folsom Drive" and pts(r)[0] == (-3096.6, -890)); put(fol, [Q, (-3078.6, -896.6)] + pts(fol)[4:])
+cut = next(r for r in R if Q in pts(r)[1:-1] and (-3081.6, -888.7) in pts(r)); p = pts(cut); i = p.index(Q); put(cut, p[: i + 1]); R.append({**cut, "p": []}); put(R[-1], [T, (-3034, -878)] + p[i + 3:])
+back = next(r for r in R if r["c"] == 7 and (-3081.6, -888.7) in pts(r)); p = pts(back); i = p.index((-3080.4, -890.5)); put(back, p[:i] + [(-3078.6, -896.6)]); R.append({**back, "p": []}); put(R[-1], p[i + 2:])      # it picks back up on the other side of major
+light(Q, -1.571)
+
+# the game draws a road a block at a time, going by the middle of each straight piece. a piece longer than a block goes missing
+# when you're standing at one end, so nothing gets to be that long
+for r in R:
+    p = pts(r); o = [p[0]]
+    for a, b in zip(p, p[1:]):
+        k_ = math.ceil(math.dist(a, b) / 110); o += [(a[0] + (b[0] - a[0]) * i / k_, a[1] + (b[1] - a[1]) * i / k_) for i in range(1, k_)] + [b]
+    if len(o) > len(p): put(r, o)
+
 # the aerial photo still has the old parking lots here. nobody parks on a lawn that isn't theirs
 for x0, y0, x1, y1 in ((-1830, -500, -1690, -260), (-1910, -900, -1770, -640), (-2380, 880, -2255, 1440), (-2640, 1400, -2490, 1660), (-4280, 100, -3940, 380), (-1200, 1200, -960, 1560)): m["areas"].append({"k": "clear", "p": [x0, y0, x1, y0, x1, y1, x0, y1]})
 json.dump(m, open(F, "w"), separators=(",", ":")); print("buildings", len(m["buildings"]), "roads", len(R), "signals", len(m["signals"]))

@@ -2,6 +2,10 @@
 
 drive around boomont, a small parody of beaumont, tx. the real neighborhoods, cut out at full size and slid together. the camera looks straight down, like gta 1 and 2, and everything leans and throws shadows so it feels taller than it is. real streets, real aerial photos on the ground, real building heights and real trees.
 
+play it: https://boomont.beard.workers.dev
+
+the website: https://boomont.netlify.app
+
 ## get it and run it
 
 ```
@@ -29,7 +33,7 @@ cloudflare serves the `web/` folder as is. it watches this repo, so whatever get
 
 ## the website
 
-`site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the game's address is in one spot, the `/play` redirect in `netlify.toml`.
+https://boomont.netlify.app. `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the site gets the game's address from one spot, the `/play` redirect in `netlify.toml`.
 
 to look at it: `cd site && python3 -m http.server 8001`.
 
@@ -40,6 +44,7 @@ found something broken? open an issue. say where you were (the street name on th
 want to fix it yourself? fork it, change something in `web/`, reload the page, send a pull request. there's no build step, it's plain javascript in the order index.html loads it. small pull requests go in faster than big ones.
 
 - if you touched a road or anything in core.js, run `node tools/drivecheck.js`. it drives every lane in town and lists anything that would stop a car. it needs node and nothing else.
+- if you touched traffic, run `node tools/trafficcheck.js`. it drives a minute of traffic in six parts of town and counts cars that spin, slide, overlap or get stuck.
 - names and jokes are all in `web/names.js`.
 - no real logos or brand names, and don't put anybody's real name, face or address in it. the people in `web/crew/` said yes themselves.
 - anything you didn't make yourself (models, textures, sounds) needs a license that's ok in a public game, and a line in CREDITS.md.
@@ -71,11 +76,13 @@ plain scripts, loaded in this order, all in `web/`:
 - `world.js` builds the city in 250 m blocks as you get near
 - `homes.js` is the places people asked for by name (the school, NotOK, the houses)
 - `jungle.js` is big mama's plants: the picture sheet they're cut from and how each one grows
-- `photo.js` streams the aerial photos, `yard.js` is the skeleton yard (lights and hats change by month)
+- `photo.js` streams the aerial photos, `yard.js` is the skeleton yard and the house behind it (lights and hats change by month), `bones.js` is the sculpting tools it's made with
 - `render3d.js` lights, camera, weather, particles, the frame itself
-- `npc.js` traffic and people
+- `traffic.js` how traffic drives: routes, lanes, corners, right of way
+- `npc.js` people, and what shows up on the road and when
 - `game.js` driving, walking, guns, cops, shops
 - `audio.js`, `hud.js`, `missions.js`
+- `bump.js` what's solid, what breaks, and how things fall over
 - `crew.js` the one of a kind people, and maloo and moon
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `main.js` boot, clock, camera moves, menus
@@ -141,7 +148,17 @@ none of it changes how anything drives. potholes and curbs are only looks.
 
 `kerb()` in world.js pours the curbs in short pieces. some are chipped, sunk or missing, and they drop at driveways. mlk skips all of this.
 
-`r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`trackPoint` in npc.js). signals lie on their side, red on the left.
+`r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`lanes` in traffic.js). signals lie on their side, red on the left.
+
+## how traffic drives
+
+`web/traffic.js`. each car plans a few blocks ahead, turns that into one line down real lanes with a curve through every corner (`build`), and steers along it. nothing sets a car's position or heading directly. it only gets a steering angle and a speed, so it can't slide sideways or spin in place.
+
+- speed comes from the line. every point knows how fast you can be going there and still make the next bend.
+- `leader` is whatever's in front, car or person, and `drive` keeps a gap to it that grows with speed.
+- `marks` and `rules` are lights, stop signs and bigger roads. `conflict` compares two cars' lines at a junction and `rank` says who goes first. lefts wait for oncoming, right on red after a stop.
+- `lanework` gets over before a turn, or around somebody slow. `pass` goes around a wreck or a parked car.
+- if two cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends.
 
 ## the cars
 
@@ -189,6 +206,8 @@ shrink.py can't tell when a hand made freeway link ends up on the wrong side of 
 
 what stands there is in `web/homes.js`: the buildings, the yards (`YARDS` is one long list of plants and junk), the buses that are always parked and the alarm at the fortress. a building in map.json with `lm` gets drawn by the function with that name. areas with `own` get painted over the aerial photo, `clear` ones only keep fake parking lots off somebody's grass.
 
+the skeleton yard is in `web/yard.js`. everything in it is sculpted in code with `web/bones.js`: bent sheets and tubes with smooth normals, no model files. every loose thing is its own prop, so you can run it over, and its lights go out with it. the bulbs are real little bulbs. a color made with `E()` is plain plastic by day and lights up at night, and one made with `C()` is just a color. it's about 250k triangles, so it gets built a piece at a time behind the title screen, and past 70 meters (50 on a phone, 38 on low) the big ones swap for the old blocky versions in `FAR` and the small ones aren't drawn. the carport has no walls, so you can park in it. `getMonth()` picks the outfit: december, october, or neither.
+
 big mama's plants are in `web/jungle.js`. the trees all share one gray leaf sheet and get colored in later, but these have their own sheet in color, painted at load, so a banana leaf can have a rib and brown edges. each plant is bent strips of it. they're props, so a car flattens them. the oaks still stop you. the whole yard is about 80,000 triangles. `plans/big-mamas-before-after.jpg` is the difference.
 
 ## how it drives
@@ -198,6 +217,18 @@ like a go kart, on purpose. LAT in drive() is how hard the tires hold in a turn,
 two things keep it from feeling like a boat, so don't undo them. the car turns around its back axle (`tail`), not its middle. and the body leans to the outside of the turn, two degrees or so. it used to lean into the turn, five degrees, like a speedboat. traffic in npc.js follows the same lean.
 
 the handbrake is the only thing that breaks the back loose. stay on the gas to keep the slide going, lower MG * 0.55 for longer slides. `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
+
+## what's solid and what breaks
+
+buildings, overpasses, their pillars and the port cranes stay put. everything else comes down if you hit it: trees, poles, signs, signals, fences, trailers, the fortress wall, the derrick. power lines drop with their pole. go too slow to snap something and you lean on it till it gives. it all comes back when you reload.
+
+it's in bump.js. everything is a box that can be turned, and cars check their whole box against it. `KEEP` is how much speed you keep after breaking a thing, `hard` is how fast you have to be going, in meters a second.
+
+- new prop kind: give it a size in `DIM` and it's solid and breakable.
+- new thing in a hand made place: draw it inside `loose(kind, x, y, angle, half width, half length, height, draw, options)` and it falls over in one piece.
+- something that never moves: `solid(x, y, half width, half length, angle, bottom, top)`. save that for buildings.
+
+people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed cars get let through so the road doesn't lock up, so you'll still catch one now and then. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
 
 ## signs and landmarks
 
