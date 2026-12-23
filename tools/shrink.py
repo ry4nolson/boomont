@@ -42,7 +42,7 @@ for k, (s, o) in enumerate(zip(SRC, OFF)):
         if not L.intersects(s): continue
         g = L.intersection(s)
         for q in getattr(g, "geoms", [g]):
-            if q.geom_type != "LineString" or q.length < 4: continue
+            if q.geom_type != "LineString" or (q.length < 4 and q.length < L.length - .1): continue      # a crumb of a longer street, not a short one
             n = {a: v for a, v in r.items() if a != "p"}; n["p"] = [(r1(x + o[0]), r1(y + o[1])) for x, y in q.coords]; n["k_"] = k
             roads.append(n)
             c = list(q.coords)
@@ -187,7 +187,7 @@ for r in m["roads"]:
     if not L.intersects(OUT): continue
     g = L.intersection(OUT)
     for q in getattr(g, "geoms", [g]):
-        if q.geom_type != "LineString" or q.length < 25: continue
+        if q.geom_type != "LineString" or (q.length < 25 and q.length < L.length - .1): continue
         c = [(x + BASE[0], y + BASE[1]) for x, y in q.coords]; hit = [CITY.distance(Point(c[e])) < 14 for e in (0, -1)]
         if all(hit) and q.length < 700: continue
         for e in (0, -1):                 # runs into town: tie it to the closest street
@@ -240,6 +240,128 @@ def crossings(a, b):
     return out
 
 
+# ---------------------------------------------------------------- no street just stops
+# every loose end gets, in this order: the street it's pointing at, a street along the edge of the neighborhood that ties
+# it to the ends next to it, or cut back to the last corner. real cul-de-sacs stay and get marked so they're drawn round
+def loose_ends():
+    n = collections.Counter(); at = {}
+    for r in roads + new:
+        if r["c"] > 7 or len(r["p"]) < 2: continue
+        for i, q in enumerate(r["p"]): n[q] += 1 if i in (0, len(r["p"]) - 1) else 2; at.setdefault(q, r)
+    for q, r in at.items():
+        if n[q] == 1 and r["c"] not in (0, 5) and q[0] - BOUNDS[0] > 40 and q[1] - BOUNDS[1] > 40 and BOUNDS[2] - q[0] > 40 and BOUNDS[3] - q[1] > 40: yield q, r
+
+
+RINGS = [a.exterior for a in AT]; isc = lambda q: min(g.distance(Point(q)) for g in RINGS) < 15
+near_cut = lambda q: min(g.distance(Point(q)) for g in RINGS) < 30
+houses = []
+for b in m["buildings"]:
+    q = pts(b["p"]); c = Point(np.mean(q, 0)); houses += [translate(Polygon(q).buffer(0), *o) for s, o in zip(SRC, OFF) if s.contains(c)]
+HT = STRtree(houses); stat = collections.Counter()
+
+
+def chain(q, r):                          # everything from a loose end back to the first real corner: [(road, points to drop)], and how long
+    n = collections.Counter(); at = collections.defaultdict(list)
+    for w in roads + new:
+        if w["c"] > 7 or len(w["p"]) < 2: continue
+        for i, v in enumerate(w["p"]): n[v] += 1 if i in (0, len(w["p"]) - 1) else 2
+        at[w["p"][0]].append(w); at[w["p"][-1]].append(w)
+    out, tot, seen = [], 0, set()
+    while id(r) not in seen:
+        seen.add(id(r)); p = r["p"] if r["p"][-1] == q else r["p"][::-1]; i = len(p) - 2
+        while i > 0 and n[p[i]] <= 2: i -= 1
+        tot += LineString(p[i:]).length; out.append((r, p[:i + 1])); q = p[i]
+        if i > 0 or n[q] != 2: break
+        o = [w for w in at[q] if w is not r]
+        if not o or o[0]["c"] != r["c"]: break
+        r = o[0]
+    return out, tot, n[q]
+
+
+def clear(p, w=8):                        # nothing in the way: no house, no water, no freeway
+    g = LineString(p); f = g.buffer(w / 2 + 1)
+    return not any(houses[i].intersects(f) for i in HT.query(f)) and not g.intersects(land) and not any(r["c"] in (0, 5) and g.intersects(LineString(r["p"])) for r in roads + new)
+
+
+def away(q, r):                           # which way a loose end points
+    p = r["p"] if r["p"][-1] == q else r["p"][::-1]; b = next((v for v in p[-2::-1] if math.dist(v, q) > 6), p[0]); return unit(q[0] - b[0], q[1] - b[1])
+
+
+def meet(q, r, far, turns=(0, 12, -12, 25, -25, 40, -40)):
+    h = away(q, r); best = None
+    for t in turns:
+        c, s = math.cos(math.radians(t)), math.sin(math.radians(t)); v = (h[0] * c - h[1] * s, h[0] * s + h[1] * c); ray = LineString([(q[0] + v[0] * .3, q[1] + v[1] * .3), (q[0] + v[0] * far, q[1] + v[1] * far)])
+        for o in roads + new:
+            if o is r or o["c"] > 7 or o["c"] in (0, 5) or (o["c"] == 7 and r["c"] < 7): continue
+            for i, (a, b) in enumerate(zip(o["p"], o["p"][1:])):
+                if min(a[0], b[0]) > q[0] + far or max(a[0], b[0]) < q[0] - far or min(a[1], b[1]) > q[1] + far or max(a[1], b[1]) < q[1] - far: continue
+                x = ray.intersection(LineString([a, b]))
+                if x.is_empty or x.geom_type != "Point": continue
+                d = math.dist(q, x.coords[0]) * (1 + abs(t) / 45)
+                if best is None or d < best[0]: best = (d, o, i, (r1(x.x), r1(x.y)))
+    return best
+
+
+def doubled(p):                           # running right alongside a street that's already there
+    g = LineString(p); z = [LineString(r["p"]).buffer(24) for r in roads + new if len(r["p"]) > 1 and r["c"] <= 7 and g.distance(LineString(r["p"])) < 24]
+    return bool(z) and g.intersection(unary_union(z)).length > max(.45 * g.length, 0 if g.length > 120 else 60)
+
+
+def join(q, r, z, o=None, i=None):
+    if o is not None and z not in o["p"]:
+        for e in (i, i + 1):
+            if math.dist(o["p"][e], z) < 5: z = o["p"][e]; break
+        else: o["p"].insert(i + 1, z)
+    if z != q: lay([q, z], r, one=r.get("o"), c=min(r["c"], 7), tag=2)
+
+
+for q, r in sorted(loose_ends(), key=lambda e: e[1]["c"]):      # straight ahead
+    if r["c"] == 7 and chain(q, r)[1] < 60: continue
+    b = meet(q, r, (170 if r["c"] < 7 else 70) if isc(q) else 45)
+    if b and clear([q, b[3]]): join(q, r, *b[3:], *b[1:3]); stat["met the next street"] += 1
+for k, off_ in [(k, o) for o in (15, 7, 26) for k in range(len(AT))]:                # a street around the edge
+    a = AT[k]; ring = a.buffer(off_, join_style=2).exterior; there = [(q, r) for q, r in loose_ends() if a.exterior.distance(Point(q)) < 15 and (r["c"] < 7 or chain(q, r)[1] > 110)]
+    if len(there) < 2: continue
+    stop = sorted((ring.project(Point(q)), q, r) for q, r in there); corners = sorted(ring.project(Point(c)) for c in ring.coords[:-1]); T = ring.length
+    for (u, q, r), (v, z, o) in zip(stop, stop[1:] + stop[:1]):
+        l = (v - u) % T
+        if l > 800 or math.dist(q, z) < 1: continue
+        at_ = lambda d: tuple(map(r1, ring.interpolate(d % T).coords[0])); A, Z = at_(u), at_(v); mid = []
+        for c in sorted((c - u) % T for c in corners):       # round the corners off
+            if 0 < c < l:
+                R_ = min(35, c * .45, (l - c) * .45); P0, P1, P2 = at_(u + c - R_), at_(u + c), at_(u + c + R_); mid += [tuple(r1((1 - t) ** 2 * P0[e] + 2 * t * (1 - t) * P1[e] + t * t * P2[e]) for e in (0, 1)) for t in (0, .25, .5, .75, 1)]
+        path = [A] + mid + [Z]; path = [p for i, p in enumerate(path) if i == 0 or p != path[i - 1]]
+        if len(path) < 2 or not clear(path) or doubled(path) or any(MINE[j].buffer(-6).intersects(LineString(path)) for j in range(len(AT)) if j != k): stat["edge street blocked"] += 1; continue
+        used = {p for w in new for p in w["p"]}
+        for e, E, w in ((q, A, r), (z, Z, o)):
+            if E not in used and e != E: lay([e, E], w, one=False, c=w["c"], tag=2)
+        lay(path, r if r["c"] <= o["c"] else o, one=False, c=6 if min(r["c"], o["c"]) < 7 else 7, w=max(8, min(10, r["w"], o["w"])), tag=2).pop("n", None); stat["edge street"] += 1
+for again in range(12):
+    n_ = 0
+    for q, r in sorted(loose_ends(), key=lambda e: e[1]["c"]):      # whatever's left
+        if not (isc(q) or r["c"] == 7 and near_cut(q)) or q not in r["p"] or len(r["p"]) < 2: continue
+        b = meet(q, r, 260 if r["c"] < 7 else 60)
+        if b and clear([q, b[3]]): join(q, r, *b[3:], *b[1:3]); stat["met the next street"] += 1; n_ += 1; continue
+        cut, l, deg = chain(q, r)
+        if deg < 2 or l < (130 if r["c"] < 7 else 400):
+            for w, keep in cut: w["p"] = keep if len(keep) > 1 else keep[:1]
+            stat["cut back to the corner"] += 1; n_ += 1
+        elif not r.get("cul"): r["cul"] = 1; stat["left as a cul-de-sac"] += 1
+    if not n_: break
+# islands nobody can drive to
+adj = collections.defaultdict(set)
+for r in roads + new:
+    if r["c"] <= 7:
+        for a, b in zip(r["p"], r["p"][1:]): adj[a].add(b); adj[b].add(a)
+ok_ = set(); todo = [min((q for r in roads for q in r["p"] if r["c"] == 6 and r["k_"] == 0), key=lambda q: math.dist(q, (300, 500)))] + [q for q in adj if min(q[0] - BOUNDS[0], q[1] - BOUNDS[1], BOUNDS[2] - q[0], BOUNDS[3] - q[1]) < 40]
+while todo:
+    q = todo.pop()
+    if q not in ok_: ok_.add(q); todo += adj[q] - ok_
+for r in roads + new:
+    if r["c"] <= 7 and len(r["p"]) > 1 and r["p"][0] not in ok_: r["p"] = r["p"][:1]; stat["islands gone"] += 1
+for r in roads + new: r.pop("cul", None)
+roads = [r for r in roads if len(r["p"]) > 1]; new = [r for r in new if len(r["p"]) > 1]
+print("loose ends:", dict(stat))
 fw = lambda r: r["c"] == 0 or (r["c"] == 5)
 LS = lambda r: LineString(r["p"])
 made = list(new); bridges = 0
@@ -282,7 +404,7 @@ def flood(g, s):
 
 hub = min((q for r in roads for q in r["p"] if r["c"] == 6 and r["k_"] == 0), key=lambda q: math.dist(q, (300, 500)))
 out, back, touch = graph(); town = flood(touch, hub)
-roads = [r for r in roads if not (4 <= r["c"] <= 5 and r["p"][0] not in town and r["k_"] >= 0)]; new = [r for r in new if r["c"] == 0 or r["p"][0] in town]
+roads = [r for r in roads if not (4 <= r["c"] <= 5 and r["p"][0] not in town and r["k_"] >= 0)]; new = [r for r in new if r["c"] in (0, 7) or r["p"][0] in town]
 edge_ = lambda q: min(q[0] - BOUNDS[0], q[1] - BOUNDS[1], BOUNDS[2] - q[0], BOUNDS[3] - q[1]) < 60
 for again in range(4):
     out, back, touch = graph(); F, K = flood(out, hub), flood(back, hub); both = F & K; n = 0
@@ -298,6 +420,14 @@ for again in range(4):
         lay([q, z] if trap else [z, q], r, one=True, c=5, w=7); n += 1
     if not n: break
 
+deg = collections.Counter(q for r in roads + new if r["c"] <= 7 for q in r["p"])
+for r in list(roads + new):               # a ramp that stops one car length short
+    if r["c"] != 5: continue
+    for e in (0, -1):
+        q = r["p"][e]
+        if deg[q] > 1: continue
+        z = min((v for w in roads + new if w is not r and w["c"] <= 5 for v in w["p"]), key=lambda v: math.dist(v, q))
+        if 0 < math.dist(z, q) < 20: lay([q, z] if e else [z, q], r, one=True, c=5, w=r["w"])
 extra = []
 for r in new + roads:                     # the bridge part becomes its own road, like osm does it
     if "over" not in r: continue
