@@ -91,15 +91,11 @@ const TEX = (() => {
   }, 5);
 
   // ------------------------------------------------------------ roofs
-  add("shingle", 256, 256, (g, w, h) => {                    // 5 m
-    g.fillStyle = "#5c5650"; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 16) for (let x = -32; x < w; x += 26) {
-      const v = 128 + rnd() * 66 | 0; g.fillStyle = `rgb(${v},${v - 5},${v - 11})`;
-      g.fillRect(x + (y / 16 % 2) * 13, y, 24, 14);
-      g.fillStyle = "rgba(0,0,0,.28)"; g.fillRect(x + (y / 16 % 2) * 13, y + 11, 24, 3);
-    }
-    noise(g, w, h, 30);
-  }, 2);
+  add("shingle", 512, 512, (g, w, h) => {                    // 5 m
+    g.fillStyle = "#837d76"; g.fillRect(0, 0, w, h);
+    for (let y = 0; y < h; y += 16) { for (let x = -32; x < w; x += 16) { const v = 116 + rnd() * 48 | 0; g.fillStyle = `rgb(${v},${v - 5},${v - 11})`; g.fillRect(x + (rnd() * 8 | 0), y, 15, 15); } g.fillStyle = "rgba(0,0,0,.34)"; g.fillRect(0, y + 13, w, 3); }
+    noise(g, w, h, 34);
+  }, 1.1);
   add("gravel", 256, 256, (g, w, h) => {                     // 10 m
     g.fillStyle = "#9b9891"; g.fillRect(0, 0, w, h);
     noise(g, w, h, 40);
@@ -170,14 +166,27 @@ const TEX = (() => {
   }, 1.2, g => { g.fillRect(24, 46, 78, 86); g.fillRect(152, 46, 78, 86); });
 
   // ------------------------------------------------------------ other bits
-  add("leaf", 256, 256, (g, w, h) => {
-    g.fillStyle = "#8a8a8a"; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 2600; i++) {
-      const v = 70 + rnd() * 185 | 0; g.fillStyle = `rgb(${v},${v},${v * 0.86 | 0})`;
-      const x = rnd() * w, y = rnd() * h, a = rnd() * 6, r = 3 + rnd() * 6;
-      wrap(w, h, (ox, oy) => { if (x + ox < -9 || x + ox > w + 9 || y + oy < -9 || y + oy > h + 9) return; g.beginPath(); g.ellipse(x + ox, y + oy, r, r * 0.45, a, 0, 7); g.fill(); });
-    }
-  }, 2);
+  // what years do to pavement, 24 m a tile. red is stains, green is cracks and the tar they put in them, blue is grit and scuffs
+  T.wear = { c: canvas(1024, 1024, (g, w, h) => {
+    g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "lighter";
+    blotches(g, w, h, 26, "rgba(255,0,0,.2)", 40, 130); blotches(g, w, h, 90, "rgba(255,0,0,.28)", 6, 26); blotches(g, w, h, 60, "rgba(255,0,0,.6)", 3, 9);
+    blotches(g, w, h, 40, "rgba(0,0,255,.25)", 20, 90); for (let i = 0; i < 4200; i++) { g.fillStyle = `rgba(0,0,255,${0.2 + rnd() * 0.5})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 2, 1 + rnd() * 2); }
+    for (let i = 0; i < 9; i++) { const x = rnd() * w, y = rnd() * h, a = rnd() * 7, R = 160 + rnd() * 300; for (const o of [0, 66]) wrap(w, h, (ox, oy) => { g.strokeStyle = "rgba(180,0,0,.3)"; g.lineWidth = 9; g.beginPath(); g.arc(x + ox, y + oy, R + o, a, a + 0.5 + R / 700); g.stroke(); }); }
+    const walk = (n, len, step, turn, lw, al, fork) => { for (let i = 0; i < n; i++) { const go = (x, y, a, L, d) => { const pts = [[x, y]]; const a0 = a; for (let k = 0; k < L; k++) { a += (rnd() - 0.5) * turn + (a0 - a) * 0.15; x += Math.cos(a) * step; y += Math.sin(a) * step; pts.push([x, y]); if (d && rnd() < fork) go(x, y, a + (rnd() < 0.5 ? -1 : 1) * (0.7 + rnd()), L * 0.4 | 0, d - 1); } wrap(w, h, (ox, oy) => { g.strokeStyle = `rgba(0,255,0,${al})`; g.lineWidth = lw; g.lineJoin = g.lineCap = "round"; g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0] + ox, p[1] + oy) : g.moveTo(p[0] + ox, p[1] + oy)); g.stroke(); }); }; go(rnd() * w, rnd() * h, rnd() * 7, len, 2); } };
+    walk(5, 34, 13, 0.9, 5.5, 0.85, 0.05); walk(11, 26, 9, 1.4, 2, 0.6, 0.12);
+    for (let k = 0; k < 3; k++) { const cx = rnd() * w, cy = rnd() * h; for (let i = 0; i < 26; i++) { const x = cx + (rnd() - 0.5) * 120, y = cy + (rnd() - 0.5) * 190; const n = 4 + rnd() * 3 | 0, rr = 9 + rnd() * 8; wrap(w, h, (ox, oy) => { g.strokeStyle = "rgba(0,170,0,.55)"; g.lineWidth = 1.6; g.beginPath(); for (let q = 0; q <= n; q++) g.lineTo(x + ox + Math.cos(q / n * 6.283 + i) * rr, y + oy + Math.sin(q / n * 6.283 + i) * rr); g.stroke(); }); } }
+    g.globalCompositeOperation = "source-over";
+  }), n: null, m: null };
+  // leaves, four pictures on one sheet: two bunches of oak, one pine limb end, one palm frond. red is how bright, alpha is where
+  T.leaf = { c: canvas(1024, 1024, g => {
+    const S = 512, one = (x, y, len, wid, a, v) => { g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.ellipse(x, y, len, wid, a, 0, 7); g.fill(); };
+    for (const k of [0, 1]) { const cx = S * k + S / 2, cy = S / 2; g.save(); g.beginPath(); g.rect(S * k + 4, 4, S - 8, S - 8); g.clip();
+      const twigs = Array.from({ length: 11 }, (_, i) => { const a = i / 11 * 6.283 + rnd() * 0.5; return [a, S * (0.27 + rnd() * 0.18)]; });
+      for (let pass = 0; pass < 3; pass++) for (const [a, L] of twigs) for (let i = 0; i < 26; i++) { const t = Math.sqrt(rnd()), w = (1 - t * 0.6) * 62, x = cx + Math.cos(a) * L * t + (rnd() - 0.5) * w * 1.6, y = cy + Math.sin(a) * L * t + (rnd() - 0.5) * w * 1.6; one(x, y, 13 + rnd() * 9, 6 + rnd() * 4, a + (rnd() - 0.5) * 2.4, 46 + pass * 46 + rnd() * 90 | 0); }
+      g.restore(); }
+    { const cx = S / 2, cy = S * 1.5; g.lineCap = "round"; for (let k = 0; k < 9; k++) { const a = k / 9 * 6.283 + rnd() * 0.4, L = k ? S * (0.14 + rnd() * 0.12) : 0, x = cx + Math.cos(a) * L, y = cy + Math.sin(a) * L; for (let i = 0; i < 120; i++) { const b = rnd() * 6.283, l = S * (0.1 + rnd() * 0.12), v = 50 + i * 1.1 + rnd() * 60 | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 4 + rnd() * 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(b) * l, y + Math.sin(b) * l); g.stroke(); } } }
+    { const x0 = S * 1.5, y0 = S + 8; g.lineCap = "round"; for (let i = 0; i < 70; i++) { const t = i / 70, y = y0 + t * (S - 30), w = S * 0.44 * Math.sin(Math.PI * (0.12 + t * 0.84)); for (const k of [-1, 1]) { const v = 90 + rnd() * 120 | 0; g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 6; g.beginPath(); g.moveTo(x0, y); g.quadraticCurveTo(x0 + k * w * 0.5, y + 6, x0 + k * w, Math.min(S * 2 - 6, y + 46)); g.stroke(); } } g.strokeStyle = "#b8b8b8"; g.lineWidth = 8; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x0, S * 2 - 40); g.stroke(); }
+  }), n: null, m: null };
   // soft value noise used for clouds, puddles, ground variety. r = big, g = medium, b = fine
   T.noise = { c: canvas(256, 256, (g, w, h) => {
     const layer = (cells, oct) => {

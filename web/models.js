@@ -96,7 +96,7 @@ const VEH = {
   swat:    { name: "swat van", len: 6.2, wid: 2.3, ht: 2.7, top: 42, mu: 0.72, pw: 60, pull: 0.45, rwd: 1, acc: 12, grip: 7.6, turn: 0.86, mass: 3.2, hp: 260, w: 0 },
   lifted:  { name: "mudbug 4x4", len: 5.8, wid: 2.3, ht: 2.5, top: 44, mu: 0.72, pw: 82, pull: 0.52, rwd: 1, acc: 13, grip: 7.2, turn: 0.9, mass: 2.2, hp: 180, w: 0 },
 };
-const PAINTS = [0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
+const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 
 function vehicleGeometry(type) {
   const s = VEH[type], m = new Mesh3(), L = s.len, W = s.wid / 2, P = PART;
@@ -212,23 +212,35 @@ function mergeGeo(list) {
 }
 
 // ---------------------------------------------------------------- scenery. tag 0 is bark or steel, 1 is leaves, others are listed per model
+// a tree is a trunk, a dark lump in the middle, and a couple hundred cards with leaves drawn on them, laid over the limbs so
+// it reads right from straight up. `leaf` is 0 for bark, 1 for the dark middle, 2 to 3 for a card, more light the higher it goes
 function treeGeometry(kind) {
-  const m = new Mesh3();
-  // leaves come in clumps. they're spread over a dome so it reads right from straight up, with a dark middle under them
-  const crown = (n, y, R, H, r, sq, seed) => { m.blob(0, y - H * 0.1, 0, R * 0.74, 1, 1, H / R * 0.8, 0.1); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = i * 2.39996 + seed, q = Math.sin(Math.min(1, t * 1.12) * Math.PI / 2), h = Math.cos(Math.min(1, t * 1.12) * Math.PI / 2), w = Math.sin(i * 7.3 + seed) * 0.13, k = r * (0.82 + 0.3 * Math.abs(Math.sin(i * 3.7 + seed))); m.blob(Math.cos(a) * R * (q * 0.86 + w), y + H * 0.72 * h + w, Math.sin(a) * R * (q * 0.86 + w), k, 1, 1, sq, 0.09); } const P = [], A = []; for (let i = 0; i < m.p.length; i += 9) { const o = m.p, ux = o[i + 3] - o[i], uy = o[i + 4] - o[i + 1], uz = o[i + 5] - o[i + 2], vx = o[i + 6] - o[i], vy = o[i + 7] - o[i + 1], vz = o[i + 8] - o[i + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (m.a[i / 3] === 1 && ny < -0.25 * Math.hypot(nx, ny, nz)) continue; P.push(...o.slice(i, i + 9)); A.push(...m.a.slice(i / 3, i / 3 + 3)); } m.p = P; m.a = A; };   // nobody ever sees the undersides
-  if (kind === "oak") {
-    m.cyl(0, 2.7, 0, 0.32, 5.4, "y", 0, 7, 0.15); for (const [x, z] of [[-0.7, 0.3], [0.6, 0.5], [0.1, -0.75]]) { const o = [x * 0.1, 2.9, z * 0.1], e = [x * 2, 4.9, z * 2], w = 0.1; m.quad([o[0] - w, o[1], o[2]], [o[0] + w, o[1], o[2]], [e[0] + w, e[1], e[2]], [e[0] - w, e[1], e[2]], 0); m.quad([o[0], o[1], o[2] - w], [o[0], o[1], o[2] + w], [e[0], e[1], e[2] + w], [e[0], e[1], e[2] - w], 0); } crown(34, 4.7, 3.6, 2.6, 0.92, 0.85, 7);
-  } else if (kind === "pine") {
-    m.cyl(0, 4.95, 0, 0.24, 9.9, "y", 0, 6, 0.1); crown(24, 9.2, 2.2, 2.7, 0.62, 0.66, 3);
+  const m = new Mesh3(), cards = []; let sd = kind.length * 977 + kind.charCodeAt(kind.length - 1) * 31; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647, unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const card = (p, n, size, cell, nor, lit, dir = null, wide = 1) => { const u = unit(cross(dir ? dir : [r() - 0.5, 0.01, r() - 0.5], n)), v = unit(cross(n, u)); cards.push({ p, u: u.map(q => q * size * wide), v: v.map(q => q * size), cell, nor: unit(nor), lit }); };
+  // leaves around one limb end. c is the middle of the whole crown, so the light rolls over the tree and not over every clump
+  const clump = (l, c, R, n, size, cell, y0, y1) => { for (let i = 0; i < n; i++) { const a = r() * TAU, up = Math.pow(r(), 0.7), q = Math.sqrt(1 - up * up), d = [Math.cos(a) * q, up, Math.sin(a) * q], k = R * (0.55 + 0.45 * r()), p = [l[0] + d[0] * k, l[1] + d[1] * k * 0.72, l[2] + d[2] * k], o = unit([p[0] - c[0], (p[1] - c[1]) * 1.2, p[2] - c[2]]);
+    card(p, unit([d[0] * 0.7 + r() * 0.5 - 0.25, d[1] * 0.6 + 0.75, d[2] * 0.7 + r() * 0.5 - 0.25]), size * (0.75 + r() * 0.5), cell + (r() < 0.5 ? 1 : 0), [d[0] * 0.55 + o[0] * 0.6, d[1] * 0.5 + 0.35, d[2] * 0.55 + o[2] * 0.6], clamp((p[1] - y0) / (y1 - y0), 0, 1) * 0.7 + 0.3 * Math.min(1, k / R)); } };
+  const limb = (a, b, w) => { m.quad([a[0] - w, a[1], a[2]], [a[0] + w, a[1], a[2]], [b[0] + w * 0.5, b[1], b[2]], [b[0] - w * 0.5, b[1], b[2]], 0); m.quad([a[0], a[1], a[2] - w], [a[0], a[1], a[2] + w], [b[0], b[1], b[2] + w * 0.5], [b[0], b[1], b[2] - w * 0.5], 0); };
+  if (kind.startsWith("oak")) {
+    const two = kind === "oak2", N = two ? 6 : 8, R = two ? 2.3 : 2.75; m.cyl(0, 2.6, 0, 0.32, 5.2, "y", 0, 7, 0.17); m.blob(0, 4.7, 0, 2.5, 1, 1, 0.55, 0.15); clump([0, 5.2, 0], [0, 3.6, 0], 2.1, 26, 1.15, 0, 3.4, 7.4);
+    for (let i = 0; i < N; i++) { const a = i / N * TAU + r() * 0.5, q = R * (0.8 + r() * 0.42), l = [Math.cos(a) * q, 4.2 + r() * 1.0, Math.sin(a) * q]; limb([0, 2.4, 0], l, 0.13); clump(l, [0, 3.6, 0], 1.2 + r() * 0.5, 15, 1.0, 0, 3.4, 7.4); }
+  } else if (kind === "pine") {                  // loblolly: a pole with everything up top, in rings of limbs with gaps between
+    m.cyl(0, 4.95, 0, 0.22, 9.9, "y", 0, 6, 0.09); m.blob(0, 9.4, 0, 0.85, 1, 1, 1.6, 0.15);
+    for (let k = 0; k < 5; k++) { const n = 7 - (k >> 1), y = 7.7 + k * 0.92, q = 2.25 - k * 0.38; for (let i = 0; i < n; i++) { const a = i / n * TAU + k * 0.9 + r() * 0.5, L = q * (0.8 + r() * 0.35), e = [Math.cos(a) * L, y + 0.2, Math.sin(a) * L]; limb([0, y - 0.35, 0], e, 0.05); for (const t of [0.52, 0.95]) card([e[0] * t, y + 0.12 + r() * 0.25, e[2] * t], unit([r() * 0.5 - 0.25, 1, r() * 0.5 - 0.25]), 0.82, 2, [Math.cos(a) * 0.6, 0.8, Math.sin(a) * 0.6], 0.35 + k * 0.15); } }
+    for (let i = 0; i < 5; i++) card([r() * 0.5 - 0.25, 12 - i * 0.12, r() * 0.5 - 0.25], unit([r() - 0.5, 1, r() - 0.5]), 0.62, 2, [0, 1, 0], 1);
   } else if (kind === "palm") {
     m.cyl(0.1, 3, 0, 0.2, 6, "y", 0, 7, 0.14);
-    for (let i = 0; i < 11; i++) {
-      const a = i / 11 * TAU + (i % 2) * 0.2, c = Math.cos(a), s = Math.sin(a), P = (d, y, w) => [[0.1 + c * d - s * w, y, s * d + c * w], [0.1 + c * d + s * w, y, s * d - c * w]];
-      const A = P(0.1, 6, 0.1), B = P(1.3, 6.45 - (i % 2) * 0.2, 0.36), C = P(2.5, 5.8 - (i % 2) * 0.4, 0.22), D = P(3, 5 - (i % 2) * 0.4, 0.04);
-      for (const [p, q] of [[A, B], [B, C], [C, D]]) { m.quad(p[0], p[1], q[1], q[0], 1, [0, -50, 0]); m.quad(p[0], p[1], q[1], q[0], 1, [0, 50, 0]); }
-    }
-  } else m.blob(0, 0.45, 0, 0.8, 1, 1, 0.8, 0.2);
-  return m.geometry(-1, "leaf");
+    for (let i = 0; i < 15; i++) { const a = i / 15 * TAU + (i % 2) * 0.2, c = Math.cos(a), s = Math.sin(a), up = i % 3 * 0.22, n = unit([c * (0.45 - up), 1, s * (0.45 - up)]); card([0.1 + c * 1.45, 6.1 - 0.35 + up * 1.1, s * 1.45], n, 1.55, 3, [c * 0.4, 0.9, s * 0.4], 0.6 + up, [s, 0, -c], 0.55); }
+  } else { m.blob(0, 0.32, 0, 0.55, 1, 1, 0.8, 0.2); clump([0, 0.3, 0], [0, 0.1, 0], 0.72, 13, 0.5, 0, 0, 1.1); }
+  // the lump only needs its top, nobody ever sees under there
+  { const P = [], A = [], o = m.p; for (let i = 0; i < o.length; i += 9) { const vx = o[i + 6] - o[i], vz = o[i + 8] - o[i + 2], ux = o[i + 3] - o[i], uz = o[i + 5] - o[i + 2]; if (m.a[i / 3] === 1 && uz * vx - ux * vz < 0) continue; P.push(...o.slice(i, i + 9)); A.push(...m.a.slice(i / 3, i / 3 + 3)); } m.p = P; m.a = A; }
+  const g = m.geometry(-1, "leaf"), pos = [...g.attributes.position.array], nor = [...g.attributes.normal.array], lf = [...g.attributes.leaf.array], uv = new Array(lf.length * 2).fill(0);
+  for (const c of cards) {
+    const at = (x, y) => c.p.map((q, i) => q + c.u[i] * x + c.v[i] * y), q = [[-1, -1], [1, -1], [1, 1], [-1, 1]], cu = c.cell % 2 * 0.5, cv = c.cell >> 1 ? 0 : 0.5, U3 = cross(c.u, c.v)[1] > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
+    for (const i of U3) { pos.push(...at(...q[i])); nor.push(...c.nor); lf.push(2 + clamp(c.lit, 0, 0.99)); uv.push(cu + (q[i][0] + 1) * 0.25, cv + (q[i][1] + 1) * 0.25); }
+  }
+  const f = new THREE.BufferGeometry(); for (const [n, a, k] of [["position", pos, 3], ["normal", nor, 3], ["leaf", lf, 1], ["uv", uv, 2]]) f.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); return f;
 }
 function propGeometry(kind) {
   const m = new Mesh3(), P = PART;
@@ -240,6 +252,17 @@ function propGeometry(kind) {
   if (kind === "bench") { m.box(0, 0.42, 0, 1.7, 0.07, 0.45, P.wood); m.box(0, 0.6, 0.23, 1.7, 0.36, 0.06, P.wood); for (const k of [-0.7, 0.7]) m.box(k, 0, 0, 0.07, 0.42, 0.42, P.trim); }
   if (kind === "mailbox") { m.box(0, 0, 0, 0.09, 1, 0.09, P.wood); m.box(0, 1, 0, 0.22, 0.24, 0.46, P.paint); }
   if (kind === "powerpole") { m.cyl(0, 5, 0, 0.17, 10, "y", P.wood, 7, 0.12); m.box(0, 9.1, 0, 2.6, 0.14, 0.14, P.wood); for (const k of [-1.15, 0.5, 1.15]) m.cyl(k, 9.33, 0, 0.05, 0.2, "y", P.white, 6); m.cyl(0.3, 7.8, 0, 0.24, 0.8, "y", P.chrome, 8); }
+  if (kind === "mower") { m.box(0, 0.12, 0, 0.56, 0.2, 0.7, P.paint, 0.9); m.box(0, 0.32, 0, 0.3, 0.2, 0.32, P.black); for (const k of [-0.27, 0.27]) { m.quad([k, 0.3, 0.3], [k + 0.03, 0.3, 0.3], [k + 0.03, 1, 1.15], [k, 1, 1.15], P.trim); for (const z of [-0.28, 0.28]) m.cyl(k, 0.1, z, 0.1, 0.06, "x", P.black, 8); } m.box(0, 1, 1.15, 0.6, 0.04, 0.04, P.black); }
+  if (kind === "grill") { m.cyl(0, 0.85, 0, 0.32, 0.9, "x", P.black, 12); m.box(0, 0, 0, 0.7, 0.8, 0.4, P.trim, 0.8); m.cyl(0.3, 1.3, 0, 0.07, 0.5, "y", P.black, 8); m.box(-0.75, 0.85, 0, 0.4, 0.05, 0.4, P.wood); }
+  if (kind === "fence") { for (let i = 0; i < 12; i++) m.box(-1.1 + i * 0.2, 0.04, 0, 0.17, 1.78 + (i * 7 % 5) * 0.015, 0.035, P.paint); for (const y of [0.4, 1.4]) m.box(0, y, 0.05, 2.4, 0.09, 0.05, P.paint); m.box(-1.2, 0, 0.05, 0.1, 1.85, 0.1, P.paint); }
+  if (kind === "lotlamp") { m.cyl(0, 0.4, 0, 0.32, 0.8, "y", P.white, 10); m.cyl(0, 4.8, 0, 0.09, 8, "y", P.trim, 8, 0.07); for (const k of [-1, 1]) { m.box(0, 8.75, k * 0.6, 0.07, 0.07, 1.2, P.trim); m.box(0, 8.68, k * 1.2, 0.34, 0.12, 0.6, P.trim); m.box(0, 8.65, k * 1.2, 0.26, 0.04, 0.46, P.head); } }
+  if (kind === "ac") { m.box(0, 0, 0, 1, 0.08, 1, P.white); m.box(0, 0.08, 0, 0.78, 0.8, 0.78, P.paint); m.cyl(0, 0.89, 0, 0.31, 0.03, "y", P.black, 12); m.box(0, 0.9, 0, 0.62, 0.02, 0.04, P.chrome); m.box(0, 0.9, 0, 0.04, 0.02, 0.62, P.chrome); }
+  if (kind === "tramp") { m.cyl(0, 0.82, 0, 2, 0.05, "y", P.black, 20); for (let i = 0; i < 20; i++) { const a = (i + 0.5) / 20 * TAU; const c = Math.cos(a), q = Math.sin(a), A = i / 20 * TAU, B = (i + 1) / 20 * TAU, f = (t, r) => [Math.cos(t) * r, 0.88, Math.sin(t) * r]; m.quad(f(A, 1.85), f(B, 1.85), f(B, 2.2), f(A, 2.2), P.paint, [c, -9, q]); if (i % 4 === 0) m.box(c * 2.1, 0, q * 2.1, 0.06, 0.85, 0.06, P.chrome); } }
+  if (kind === "pool") { m.cyl(0, 0.6, 0, 2.7, 1.2, "y", P.white, 22); m.cyl(0, 1.21, 0, 2.5, 0.02, "y", P.paint, 22); }
+  if (kind === "shed") { m.box(0, 0, 0, 2.6, 2, 3.2, P.paint); const g = (x, y, z) => [x, y, z]; for (const k of [-1, 1]) { m.quad(g(k * 1.5, 1.95, -1.8), g(k * 1.5, 1.95, 1.8), g(0, 2.8, 1.8), g(0, 2.8, -1.8), P.trim, [0, 0, 0]); m.tri(g(-1.3, 2, k * 1.6), g(1.3, 2, k * 1.6), g(0, 2.72, k * 1.6), P.paint); m.tri(g(1.3, 2, k * 1.6), g(-1.3, 2, k * 1.6), g(0, 2.72, k * 1.6), P.paint); } }
+  if (kind === "trash") { m.box(0, 0.1, 0, 0.56, 0.95, 0.66, P.paint, 1.1); m.box(0, 1.05, 0.02, 0.64, 0.07, 0.78, P.trim); m.cyl(0, 0.12, 0.3, 0.12, 0.6, "x", P.black, 8); }
+  if (kind === "boat") { const st = [[-2.7, 0.06, 0.95], [-1.9, 0.62, 0.8], [-0.6, 0.98, 0.62], [2.3, 0.95, 0.6]]; m.loft(st.map(([z, w, y]) => [[-w * 0.5, y, z], [-w, y + 0.52, z], [w, y + 0.52, z], [w * 0.5, y, z]]), P.paint); m.box(0, 1.02, 0.7, 1.55, 0.13, 3, P.white); m.box(0, 1.14, 0.2, 0.7, 0.5, 0.6, P.trim); for (const z of [-0.9, 1.7]) m.box(0, 1.14, z, 1.5, 0.2, 0.4, P.wood); m.box(0, 0.8, 2.6, 0.4, 0.95, 0.42, P.black); m.box(0, 0.4, -2, 0.1, 0.1, 3.4, P.chrome); for (const k of [-0.85, 0.85]) { m.box(k * 0.8, 0.42, 1, 0.09, 0.09, 2.8, P.chrome); m.cyl(k * 1.12, 0.3, 1.1, 0.3, 0.2, "x", P.rubber, 12); } }
+  if (kind === "cart") { m.box(0, 0.5, 0, 0.5, 0.45, 0.8, P.chrome, 1.15); m.box(0, 0.62, 0, 0.42, 0.36, 0.7, P.trim, 1.15); m.box(0, 0.98, 0.5, 0.52, 0.05, 0.05, P.paint); for (const k of [-0.22, 0.22]) m.box(k, 0.08, 0, 0.04, 0.44, 0.7, P.chrome); }
   if (kind === "stop") { m.box(0, 0, 0, 0.06, 2, 0.06, P.chrome); m.cyl(0, 2.3, 0, 0.4, 0.05, "z", P.paint, 8); m.cyl(0, 2.3, 0, 0.36, 0.06, "z", P.paint, 8); m.box(0, 2.24, -0.04, 0.5, 0.13, 0.02, P.white); m.box(0, 2.24, 0.04, 0.5, 0.13, 0.02, P.white); }
   if (kind === "crate") { m.box(0, 0, 0, 0.9, 0.7, 0.7, P.wood); m.box(0, 0.7, 0, 0.94, 0.05, 0.74, P.trim); m.box(0, 0.2, 0, 0.94, 0.08, 0.74, P.trim); }
   if (kind === "spool") { m.cyl(0, 0.5, 0, 0.32, 0.7, "x", P.yellow, 14); for (const k of [-0.36, 0.36]) m.cyl(k, 0.5, 0, 0.5, 0.06, "x", P.wood, 14); }

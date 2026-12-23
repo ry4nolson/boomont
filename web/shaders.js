@@ -4,13 +4,13 @@
 "use strict";
 const U = {
   uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
-  uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null },
+  uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uPhR: { value: new THREE.Vector4() },
 };
 const GLSL_COMMON = `
 uniform float uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR;
-uniform sampler2D uLM, uNoise, uUrban, uAsph;
+uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear;
 uniform vec3 uLMc, uFog, uFocus, uCam; uniform vec4 uUrbanB;
 varying vec3 vWP;
 uniform sampler2D uPh, uFar; uniform float uPhS, uPhOn; uniform vec4 uFarB, uPhR;
@@ -45,18 +45,18 @@ function patch(mat, o = {}) {
     Object.assign(sh.uniforms, U); if (mask) sh.uniforms.uMask = { value: mask };
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = v.replace("#include <common>", `#include <common>
-uniform float uT; varying vec3 vWP; ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
+uniform float uT; varying vec3 vWP; ${o.lane ? "attribute vec4 rd; varying vec4 vRd;" : ""} ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
 ${o.veh ? "attribute float part; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt;" : "") : ""}
-${o.leaf ? "attribute float leaf; varying float vLeaf; varying vec3 vLN; varying vec3 vLP; attribute vec3 iCol; varying vec3 vCol;" : ""}
+${o.leaf ? "attribute float leaf; varying float vLeaf; varying vec3 vLN; varying vec2 vLU; varying float vTr; attribute vec3 iCol; varying vec3 vCol;" : ""}
 ${o.ped ? PED_VERT : ""}`);
     if (o.ped) v = v.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nobjectNormal = pose(objectNormal, true);")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 if (tint > 4.5 && iA.w < .5) transformed = vec3(0., -5., 0.); else transformed = pose(transformed, false);
 vTint = tint < .5 ? iShirt : tint < 1.5 ? iPants : tint < 2.5 ? iSkin : tint < 3.5 ? iHair : vec3(.02);`);
     if (o.leaf) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>
-vLeaf = leaf; vLN = normal; float sc_ = length(instanceMatrix[0].xyz); vLP = position * sc_ + instanceMatrix[3].xyz * .37; vCol = iCol;
+vLeaf = leaf; vLN = normal; vLU = uv; vTr = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .211); vCol = iCol;
 if (uPhOn > .5) { vec3 f = textureLod(uFar, (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }
-{ float ph = uT * 1.3 + instanceMatrix[3].x * .3 + instanceMatrix[3].z * .2; float k = transformed.y * transformed.y * .0022; transformed.x += sin(ph) * k + leaf * sin(uT * 3.7 + position.z * 3. + ph) * .035; transformed.z += cos(ph * .8) * k; }`);
+{ float ph = uT * 1.3 + instanceMatrix[3].x * .3 + instanceMatrix[3].z * .2; float k = transformed.y * transformed.y * .0022; transformed.x += sin(ph) * k + step(1.5, leaf) * sin(uT * 3.7 + position.z * 3. + ph) * .05; transformed.z += cos(ph * .8) * k; }`);
     if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; ${o.inst ? "vCol = iCol; vSt = iSt;" : "vCol = vec3(1.); vSt = vec4(0.);"}
 ${o.inst ? "if (iSt.w > .02) { float d = sin(position.x * 9. + iSt.z) * cos(position.z * 5. + iSt.w * 9.) * iSt.w; transformed += normal * d * .11; }" : ""}`);
     v = v.replace("#include <project_vertex>", `#include <project_vertex>
@@ -64,10 +64,10 @@ ${o.inst ? "if (iSt.w > .02) { float d = sin(position.x * 9. + iSt.z) * cos(posi
 #ifdef USE_INSTANCING
 wp_ = instanceMatrix * wp_;
 #endif
-vWP = (modelMatrix * wp_).xyz; }`);
+vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd;" : ""} }`);
 
-    f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") +
-      (o.veh ? "varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" : "") + (o.leaf ? "varying float vLeaf; varying vec3 vLN, vLP, vCol;\n" : "") + (o.ped ? "varying vec3 vTint;\n" : ""));
+    f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec4 vRd;\n" : "") +
+      (o.veh ? "varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped ? "varying vec3 vTint;\n" : ""));
     if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
@@ -78,6 +78,7 @@ if (vWP.y > uFocus.y + 2.3) {
     // ---------------------------------------------------------------- color
     let col = "";
     if (o.ground) col = `
+float vegW = 0.;
 { vec4 nA = texture2D(uNoise, vWP.xz / 310.), nB = texture2D(uNoise, vWP.xz / 47.);
   vec3 gr = diffuseColor.rgb * mix(vec3(.78, .86, .72), vec3(1.22, 1.12, .86), nA.g) * (.82 + .36 * nB.r);
   gr = mix(gr, gr * vec3(1.35, 1.12, .8), smoothstep(.56, .72, nB.g) * .55);
@@ -85,23 +86,52 @@ if (vWP.y > uFocus.y + 2.3) {
   float k = smoothstep(.5, .57, ur);
   vec3 as = texture2D(uAsph, vWP.xz / 11.).rgb * (1.15 + nB.g * .55) * vec3(1.08, 1.04, .95);
   gr = mix(gr, as, k);
-  if (uPhOn > .5) { vec3 p = photo(vWP.xz); float g = smoothstep(.02, .22, p.g / max(max(p.r, p.b), .004) - 1.);
-    vec3 dg = diffuseColor.rgb / max(texture2D(map, vMapUv, 12.).rgb, .01), da = texture2D(uAsph, vWP.xz / 7.).rgb / max(texture2D(uAsph, vWP.xz / 7., 12.).rgb, .01);
-    gr = p * mix(vec3(dot(da, vec3(.333))), mix(vec3(dot(dg, vec3(.333))), dg, .35), g) * (.86 + .28 * nB.r); }
+  if (uPhOn > .5) { vec3 p = photo(vWP.xz); vec4 nC = texture2D(uNoise, vWP.xz / 5.3), wr = texture2D(uWear, vWP.zx / 24.); float l = dot(p, vec3(.3, .55, .15)), hi = max(p.r, max(p.g, p.b)) + .004;
+    // the photo knows what's green, what's dry and what's paved. it doesn't know where one stops, so the noise decides that
+    float veg = max(smoothstep(.0, .12, p.g / (max(p.r, p.b) + .004) - 1.), smoothstep(.2, .42, (p.r - p.b) / hi)); veg = smoothstep(.3, .62, veg + (nC.r - .5) * .7 + (nC.b - .5) * .35);
+    vec2 g2 = mat2(.8, -.6, .6, .8) * vWP.xz; vec3 m0 = max(texture2D(map, vMapUv, 12.).rgb, .01), dg = texture2D(map, vMapUv).rgb / m0, dh = texture2D(map, g2 / 6.1).rgb / m0;
+    vec3 t = p; t.b = min(t.b, t.g * .56); t.r = max(t.r, t.g * .78); t = mix(t, vec3(l) * vec3(.93, 1.1, .5), .35);
+    float cl = texture2D(uNoise, g2 / 13.).b * .6 + nC.g * .4; vec3 G = t * mix(dg, dh, .5) * mix(vec3(.78, .84, .72), vec3(1.17, 1.12, 1.02), smoothstep(.3, .7, cl)); G = mix(G, vec3(l) * vec3(1.32, 1.08, .74), smoothstep(.6, .72, nC.g * .5 + nB.g * .5) * .4);
+    vec3 a0 = max(texture2D(uAsph, vWP.xz / 7., 12.).rgb, .01); p = mix(p, p * vec3(.74, .72, .7), smoothstep(.1, .22, l)); vec3 A = mix(p, vec3(l * .8) * vec3(1.04, 1., .95), .6) * mix(vec3(1.), texture2D(uAsph, vWP.xz / 7.).rgb / a0, .8);
+    A *= 1. - .42 * wr.r; A *= 1. + .1 * (wr.b - .3); A = mix(A, A * .34, wr.g * .8); A = mix(A, t * .8, smoothstep(.25, .6, wr.g) * smoothstep(.5, .62, nC.g) * .8);      // weeds come up through the cracks
+    vegW = veg; gr = mix(A, G, veg) * (.88 + .24 * nB.r); gr *= 1. - .35 * smoothstep(.12, .0, abs(veg - .5) - .3) * smoothstep(.5, .6, nC.g); }
   diffuseColor.rgb = gr; }`;
     if (o.road) col = `
-{ float n = texture2D(uNoise, vWP.xz / 83.).g, m = texture2D(uNoise, vWP.xz / 19.).r; diffuseColor.rgb *= .8 + .36 * n + .16 * (m - .5); }`;
+{ float n = texture2D(uNoise, vWP.xz / 83.).g, m = texture2D(uNoise, vWP.xz / 19.).r; diffuseColor.rgb *= .8 + .36 * n + .16 * (m - .5); ${o.p ? `
+  float w = texture2D(uNoise, vWP.xz / 6.3).r * .5 + texture2D(uNoise, vWP.zx / 1.9).b * .5, old = texture2D(uNoise, vWP.xz / 270.).g; float wk = texture2D(uWear, vWP.xz / 24.).g; diffuseColor.a *= mix(1., smoothstep(.3, .52, w + (.62 - old) * .5), .85) * (1. - wk * .8); diffuseColor.rgb *= .8 + .3 * w;` : `
+  vec4 wr = texture2D(uWear, vWP.xz / 24.);`} }`;
+    if (o.lane) col += `
+float rut = 0., gut = 0.;
+{ float of = vRd.x, al = vRd.y, hf = abs(vRd.z), lw = floor(vRd.w) / 10., sd = fract(vRd.w); vec4 wr = texture2D(uWear, vWP.xz / 24.), n2 = texture2D(uNoise, vWP.xz / 7.7); float aa = max(.03, fwidth(vWP.x) + fwidth(vWP.z)); vec3 c = diffuseColor.rgb; float tar = 0.;
+  if (hf < .1) c *= .97;
+  if (hf > .1) { float x = of + hf, ed = hf - abs(of), id = floor(x / lw), t = abs(fract(x / lw) - .5) * lw, j = lw * .5 - t;
+    if (vRd.z < 0.) {                              // the interstate is concrete: slabs, a joint every 4.6 m, and black where the tires go
+      float sl = floor(al / 4.6), q = h21(vec2(sl, id) + sd * 37.); c = mix(c, vec3(.33, .315, .285), .75) * (.86 + .26 * q); float jd = min(abs(fract(al / 4.6 + .5) - .5) * 4.6, j); tar = (1. - smoothstep(.02, .02 + aa, jd)) * .6; c *= 1. - .1 * step(.93, q); }
+    else c *= mix(.86, 1.08, sd);
+    rut = exp(-pow((t - .82) / .3, 2.)); float oil = exp(-pow(t / .32, 2.)); c *= 1. - rut * .1 - oil * (.08 + .22 * n2.g) * (lw > 2.4 ? 1. : 0.);
+    if (vRd.z > 0.) {
+      float wob = (textureLod(uNoise, vec2(al / 23., sd * 7.), 0.).b - .5) * .7, on = smoothstep(.5, .56, textureLod(uNoise, vec2(al / 160., sd * 3.1 + id * .17), 0.).g); tar = max(tar, (1. - smoothstep(.02, .02 + aa, abs(j - .22 + wob * .4))) * on * .8);
+      float k = floor(al / 13.), r1 = h21(vec2(k, 3.) + sd * 91.); if (r1 < .34) { float w2 = (textureLod(uNoise, vec2(of / 40., r1 * 9.), 0.).g - .5) * 2.2; tar = max(tar, .8 - .8 * smoothstep(.02, .02 + aa, abs(al - (k + .3 + r1 * .8) * 13. + w2))); }
+      vec2 pc = vec2(floor(al / 19.), id); float r2 = h21(pc * 1.7 + sd * 53.); if (r2 < .2) { float r3 = fract(r2 * 57.), r4 = fract(r2 * 131.); vec2 hs = vec2(.9 + r3 * 4.2, .55 + r4 * lw * .36), q = abs(vec2(al - (pc.x + .5) * 19. - (r4 - .5) * 6., (fract(x / lw) - .5) * lw + (r3 - .5) * .6)) - hs; float d = max(q.x, q.y) + (n2.b - .5) * .12;      // where somebody dug it up
+        c = mix(c, c * (r3 < .6 ? .58 : 1.24), 1. - smoothstep(0., aa, d)); tar = max(tar, (1. - smoothstep(.05, .05 + aa, abs(d))) * .7); } }
+    gut = smoothstep(.9, .05, ed + (n2.r - .5) * 1.3); c = mix(c, vec3(.2, .165, .115) * (.7 + .5 * n2.b), gut * .5); }      // sand and leaves end up against the curb
+  c *= 1. - .3 * wr.r; c *= 1. + .1 * (wr.b - .3); tar = max(tar, wr.g * .6 * step(0., vRd.z)); c = mix(c, vec3(.026), tar * .6);
+  diffuseColor.rgb = c; }`;
     if (o.roof) col = `
-{ float n = texture2D(uNoise, vWP.xz / 31.).r; diffuseColor.rgb *= .84 + .32 * n; ${o.flat ? `
-  if (uPhOn > .5 && abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .95) { vec3 d = texture2D(map, vMapUv).rgb / max(texture2D(map, vMapUv, 12.).rgb, .01); vec3 p_ = photo(vWP.xz); float l_ = dot(p_, vec3(.3, .55, .15)); p_ = mix(p_, vec3(.2, .195, .185), smoothstep(.17, .06, l_) * .75); diffuseColor.rgb = p_ * mix(vec3(1.), d, .7) * (.92 + .16 * n); }` : ""} }`;
+{ float n = texture2D(uNoise, vWP.xz / 31.).r; diffuseColor.rgb *= .84 + .32 * n; ${o.flat ? "" : `
+  float al = texture2D(uNoise, vec2(vMapUv.x * .21, vMapUv.y * .035)).b * .6 + texture2D(uNoise, vec2(vMapUv.x * .05, vMapUv.y * .02)).g * .4; diffuseColor.rgb *= mix(vec3(1.06), vec3(.62, .64, .63), smoothstep(.5, .68, al) * .75);      // the black streaks every roof down here gets
+`}${o.flat ? `
+  if (uPhOn > .5 && abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .95) { vec3 d = texture2D(map, vMapUv).rgb / max(texture2D(map, vMapUv, 12.).rgb, .01); vec3 p_ = photo(vWP.xz); float l_ = dot(p_, vec3(.3, .55, .15)); p_ = mix(p_, vec3(.2, .195, .185), smoothstep(.17, .06, l_) * .75); diffuseColor.rgb = p_ * mix(vec3(1.), d, .7) * (.92 + .16 * n); }
+  if (abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .95) { vec4 wr = texture2D(uWear, vWP.zx / 19.); float po = texture2D(uNoise, vWP.xz / 14.).r * .7 + texture2D(uNoise, vWP.xz / 5.).g * .3, ring = smoothstep(.46, .62, po) - smoothstep(.62, .78, po) * .5;      // where the rain sits and dries
+    vec2 q = abs(fract(vMapUv * vec2(3.3, .8)) - .5); float pt = step(.86, h21(floor(vMapUv * vec2(3.3, .8)) + 5.)); diffuseColor.rgb *= (1. - ring * .2) * (1. - wr.r * .4) * (1. - pt * .22) * (1. - smoothstep(.485, .5, max(q.x, q.y)) * .25); }` : ""} }`;
     if (o.ped) col = "\ndiffuseColor.rgb = vTint;";
     if (o.leaf) col = `
-{ vec3 w = abs(vLN) + .001; w /= w.x + w.y + w.z; vec3 q = vLP * .31;
-  float l = dot(vec3(texture2D(map, q.zy).r, texture2D(map, q.xz).r, texture2D(map, q.xy).r), w);
-  float l3 = dot(vec3(texture2D(map, q.zy * 2.7).r, texture2D(map, q.xz * 2.7).r, texture2D(map, q.xy * 2.7).r), w); l = clamp(l * .55 + l3 * .75 - .12, 0., 1.);
-  if (vLeaf > .5) { vec3 vd = normalize(uCam - vWP); float e = abs(dot(normalize(cross(dFdx(vWP), dFdy(vWP))), vd)); if (l * 1.1 + e * 1.5 < .74) discard; }
-  vec3 lf = vCol * (.07 + 1.75 * l * l) * (.26 + .84 * smoothstep(-.25, .95, vLN.y));
-  diffuseColor.rgb = mix(vec3(.16, .115, .08), lf, vLeaf); }`;
+{ vec3 lf = vCol * .16;
+  if (vLeaf > 1.5) { vec4 t = texture2D(map, vLU); float lod = log2(max(length(dFdx(vLU)), length(dFdy(vLU))) * 1024. + 1e-4); if (t.a * (1. + max(0., lod) * .16) < .5) discard;      // mips thin the leaves out, this puts them back
+    float l = mix(t.r, t.r * .72, smoothstep(.8, .45, t.a)), ao = fract(vLeaf); float hue = fract(vTr * 7.3 + ao * 3.1);
+    lf = vCol * (.2 + 1.25 * l * l) * (.16 + .9 * ao * ao) * mix(vec3(.88, .94, .8), vec3(1.14, 1.05, .95), hue); lf = mix(lf, lf * vec3(1.5, 1.05, .6), step(.86, vTr) * .5 * hue); }
+  else if (vLeaf < .5) lf = vec3(.16, .125, .095);
+  diffuseColor.rgb = lf; }`;
     if (o.veh) col = `
 float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
 { vec3 c = vCol;
@@ -117,8 +147,8 @@ float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
     if (o.road || o.ground) rough = `
 float pud = 0.;
 if (uWet > .01) { float n = texture2D(uNoise, vWP.xz / 37.).r * .65 + texture2D(uNoise, vWP.xz / 9.).g * .35;
-  pud = smoothstep(.60 - .16 * uWet, .66 - .1 * uWet, n) * uWet ${o.ground ? "* .5" : ""};
-  diffuseColor.rgb *= 1. - .42 * uWet - .2 * pud; roughnessFactor = mix(mix(roughnessFactor, ${o.ground ? ".75" : ".34"}, uWet), .05, pud); }`;
+  ${o.lane ? "n += rut * .035 + gut * .1;" : ""} pud = smoothstep(.60 - .16 * uWet, .66 - .1 * uWet, n) * uWet ${o.ground ? "* mix(.95, .15, vegW)" : ""};
+  diffuseColor.rgb *= 1. - .42 * uWet - .2 * pud; roughnessFactor = mix(mix(roughnessFactor, ${o.ground ? "mix(.38, .8, vegW)" : ".34"}, uWet), .05, pud); }`;
     if (rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>" + rough);
     if (o.veh) f = f.replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = P == 7. ? .95 : P == 0. || P == 12. ? .35 : .0;");
     // puddles sit flat, and rain rings run across them
@@ -136,7 +166,7 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
   if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
     vec3 L = texture2D(uLM, uv).rgb * exp(-max(0., vWP.y - uFocus.y - 1.5) * .4); L /= 1. + max(L.r, max(L.g, L.b)) * .28;
     totalEmissiveRadiance += (diffuseColor.rgb + .012) * L;
-    ${o.road ? "totalEmissiveRadiance += L * L * .035 * (uWet * .5 + pud * 1.6);" : ""}
+    ${o.road || o.ground ? "totalEmissiveRadiance += L * L * .05 * (uWet * .45 + pud * 1.7) * (.75 + .5 * texture2D(uNoise, vWP.xz / 2.7).b);" : ""}
   } }`;
     if (mask) glow += `
 { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id + 9.1); float on = step(1. - ${o.shop ? ".72" : ".38"}, r) * smoothstep(.25, .8, uNight);

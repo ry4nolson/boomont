@@ -9,22 +9,22 @@ const R3 = (() => {
   let renderer, scene, camera, sun, hemi, sky, skyMat, envs = [], sigArms = [];
   let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
-  const veh = {}, trees = {}, props = {}; let peds, heli, rotor, marker, beam, hydrant;
+  const veh = {}, trees = {}, props = {}; let peds, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
   // hour, sun color, sun strength, sky light, ground light, ambient strength, sky top, horizon, exposure, tint, saturation
   const DAY = [
-    [0,    [0.32, 0.45, 0.85], 0.55, [0.26, 0.33, 0.52], [0.13, 0.14, 0.18], 1.75, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
-    [5.2,  [0.32, 0.45, 0.85], 0.5,  [0.26, 0.33, 0.52], [0.13, 0.14, 0.18], 1.75, [0.01, 0.016, 0.05],   [0.07, 0.06, 0.11], 1.25, [0.97, 1.0, 1.07], 1.02],
+    [0,    [0.32, 0.45, 0.85], 0.55, [0.26, 0.33, 0.52], [0.14, 0.14, 0.17], 2.2, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
+    [5.2,  [0.32, 0.45, 0.85], 0.5,  [0.26, 0.33, 0.52], [0.14, 0.14, 0.17], 2.2, [0.01, 0.016, 0.05],   [0.07, 0.06, 0.11], 1.25, [0.97, 1.0, 1.07], 1.02],
     [6.5,  [1.0, 0.5, 0.26],   2.2,  [0.42, 0.42, 0.62], [0.24, 0.2, 0.17], 0.95, [0.09, 0.17, 0.4],     [0.9, 0.46, 0.3],   1.12, [1.05, 0.99, 0.95], 1.1],
     [8.5,  [1.0, 0.86, 0.66],  3.6,  [0.62, 0.74, 0.95], [0.32, 0.3, 0.2],  1.0,  [0.13, 0.3, 0.7],      [0.6, 0.72, 0.86],  1.38, [1.03, 1.0, 0.96], 1.18],
     [13,   [1.0, 0.95, 0.85],  4.2,  [0.66, 0.8, 1.0],   [0.36, 0.34, 0.24], 1.1, [0.11, 0.29, 0.74],    [0.58, 0.72, 0.9],  1.34, [1.03, 1.0, 0.95], 1.18],
     [16.8, [1.0, 0.8, 0.54],  4.4,  [0.62, 0.7, 0.9],   [0.34, 0.3, 0.2],  1.0,  [0.13, 0.27, 0.62],    [0.8, 0.7, 0.62],   1.45, [1.05, 1.0, 0.93], 1.2],
     [18.7, [1.0, 0.54, 0.24],    4.4,  [0.62, 0.56, 0.62],  [0.34, 0.25, 0.19], 1.15, [0.12, 0.16, 0.4],     [1.0, 0.46, 0.24],  1.75,  [1.08, 0.98, 0.92], 1.16],
     [19.7, [0.8, 0.32, 0.3],   0.7,  [0.3, 0.27, 0.5],   [0.13, 0.1, 0.13], 0.85, [0.045, 0.05, 0.17],   [0.42, 0.18, 0.22], 1.25, [1.04, 0.97, 1.04], 1.1],
-    [20.8, [0.32, 0.45, 0.85], 0.5,  [0.26, 0.33, 0.52], [0.13, 0.14, 0.18], 1.75, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
-    [24,   [0.32, 0.45, 0.85], 0.55, [0.26, 0.33, 0.52], [0.13, 0.14, 0.18], 1.75, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
+    [20.8, [0.32, 0.45, 0.85], 0.5,  [0.26, 0.33, 0.52], [0.14, 0.14, 0.17], 2.2, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
+    [24,   [0.32, 0.45, 0.85], 0.55, [0.26, 0.33, 0.52], [0.14, 0.14, 0.17], 2.2, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
   ];
   function dayAt(h) {
     let i = 0; while (DAY[i + 1][0] < h) i++;
@@ -41,6 +41,8 @@ const R3 = (() => {
   const LMAX = 900; let ln = 0, lPos, lCol, lDir, lCut; const OPEN = [1, 1, 1, 1];
   // type 0 is a round pool, 1 is a headlight beam pointing along angle a
   function light(x, y, r, cr, cg, cb, type = 0, a = 0, cut = OPEN) { if (ln >= LMAX) return; const i = ln++; lPos.setXYZ(i, x, y, r); lCol.setXYZ(i, cr, cg, cb); lDir.setXY(i, type, a); lCut.setXYZW(i, cut[0], cut[1], cut[2], cut[3]); }
+  // on a wet street you see every light twice, and the second one slides as you drive. it sits where the bounce lines up with the camera
+  function shine(x, y, z, r, cr, cg, cb, k) { if (env.wet < 0.1) return; const H = Math.max(4, camera.position.y), t = z / (z + H), w = k * env.wet; light(x + (camera.position.x - x) * t, y + (camera.position.z - y) * t, r, cr * w, cg * w, cb * w); }
   // how far each quarter of a headlight beam gets before it hits a wall. looked up a few times a second, not every frame
   function beamCut(a) {
     if (a.cut && a.cutT > U.uT.value && a.cutT < U.uT.value + 1) return a.cut; a.cutT = U.uT.value + 0.08 + Math.random() * 0.05; const c = a.cut || (a.cut = [1, 1, 1, 1]), fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2, R = 34;
@@ -117,11 +119,17 @@ const R3 = (() => {
     const vm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1 });
     for (const t in VEH) veh[t] = inst(vehicleGeometry(t), vm, 60, [["iCol", 3], ["iSt", 4]]);
     peds = inst(pedGeometry(), patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { ped: 1 }), 160, [["iA", 4], ["iShirt", 3], ["iPants", 3], ["iSkin", 3], ["iHair", 3]]); peds.customDepthMaterial = pedDepth();
-    const lm = patch(new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(TEX.leaf.c), roughness: 0.9 }), { leaf: 1, fade: 1 }); lm.map.wrapS = lm.map.wrapT = THREE.RepeatWrapping; lm.shadowSide = THREE.FrontSide;   // crowns have no undersides
-    for (const [k, n] of [["oak", 1100], ["pine", 1300], ["palm", 400], ["bush", 1200]]) trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]);
+    // the canvas leaves the clear parts black, which would put a dark edge on every leaf once it's shrunk. so they get a middle gray
+    const lc = TEX.leaf.c, li = lc.getContext("2d").getImageData(0, 0, lc.width, lc.height), ld = new Uint8Array(li.data.length); for (let y = 0; y < lc.height; y++) for (let x = 0, w = lc.width; x < w; x++) { const i = (y * w + x) * 4, o = ((lc.height - 1 - y) * w + x) * 4, a = li.data[i + 3], v = a > 40 ? li.data[i] : 90; ld[o] = ld[o + 1] = ld[o + 2] = v; ld[o + 3] = a; }
+    const lt = new THREE.DataTexture(ld, lc.width, lc.height, THREE.RGBAFormat); lt.generateMipmaps = true; lt.minFilter = THREE.LinearMipmapLinearFilter; lt.magFilter = THREE.LinearFilter; lt.anisotropy = 2; lt.needsUpdate = true;
+    const lm = patch(new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 }), { leaf: 1, fade: 1 }), ld2 = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: lt, alphaTest: 0.4, side: THREE.DoubleSide });
+    ld2.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); };
+    lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; }
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
-    for (const k of ["lamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", ...YARD.KINDS, ...SPOTS.KINDS]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
+    for (const k of ["lamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "boat", "cart", "mower", "grill", ...YARD.KINDS, ...SPOTS.KINDS]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
+    fence = inst(propGeometry("fence"), pm, 1600, [["iCol", 3], ["iSt", 4]]);
     const hm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1, heli: 1 });
+    under = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "varying vec2 u; void main() { u = uv * 2. - 1.; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }", fragmentShader: "varying vec2 u; void main() { vec2 q = smoothstep(vec2(1.), vec2(.45), abs(u)); gl_FragColor = vec4(0., 0., 0., q.x * q.y * .62); }" }), 160, [], false); under.renderOrder = 3;
     heli = inst(heliGeometry(), hm, 1, [["iCol", 3], ["iSt", 4]]); rotor = new THREE.Mesh(rotorGeometry(), new THREE.MeshBasicMaterial({ color: 0x101112, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); rotor.visible = false; scene.add(rotor);
     marker = []; for (let i = 0; i < 8; i++) {
       const g = new THREE.Group(), ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })), tube = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 40, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color() } }, vertexShader: "varying float h; void main() { h = position.y + .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "uniform vec3 c; varying float h; void main() { gl_FragColor = vec4(c * pow(1. - h, 2.) * .9, 1.); }" }));
@@ -172,7 +180,7 @@ const R3 = (() => {
     // post
     fsScene = new THREE.Scene(); fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsQuad.frustumCulled = false; fsScene.add(fsQuad);
     const sm = (frag, u) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false }), v = x => ({ value: x });
-    matComp = sm(COMPOSITE_FRAG, { tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.75), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uGrey: v(0), uCon: v(1.07), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
+    matComp = sm(COMPOSITE_FRAG, { tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.45), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
     matDown = sm(DOWN_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()), uFirst: v(0) }); matUp = sm(UP_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()) }); matUp.transparent = true; matUp.blending = THREE.CustomBlending; matUp.blendSrc = THREE.OneFactor; matUp.blendDst = THREE.OneFactor;
     resize(); addEventListener("resize", resize);
   }
@@ -211,7 +219,7 @@ const R3 = (() => {
     // sun, sky, haze
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);
     U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = far ? 2.2 : 7; if (env.cine) U.uFadeR.value = 0.01;
-    sun.color.setRGB(...d[1]); sun.intensity = d[2] * (1 - over * 0.82) + env.flash * 5; hemi.color.setRGB(...d[3]); hemi.groundColor.setRGB(...d[4]); hemi.intensity = d[5] * (1.25 + over * 0.25) + env.flash * 2;
+    sun.color.setRGB(...d[1]); sun.intensity = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) + env.flash * 5; hemi.color.setRGB(...d[3]); hemi.groundColor.setRGB(...d[4]); hemi.intensity = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) + env.flash * 2;
     setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uFogD.value = far ? lerp(620, 380, Math.max(over * 0.8, night * 0.3)) : 2600;
     let best = envs[0]; for (const e of envs) if (e[0] < 90 && Math.abs(e[0] - H) < Math.abs(best[0] - H)) best = e; if (H > 20.6) best = envs[0]; if (over > 0.5 && night < 0.5) best = envs[4]; scene.environment = best[1];
     // shadows follow the view, snapped to whole texels so edges don't crawl
@@ -222,7 +230,7 @@ const R3 = (() => {
     const lh = far ? 210 : span * 1.02 + 10; U.uLMc.value.set(cx, cy, lh);
     const inLM = (x, y, r) => Math.abs(x - cx) < lh + r && Math.abs(y - cy) < lh + r;
 
-    drawTrees(vx, vy, viewR); drawProps(vx, vy, night, inLM, dt); drawSignals(inLM, night);
+    WORLD.mats.wire.opacity = far ? 0.8 : clamp(scale / 15, 0.2, 0.75); drawTrees(vx, vy, viewR); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt); drawSignals(inLM, night);
     drawVehicles(night, inLM); drawPeds();
     for (const f of hooks.frame) f(dt, night, inLM);
     stepParticles(dt);
@@ -250,9 +258,15 @@ const R3 = (() => {
     R = Math.min(R, 330); const k = Math.round(x / 24) + "," + Math.round(y / 24) + "," + WORLD.version + "," + Math.round(R / 40); if (k === treeKey) return; treeKey = k;
     for (const t in trees) trees[t].count = 0;
     const all = []; for (const c of WORLD.near(x, y, R + 30)) for (const t of c.trees) { const d = (t.x - x) ** 2 + (t.y - y) ** 2; if (d < (R + 30) ** 2) all.push(d, t); }
-    for (let i = 0; i < all.length; i += 2) { const t = all[i + 1], m = trees[t.k]; if (m.count >= m.max) continue; place(m, m.count, t.x, t.y, 0, t.a, 0, 0, t.s); m.A.iCol.setXYZ(m.count, ...t.col); m.count++; }
+    for (let i = 0; i < all.length; i += 2) { const t = all[i + 1], m = trees[t.k === "oak" && t.a > Math.PI ? "oak2" : t.k]; if (m.count >= m.max) continue; place(m, m.count, t.x, t.y, 0, t.a, 0, 0, t.s); m.A.iCol.setXYZ(m.count, ...t.col); m.count++; }
     for (const t in trees) done(trees[t]);
   }
+  // there are hundreds of panels, so they only get sorted out when you've moved, or while one's in the air
+  let fenceKey = ""; function drawFences(x, y, R, dt) {
+    R = Math.min(R, 230); const k = Math.round(x / 20) + "," + Math.round(y / 20) + "," + WORLD.version + "," + Math.round(R / 30); if (env.fenceHit > 0) env.fenceHit -= dt; else if (k === fenceKey) return; fenceKey = k; fence.count = 0;
+    for (const c of WORLD.near(x, y, R + 25)) for (const p of c.fences) { if (Math.abs(p.x - x) > R + 25 || Math.abs(p.y - y) > R + 25) continue; if (p.fly) fly(p, dt); addProp(fence, p); } done(fence);
+  }
+  function fly(p, dt) { p.fly -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.97; p.px = Math.min(Math.PI / 2, (p.px || 0) + dt * 6); if (p.fly <= 0) p.fly = 0; }
   function addProp(m, p, extra) { const i = m.count; if (i >= m.max) return; place(m, i, p.x, p.y, p.z || 0, p.a, p.px || 0, p.pr || 0, p.s || 1); m.A.iCol.setXYZ(i, ...hex(p.col)); m.A.iSt.setXYZW(i, extra || 0, 0, 0, 0); m.count++; }
   function drawProps(x, y, night, inLM, dt) {
     for (const k in props) props[k].count = 0;
@@ -260,34 +274,37 @@ const R3 = (() => {
     for (const c of WORLD.near(x, y, R)) {
       for (const p of c.props) {
         if (Math.abs(p.x - x) > R || Math.abs(p.y - y) > R) continue;
-        if (p.hit && p.fly) { p.fly -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.97; p.vy *= 0.97; p.px = Math.min(Math.PI / 2, (p.px || 0) + dt * 6); if (p.fly <= 0) p.fly = 0; }
+        if (p.hit && p.fly) fly(p, dt);
         addProp(props[p.k], p);
       }
       if (c.strings && night > 0.02) for (const s of c.strings) { const k = night * (0.75 + 0.25 * Math.sin(U.uT.value * 2.3 + s.i * 1.9)); glow(s.x, s.y, s.z, s.size, s.c[0] * k, s.c[1] * k, s.c[2] * k); if (s.spill) light(s.x, s.y, s.spill, s.c[0] * 0.5 * k, s.c[1] * 0.5 * k, s.c[2] * 0.5 * k); }
-      if (night > 0.02) for (const l of c.lamps) if (!l.off && inLM(l.x, l.y, 20)) { const k = night, w = l.col; light(l.x, l.y, 25, (w ? 2.0 : 2.5) * k, (w ? 1.75 : 1.5) * k, (w ? 1.35 : 0.62) * k); glow(l.x, l.y, l.z - 0.1, 1.3, 1.5 * k, (w ? 1.3 : 0.9) * k, (w ? 1 : 0.35) * k); }
+      if (night > 0.02) for (const l of c.lamps) if (!l.off && inLM(l.x, l.y, 20)) { if (l.wall) { const q = l.rgb; light(l.x, l.y, l.wall, q[0] * night, q[1] * night, q[2] * night); if (!l.sign) glow(l.x, l.y, l.z, 0.5, q[0] * night, q[1] * night, q[2] * night); shine(l.x, l.y, l.z, l.sign ? 5 : 2.2, q[0] * 2, q[1] * 2, q[2] * 2, night); continue; } const k = night, w = l.col; light(l.x, l.y, 25, (w ? 2.0 : 2.5) * k, (w ? 1.75 : 1.5) * k, (w ? 1.35 : 0.62) * k); shine(l.x, l.y, l.z, 3.2, w ? 5 : 6, w ? 4.4 : 3.6, w ? 3.4 : 1.5, k); glow(l.x, l.y, l.z - 0.1, 1.3, 1.5 * k, (w ? 1.3 : 0.9) * k, (w ? 1 : 0.35) * k); }
     }
+    for (const p of env.loose || []) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);
     if (SAVE.crime) for (const p of env.items || []) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);
   }
   const SIG = { g: [0.1, 2.6, 0.7], y: [3, 1.7, 0.1], r: [3.2, 0.12, 0.08] };
   function drawSignals(inLM, night) {
     const m = props.signal;
-    for (const s of sigArms) { if (!inLM(s.x, s.y, 5)) continue; addProp(m, { x: s.x, y: s.y, z: s.z, a: s.a, col: 0x44474a }); const c = SIG[window.signalState ? signalState(s.c, s.axis) : "r"]; glow(s.hx, s.hy, s.z + 6.1, 0.95, ...c); light(s.hx, s.hy, 9, c[0] * (0.1 + night * 0.3), c[1] * (0.1 + night * 0.3), c[2] * (0.1 + night * 0.3)); }
+    for (const s of sigArms) { if (!inLM(s.x, s.y, 5)) continue; addProp(m, { x: s.x, y: s.y, z: s.z, a: s.a, col: 0x44474a }); const c = SIG[window.signalState ? signalState(s.c, s.axis) : "r"]; glow(s.hx, s.hy, s.z + 6.1, 0.95, ...c); shine(s.hx, s.hy, 6.1, 2.4, c[0] * 2, c[1] * 2, c[2] * 2, 0.3 + night * 0.7); light(s.hx, s.hy, 9, c[0] * (0.1 + night * 0.3), c[1] * (0.1 + night * 0.3), c[2] * (0.1 + night * 0.3)); }
     for (const k in props) done(props[k]);
   }
   function drawVehicles(night, inLM) {
-    for (const t in veh) veh[t].count = 0;
+    for (const t in veh) veh[t].count = 0; under.count = 0;
     const on = night > 0.25 || env.rain > 0.3 ? 1 : 0;
     for (const a of window.cars || cars) {
       const m = veh[a.type], i = m.count; if (i >= m.max || !inLM(a.x, a.y, 12)) continue;
       const lit = on && a.driver ? 1 : 0, siren = a.siren ? 1 : 0, wreck = a.dead ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
       place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) - (a.sinking || 0) * 1.1, a.a, a.pitch || 0, a.roll || 0); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); m.count++;
       const fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2;
-      if (lit && !a.dead) for (const k of [-0.62, 0.62]) { light(a.x + fx * L - fy * k, a.y + fy * L + fx * k, 34, 1.9, 1.75, 1.35, 1, a.a, beamCut(a)); glow(a.x + fx * L - fy * k, a.y + fy * L + fx * k, (a.z || 0) + 0.7, 0.5, 1.6, 1.5, 1.2); }
-      if (a.driver && !a.dead && (a.brake || lit)) light(a.x - fx * (L + 1), a.y - fy * (L + 1), a.brake ? 6 : 3.5, a.brake ? 1.4 : 0.5, 0.03, 0.02);
+      if (under.count < under.max) { Eu.set(0, -a.a, 0); Q.setFromEuler(Eu); M4.compose(V.set(a.x, (a.z || 0) + 0.15, a.y), Q, S.set(a.wid * 1.45, 1, a.len * 1.2)); under.setMatrixAt(under.count++, M4); }
+      if (a.sig && a.driver && (U.uT.value * 1.4 + a.id * 0.37) % 1 < 0.5) for (const e of [L * 0.94, -L * 0.96]) glow(a.x + fx * e - fy * a.sig * a.wid * 0.44, a.y + fy * e + fx * a.sig * a.wid * 0.44, (a.z || 0) + 0.75, 0.42, 3.2, 1.25, 0.08);
+      if (lit && !a.dead) for (const k of [-0.62, 0.62]) { light(a.x + fx * L - fy * k, a.y + fy * L + fx * k, 34, 1.25, 1.15, 0.92, 1, a.a, beamCut(a)); glow(a.x + fx * L - fy * k, a.y + fy * L + fx * k, (a.z || 0) + 0.7, 0.5, 1.6, 1.5, 1.2); }
+      if (a.driver && !a.dead && (a.brake || lit)) for (const k of [-0.6, 0.6]) shine(a.x - fx * L - fy * k, a.y - fy * L + fx * k, 0.8, 1.5, a.brake ? 5 : 2, 0.08, 0.05, 0.4 + night * 0.6); if (a.driver && !a.dead && (a.brake || lit)) light(a.x - fx * (L + 1), a.y - fy * (L + 1), a.brake ? 6 : 3.5, a.brake ? 1.4 : 0.5, 0.03, 0.02);
       if (siren) { const f = Math.sin(U.uT.value * 17) > 0, z = (a.z || 0) + a.spec.ht + 0.2, k = 0.5 + night * 0.7; light(a.x - fy * (f ? -4 : 4), a.y + fx * (f ? -4 : 4), 24, f ? 1.7 * k : 0.05, 0.05, f ? 0.04 : 2.4 * k); glow(a.x - fy * (f ? -0.4 : 0.4), a.y + fx * (f ? -0.4 : 0.4), z, 1.6, f ? 5 : 0.2, 0.3, f ? 0.2 : 6); }
       if (a.type === "taxi" && lit) glow(a.x, a.y, 1.8, 0.7, 1, 0.8, 0.2);
     }
-    for (const t in veh) done(veh[t]);
+    for (const t in veh) done(veh[t]); done(under);
   }
   function drawPeds() {
     let n = 0; const m = peds, A = m.A;
@@ -304,6 +321,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { init, frame, project, ground, light, glow, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { get scene() { return scene; }, init, frame, project, ground, light, glow, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();
