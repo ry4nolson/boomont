@@ -83,6 +83,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `game.js` driving, walking, guns, cops, shops
 - `audio.js`, `hud.js`, `missions.js`
 - `bump.js` what's solid, what breaks, and how things fall over
+- `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `main.js` boot, clock, camera moves, menus
@@ -229,6 +230,12 @@ it's in bump.js. everything is a box that can be turned, and cars check their wh
 - something that never moves: `solid(x, y, half width, half length, angle, bottom, top)`. save that for buildings.
 
 people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed cars get let through so the road doesn't lock up, so you'll still catch one now and then. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
+
+## cars coming apart
+
+`web/wreck.js`. bumpers, hood, trunk and front doors come off when you hit something hard enough, and wheels go too when a car blows up. pieces bounce, slide, and get kicked down the road if somebody drives into them. a car stays stripped until it's fixed (paint shop, or "bring it here" for the rat rod).
+
+`cut` splits every car by its shape when it loads and gives each corner a `zone` number, so a new car in carkinds.js gets this without any work. a loose piece is the same model drawn again with everything but that zone folded away, so there are no new models. `hit` is how hard is hard enough. 48 pieces at most (`MOST`), oldest goes first.
 
 ## signs and landmarks
 

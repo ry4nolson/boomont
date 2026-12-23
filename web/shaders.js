@@ -60,7 +60,7 @@ function patch(mat, o = {}) {
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = v.replace("#include <common>", `#include <common>
 uniform float uT; varying vec3 vWP; ${o.lane ? "attribute vec4 rd; varying vec2 vRd; flat varying vec2 vRi;" : ""} ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
-${o.veh ? "attribute float part; attribute vec2 seam; varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt; attribute vec4 whl; attribute vec3 iMo; varying float vDr;" : "") : ""}
+${o.veh ? "attribute float part; attribute vec2 seam; varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt; attribute vec4 whl; attribute vec4 iMo; attribute float zone; varying float vDr; varying float vOff;" : "") : ""}
 ${o.leaf ? "attribute float leaf; varying float vLeaf; varying vec3 vLN; varying vec2 vLU; varying float vTr; attribute vec3 iCol; varying vec3 vCol;" : ""}
 ${o.ped ? PED_VERT : ""}`);
     if (o.ped) v = v.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nobjectNormal = pose(objectNormal, true);")
@@ -72,6 +72,8 @@ vLeaf = leaf; vLN = normal; vLU = uv; vTr = fract(instanceMatrix[3].x * .137 + i
 ${o.lush ? "" : `if (uPhOn > .5) { vec3 f = textureLod(uFar, (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }`}
 { vec2 gp = instanceMatrix[3].xz; float gust = .35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.); float ph = uT * 1.3 + gp.x * .3 + gp.y * .2; float k = transformed.y * transformed.y * .0024 * gust; transformed.x += k * .5; transformed.x += sin(ph) * k + step(1.5, leaf) * sin(uT * (3.7 + gust) + position.z * 3. + ph) * (.03 + .045 * gust); transformed.z += cos(ph * .8) * k; }`);
     if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; vSm = seam; ${o.inst ? "vCol = iCol; vSt = iSt; vDr = iMo.z; if (whl.y > .01) { vec3 q = transformed - whl.xyz; float c = cos(iMo.y), s = sin(iMo.y); q.yz = vec2(q.y * c + q.z * s, -q.y * s + q.z * c); float a = -iMo.x * whl.w, d = cos(a), e = sin(a); q.xz = vec2(q.x * d + q.z * e, -q.x * e + q.z * d); transformed = q + whl.xyz; }" : "vCol = vec3(1.); vSt = vec4(0.);"}
+${o.inst ? `vOff = 0.; if (iMo.w < -.5) { if (abs(zone + iMo.w) > .5) transformed = vec3(0.); }      // a loose piece: only that part of the car. see wreck.js
+else if (zone > .5 && mod(floor(iMo.w / exp2(zone - 1.) + .001), 2.) > .5) { vOff = 1.; transformed = zone > 6.5 ? vec3(0.) : transformed - normal * (zone > 2.5 ? .1 : .16); }` : ""}
 ${o.inst ? "if (iSt.w > .02) { float d = sin(position.x * 9. + iSt.z) * cos(position.z * 5. + iSt.w * 9.) * iSt.w; transformed += normal * d * .11; }" : ""}`);
     v = v.replace("#include <project_vertex>", `#include <project_vertex>
 { vec4 wp_ = vec4(transformed, 1.);
@@ -81,7 +83,7 @@ wp_ = instanceMatrix * wp_;
 vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd.xy; vRi = rd.zw;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") +
-      (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr;\n" : "") : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : ""));
+      (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : ""));
     if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
@@ -196,13 +198,14 @@ vec3 lit = vec3(0.); float P = floor(vPart + .5); float burnt = smoothstep(.96, 
   else if (P == 19.) c = vec3(.14, .006, .007);
   else if (P == 20.) c = vec3(.045, .046, .05);
   else if (P > 99.) { float k = P > 79999. ? P - 80000. : P > 39999. ? P - 40000. : P - 100.; c = vec3(floor(k / 1024.), floor(mod(k, 1024.) / 32.), mod(k, 32.)) / 31.; c *= c; lit = P > 39999. ? c : vec3(0.); if (P > 79999.) c = vec3(.05, .055, .06); }
+  ${o.inst ? `if (vOff > .5) { vec4 q = texture2D(uNoise, vWP.xz / 1.3 + vWP.y); c = mix(vec3(.012), q.r > .6 ? vec3(.12, .06, .03) : vec3(.075, .078, .08), step(.47, q.g)); }      // what's behind it: dark, greasy, some rust` : ""}
   diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
     if (o.kit) col += "\nif (max(vColor.r, max(vColor.g, vColor.b)) > 3.) diffuseColor.rgb *= .3;";      // neon. paint in the day, light at night
     if (o.lush) f = f.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;");      // light comes through a leaf, so both sides get it
     if (col) f = f.replace("#include <color_fragment>", "#include <color_fragment>" + col);
     // ---------------------------------------------------------------- roughness and metal
     let rough = "";
-    if (o.veh) rough = "\nroughnessFactor = P == 1. ? .06 : P == 0. || P == 9. || P == 11. || P == 12. ? .3 : P == 7. ? .2 : P == 2. || P == 13. ? .9 : P == 14. ? .7 : P == 16. || P == 20. ? .34 : P > 16.5 && P < 19.5 || P == 3. || P == 4. ? .12 : P > 99. ? .74 : .5; roughnessFactor = mix(roughnessFactor, .95, burnt);";
+    if (o.veh) rough = "\nroughnessFactor = P == 1. ? .06 : P == 0. || P == 9. || P == 11. || P == 12. ? .3 : P == 7. ? .2 : P == 2. || P == 13. ? .9 : P == 14. ? .7 : P == 16. || P == 20. ? .34 : P > 16.5 && P < 19.5 || P == 3. || P == 4. ? .12 : P > 99. ? .74 : .5; roughnessFactor = mix(roughnessFactor, .95, " + (o.inst ? "max(burnt, vOff)" : "burnt") + ");";
     if (mask) rough = "\nfloat win = texture2D(uMask, vMapUv).r; roughnessFactor = mix(roughnessFactor, .12, win);";
     if (o.road || o.ground) rough = `
 float pud = 0.;${o.lane ? " diffuseColor.rgb *= 1. - .5 * wat; roughnessFactor = mix(mix(roughnessFactor, .6, tarW), .06, wat);" : ""}
