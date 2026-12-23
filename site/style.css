@@ -1,0 +1,78 @@
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: italic; font-display: swap; src: url(fonts/barlow-condensed-latin-800-italic.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: normal; font-display: swap; src: url(fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url(fonts/barlow-latin-500-normal.woff2) format("woff2"); }
+
+:root { --tar: #1b1917; --slab: #c4b7a0; --paint: #f0b323; --blade: #14603a; --chalk: #f6f0e2; --lane: 0px; --pad: 20px; }
+* { box-sizing: border-box; }
+html { background: var(--tar); }
+body { margin: 0; color: var(--tar); background: var(--slab) url(img/slab.webp); font: 500 19px/1.5 "Barlow", "Helvetica Neue", Arial, sans-serif; overflow-x: clip; }
+h1, h2, .play, .plain, .sign, .blades, figcaption, dt, button { font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; font-weight: 800; }
+h1, h2 { margin: 0; font-style: italic; line-height: .88; text-wrap: balance; }
+h2 { font-size: clamp(46px, 7.4vw, 104px); letter-spacing: -.01em; }
+p { margin: 0; max-width: 34em; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: .18em; }
+:focus-visible { outline: 3px solid var(--tar); outline-offset: 3px; box-shadow: 0 0 0 3px var(--paint); }
+ul, dl, dd, figure { margin: 0; padding: 0; list-style: none; }
+
+.hero { position: relative; height: 100vh; height: 100svh; min-height: 480px; max-height: 1100px; overflow: hidden; background: var(--tar); color: var(--chalk); display: flex; align-items: flex-end; }
+.hero video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(14 12 10 / .86), rgb(14 12 10 / .5) 34%, transparent 64%); }
+.hero-in { position: relative; z-index: 1; padding: 0 var(--pad) clamp(28px, 6vh, 64px); }
+h1 { font-size: clamp(80px, 28vw, 350px); margin-left: -.03em; text-shadow: 0 4px 30px rgb(0 0 0 / .45); }
+.hero-in > p { margin-top: 18px; font-size: clamp(20px, 2vw, 26px); line-height: 1.35; }
+.go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; font-size: 19px !important; }
+.play { background: var(--paint); color: var(--tar); font-size: 32px; font-style: italic; line-height: 1; padding: 14px 30px 17px; text-decoration: none; }
+.play:hover { background: #ffd05a; }
+.plain { font-size: 26px; font-style: italic; padding: 10px 0; }
+#hold { position: absolute; z-index: 2; right: 14px; top: 14px; min-height: 44px; padding: 0 14px 2px; border: 0; background: rgb(14 12 10 / .62); color: var(--chalk); font-size: 18px; cursor: pointer; }
+
+main { position: relative; padding-left: var(--lane); }
+.lane { display: none; }
+section { position: relative; padding: clamp(56px, 9vw, 120px) var(--pad) 0; max-width: 1240px; }
+/* where one slab stops and the next one starts. between sections, so it never runs through words */
+section:not(:first-of-type)::before { content: ""; position: absolute; left: calc(var(--lane) * -1); top: clamp(28px, 4.5vw, 60px); width: 100vw; height: 3px; background: rgb(74 64 54 / .5); }
+section.wide { max-width: none; padding-right: 0; }
+section.wide > :is(h2, p) { padding-right: var(--pad); }
+section.wide + section { padding-top: clamp(64px, 9vw, 130px); }
+h2 + p { margin-top: 22px; }
+figure { margin-top: 32px; }
+section > figure:first-child { margin-top: 0; }
+figure img { display: block; width: 100%; height: auto; background: #6b6256; }
+figcaption { padding: 9px 0 0; font-size: 22px; line-height: 1.2; }
+
+.signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr)); gap: 30px 20px; margin-top: 40px; }
+.signs li { line-height: 1.4; }
+.sign { display: grid; place-items: center; height: 104px; margin-bottom: 12px; padding: 0 12px 6px; background: var(--b); color: var(--t); border: 5px solid var(--e); font-size: 34px; line-height: .86; text-align: center; box-shadow: 9px 12px 0 rgb(27 25 23 / .26); }
+.neon { text-shadow: 0 0 16px color-mix(in srgb, var(--t) 75%, transparent); }
+
+.blades { display: flex; flex-wrap: wrap; gap: 14px 12px; margin: 40px 0 34px; }
+.blades li { background: var(--blade); color: #fff; font-size: clamp(25px, 3vw, 38px); line-height: 1; padding: 7px 16px 11px; box-shadow: inset 0 0 0 3px var(--blade), inset 0 0 0 5px #fff, 5px 7px 0 rgb(27 25 23 / .26); border-radius: 5px; }
+.blades .mlk { flex-basis: max-content; }
+
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px; }
+.pair img { aspect-ratio: 1; object-fit: cover; object-position: 50% 50%; }
+
+dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 28px 40px; margin: 34px 0; }
+dt { font-size: 32px; line-height: 1.1; margin-bottom: 6px; }
+
+.last { padding-bottom: clamp(72px, 10vw, 140px); }
+.last .go { margin-top: 30px; }
+
+footer { position: relative; background: var(--tar); color: #cfc6b4; padding: 34px var(--pad) 44px; font-size: 16px; }
+footer p { max-width: 62em; } footer p + p { margin-top: 12px; }
+footer :focus-visible { outline-color: var(--chalk); }
+
+@media (max-height: 520px) { .hero { min-height: 340px; } h1 { font-size: min(23vw, 42vh); } }
+
+/* room for the lane, and the car that drives down it as you scroll */
+@media (min-width: 860px) {
+  :root { --lane: clamp(150px, 15vw, 230px); --pad: 44px; }
+  .hero-in { padding-left: 52px; }
+  h1 { font-size: min(23vw, 42vh, 350px); }
+  .signs { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 40px 34px; }
+  .sign { height: 118px; font-size: 46px; }
+  .lane { display: block; position: absolute; left: 0; top: 0; bottom: 0; width: var(--lane); background: url(img/crack.webp) 42% 0 repeat-y; }
+  .lane::after { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 20px; background: linear-gradient(90deg, #d99a17 0 7px, transparent 7px 13px, #d99a17 13px); opacity: .92; }
+  .car { position: sticky; top: calc(50vh - 105px); width: 88px; margin: 90px 0 90px calc((var(--lane) - 20px - 88px) / 2); filter: drop-shadow(9px 12px 5px rgb(20 16 12 / .5)); }
+  .car img { display: block; width: 100%; height: auto; transform: rotate(180deg); will-change: transform; }
+}

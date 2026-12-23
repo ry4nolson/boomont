@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>boomont</title>
+<meta name="description" content="a small, wrong version of beaumont, texas that you can drive around in. free, in your browser.">
+<meta property="og:title" content="boomont">
+<meta property="og:description" content="a small, wrong version of beaumont, texas that you can drive around in.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://raw.githubusercontent.com/ry4nolson/boomont/main/site/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1b1917">
+<link rel="icon" href="img/icon.png">
+<link rel="preload" href="fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <video id="drive" muted loop playsinline autoplay preload="metadata" poster="img/drive.webp" aria-label="driving through downtown in the game, seen from straight above">
+    <source src="img/drive.mp4" type="video/mp4">
+  </video>
+  <div class="hero-in">
+    <h1>boomont</h1>
+    <p>a small, wrong version of beaumont, texas. drive around in it.</p>
+    <p class="go"><a class="play" href="/play">play it</a> <span>free. runs in your browser.</span></p>
+  </div>
+  <button id="hold" hidden>stop the video</button>
+</header>
+
+<main>
+  <div class="lane" aria-hidden="true"><div class="car"><img id="car" src="img/car.webp" width="184" height="387" alt=""></div></div>
+
+  <section class="wide">
+    <h2>it's the real town, squeezed</h2>
+    <p>the streets, the trees and most of the roof heights come from real maps and laser scans. the good parts got cut out at full size and slid together. it's about three miles across now.</p>
+    <figure><img src="img/hell.webp" width="1600" height="900" alt="the rat rod driving toward a grocery store with flames on the roof and a big red sign that says HELL"><figcaption>groceries.</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>you might know some of these</h2>
+    <ul class="signs">
+      <li><b class="sign" style="--b:#17090a;--t:#ff7a1a;--e:#e02a12">HELL</b> the grocery store. it's always been hot in there.</li>
+      <li><b class="sign" style="--b:#2a1710;--t:#e8d9b0;--e:#8a5a2c">marked casket</b> the other grocery store.</li>
+      <li><b class="sign" style="--b:#e2c48c;--t:#7a3414;--e:#7a3414">parched</b> a bar.</li>
+      <li><b class="sign neon" style="--b:#101418;--t:#ff4fa0;--e:#38d6e8">the far left</b> also a bar. go west until the town runs out.</li>
+      <li><b class="sign" style="--b:#1c2c4a;--t:#ffd23f;--e:#e8e2d0">olson's garage</b> fixes it and paints it.</li>
+      <li><b class="sign" style="--b:#0e1a1c;--t:#7fffd0;--e:#2c6b62">olson labs</b> too many antennas. nobody's said why.</li>
+      <li><b class="sign" style="--b:#d9d5ca;--t:#4c5157;--e:#5a5f66">parkfail</b> the mall.</li>
+      <li><b class="sign" style="--b:#f1eee6;--t:#b81c28;--e:#1d3f8a">effoff refinery</b> that's what you're smelling.</li>
+    </ul>
+  </section>
+
+  <section class="wide">
+    <figure><img loading="lazy" src="img/far-left.webp" width="1600" height="900" alt="a purple night sky over a long road, with a pink neon arrow pointing at a bar called the far left"><figcaption>the far left, a little after eight.</figcaption></figure>
+  </section>
+
+  <section>
+    <h2>most of the streets got new names</h2>
+    <ul class="blades">
+      <li>felon</li><li>pothead</li><li>college dropout</li><li>washyursister</li><li>downleaux</li><li>11th hour</li><li>lizard breath</li><li>crockpot</li><li>fuhgett about it</li><li>son of a beech</li><li>run forrest run</li><li>15th and tired</li><li>what's that smell</li><li>port-a-john</li><li class="mlk">martin luther king jr</li>
+    </ul>
+    <p>mlk kept its name. it's also the one road in town with nothing wrong with it. the rest are tar and potholes, like you'd expect.</p>
+  </section>
+
+  <section class="wide">
+    <h2>you can ride the dog</h2>
+    <p>that's maloo. moon's the cat, and you can ride moon too. they follow you around when you're on foot.</p>
+    <div class="pair">
+      <figure><img loading="lazy" src="img/maloo.webp" width="1600" height="900" alt="a guy with a long red beard riding a horse sized tan and white dog past olson's garage"><figcaption>maloo</figcaption></figure>
+      <figure><img loading="lazy" src="img/moon.webp" width="1600" height="900" alt="the same guy riding a huge fluffy black cat down the street"><figcaption>moon</figcaption></figure>
+    </div>
+  </section>
+
+  <section>
+    <h2>how to drive</h2>
+    <dl>
+      <div><dt>on a phone</dt><dd>left thumb, push the way you want to go. turn it sideways.</dd></div>
+      <div><dt>on a keyboard</dt><dd>wasd or arrows. space slides. e gets you out, or into somebody else's car. m is the map, and you can jump anywhere on it.</dd></div>
+      <div><dt>on a controller</dt><dd>triggers and the left stick. b slides, y gets in and out.</dd></div>
+    </dl>
+    <p>the camera looks straight down. press v (or view on a phone) if you'd rather sit behind the car. the cops leave you alone until you turn on "cops and missions" in the pause menu.</p>
+  </section>
+
+  <section class="wide">
+    <figure><img loading="lazy" src="img/rain.webp" width="1600" height="900" alt="downtown at night in the rain from straight above, headlights on wet pavement"><figcaption>it rains a lot. that part's accurate.</figcaption></figure>
+  </section>
+
+  <section class="last">
+    <h2>it's not done</h2>
+    <p>it changes about every day. the code's all on github, so if something's broken or you've got a better name for a street, open an issue. if you can fix it yourself, even better.</p>
+    <p class="go"><a class="play" href="/play">play it</a> <a class="plain" href="https://github.com/ry4nolson/boomont">get the code</a></p>
+  </section>
+</main>
+
+<footer>
+  <p>this is a parody. it isn't connected to the city of beaumont or any business in it.</p>
+  <p>map data &copy; <a href="https://www.openstreetmap.org/copyright">openstreetmap contributors</a>, overture maps, microsoft (odbl). aerial photos usda naip and txgio. laser scan usgs and txgio. car body on the rat rod based on <a href="https://sketchfab.com/3d-models/honda-s2000-da3ed72a753f45df908a1e67492fc091">a model by waqas alam</a>, <a href="https://creativecommons.org/licenses/by/4.0/">cc by 4.0</a>, changed. <a href="https://github.com/ry4nolson/boomont/blob/main/CREDITS.md">everything else</a>.</p>
+</footer>
+<script src="drive.js"></script>
+</body>
+</html>

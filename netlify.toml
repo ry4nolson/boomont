@@ -1,0 +1,18 @@
+# the website about the game (site/). the game itself is on cloudflare, see wrangler.jsonc.
+[build]
+  publish = "site"
+  command = ""
+  # only build when the website changed. game updates shouldn't use up netlify credits.
+  # the two match on a first build or a manual redeploy, and those should always go through
+  ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site netlify.toml"
+
+# where the play buttons go. this is the only place the game's address lives
+[[redirects]]
+  from = "/play"
+  to = "https://boomont.beard.workers.dev/"
+  status = 302
+
+[[headers]]
+  for = "/fonts/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

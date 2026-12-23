@@ -25,6 +25,12 @@ controller: triggers drive, left stick steers, b or rb slides, y gets in and out
 
 cloudflare serves the `web/` folder as is. it watches this repo, so whatever gets merged to main goes live by itself. settings are in `wrangler.jsonc`. to try it the way cloudflare serves it, run `npx wrangler dev` from the top folder.
 
+## the website
+
+`site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the game's address is in one spot, the `/play` redirect in `netlify.toml`.
+
+to look at it: `cd site && python3 -m http.server 8001`.
+
 ## how to help
 
 found something broken? open an issue. say where you were (the street name on the screen is enough) and add a screenshot.
