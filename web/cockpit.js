@@ -9,7 +9,7 @@ const COCKPIT = (() => {
   // eye: [x, down from the roof, back from the top of the windshield]. wheel: [radius, tilt back from straight up, down from the eye, out from the eye]. g: which gauges. mir: middle mirror or not
   const tan = { seat: [0x8f7c61, 0.12], seat2: [0x75654f, 0.12], face: [0x6d6353, 0.12], top: [0x37332d, 0.08] };
   const CABIN = {
-    ratrod: { eye: [-0.35, 0.155, 0.37], wheel: [0.172, 0.4, 0.33, 0.5], g: "digital", look: { top: [0x161617, 0.1], face: [0x1c1c1e, 0.2], accent: [0x6d7072, 0.5], seat: [0x141416, 0.25], seat2: [0x7c1512, 0.2], head: [0x3b3935, 0.02], pillar: [0x57514a, 0.2], floor: [0x2a2623, 0.15] }, spokes: 3, stick: "h", bits: "rod" },
+    ratrod: { eye: [-0.35, 0.165, 0.29], wheel: [0.172, 0.4, 0.32, 0.46], g: "digital", look: { top: [0x161617, 0.1], face: [0x1c1c1e, 0.2], accent: [0x6d7072, 0.5], seat: [0x141416, 0.25], seat2: [0x7c1512, 0.2], head: [0x3b3935, 0.02], pillar: [0x57514a, 0.2], floor: [0x2a2623, 0.15] }, spokes: 3, stick: "h", bits: "rod" },
     compact: { eye: [-0.35, 0.2, 0.4], wheel: [0.182, 0.42, 0.36, 0.5], g: "analog", look: { seat2: [0x3c4e63, 0.05] }, spokes: 3, bits: "tree" },
     sedan: { eye: [-0.36, 0.19, 0.4], wheel: [0.188, 0.42, 0.36, 0.5], g: "analog", look: { ...tan, accent: [0x4d2c14, 0.7] }, spokes: 4 },
     sports: { eye: [-0.36, 0.165, 0.33], wheel: [0.175, 0.36, 0.33, 0.5], g: "sport", look: { seat: [0x18181a, 0.25], seat2: [0x8d1a15, 0.25], accent: [0x1b1c1f, 0.8], head: [0x1a1a1b, 0.03], pillar: [0x1c1c1d, 0.05] }, spokes: 3, stick: "h" },
