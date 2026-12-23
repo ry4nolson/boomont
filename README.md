@@ -248,11 +248,11 @@ big mama's plants are in `web/jungle.js`. the trees all share one gray leaf shee
 
 ## how it drives
 
-like a go kart, on purpose. LAT in drive() is how hard the tires hold in a turn, about 3.7 g, and gas or brakes don't take any of it away. raise it for tighter turns. the steering bites right away (the 24 on the v.av line), lifting off the gas slows you down (the 2.6), and the brakes are strong.
+like a go kart, on purpose. LAT in drive() is how hard the tires hold in a turn, about 3.7 g, and gas or brakes don't take any of it away. raise it for tighter turns. the steering bites right away (the 24 on the v.av line), lifting off the gas slows you down (the 2.6), and the brakes (BR) stop you from 60 in about 13 m, a little more on grass or in the rain.
 
 two things keep it from feeling like a boat, so don't undo them. the car turns around its back axle (`tail`), not its middle. and the body leans to the outside of the turn, two degrees or so. it used to lean into the turn, five degrees, like a speedboat. traffic in npc.js follows the same lean.
 
-the handbrake is the only thing that breaks the back loose. stay on the gas to keep the slide going, lower MG * 0.55 for longer slides. `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
+the handbrake is the only thing that breaks the back loose. stay on the gas to keep the slide going, lower MG * 0.55 for longer slides. let off the gas and the handbrake stops you too (the two 1.4s, your car only, so wrecks still slide). `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
 
 ## what's solid and what breaks
 
