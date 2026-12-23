@@ -36,8 +36,8 @@ const STRESS = (() => {
   // ---------------------------------------------------------------- setting up a scene
   let hold = null, wantCars = 0, wantPeople = 0, slots = [], drive = null;
   function go(cam) {
-    drive = null; cars.length = people.length = 0; const [x, y] = SPOT[cam], q = snapToRoad(x, y, 300, 6); cars.push(car); hold = { x: q.x, y: q.y, z: q.z || 0, a: q.a }; MAIN.warp(x, y);
-    env.camMode = cam; camYaw = camBase = q.a; look.yaw = look.p = 0; zoomMul = 1; scale = Math.min(innerWidth, innerHeight * 1.25) / 74; slots = lay(q.x, q.y); wantCars = wantPeople = 0; env.trafficMul = 0;
+    drive = null; cars.length = people.length = 0; const [x, y] = SPOT[cam], q = snapToRoad(x, y, 300, 6); cars.push(car); hold = { x: q.x, y: q.y, z: q.z || 0, a: q.a + (cam === BACK ? Math.PI : 0) }; MAIN.warp(x, y);      // the heavy view back there is the other way
+    env.camMode = cam; camYaw = camBase = hold.a; look.yaw = look.p = 0; zoomMul = 1; scale = Math.min(innerWidth, innerHeight * 1.25) / 74; slots = lay(q.x, q.y); wantCars = wantPeople = 0; env.trafficMul = 0;
   }
   // real lanes first, then anywhere that isn't a building
   function lay(x, y) {
