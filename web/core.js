@@ -294,7 +294,7 @@ function parody(p) {
 
 // ------------------------------------------------------------ input
 const keys = {};
-const mouse = { x: 0, y: 0, down: false, moved: 0, lock: false };
+const mouse = { x: 0, y: 0, down: false, moved: 0, on: false };
 const KEYMAP = { Equal: "Equal", Minus: "Minus", NumpadAdd: "NumpadAdd", NumpadSubtract: "NumpadSubtract", ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left",
                  ArrowRight: "right", KeyD: "right", Space: "hb", ShiftLeft: "run", ShiftRight: "run", ControlLeft: "fire", ControlRight: "fire", KeyC: "behind" };
 const press = [];                                         // functions called with each fresh key code
