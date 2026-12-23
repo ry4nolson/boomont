@@ -20,6 +20,10 @@ every texture scan is from poly haven (https://polyhaven.com), license cc0. that
 
 `web/s2000.json`. the engine, front cage, wheels, lights and exhaust are ryan's own model. the body shell, top and glass are based on "Honda S2000" (https://sketchfab.com/3d-models/honda-s2000-da3ed72a753f45df908a1e67492fc091) by Waqas Alam (https://sketchfab.com/WaqasAlam), licensed cc by 4.0 (http://creativecommons.org/licenses/by/4.0/). changed: front end and bumpers cut off, badge removed, shrunk, recolored. this one needs the credit, so it's in the footer on the title and pause screens. don't take it out.
 
+## the crew and the pets
+
+everything in `web/crew/` (ryan, adam, madi, maloo, moon) is ry4nolson's own art, shrunk by `tools/crew/`. the mit license doesn't cover it, all rights reserved. ask before you use it in anything else. the way the people move is the same cc0 quaternius set as everybody else.
+
 ## the people
 
 `web/people.json` and `web/p/people-*.webp`, made by `tools/people/`. all of it is cc0, so no credit is needed, but here it is.

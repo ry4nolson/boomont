@@ -1,0 +1,8 @@
+{
+  "people": [
+    { "name": "ryan", "at": "garage" },
+    { "name": "adam", "at": "labs" },
+    { "name": "madi", "at": [-3420, 432] }
+  ],
+  "pets": ["maloo", "moon"]
+}

@@ -1,7 +1,7 @@
 // the people. bodies, clothes and moves come from people.json (made by tools/people/), one picture each in p/people-*.webp.
 // every person's bones get worked out here each frame and go to the graphics chip in one small picture, a row per person
 const FOLK = (() => {
-  const B = 24, MAX = 160, W = B * 3; let data = null, meshes = [], tex = null, buf, clips, last = 0, tick = 0;
+  const B = 24, MAX = 164, W = B * 3; let make = null, data = null, meshes = [], tex = null, buf, clips, last = 0, tick = 0;
   const TOWN = ["tee", "gym", "overall", "dad", "polo", "long", "suit", "stripes", "plant", "jeans", "shorts", "track", "skirt", "dress", "tank", "sunday"], ODDS = [10, 7, 4, 9, 8, 7, 3, 6, 6, 10, 7, 8, 5, 6, 8, 4], SUM = ODDS.reduce((a, b) => a + b);
   const LOCKS = { dark: ["#1b1410", "#241a14", "#120e0c"], light: ["#2f2015", "#4a3220", "#6e4e2c", "#a07a48", "#1d1611", "#7a3a1c"], old: ["#9a9690", "#c4c0b8", "#6f6b66"] }, OF = { overall: "old", stripes: "old", skirt: "old", tee: "light", dad: "light", plant: "light", jeans: "light", track: "light", sunday: "light", cop: "light" };
   const HATS = ["#7a2620", "#23395c", "#c9c2ae", "#8a7a52", "#2c2f33", "#b05a20", "#33472f"], HER = ["#7d2f4a", "#2f6b6a", "#c9a23f", "#5a4a86", "#d8d2c6", "#a8433a", "#36557f", "#1f2022"];
@@ -12,6 +12,15 @@ const FOLK = (() => {
       const small = matchMedia("(pointer: coarse)").matches;      // a phone gets quarter size pictures, 25 MB instead of 100
       await Promise.all(d.people.map(async p => { const i = new Image(); i.src = `p/people-${p.name}.webp`; await i.decode(); if (small) { const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(i, 0, 0, 512, 512); p.img = c; } else p.img = i; })); data = d; } catch (e) { console.warn("no people, using the old ones", e); data = null; }
   }
+  // one more, after everybody else is in. the crew and the pets come this way (crew.js), a file and a picture each
+  async function add(n) {
+    if (!data || !make) return false; if (find(n)) return true;
+    try {
+      const [p, img] = await Promise.all([fetch(`crew/${n}.json`).then(r => { if (!r.ok) throw r.status; return r.json(); }), (async () => { const i = new Image(); i.src = `crew/${n}.webp`; await i.decode(); return i; })()]); p.img = img;
+      if (matchMedia("(pointer: coarse)").matches) { const c = document.createElement("canvas"); c.width = img.width / 2; c.height = img.height / 2; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, c.width, c.height); p.img = c; } p.one = 1; make(p); data.people.push(p); return true;
+    } catch (e) { console.warn("couldn't load " + n, e); return false; }
+  }
+  const find = n => data.people.find(q => q.name === n);
   // ---------------------------------------------------------------- drawing them
   const VERT = `
 attribute float grp; attribute vec4 skI, skW; attribute vec2 iRow; attribute vec3 iShirt, iPants, iHair, iHat; varying vec3 vTint; uniform sampler2D uBones;
@@ -23,14 +32,15 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     if (!data) return false;
     buf = new Float32Array(W * MAX * 4); tex = new THREE.DataTexture(buf, W, MAX, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = dress;
-    for (const p of data.people) {
+    make = p => {
       const map = new THREE.Texture(p.img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true;
       const mat = patch(new THREE.MeshStandardMaterial({ map, roughness: 0.82, alphaTest: 0.4, side: THREE.DoubleSide }), { folk: 1 }), was = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { was(sh, r); dress(sh); };
       p.m = p.lod.map(l => { const g = new THREE.BufferGeometry(), P4 = new Int16Array(un(l.pos)), P3 = new Int16Array(l.n * 3), G = new Uint8Array(l.n); for (let i = 0; i < l.n; i++) { P3.set(P4.subarray(i * 4, i * 4 + 3), i * 3); G[i] = P4[i * 4 + 3]; }
         const at = (n, a, s, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, norm)); at("position", P3, 3); at("grp", G, 1); at("normal", new Int8Array(un(l.nor)), 4, true); at("uv", new Uint16Array(un(l.uv)), 2, true); at("skI", new Uint8Array(un(l.bone)), 4); at("skW", new Uint8Array(un(l.wt)), 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(un(l.idx)), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
-        const m = inst(g, mat, 40, [["iRow", 2], ["iShirt", 3], ["iPants", 3], ["iHair", 3], ["iHat", 3]]); m.customDepthMaterial = depth; return m; });
+        const m = inst(g, mat, p.one ? 2 : 40, [["iRow", 2], ["iShirt", 3], ["iPants", 3], ["iHair", 3], ["iHat", 3]]); m.customDepthMaterial = depth; return m; });
       p.lod = null; p.img = null; meshes.push(...p.m);
-    }
+    };
+    data.people.forEach(make);
     return true;
   }
   // ---------------------------------------------------------------- moving them
@@ -53,11 +63,12 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   const GAIT = { walk: 1.25, stroll: 1.25, jog: 2.9, sprint: 5.2 };
   const setQ = (b, x, y, z, w) => { const l = 1 / Math.hypot(x, y, z, w); T[b * 4] = x * l; T[b * 4 + 1] = y * l; T[b * 4 + 2] = z * l; T[b * 4 + 3] = w * l; };
   function who(p) {
-    if (p.cop) return p.swat ? "swat" : "cop"; if (p.who) return p.who; if (p.isPlayer) return p.who = "tee"; let r = Math.random() * SUM, i = 0; while ((r -= ODDS[i]) > 0) i++; return p.who = TOWN[i] || "tee";
+    if (p.cop) return p.swat ? "swat" : "cop"; if (p.isPlayer) return SAVE.me && find(SAVE.me) ? SAVE.me : "tee"; if (p.who) return p.who; let r = Math.random() * SUM, i = 0; while ((r -= ODDS[i]) > 0) i++; return p.who = TOWN[i] || "tee";
   }
   function pose(p, a, dt, person) {
     const dx = p.x - (a.x ?? p.x), dy = p.y - (a.y ?? p.y), d = Math.hypot(dx, dy); a.x = p.x; a.y = p.y; if (dt > 0 && d < 3) a.v += (d / dt - a.v) * Math.min(1, dt * 9); if (p.amp < 0.05) a.v = Math.min(a.v, 0.2);
-    let want = p.down ? "die" : a.v > 4.1 ? "sprint" : a.v > 2.1 ? "jog" : a.v > 0.22 ? a.gait : p.smoke ? "use" : p.job === "stand" && !p.push ? "talk" : "idle";
+    if (p.perch) { a.v = 0; return ride(p, a, dt); }
+    let want = p.down ? "die" : a.v > 4.1 ? "sprint" : a.v > 2.1 ? "jog" : a.v > 0.22 ? a.gait : p.smoke ? "use" : p.chat || p.job === "stand" && !p.push ? "talk" : "idle";
     if (want !== a.clip) { if (a.clip) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } const g = GAIT[want] && GAIT[a.clip]; a.t = g ? a.t / clips[a.clip].dur * clips[want].dur : want === "die" ? 0 : a.seed * clips[want].dur; a.clip = want; }
     a.t += dt * (GAIT[want] ? clamp(a.v / GAIT[want] / person.leg, 0.5, 1.7) : 1); if (a.mix < 1) a.mix = Math.min(1, a.mix + dt * (want === "die" ? 9 : 5));
     if (want === "idle" || want === "talk") { stand(a); hT[0] = hT[1] = hT[2] = 0; if (want === "talk") sample("talk", a.t, T, null, true, ARMS, 0.7); } else sample(want, a.t, T, hT, want !== "die"); const ps = p.pose || 0;
@@ -71,6 +82,24 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     if (a.mix < 1) { const k = a.mix * a.mix * (3 - 2 * a.mix); for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, k); for (let e = 0; e < 3; e++) hT[e] = a.fh[e] * (1 - k) + hT[e] * k; }
     a.q.set(T); a.h = [...hT];
   }
+  // on a pet's back: knees out, hands on the collar, leaning in when it runs
+  function aim(b, k, from, to) { const l = Math.hypot(...to), x = to[0] / l * k, y = to[1] / l, z = to[2] / l, f = from ? [k, 0, 0] : [0, -1, 0]; setQ(b, f[1] * z - f[2] * y, f[2] * x - f[0] * z, f[0] * y - f[1] * x, 1 + f[0] * x + f[1] * y + f[2] * z); }
+  function ride(p, a, dt) {
+    const m = GAME.S.mount, v = Math.hypot(p.vx, p.vy), go = clamp(v / 16, 0, 1), ph = m ? m.ph : 0, bump = Math.sin(ph * 2) * 0.05 * Math.min(1, v / 4), w = m ? m.k.wide : 0.17, lean = 0.06 + go * 0.3; T.fill(0); for (let b = 0; b < B; b++) T[b * 4 + 3] = 1;
+    setQ(0, lean * 0.2, 0, 0, 1); setQ(1, lean * 0.35 + bump * 0.3, 0, 0, 1); setQ(2, lean * 0.45, 0, 0, 1); setQ(3, lean * 0.5 - bump * 0.4, 0, 0, 1); setQ(4, lean * 0.2, 0, 0, 1); setQ(5, bump * 0.4, Math.sin(U.uT.value * 0.5) * 0.12 * (1 - go), 0, 1);
+    for (const [s, l, k] of [[6, 16, 1], [11, 20, -1]]) { aim(s + 1, k, 1, [0.42, -0.72, 0.5 + go * 0.15]); aim(s + 2, k, 1, [-0.12, -0.38 + bump, 0.95]); aim(s + 3, k, 1, [-0.2, -0.45, 0.9]); T.copyWithin((s + 4) * 4, (s + 3) * 4, (s + 4) * 4); aim(l, k, 0, [0.95 + w, -0.3, 0.4]); aim(l + 1, k, 0, [0.14, -1, -0.12 - go * 0.3]); setQ(l + 2, 0.1, k * 0.15, 0, 1); T.copyWithin((l + 3) * 4, (l + 2) * 4, (l + 3) * 4); }
+    if (a.clip !== "ride") { a.from.set(a.q); a.mix = 0; a.clip = "ride"; } a.mix = Math.min(1, a.mix + dt * 5); if (a.mix < 1) for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, a.mix); a.q.set(T); a.h = [0, 0, 0];
+  }
+  // a pet's bones bend from the one before, not from the world like people's do
+  function bend(row, P, R) {
+    const o = row * W * 4, J = P.J, par = P.pet.par;
+    for (let b = 0; b < par.length; b++) {
+      const i = b * 3, [sx, sy, sz] = [Math.sin(R[i]), Math.sin(R[i + 1]), Math.sin(R[i + 2])], [cx, cy, cz] = [Math.cos(R[i]), Math.cos(R[i + 1]), Math.cos(R[i + 2])], L = [cy * cz, -cy * sz, sy, cx * sz + sx * sy * cz, cx * cz - sx * sy * sz, -sx * cy, sx * sz - cx * sy * cz, sx * cz + cx * sy * sz, cx * cy], x = J[i], y = J[i + 1], z = J[i + 2], m = o + b * 12, p = par[b] < 0 ? -1 : o + par[b] * 12;
+      for (let r = 0; r < 3; r++) { const l = [L[r * 3], L[r * 3 + 1], L[r * 3 + 2]]; BD[r * 4] = l[0]; BD[r * 4 + 1] = l[1]; BD[r * 4 + 2] = l[2]; BD[r * 4 + 3] = J[i + r] - l[0] * x - l[1] * y - l[2] * z; }
+      for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) buf[m + r * 4 + c] = p < 0 ? BD[r * 4 + c] : buf[p + r * 4] * BD[c] + buf[p + r * 4 + 1] * BD[4 + c] + buf[p + r * 4 + 2] * BD[8 + c] + (c === 3 ? buf[p + r * 4 + 3] : 0);
+    }
+  }
+  const BD = new Float32Array(12);
   // walk down the skeleton and write this person's row
   function solve(row, who, q, h) {
     const par = data.par, J = who.J, A = who.A, o = row * W * 4, k = who.J[1] / data.hips;
@@ -85,13 +114,17 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     if ((tick++ & 15) === 0) for (const p of list) if (p.body && !p.hidden) p.body.up = groundAt(p.x, p.y, p.z || 0).road ? 0.105 : p.walk || p.isPlayer ? 0.075 : 0.055;      // the pavement is a few cm thick
     const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now; for (const m of meshes) m.count = 0; let row = 0;
     for (const p of list) {
-      if (row >= MAX) break; if (p.hidden) continue; const name = who(p), P = data.people.find(q => q.name === name) || data.people[0]; P.leg = P.leg || P.J[1] / data.hips;
+      if (row >= MAX - 4) break; if (p.hidden) continue; const name = who(p), P = data.people.find(q => q.name === name) || data.people[0]; P.leg = P.leg || P.J[1] / data.hips;
       let a = p.body; if (!a) { const s = Math.random(), lk = LOCKS[OF[name] || "dark"]; a = p.body = { up: 0.07, lift: 0.07, v: 0, t: 0, mix: 1, seed: s, clip: "", gait: Math.random() < 0.5 ? "walk" : "stroll", q: new Float32Array(B * 4), from: new Float32Array(B * 4), h: [0, 0, 0], fh: [0, 0, 0], hair: pick(lk), hat: pick(HATS) }; if (P.sex === "female" && !p.isPlayer && Math.random() < 0.65) p.shirt = pick(HER); if ((name === "tank" || name === "track") && !p.isPlayer) p.pants = pick(["#17181a", "#1f2230", "#2a2f38"]); if (DENIM.includes(name) && !p.isPlayer && Math.random() < 0.75) p.pants = pick(["#3a4d6e", "#2b3850", "#5a708f", "#465c80", "#23293a"]); }
       if (p.wear !== name) { p.wear = name; if (p.cop) a.hair = "#1b1410"; }
       pose(p, a, dt, P); solve(row, P, a.q, a.h); const far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
-      place(m, n, p.x, p.y, (p.z || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 8)), p.a + Math.PI, 0, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; A.iRow.setXY(n, row, p.gun ? 1 : 0); A.iShirt.setXYZ(n, ...hex(p.shirt)); A.iPants.setXYZ(n, ...hex(p.pants)); A.iHair.setXYZ(n, ...hex(a.hair)); A.iHat.setXYZ(n, ...hex(a.hat)); row++;
+      const st = p.perch ? p.seat : 0; place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + GAME.S.mount.bob : 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 8)), p.a + Math.PI, 0, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; A.iRow.setXY(n, row, p.gun ? 1 : 0); A.iShirt.setXYZ(n, ...hex(p.shirt)); A.iPants.setXYZ(n, ...hex(p.pants)); A.iHair.setXYZ(n, ...hex(a.hair)); A.iHat.setXYZ(n, ...hex(a.hat)); row++;
+    }
+    for (const p of env.pets || []) {
+      const P = find(p.n); if (p.hidden || !P || row >= MAX) continue; bend(row, P, p.rot); const s = CREW.size(p), far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 40 + p.big * 40, m = P.m[far ? 1 : 0], n = m.count++; m.A.iRow.setXY(n, row++, 0);
+      p.lift = (p.lift ?? 0.07) + ((p.up || 0.07) - (p.lift ?? 0.07)) * Math.min(1, dt * 8); place(m, n, p.x, p.y, (p.z || 0) + p.lift + p.bob - P.pet.low * s, p.a + Math.PI, 0, 0, s, 1, 1);
     }
     for (const m of meshes) done(m); tex.needsUpdate = true;
   }
-  return { load, init, draw, get on() { return !!data; }, get data() { return data; } };
+  return { load, init, draw, add, hips: p => { const P = data && find(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
 })();

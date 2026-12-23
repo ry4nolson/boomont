@@ -1,0 +1,35 @@
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script type="module">
+// opens a glb, stands it in its own idle pose and hands back plain numbers: places, normals, picture spots, which bones pull on what
+import * as T from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js"; import { KTX2Loader } from "three/addons/loaders/KTX2Loader.js"; import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+const r = new T.WebGLRenderer({ preserveDrawingBuffer: true }), L = new GLTFLoader().setKTX2Loader(new KTX2Loader().setTranscoderPath("/three/examples/jsm/libs/basis/").detectSupport(r)).setMeshoptDecoder(MeshoptDecoder);
+function picture(tex, n) {      // the pictures are packed for the graphics chip, so let the chip unpack them
+  r.setSize(n, n, false); const s = new T.Scene(), c = new T.OrthographicCamera(-1, 1, 1, -1, 0, 2); c.position.z = 1;
+  const m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: { t: { value: tex } }, vertexShader: "varying vec2 u; void main() { u = vec2(uv.x, 1. - uv.y); gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "uniform sampler2D t; varying vec2 u; void main() { vec3 c = texture2D(t, u).rgb; gl_FragColor = vec4(mix(c * 12.92, 1.055 * pow(c, vec3(1. / 2.4)) - .055, step(.0031308, c)), 1.); }" }));
+  s.add(m); r.render(s, c); return r.domElement.toDataURL("image/png");
+}
+window.pull = async (url, size) => {
+  const g = await L.loadAsync(url), root = g.scene, idle = g.animations.find(a => a.name === "Idle"); if (idle) { const x = new T.AnimationMixer(root); x.clipAction(idle).play(); x.setTime(0); } root.updateMatrixWorld(true);
+  const out = { bones: {}, meshes: [] }, v = new T.Vector3(), w = new T.Vector3(), M = new T.Matrix4(), N = new T.Matrix4();
+  root.traverse(o => { if (o.isBone) { o.getWorldPosition(v); out.bones[o.name] = v.toArray(); } });
+  const pics = new Map(); let todo = []; root.traverse(o => { if (o.isMesh && !o.material.transparent) todo.push(o); });
+  for (const o of todo) {
+    const G = o.geometry, n = G.attributes.position.count, pos = [], nor = [], uv = [], bone = [], wt = [], names = o.isSkinnedMesh ? o.skeleton.bones.map(b => b.name) : null;
+    if (names) o.skeleton.update();
+    for (let i = 0; i < n; i++) {
+      v.fromBufferAttribute(G.attributes.position, i); w.fromBufferAttribute(G.attributes.normal, i);
+      if (names) { M.elements.fill(0); const J = [], W = []; for (let k = 0; k < 4; k++) { const a = G.attributes.skinIndex.getComponent(i, k), b = G.attributes.skinWeight.getComponent(i, k); J.push(a); W.push(b); if (!b) continue; N.multiplyMatrices(o.skeleton.bones[a].matrixWorld, o.skeleton.boneInverses[a]).multiply(o.bindMatrix); for (let e = 0; e < 16; e++) M.elements[e] += N.elements[e] * b; } bone.push(...J); wt.push(...W); } else M.copy(o.matrixWorld);
+      v.applyMatrix4(M); w.transformDirection(M); pos.push(v.x, v.y, v.z); nor.push(w.x, w.y, w.z); uv.push(G.attributes.uv ? G.attributes.uv.getX(i) : 0, G.attributes.uv ? G.attributes.uv.getY(i) : 0);
+    }
+    const t = o.material.map; let pic = null; if (t) { pic = t.uuid; if (!pics.has(pic)) pics.set(pic, picture(t, size)); }
+    out.meshes.push({ name: o.material.name, pic, color: o.material.color.getHex(), pos, nor, uv, bone, wt, names, idx: Array.from(G.index.array) });
+  }
+  // one sheet per character: the body's picture, then the next one at half width, then a strip for parts that are just a color
+  const keys = [...pics.keys()], flat = [...new Set([0x15161a, ...out.meshes.filter(m => !m.pic).map(m => m.color)])], c = document.createElement("canvas"), at = keys.map((k, i) => [i ? size + (i - 1) * size / 2 : 0, i ? size / 2 : size]), end = size + (keys.length - 1) * size / 2; c.width = end + (flat.length ? 64 : 0); c.height = size; const x = c.getContext("2d");
+  for (let i = 0; i < keys.length; i++) { const im = new Image(); im.src = pics.get(keys[i]); await im.decode(); x.drawImage(im, at[i][0], 0, at[i][1], size); } flat.forEach((f, i) => { x.fillStyle = "#" + f.toString(16).padStart(6, "0"); x.fillRect(end, i * size / flat.length, 64, size / flat.length); });
+  for (const m of out.meshes) { const k = keys.indexOf(m.pic), wrap = v => v < 0 || v > 1 ? v - Math.floor(v) : v; for (let i = 0; i < m.uv.length; i += 2) if (k < 0) { m.uv[i] = (end + 32) / c.width; m.uv[i + 1] = (flat.indexOf(m.color) + 0.5) / flat.length; } else { m.uv[i] = (at[k][0] + wrap(m.uv[i]) * at[k][1]) / c.width; m.uv[i + 1] = wrap(m.uv[i + 1]); } }
+  out.dark = [(end + 32) / c.width, 0.5 / flat.length]; out.sheet = c.toDataURL("image/webp", 0.88); return out;
+};
+window.ready = 1;
+</script>
