@@ -57,6 +57,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `people.js` the people: loads people.json, works out everybody's bones each frame, draws them
 - `textures.js`, `models.js`, `shaders.js` surfaces, meshes, materials
 - `world.js` builds the city in 250 m blocks as you get near
+- `homes.js` is the places people asked for by name (the school, NotOK, the houses)
 - `photo.js` streams the aerial photos, `yard.js` is the skeleton yard (lights and hats change by month)
 - `render3d.js` lights, camera, weather, particles, the frame itself
 - `npc.js` traffic and people
@@ -165,6 +166,12 @@ elevate() decides three things. where two roads cross without a corner, one goes
 shrink.py can't tell when a hand made freeway link ends up on the wrong side of the road, so `tools/interchange.py` redraws those (i-10 at eastex, i-10 by mlk, cardinal, pine) and spreads the two sides of the freeway apart. run it after shrink.py.
 
 `node tools/drivecheck.js` drives every lane in town the legal way, about 550 km in 8 seconds, and lists walls, steps, low bridges and anything stacked too high. it should say 0 bad spots. run it after any change to the map or to core.js.
+
+## places that got added by hand
+
+`tools/places.py` runs after `interchange.py` and puts in what the small city had no room for: 11th hour (it took 13th street's spot, i-10 to past washington), westbroke high af school out on felon, the district office, NotOK, the plantation house, and three houses on streets we made up or finished. the spots aren't the real ones. it ties every new street into whatever it crosses and knocks down what's in the way, then run `node tools/drivecheck.js`.
+
+what stands there is in `web/homes.js`: the buildings, the yards (`YARDS` is one long list of plants and junk), the buses that are always parked and the alarm at the fortress. a building in map.json with `lm` gets drawn by the function with that name. areas with `own` get painted over the aerial photo, `clear` ones only keep fake parking lots off somebody's grass.
 
 ## how it drives
 

@@ -337,6 +337,7 @@ const WORLD = (() => {
   }
   // what the map labels. the way in is the street its tall sign is on, a little short of it so you see it when you land
   function markLand(all) {
+    for (const [nm, x, y] of HOMES.LABELS) { const q = snapToRoad(x, y, 220, 8); landmarks.push({ n: nm, x, y, gx: q.x, gy: q.y, k: 8, look: SPOTS.LOOK[nm] }); }      // on the map, but nobody hangs a sign on their own house
     const l = all.filter(s => s.big && !/^welcome to /.test(s.nm)).sort((a, b) => (a.at ? a.at.d : 1e4) - (b.at ? b.at.d : 1e4));
     for (const s of l) { if (landmarks.some(q => q.n === s.nm && Math.hypot(q.x - s.px, q.y - s.py) < 400)) continue;
       const a = s.at; let k = a ? Math.max(6, a.r.c) : 6, q = a ? snapToRoad(a.x - a.ux * 38, a.y - a.uy * 38, 60, k) : snapToRoad(s.px, s.py, 200, k); if (a && q.r !== a.r) q = snapToRoad(a.x, a.y, 60, k); if (!a && Math.hypot(q.x - s.px, q.y - s.py) > 120) q = snapToRoad(s.px, s.py, 200, k = 7);
@@ -356,6 +357,7 @@ const WORLD = (() => {
     for (const e of [-1, 1]) { const nx = -uy * e, ny = ux * e, w = Math.min(L * 0.5, 8), H = w * 0.166, P = (i, z, a, c) => [x + nx * (D / 2 + 0.14) + ny * i * w / 2, z, y + ny * (D / 2 + 0.14) - nx * i * w / 2, a, c]; b.quad(P(-1, top + 0.25 - H, u, v), P(1, top + 0.25 - H, u + 0.25, v), P(1, top + 0.25, u + 0.25, v + dv), P(-1, top + 0.25, u, v + dv), [nx, 0, ny], WHITE); box(x + nx * (D / 2 + 0.03), top + 0.19 - H, y + ny * (D / 2 + 0.03), w + 0.12, H + 0.12, 0.16, Math.atan2(uy, ux), "metal", [0.3, 0.3, 0.32]); }
   }
   function sign(s) {
+    if (s.pole && s.at && !s.big) return;      // the tall one out front is plenty
     const gas = s.pole ? null : query(s.x - 1, s.y - 1, s.x + 1, s.y + 1, "buildings").find(b => b.top && inPoly(s.x, s.y, b.p)); if (gas) return gasSign(s, gas);
     const w = s.w, t = w * 0.166, u = (s.row % 4) * 0.25, v = 1 - (Math.floor(s.row / 4) + 1) * 85 / 2048, dv = 85 / 2048, own = s.b && !s.pole && s.x === s.b.cx, y0 = Math.max(s.h, own && s.b.signY || 0), up = t * 0.62, bk = t * 0.78, z = s.y + bk / 2, b = bucket("sign");
     b.quad([s.x - w / 2, y0, z, u, v], [s.x + w / 2, y0, z, u + 0.25, v], [s.x + w / 2, y0 + up, z - bk, u + 0.25, v + dv], [s.x - w / 2, y0 + up, z - bk, u, v + dv], [0, 0.78, 0.62], WHITE);
@@ -429,7 +431,7 @@ const WORLD = (() => {
     for (const [x, y, a] of c.lotLamps || []) { prop("lotlamp", x, y, 0, a, 0x55585c); for (const k of [-1, 1]) c.lamps.push({ x: x - Math.sin(a) * 1.2 * k, y: y + Math.cos(a) * 1.2 * k, z: 8.6, wall: 24, lot: 1, rgb: [0.95, 0.86, 0.68] }); }
     for (const [x, y, a] of c.carts || []) prop("cart", x, y, 0, a, 0xc02a1e);
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); clutter(c, prop);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); clutter(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);
@@ -484,7 +486,7 @@ const WORLD = (() => {
 
   // ---------------------------------------------------------------- back yards
   function yard(c, b, prop, R) {
-    if (b.t !== 0 || Math.hypot(b.cx - YARD.AT.x, b.cy - YARD.AT.y) < 48) return; const area = Math.abs(polyArea(b.p)); if (area < 65 || area > 420) return;
+    if (b.t !== 0 || b.lm || Math.hypot(b.cx - YARD.AT.x, b.cy - YARD.AT.y) < 48) return; const area = Math.abs(polyArea(b.p)); if (area < 65 || area > 420) return;
     const nr = nearestRoad(b.cx, b.cy, 60, false, 6); if (!nr || nr.s.az > 0.3) return; const s = nr.s, l = Math.hypot(s.bx - s.ax, s.by - s.ay) || 1, ux = (s.bx - s.ax) / l, uy = (s.by - s.ay) / l; let vx = -uy, vy = ux; if ((b.cx - s.ax) * vx + (b.cy - s.ay) * vy < 0) { vx = -vx; vy = -vy; }      // u runs along the street, v runs away from it
     let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let i = 0; i < b.p.length; i += 2) { const dx = b.p[i] - b.cx, dy = b.p[i + 1] - b.cy, u = dx * ux + dy * uy, v = dx * vx + dy * vy; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
     const at = (u, v) => [b.cx + u * ux + v * vx, b.cy + u * uy + v * vy], open = (x, y) => !buildingAt(x, y) && clearOfRoads(x, y, 0.6) && !inWater(x, y), ang = Math.atan2(uy, ux);
@@ -515,7 +517,7 @@ const WORLD = (() => {
       const nr = nearestRoad(x, y, 60, false, 6); if (!nr || nr.s.az > 0.2) continue;
       const a = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [x + u * ca - v * sa, y + u * sa + v * ca], hw = 9, hl = 8; let ok = !taken.some(t => Math.hypot(t[0] - x, t[1] - y) < 19);
       for (let u = -1; u <= 1 && ok; u += 0.5) for (let v = -1; v <= 1 && ok; v++) { const [qx, qy] = P(u * (hw + 0.5), v * (hl + 0.5)); if (buildingAt(qx, qy) || !clearOfRoads(qx, qy, 0.4) || urbanAt(qx, qy) < 0.4) ok = false; }
-      if (!ok || inWater(x, y) || query(x, y, x, y, "areas").some(q => (q.k === "park" || q.k === "lot" || q.k === "pitch" || q.k === "cem") && inPoly(x, y, q.p))) continue;
+      if (!ok || inWater(x, y) || query(x, y, x, y, "areas").some(q => (q.own || q.k === "clear" || q.k === "park" || q.k === "lot" || q.k === "pitch" || q.k === "cem") && inPoly(x, y, q.p))) continue;
       taken.push([x, y]); const V = (u, v) => { const [qx, qy] = P(u, v); return [qx, Y.lot, qy, (u + hw) / 6, -(v + hl) / 16]; }, t = 0.86 + R() * 0.3;
       if (real) { if (R() > 0.92) continue; for (let k = 0; k <= 6; k++) for (const v of [2.4, 8.4]) bucket("paint").quad(...[[-0.05, -2.4], [0.05, -2.4], [0.05, 2.4], [-0.05, 2.4]].map(q => { const p = V(-hw + k * 3 + q[0], -hl + v + q[1]); p[1] = Y.paint - 0.06; return p; }), UP, [0.55, 0.55, 0.52]); for (let k = 0; k < 6; k++) for (const v of [2.4, 8.4]) if (R() < 0.7) { const [qx, qy] = P(-hw + 1.5 + k * 3 + (R() - 0.5) * 0.7, -hl + v + (R() - 0.5)); line2(qx, qy, a, 1 + R(), 1.4 + R() * 1.4, [0.25 + R() * 0.45, 0, 0], "stain", Y.paint - 0.07); } }
       else bucket("lot").quad(V(-hw, -hl), V(hw, -hl), V(hw, hl), V(-hw, hl), UP, [t, t, t * 0.98]);
@@ -615,7 +617,7 @@ const WORLD = (() => {
     return l;
   }
 
-  const AREA = { park: ["lawn", [0.92, 1.12, 0.82]], pitch: ["lawn", [0.95, 1.3, 0.8]], cem: ["lawn", [0.98, 1.02, 0.86]], wood: ["lawn", [0.52, 0.6, 0.44]], farm: ["dirt", [1.05, 1, 0.8]], ind: ["dirt", [0.8, 0.79, 0.76]], lot: ["lot", WHITE] };
+  const AREA = { park: ["lawn", [0.92, 1.12, 0.82]], pitch: ["lawn", [0.95, 1.3, 0.8]], cem: ["lawn", [0.98, 1.02, 0.86]], wood: ["lawn", [0.52, 0.6, 0.44]], farm: ["dirt", [1.05, 1, 0.8]], ind: ["dirt", [0.8, 0.79, 0.76]], lot: ["lot", WHITE], gravel: ["dirt", [0.98, 1.12, 1.24]], turf: ["lawn", [0.72, 0.92, 0.5]] };
   function init(sc, rd) {
     scene = sc; renderer = rd; makeMaterials(); makeUrban();
     const B = MAP.bounds, g = new THREE.PlaneGeometry(B[2] - B[0] + 5000, B[3] - B[1] + 5000, 110, 110).rotateX(-Math.PI / 2), uv = g.attributes.uv, gp = g.attributes.position;
@@ -624,7 +626,7 @@ const WORLD = (() => {
      ground.receiveShadow = true; scene.add(ground);
     // the big flat stuff, in large tiles so the camera can skip most of it
     const big = new Map(), put = (x, y, f) => { const k = Math.floor(x / BIG) + "," + Math.floor(y / BIG); if (!big.has(k)) big.set(k, []); big.get(k).push(f); };
-    for (const a of MAP.areas) { const s = AREA[a.k]; if (s && !PHOTO.on) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" ? Y.lot : Y.area, s[0], s[1])); }
+    for (const a of MAP.areas) { const s = AREA[a.k]; if (s && (a.own || !PHOTO.on)) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" ? Y.lot : a.k === "turf" || a.k === "gravel" ? Y.drive : Y.area, s[0], s[1])); }
     for (const w of MAP.water) for (const o of w.o) put(o[0], o[1], () => w.k === "wet" ? PHOTO.on || flat(o, [], Y.wet, "lawn", [0.5, 0.6, 0.5]) : flat(o, w.i, Y.water, "water"));
     for (const r of MAP.rivers) put(r.p[0], r.p[1], () => { strip(r.p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(r.p, r.w / 2, Y.water, "water"); });
     for (const p of MAP.rails) put(p[0], p[1], () => { strip(p, 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); rails(p); });
