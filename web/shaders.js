@@ -269,7 +269,7 @@ void main() {
   c += uSunC * (pow(s, 6.) * .22 + pow(s, 60.) * .5 + smoothstep(.9994, .9998, s) * 18.) * (1. - uOver);
   if (d.y > .02) { vec2 p = d.xz / (d.y + .12) * .13; float n = texture2D(uN, p + uTime * .0006).r * .6 + texture2D(uN, p * 3.1 - uTime * .0009).g * .4;
     float k = smoothstep(.56 - uOver * .4, .74 - uOver * .3, n) * smoothstep(.02, .2, d.y); c = mix(c, mix(uHor * 1.05 + uSunC * .22 * (1. + pow(s, 4.) * 2.), uHor * .8, uOver), k * .85); }
-  c += vec3(.8, .85, 1.) * uStars * step(.9975, fract(sin(dot(floor(d * 210.), vec3(12.98, 78.23, 37.7))) * 43758.5)) * smoothstep(.05, .4, d.y);
+  c += vec3(.8, .85, 1.) * uStars * step(.9955, fract(sin(dot(floor(d * 210.), vec3(12.98, 78.23, 37.7))) * 43758.5)) * smoothstep(.3, .05, length(fract(d * 210.) - .5)) * smoothstep(.05, .4, d.y);
   gl_FragColor = vec4(c, 1.);
 }`;
 const COMPOSITE_FRAG = `

@@ -313,7 +313,7 @@ const GAME = (() => {
     const k = Math.min(1, dt * 1.9); h.sx += (car.x + car.vx * 0.25 - h.sx) * k; h.sy += (car.y + car.vy * 0.25 - h.sy) * k; if (S.stars >= 4 && !h.leave && (h.cool -= dt) < 0 && Math.hypot(h.sx - car.x, h.sy - car.y) < 7) { h.cool = 0.42; const s2 = { x: h.x, y: h.y, z: car.z || 0, h: 0 }, a = Math.atan2(car.x - h.x, -(car.y - h.y)); SFX.shot("pistol", h.x, h.y); if (Math.random() < 0.4) car === player ? hurt(player, 6, 0, 0, s2) : hurtCar(car, 5, null); sparks(car.x + rand(-2, 2), car.y + rand(-2, 2), (car.z || 0) + 0.3, 4); }
     if (h.leave && dist(h, car) > 330) heli = null;
   }
-  hooks.frame.push((dt, night) => { R3.drawHeli(heli); if (heli && !heli.leave) { const k = 0.5 + night * 1.5; R3.light(heli.sx, heli.sy, 11, 3 * k, 3.2 * k, 3.6 * k); R3.glow(heli.x + Math.sin(heli.a), heli.y - Math.cos(heli.a), heli.z + 0.5, 1.8, 3, 3.2, 3.8); if (night > 0.3) for (let i = 1; i < 14; i++) { const t = i / 14; R3.glow(lerp(heli.x, heli.sx, t), lerp(heli.y, heli.sy, t), lerp(heli.z, car.z || 0, t), 0.9 + t * 5, 0.035, 0.038, 0.045); } } });
+  hooks.frame.push((dt, night) => { R3.drawHeli(heli); if (heli && !heli.leave) { const k = 0.5 + night * 1.5; R3.light(heli.sx, heli.sy, 11, 3 * k, 3.2 * k, 3.6 * k); R3.glow(heli.x + Math.sin(heli.a), heli.y - Math.cos(heli.a), heli.z + 0.5, 1.8, 3, 3.2, 3.8); if (night > 0.3) for (let i = 1; i < 14; i++) { const t = i / 14; R3.haze(lerp(heli.x, heli.sx, t), lerp(heli.y, heli.sy, t), lerp(heli.z, car.z || 0, t), 0.9 + t * 5, 0.035, 0.038, 0.045); } } });
 
   // ---------------------------------------------------------------- dying, jail, and starting over
   function die(how) {
