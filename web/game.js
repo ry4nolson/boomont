@@ -55,18 +55,20 @@ const GAME = (() => {
     if (!road && !v.sinking && v.z < 0.6 && inWater(v.x, v.y)) { v.sinking = 0.01; SFX.splash(v.x, v.y); for (let i = 0; i < 14; i++) R3.puff({ x: v.x, y: v.y, z: 0.2, vx: rand(-4, 4), vy: rand(-4, 4), vz: rand(2, 7), life: 0.9, size: 0.4, grow: 1, r: 0.7, g: 0.78, b: 0.82, a: 0.6, grav: 12 }); }
     const top = (mud ? 25 : off ? 34 : road && road.c <= 1 ? sp.top * 1.08 : sp.top) * flood * (v.boost || 1);
     if (v.sinking) { v.sinking += dt; const k = Math.exp(-3 * dt); vf *= k; vr *= k; gas = 0; }
-    // not a simulator. the tires stick about twice as well as real ones, turning doesn't cost you gas or brakes, and it only slides if you pull the handbrake
-    const mu = sp.mu * (mud ? 0.72 : off ? 0.8 : 1) * (1 - wet * 0.5), MG = mu * 11.5 * grip + 0.001, LAT = (0.35 + 0.65 * mu) * 27 * grip + 0.001, s = Math.abs(vf), base = sp.len * 0.58, P = sp.pw * (v.boost || 1);
+    // a go kart. the tires stick about four times as well as real ones, turning doesn't cost you gas or brakes, and it only slides if you pull the handbrake
+    const mu = sp.mu * (mud ? 0.72 : off ? 0.8 : 1) * (1 - wet * 0.5), MG = mu * 11.5 * grip + 0.001, LAT = (0.35 + 0.65 * mu) * 37 * grip + 0.001, s = Math.abs(vf), base = sp.len * 0.58, P = sp.pw * (v.boost || 1);
     let af = 0; if (v.shift > 0) v.shift -= dt;
-    if (gas > 0) { if (vf < -0.3) af = MG * gas; else { af = Math.min(sp.pull * MG, P / Math.max(3, vf)) * gas * (v.shift > 0 ? 0.25 : 1); if (vf > top) af = 0; } }
-    else if (gas < 0) af = vf > 0.4 ? MG * 0.95 * gas : vf > -9 ? 3 * gas : 0;
-    if (hb && s > 0.3) af = -Math.sign(vf) * MG * 0.45;
-    const was = vf; vf += af * dt; vf -= Math.sign(vf) * Math.min(s, ((gas ? 0.15 : 0.55) + (off ? 0.9 : 0) + P / sp.top ** 3 * vf * vf * (flood < 1 ? 14 : 1)) * dt); if (vf > top * 1.02 && flood === 1) vf -= (vf - top) * dt; if (!gas && s < 0.25 || (gas < 0 && was > 0.4 && vf < 0)) vf = 0;
+    if (gas > 0) { if (vf < -0.3) af = MG * gas; else { af = Math.min(sp.pull * MG, P / Math.max(3, vf)) * gas * (v.shift > 0 ? 0.7 : 1); if (vf > top) af = 0; } }
+    else if (gas < 0) af = vf > 0.4 ? MG * 1.25 * gas : vf > -9 ? 3 * gas : 0;
+    if (hb && s > 0.3) af = -Math.sign(vf) * MG * (gas > 0 && s > 5 ? 0.2 : 0.45);      // stay on the gas and the slide keeps going
+    const was = vf; vf += af * dt; vf -= Math.sign(vf) * Math.min(s, ((grip ? lerp(2.6, 0.15, Math.min(1, Math.abs(gas) * 4)) : 0.55) + (off ? 0.9 : 0) + P / sp.top ** 3 * vf * vf * (flood < 1 ? 14 : 1)) * dt); if (vf > top * 1.02 && flood === 1) vf -= (vf - top) * dt; if (!gas && s < 0.25 || (gas < 0 && was > 0.4 && vf < 0)) vf = 0;
     // full lock when parking, less as you speed up, never more than the tires can hold
-    const lock = Math.min(0.6, Math.atan(base * LAT / Math.max(4, vf * vf))), yaw = vf * Math.tan(steer * lock) / base * (hb && s > 5 ? 1.5 * clamp(1.9 - Math.abs(vr) / Math.max(5, s), 0, 1) : 1);
-    v.av += ((grip ? yaw : v.av * 0.9) - v.av) * Math.min(1, dt * 12); v.a += v.av * dt;
-    const hold = hb && s > 5 ? MG * 0.55 : LAT * 1.6; vr -= clamp(vr * Math.min(24, 0.9 / dt), -hold, hold) * dt;
-    const slide = grip && Math.abs(vr) > 2.6 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (grip && gas < -0.95 && s > 9); v.slide = slide ? Math.min(1, Math.abs(vr) / 7 + 0.3) : 0; v.speedF = vf;
+    const lock = Math.min(0.6, Math.atan(base * LAT / Math.max(4, vf * vf))), yaw = vf * Math.tan(steer * lock) / base * (hb && s > 5 ? 1.25 * clamp(1.5 - Math.abs(vr) / Math.max(5, s), 0, 1) : 1);
+    // it turns around the back axle, so the nose goes where you point it and the tail follows. turning around the middle swings the tail out like a boat
+    const loose = hb && s > 5, tail = loose || !grip ? 0 : v.av * sp.len * 0.27, slip = Math.abs(vr - tail);
+    v.av += ((grip ? yaw : v.av * 0.9) - v.av) * Math.min(1, dt * (v.knock > 0 ? 3 : loose || slip > 2.6 ? 12 : 24)); if (v.knock > 0) v.knock -= dt; v.a += v.av * dt;
+    const hold = loose ? MG * 0.55 : LAT * 1.6; vr -= clamp((vr - tail) * Math.min(40, 0.9 / dt), -hold, hold) * dt; vf -= tail * v.av * dt;      // that last bit keeps turning from adding speed
+    const slide = grip && slip > 2.6 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (grip && gas < -0.95 && s > 9); v.slide = slide ? Math.min(1, slip / 7 + 0.3) : 0; v.speedF = vf;
     const GR = [0, 7.5, 13, 20, 28, 37, 80]; let ge = v.gear || 0; if (gas >= 0 && s > GR[ge + 1] * (0.62 + 0.38 * Math.max(0, gas)) && ge < 5) { ge++; if (gas > 0.5) { v.shift = 0.16; if (v.type === "ratrod" && s > 8) for (const k of [-1, 1]) for (let i = 0; i < 5; i++) R3.puff({ x: v.x - fx * 2 + rx * k * 0.5, y: v.y - fy * 2 + ry * k * 0.5, z: v.z + 0.35, vx: v.vx * 0.8 - fx * rand(1, 4), vy: v.vy * 0.8 - fy * rand(1, 4), vz: rand(0, 0.6), life: rand(0.07, 0.2), size: 0.13, grow: 1.4, r: 6, g: rand(1.6, 3), b: 0.4, a: 0.8 }); } } else if (ge > 0 && s < GR[ge] * (0.5 + 0.38 * Math.max(0, gas)) - 0.8) ge--; v.gear = ge; v.rpm = 0.16 + 0.84 * clamp(s / GR[ge + 1], 0, 1);
     v.vx = fx * vf + rx * vr; v.vy = fy * vf + ry * vr; const ox = v.x, oy = v.y; v.x += v.vx * dt; v.y += v.vy * dt;
     if (g.wall || !v.air && groundAt(v.x, v.y, v.z).wall) { const n = Math.hypot(v.vx, v.vy); v.x = ox - v.vx * dt; v.y = oy - v.vy * dt; v.vx *= -0.25; v.vy *= -0.25; if (n > 3) { sparks(v.x, v.y, v.z + 0.6, 6); impact(v, n); } }      // the walls under an overpass are holding up dirt
@@ -79,8 +81,10 @@ const GAME = (() => {
         if (Math.random() < dt * 26 && (v === car || Math.random() < 0.4)) { if (off) R3.puff({ x, y, z: v.z + 0.2, vx: rand(-1, 1), vy: rand(-1, 1), vz: 1, life: 0.9, size: 0.4, grow: 1.6, r: 0.36, g: 0.3, b: 0.2, a: 0.4, drag: 1 }); else if (env.wet < 0.4) R3.puff({ x, y, z: v.z + 0.2, vx: v.vx * 0.1, vy: v.vy * 0.1, vz: 0.7, life: 1.3, size: 0.45, grow: 1.9, r: 0.72, g: 0.72, b: 0.74, a: 0.34 * v.slide, drag: 1 }); } }
     } else v.sk0 = v.sk1 = null;
     if (env.wet > 0.4 && s > 9 && Math.random() < dt * 30) R3.puff({ x: v.x - fx * v.len / 2 + rand(-0.8, 0.8), y: v.y - fy * v.len / 2 + rand(-0.8, 0.8), z: v.z + 0.2, vx: v.vx * 0.3, vy: v.vy * 0.3, vz: 1, life: 0.6, size: 0.4, grow: 2.4, r: 0.6, g: 0.66, b: 0.72, a: 0.2, drag: 1 });
-    const ax = clamp((vf - (v.pf || 0)) / Math.max(dt, 0.001), -14, 9); v.pf = vf; v.pitch += (clamp(ax * 0.0058, -0.062, 0.042) - v.pitch) * Math.min(1, dt * 6); v.roll += (clamp(-v.av * vf * 0.0085, -0.095, 0.095) * (sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 6);
-    v.wheel = (v.wheel || 0) + (steer * Math.max(0.12, lock) - (v.wheel || 0)) * Math.min(1, dt * 12); v.bob = off && s > 3 ? Math.sin(v.x * 1.3 + v.y) * 0.05 : s > 2 ? Math.sin((v.x + v.y) * 1.9) * Math.sin((v.x - v.y) * 0.31) * 0.02 : 0; v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
+    const ax = clamp((vf - (v.pf || 0)) / Math.max(dt, 0.001), -14, 9); v.pf = vf; v.pitch += (clamp(ax * 0.0024, -0.026, 0.018) - v.pitch) * Math.min(1, dt * 14);
+    // the body leans a little to the outside of the turn, two degrees at most. plus is right side up
+    v.roll += (clamp(v.av * vf * 0.001, -0.035, 0.035) * (sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 14);
+    v.wheel = (v.wheel || 0) + (steer * Math.max(0.26, lock) - (v.wheel || 0)) * Math.min(1, dt * 20); v.bob = off && s > 3 ? Math.sin(v.x * 1.3 + v.y) * 0.03 : s > 2 ? Math.sin((v.x + v.y) * 1.9) * Math.sin((v.x - v.y) * 0.31) * 0.007 : 0; v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
   }
   function corners(v) { const [fx, fy] = fwd(v.a), rx = -fy, ry = fx, hl = v.len / 2, hw = v.wid / 2; return [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [hl, 0], [-hl, 0], [0, hw], [0, -hw]].map(([f, r]) => [v.x + fx * f + rx * r, v.y + fy * f + ry * r]); }
   function pushOut(x, y, p) {                            // way out of a footprint through its closest wall
@@ -347,7 +351,7 @@ const GAME = (() => {
   let clockT = 0;
   function tick(dt) {
     clockT += dt; NPC.step(dt);
-    if (car === player) walk(dt); else { const v = car, st = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const slow = 5.5 - Math.min(2.5, Math.abs(v.speedF || 0) * 0.07); S.st = (S.st || 0) + clamp((stop ? 0 : st) - (S.st || 0), -dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5), dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5)); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 7, dt * 5); if (S.pedal * gas < 0) S.pedal = 0; drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
+    if (car === player) walk(dt); else { const v = car, turn = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), st = turn * (0.6 + 0.4 * Math.abs(turn)), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const slow = 9 - Math.min(3, Math.abs(v.speedF || 0) * 0.08); S.st = (S.st || 0) + clamp((stop ? 0 : st) - (S.st || 0), -dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5), dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5)); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 14, dt * 10); if (S.pedal * gas < 0) S.pedal = 0; drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
     for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.vx || v.vy || v.vz || v.av)) { drive(v, 0, 0, v.dead || !v.driver, dt); if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
     carsCollide(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && SAVE.crime) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
     for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; carUpkeep(v, dt); if (v.gone && v !== car) cars.splice(i, 1); }
