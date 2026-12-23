@@ -108,27 +108,64 @@ function snapToRoad(x, y, rad = 300, maxClass = 6) {
   return { x: lerp(s.ax, s.bx, t), y: lerp(s.ay, s.by, t), z: lerp(s.az, s.bz, t), a: Math.atan2(s.bx - s.ax, -(s.by - s.ay)), r: s.r };
 }
 // what's underfoot at height z: the road surface closest to where you already are, or dirt
-const _g = { z: 0, road: null, seg: null };
+const _g = { z: 0, road: null, seg: null, bank: false, wall: false, gx: 0, gy: 0 };
 function groundAt(x, y, z) {
-  let best = null, bh = 0, bd = Infinity, bs = null;
+  let best = null, bh = 0, bd = Infinity, bs = null, eh = 0, ex = 0, ey = 0, wall = false;
   for (const s of query(x, y, x, y, "segs")) {
     if (s.r.c > 8) continue;
     const t = segT(x, y, s.ax, s.ay, s.bx, s.by);
-    const dx = lerp(s.ax, s.bx, t) - x, dy = lerp(s.ay, s.by, t) - y, half = s.r.w / 2 + 0.7;
-    if (dx * dx + dy * dy > half * half) continue;
-    const h = lerp(s.az, s.bz, t);
-    if (h > z + 1.3) continue;                    // that one is overhead
+    const dx = lerp(s.ax, s.bx, t) - x, dy = lerp(s.ay, s.by, t) - y, half = s.r.w / 2 + 0.7, dd = dx * dx + dy * dy, h = lerp(s.az, s.bz, t);
+    if (s.bank) {                                 // the grass slope beside anything raised a little
+      const d = Math.sqrt(dd), left = (s.bx - s.ax) * dy - (s.by - s.ay) * dx < 0, B = s.r.bank, run = left ? lerp(B.l[s.i], B.l[s.i + 1], t) : lerp(B.r[s.i], B.r[s.i + 1], t), e = d - B.half;
+      if (e > 0 && e < run) { const q = h * (1 - e / run); if (q > eh) { eh = q; ex = dx / d * h / run; ey = dy / d * h / run; } }
+    }
+    if (dd > half * half) continue;
+    if (h > z + 1.3 && !s.bank) { if (s.solid) wall = true; continue; }                    // that one is overhead
     const d = Math.abs(h - z);
     if (d < bd - 0.05 || (d < bd + 0.05 && best && s.r.c < best.c)) { bd = Math.min(bd, d); best = s.r; bh = h; bs = s; }
   }
-  _g.z = bh; _g.road = best; _g.seg = bs;
+  _g.z = bh; _g.road = best; _g.seg = bs; _g.bank = false; _g.wall = wall; _g.gx = _g.gy = 0;
+  if (eh > bh + (best ? 0.05 : 0)) { _g.z = eh; _g.road = _g.seg = null; _g.bank = true; _g.gx = ex; _g.gy = ey; }
+  else if (bs && bs.az !== bs.bz) { const ux = bs.bx - bs.ax, uy = bs.by - bs.ay, k = (bs.bz - bs.az) / (ux * ux + uy * uy || 1); _g.gx = ux * k; _g.gy = uy * k; }
   return _g;
 }
 
 // ------------------------------------------------------------ overpasses
 // osm says which ways are bridges but not how high. bridges over a road, and long ones over water, go up;
 // the roads feeding them ramp down at a normal grade.
-const DECK = 6.6, GRADE = 0.06;
+// the interstate sits up on a bank the whole way, RISE meters, with grass slopes you can take at speed.
+const DECK = 6.6, GRADE = 0.06, RISE = 1.4, SLOPE = 0.25, BANK = 2.6;       // over BANK it's walls and rails instead of grass
+// left-pointing miter at every vertex of a polyline
+function offsets(p) {
+  const n = p.length / 2, o = new Float32Array(n * 2);
+  for (let i = 0; i < n; i++) {
+    let nx = 0, nz = 0, lx = 0, lz = 0;
+    if (i > 0) { const dx = p[2 * i] - p[2 * i - 2], dz = p[2 * i + 1] - p[2 * i - 1], l = Math.hypot(dx, dz) || 1; lx = -dz / l; lz = dx / l; nx += lx; nz += lz; }
+    if (i < n - 1) { const dx = p[2 * i + 2] - p[2 * i], dz = p[2 * i + 3] - p[2 * i + 1], l = Math.hypot(dx, dz) || 1; if (!i) { lx = -dz / l; lz = dx / l; } nx += -dz / l; nz += dx / l; }
+    const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
+    const m = Math.min(2.2, 1 / Math.max(0.45, nx * lx + nz * lz));
+    o[2 * i] = nx * m; o[2 * i + 1] = nz * m;
+  }
+  return o;
+}
+const walkW = r => r.s === 0 ? 0 : r.c >= 2 && r.c <= 6 && r.c !== 5 ? 2.2 : 0;
+// how far out each slope runs. shorter where a street, a ramp or a building is in the way
+function banks(roads) {
+  for (const r of roads) {
+    if (!r.z || r.c > 7) continue;
+    const n = r.p.length / 2, half = r.w / 2 + walkW(r) + 0.2, o = offsets(r.p), B = { l: new Float32Array(n), r: new Float32Array(n), half }; r.bank = B;
+    for (let i = 0; i < n; i++) for (const k of [1, -1]) {
+      const z = r.z[i], ox = o[2 * i] * k, oy = o[2 * i + 1] * k, m = Math.hypot(ox, oy) || 1; let run = z / SLOPE;
+      if (z > 0.05 && z <= BANK + 1) for (let d = 0.3; d < run; d += 0.5) {
+        const x = r.p[2 * i] + ox / m * (half + d), y = r.p[2 * i + 1] + oy / m * (half + d); let q = Infinity;
+        for (const s of query(x, y, x, y, "segs")) { if (s.r === r || s.r.c <= 1 || s.r.c > 8) continue; if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + walkW(s.r) + 0.3) ** 2) q = Math.min(q, lerp(s.az, s.bz, segT(x, y, s.ax, s.ay, s.bx, s.by))); }
+        if (buildingAt(x, y)) q = 0;
+        if (q < z - 0.03) run = Math.min(run, d / (1 - q / z));
+      }
+      (k > 0 ? B.l : B.r)[i] = Math.max(run, z * 0.9);
+    }
+  }
+}
 function elevate(roads) {
   const cross = (ax, ay, bx, by, cx, cy, dx, dy) => {
     const d = (bx - ax) * (dy - cy) - (by - ay) * (dx - cx);
@@ -153,11 +190,23 @@ function elevate(roads) {
     if (r.d > 3.5) r.deck = clamp(r.d, 5.4, 18);           // measured by the lidar
     up.push(r);
   }
+  // a driveway or a street that runs flat across the interstate has to climb up to it, so they share a point
+  const low = drive.filter(r => r.c > 1 && !up.includes(r));
+  for (const r of drive) if (r.c <= 1 && !up.includes(r)) for (const o of low) {
+    if (!crosses(r, o)) continue;
+    for (let i = 0; i + 3 < r.p.length; i += 2) for (let j = 0; j + 3 < o.p.length; j += 2) {
+      const a = r.p, b = o.p; if (!cross(a[i], a[i + 1], a[i + 2], a[i + 3], b[j], b[j + 1], b[j + 2], b[j + 3])) continue;
+      const ux = a[i + 2] - a[i], uy = a[i + 3] - a[i + 1], vx = b[j + 2] - b[j], vy = b[j + 3] - b[j + 1], t = ((b[j] - a[i]) * vy - (b[j + 1] - a[i + 1]) * vx) / (ux * vy - uy * vx), x = Math.round((a[i] + ux * t) * 10) / 10, y = Math.round((a[i + 1] + uy * t) * 10) / 10;
+      a.splice(i + 2, 0, x, y); b.splice(j + 2, 0, x, y); j += 2;
+    }
+  }
+  const K = (x, y) => x + "," + y, hop = new Set(drive.filter(r => r.c <= 1));       // the interstate, and whatever is hooked to it
+  { const near = new Set(); for (const r of hop) for (let i = 0; i < r.p.length; i += 2) near.add(K(r.p[i], r.p[i + 1])); for (let k = 0; k < 2; k++) { const l = drive.filter(r => { for (let i = 0; i < r.p.length; i += 2) if (near.has(K(r.p[i], r.p[i + 1]))) return true; return false; }); for (const r of l) { hop.add(r); for (const i of [0, r.p.length - 2]) near.add(K(r.p[i], r.p[i + 1])); } } }
   // chop long segments near a raised bridge so the ramps can bend
   const ends = [];
   for (const r of up) { const n = r.p.length; ends.push([r.p[0], r.p[1]], [r.p[n - 2], r.p[n - 1]]); }
   for (const r of drive) {
-    if (!ends.some(([x, y]) => x > r.bb[0] - 230 && x < r.bb[2] + 230 && y > r.bb[1] - 230 && y < r.bb[3] + 230)) continue;
+    if (!hop.has(r) && !ends.some(([x, y]) => x > r.bb[0] - 230 && x < r.bb[2] + 230 && y > r.bb[1] - 230 && y < r.bb[3] + 230)) continue;
     const q = [r.p[0], r.p[1]];
     for (let i = 0; i + 3 < r.p.length; i += 2) {
       const L = Math.hypot(r.p[i + 2] - r.p[i], r.p[i + 3] - r.p[i + 1]), n = Math.min(60, Math.max(1, Math.ceil(L / 22)));
@@ -165,7 +214,7 @@ function elevate(roads) {
     }
     r.p = q;
   }
-  const h = new Map(), adj = new Map(), K = (x, y) => x + "," + y;
+  const h = new Map(), adj = new Map();
   for (const r of drive) for (let i = 0; i + 3 < r.p.length; i += 2) {
     const a = K(r.p[i], r.p[i + 1]), b = K(r.p[i + 2], r.p[i + 3]), L = Math.hypot(r.p[i + 2] - r.p[i], r.p[i + 3] - r.p[i + 1]);
     if (!adj.has(a)) adj.set(a, []); if (!adj.has(b)) adj.set(b, []);
@@ -173,6 +222,7 @@ function elevate(roads) {
   }
   let open = [];
   for (const r of up) for (let i = 0; i < r.p.length; i += 2) { const k = K(r.p[i], r.p[i + 1]); if ((h.get(k) || 0) < r.deck) { h.set(k, r.deck); open.push(k); } }
+  for (const r of drive) if (r.c <= 1) for (let i = 0; i < r.p.length; i += 2) { const k = K(r.p[i], r.p[i + 1]); if ((h.get(k) || 0) < RISE) { h.set(k, RISE); open.push(k); } }
   while (open.length) {
     const next = [];
     for (const k of open) for (const [o, L] of adj.get(k) || []) {
@@ -191,18 +241,24 @@ function elevate(roads) {
 function prepare(m) {
   MAP = m;
   for (const r of m.roads) r.bb = bbox(r.p);
-  elevate(m.roads);
+  elevate(m.roads); const raised = [];
   for (const r of m.roads) {
-    insert(r, "roads", r.bb);
+    insert(r, "roads", r.bb); const pad = r.z ? Math.max(r.w, r.w / 2 + 3 + BANK / SLOPE) : r.w;
     for (let i = 0; i + 3 < r.p.length; i += 2) {
       const s = { r, i: i / 2, ax: r.p[i], ay: r.p[i + 1], bx: r.p[i + 2], by: r.p[i + 3], az: r.z ? r.z[i / 2] : 0, bz: r.z ? r.z[i / 2 + 1] : 0 };
-      insert(s, "segs", [Math.min(s.ax, s.bx) - r.w, Math.min(s.ay, s.by) - r.w, Math.max(s.ax, s.bx) + r.w, Math.max(s.ay, s.by) + r.w]);
+      insert(s, "segs", [Math.min(s.ax, s.bx) - pad, Math.min(s.ay, s.by) - pad, Math.max(s.ax, s.bx) + pad, Math.max(s.ay, s.by) + pad]);
+      if (r.z && r.c <= 7) raised.push(s);
     }
   }
   for (const b of m.buildings) {
     b.bb = bbox(b.p);
     b.cx = (b.bb[0] + b.bb[2]) / 2; b.cy = (b.bb[1] + b.bb[3]) / 2;
     insert(b, "buildings", b.bb);
+  }
+  banks(m.roads);
+  for (const s of raised) {
+    const hi = Math.max(s.az, s.bz), lo = Math.min(s.az, s.bz); s.bank = hi > 0.05 && hi <= BANK;
+    if (hi > BANK && lo <= 4.6) { const x = (s.ax + s.bx) / 2, y = (s.ay + s.by) / 2; s.solid = !query(x - 8, y - 8, x + 8, y + 8, "segs").some(q => q.r.c <= 7 && Math.max(q.az, q.bz) < 1 && segDist2(x, y, q.ax, q.ay, q.bx, q.by) < 64); }      // dirt behind the walls, nobody drives through it
   }
   for (const w of m.water) { w.bb = bbox(w.o.flat()); insert(w, "water", w.bb); }
   for (const r of m.rivers) { r.bb = bbox(r.p); insert(r, "rivers", [r.bb[0] - r.w, r.bb[1] - r.w, r.bb[2] + r.w, r.bb[3] + r.w]); }

@@ -171,7 +171,7 @@ const NPC = (() => {
       else { a.s -= L; a.r = a.next.r; a.i = a.next.i; a.d = a.next.d; if (a.s > segDir(a.r, a.i, a.d)[2]) a.s = 0; }
       const [nx, ny] = segDir(a.r, a.i, a.d); a.next = nextStep(a.r, a.i + a.d, nx, ny, carOK, true);
     }
-    const [tx, ty, hx, hy] = trackPoint(a), ox = a.x, oy = a.y, k = Math.min(1, dt * 12); a.x += (tx - a.x) * k; a.y += (ty - a.y) * k; a.z += (a.tz - a.z) * k; const da = turnToward(a, hx, hy, Math.min(1, dt * 7));
+    const [tx, ty, hx, hy] = trackPoint(a), ox = a.x, oy = a.y, k = Math.min(1, dt * 12); a.x += (tx - a.x) * k; a.y += (ty - a.y) * k; a.z += (a.tz - a.z) * k; if (a.r.z) { const e = (a.r.z[a.i + a.d] - a.r.z[a.i]) / (Math.hypot(a.r.p[2 * (a.i + a.d)] - a.r.p[2 * a.i], a.r.p[2 * (a.i + a.d) + 1] - a.r.p[2 * a.i + 1]) || 1); a.nose = (a.nose || 0) + (Math.atan(e || 0) - (a.nose || 0)) * k * 0.5; } else a.nose = (a.nose || 0) * (1 - k * 0.5); const da = turnToward(a, hx, hy, Math.min(1, dt * 7));
     a.wheel = (a.wheel || 0) + (clamp(da / Math.max(dt, 0.001) * a.len * 0.6 / Math.max(2.5, a.v), -0.6, 0.6) - (a.wheel || 0)) * Math.min(1, dt * 8);
     a.vx = (a.x - ox) / dt; a.vy = (a.y - oy) / dt; a.roll += (clamp(-da / Math.max(dt, 0.001) * a.v * 0.0075, -0.085, 0.085) - a.roll) * Math.min(1, dt * 5);
   }

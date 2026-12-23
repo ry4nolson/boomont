@@ -97,12 +97,12 @@ float vegW = 0.;
   vec3 gr = diffuseColor.rgb * mix(vec3(.78, .86, .72), vec3(1.22, 1.12, .86), nA.g) * (.82 + .36 * nB.r);
   gr = mix(gr, gr * vec3(1.35, 1.12, .8), smoothstep(.56, .72, nB.g) * .55);
   float ur = texture2D(uUrban, (vWP.xz - uUrbanB.xy) / uUrbanB.zw).r + (nB.r - .5) * .34 + (nB.b - .5) * .1;
-  float k = smoothstep(.5, .57, ur);
+  float k = ${o.bank ? "0." : "smoothstep(.5, .57, ur)"};
   vec3 as = texture2D(uAsph, vWP.xz / 11.).rgb * (1.15 + nB.g * .55) * vec3(1.08, 1.04, .95);
   gr = mix(gr, as, k);
   if (uPhOn > .5) { vec3 p = photo(vWP.xz); vec4 nC = texture2D(uNoise, vWP.xz / 5.3), wr = texture2D(uWear, vWP.zx / 24.); float l = dot(p, vec3(.3, .55, .15)), hi = max(p.r, max(p.g, p.b)) + .004;
     // the photo knows what's green, what's dry and what's paved. it doesn't know where one stops, so the noise decides that
-    float veg = max(smoothstep(.0, .12, p.g / (max(p.r, p.b) + .004) - 1.), smoothstep(.2, .42, (p.r - p.b) / hi)); vec4 nE = texture2D(uNoise, vWP.xz / 1.7); veg = smoothstep(.36, .56, veg + (nC.r - .5) * .16 + (nE.r - .5) * .34 + (nE.b - .5) * .2);
+    float veg = max(smoothstep(.0, .12, p.g / (max(p.r, p.b) + .004) - 1.), smoothstep(.2, .42, (p.r - p.b) / hi)); vec4 nE = texture2D(uNoise, vWP.xz / 1.7); veg = smoothstep(.36, .56, veg + (nC.r - .5) * .16 + (nE.r - .5) * .34 + (nE.b - .5) * .2);${o.bank ? " veg = 1.; p = mix(p, l * vec3(.9, 1.12, .5), .8);" : ""}
     vec2 g2 = mat2(.8, -.6, .6, .8) * vWP.xz; vec3 m0 = max(texture2D(map, vMapUv, 12.).rgb, .01), dg = texture2D(map, vMapUv).rgb / m0, dh = texture2D(map, g2 / 6.1).rgb / m0;
     vec3 t = p; t.b = min(t.b, t.g * .56); t.r = max(t.r, t.g * .78); t = mix(t, vec3(l) * vec3(.93, 1.1, .5), .35);
     float cl = texture2D(uNoise, g2 / 13.).b * .6 + nC.g * .4; vec3 G = t * mix(dg, dh, .5) * mix(vec3(.9, .93, .86), vec3(1.08, 1.06, 1.), smoothstep(.3, .7, cl)) * mix(vec3(.84, .9, .8), vec3(1.14, 1.08, .98), smoothstep(.35, .65, nB.b * .6 + nB.r * .4)); G = mix(G, vec3(l) * vec3(1.32, 1.08, .74), smoothstep(.6, .72, nC.g * .5 + nB.g * .5) * .4);

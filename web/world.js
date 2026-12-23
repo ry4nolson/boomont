@@ -40,7 +40,7 @@ const WORLD = (() => {
     mats.stain = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uNoise: U.uNoise }, vertexShader: "attribute vec3 color; varying vec2 u, w; varying float a; void main() { u = uv * 2. - 1.; a = color.r; w = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "uniform sampler2D uNoise; varying vec2 u, w; varying float a; void main() { float n = texture2D(uNoise, w / 6.).b * .6 + texture2D(uNoise, w / 17.).g * .4; float k = smoothstep(1., .1, length(u) + (n - .5) * 1.3); gl_FragColor = vec4(vec3(.008), k * a); }" });
     { const t = tex(TEX.litter.c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.decal = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { road: 1, flatjunk: 1 }); tw.decal = [1, 1]; }
     mats.wire = new THREE.LineBasicMaterial({ color: 0x0c0d0f, transparent: true, opacity: 0.7 });
-    mats.ground = patch(new THREE.MeshStandardMaterial({ map: mats.lawn.map, normalMap: mats.lawn.normalMap, roughness: 0.95 }), { ground: 1 });
+    mats.ground = patch(new THREE.MeshStandardMaterial({ map: mats.lawn.map, normalMap: mats.lawn.normalMap, roughness: 0.95 }), { ground: 1 }); mats.bank = patch(new THREE.MeshStandardMaterial({ map: mats.lawn.map, normalMap: mats.lawn.normalMap, roughness: 0.95 }), { ground: 1, bank: 1 }); tw.bank = [14, 14];
   }
 
   // ---------------------------------------------------------------- geometry collector
@@ -80,25 +80,10 @@ const WORLD = (() => {
       b.quad(v(k, 1), v(k, -1), v(k + 1, -1), v(k + 1, 1), UP, col);
     }
   }
-  // left-pointing miter at every vertex of a polyline
-  function offsets(p) {
-    const n = p.length / 2, o = new Float32Array(n * 2);
-    for (let i = 0; i < n; i++) {
-      let nx = 0, nz = 0, lx = 0, lz = 0;
-      if (i > 0) { const dx = p[2 * i] - p[2 * i - 2], dz = p[2 * i + 1] - p[2 * i - 1], l = Math.hypot(dx, dz) || 1; lx = -dz / l; lz = dx / l; nx += lx; nz += lz; }
-      if (i < n - 1) { const dx = p[2 * i + 2] - p[2 * i], dz = p[2 * i + 3] - p[2 * i + 1], l = Math.hypot(dx, dz) || 1; if (!i) { lx = -dz / l; lz = dx / l; } nx += -dz / l; nz += dx / l; }
-      const l = Math.hypot(nx, nz) || 1; nx /= l; nz /= l;
-      const m = Math.min(2.2, 1 / Math.max(0.45, nx * lx + nz * lz));
-      o[2 * i] = nx * m; o[2 * i + 1] = nz * m;
-    }
-    return o;
-  }
-
   // ---------------------------------------------------------------- roads
   const Y = { area: 0.02, wet: 0.03, water: 0.045, drive: 0.055, lot: 0.06, walk: 0.075, curb: 0.09, road: 0.105, paint: 0.135 };
   const nodes = new Map();                       // "x,y" -> {n: arms, w: widest road}
   const NK = (x, y) => x + "," + y;
-  const walkW = r => r.s === 0 ? 0 : r.c >= 2 && r.c <= 6 && r.c !== 5 ? 2.2 : 0;
   // a measured color (0xrrggbb) as a tint for a texture, so the average comes out to what the photo says
   const avgs = {}, lin = v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
   function toned(c, src, k = 1) {
@@ -124,7 +109,7 @@ const WORLD = (() => {
     const lanes = Math.max(1, Math.round((r.o ? r.w : r.w / 2) / 3.5)), lane = r.c >= 7 ? r.w : r.o ? r.w / lanes : half / lanes, info = [r.c <= 1 ? -half : half, Math.floor(lane * 10) + 0.02 + 0.96 * (k3(r.p[0], r.p[1]) % 97 / 97)];
     const road = (y, col) => { const [w, h] = tw.asphalt, q = (e, a) => [...P(e, a, y, w, h), a, r._d[i + e], ...info]; bucket("asphalt").quad(q(0, half), q(0, -half), q(1, -half), q(1, half), UP, col); };
     (dirt ? (y, col) => rib(half, -half, y, "dirt", col) : road)(Y.road + lift, r.k ? toned(r.k, dirt ? "dirt" : "asphalt", dirt ? 1 : 0.8) : dirt ? [1.1, 1, 0.85] : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
-    if (up) deck(s, half + ww, za, zb, P);
+    if (up) { if (Math.max(za, zb) <= BANK) bank(r, i, za, zb); else deck(s, half + ww, za, zb, P); }
     if (r.c > 5) return;
     // paint, skipping junctions
     const d0 = r._d[i], d1 = r._d[i + 1], L = d1 - d0; if (L < 0.2) return;
@@ -156,6 +141,15 @@ const WORLD = (() => {
   }
   // is this bit of road under somebody else's lanes? then their paint wins
   function covered(x, z, y, r) { for (const s of query(x, z, x, z, "segs")) { const q = s.r; if (q === r || q.c > 5 || (q.n && q.n === r.n && q.o === r.o) || q.c > r.c || (q.c === r.c && q.w <= r.w)) continue; if (Math.abs(lerp(s.az, s.bz, 0.5) - (y - Y.paint)) > 1.5) continue; if (segDist2(x, z, s.ax, s.ay, s.bx, s.by) < (q.w / 2 - 0.5) ** 2) return true; } return false; }
+  // grass slopes down from anything raised only a little
+  function bank(r, i, za, zb) {
+    const B = r.bank, o = r._o, p = r.p, b = bucket("bank");
+    for (const k of [1, -1]) {
+      const R = k > 0 ? B.l : B.r, v = (n, t) => { const z = n === i ? za : zb, m = Math.hypot(o[2 * n], o[2 * n + 1]) || 1, d = (B.half * m + R[n] * t) * k / m, x = p[2 * n] + o[2 * n] * d, y = p[2 * n + 1] + o[2 * n + 1] * d; return [x, t ? -0.04 : z + 0.085, y, x / 14, -y / 14]; };
+      const s = Math.max(za, zb) / Math.max(0.5, (R[i] + R[i + 1]) / 2), l = Math.hypot(1, s), n = [o[2 * i] * k * s / l, 1 / l, o[2 * i + 1] * k * s / l], q = [v(i, 0), v(i, 1), v(i + 1, 1), v(i + 1, 0)];
+      if (k > 0) b.quad(q[1], q[0], q[3], q[2], n, WHITE); else b.quad(q[0], q[1], q[2], q[3], n, WHITE);
+    }
+  }
   // the sides, rails and legs of anything off the ground
   function deck(s, hw, za, zb, P) {
     const b = bucket("concrete"), dx = s.bx - s.ax, dz = s.by - s.ay, L = Math.hypot(dx, dz) || 1, C = [0.86, 0.85, 0.82], hi = Math.min(za, zb) > 4.6;

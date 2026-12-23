@@ -42,12 +42,21 @@ const GAME = (() => {
     const sp = v.spec, [fx, fy] = fwd(v.a), rx = -fy, ry = fx, g = groundAt(v.x, v.y, v.z); let vf = v.vx * fx + v.vy * fy, vr = v.vx * rx + v.vy * ry;
     const road = g.road, seg = g.seg, off = !road && WORLD.urbanAt(v.x, v.y) < 0.5, mud = off && sp !== VEH.lifted && sp !== VEH.pickup ? 1 : 0, wet = env.wet * 0.24, flood = (env.flood || 0) > 0.05 && v.z < 0.5 ? (v.type === "lifted" ? 0.9 : 0.42) : 1;
     v.road = road; v.sinking = v.sinking || 0;
-    if (v.z > g.z + 0.12) { v.vz = (v.vz || 0) - 16 * dt; v.z = Math.max(g.z, v.z + v.vz * dt); if (v.z === g.z) { if (v.vz < -6) { hurtCar(v, -v.vz * 1.4, null); if (v === car) { shake = 8; SFX.crash(v.x, v.y, 6); } } v.vz = 0; } } else { v.z += (g.z - v.z) * Math.min(1, dt * 14); v.vz = 0; }
+    // up a bank and off the top: whatever climb you had, you keep
+    const climb = v.vx * g.gx + v.vy * g.gy, bank = g.bank; let grip = 1;
+    if (!v.air && !v.sinking && ((v.climb || 0) > 1.1 && climb < v.climb - 0.8 || v.z > g.z + 0.2)) { v.air = 0.001; v.vz = Math.min(8.5, v.climb || 0); if (v.vz > 1) v.z = Math.max(v.z, g.z); }
+    if (v.air) {
+      v.air += dt; v.vz -= 9.81 * dt; v.z += v.vz * dt; grip = 0;
+      if (v.z <= g.z && v.vz > climb) v.z = g.z; else if (v.z <= g.z) { const hit = climb - v.vz; v.z = g.z; v.air = v.vz = 0; grip = 1; if (hit > 2.5) { v.squash = Math.min(0.16, hit * 0.018); if (v === car) { shake = Math.max(shake, Math.min(11, hit)); SFX.crash(v.x, v.y, Math.min(5, hit * 0.45)); } for (let i = 0; i < 8; i++) smoke(v.x + rand(-1, 1), v.y + rand(-1, 1), v.z + 0.1, 0.25, 0.5, 0.5); if (hit > 6) sparks(v.x, v.y, v.z + 0.15, 10); } if (hit > 9) hurtCar(v, (hit - 9) * 4, null); }
+    } else { v.z += (g.z - v.z) * (bank ? 1 : Math.min(1, dt * 14)); v.vz = 0; }
+    v.climb = v.air || !bank ? 0 : climb; v.squash = (v.squash || 0) * Math.exp(-dt * 7);
+    { const up = v.air ? Math.atan2(v.vz, Math.max(8, Math.abs(vf))) * 0.7 : Math.atan(g.gx * fx + g.gy * fy), tip = v.air ? 0 : Math.atan(g.gx * rx + g.gy * ry), k = Math.min(1, dt * (v.air ? 3 : 14)); v.nose = (v.nose || 0) + (up - (v.nose || 0)) * k; v.tip = (v.tip || 0) + (tip - (v.tip || 0)) * k; }
+    if (!grip) { gas = 0; hb = false; }
     if (!road && !v.sinking && v.z < 0.6 && inWater(v.x, v.y)) { v.sinking = 0.01; SFX.splash(v.x, v.y); for (let i = 0; i < 14; i++) R3.puff({ x: v.x, y: v.y, z: 0.2, vx: rand(-4, 4), vy: rand(-4, 4), vz: rand(2, 7), life: 0.9, size: 0.4, grow: 1, r: 0.7, g: 0.78, b: 0.82, a: 0.6, grav: 12 }); }
     const top = (mud ? 17 : off ? 30 : road && road.c <= 1 ? sp.top * 1.08 : sp.top) * flood * (v.boost || 1);
     if (v.sinking) { v.sinking += dt; const k = Math.exp(-3 * dt); vf *= k; vr *= k; gas = 0; }
     // tires hold mu * g and no more, shared between turning, gas and brakes. everything else falls out of that
-    const mu = sp.mu * (mud ? 0.5 : off ? 0.68 : 1) * (1 - wet * 1.1), MG = mu * 9.81, s = Math.abs(vf), base = sp.len * 0.58, P = sp.pw * (v.boost || 1);
+    const mu = sp.mu * (mud ? 0.5 : off ? 0.68 : 1) * (1 - wet * 1.1), MG = mu * 9.81 * grip + 0.001, s = Math.abs(vf), base = sp.len * 0.58, P = sp.pw * (v.boost || 1);
     let af = 0; if (v.shift > 0) v.shift -= dt;
     if (gas > 0) { if (vf < -0.3) af = MG * gas; else { af = Math.min(sp.pull * MG, P / Math.max(3, vf)) * gas * (v.shift > 0 ? 0.25 : 1); if (vf > top) af = 0; } }
     else if (gas < 0) af = vf > 0.4 ? MG * 0.95 * gas : vf > -9 ? 3 * gas : 0;
@@ -55,12 +64,13 @@ const GAME = (() => {
     const was = vf; vf += af * dt; vf -= Math.sign(vf) * Math.min(s, ((gas ? 0.15 : 0.55) + (off ? 0.9 : 0) + P / sp.top ** 3 * vf * vf * (flood < 1 ? 14 : 1)) * dt); if (vf > top * 1.02 && flood === 1) vf -= (vf - top) * dt; if (!gas && s < 0.25 || (gas < 0 && was > 0.4 && vf < 0)) vf = 0;
     // full lock when parking, a couple of degrees on the interstate. asks for slightly more than the tires have, so it pushes wide if you're rude
     const lock = Math.min(0.6, Math.atan(base * MG * 1.12 / Math.max(4, vf * vf))), yaw = vf * Math.tan(steer * lock) / base * (hb && s > 5 ? 1.7 : 1);
-    v.av += (yaw - v.av) * Math.min(1, dt * (Math.abs(vr) > 2 && !hb ? 5 : 9)); v.a += v.av * dt;
+    v.av += ((grip ? yaw : v.av * 0.9) - v.av) * Math.min(1, dt * (Math.abs(vr) > 2 && !hb ? 5 : 9)); v.a += v.av * dt;
     const side = Math.sqrt(Math.max(0.12, 1 - (Math.min(Math.abs(af), MG) / MG) ** 2 * (sp.rwd && gas > 0 ? 0.85 : 0.5))), hold = MG * side * (hb ? 0.38 : 1) * 1.15; vr -= clamp(vr * 14, -hold, hold) * dt;
-    const slide = Math.abs(vr) > 1.7 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (gas < -0.95 && s > 9); v.slide = slide ? Math.min(1, Math.abs(vr) / 7 + 0.3) : 0; v.speedF = vf;
+    const slide = grip && Math.abs(vr) > 1.7 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (grip && gas < -0.95 && s > 9); v.slide = slide ? Math.min(1, Math.abs(vr) / 7 + 0.3) : 0; v.speedF = vf;
     const GR = [0, 7.5, 13, 20, 28, 37, 80]; let ge = v.gear || 0; if (gas >= 0 && s > GR[ge + 1] * (0.62 + 0.38 * Math.max(0, gas)) && ge < 5) { ge++; if (gas > 0.5) { v.shift = 0.16; if (v.type === "ratrod" && s > 8) for (const k of [-1, 1]) for (let i = 0; i < 5; i++) R3.puff({ x: v.x - fx * 2 + rx * k * 0.5, y: v.y - fy * 2 + ry * k * 0.5, z: v.z + 0.35, vx: v.vx * 0.8 - fx * rand(1, 4), vy: v.vy * 0.8 - fy * rand(1, 4), vz: rand(0, 0.6), life: rand(0.07, 0.2), size: 0.13, grow: 1.4, r: 6, g: rand(1.6, 3), b: 0.4, a: 0.8 }); } } else if (ge > 0 && s < GR[ge] * (0.5 + 0.38 * Math.max(0, gas)) - 0.8) ge--; v.gear = ge; v.rpm = 0.16 + 0.84 * clamp(s / GR[ge + 1], 0, 1);
     v.vx = fx * vf + rx * vr; v.vy = fy * vf + ry * vr; const ox = v.x, oy = v.y; v.x += v.vx * dt; v.y += v.vy * dt;
-    if (v.z > 1.2 && seg) {                              // guard rails: slide along them instead of flying off
+    if (g.wall || !v.air && groundAt(v.x, v.y, v.z).wall) { const n = Math.hypot(v.vx, v.vy); v.x = ox - v.vx * dt; v.y = oy - v.vy * dt; v.vx *= -0.25; v.vy *= -0.25; if (n > 3) { sparks(v.x, v.y, v.z + 0.6, 6); impact(v, n); } }      // the walls under an overpass are holding up dirt
+    if (v.z > 1.2 && seg && !seg.bank && !v.air) {                              // guard rails: slide along them instead of flying off
       const q = groundAt(v.x, v.y, v.z); if (q.z < v.z - 0.9) { const dx = seg.bx - seg.ax, dy = seg.by - seg.ay, L = Math.hypot(dx, dy) || 1, al = (v.vx * dx + v.vy * dy) / L, im = Math.sqrt(Math.max(0, v.vx ** 2 + v.vy ** 2 - al * al)); v.vx = dx / L * al * 0.985; v.vy = dy / L * al * 0.985; v.x = ox + v.vx * dt; v.y = oy + v.vy * dt; if (groundAt(v.x, v.y, v.z).z < v.z - 0.9) { v.x = ox; v.y = oy; v.vx *= 0.5; v.vy *= 0.5; } if (im > 3) { sparks(v.x, v.y, v.z + 0.6, 5); impact(v, im * 0.6); } }
     }
     // tire marks and smoke, dirt off the road
@@ -157,7 +167,7 @@ const GAME = (() => {
 
   // ---------------------------------------------------------------- getting in and out
   // the rat rod always comes back: out of the water by itself, or from wherever it is with the button in the pause menu
-  function dryOff(v, x, y, z, a) { Object.assign(v, { x, y, z, a, vx: 0, vy: 0, vz: 0, av: 0, sinking: 0, dead: 0, burn: 0, hp: v.spec.hp, gone: 0, pitch: 0, roll: 0, bob: 0, parked: null, mode: v === car ? "player" : "free" }); }
+  function dryOff(v, x, y, z, a) { Object.assign(v, { x, y, z, a, vx: 0, vy: 0, vz: 0, av: 0, sinking: 0, dead: 0, burn: 0, hp: v.spec.hp, gone: 0, pitch: 0, roll: 0, nose: 0, tip: 0, air: 0, climb: 0, bob: 0, parked: null, mode: v === car ? "player" : "free" }); }
   function bringRod() {
     let v = cars.find(c => c.type === "ratrod" && !c.gone); if (v && v === car) return "you're in it"; if (S.stars) return "lose the cops first"; if (S.dead || S.busted || S.enter) return "hang on a second"; if (v && v.driver) v.driver = 0;
     const s = snapToRoad(player.x, player.y), spot = curb({ x: player.x, y: player.y }, -1.1); if (!v) { v = makeVehicle("ratrod", 0, 0, 0, { lock: 0, keep: 1 }); cars.push(v); } v.keep = 1; let [x, y] = [spot.x, spot.y];
@@ -337,7 +347,7 @@ const GAME = (() => {
   function tick(dt) {
     clockT += dt; NPC.step(dt);
     if (car === player) walk(dt); else { const v = car, st = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const slow = 5.5 - Math.min(2.5, Math.abs(v.speedF || 0) * 0.07); S.st = (S.st || 0) + clamp((stop ? 0 : st) - (S.st || 0), -dt * slow * 1.5, dt * slow * 1.5); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 7, dt * 5); if (S.pedal * gas < 0) S.pedal = 0; drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
-    for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.vx || v.vy || v.vz || v.av)) { drive(v, 0, 0, v.dead || !v.driver, dt); if (Math.hypot(v.vx, v.vy) < 0.25 && !(v.z > 0.5 && v.vz)) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
+    for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.vx || v.vy || v.vz || v.av)) { drive(v, 0, 0, v.dead || !v.driver, dt); if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
     carsCollide(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && SAVE.crime) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
     for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; carUpkeep(v, dt); if (v.gone && v !== car) cars.splice(i, 1); }
     if (S.dead > 0 && (S.dead -= dt / S.slow) <= 0.01) { S.dead = 0.01; restart(); } else if (S.busted > 0 && (S.busted -= dt / S.slow) <= 0.01) { S.busted = 0.01; restart(); }
