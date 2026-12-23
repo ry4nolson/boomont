@@ -1,14 +1,14 @@
 {
   "about": "the most an update can ask of a phone. tools/budget.js checks these on every pull request. raise one only on purpose, and say why in the pull request.",
-  "from": "ryan's android phone in the stress test, 2026-12-23: 60 fps straight down with about 1.1 million triangles, only 30 behind the car with about 3 million. draw calls barely mattered. limits are where things stand today plus a hair, so nothing gets heavier. goals are what 60 should take. pull each limit down as things get faster.",
+  "from": "ryan's android phone in the stress test, 2026-12-23: 60 fps straight down with about 1.1 million triangles, only 30 behind the car with about 3 million. draw calls barely mattered. then the game quit drawing what nobody can see, which cut that about in half. limits are where things stand since then plus a hair, so nothing gets heavier. goals are what 60 should take. pull each limit down as things get faster.",
   "limits": {
-    "calls_down": 350,
-    "calls_behind": 600,
-    "calls_seat": 850,
-    "tris_down": 1.15,
-    "tris_behind": 2.45,
-    "tris_seat": 3.7,
-    "sent": 1.25,
+    "calls_down": 300,
+    "calls_behind": 500,
+    "calls_seat": 750,
+    "tris_down": 0.9,
+    "tris_behind": 1.35,
+    "tris_seat": 2.35,
+    "sent": 0.45,
     "textures": 330,
     "shapes": 100,
     "download": 7
