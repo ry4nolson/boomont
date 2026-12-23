@@ -30,7 +30,7 @@ const MONICA = (() => {
     [[C, "there's a man asleep in the drive-thru at whazaburden."], [M, "is he breathing okay?"], [C, "he's snoring. there's nine cars behind him."], [M, "unit 4, wake him up gentle. then get him some coffee."]],
     [["unit 7", "monica, copper thieves again on {road}."], [M, "did they get it?"], ["unit 7", "they got the lights. i can't see anything."], [M, "well don't move, baby. i'll send somebody with a flashlight."]],
     [[C, "my husband's been on the roof for two hours."], [M, "is he stuck or is he hiding?"], [C, "...i'll call you back."], [M, "take your time, hon."]],
-    [["unit 8", "i'm at dollar general admission. they've got a raccoon."], [M, "for sale?"], ["unit 8", "no ma'am."], [M, "then he needs to go, eight."]],
+    [["unit 8", "i'm at the used to be a dollar. they've got a raccoon."], [M, "for sale?"], ["unit 8", "no ma'am."], [M, "then he needs to go, eight."]],
     [[M, "all units, church lets out in five minutes. let those folks pull out onto {road}. i'll know if you didn't."]],
     [["unit 2", "guy out here says he's the mayor."], [M, "is he?"], ["unit 2", "he's in a bathrobe."], [M, "that's not a no. be respectful."]],
     [[C, "are y'all busy?"], [M, "never too busy for you. what's going on, hon?"], [C, "nothing. it's just quiet over here."], [M, "well tell me about it. unit 5, somebody's lonely on {road}. go knock and say hey."]],
