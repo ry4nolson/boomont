@@ -76,6 +76,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `npc.js` traffic and people
 - `game.js` driving, walking, guns, cops, shops
 - `audio.js`, `hud.js`, `missions.js`
+- `bump.js` what's solid, what breaks, and how things fall over
 - `crew.js` the one of a kind people, and maloo and moon
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `main.js` boot, clock, camera moves, menus
@@ -196,6 +197,18 @@ like a go kart, on purpose. LAT in drive() is how hard the tires hold in a turn,
 two things keep it from feeling like a boat, so don't undo them. the car turns around its back axle (`tail`), not its middle. and the body leans to the outside of the turn, two degrees or so. it used to lean into the turn, five degrees, like a speedboat. traffic in npc.js follows the same lean.
 
 the handbrake is the only thing that breaks the back loose. stay on the gas to keep the slide going, lower MG * 0.55 for longer slides. `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
+
+## what's solid and what breaks
+
+buildings, overpasses, their pillars and the port cranes stay put. everything else comes down if you hit it: trees, poles, signs, signals, fences, trailers, the fortress wall, the derrick. power lines drop with their pole. go too slow to snap something and you lean on it till it gives. it all comes back when you reload.
+
+it's in bump.js. everything is a box that can be turned, and cars check their whole box against it. `KEEP` is how much speed you keep after breaking a thing, `hard` is how fast you have to be going, in meters a second.
+
+- new prop kind: give it a size in `DIM` and it's solid and breakable.
+- new thing in a hand made place: draw it inside `loose(kind, x, y, angle, half width, half length, height, draw, options)` and it falls over in one piece.
+- something that never moves: `solid(x, y, half width, half length, angle, bottom, top)`. save that for buildings.
+
+people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed cars get let through so the road doesn't lock up, so you'll still catch one now and then. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
 
 ## signs and landmarks
 

@@ -124,10 +124,14 @@ const GAME = (() => {
     if (!lean) v.leanT = Math.max(0, (v.leanT || 0) - dt * 0.5); BUMP.trample(v);
   }
   // still stuck inside something after all that? then you get set down next to it
-  let wedge = 0; const wedgeAt = [0, 0];
+  let wedge = 0, boxed = 0, ways = 0; const wedgeAt = [0, 0], boxAt = [0, 0];
   function unstick(dt) {
-    if (car === player || S.dead || car.sinking || car.air || Math.abs(S.pedal || 0) < 0.4) { wedge = 0; return; } if (Math.hypot(car.x - wedgeAt[0], car.y - wedgeAt[1]) > 0.8) { wedge = 0; wedgeAt[0] = car.x; wedgeAt[1] = car.y; return; }
-    if ((wedge += dt) < 1.6) return; wedge = 0; if (!BUMP.hits(car, car.x, car.y, car.a, -0.12)) return; const q = BUMP.open(car); if (!q) return; car.x = q[0]; car.y = q[1]; car.vx = car.vy = car.av = 0; BUMP.stats.freed++; HUD.toast("popped you loose");
+    if (car === player || S.dead || car.sinking || car.air) { wedge = boxed = ways = 0; return; } const gas = Math.abs(S.pedal || 0) > 0.4;
+    if (Math.hypot(car.x - wedgeAt[0], car.y - wedgeAt[1]) > 0.8) { wedge = 0; wedgeAt[0] = car.x; wedgeAt[1] = car.y; }
+    if (Math.hypot(car.x - boxAt[0], car.y - boxAt[1]) > 3.5) { boxed = ways = 0; boxAt[0] = car.x; boxAt[1] = car.y; }
+    if (!gas) return; wedge += dt; boxed += dt; ways |= S.pedal > 0 ? 1 : 2; const box = boxed > 6 && ways === 3;      // gas and reverse both tried for six seconds and you're still in the same spot
+    if (wedge < 1.6 && !box) return; wedge = 0; if (!box && !BUMP.hits(car, car.x, car.y, car.a, -0.12)) return; const q = BUMP.open(car, box ? 5 : 1); if (!q) return;
+    boxed = ways = 0; car.x = q[0]; car.y = q[1]; car.vx = car.vy = car.av = 0; BUMP.stats.freed++; HUD.toast("popped you loose");
   }
   function loosen(a) { if (a.mode !== "lane") return; a.mode = "free"; a.idle = 0; a.stuck = 0; }
   // the whole box, corners included

@@ -156,7 +156,7 @@ const BUMP = (() => {
   let DT = 1 / 120; const stats = { ghost: 0, freed: 0 };
 
   // closest spot nearby that's clear, for a car that got itself wedged
-  function open(v) { for (let r = 1; r < 16; r += 1) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = v.x + Math.cos(a) * r, y = v.y + Math.sin(a) * r; if (!hits(v, x, y, v.a, 0.1) && !inWater(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1) return [x, y]; } return null; }
+  function open(v, r0 = 1) { for (let r = r0; r < 30; r += 1) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = v.x + Math.cos(a) * r, y = v.y + Math.sin(a) * r; if (!hits(v, x, y, v.a, 0.1) && !inWater(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1) return [x, y]; } return null; }
 
   hooks.step.push(dt => { DT = dt; step(dt); });
   return { carBox, over, round, corners, inside, learn, near, hits, house, index, clear, addProp, put, take, knock, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };
