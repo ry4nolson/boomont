@@ -12,7 +12,7 @@ const BRAND = [
   [/jack in the/i, "jack's in a box"], [/dairy queen/i, "donkey quit"], [/^subway/i, "sub-par"], [/domino'?s/i, "chunkers"], [/pizza hut/i, null], [/little caesar/i, "lil' brutus"], [/raising cane/i, null], [/\bkfc\b/i, null], [/starbucks/i, null],
   [/\bexxon/i, "effoff"], [/^exxpress/i, "effpress mart"], [/^mobil\b/i, "immobil"], [/^shell\b/i, "shill"], [/^chevron/i, "chevwrong"], [/^valero/i, "valhero"], [/^texaco/i, "texahno"], [/^conoco/i, "co-no-go"], [/^circle k/i, "circle pay"],
   [/wal-?mart/i, "wal-most"], [/^target/i, "targette"], [/^kroger/i, "croaker"], [/dollar general/i, "dollar general admission"], [/family dollar/i, null], [/dollar tree/i, null],
-  [/^pho\b/i, "pho gettaboutit"], [/walgreens/i, "wahgrins"], [/\bcvs\b/i, null], [/best buy/i, "worst buy"], [/home depot/i, "home despot"], [/\blowe'?s/i, "lower's"], [/autozone/i, null], [/o'?reilly/i, "oh really auto"],
+  [/^pho\b/i, "pho gettaboutit"], [/walgreens/i, "wahblues"], [/\bcvs\b/i, null], [/best buy/i, "worst buy"], [/home depot/i, "home despot"], [/\blowe'?s/i, "lower's"], [/autozone/i, null], [/o'?reilly/i, "oh really auto"],
   [/wells fargo/i, null], [/^chase\b/i, null], [/capital one/i, "capita none"], [/motel 6/i, "motel 5"], [/la quinta/i, "la quit-a"], [/holiday inn/i, "holiday out"], [/hampton inn/i, "hamperton"],
   [/dillard'?s|jc ?penney/i, "dullard's"], [/^ross\b/i, "ross for loss"], [/cinemark|hollywood theaters/i, "cine-mark it down"], [/^rao'?s/i, "rao's-ish"],
 ];

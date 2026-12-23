@@ -2,11 +2,14 @@
 
 drive around boomont, a small parody of beaumont, tx. the real neighborhoods, cut out at full size and slid together. the camera looks straight down, like gta 1 and 2, and everything leans and throws shadows so it feels taller than it is. real streets, real aerial photos on the ground, real building heights and real trees.
 
-## run it
+## get it and run it
 
 ```
-cd web && python3 -m http.server 8000
+git clone https://github.com/ry4nolson/boomont.git
+cd boomont/web && python3 -m http.server 8000
 ```
+
+`git pull` gets whatever's new. there's nothing to install or build, but it does need the internet for three.js. opening index.html straight from the folder won't work, it has to come from a server.
 
 open http://localhost:8000. press anything to start.
 
