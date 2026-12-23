@@ -148,6 +148,8 @@ npx playwright install chromium
 node tools/budget.js
 ```
 
+**only drawing what you can see.** trees, fences, cars, people and signs are each one big pile that covers every direction around you, and the graphics chip used to draw all of it twice, even the stuff behind the camera. now `sift` in `render3d.js` sorts each pile every frame: things that can throw a shadow into view, then things you can only see, and the rest gets skipped. the mirrors count as looking. if you add a new pile, make it with `inst` and finish it with `done` and it gets this for free. don't change `count` after that. if a shader moves something way outside its own shape, set `reach` on the mesh bigger or it'll blink out at the edge of the screen.
+
 it only counts. it can't tell you if the javascript got slow or a shader got heavier, there's no graphics chip on those machines. that's what the stress test is for, so run it again after anything big.
 
 ## the buildings

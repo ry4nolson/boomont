@@ -64,7 +64,8 @@ const R3 = (() => {
     if (quality.sky === false) { U.uHtB.value.w = 0; return; }
     half = Math.ceil(half / 40) * 40; const st = half * 0.2, k = Math.round(cx / st) + "," + Math.round(cy / st) + "," + half, t = U.uT.value; if (k + "," + WORLD.version === htKey || (k === htKey.slice(0, k.length) && Math.abs(t - htT0) < 0.4)) return; htKey = k + "," + WORLD.version; htT0 = t;
     U.uHtB.value.set(Math.round(cx / st) * st, Math.round(cy / st) * st, half, 1);
-    camera.layers.set(1); const bg = scene.environment; scene.environment = null; scene.overrideMaterial = htM; const sh = renderer.shadowMap.enabled; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(htT); renderer.setClearColor(0, 1); renderer.autoClear = true; U.uHt.value = null; renderer.render(scene, camera); U.uHt.value = htT.texture; scene.overrideMaterial = null; scene.environment = bg; renderer.shadowMap.autoUpdate = true; camera.layers.set(0);
+    camera.layers.set(1); const bg = scene.environment; scene.environment = null; scene.overrideMaterial = htM; const sh = renderer.shadowMap.enabled; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(htT); renderer.setClearColor(0, 1); renderer.autoClear = true; U.uHt.value = null; for (const t in trees) if (trees[t].src) sift(trees[t], true); renderer.render(scene, camera); for (const t in trees) if (trees[t].src) sift(trees[t]);      // this one looks down on all of them
+    U.uHt.value = htT.texture; scene.overrideMaterial = null; scene.environment = bg; renderer.shadowMap.autoUpdate = true; camera.layers.set(0);
   }
   function initLights() {
     lmT = new THREE.WebGLRenderTarget(768, 768, { type: THREE.HalfFloatType, depthBuffer: false }); U.uLM.value = lmT.texture;
@@ -143,7 +144,32 @@ const R3 = (() => {
     for (const [n, s] of attrs) { const b = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); b.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, b); m.A[n] = b; }
     m.max = max; scene.add(m); return m;
   }
-  const done = m => { m.instanceMatrix.needsUpdate = true; for (const k in m.A) m.A[k].needsUpdate = true; m.visible = m.count > 0; };
+  // ---------------------------------------------------------------- only draw what somebody can see
+  // these meshes hold everything around you, 360 degrees, and three.js would draw every copy, twice. so each one gets sorted first:
+  // copies that can throw a shadow into view, then copies you can only see, and the rest doesn't get drawn or sent to the chip at all.
+  // the shadow pass stops after the first bunch
+  const eyes = new THREE.Frustum(), mirE = new THREE.Frustum(), moving = [], sx3 = new THREE.Vector3(), sy3 = new THREE.Vector3(), seen = []; let mirOn = false, castNow = true, sunSpan = 0, sunX = 0, sunY = 0, sightN = 0, sightK = "";
+  function sight(sd, x, y, span, mirror) {
+    eyes.setFromProjectionMatrix(M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); mirOn = !!mirror; if (mirror) mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse));
+    castNow = !quality.half || tick === 0; sx3.set(0, 1, 0).cross(sd).normalize(); sy3.copy(sd).cross(sx3); sunX = x * sx3.x + y * sx3.z; sunY = x * sy3.x + y * sy3.z; sunSpan = span + 1;
+    const k = camera.matrixWorldInverse.elements.join() + camera.projectionMatrix.elements[0] + "," + camera.projectionMatrix.elements[5] + "," + sunX + "," + sunY + "," + span + castNow + mirOn; if (k !== sightK) { sightK = k; sightN++; }
+  }
+  const inside = (f, x, y, z, r) => { for (const p of f.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return true; };
+  function sift(m, all) {
+    const n = m.n, a = m.src[0], B = m.bufs, G = m.geometry; if (!m.reach) { if (!G.boundingSphere) G.computeBoundingSphere(); m.reach = G.boundingSphere.center.length() + G.boundingSphere.radius + 0.3; }
+    let s = 0, v = 0; seen.length = 0; const order = m.order;
+    for (let i = 0; i < n; i++) {
+      if (all) { order[s++] = i; continue; } const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], R = m.reach * Math.sqrt(Math.max(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10]));
+      if (castNow && m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) order[s++] = i;
+      else if (inside(eyes, x, y, z, R) || mirOn && inside(mirE, x, y, z, R)) seen[v++] = i;
+    }
+    for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.shown = m.count = s + v; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
+    B.forEach((b, k) => { const q = b.itemSize, d = b.array, f = m.src[k]; for (let i = 0; i < m.count; i++) { let o = order[i] * q, t = i * q; for (let j = 0; j < q; j++) d[t++] = f[o++]; } b.updateRange.offset = 0; b.updateRange.count = m.count * q; b.needsUpdate = true; });
+  }
+  // the pile's finished for now. keep a copy, since the sorting shuffles it
+  function done(m) { if (!m.src) { m.bufs = [m.instanceMatrix, ...Object.values(m.A)]; m.src = m.bufs.map(b => new Float32Array(b.array.length)); m.order = new Uint16Array(m.max); moving.push(m); } m.n = m.count; m.bufs.forEach((b, k) => { const e = m.n * b.itemSize, d = m.src[k], f = b.array; for (let i = 0; i < e; i++) d[i] = f[i]; }); sift(m); }
+  // trees and fences only get laid out again when you've moved, but turning your head still changes which ones you see
+  const again = m => { if (m.src && m.sightN !== sightN) sift(m); };
   const known = (k, geo, ...a) => { BUMP.learn(k, geo); return inst(geo, ...a); };      // the collisions go by the size of the model
   function initThings() {
     const vm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1 });
@@ -201,7 +227,7 @@ const R3 = (() => {
   // ---------------------------------------------------------------- setup
   function init() {
     renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
+    renderer.shadowMap.enabled = true; { const f = renderer.shadowMap.render; renderer.shadowMap.render = (...a) => { for (const m of moving) m.count = m.casts; f.apply(renderer.shadowMap, a); for (const m of moving) m.count = m.shown; }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
     $("gl").appendChild(renderer.domElement);
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 3000);
     hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target);
@@ -266,6 +292,7 @@ const R3 = (() => {
     const span = far ? 95 : Math.min(260, Math.hypot(Wd, Hd) / 2 / scale + (mode ? 40 : 14)), cx = env.cine ? vx : far ? focus.x + Math.sin(camYaw) * 55 : camX, cy = env.cine ? vy : far ? focus.y - Math.cos(camYaw) * 55 : camY - (mode === 1 ? 22 : 0), tx = span * 2 / quality.shadow * 4, sxx = Math.round(cx / tx) * tx, syy = Math.round(cy / tx) * tx;
     sun.position.set(sxx + sd.x * 300, sd.y * 300, syy + sd.z * 300); sun.target.position.set(sxx, 0, syy); const sc = sun.shadow.camera; if (sc.right !== span) { sc.left = sc.bottom = -span; sc.right = sc.top = span; sc.near = 20; sc.far = 640; sc.updateProjectionMatrix(); }
     U.uHeat.value = mode >= 2 && !env.cine ? (1 - night) * (1 - over) * (1 - env.wet) * clamp(1 - Math.abs(H - 14.5) / 4, 0, 1) : 0;      // only from down low. from up top it just looks broken
+    sight(sd, sxx, syy, span, COCKPIT.look(focus, quality.mir || 0));
     // light map window
     PHOTO.update(cx, cy);
     const lh = far ? 210 : span * 1.02 + 10; U.uLMc.value.set(cx, cy, lh);
@@ -297,7 +324,7 @@ const R3 = (() => {
 
   function drawTrees(x, y, R) {
     { const m = trees.oak.material, w = env.camMode >= 2 || env.cine ? THREE.DoubleSide : THREE.FrontSide; if (m.side !== w) { m.side = w; m.needsUpdate = true; } }      // crowns are open underneath, and only a low camera can tell
-    R = Math.min(R, 330); const k = Math.round(x / 24) + "," + Math.round(y / 24) + "," + WORLD.version + "," + Math.round(R / 40); if (env.treeHit > 0) env.treeHit -= frameDt; else if (k === treeKey) return; treeKey = k;
+    R = Math.min(R, 330); const k = Math.round(x / 24) + "," + Math.round(y / 24) + "," + WORLD.version + "," + Math.round(R / 40); if (env.treeHit > 0) env.treeHit -= frameDt; else if (k === treeKey) { for (const t in trees) again(trees[t]); return; } treeKey = k;
     for (const t in trees) trees[t].count = 0;
     const all = []; for (const c of WORLD.near(x, y, R + 30)) for (const t of c.trees) { const d = (t.x - x) ** 2 + (t.y - y) ** 2; if (d < (R + 30) ** 2) all.push(d, t); }
     for (let i = 0; i < all.length; i += 2) { const t = all[i + 1], m = trees[t.k === "oak" && t.a > Math.PI ? "oak2" : t.k]; if (m.count >= m.max || t.gone) continue; if (t.hit) m.setMatrixAt(m.count, BUMP.pose(t, M4)); else place(m, m.count, t.x, t.y, t.z || 0, t.a, 0, 0, t.s); m.A.iCol.setXYZ(m.count, ...t.col); m.count++; }
@@ -305,7 +332,7 @@ const R3 = (() => {
   }
   // there are hundreds of panels, so they only get sorted out when you've moved, or while one's in the air
   let fenceKey = ""; function drawFences(x, y, R, dt) {
-    R = Math.min(R, 230); const k = Math.round(x / 20) + "," + Math.round(y / 20) + "," + WORLD.version + "," + Math.round(R / 30); if (env.fenceHit > 0) env.fenceHit -= dt; else if (k === fenceKey) return; fenceKey = k; fence.count = 0;
+    R = Math.min(R, 230); const k = Math.round(x / 20) + "," + Math.round(y / 20) + "," + WORLD.version + "," + Math.round(R / 30); if (env.fenceHit > 0) env.fenceHit -= dt; else if (k === fenceKey) return again(fence); fenceKey = k; fence.count = 0;
     for (const c of WORLD.near(x, y, R + 25)) for (const p of c.fences) { if (Math.abs(p.x - x) > R + 25 || Math.abs(p.y - y) > R + 25) continue; addProp(fence, p); } done(fence);
   }
   function addProp(m, p, extra) { const i = m.count; if (i >= m.max || p.gone) return; if (p.hit) m.setMatrixAt(i, BUMP.pose(p, M4)); else place(m, i, p.x, p.y, p.z || 0, p.a, p.px || 0, p.pr || 0, p.s || 1); m.A.iCol.setXYZ(i, ...hex(p.col)); m.A.iSt.setXYZW(i, extra || 0, 0, 0, 0); m.count++; }

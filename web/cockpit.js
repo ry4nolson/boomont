@@ -263,9 +263,13 @@ const COCKPIT = (() => {
     gauges(v, dt);
   }
   // what's behind you, drawn small, once for all the mirrors. every = how many frames to go between looks, 0 is never
+  const due = every => st.on && every && tick % every === 0;
+  function aimMir(v) { const a = v.a, fx = Math.sin(a), fy = -Math.cos(a), L = v.len / 2 + 0.05, y = (v.z || 0) + Math.min(1.7, (v.ht || 1.4) * 0.85) + 0.15; mirCam.position.set(v.x - fx * L, y, v.y - fy * L); mirCam.up.set(0, 1, 0); mirCam.lookAt(v.x - fx * (L + 20), y - 1.1, v.y - fy * (L + 20)); mirCam.updateMatrixWorld(); }
+  // the mirror camera, if it's going to get used this frame. render3d.js asks so it knows what has to be there
+  const look_ = (v, every) => { if (!due(every)) return null; aimMir(v); return mirCam; };
   function mirrors(renderer, scene, v, every) {
-    if (!st.on) return; U2.uMirK.value = every ? 1 : 0; if (!every || tick++ % every) return; const a = v.a, fx = Math.sin(a), fy = -Math.cos(a), L = v.len / 2 + 0.05, y = (v.z || 0) + Math.min(1.7, (v.ht || 1.4) * 0.85) + 0.15; mirCam.position.set(v.x - fx * L, y, v.y - fy * L); mirCam.up.set(0, 1, 0); mirCam.lookAt(v.x - fx * (L + 20), y - 1.1, v.y - fy * (L + 20)); mirCam.updateMatrixWorld();
+    if (!st.on) return; U2.uMirK.value = every ? 1 : 0; if (!every || tick++ % every) return; aimMir(v);
     const au = renderer.shadowMap.autoUpdate; group.visible = false; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(mirT); renderer.autoClear = true; renderer.render(scene, mirCam); renderer.shadowMap.autoUpdate = au; group.visible = true;
   }
-  return { init, seat, fov, snap, light, mirrors, inCar, get on() { return st.on; }, build, CABIN, st, get cur() { return cur; } };
+  return { init, seat, fov, snap, light, look: look_, mirrors, inCar, get on() { return st.on; }, build, CABIN, st, get cur() { return cur; } };
 })();
