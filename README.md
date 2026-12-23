@@ -29,7 +29,7 @@ want to fix it yourself? fork it, change something in `web/`, reload the page, s
 
 - if you touched a road or anything in core.js, run `node tools/drivecheck.js`. it drives every lane in town and lists anything that would stop a car. it needs node and nothing else.
 - names and jokes are all in `web/names.js`.
-- no real logos or brand names, and don't put anybody's real name or address in it.
+- no real logos or brand names, and don't put anybody's real name, face or address in it. the people in `web/crew/` said yes themselves.
 - anything you didn't make yourself (models, textures, sounds) needs a license that's ok in a public game, and a line in CREDITS.md.
 
 ## license
@@ -63,6 +63,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `npc.js` traffic and people
 - `game.js` driving, walking, guns, cops, shops
 - `audio.js`, `hud.js`, `missions.js`
+- `crew.js` the one of a kind people, and maloo and moon
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `main.js` boot, clock, camera moves, menus
 
@@ -192,3 +193,11 @@ mlk keeps its real name and gets the good stuff: median with palms and azaleas w
 the roof over the pumps is a building on the real map (type 6). `sortOut` in web/builds.js finds the ones at a gas station and `canopy` builds them open, with pumps. cars drive under them and only the pumps are solid (`c.pumps`). a brand's colors are in PAINT in web/places.js: background, letters, trim, stripe on the canopy.
 
 folsom ("foul drive") is on the map only so there's a corner of foul and odor. it's in LATE in tools/layout.py, which runs after all the loose ends are tied up so it can't move anything else. famous corners (FAMOUS in web/streets.js) get two big signs with both names turned at the driver. rerunning shrink.py can shuffle which bits of freeway count as a bridge, so keep the old freeway roads when only streets changed.
+
+## the crew, maloo and moon
+
+`web/crew.js` and `web/crew/`. ryan, adam and madi each stand in one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town.
+
+maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`, how they move is `gait`. nothing can hurt them.
+
+they all load after the game's up, about 4.5 mb, through `FOLK.add` in people.js. to add one or change one, `tools/crew/`: `pull.js` opens the glb in a browser and writes plain numbers and one picture, `pack.mjs` puts people on the same 24 bones as everybody else (so they get the same moves), gives the pets bones of their own, and thins it all out.
