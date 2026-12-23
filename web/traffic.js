@@ -119,7 +119,7 @@ const TRAFFIC = K => {
   function leader(a, W, sf) {
     let gap = Infinity, who = null, vel = 0; const far = W.n * 1.5;
     for (const o of near(a.x, a.y, Math.min(80, far))) {
-      if (o === a || o.down || o.hidden || o === a.around || Math.abs((o.z || 0) - a.z) > 3 || a.ghostT > 0 && (o === a.ghost || !a.ghost && o.mode === "lane" && o.v < 0.5 && Math.cos(o.a - a.a) < 0.7)) continue; const dx = o.x - a.x, dy = o.y - a.y; if (dx * Math.sin(a.a) - dy * Math.cos(a.a) < -a.len * 0.4 && dx * dx + dy * dy > 200) continue;
+      if (o === a || o.down || o.hidden || o === a.around || Math.abs((o.z || 0) - a.z) > 3 || a.skipT > 0 && (o === a.skip || !a.skip && o.mode === "lane" && o.v < 0.5 && Math.cos(o.a - a.a) < 0.7)) continue; const dx = o.x - a.x, dy = o.y - a.y; if (dx * Math.sin(a.a) - dy * Math.cos(a.a) < -a.len * 0.4 && dx * dx + dy * dy > 200) continue;
       let b = 1e9, k = 0; for (let i = 0; i < W.n; i++) { const q = (W.x[i] - o.x) ** 2 + (W.y[i] - o.y) ** 2; if (q < b) { b = q; k = i; } } if (b > 60 || !k) continue;
       const hx = W.hx[k], hy = W.hy[k], ex = o.x - W.x[k], ey = o.y - W.y[k], al = ex * hx + ey * hy, lat = Math.abs(-ex * hy + ey * hx); let hl = 0.4, hw = 0.4, c = 1;
       if (!o.isPed) { const ox = Math.sin(o.a), oy = -Math.cos(o.a), s = Math.abs(ox * hy - oy * hx); c = ox * hx + oy * hy; hl = Math.abs(c) * o.len / 2 + s * o.wid / 2; hw = s * o.len / 2 + Math.abs(c) * o.wid / 2; }
@@ -136,7 +136,7 @@ const TRAFFIC = K => {
   function conflict(a, sf) {
     const P = a.path, m = a.at; let end = m.jn + m.w + 7; for (const q of P.marks) if (q.kind === "in" && q.real && q.jn > m.jn && q.jn < end + 18) end = q.jn + q.w + 7; const W = swath(a, end - a.s + a.len), i0 = Math.max(1, Math.floor((sf - W.s0) / 1.5)), rA = rank(a); let hold = Infinity, zip = null; const cx = m.x, cy = m.y;
     for (const o of near(cx, cy, 50)) {
-      if (o === a || o.isPed || o.parked || o.dead || Math.abs((o.z || 0) - a.z) > 3 || a.ghostT > 0 && (o === a.ghost || !a.ghost && o.mode === "lane" && o.v < 0.5 && Math.cos(o.a - a.a) < 0.7)) continue; let U, of, stop = Infinity; const lane = o.mode === "lane" && o.path;
+      if (o === a || o.isPed || o.parked || o.dead || Math.abs((o.z || 0) - a.z) > 3 || a.skipT > 0 && (o === a.skip || !a.skip && o.mode === "lane" && o.v < 0.5 && Math.cos(o.a - a.a) < 0.7)) continue; let U, of, stop = Infinity; const lane = o.mode === "lane" && o.path;
       if (lane) { of = front(o); stop = o.stopS !== undefined && o.stopS > of - 1 && (o.v < 0.3 || o.v * o.v / 8 < o.stopS - of) ? o.stopS + 0.4 : Infinity; const far = Math.min(o.len + 12 + o.v * 4.2, stop - o.s + o.len * (0.5 - REAR)); if (o.swT !== clock) { o.sw = swath(o, o.len + 12 + o.v * 4.2); o.swT = clock; } U = o.sw; U.m = Math.min(U.n, Math.max(1, Math.floor(far / 1.5))); }
       else { const v = Math.hypot(o.vx, o.vy); if (v < 2) continue; const ux = o.vx / v, uy = o.vy / v, n = Math.min(40, Math.ceil((o.len + v * 2.2) / 1.5)); U = { s0: 0, n, m: n, x: [], y: [], hx: [], hy: [] }; for (let k = 0; k < n; k++) { const d = k * 1.5 - o.len / 2; U.x.push(o.x + ux * d); U.y.push(o.y + uy * d); U.hx.push(ux); U.hy.push(uy); } of = o.len; }
       const lim = ((a.wid + o.wid) / 2 + 0.45) ** 2; let I = -1, J = 0; for (let i = i0; i < W.n && I < 0; i++) for (let j = 0; j < U.m; j++) if ((W.x[i] - U.x[j]) ** 2 + (W.y[i] - U.y[j]) ** 2 < lim) { I = i; J = j; break; } if (I < 0) continue;
@@ -181,7 +181,7 @@ const TRAFFIC = K => {
   function drive(a, n, dt) {
     if (!a.path) return false; let P = a.path; const v = a.v; while (a.cur + 1 < a.legs.length && a.s > P.start[a.cur + 1]) a.cur++; const l = a.legs[a.cur]; a.r = l.r; a.i = l.i; a.d = l.d;
     if (P.len - a.s < AHEAD * 0.75 && !P.last) { const was = a.legs.length; extend(a); P = a.path; if (a.legs.length === was) P.last = 1; } if (P.last && P.len - a.s < 4) return cars.splice(n, 1);
-    const sf = front(a), panic = a.panic > 0, heavy = a.spec.mass > 3; if (panic) a.panic -= dt; if (a.ghostT > 0) a.ghostT -= dt;
+    const sf = front(a), panic = a.panic > 0, heavy = a.spec.mass > 3; if (panic) a.panic -= dt; if (a.skipT > 0) a.skipT -= dt;
     // look around about 25 times a second, and at crossing traffic about 7. the hands and feet run every step
     let stop = a.stopS ?? Infinity; a.tk = (a.tk || 0) - dt; a.td = (a.td || 0) + dt;
     if (a.tk <= 0) {
@@ -200,12 +200,12 @@ const TRAFFIC = K => {
     if (lead && !(panic && lead.who.isPed)) { const o = lead.who, still = !o.isPed && o.mode !== "lane" && o !== car && lead.vel < 0.5; ease(gap, lead.vel, o.isPed ? 2 : still ? 5.5 : 1.9, o.isPed ? 0.5 : 1.25 - a.temper * 0.5); if (gap < 0.6) acc = Math.min(acc, -6); }
     if (a.zip && !panic) ease(a.zip.gap, a.zip.vel, 1.5, 0.8);
     acc = clamp(acc, -8.5, panic ? 5 : pull); a.acc = (a.acc || 0) + (acc - (a.acc || 0)) * Math.min(1, dt * (acc < -4 ? 20 : 7)); a.v = Math.max(0, v + a.acc * dt); if (a.v < 0.04 && a.acc < 0.05) a.v = 0;
-    a.brake = a.acc < -0.7 || a.v < 0.15; if (a.v < 0.3 && stop < Infinity && a.at && stop > sf - 1 && a.cf < Infinity) a.waitT = (a.waitT || 0) + dt; else if (a.v > 2) a.waitT = 0; if (a.waitT > 14) { a.waitT = 6; a.ghost = null; a.ghostT = 3; }
+    a.brake = a.acc < -0.7 || a.v < 0.15; if (a.v < 0.3 && stop < Infinity && a.at && stop > sf - 1 && a.cf < Infinity) a.waitT = (a.waitT || 0) + dt; else if (a.v > 2) a.waitT = 0; if (a.waitT > 14) { a.waitT = 6; a.skip = null; a.skipT = a.ghost = 3; }
 
     // stuck behind something that isn't moving: lean on the horn, then go around
     if (a.v < 0.4 && lead && gap < 8 && !(a.stopS < sf + gap)) {
       const o = lead.who; a.stuck = (a.stuck || 0) + dt; if (a.stuck > 1.8 && !a.honked) { a.honked = 1; if (o === car || o.isPed) SFX.horn(a, 0.3 + a.temper * 0.5); }
-      if (o.isPed) { if (a.stuck > 12) a.honked = a.stuck = 0; } else if (o.mode !== "lane") { if (a.stuck > 3.2) { a.stuck = 2; pass(a, o); } } else if (a.stuck > 9 && Math.sin(a.a) * Math.sin(o.a) + Math.cos(a.a) * Math.cos(o.a) < 0.9) { a.ghost = o; a.ghostT = 3; a.stuck = 0; }      // two cars nosed into each other. somebody has to blink
+      if (o.isPed) { if (a.stuck > 12) a.honked = a.stuck = 0; } else if (o.mode !== "lane") { if (a.stuck > 3.2) { a.stuck = 2; pass(a, o); } } else if (a.stuck > 9 && Math.sin(a.a) * Math.sin(o.a) + Math.cos(a.a) * Math.cos(o.a) < 0.9) { a.skip = o; a.skipT = a.ghost = 3; a.stuck = 0; }      // two cars nosed into each other. somebody has to blink. ghost tells bump.js to let it
     } else if (a.v > 2) a.stuck = a.honked = 0;
     if (a.around) { const o = a.around, dx = o.x - a.x, dy = o.y - a.y, al = dx * Math.sin(a.a) - dy * Math.cos(a.a); if (al < -(a.len + o.len) / 2 - 0.5 || Math.hypot(dx, dy) > 24 || o.gone) { a.around = null; a.to = 0; } }
 
@@ -233,7 +233,7 @@ const TRAFFIC = K => {
 
   // ---------------------------------------------------------------- getting on the road
   function start(a, r, i, d, t, v) {                     // t meters along that stretch
-    const n = lanes(r).length; Object.assign(a, { r, i, d, legs: [leg(r, i, d, Math.floor(Math.random() * n))], cur: 0, path: null, s: 0, sh: 0, shv: 0, pi: 0, v: 0, acc: 0, wheel: 0, at: null, around: null, zip: null, stopS: undefined, stuck: 0, waitT: 0, arr: 0, lineT: 0, ghostT: 0, blink: 0 }); extend(a);
+    const n = lanes(r).length; Object.assign(a, { r, i, d, legs: [leg(r, i, d, Math.floor(Math.random() * n))], cur: 0, path: null, s: 0, sh: 0, shv: 0, pi: 0, v: 0, acc: 0, wheel: 0, at: null, around: null, zip: null, stopS: undefined, stuck: 0, waitT: 0, arr: 0, lineT: 0, skipT: 0, blink: 0 }); extend(a);
     // stuff that's already on the road starts in the lane it's going to need
     a.s = clamp(t, 0, a.path.len); let j = 0; while (j + 1 < a.legs.length && a.legs[j].want < 0) j++; if (a.legs[j].want >= 0 && a.legs[j].lane !== a.legs[j].want && v === undefined && a.path.start[j + 1] < 90) { relane(a, Math.min(n - 1, a.legs[j].want)); a.sh = 0; }
     const q = loc(a.path, a.s); if (v === undefined) { a.a = Math.atan2(q.hx, -q.hy); a.x = q.x + q.hx * a.len * REAR; a.y = q.y + q.hy * a.len * REAR; a.z = q.z; const m = a.path.marks.find(m => m.line > front(a) && m.kind !== "merge" && m.kind !== "main"); a.v = Math.min(vmax(a.path, q.i, a.s) * 0.85, m ? Math.sqrt(3 * (m.line - front(a))) : 99); } return a;

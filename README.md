@@ -153,7 +153,7 @@ none of it changes how anything drives. potholes and curbs are only looks.
 - `leader` is whatever's in front, car or person, and `drive` keeps a gap to it that grows with speed.
 - `marks` and `rules` are lights, stop signs and bigger roads. `conflict` compares two cars' lines at a junction and `rank` says who goes first. lefts wait for oncoming, right on red after a stop.
 - `lanework` gets over before a turn, or around somebody slow. `pass` goes around a wreck or a parked car.
-- if two cars really do lock up, they get to pass through each other after a while. that's `ghostT`. it's rare and it beats a jam that never ends.
+- if two cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends.
 
 ## the cars
 

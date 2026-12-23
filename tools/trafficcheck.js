@@ -6,7 +6,7 @@ const el = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimi
 const M = Object.create(Math); for (const k of Object.getOwnPropertyNames(Math)) M[k] = Math[k]; M.random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 const box = { console, performance, Math: M, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} }, navigator: {}, document: el(), location: { search: "", hash: "" }, matchMedia: () => ({ matches: false }), innerWidth: 1400, innerHeight: 900, THREE: el(), GAME: { eject() {} }, SFX: el(), R3: el(), HUD: el(), WORLD: { near: () => [] } };
 box.window = box.self = box; vm.createContext(box); const run = (s, f) => vm.runInContext(s, box, { filename: f }), load = f => run(fs.readFileSync(path.join(web, f), "utf8"), f);
-["names.js", "core.js", "models.js"].forEach(load); run("let camX = 0, camY = 0, scale = 5, camYaw = 0, car = {}, player = {}; const env = { hour: 14, rain: 0, camMode: 0 };"); ["traffic.js", "npc.js"].forEach(load);
+["names.js", "core.js", "models.js"].forEach(load); run("let camX = 0, camY = 0, scale = 5, camYaw = 0, car = {}, player = {}; const env = { hour: 14, rain: 0, camMode: 0 };"); ["bump.js", "traffic.js", "npc.js"].filter(f => fs.existsSync(path.join(web, f))).forEach(load);
 box.__m = JSON.parse(fs.readFileSync(path.join(web, "map.json"), "utf8")); run("prepare(__m); for (const f of hooks.ready) f();");
 const PLACES = { downtown: [60, 190], "far west": [-3176, -900], "old town": [-650, 60], "west side": [-2190, 1000], "south side": [1000, 1000], south: [-369, 1880] }, dt = 1 / 60;
 let bad = 0;
