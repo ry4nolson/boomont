@@ -33,9 +33,11 @@ async function visit([job, jobs, dice]) {
   for (let i = 0, was = -1, same = 0; i < 60 && same < 4; i++) { const n = CREW.folks.length + CREW.pets.length; same = n && n === was ? same + 1 : 0; was = n; await new Promise(r => setTimeout(r, 500)); }
   const spots = [], seen = new Set(), rows = []; let tex = 0, buf = 0; for (const r of MAP.roads) if (r.c <= 6) for (let i = 0; i < r.p.length; i += 2) { const k = Math.round(r.p[i] / 260) + "," + Math.round(r.p[i + 1] / 260); if (!seen.has(k)) { seen.add(k); spots.push([r.p[i], r.p[i + 1], MAP.names[r.n] ? streetName(MAP.names[r.n]) : ""]); } }
   spots.sort((a, b) => a[0] - b[0]); const from = Math.floor(spots.length * job / jobs), to = Math.floor(spots.length * (job + 1) / jobs); Object.assign(env, { frozen: true, forced: "clear", hour: 15, rain: 0, wet: 0, cloudy: 0 }); zoomMul = 1;
+  // the second worst of five frames. the height map redraws now and then, and one frame like that isn't what it costs to look at a place
+  const five = () => { const c = [], q = []; for (let i = 0; i < 5; i++) { K.step(1); c.push(K.calls); q.push(K.tris); } return [c, q].map(l => l.sort((a, b) => b - a)[1]); };
   for (let i = from; i < to; i++) {
     const [x, y, n] = spots[i]; K.seed(dice + i); MAIN.warp(x, y);
-    for (const cam of [0, 2]) { env.camMode = cam; scale = Math.min(innerWidth, innerHeight * 1.25) / 74; let calls = 0, tris = 0; K.step(cam ? 5 : 12); for (const back of cam ? [false, true] : [false]) { keys.behind = back; K.step(2); calls = Math.max(calls, K.calls); tris = Math.max(tris, K.tris); } keys.behind = false; rows.push({ cam, x: Math.round(x), y: Math.round(y), n, calls, tris }); }
+    for (const cam of [0, 2]) { env.camMode = cam; scale = Math.min(innerWidth, innerHeight * 1.25) / 74; let calls = 0, tris = 0; K.step(cam ? 3 : 12); for (const back of cam ? [false, true] : [false]) { keys.behind = back; const [c, q] = five(); calls = Math.max(calls, c); tris = Math.max(tris, q); } keys.behind = false; rows.push({ cam, x: Math.round(x), y: Math.round(y), n, calls, tris }); }
     tex = Math.max(tex, K.tex); buf = Math.max(buf, K.buf); if (i % 8 === 0) await new Promise(r => setTimeout(r));
   }
   return { ms: performance.now() - T0, rows, tex, buf, folks: CREW.folks.length };

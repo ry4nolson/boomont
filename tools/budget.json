@@ -1,6 +1,6 @@
 {
   "about": "the most an update can ask of a phone. tools/budget.js checks these on every pull request. raise one only on purpose, and say why in the pull request.",
-  "from": "2026-12-23: today's worst spot plus about a quarter. a guess until the stress test (?stress) gets run on a real phone.",
+  "from": "2026-12-23: today's worst spot plus about a quarter. ryan's m4 pro never broke in the stress test, so the phone decides. a guess until it gets run on one.",
   "limits": {
     "calls_down": 350,
     "calls_behind": 1200,

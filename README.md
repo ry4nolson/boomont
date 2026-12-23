@@ -141,7 +141,7 @@ two halves. the stress test finds out what a real phone or computer can take, an
 
 **the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about two and a half minutes: every graphics level, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. it does both cameras and ends with something you can copy and send. it doesn't change your settings.
 
-**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in both cameras, and counts draw calls, triangles, memory and download size at the worst spot in town. it runs by itself on every pull request (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it.
+**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in both cameras, and counts draw calls, triangles, memory and download size at the worst spot in town. it runs by itself on every pull request (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. blocks you just came from stay loaded and still get drawn, so a spot can cost twice as much after driving around as it does right after a jump. the check visits spots in order across town, so it sees the worse number.
 
 ```
 npm install --no-save playwright three@0.158.0
