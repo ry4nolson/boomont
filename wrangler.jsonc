@@ -5,5 +5,7 @@
   "name": "boomont",
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
-  "assets": { "directory": "./web" }
+  "assets": { "directory": "./web" },
+  // has to be here, even empty, or cloudflare's build fails on every pull request
+  "previews": {}
 }

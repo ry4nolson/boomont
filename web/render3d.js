@@ -1,7 +1,8 @@
 // three.js renderer: camera, sun and moon, the light map, shadows, bloom, and everything that moves.
 // game positions are 2d map meters (x east, y south, z up). three's axes are X = x, Y = z, Z = y.
 "use strict";
-let camX = 0, camY = 0, scale = 5, zoomMul = 1, shake = 0, camYaw = 0;
+let camX = 0, camY = 0, scale = 5, zoomMul = 1, shake = 0, camYaw = 0, camBase = 0;      // camBase is which way you're headed, camYaw is where the camera really points
+const look = { yaw: 0, p: 0, t: 9, wait: 1, k: 1 };       // the free look: how far around, how far up or down, how long since you touched it
 const env = { hour: 17.1, speed: 1 / 50, wet: 0, rain: 0, cloud: 0.25, target: 0, flash: 0, sepia: 0, grey: 0, hurt: 0, frozen: false, forced: null };   // speed: game hours per real second
 
 const R3 = (() => {
@@ -151,11 +152,12 @@ const R3 = (() => {
     // the canvas leaves the clear parts black, which would put a dark edge on every leaf once it's shrunk. so they get a middle gray
     const lc = TEX.leaf.c, li = lc.getContext("2d").getImageData(0, 0, lc.width, lc.height), ld = new Uint8Array(li.data.length); for (let y = 0; y < lc.height; y++) for (let x = 0, w = lc.width; x < w; x++) { const i = (y * w + x) * 4, o = ((lc.height - 1 - y) * w + x) * 4, a = li.data[i + 3], v = a > 40 ? li.data[i] : 90; ld[o] = ld[o + 1] = ld[o + 2] = v; ld[o + 3] = a; }
     const lt = new THREE.DataTexture(ld, lc.width, lc.height, THREE.RGBAFormat); lt.generateMipmaps = true; lt.minFilter = THREE.LinearMipmapLinearFilter; lt.magFilter = THREE.LinearFilter; lt.anisotropy = 2; lt.needsUpdate = true;
-    const lm = patch(new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 }), { leaf: 1, fade: 1 }), ld2 = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: lt, alphaTest: 0.4, side: THREE.DoubleSide });
-    ld2.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); };
+    const lm = patch(new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 }), { leaf: 1, fade: 1 }), leafDepth = map => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); }; return d; }, ld2 = leafDepth(lt);
     lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); }
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
     for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...SPOTS.KINDS, ...HOMES.KINDS]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
+    // big mama's plants. they're props, so you can run them over, but they get leaves instead of paint
+    { const jt = JUNGLE.sheet(), jm = patch(new THREE.MeshStandardMaterial({ map: jt, roughness: 0.9, side: THREE.DoubleSide }), { leaf: 1, lush: 1, fade: 1 }), jd = leafDepth(jt); for (const k of JUNGLE.KINDS) { props[k] = inst(JUNGLE.geometry(k), jm, 160, [["iCol", 3], ["iSt", 4]]); props[k].customDepthMaterial = jd; } }
     fence = inst(propGeometry("fence"), pm, 1600, [["iCol", 3], ["iSt", 4]]);
     const hm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1, heli: 1 });
     under = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "varying vec2 u; void main() { u = uv * 2. - 1.; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }", fragmentShader: "varying vec2 u; void main() { vec2 q = smoothstep(vec2(1.), vec2(.45), abs(u)); gl_FragColor = vec4(0., 0., 0., q.x * q.y * .62); }" }), 160, [], false); under.renderOrder = 3;
@@ -230,9 +232,12 @@ const R3 = (() => {
     const h = (Hd / 2) / (Math.tan(FOV * Math.PI / 360) * scale), mode = env.camMode || 0; let sx = 0, sy = 0; if (shake > 0) { sx = (Math.random() - 0.5) * shake / 14; sy = (Math.random() - 0.5) * shake / 14; }
     const z = focus.z || 0;
     if (mode >= 2) {
-      const zm = clamp(1 / zoomMul, 0.6, 2.4), up_ = focus.perch ? 1 : 0, d = (focus.isPed ? 5.2 + up_ * 3.4 : 7.6 + Math.min(4, Math.hypot(focus.vx, focus.vy) * 0.07) + focus.len * 0.3) * zm, up = (focus.isPed ? 2.7 + up_ * 1.8 : 3.1 + (focus.ht || 1.5) * 0.45) * zm, fx = Math.sin(camYaw), fy = -Math.cos(camYaw);
-      let k = 1; for (let t = 0.25; t <= 1; t += 0.125) if (z < 4 && buildingAt(focus.x - fx * d * t, focus.y - fy * d * t)) { k = Math.max(0.25, t - 0.15); break; }
-      camPos.set(focus.x - fx * d * k + sx * 0.3, z + up + (1 - k) * 2.5, focus.y - fy * d * k + sy * 0.3); camLook.set(focus.x + fx * 6, z + 1.2, focus.y + fy * 6); camera.up.set(0, 1, 0); camera.near = 0.6; camera.far = 1900;
+      const zm = clamp(1 / zoomMul, 0.6, 2.4), up_ = focus.perch ? 1 : 0, d0 = (focus.isPed ? 5.2 + up_ * 3.4 : 7.6 + Math.min(4, Math.hypot(focus.vx, focus.vy) * 0.07) + focus.len * 0.3) * zm, up0 = (focus.isPed ? 2.7 + up_ * 1.8 : 3.1 + (focus.ht || 1.5) * 0.45) * zm, fx = Math.sin(camYaw), fy = -Math.cos(camYaw);
+      // swing it over the top or down low, same distance from the car. lower than the ground turns into looking up
+      const e0 = Math.atan2(up0, d0), e = clamp(e0 + look.p, 0.03, 1.25), R = Math.hypot(d0, up0), d = R * Math.cos(e), up = R * Math.sin(e);
+      let k = 1; for (let t = 0.25; t <= 1; t += 0.125) if (z < 4 && buildingAt(focus.x - fx * d * t, focus.y - fy * d * t)) { k = Math.max(0.25, t - 0.15); break; } k = look.k = k < look.k ? k : look.k + (k - look.k) * Math.min(1, dt * 4);
+      camPos.set(focus.x - fx * d * k + sx * 0.3, z + up + (1 - k) * 2.5, focus.y - fy * d * k + sy * 0.3); camPos.y = Math.max(camPos.y, groundAt(camPos.x, camPos.z, z).z + 0.5);
+      const ahead = 6 * clamp((1.25 - e) / (1.25 - e0), 0, 1); camLook.set(focus.x + fx * ahead, z + 1.2 + Math.tan(Math.max(0, 0.03 - e0 - look.p)) * (d + ahead), focus.y + fy * ahead); camera.up.set(0, 1, 0); camera.near = 0.6; camera.far = 1900;
       if (mode === 3 && !focus.isPed) { const a = focus.a, hx = Math.sin(a), hy = -Math.cos(a), o = focus.len * 0.2, ey = z + (focus.ht || focus.spec.ht) * 0.86 + (focus.bob || 0); camPos.set(focus.x + hx * o, ey, focus.y + hy * o); camLook.set(focus.x + hx * 30, ey - 0.7 + (focus.pitch || 0) * 26, focus.y + hy * 30); camera.up.set(Math.cos(a) * (focus.roll || 0) * 0.5, 1, Math.sin(a) * (focus.roll || 0) * 0.5); camera.near = 0.25; }
     } else {
       const tilt = mode === 1 ? 0.62 : 0.0; camPos.set(camX + sx, z + h * Math.cos(tilt), camY + sy + h * Math.sin(tilt)); camLook.set(camX + sx, z, camY + sy); camera.up.set(0, mode === 1 ? 1 : 0, mode === 1 ? 0 : -1); camera.near = Math.max(2, h * 0.08); camera.far = h * 3.2 + 260;
@@ -329,7 +334,7 @@ const R3 = (() => {
     const on = night > 0.25 || env.rain > 0.3 ? 1 : 0;
     for (const a of window.cars || cars) {
       if (!inLM(a.x, a.y, 12)) continue; const near = vehNear[a.type], big = pxm / Math.max(1, Math.hypot(a.x - camera.position.x, (a.z || 0) - camera.position.y, a.y - camera.position.z)); a.fine = big > (a.fine ? 21 : 24); const m = near && a.fine && near.count < near.max ? near : veh[a.type], i = m.count; if (i >= m.max) continue;
-      const lit = on && a.driver ? 1 : 0, siren = a.siren ? 1 : 0, wreck = a.dead ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
+      const lit = a.driver && (a.lamp ?? on) ? 1 : 0, siren = a.siren ? 1 : 0, wreck = (a.lit = lit, a.dead) ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
       if (a.up === undefined || ((tickV + a.id) & 7) === 0) { const g = groundAt(a.x, a.y, a.z || 0).road ? 0.118 : 0.062; if (a.up === undefined) a.lift = g; a.up = g; } a.lift += (a.up - a.lift) * Math.min(1, frameDt * 9);      // the pavement has a thickness. tires go on top of it, not in it
       place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0), (a.roll || 0) + (a.tip || 0)); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / (WHEEL[a.type] || 0.34)) % (Math.PI * 2); m.A.iMo.setXYZ(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 : 0); } m.count++;
       const fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2;
