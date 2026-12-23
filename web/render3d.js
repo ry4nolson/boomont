@@ -120,7 +120,7 @@ const R3 = (() => {
     const lm = patch(new THREE.MeshStandardMaterial({ map: new THREE.CanvasTexture(TEX.leaf.c), roughness: 0.9 }), { leaf: 1, fade: 1 }); lm.map.wrapS = lm.map.wrapT = THREE.RepeatWrapping; lm.shadowSide = THREE.FrontSide;   // crowns have no undersides
     for (const [k, n] of [["oak", 1100], ["pine", 1300], ["palm", 400], ["bush", 1200]]) trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]);
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
-    for (const k of ["lamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", ...YARD.KINDS]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
+    for (const k of ["lamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", ...YARD.KINDS, ...SPOTS.KINDS]) props[k] = inst(propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     const hm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1, heli: 1 });
     heli = inst(heliGeometry(), hm, 1, [["iCol", 3], ["iSt", 4]]); rotor = new THREE.Mesh(rotorGeometry(), new THREE.MeshBasicMaterial({ color: 0x101112, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); rotor.visible = false; scene.add(rotor);
     marker = []; for (let i = 0; i < 8; i++) {

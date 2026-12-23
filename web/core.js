@@ -210,7 +210,7 @@ function prepare(m) {
 }
 
 function parody(p) {
-  for (const [re, to] of BRAND) if (re.test(p.n)) return to;
+  for (const [re, to] of BRAND) if (re.test(p.n || "")) return to;
   const l = BY_KIND[p.k];
   return l ? l[Math.abs(Math.round(p.x * 7 + p.y * 13)) % l.length] : null;
 }

@@ -86,13 +86,13 @@ const VEH = {
   compact: { name: "neches hatch", len: 3.9, wid: 1.74, ht: 1.42, top: 50, mu: 0.86, pw: 58, pull: 0.42, rwd: 0, acc: 10, grip: 9, turn: 1.08, mass: 1, hp: 90, w: 12 },
   sedan:   { name: "orleans", len: 4.8, wid: 1.86, ht: 1.42, top: 55, mu: 0.86, pw: 74, pull: 0.48, rwd: 0, acc: 11, grip: 8.5, turn: 1, mass: 1.2, hp: 100, w: 22 },
   sports:  { name: "calder gt", len: 4.5, wid: 1.92, ht: 1.16, top: 75, mu: 1.0, pw: 150, pull: 0.74, rwd: 1, acc: 19, grip: 10.5, turn: 1.12, mass: 1.1, hp: 90, w: 5 },
-  muscle:  { name: "spindletop v8", len: 4.9, wid: 1.92, ht: 1.3, top: 69, mu: 0.88, pw: 138, pull: 0.74, rwd: 1, acc: 17, grip: 6.6, turn: 1, mass: 1.35, hp: 110, w: 6 },
+  muscle:  { name: "swindletop v8", len: 4.9, wid: 1.92, ht: 1.3, top: 69, mu: 0.88, pw: 138, pull: 0.74, rwd: 1, acc: 17, grip: 6.6, turn: 1, mass: 1.35, hp: 110, w: 6 },
   pickup:  { name: "big thicket 1500", len: 5.7, wid: 2.04, ht: 1.86, top: 48, mu: 0.78, pw: 80, pull: 0.5, rwd: 1, acc: 11, grip: 7.4, turn: 0.92, mass: 1.7, hp: 140, w: 28 },
   suv:     { name: "dowlen", len: 5.0, wid: 2.0, ht: 1.8, top: 51, mu: 0.8, pw: 76, pull: 0.5, rwd: 0, acc: 10.5, grip: 7.6, turn: 0.94, mass: 1.6, hp: 130, w: 18 },
   van:     { name: "gulf hauler", len: 5.4, wid: 2.04, ht: 2.2, top: 43, mu: 0.72, pw: 52, pull: 0.42, rwd: 1, acc: 8, grip: 7, turn: 0.88, mass: 1.8, hp: 130, w: 7 },
   truck:   { name: "box truck", len: 7.6, wid: 2.4, ht: 3.2, top: 33, mu: 0.62, pw: 30, pull: 0.36, rwd: 1, acc: 6.5, grip: 6.4, turn: 0.74, mass: 3.2, hp: 200, w: 6 },
-  taxi:    { name: "beaumont yellow", len: 4.8, wid: 1.86, ht: 1.42, top: 52, mu: 0.84, pw: 72, pull: 0.48, rwd: 0, acc: 12, grip: 8.6, turn: 1, mass: 1.2, hp: 100, w: 4 },
-  cop:     { name: "beaumont pd cruiser", len: 4.95, wid: 1.92, ht: 1.46, top: 64, mu: 0.95, pw: 112, pull: 0.62, rwd: 0, acc: 15.5, grip: 9.4, turn: 1.08, mass: 1.45, hp: 130, w: 0 },
+  taxi:    { name: "boomont yellow", len: 4.8, wid: 1.86, ht: 1.42, top: 52, mu: 0.84, pw: 72, pull: 0.48, rwd: 0, acc: 12, grip: 8.6, turn: 1, mass: 1.2, hp: 100, w: 4 },
+  cop:     { name: "boomont pd cruiser", len: 4.95, wid: 1.92, ht: 1.46, top: 64, mu: 0.95, pw: 112, pull: 0.62, rwd: 0, acc: 15.5, grip: 9.4, turn: 1.08, mass: 1.45, hp: 130, w: 0 },
   swat:    { name: "swat van", len: 6.2, wid: 2.3, ht: 2.7, top: 42, mu: 0.72, pw: 60, pull: 0.45, rwd: 1, acc: 12, grip: 7.6, turn: 0.86, mass: 3.2, hp: 260, w: 0 },
   lifted:  { name: "mudbug 4x4", len: 5.8, wid: 2.3, ht: 2.5, top: 44, mu: 0.72, pw: 82, pull: 0.52, rwd: 1, acc: 13, grip: 7.2, turn: 0.9, mass: 2.2, hp: 180, w: 0 },
 };
@@ -217,9 +217,9 @@ function treeGeometry(kind) {
   // leaves come in clumps. they're spread over a dome so it reads right from straight up, with a dark middle under them
   const crown = (n, y, R, H, r, sq, seed) => { m.blob(0, y - H * 0.1, 0, R * 0.74, 1, 1, H / R * 0.8, 0.1); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, a = i * 2.39996 + seed, q = Math.sin(Math.min(1, t * 1.12) * Math.PI / 2), h = Math.cos(Math.min(1, t * 1.12) * Math.PI / 2), w = Math.sin(i * 7.3 + seed) * 0.13, k = r * (0.82 + 0.3 * Math.abs(Math.sin(i * 3.7 + seed))); m.blob(Math.cos(a) * R * (q * 0.86 + w), y + H * 0.72 * h + w, Math.sin(a) * R * (q * 0.86 + w), k, 1, 1, sq, 0.09); } const P = [], A = []; for (let i = 0; i < m.p.length; i += 9) { const o = m.p, ux = o[i + 3] - o[i], uy = o[i + 4] - o[i + 1], uz = o[i + 5] - o[i + 2], vx = o[i + 6] - o[i], vy = o[i + 7] - o[i + 1], vz = o[i + 8] - o[i + 2], nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; if (m.a[i / 3] === 1 && ny < -0.25 * Math.hypot(nx, ny, nz)) continue; P.push(...o.slice(i, i + 9)); A.push(...m.a.slice(i / 3, i / 3 + 3)); } m.p = P; m.a = A; };   // nobody ever sees the undersides
   if (kind === "oak") {
-    m.cyl(0, 1.7, 0, 0.3, 3.4, "y", 0, 7, 0.2); crown(34, 4.7, 3.6, 2.6, 0.92, 0.85, 7);
+    m.cyl(0, 2.7, 0, 0.32, 5.4, "y", 0, 7, 0.15); for (const [x, z] of [[-0.7, 0.3], [0.6, 0.5], [0.1, -0.75]]) { const o = [x * 0.1, 2.9, z * 0.1], e = [x * 2, 4.9, z * 2], w = 0.1; m.quad([o[0] - w, o[1], o[2]], [o[0] + w, o[1], o[2]], [e[0] + w, e[1], e[2]], [e[0] - w, e[1], e[2]], 0); m.quad([o[0], o[1], o[2] - w], [o[0], o[1], o[2] + w], [e[0], e[1], e[2] + w], [e[0], e[1], e[2] - w], 0); } crown(34, 4.7, 3.6, 2.6, 0.92, 0.85, 7);
   } else if (kind === "pine") {
-    m.cyl(0, 4.7, 0, 0.24, 9.4, "y", 0, 6, 0.1); crown(24, 9.2, 2.2, 2.7, 0.62, 0.66, 3);
+    m.cyl(0, 4.95, 0, 0.24, 9.9, "y", 0, 6, 0.1); crown(24, 9.2, 2.2, 2.7, 0.62, 0.66, 3);
   } else if (kind === "palm") {
     m.cyl(0.1, 3, 0, 0.2, 6, "y", 0, 7, 0.14);
     for (let i = 0; i < 11; i++) {

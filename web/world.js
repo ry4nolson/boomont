@@ -214,8 +214,8 @@ const WORLD = (() => {
   }
   function building(b) {
     const p = b.p, st = b.t || 0, hs = hash(b), R = rng(hs), h = b.h, n = p.length / 2, area = Math.abs(polyArea(p));
-    let wall = WALL[st]; if (st === 0 && hs % 10 < 4) wall = "brick"; if (st === 5 && hs % 3 === 0) wall = "brick"; if (st === 1 && hs % 4 === 0) wall = "brick"; if (st === 6 && area > 30) wall = "siding";
-    const wc = st === 0 ? (wall === "brick" ? [[1, 1, 1], [1.12, 0.96, 0.86], [0.8, 0.8, 0.82]][hs % 3] : SIDING[hs % SIDING.length]) : st === 1 ? [[1, 1, 1], [0.92, 0.82, 0.72], [0.84, 0.9, 0.94], [1.02, 0.96, 0.9]][hs % 4] : st === 2 ? [[1, 1, 1], [0.86, 0.8, 0.72], [0.74, 0.8, 0.88]][hs % 3] : WHITE;
+    let wall = WALL[st]; if (st === 0 && hs % 10 < 4) wall = "brick"; if (st === 5 && hs % 3 === 0) wall = "brick"; if (st === 1 && hs % 4 === 0) wall = "brick"; if (st === 6 && area > 30) wall = "siding"; if (b.m) wall = b.m;
+    const wc = b.mc ? b.mc : st === 0 ? (wall === "brick" ? [[1, 1, 1], [1.12, 0.96, 0.86], [0.8, 0.8, 0.82]][hs % 3] : SIDING[hs % SIDING.length]) : st === 1 ? [[1, 1, 1], [0.92, 0.82, 0.72], [0.84, 0.9, 0.94], [1.02, 0.96, 0.9]][hs % 4] : st === 2 ? [[1, 1, 1], [0.86, 0.8, 0.72], [0.74, 0.8, 0.88]][hs % 3] : WHITE;
     const floorH = st === 2 || st === 5 ? 3.2 : Math.max(3, h / Math.max(1, Math.round(h / 4.2)));
     walls(p, 0, h, wall, wc, floorH, hs % 57, false);
     // soft dark edge where the wall meets the ground
@@ -279,22 +279,28 @@ const WORLD = (() => {
   const SIGN_COL = ["#c8281e", "#1d4f9e", "#e08a12", "#19683c", "#6d2a84", "#0f7f88", "#d9b21c", "#222428"];
   function makeSigns() {
     const cells = new Map();
-    for (const p of MAP.pois) {
-      const nm = parody(p); if (!nm) continue;
+    const add = (nm, x, y, b, max, pole) => { if (!signRow.has(nm)) { if (signRow.size >= 96) return; signRow.set(nm, signRow.size); } chunkAt(x, y).signs.push({ x: b ? b.cx : x, y: b ? b.cy : y, h: b ? b.h + 1.0 : 5, w: b ? clamp((b.bb[2] - b.bb[0]) * 0.62, 5, max) : max > 15 || pole ? max : 5, pole: !b, row: signRow.get(nm) }); };
+    for (const [nm, x, y, max, pole] of SPOTS.SIGNS) { const b = pole ? null : buildingAt(x, y); if (b) b.signed = 1; add(nm, x, y, b, max, pole); }
+    for (const p of [...MAP.pois].sort((a, b) => (parody(b) in SPOTS.LOOK) - (parody(a) in SPOTS.LOOK))) {      // the ones that matter get first pick of the spots
+      const nm = parody(p); if (!nm || (/^memorial|:memorial|:parking/.test(p.k))) continue;
       const k = Math.round(p.x / 16) + "," + Math.round(p.y / 16); if (cells.has(k)) continue; cells.set(k, 1);
-      if (!signRow.has(nm)) { if (signRow.size >= 96) continue; signRow.set(nm, signRow.size); }
       let b = buildingAt(p.x, p.y);
       if (!b) { let bd = 28; for (const o of query(p.x - 28, p.y - 28, p.x + 28, p.y + 28, "buildings")) { const d = Math.hypot(o.cx - p.x, o.cy - p.y); if (d < bd) { bd = d; b = o; } } }
-      if (b && b.signed) continue; if (b) b.signed = 1;
-      p.sign = nm; chunkAt(p.x, p.y).signs.push({ x: b ? b.cx : p.x, y: b ? b.cy : p.y, h: b ? b.h + 1.0 : 5, w: b ? clamp((b.bb[2] - b.bb[0]) * 0.62, 5, 15) : 5, pole: !b, row: signRow.get(nm), col: SIGN_COL[hashS(nm) % SIGN_COL.length] });
+      const strip = b && b.bb[2] - b.bb[0] > 34 && !((SPOTS.LOOK[nm] || [])[3] > 20) && inPoly(p.x, p.y, b.p);      // strip malls: a sign over every door
+      if (b && b.signed && !strip) continue; if (b && !strip) b.signed = 1;
+      p.sign = nm; if (strip) add(nm, p.x, p.y, { cx: p.x, cy: p.y, h: b.h, bb: [0, 0, nm in SPOTS.LOOK ? 22 : 15] }, 15); else add(nm, p.x, p.y, b, nm in SPOTS.LOOK ? SPOTS.LOOK[nm][3] : 15);
     }
     const c = TEX.canvas(2048, 2048, (g, W) => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, i] of signRow) {
-        const x = (i % 4) * 512, y = Math.floor(i / 4) * 85, col = SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
-        g.fillStyle = "#e9e4d6"; g.fillRect(x + 2, y + 2, 508, 81); g.fillStyle = col; g.fillRect(x + 8, y + 7, 496, 71);
+        const x = (i % 4) * 512, y = Math.floor(i / 4) * 85, L = SPOTS.LOOK[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
+        g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 2, y + 2, 508, 81); g.fillStyle = col; g.fillRect(x + 8, y + 7, 496, 71);
         let fs = 52; g.font = `800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (g.measureText(nm).width > 460) g.font = `800 ${--fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-        g.fillStyle = light ? "#1c1a14" : "#fff8e6"; g.fillText(nm, x + 256, y + 44);
+        if (nm === "HELL") {                     // flames up from the bottom, wide letters
+          for (let k = 0; k < 26; k++) { const fx = x + 18 + k * 18.4, fh = 22 + (hashS("f" + k) % 30); const gr = g.createLinearGradient(0, y + 78, 0, y + 78 - fh); gr.addColorStop(0, "#d81e08"); gr.addColorStop(1, "rgba(255,150,20,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(fx - 13, y + 78); g.quadraticCurveTo(fx - 8, y + 70 - fh * 0.4, fx + 3, y + 78 - fh); g.quadraticCurveTo(fx + 6, y + 66 - fh * 0.2, fx + 13, y + 78); g.fill(); }
+          g.font = '900 74px "Barlow Condensed", Impact, sans-serif'; g.fillStyle = "#ffe9b0"; "HELL".split("").forEach((ch, k) => { g.fillText(ch, x + 106 + k * 100, y + 47); }); continue;
+        }
+        g.fillStyle = L ? L[1] : light ? "#1c1a14" : "#fff8e6"; g.fillText(nm, x + 256, y + 44);
       }
     });
     signTex = tex(c); signTex.wrapS = signTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -332,7 +338,7 @@ const WORLD = (() => {
     const kindAt = (x, y) => { let k = ""; for (const a of areas) if (x > a.bb[0] && x < a.bb[2] && y > a.bb[1] && y < a.bb[3] && inPoly(x, y, a.p)) { k = a.k; if (k === "lot" || k === "pitch") return k; } return k; };
     const wild = c.blds.length < 3;
     // the real ones, each where the laser scan saw it and as tall as it was
-    if (PHOTO.on) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, -0.6)) continue; c.trees.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
+    if (PHOTO.on) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1)) continue; c.trees.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
     else for (let i = 0, n = wild ? 230 : 150; i < n; i++) {
       const x = x0 + R() * CH, y = y0 + R() * CH, t = R(), k = kindAt(x, y), ur = urbanAt(x, y);
       if (k === "lot" || k === "pitch" || k === "farm" || (c.auto && c.auto.some(q => Math.abs(q[0] - x) < 13 && Math.abs(q[1] - y) < 13))) continue;
@@ -359,7 +365,7 @@ const WORLD = (() => {
       if (b.drive && k3(b.cx, b.cy) % 2) { const nr = nearestRoad(b.drive.x, b.drive.y, 30, false, 6); if (nr) { const t = segT(b.drive.x, b.drive.y, nr.s.ax, nr.s.ay, nr.s.bx, nr.s.by), x = lerp(nr.s.ax, nr.s.bx, t), y = lerp(nr.s.ay, nr.s.by, t), d = Math.hypot(b.drive.x - x, b.drive.y - y) || 1, q = nr.s.r.w / 2 + 1.1; prop("mailbox", x + (b.drive.x - x) / d * q - (b.drive.y - y) / d * 2.4, y + (b.drive.y - y) / d * q + (b.drive.x - x) / d * 2.4, 0, b.drive.a, [0x26292c, 0xd8d6cf, 0x7c1417][k3(b.cx, b.cy) % 3]); } }
       if (b.t === 1 && R() < 0.5) { const x = b.bb[0] - 1.6, y = lerp(b.bb[1], b.bb[3], R()); if (clearOfRoads(x, y, 1) && !buildingAt(x, y)) prop("dumpster", x, y, 0, Math.PI / 2, [0x1f5136, 0x27466e, 0x4a4d50][R() * 3 | 0]); }
     }
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);

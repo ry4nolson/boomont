@@ -1,6 +1,6 @@
 # 409
 
-drive around the real beaumont, tx. the camera looks straight down, like gta 1 and 2, and everything leans and throws shadows so it feels taller than it is. real streets, real aerial photos on the ground, real building heights and real trees.
+drive around boomont, a small parody of beaumont, tx. the real neighborhoods, cut out at full size and slid together. the camera looks straight down, like gta 1 and 2, and everything leans and throws shadows so it feels taller than it is. real streets, real aerial photos on the ground, real building heights and real trees.
 
 ## run it
 
@@ -32,7 +32,9 @@ controller: triggers drive, left stick steers, b or rb slides, y gets in and out
 
 plain scripts, loaded in this order, all in `web/`:
 
-- `names.js` every parody business name, all in one place
+- `names.js` every parody name, all in one place, plus the parts of town. it's ryan's list, word for word. null means no sign
+- `places.js` olson's garage, olson labs, the far left, sign designs
+- `monica.js` the 911 dispatcher: scanner station lines and chase calls. calm, kind, never cusses. never the butt of the joke
 - `core.js` map loading, collision grid, road lookups, input, saves
 - `textures.js`, `models.js`, `shaders.js` surfaces, meshes, materials
 - `world.js` builds the city in 250 m blocks as you get near
@@ -69,3 +71,7 @@ the photos, heights, trees and driveways come from public data. build_map.py alo
 - building walls, parking stalls, parked cars and street lights are made up.
 
 map data © openstreetmap contributors, overture maps, microsoft, odbl. aerial photos usda naip and txgio. lidar usgs and txgio.
+
+## the small city
+
+`tools/layout.py` says which pieces of the full size map get cut out, where they land, and which roads get made up between them. `python3 tools/shrink.py FULL WORK web` builds it (add `map` at the end to skip the photo). FULL is the full size map.json and real.json from `full-size-city/`, WORK has photo.npy and lut.npy. it also checks for one way streets nobody can get out of.

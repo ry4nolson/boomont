@@ -33,7 +33,7 @@ const YARD = (() => {
     bauble(m) { m.blob(0, 0, 0, 0.17, P.paint, 1, 1, 0); m.box(0, 0.16, 0, 0.05, 0.05, 0.05, P.chrome); m.box(0, 0.2, 0, 0.015, 3.5, 0.015, P.black); },
   };
   // map meters. most things look at the street, which is west
-  const AT = { x: -7460, y: 1541, wall: [-7449.2, 1532, 1547.5] }, FACE = -Math.PI / 2;
+  const AT = { x: -2590, y: 770, wall: [-2579.2, 761, 776.5] }, FACE = -Math.PI / 2;
   const RED = [3.6, 0.12, 0.3], GRN = [0.1, 2.2, 0.7], BLU = [0.25, 0.5, 3], ORG = [3, 0.95, 0.08], PNK = [2.4, 0.3, 1.5], PUR = [1.2, 0.25, 2.8], WHT = [1.7, 1.8, 2.1];
   function place(c, prop) {
     const mo = new Date().getMonth(), xmas = mo === 11, spooky = mo === 9, G = 2.05, L = c.strings = []; let n = 0;
@@ -42,20 +42,20 @@ const YARD = (() => {
     const run = (x0, y0, x1, y1, z, step, cols, spill = 5) => { const d = Math.hypot(x1 - x0, y1 - y0), k = Math.max(1, Math.round(d / step)); for (let i = 0; i <= k; i++) lamp(x0 + (x1 - x0) * i / k, y0 + (y1 - y0) * i / k, z, cols[i % cols.length], i % 5 === 2 ? spill : 0); };
     const main = spooky ? ORG : RED;
     // the pirate, by the driveway, wearing most of the lights
-    put("pirate", -7453.5, 1531.6, 0.15, G); put("sack", -7452.6, 1533.6, 0, 1.3, 0xa8101a);
-    if (xmas || spooky) { for (const [y, z] of [[-0.34, 0.9], [-0.33, 1.9], [0.34, 0.9], [0.33, 1.9], [-0.7, 2.7], [0.7, 2.7], [-0.85, 2.1], [0.9, 2.0], [0, 2.4], [-0.3, 3.0], [0.3, 3.0], [0, 3.3], [-0.2, 2.6], [0.2, 2.6]]) for (let k = 0; k < 2; k++) lamp(-7453.7 + k * 0.4, 1531.6 + y, z + k * 0.2, (n * 7) % 5 === 0 ? BLU : main, n % 9 === 0 ? 8 : 0); for (let i = 0; i < 9; i++) lamp(-7452.6 + Math.cos(i * 0.7) * 0.5, 1533.6 + Math.sin(i * 0.7) * 0.5, 0.3 + i * 0.07, main, i === 4 ? 6 : 0); run(-7453, 1530.6, -7458.5, 1528.9, 0.1, 0.35, [main], 4); lamp(-7455.6, 1532.4, 2.2, WHT, 3, 0.3); }
+    put("pirate", -2583.5, 760.6, 0.15, G); put("sack", -2582.6, 762.6, 0, 1.3, 0xa8101a);
+    if (xmas || spooky) { for (const [y, z] of [[-0.34, 0.9], [-0.33, 1.9], [0.34, 0.9], [0.33, 1.9], [-0.7, 2.7], [0.7, 2.7], [-0.85, 2.1], [0.9, 2.0], [0, 2.4], [-0.3, 3.0], [0.3, 3.0], [0, 3.3], [-0.2, 2.6], [0.2, 2.6]]) for (let k = 0; k < 2; k++) lamp(-2583.7 + k * 0.4, 760.6 + y, z + k * 0.2, (n * 7) % 5 === 0 ? BLU : main, n % 9 === 0 ? 8 : 0); for (let i = 0; i < 9; i++) lamp(-2582.6 + Math.cos(i * 0.7) * 0.5, 762.6 + Math.sin(i * 0.7) * 0.5, 0.3 + i * 0.07, main, i === 4 ? 6 : 0); run(-2583, 759.6, -2588.5, 757.9, 0.1, 0.35, [main], 4); lamp(-2585.6, 761.4, 2.2, WHT, 3, 0.3); }
     // the other giant, over by the pergola
-    put("giant", -7453.2, 1546.4, -0.25, G);
+    put("giant", -2583.2, 775.4, -0.25, G);
     // windmill, and the dog that guards it
-    put("windmill", -7459.4, 1535.2, 0.5, 1.1, 0x27507e); put("bonedog", -7461.2, 1533, -0.2, 1.35); lamp(-7462.7, 1533.2, 1.05, GRN, 2.5, 0.22);
-    put("rocker", -7464.6, 1542.2, 0.5, 1.05, 0xc4561a); put("riser", -7466.4, 1538.6, -0.2, 1.1); put("flamingo", -7450.8, 1541, 0.6, 1);
-    if (xmas || spooky) for (let i = 0; i < 12; i++) lamp(-7466.4 + Math.cos(i * 1.9) * 0.4, 1538.6 + Math.sin(i * 1.9) * 0.4, 0.15 + i * 0.07, ORG, i === 5 ? 6 : 0);
-    put("bonedogbow", -7469.6, 1548.6, 0.5, 1.3); lamp(-7471, 1548, 0.3, GRN, 2.5, 0.22); put("birdbox", -7471.4, 1550.2, 0, 1.2); if (xmas) for (let i = 0; i < 14; i++) lamp(-7471.4 + Math.cos(i * 0.9) * 0.8, 1550.2 + Math.sin(i * 0.9) * 0.8, 0.3 + (i % 4) * 0.22, WHT, i === 6 ? 3 : 0, 0.14);
+    put("windmill", -2589.4, 764.2, 0.5, 1.1, 0x27507e); put("bonedog", -2591.2, 762, -0.2, 1.35); lamp(-2592.7, 762.2, 1.05, GRN, 2.5, 0.22);
+    put("rocker", -2594.6, 771.2, 0.5, 1.05, 0xc4561a); put("riser", -2596.4, 767.6, -0.2, 1.1); put("flamingo", -2580.8, 770, 0.6, 1);
+    if (xmas || spooky) for (let i = 0; i < 12; i++) lamp(-2596.4 + Math.cos(i * 1.9) * 0.4, 767.6 + Math.sin(i * 1.9) * 0.4, 0.15 + i * 0.07, ORG, i === 5 ? 6 : 0);
+    put("bonedogbow", -2599.6, 777.6, 0.5, 1.3); lamp(-2601, 777, 0.3, GRN, 2.5, 0.22); put("birdbox", -2601.4, 779.2, 0, 1.2); if (xmas) for (let i = 0; i < 14; i++) lamp(-2601.4 + Math.cos(i * 0.9) * 0.8, 779.2 + Math.sin(i * 0.9) * 0.8, 0.3 + (i % 4) * 0.22, WHT, i === 6 ? 3 : 0, 0.14);
     if (xmas) {                                    // canes: a stem and a hook, all bulbs
-      for (const [x, y, dx, dy, k, col] of [[-7470.5, 1541.4, 0, 0.95, 5, RED], [-7466, 1534.6, 0.95, 0.1, 5, GRN]]) for (let i = 0; i < k; i++) { for (let j = 0; j < 4; j++) lamp(x + dx * i, y + dy * i, 0.15 + j * 0.24, col, j === 1 ? 4 : 0); lamp(x + dx * i + 0.18, y + dy * i + 0.1, 1.08, col); lamp(x + dx * i + 0.34, y + dy * i + 0.18, 0.92, col); }
-      for (const [x, y, z, col] of [[-7463, 1546, 3.4, 0x7a2fa8], [-7466.5, 1544.4, 3.9, 0x2c8a4a], [-7461.2, 1539.4, 3.2, 0xb8962a], [-7467.8, 1546.8, 3, 0x2a4fb0]]) put("bauble", x, y, 0, 1.6, col).z = z;
+      for (const [x, y, dx, dy, k, col] of [[-2600.5, 770.4, 0, 0.95, 5, RED], [-2596, 763.6, 0.95, 0.1, 5, GRN]]) for (let i = 0; i < k; i++) { for (let j = 0; j < 4; j++) lamp(x + dx * i, y + dy * i, 0.15 + j * 0.24, col, j === 1 ? 4 : 0); lamp(x + dx * i + 0.18, y + dy * i + 0.1, 1.08, col); lamp(x + dx * i + 0.34, y + dy * i + 0.18, 0.92, col); }
+      for (const [x, y, z, col] of [[-2593, 775, 3.4, 0x7a2fa8], [-2596.5, 773.4, 3.9, 0x2c8a4a], [-2591.2, 768.4, 3.2, 0xb8962a], [-2597.8, 775.8, 3, 0x2a4fb0]]) put("bauble", x, y, 0, 1.6, col).z = z;
     }
-    if (spooky) for (const [x, y] of [[-7462.5, 1531.2], [-7455, 1535], [-7467, 1535], [-7452, 1543], [-7468.5, 1544], [-7463.5, 1548]]) put("pumpkin", x, y, 0, 1, 0xd9640c);
+    if (spooky) for (const [x, y] of [[-2592.5, 760.2], [-2585, 764], [-2597, 764], [-2582, 772], [-2598.5, 773], [-2593.5, 777]]) put("pumpkin", x, y, 0, 1, 0xd9640c);
     // the porch is lit all year
     const [wx, wy0, wy1] = AT.wall; run(wx, wy0, wx, wy1, 2.5, 0.42, spooky ? [ORG, PUR] : [BLU, PNK, PUR, BLU], 7);
   }

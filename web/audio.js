@@ -1,5 +1,5 @@
 // all the sound, made on the spot with web audio. no samples. engines, tires, crashes, guns, sirens, weather,
-// and three radio stations that write themselves.
+// three radio stations that write themselves, and a police scanner.
 "use strict";
 const SFX = (() => {
   let ac = null, master, fx, music, noiseBuf, eng = null, loops = {}, sirens = [], muted = false;
@@ -48,6 +48,8 @@ const SFX = (() => {
     spray() { play(undefined, 0, 0, (o, t) => { burst(o, t, 0.5, "highpass", 4000, 6000, 0.3); burst(o, t + 0.6, 0.5, "highpass", 4000, 6000, 0.3); }); },
     thunder(d) { if (!ac) return; const o = out(); burst(o.g, now() + d, 3.2, "lowpass", 420, 40, 0.9); burst(o.g, now() + d, 0.5, "lowpass", 1500, 200, 0.4); },
     engineOn(v) { engineOn(v); }, engineOff() { if (!eng) return; const e = eng; eng = null; e.g.gain.setTargetAtTime(0, now(), 0.12); setTimeout(() => { for (const o of e.o) o.stop(); }, 700); api.radio(-1); },
+    squelch() { if (!ac) return; const t = now(); burst(fx, t, 0.09, "bandpass", 2600, 1800, 0.16, 1.2); tone(fx, t + 0.02, 0.05, "square", 1180, 1180, 0.018); },
+    get scanner() { return !!ac && !!STATIONS[cur] && !!STATIONS[cur].scan; },
     start, update, nextStation, get station() { return cur; }, get names() { return STATIONS.map(s => s.name); }, setVol(v) { SAVE.vol = v; if (ac) master.gain.setTargetAtTime(v, now(), 0.05); save(); }, get on() { return !!ac; },
     radio(i) { play_ = i; if (ac) music.gain.setTargetAtTime(i < 0 ? 0 : 0.36, now(), 0.25); }, pause(p) { if (!ac) return; p ? ac.suspend() : ac.resume(); },
   };
@@ -94,8 +96,9 @@ const SFX = (() => {
       const bar = s >> 4, k = s % 16, c = [0, -4, 3, -2][(bar >> 1) % 4], root = 45 + c; if (k % 4 === 0 && bar % 16 > 1) kick(t); if (k % 8 === 4 && bar % 16 > 1) { snare(t, 0.9); burst(music, t, 0.4, "bandpass", 1800, 900, 0.16, 0.5); } if (k % 2 === 0) hat(t, k % 4 === 2 ? 0.9 : 0.4); voice(t, mt(root - 12 + (k % 4 === 3 ? 12 : 0)), q * 0.9, "sawtooth", 0.2, 620 + Math.sin(s / 40) * 260);
       const mi = [0, 3, 7, 12, 15, 12, 7, 3], ma = [0, 4, 7, 12, 16, 12, 7, 4]; voice(t, mt(root + 24 + (c === 0 || c === 3 && false ? mi : ma)[k % 8]), q * 1.3, "square", 0.045, 1500 + 900 * Math.sin(s / 64), 6); if (k === 0 && bar % 2 === 0) for (const n of c === 0 ? [12, 15, 19] : [12, 16, 19]) voice(t, mt(root + n), q * 31, "sawtooth", 0.034, 1300, 16, 0.5);
       if (bar % 16 > 7 && k % 4 === 0 && rs(s % 128 + 3) < 0.7) voice(t, mt(69 + [0, 3, 5, 7, 10, 12][rs(s % 128) * 6 | 0]), q * 3.6, "sawtooth", 0.08, 2800, 10, 0.03); } },
-  ];
+    { name: "boomont 911 scanner  ·  monica's shift", bpm: 60, scan: 1, play(s, t, q) { if (s % 8 === 0) burst(music, t, q * 8, "bandpass", 1900, 1700, 0.006, 0.7); } },
+  ]; cur = clamp(SAVE.radio ?? 3, 0, STATIONS.length);
   function band() { if (play_ < 0) return; const s = STATIONS[play_], q = 60 / s.bpm / 4; if (nextT < now()) nextT = now() + 0.05; while (nextT < now() + 0.22) { s.play(step, nextT + (step % 2 ? q * 0.08 : 0), q); step++; nextT += q; } }
-  function nextStation() { cur = (cur + 1) % (STATIONS.length + 1); step = 0; songSeed = Math.random() * 90 | 0; const off = cur === STATIONS.length; api.radio(off || !eng ? -1 : cur); api.tick(); HUD.station(off ? "radio off" : STATIONS[cur].name); }
+  function nextStation() { cur = (cur + 1) % (STATIONS.length + 1); SAVE.radio = cur; save(); step = 0; songSeed = Math.random() * 90 | 0; const off = cur === STATIONS.length; api.radio(off || !eng ? -1 : cur); api.tick(); if (touch.on) HUD.toast(off ? "radio off" : STATIONS[cur].name, 1.8); HUD.station(off ? "radio off" : STATIONS[cur].name); }
   return api;
 })();
