@@ -9,7 +9,7 @@ const R3 = (() => {
   let renderer, scene, camera, sun, hemi, sky, skyMat, envs = [], sigArms = [];
   let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
-  const veh = {}, trees = {}, props = {}; let peds, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
+  const veh = {}, trees = {}, props = {}; let peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -134,7 +134,7 @@ const R3 = (() => {
   function initThings() {
     const vm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1 });
     for (const t in VEH) veh[t] = inst(vehicleGeometry(t), vm, 60, [["iCol", 3], ["iSt", 4], ["iMo", 3]]);
-    peds = inst(pedGeometry(), patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { ped: 1 }), 160, [["iA", 4], ["iShirt", 3], ["iPants", 3], ["iSkin", 3], ["iHair", 3]]); peds.customDepthMaterial = pedDepth();
+    folk = FOLK.init(inst); if (!folk) peds = inst(pedGeometry(), patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { ped: 1 }), 160, [["iA", 4], ["iShirt", 3], ["iPants", 3], ["iSkin", 3], ["iHair", 3]]); if (peds) peds.customDepthMaterial = pedDepth();
     // the canvas leaves the clear parts black, which would put a dark edge on every leaf once it's shrunk. so they get a middle gray
     const lc = TEX.leaf.c, li = lc.getContext("2d").getImageData(0, 0, lc.width, lc.height), ld = new Uint8Array(li.data.length); for (let y = 0; y < lc.height; y++) for (let x = 0, w = lc.width; x < w; x++) { const i = (y * w + x) * 4, o = ((lc.height - 1 - y) * w + x) * 4, a = li.data[i + 3], v = a > 40 ? li.data[i] : 90; ld[o] = ld[o + 1] = ld[o + 2] = v; ld[o + 3] = a; }
     const lt = new THREE.DataTexture(ld, lc.width, lc.height, THREE.RGBAFormat); lt.generateMipmaps = true; lt.minFilter = THREE.LinearMipmapLinearFilter; lt.magFilter = THREE.LinearFilter; lt.anisotropy = 2; lt.needsUpdate = true;
@@ -324,7 +324,9 @@ const R3 = (() => {
     }
     for (const t in veh) done(veh[t]); done(under);
   }
+  const stand = (m, i, x, y, z, yaw, pitch, roll, s, tall, wide) => { place(m, i, x, y, z, yaw, pitch, roll, s); M4.scale(S.set(wide * tall, tall, wide * tall)); m.setMatrixAt(i, M4); };
   function drawPeds() {
+    if (folk) return FOLK.draw(env.people || [], stand, hex, done, camera.position, quality.shadow < 1024);
     let n = 0; const m = peds, A = m.A;
     for (const p of env.people || []) {
       if (n >= m.max || p.hidden) continue;

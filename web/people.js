@@ -1,0 +1,97 @@
+// the people. bodies, clothes and moves come from people.json (made by tools/people/), one picture each in p/people-*.webp.
+// every person's bones get worked out here each frame and go to the graphics chip in one small picture, a row per person
+const FOLK = (() => {
+  const B = 24, MAX = 160, W = B * 3; let data = null, meshes = [], tex = null, buf, clips, last = 0, tick = 0;
+  const TOWN = ["tee", "gym", "overall", "dad", "polo", "long", "suit", "stripes", "plant", "jeans", "shorts", "track", "skirt", "dress", "tank", "sunday"], ODDS = [10, 7, 4, 9, 8, 7, 3, 6, 6, 10, 7, 8, 5, 6, 8, 4], SUM = ODDS.reduce((a, b) => a + b);
+  const LOCKS = { dark: ["#1b1410", "#241a14", "#120e0c"], light: ["#2f2015", "#4a3220", "#6e4e2c", "#a07a48", "#1d1611", "#7a3a1c"], old: ["#9a9690", "#c4c0b8", "#6f6b66"] }, OF = { overall: "old", stripes: "old", skirt: "old", tee: "light", dad: "light", plant: "light", jeans: "light", track: "light", sunday: "light", cop: "light" };
+  const HATS = ["#7a2620", "#23395c", "#c9c2ae", "#8a7a52", "#2c2f33", "#b05a20", "#33472f"], HER = ["#7d2f4a", "#2f6b6a", "#c9a23f", "#5a4a86", "#d8d2c6", "#a8433a", "#36557f", "#1f2022"];
+  const DENIM = ["tee", "gym", "dad", "long", "stripes", "plant", "jeans", "shorts"];
+  const un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+  async function load() {
+    try { const r = await fetch("people.json"); if (!r.ok) throw r.status; const d = await r.json(); clips = d.clips; for (const k in clips) { const c = clips[k], q = new Int16Array(un(c.q)); c.q = Float32Array.from(q, v => v / 32767); c.h = new Float32Array(un(c.h)); }
+      const small = matchMedia("(pointer: coarse)").matches;      // a phone gets quarter size pictures, 25 MB instead of 100
+      await Promise.all(d.people.map(async p => { const i = new Image(); i.src = `p/people-${p.name}.webp`; await i.decode(); if (small) { const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(i, 0, 0, 512, 512); p.img = c; } else p.img = i; })); data = d; } catch (e) { console.warn("no people, using the old ones", e); data = null; }
+  }
+  // ---------------------------------------------------------------- drawing them
+  const VERT = `
+attribute float grp; attribute vec4 skI, skW; attribute vec2 iRow; attribute vec3 iShirt, iPants, iHair, iHat; varying vec3 vTint; uniform sampler2D uBones;
+mat4 bone(float b) { int x = int(b + .5) * 3, y = int(iRow.x + .5); vec4 r = texelFetch(uBones, ivec2(x, y), 0), s = texelFetch(uBones, ivec2(x + 1, y), 0), t = texelFetch(uBones, ivec2(x + 2, y), 0); return mat4(r.x, s.x, t.x, 0., r.y, s.y, t.y, 0., r.z, s.z, t.z, 0., r.w, s.w, t.w, 1.); }
+mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * skW.z + bone(skI.w) * skW.w; }`;
+  const MOVE = `mat4 skM = skin(); transformed = (skM * vec4(position / 12000., 1.)).xyz; if (grp > 4.5 && iRow.y < .5) transformed = vec3(0., -9., 0.);`;
+  function dress(sh) { sh.uniforms.uBones = { value: tex }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + VERT).replace("#include <beginnormal_vertex>", "vec3 objectNormal = mat3(skin()) * normal;").replace("#include <begin_vertex>", `vec3 transformed; ${MOVE}\nvTint = grp < .5 || grp > 4.5 ? vec3(1.) : 2. * (grp < 1.5 ? iShirt : grp < 2.5 ? iPants : grp < 3.5 ? iHair : iHat);`); }
+  function init(inst) {
+    if (!data) return false;
+    buf = new Float32Array(W * MAX * 4); tex = new THREE.DataTexture(buf, W, MAX, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = dress;
+    for (const p of data.people) {
+      const map = new THREE.Texture(p.img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true;
+      const mat = patch(new THREE.MeshStandardMaterial({ map, roughness: 0.82, alphaTest: 0.4, side: THREE.DoubleSide }), { folk: 1 }), was = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { was(sh, r); dress(sh); };
+      p.m = p.lod.map(l => { const g = new THREE.BufferGeometry(), P4 = new Int16Array(un(l.pos)), P3 = new Int16Array(l.n * 3), G = new Uint8Array(l.n); for (let i = 0; i < l.n; i++) { P3.set(P4.subarray(i * 4, i * 4 + 3), i * 3); G[i] = P4[i * 4 + 3]; }
+        const at = (n, a, s, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, norm)); at("position", P3, 3); at("grp", G, 1); at("normal", new Int8Array(un(l.nor)), 4, true); at("uv", new Uint16Array(un(l.uv)), 2, true); at("skI", new Uint8Array(un(l.bone)), 4); at("skW", new Uint8Array(un(l.wt)), 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(un(l.idx)), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
+        const m = inst(g, mat, 40, [["iRow", 2], ["iShirt", 3], ["iPants", 3], ["iHair", 3], ["iHat", 3]]); m.customDepthMaterial = depth; return m; });
+      p.lod = null; p.img = null; meshes.push(...p.m);
+    }
+    return true;
+  }
+  // ---------------------------------------------------------------- moving them
+  const T = new Float32Array(B * 4), U_ = new Float32Array(B * 4), Rw = new Float32Array(B * 4), Pw = new Float32Array(B * 3), hT = [0, 0, 0], hU = [0, 0, 0];
+  function nl(o, i, a, ai, b, bi, t) { let d = a[ai] * b[bi] + a[ai + 1] * b[bi + 1] + a[ai + 2] * b[bi + 2] + a[ai + 3] * b[bi + 3], s = d < 0 ? -t : t, u = 1 - t, x = a[ai] * u + b[bi] * s, y = a[ai + 1] * u + b[bi + 1] * s, z = a[ai + 2] * u + b[bi + 2] * s, w = a[ai + 3] * u + b[bi + 3] * s, l = 1 / Math.sqrt(x * x + y * y + z * z + w * w); o[i] = x * l; o[i + 1] = y * l; o[i + 2] = z * l; o[i + 3] = w * l; }
+  // a clip at some moment into o. from/to pick a run of bones, k blends over what's there already
+  function sample(name, t, o, h, loop = true, only = null, k = 1) {
+    const c = clips[name], n = c.n - 1; let f = t / c.dur; f = loop ? f - Math.floor(f) : clamp(f, 0, 1); f *= n; const i = Math.min(n - 1, f | 0), u = f - i, A = i * B * 4, D = A + B * 4;
+    for (let b = 0; b < B; b++) { if (only && !only[b]) continue; if (k < 1) { nl(TMP, 0, c.q, A + b * 4, c.q, D + b * 4, u); nl(o, b * 4, o, b * 4, TMP, 0, k); } else nl(o, b * 4, c.q, A + b * 4, c.q, D + b * 4, u); }
+    if (h) for (let e = 0; e < 3; e++) h[e] = c.h[i * 3 + e] * (1 - u) + c.h[i * 3 + 3 + e] * u;
+  }
+  // standing around like a person: arms down, a breath, a look around. the game clips all stand like they want to fight
+  function stand(a) {
+    T.fill(0); for (let b = 0; b < B; b++) T[b * 4 + 3] = 1; const t = U.uT.value + a.seed * 50, br = Math.sin(t * 1.5) * 0.012, sw = Math.sin(t * 0.37) * 0.025, lk = Math.sin(t * 0.31) * Math.sin(t * 0.83 + 1) * 0.45;
+    setQ(2, br, 0, sw, 1); setQ(3, br * 2, lk * 0.12, sw * 0.6, 1); setQ(4, 0.03, lk * 0.5, 0, 1); setQ(5, 0.04, lk, sw, 1);
+    for (const [b, k] of [[6, 1], [11, -1]]) { hang(b + 1, k, 1.46 + br, 0.06 + a.seed * 0.1); hang(b + 2, k, 1.5, 0.2 + a.seed * 0.25, 0.2); hang(b + 3, k, 1.5, 0.25 + a.seed * 0.2, 0.4); hang(b + 4, k, 1.95, 0.3, 0.4); }
+  }
+  function hang(b, k, z, x, tw = 0) { const s = -Math.sin(z / 2) * k, c = Math.cos(z / 2), S_ = -Math.sin(x / 2), C_ = Math.cos(x / 2); const r = [S_ * c, -S_ * s, C_ * s, C_ * c], e = Math.sin(tw / 2), f = Math.cos(tw / 2); setQ(b, r[0] * f + r[3] * e, r[1] * f + r[2] * e, r[2] * f - r[1] * e, r[3] * f - r[0] * e); }
+  const TMP = new Float32Array(4), UP = new Array(B).fill(0).map((_, i) => i >= 2 && i < 16 ? 1 : 0), ARMS = UP.map((_, i) => i >= 6 && i < 16 ? 1 : 0);
+  const GAIT = { walk: 1.25, stroll: 1.25, jog: 2.9, sprint: 5.2 };
+  const setQ = (b, x, y, z, w) => { const l = 1 / Math.hypot(x, y, z, w); T[b * 4] = x * l; T[b * 4 + 1] = y * l; T[b * 4 + 2] = z * l; T[b * 4 + 3] = w * l; };
+  function who(p) {
+    if (p.cop) return p.swat ? "swat" : "cop"; if (p.who) return p.who; if (p.isPlayer) return p.who = "tee"; let r = Math.random() * SUM, i = 0; while ((r -= ODDS[i]) > 0) i++; return p.who = TOWN[i] || "tee";
+  }
+  function pose(p, a, dt, person) {
+    const dx = p.x - (a.x ?? p.x), dy = p.y - (a.y ?? p.y), d = Math.hypot(dx, dy); a.x = p.x; a.y = p.y; if (dt > 0 && d < 3) a.v += (d / dt - a.v) * Math.min(1, dt * 9); if (p.amp < 0.05) a.v = Math.min(a.v, 0.2);
+    let want = p.down ? "die" : a.v > 4.1 ? "sprint" : a.v > 2.1 ? "jog" : a.v > 0.22 ? a.gait : p.smoke ? "use" : p.job === "stand" && !p.push ? "talk" : "idle";
+    if (want !== a.clip) { if (a.clip) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } const g = GAIT[want] && GAIT[a.clip]; a.t = g ? a.t / clips[a.clip].dur * clips[want].dur : want === "die" ? 0 : a.seed * clips[want].dur; a.clip = want; }
+    a.t += dt * (GAIT[want] ? clamp(a.v / GAIT[want] / person.leg, 0.5, 1.7) : 1); if (a.mix < 1) a.mix = Math.min(1, a.mix + dt * (want === "die" ? 9 : 5));
+    if (want === "idle" || want === "talk") { stand(a); hT[0] = hT[1] = hT[2] = 0; if (want === "talk") sample("talk", a.t, T, null, true, ARMS, 0.7); } else sample(want, a.t, T, hT, want !== "die"); const ps = p.pose || 0;
+    if (!p.down) {
+      if (ps >= 3) { sample("punch", (ps - 3) * clips.punch.dur * 0.8, T, null, false, UP); }
+      else if (ps > 1.5) { const s = Math.sin(U.uT.value * 5 + a.seed * 9) * 0.05; for (const [b, k] of [[7, 1], [12, -1]]) { setQ(b, 0, 0, k * (0.5 + s), 0.86); for (const e of [1, 2, 3]) setQ(b + e, -0.1, 0, k * (0.68 + s), 0.72); } }
+      else if (ps > 0.5) p.gun ? sample("aim", a.t, T, null, true, UP) : sample("push", a.t, T, null, true, ARMS);
+      else if (p.gun) sample("hold", a.t, T, null, true, ARMS, want === "idle" ? 1 : 0.5);
+      else if (p.push && !p.push.still) for (const [b, k] of [[6, 1], [11, -1]]) { hang(b + 1, k, 1.46, 0.5); hang(b + 2, k, 1.55, 1.2); hang(b + 3, k, 1.55, 1.3); hang(b + 4, k, 1.7, 0.9); }
+    }
+    if (a.mix < 1) { const k = a.mix * a.mix * (3 - 2 * a.mix); for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, k); for (let e = 0; e < 3; e++) hT[e] = a.fh[e] * (1 - k) + hT[e] * k; }
+    a.q.set(T); a.h = [...hT];
+  }
+  // walk down the skeleton and write this person's row
+  function solve(row, who, q, h) {
+    const par = data.par, J = who.J, A = who.A, o = row * W * 4, k = who.J[1] / data.hips;
+    for (let b = 0; b < B; b++) {
+      const i = b * 4, x = q[i], y = q[i + 1], z = q[i + 2], w = q[i + 3], X = A[i], Y = A[i + 1], Z = A[i + 2], V = A[i + 3], a = w * X + x * V + y * Z - z * Y, c = w * Y - x * Z + y * V + z * X, d = w * Z + x * Y - y * X + z * V, e = w * V - x * X - y * Y - z * Z; Rw[i] = a; Rw[i + 1] = c; Rw[i + 2] = d; Rw[i + 3] = e;
+      const p = par[b], j = b * 3; if (p < 0) { Pw[0] = J[0] + h[0] * k; Pw[1] = J[1] + h[1] * k; Pw[2] = J[2] + h[2] * k; } else { const M = o + p * 12, u = J[j] - J[p * 3], v = J[j + 1] - J[p * 3 + 1], n = J[j + 2] - J[p * 3 + 2]; for (let r = 0; r < 3; r++) Pw[j + r] = Pw[p * 3 + r] + buf[M + r * 4] * u + buf[M + r * 4 + 1] * v + buf[M + r * 4 + 2] * n; }
+      const m = o + b * 12; buf[m] = 1 - 2 * (c * c + d * d); buf[m + 1] = 2 * (a * c - d * e); buf[m + 2] = 2 * (a * d + c * e); buf[m + 4] = 2 * (a * c + d * e); buf[m + 5] = 1 - 2 * (a * a + d * d); buf[m + 6] = 2 * (c * d - a * e); buf[m + 8] = 2 * (a * d - c * e); buf[m + 9] = 2 * (c * d + a * e); buf[m + 10] = 1 - 2 * (a * a + c * c);
+      for (let r = 0; r < 3; r++) buf[m + r * 4 + 3] = Pw[j + r] - buf[m + r * 4] * J[j] - buf[m + r * 4 + 1] * J[j + 1] - buf[m + r * 4 + 2] * J[j + 2];
+    }
+  }
+  function draw(list, place, hex, done, cam, low) {
+    if ((tick++ & 15) === 0) for (const p of list) if (p.body && !p.hidden) p.body.up = groundAt(p.x, p.y, p.z || 0).road ? 0.105 : p.walk || p.isPlayer ? 0.075 : 0.055;      // the pavement is a few cm thick
+    const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now; for (const m of meshes) m.count = 0; let row = 0;
+    for (const p of list) {
+      if (row >= MAX) break; if (p.hidden) continue; const name = who(p), P = data.people.find(q => q.name === name) || data.people[0]; P.leg = P.leg || P.J[1] / data.hips;
+      let a = p.body; if (!a) { const s = Math.random(), lk = LOCKS[OF[name] || "dark"]; a = p.body = { up: 0.07, lift: 0.07, v: 0, t: 0, mix: 1, seed: s, clip: "", gait: Math.random() < 0.5 ? "walk" : "stroll", q: new Float32Array(B * 4), from: new Float32Array(B * 4), h: [0, 0, 0], fh: [0, 0, 0], hair: pick(lk), hat: pick(HATS) }; if (P.sex === "female" && !p.isPlayer && Math.random() < 0.65) p.shirt = pick(HER); if ((name === "tank" || name === "track") && !p.isPlayer) p.pants = pick(["#17181a", "#1f2230", "#2a2f38"]); if (DENIM.includes(name) && !p.isPlayer && Math.random() < 0.75) p.pants = pick(["#3a4d6e", "#2b3850", "#5a708f", "#465c80", "#23293a"]); }
+      if (p.wear !== name) { p.wear = name; if (p.cop) a.hair = "#1b1410"; }
+      pose(p, a, dt, P); solve(row, P, a.q, a.h); const far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
+      place(m, n, p.x, p.y, (p.z || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 8)), p.a + Math.PI, 0, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; A.iRow.setXY(n, row, p.gun ? 1 : 0); A.iShirt.setXYZ(n, ...hex(p.shirt)); A.iPants.setXYZ(n, ...hex(p.pants)); A.iHair.setXYZ(n, ...hex(a.hair)); A.iHat.setXYZ(n, ...hex(a.hat)); row++;
+    }
+    for (const m of meshes) done(m); tex.needsUpdate = true;
+  }
+  return { load, init, draw, get on() { return !!data; }, get data() { return data; } };
+})();

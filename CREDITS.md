@@ -20,6 +20,15 @@ every texture scan is from poly haven (https://polyhaven.com), license cc0. that
 
 `web/s2000.json`. the engine, front cage, wheels, lights and exhaust are ryan's own model. the body shell, top and glass are based on "Honda S2000" (https://sketchfab.com/3d-models/honda-s2000-da3ed72a753f45df908a1e67492fc091) by Waqas Alam (https://sketchfab.com/WaqasAlam), licensed cc by 4.0 (http://creativecommons.org/licenses/by/4.0/). changed: front end and bumpers cut off, badge removed, shrunk, recolored. this one needs the credit, so it's in the footer on the title and pause screens. don't take it out.
 
-the other cars, people, trees and props are our own code.
+## the people
+
+`web/people.json` and `web/p/people-*.webp`, made by `tools/people/`. all of it is cc0, so no credit is needed, but here it is.
+
+- bodies, faces, skeleton, eyes: makehuman (https://github.com/makehumancommunity/makehuman, LICENSE.ASSETS.md). skins are makehuman's, by way of https://github.com/ffunch/vrm-avatar-maker (ASSETS.md), which also made the short beard, the goatee and the t-shirts with the logo covered up.
+- clothes, shoes, hair, eyebrows: makehuman community items, by way of https://github.com/lohanidamodar/makehuman-threejs. each item's own file says cc0. from the makehuman team (casual suits, worksuit, sportsuit, shoes01 to 06, short01, short02, short04, bob02, long01, ponytail01, afro01), toigo (suit, t-shirt, sweater, wool pants, long skirt, shift dress, halter dress, mary janes, bobs), namuhekam (polo), bth (white shirt), culturalibre (hair 05). that repo also has items marked agpl and cc by. don't use those.
+- moves: quaternius universal animation library, cc0 (https://quaternius.com), by way of https://github.com/J-Ponzo/gltf-universal-animation-library.
+- hats, the vest stripes, badge, belt and plate carrier are ours.
+
+the other cars, trees, dogs and props are our own code.
 
 map: openstreetmap contributors, overture maps, microsoft (odbl). aerial photos: usda naip and txgio. laser scan: usgs and txgio.

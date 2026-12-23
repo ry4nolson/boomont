@@ -81,7 +81,7 @@ wp_ = instanceMatrix * wp_;
 vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec4 vRd;\n" : "") +
-      (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr;\n" : "") : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped ? "varying vec3 vTint;\n" : ""));
+      (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr;\n" : "") : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : ""));
     if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
@@ -143,10 +143,10 @@ float rut = 0., gut = 0.;
     vec2 q = abs(fract(vMapUv * vec2(3.3, .8)) - .5); float pt = step(.86, h21(floor(vMapUv * vec2(3.3, .8)) + 5.)); diffuseColor.rgb *= (1. - ring * .2) * (1. - wr.r * .4) * (1. - pt * .22) * (1. - smoothstep(.485, .5, max(q.x, q.y)) * .25); }` : ""} }`;
     if (o.slab) col += `
 { vec2 id = floor(vMapUv * 2.); float a = h21(id + 3.7), b = h21(id + 19.1); if (abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .9) { diffuseColor.rgb *= .91 + .16 * a; diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .72, .68), step(.93, b)); vec4 w2 = texture2D(uWear, vWP.zx / 13.); diffuseColor.rgb *= 1. - .3 * w2.r - .35 * w2.g; float st = texture2D(uNoise, vWP.xz / 4.1).b; diffuseColor.rgb *= 1. - .22 * smoothstep(.55, .75, st); } }`;
-    if (!o.road && !o.ground && !o.roof && !o.veh && !o.leaf && !o.ped && !o.water && !o.sign) col += `
+    if (!o.road && !o.ground && !o.roof && !o.veh && !o.leaf && !o.ped && !o.folk && !o.water && !o.sign) col += `
 { vec3 gn = normalize(cross(dFdx(vWP), dFdy(vWP))); if (abs(gn.y) < .5) { float al = dot(vWP.xz, normalize(vec2(-gn.z, gn.x) + 1e-4)); float s1 = texture2D(uNoise, vec2(al * .11, vWP.y * .012 + .3)).b, s2 = texture2D(uNoise, vec2(al * .43, vWP.y * .02 + .7)).r;
   diffuseColor.rgb *= 1. - .42 * smoothstep(.5, .72, s1 * .55 + s2 * .45); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.55, .5, .42), smoothstep(1.3 + s2, .0, vWP.y) * .65); } }`;
-    if (o.ped) col = "\ndiffuseColor.rgb = vTint;";
+    if (o.ped) col = "\ndiffuseColor.rgb = vTint;"; if (o.folk) col = "\ndiffuseColor.rgb *= vTint;";
     if (o.leaf) col = `
 { vec3 lf = vCol * .16; if (vLeaf > .5 && vLeaf < 1.5) { vec2 u = vWP.xz * .55 + vWP.y * vec2(.37, .29); vec4 t = textureGrad(map, fract(u) * .42 + vec2(.04, .54), dFdx(u) * .42, dFdy(u) * .42); lf = vCol * (.05 + .3 * t.r * t.a); }      // the inside of the crown, leaves in the shade
   if (vLeaf > 1.5) { vec4 t = texture2D(map, vLU); float lod = log2(max(length(dFdx(vLU)), length(dFdy(vLU))) * 1024. + 1e-4); if (t.a * (1. + max(0., lod) * .16) < .5) discard;      // mips thin the leaves out, this puts them back

@@ -10,7 +10,7 @@ cd web && python3 -m http.server 8000
 
 open http://localhost:8000. press anything to start.
 
-wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and swing or shoot on foot. mouse aims and shoots. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (shift click to warp), p pause. v puts the camera behind the car and back. - and + or the wheel zooms. speed pulls the camera up from wherever you left it.
+wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and swing or shoot on foot. mouse aims and shoots. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (tap a spot, then jump there. a saves/jumps on a pad), p pause. v puts the camera behind the car and back. - and + or the wheel zooms. speed pulls the camera up from wherever you left it.
 
 it opens as just driving: you start in a car and the cops, missions, guns and pickups stay off until you turn on "cops and missions" in the pause menu (`SAVE.crime`).
 
@@ -36,6 +36,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `places.js` olson's garage, olson labs, the far left, sign designs
 - `monica.js` the 911 dispatcher: scanner station lines and chase calls. calm, kind, never cusses. never the butt of the joke
 - `core.js` map loading, collision grid, road lookups, input, saves
+- `people.js` the people: loads people.json, works out everybody's bones each frame, draws them
 - `textures.js`, `models.js`, `shaders.js` surfaces, meshes, materials
 - `world.js` builds the city in 250 m blocks as you get near
 - `photo.js` streams the aerial photos, `yard.js` is the skeleton yard (lights and hats change by month)
@@ -92,3 +93,13 @@ roads carry a second set of coordinates (`rd`: across, along, half width, lanes 
 ## the rat rod
 
 `VEH.ratrod` and `RATROD` in models.js. it's the car you start in, there's one of it, and traffic never spawns it. the mesh is `web/s2000.json`, made by `tools/s2000/`: `export.js` pulls every triangle out of ryan's shop page, `bake.mjs` shrinks it and tags what each piece is made of (run it with X0=.90 X1=1.32, that's where the intake sits). part numbers over 99 are packed colors, see the vehicle shader. credit for the body shell is in CREDITS.md and both footers, and it has to stay.
+
+## the people
+
+18 of them, in `tools/people/cast.py` (body, clothes, hair, hat). `bake.py` shapes the makehuman body, fits the clothes, paints one picture each and carries the quaternius moves over to 24 bones. `pack.mjs` thins them out to about 4,500 triangles close up and 1,500 far away. paths to the source repos are arguments, the repos are in CREDITS.md. run bake.py with a name or two to redo only those, but pack.mjs needs everybody.
+
+parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 gun, 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. if people.json doesn't load, the old drawn ones come back.
+
+## getting the rat rod back
+
+it comes out of the water by itself, you still in it. "bring it here" in the pause menu parks it next to you from anywhere, fixed (`bringRod` in game.js). it says no while cops are after you.
