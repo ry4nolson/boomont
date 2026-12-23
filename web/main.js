@@ -30,10 +30,10 @@ const MAIN = (() => {
   const DIST = [[1.35, "close"], [1, "middle"], [0.6, "far"]]; function nextDist() { const i = DIST.findIndex(([z]) => Math.abs(z - zoomMul) < 0.02), [z, n] = DIST[(i + 1 || 1) % 3]; zoomBy(z / zoomMul); HUD.toast(n, 1); }
   // your zoom sets the height. speed pulls up from there
   function zoomBy(k) { zoomMul = clamp(zoomMul * k, 0.35, 2.6); SAVE.zoom = zoomMul; clearTimeout(zoomBy.t); zoomBy.t = setTimeout(save, 600); }
-  // straight down is the game. behind the car is there when you want it. 1 and 3 (tilted, hood) only work from the console
-  const CAMN = { 0: "straight down", 2: "behind the car" };
+  // straight down is the game. the view button goes through VIEWS in this order. 3 (hood) only works from the console
+  const CAMN = { 0: "straight down", 1: "tilted", 2: "behind the car" }, VIEWS = [0, 1, 2];
   function setCam(m) { env.camMode = m; SAVE.view = m; faceCam(car.a); document.body.classList.toggle("chase", m >= 2); $("o-cam").textContent = CAMN[m] || m; save(); }
-  const nextCam = () => { setCam(env.camMode === 2 ? 0 : 2); HUD.toast(CAMN[env.camMode], 1.4); };
+  const nextCam = () => { setCam(VIEWS[(VIEWS.indexOf(env.camMode) + 1) % VIEWS.length]); HUD.toast(CAMN[env.camMode], 1.4); };
   function setCrime(on) { SAVE.crime = on; save(); $("o-crime").textContent = on ? "on" : "off"; document.body.classList.toggle("calm", !on); if (!on) { GAME.setStars(0); GAME.clearHeli(); if (MISSIONS.cur) MISSIONS.fail(""); } touch.was = null; HUD.dirty(); }
 
   // ---------------------------------------------------------------- weather and time
@@ -158,7 +158,7 @@ const MAIN = (() => {
       const res = await fetch("map.json"); if (!res.ok) throw new Error("map.json " + res.status); let got = 0; const parts = [], rd = res.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; say("pulling 2,500 buildings off the truck", Math.min(0.6, got / 0.83e6 * 0.6)); }
       const map = JSON.parse(await new Blob(parts).text()); await fonts; await Promise.all([PHOTO.load(), TEX.scans(), RATROD.load(), FOLK.load()]); say("pouring concrete", 0.66); await breathe(); SPOTS.build(map); prepare(map); say("planting pines", 0.78); await breathe(); R3.init(); say("starting the refinery", 0.9); await breathe(); for (const f of hooks.ready) f(); HUD.init();
       const st = snapToRoad(77, 244), spot = GAME.curb({ x: 77, y: 262 }, -1.1); Object.assign(player, { x: spot.x + Math.cos(st.a) * 2.6, y: spot.y + Math.sin(st.a) * 2.6, a: st.a }); if (buildingAt(player.x, player.y)) { player.x = st.x; player.y = st.y; } S.lastSafe = [st.x, st.y, 0]; cars.push(makeVehicle("ratrod", spot.x, spot.y, spot.a, { lock: 0, keep: 1 }));
-      camX = player.x; camY = player.y; env.camMode = 0; zoomMul = SAVE.zoom || 1; wire(); setQual(SAVE.quality); setFps(SAVE.fps); setCrime(SAVE.crime); setCam(SAVE.view === 2 ? 2 : 0); WORLD.stream(60, 190, 420, 4000); NPC.warm(); say("", 1); S.state = "title"; show("load", false); show("title", true); requestAnimationFrame(t => { last = t; frame(t); });
+      camX = player.x; camY = player.y; env.camMode = 0; zoomMul = SAVE.zoom || 1; wire(); setQual(SAVE.quality); setFps(SAVE.fps); setCrime(SAVE.crime); setCam(VIEWS.includes(SAVE.view) ? SAVE.view : 0); WORLD.stream(60, 190, 420, 4000); NPC.warm(); say("", 1); S.state = "title"; show("load", false); show("title", true); requestAnimationFrame(t => { last = t; frame(t); });
     } catch (e) { console.error(e); $("loadt").textContent = "couldn't start: " + e.message; }
   }
   addEventListener("DOMContentLoaded", boot);
