@@ -32,6 +32,7 @@ controller: triggers drive, left stick steers, b or rb slides, y gets in and out
 
 plain scripts, loaded in this order, all in `web/`:
 
+- `names.js` every parody business name, all in one place
 - `core.js` map loading, collision grid, road lookups, input, saves
 - `textures.js`, `models.js`, `shaders.js` surfaces, meshes, materials
 - `world.js` builds the city in 250 m blocks as you get near
