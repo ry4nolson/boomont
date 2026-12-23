@@ -170,6 +170,8 @@ none of it changes how anything drives. potholes and curbs are only looks.
 
 `r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`lanes` in traffic.js). signals lie on their side, red on the left.
 
+where two streets cross, only one gets drawn. two at the same height makes the graphics chip flip between them every frame, and the corner flickers. `beats` in world.js picks who's on top (bigger road first, then the wider street), and `lay` cuts everybody else out around it. bridges are left alone. anything new that's flat and sits at road height should go through `lay` too.
+
 ## how traffic drives
 
 `web/traffic.js`. each car plans a few blocks ahead, turns that into one line down real lanes with a curve through every corner (`build`), and steers along it. nothing sets a car's position or heading directly. it only gets a steering angle and a speed, so it can't slide sideways or spin in place.
