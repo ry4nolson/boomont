@@ -68,6 +68,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `textures.js`, `models.js`, `shaders.js` surfaces, meshes, materials
 - `world.js` builds the city in 250 m blocks as you get near
 - `homes.js` is the places people asked for by name (the school, NotOK, the houses)
+- `jungle.js` is big mama's plants: the picture sheet they're cut from and how each one grows
 - `photo.js` streams the aerial photos, `yard.js` is the skeleton yard (lights and hats change by month)
 - `render3d.js` lights, camera, weather, particles, the frame itself
 - `npc.js` traffic and people
@@ -183,6 +184,8 @@ shrink.py can't tell when a hand made freeway link ends up on the wrong side of 
 `tools/places.py` runs after `interchange.py` and puts in what the small city had no room for: 11th hour (it took 13th street's spot, i-10 to past washington), westbroke high af school out on felon, the district office, NotOK, the plantation house, and three houses on streets we made up or finished. the spots aren't the real ones. it ties every new street into whatever it crosses and knocks down what's in the way, then run `node tools/drivecheck.js`.
 
 what stands there is in `web/homes.js`: the buildings, the yards (`YARDS` is one long list of plants and junk), the buses that are always parked and the alarm at the fortress. a building in map.json with `lm` gets drawn by the function with that name. areas with `own` get painted over the aerial photo, `clear` ones only keep fake parking lots off somebody's grass.
+
+big mama's plants are in `web/jungle.js`. the trees all share one gray leaf sheet and get colored in later, but these have their own sheet in color, painted at load, so a banana leaf can have a rib and brown edges. each plant is bent strips of it. they're props, so a car flattens them. the oaks still stop you. the whole yard is about 80,000 triangles. `plans/big-mamas-before-after.jpg` is the difference.
 
 ## how it drives
 
