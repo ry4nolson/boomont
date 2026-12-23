@@ -26,17 +26,19 @@ const WORLD = (() => {
       mats[name] = patch(m, opt);
     };
     U.uNoise.value = tex(TEX.noise.c, false); U.uAsph.value = tex(TEX.asphalt.c); U.uWear.value = tex(TEX.wear.c, false);
-    def("asphalt", "asphalt", 10, 10, { road: 1, lane: 1 }); def("concrete", "concrete", 3, 3, { road: 1 }); def("dirt", "dirt", 8, 8, { road: 1 });
+    def("asphalt", "asphalt", 10, 10, { road: 1, lane: 1 }); def("concrete", "concrete", 3, 3, { road: 1, slab: 1 }); def("dirt", "dirt", 8, 8, { road: 1 });
     def("lot", "lot", 6, 16, { road: 1 }); def("lawn", "grass", 14, 14, { road: 1 });
     def("shingle", "shingle", TEX.shingle.c.width > 512 ? 7 : 5, TEX.shingle.c.width > 512 ? 7 : 5, { fade: 1, roof: 1 }); def("gravel", "gravel", 10, 10, { fade: 1, roof: 1, flat: 1 }); def("metal", "metal", 4, 4, { fade: 1, roof: 1, flat: 1 }, { roughness: 0.5, metalness: 0.35 });
     for (const k of ["siding", "brick", "office", "corrugated", "stone", "apartment"]) def(k, k, 4, 3.2, { fade: 1 }, k === "office" ? { roughness: 0.45, metalness: 0.25 } : {});
     for (const k of ["stucco", "awning", "block"]) def(k, TEX[k] ? k : "stucco", 4, 3.2, { fade: 1, shop: 1 });
+    tw.tarp = [8, 8]; mats.tarp = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, normalMap: tex(TEX.water.n, false), normalScale: new THREE.Vector2(0.25, 0.25) }), { fade: 1 });
     mats.water = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0.02, normalMap: tex(TEX.water.n, false) }), { water: 1 });
     mats.paint = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, transparent: true, opacity: 0.88, depthWrite: false }), { road: 1, p: 1 });
     mats.ao = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "attribute float k; varying float vK; void main() { vK = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "varying float vK; void main() { gl_FragColor = vec4(0., 0., 0., vK * vK * .55); }" });
     tw.water = tw.paint = [8, 8]; tw.stain = [1, 1];
     // oil under the parking spots and at the lights
     mats.stain = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uNoise: U.uNoise }, vertexShader: "attribute vec3 color; varying vec2 u, w; varying float a; void main() { u = uv * 2. - 1.; a = color.r; w = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "uniform sampler2D uNoise; varying vec2 u, w; varying float a; void main() { float n = texture2D(uNoise, w / 6.).b * .6 + texture2D(uNoise, w / 17.).g * .4; float k = smoothstep(1., .1, length(u) + (n - .5) * 1.3); gl_FragColor = vec4(vec3(.008), k * a); }" });
+    { const t = tex(TEX.litter.c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.decal = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { road: 1, flatjunk: 1 }); tw.decal = [1, 1]; }
     mats.wire = new THREE.LineBasicMaterial({ color: 0x0c0d0f, transparent: true, opacity: 0.7 });
     mats.ground = patch(new THREE.MeshStandardMaterial({ map: mats.lawn.map, normalMap: mats.lawn.normalMap, roughness: 0.95 }), { ground: 1 });
   }
@@ -226,6 +228,7 @@ const WORLD = (() => {
     const p = b.p, st = b.t || 0, hs = hash(b), R = rng(hs), h = b.h, n = p.length / 2, area = Math.abs(polyArea(p));
     let wall = WALL[st]; if (st === 0 && hs % 10 < 4) wall = "brick"; if (st === 5 && hs % 3 === 0) wall = "brick"; if (st === 1) wall = ["stucco", "brick", "awning", "stucco", "block", "stucco", "block"][hs % 7]; if (st === 6 && area > 30) wall = "siding"; if (b.m) wall = b.m;
     const wc = b.mc ? b.mc : st === 0 ? (wall === "brick" ? [[0.92, 0.98, 1.02], [1.12, 1.12, 1.08], [0.68, 0.74, 0.8]][hs % 3] : SIDING[hs % SIDING.length]) : st === 1 ? [[1, 1, 1], [0.92, 0.82, 0.72], [0.84, 0.9, 0.94], [1.02, 0.96, 0.9]][hs % 4] : st === 2 ? [[1, 1, 1], [0.86, 0.8, 0.72], [0.74, 0.8, 0.88]][hs % 3] : WHITE;
+    if (st === 1 || (st === 5 && hs % 2)) canopies(b, p, h, hs);
     const floorH = st === 2 || st === 5 ? 3.2 : Math.max(3, h / Math.max(1, Math.round(h / 4.2)));
     walls(p, 0, h, wall, wc, floorH, hs % 57, false);
     // soft dark edge where the wall meets the ground
@@ -233,7 +236,7 @@ const WORLD = (() => {
     if (ring) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = [p[2 * i], 0.145, p[2 * i + 1]], c = [p[2 * j], 0.145, p[2 * j + 1]], d = [ring[2 * j], 0.145, ring[2 * j + 1]], e = [ring[2 * i], 0.145, ring[2 * i + 1]]; aoP.push(...a, ...d, ...c, ...a, ...e, ...d); aoK.push(1, 0, 1, 1, 0, 0); }
     const pitched = (st === 0 || st === 4 || (st === 5 && h < 12) || (st === 6 && hs % 2)) && area < 2600;
     if (pitched) {
-      const rc = b.c ? toned(b.c, "shingle") : SHING[hs % SHING.length], eave = inset(p, -0.45) || p, pitch = st === 4 ? 0.95 : 0.52;
+      const rc = b.c ? toned(b.c, "shingle") : SHING[hs % SHING.length], eave = inset(p, -0.45) || p, pitch = st === 4 ? 0.95 : 0.52; extras(b, p, eave, h, hs, rc, wc, wall, area);
       if (n === 4) {                             // plain rectangles get a proper ridge
         const E = k => [eave[2 * (k % 4)], eave[2 * (k % 4) + 1]], L0 = Math.hypot(E(1)[0] - E(0)[0], E(1)[1] - E(0)[1]), L1 = Math.hypot(E(2)[0] - E(1)[0], E(2)[1] - E(1)[1]), s = L0 >= L1 ? 0 : 1;
         const A = E(s), B = E(s + 1), C = E(s + 2), D = E(s + 3), hw = Math.min(L0, L1) / 2, top = h + hw * pitch, hip = hs % 3 && st !== 4 ? Math.min(0.42, hw / Math.max(L0, L1)) : 0.0;
@@ -259,7 +262,7 @@ const WORLD = (() => {
         const cb = bucket("concrete"); for (let i = 0; i < n; i++) { const j = (i + 1) % n, v = (r, k) => [r[2 * k], h + ph, r[2 * k + 1], r[2 * k] / 3, r[2 * k + 1] / 3]; cb.quad(v(p, i), v(p, j), v(q, j), v(q, i), UP, [1.15, 1.12, 1.06]); }
       } else flat(p, [], h, roof, rc);
       // rooftop junk: air handlers, vents, ducts, the stair hut on towers
-      const units = Math.min(14, Math.floor(area / 170)), ang = Math.atan2(p[3] - p[1], p[2] - p[0]);
+      b.flatY = h; const units = Math.min(5, Math.floor(area / 420)), ang = Math.atan2(p[3] - p[1], p[2] - p[0]);
       const inside = (x, y, r) => inPoly(x - r, y - r, p) && inPoly(x + r, y - r, p) && inPoly(x + r, y + r, p) && inPoly(x - r, y + r, p);
       for (let k = 0; k < units; k++) {
         const x = lerp(b.bb[0], b.bb[2], R()), y = lerp(b.bb[1], b.bb[3], R()), t = R(); if (!inside(x, y, 2.4)) continue;
@@ -281,6 +284,31 @@ const WORLD = (() => {
         if (L > 9 && L < 45) { strip([px, py, px + dx / d * L, py + dy / d * L], 1.5, Y.drive, "concrete", [0.98, 0.96, 0.92]); b.drive = { x: px + ux * (L - 3.3), y: py + uy * (L - 3.3), a: Math.atan2(-dx, dy) }; }
       }
     }
+  }
+  // what makes one house not the next house
+  function extras(b, p, eave, h, hs, rc, wc, wall, area) {
+    const n = eave.length / 2, out2 = inset(eave, -0.13); if (out2) for (let i = 0; i < n; i++) { const j = (i + 1) % n, y = h - 0.1, v = (r, k) => [r[2 * k], y, r[2 * k + 1], 0.3, 0.3]; bucket("concrete").quad(v(out2, i), v(out2, j), v(eave, j), v(eave, i), UP, [[1.3, 1.3, 1.26], [1.25, 1.2, 1.1], [0.5, 0.42, 0.36], [1.3, 1.3, 1.26]][hs % 4]); }
+    if (b.t || area < 60 || area > 700) return; const nr = nearestRoad(b.cx, b.cy, 60, false, 6); if (!nr) return; let e = -1, bd = 1e9;
+    for (let i = 0; i < p.length / 2; i++) { const j = (i + 1) % (p.length / 2), mx = (p[2 * i] + p[2 * j]) / 2, my = (p[2 * i + 1] + p[2 * j + 1]) / 2, l = Math.hypot(p[2 * j] - p[2 * i], p[2 * j + 1] - p[2 * i + 1]); if (l < 5) continue; const d = segDist2(mx, my, nr.s.ax, nr.s.ay, nr.s.bx, nr.s.by); if (d < bd) { bd = d; e = i; } }
+    if (e < 0) return; const j = (e + 1) % (p.length / 2), ax = p[2 * e], ay = p[2 * e + 1], dx = p[2 * j] - ax, dy = p[2 * j + 1] - ay, l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, nx = uy, ny = -ux, at = (u, v) => [ax + ux * u + nx * v, ay + uy * u + ny * v], ang = Math.atan2(dy, dx), kind = hs % 9;
+    const w = Math.min(l * (kind % 2 ? 0.5 : 0.86), 9), u0 = kind % 3 === 0 ? 0.3 : kind % 3 === 1 ? l - w - 0.3 : (l - w) / 2, D = 2 + hs % 3 * 0.5, [tx, ty] = tw.shingle; const clear = [0, 0.5, 1].every(t => { const [x, y] = at(u0 + w * t, D + 0.3); return !buildingAt(x, y) && clearOfRoads(x, y, 0.2); });
+    if (kind < 7 && clear) {                     // a porch, with its own little roof
+      const q = (u, v, y) => { const [x, z] = at(u, v); return [x, y, z, u / tx, v / ty]; }, hi = h + 0.28, lo = h - 0.5, k = [nx * 0.3, 0.95, ny * 0.3], mat = kind === 2 ? "metal" : "shingle", col = kind === 2 ? [1, 1, 1] : rc.map(v => v * (kind === 4 ? 0.8 : 0.96));
+      bucket(mat).quad(q(u0 - 0.2, -0.5, hi), q(u0 + w + 0.2, -0.5, hi), q(u0 + w + 0.2, D + 0.2, lo), q(u0 - 0.2, D + 0.2, lo), k, col); bucket("concrete").quad(q(u0 - 0.2, D + 0.2, lo), q(u0 + w + 0.2, D + 0.2, lo), q(u0 + w + 0.2, D + 0.34, lo - 0.02), q(u0 - 0.2, D + 0.34, lo - 0.02), UP, [1.3, 1.3, 1.26]);
+      for (let i = 0, m = Math.max(2, Math.round(w / 2.6)); i <= m; i++) { const [x, z] = at(u0 + w * i / m, D); box(x, 0, z, 0.14, lo, 0.14, ang, "concrete", [1.3, 1.3, 1.26]); }
+      const s = at(u0 + w / 2, D / 2); box(s[0], 0, s[1], w, 0.32, D, ang, "concrete", kind % 2 ? [0.9, 0.88, 0.84] : [0.62, 0.5, 0.42]);
+      if (clear) { const a = at(u0 + w / 2, D), r = nr.s, t = segT(a[0], a[1], r.ax, r.ay, r.bx, r.by), gx = lerp(r.ax, r.bx, t), gy = lerp(r.ay, r.by, t), d = Math.hypot(gx - a[0], gy - a[1]) || 1, L = d - r.r.w / 2 - 0.4; if (L > 1 && L < 26) { const ex = a[0] + (gx - a[0]) / d * L, ey = a[1] + (gy - a[1]) / d * L; if (!buildingAt((a[0] + ex) / 2, (a[1] + ey) / 2) && !buildingAt(ex, ey)) strip([a[0], a[1], ex, ey], 0.6, Y.drive + 0.004, "concrete", [1, 0.98, 0.94]); } } }
+    if (hs % 5 === 1) { const [x, z] = at(l * 0.8, -1.6); if (inPoly(x, z, p)) box(x, h - 0.5, z, 0.9, 3, 0.7, ang, "brick", WHITE, "gravel"); }
+    if (hs % 31 === 7) { const [x, z] = at(l * 0.35, -Math.min(3, Math.sqrt(area) * 0.24)), y = h + 1.55, c = Math.cos(ang), s = Math.sin(ang), k = 0.52 * (Math.sqrt(area) * 0.24 > 3 ? 1 : 0.9), P = (u, v) => [x + u * c + v * s, y - v * k, z + u * s - v * c, u / 8, v / 8]; bucket("tarp").quad(P(-2.4, -1.3), P(2.2, -1.5), P(2.5, 1.5), P(-2.2, 1.3), UP, [0.05, 0.16, 0.42]); }      // blue tarp. the storm was a while ago
+  }
+  // stores get a cover over the walk on the side people come in
+  function canopies(b, p, h, hs) {
+    const nr = nearestRoad(b.cx, b.cy, 90, false, 6); if (!nr) return; const n = p.length / 2; let best = [-1, 1e9]; for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(p[2 * j] - p[2 * i], p[2 * j + 1] - p[2 * i + 1]); if (l < 5) continue; const d = segDist2((p[2 * i] + p[2 * j]) / 2, (p[2 * i + 1] + p[2 * j + 1]) / 2, nr.s.ax, nr.s.ay, nr.s.bx, nr.s.by) - l * 2; if (d < best[1]) best = [i, d]; }
+    const i = best[0]; if (i < 0) return; const j = (i + 1) % n, dx = p[2 * j] - p[2 * i], dy = p[2 * j + 1] - p[2 * i + 1], l = Math.hypot(dx, dy), ux = dx / l, uy = dy / l, a = Math.atan2(dy, dx), y = Math.min(3.1, h - 0.4), kind = hs % 4, D = kind === 3 ? 1.3 : 1.7 + hs % 3 * 0.4; if (y < 2.3) return;
+    const at = (u, v) => [p[2 * i] + ux * u + uy * v, p[2 * i + 1] + uy * u - ux * v], COL = [[0.42, 0.05, 0.04], [0.04, 0.12, 0.28], [0.05, 0.2, 0.1], [0.5, 0.46, 0.38], [0.12, 0.12, 0.13]][(hs >> 3) % 5];
+    if (![0.1, 0.5, 0.9].every(t => { const q = at(l * t, D); return !buildingAt(...q); })) return;
+    if (kind === 0) { const q = at(l / 2, D / 2); box(q[0], y, q[1], l - 0.6, 0.28, D, a, "concrete", [1.15, 1.13, 1.08], "gravel"); for (let k = 0, m = Math.max(1, Math.round(l / 5)); k <= m; k++) { const c = at(0.6 + (l - 1.2) * k / m, D - 0.2); box(c[0], 0, c[1], 0.18, y, 0.18, a, "metal", [0.7, 0.7, 0.7]); } }
+    else { const m = Math.max(1, Math.floor(l / 4.6)), w = kind === 3 ? (l - 0.5) / m : Math.min(3.6, l / m - 0.6); for (let k = 0; k < m; k++) { const u = (k + 0.5) * l / m, S = kind === 2 ? 6 : 1; for (let z = 0; z < S; z++) { const f = (v, d, yy) => { const c = at(u - w / 2 + w * v, d); return [c[0], yy, c[1], v, d / 8]; }, c = z % 2 ? [0.62, 0.6, 0.55] : COL; bucket("tarp").quad(f(z / S, 0, y + 0.55), f((z + 1) / S, 0, y + 0.55), f((z + 1) / S, D, y - 0.12), f(z / S, D, y - 0.12), [uy * 0.4, 0.9, -ux * 0.4], c); bucket("tarp").quad(f(z / S, D, y - 0.12), f((z + 1) / S, D, y - 0.12), f((z + 1) / S, D, y - 0.38), f(z / S, D, y - 0.38), [uy, 0, -ux], c); } } }
   }
   function spire(x, y, z, r, h) { const b = bucket("shingle"), c = [0.4, 0.44, 0.5]; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + TAU / 8, e = a + TAU / 4, m = a + TAU / 8; b.tri([x + Math.cos(a) * r * 1.41, y, z + Math.sin(a) * r * 1.41, 0, 0], [x + Math.cos(e) * r * 1.41, y, z + Math.sin(e) * r * 1.41, 0.5, 0], [x, y + h, z, 0.25, 1.5], [Math.cos(m) * 0.96, 0.28, Math.sin(m) * 0.96], c); } }
   function polyArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
@@ -384,7 +412,7 @@ const WORLD = (() => {
     for (const [x, y, a] of c.lotLamps || []) { prop("lotlamp", x, y, 0, a, 0x55585c); for (const k of [-1, 1]) c.lamps.push({ x: x - Math.sin(a) * 1.2 * k, y: y + Math.cos(a) * 1.2 * k, z: 8.6, wall: 24, lot: 1, rgb: [0.95, 0.86, 0.68] }); }
     for (const [x, y, a] of c.carts || []) prop("cart", x, y, 0, a, 0xc02a1e);
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); clutter(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);
@@ -469,6 +497,7 @@ const WORLD = (() => {
       const a = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [x + u * ca - v * sa, y + u * sa + v * ca], hw = 9, hl = 8; let ok = !taken.some(t => Math.hypot(t[0] - x, t[1] - y) < 19);
       for (let u = -1; u <= 1 && ok; u += 0.5) for (let v = -1; v <= 1 && ok; v++) { const [qx, qy] = P(u * (hw + 0.5), v * (hl + 0.5)); if (buildingAt(qx, qy) || !clearOfRoads(qx, qy, 0.4) || urbanAt(qx, qy) < 0.4) ok = false; }
       if (!ok || inWater(x, y) || query(x, y, x, y, "areas").some(q => (q.k === "park" || q.k === "lot" || q.k === "pitch" || q.k === "cem") && inPoly(x, y, q.p))) continue;
+      if (R() < 0.6) { const [qx, qy] = P((R() - 0.5) * 8, (R() - 0.5) * 6), w = 9 + R() * 16, l = 8 + R() * 14, t = 1.4 + R() * 1.6; dec(qx, qy, a, w, l, 12, [t, t * 0.97, t * 0.92], Y.lot + 0.004); }
       taken.push([x, y]); const V = (u, v) => { const [qx, qy] = P(u, v); return [qx, Y.lot, qy, (u + hw) / 6, -(v + hl) / 16]; }, t = 0.86 + R() * 0.3;
       if (real) { if (R() > 0.92) continue; for (let k = 0; k <= 6; k++) for (const v of [2.4, 8.4]) bucket("paint").quad(...[[-0.05, -2.4], [0.05, -2.4], [0.05, 2.4], [-0.05, 2.4]].map(q => { const p = V(-hw + k * 3 + q[0], -hl + v + q[1]); p[1] = Y.paint - 0.06; return p; }), UP, [0.55, 0.55, 0.52]); for (let k = 0; k < 6; k++) for (const v of [2.4, 8.4]) if (R() < 0.7) { const [qx, qy] = P(-hw + 1.5 + k * 3 + (R() - 0.5) * 0.7, -hl + v + (R() - 0.5)); line2(qx, qy, a, 1 + R(), 1.4 + R() * 1.4, [0.25 + R() * 0.45, 0, 0], "stain", Y.paint - 0.07); } }
       else bucket("lot").quad(V(-hw, -hl), V(hw, -hl), V(hw, hl), V(-hw, hl), UP, [t, t, t * 0.98]);
@@ -476,12 +505,52 @@ const WORLD = (() => {
     }
   }
 
+
+  // ---------------------------------------------------------------- the small stuff
+  // flat pictures on the ground: manholes, leaves, weeds along the curb, somebody's cup. a few hundred a block, one draw
+  const K = { hole: 0, grate: 1, leaves: 2, trash: 3, box: 4, weeds: 5, weedline: 6, patch: 7, tires: 8, spill: 9, arrow: 10, turn: 11, roofpatch: 12, drain: 13, wash: 14, marks: 15 };
+  function dec(x, y, a, w, l, k, col = WHITE, h = Y.paint + 0.006) { const c = Math.cos(a), s = Math.sin(a), u0 = k % 4 / 4 + 0.004, v0 = 1 - ((k >> 2) + 1) / 4 + 0.004, e = 0.242, P = (u, v, tu, tv) => [x + u * c - v * s, h, y + u * s + v * c, u0 + tu * e, v0 + tv * e]; bucket("decal").quad(P(-w / 2, -l / 2, 0, 1), P(w / 2, -l / 2, 1, 1), P(w / 2, l / 2, 1, 0), P(-w / 2, l / 2, 0, 0), UP, col); }
+  function litter(c) {
+    const R = rng(c.i * 3571 + c.j * 677 + 9), LEAF = [[1, 1, 1], [1.15, 1, 0.8], [0.8, 0.72, 0.66]], lf = () => LEAF[R() * 3 | 0], free = (x, y) => !buildingAt(x, y);
+    for (const s of c.segs) { const r = s.r; if (r.c > 6 || (r.z && (s.az > 0.3 || s.bz > 0.3)) || s.r.c <= 1) continue; prepRoad(r); const L = Math.hypot(s.bx - s.ax, s.by - s.ay), ux = (s.bx - s.ax) / L, uy = (s.by - s.ay) / L, a = Math.atan2(uy, ux), d0 = r._d[s.i], hw = r.w / 2, ww = walkW(r), H = Y.paint + 0.004;
+      const each = (step, ph, f) => { for (let k = Math.ceil((d0 - ph) / step); k * step + ph < d0 + L; k++) { const t = k * step + ph - d0; if (t < 0) continue; const o = off => [s.ax + ux * t - uy * off, s.ay + uy * t + ux * off]; f(o, k); } }, ok = q => !nearSegOther(q[0], q[1], r);
+      each(47, 13, (o, k) => { const q = o(hw * 0.5 * (k & 1 ? 1 : -1)); if (R() < 0.75 && ok(q)) dec(...q, R() * 7, 0.95, 0.95, K.hole, WHITE, H); });
+      each(58, 31, (o, k) => { for (const e of [-1, 1]) { const q = o(e * (hw - 0.12)); if (ok(q)) dec(...q, a, 1.25, 0.72, K.grate, WHITE, H); } });
+      each(4.6, 1, o => { for (const e of [-1, 1]) { if (R() < 0.3) { const q = o(e * (hw + 0.16)); if (ok(q)) dec(...q, a + (R() - 0.5) * 0.04, 3 + R() * 3, 0.7 + R() * 0.7, R() < 0.55 ? K.weedline : K.wash, R() < 0.5 ? WHITE : [0.9, 0.82, 0.6], H); } if (ww && R() < 0.26) { const q = o(e * (hw + ww + 0.05)); if (ok(q) && free(...q)) dec(...q, a, 4 + R() * 2, 0.8 + R() * 0.9, K.weedline, WHITE, H); }
+        if (R() < 0.16) { const q = o(e * (hw - 0.3 - R() * 0.5)); if (ok(q)) dec(...q, R() * 7, 1.2 + R() * 1.8, 0.9 + R(), K.leaves, lf(), H); } if (R() < 0.05) { const q = o(e * (hw - 0.4 + R() * (ww + 1))); dec(...q, R() * 7, 1.6, 1.6, K.trash, WHITE, H); } } });
+      each(71, 40, (o, k) => { if (R() < 0.12) { const q = o((R() - 0.5) * hw); if (ok(q)) dec(...q, a + (R() < 0.5 ? 0 : Math.PI) - Math.PI / 2, 4 + R() * 4, 7 + R() * 5, K.tires, WHITE, H); } if (R() < 0.18 && ww) { const q = o(hw + 1); dec(...q, a, 2.6, 2.6, K.marks, WHITE, H); } if (R() < 0.2) { const q = o((R() - 0.5) * hw); if (ok(q)) dec(...q, a, 1.6 + R() * 3, 1.2 + R() * 1.6, K.patch, WHITE, H - 0.002); } });
+    }
+    // leaves under the trees they fell off of
+    if (PHOTO.on) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (!clearOfRoads(x, y, 0.1) || !free(x, y)) continue; const q = kind === "pine" ? 1.6 : h * 0.5, n = kind === "pine" ? 1 : 3; for (let i = 0; i < n; i++) { const a = R() * 7, d = R() * q * 0.6; dec(x + Math.cos(a) * d, y + Math.sin(a) * d, R() * 7, q * (0.9 + R() * 0.5), q * (0.8 + R() * 0.5), K.leaves, kind === "pine" ? [1.1, 0.72, 0.5] : lf(), Y.lot - 0.02 + i * 0.002); } }
+    // weeds and dirt against the walls, trash behind the stores, tar and drains on the flat roofs
+    for (const b of c.blds) { const p = b.p, n = p.length / 2, st = b.t || 0;
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = p[2 * j] - p[2 * i], dy = p[2 * j + 1] - p[2 * i + 1], l = Math.hypot(dx, dy), a = Math.atan2(dy, dx); for (let t = 1.5; t < l - 1; t += 2.6 + R() * 3) { const x = p[2 * i] + dx / l * t + dy / l * 0.35, y = p[2 * i + 1] + dy / l * t - dx / l * 0.35; if (R() < (st === 2 ? 0.15 : 0.5) && free(x, y)) dec(x, y, a, 2.4 + R() * 2.4, 1 + R() * 0.9, R() < 0.7 ? K.weedline : K.wash, WHITE, 0.147); if (st && R() < 0.07) { const e = 1.2 + R() * 2, X = p[2 * i] + dx / l * t + dy / l * e, Z = p[2 * i + 1] + dy / l * t - dx / l * e; if (free(X, Z) && clearOfRoads(X, Z, 0.5)) dec(X, Z, R() * 7, 1.7, 1.7, R() < 0.6 ? K.trash : R() < 0.5 ? K.box : K.spill, WHITE, 0.148); } } }
+      if (b.flatY) { const A = Math.abs(polyArea(p)), ang = Math.atan2(p[3] - p[1], p[2] - p[0]); for (let k = 0, m = Math.min(26, A / 55); k < m; k++) { const x = lerp(b.bb[0], b.bb[2], R()), y = lerp(b.bb[1], b.bb[3], R()), z = R(), w = 1.5 + R() * 5, l = 1 + R() * 3.5; if (![[-w, -l], [w, -l], [w, l], [-w, l]].every(q => inPoly(x + q[0] * 0.7, y + q[1] * 0.7, p))) continue; dec(x, y, ang, z < 0.4 ? w : 3.6, z < 0.4 ? l : 3.6, z < 0.4 ? K.roofpatch : z < 0.75 ? K.drain : K.spill, WHITE, b.flatY + 0.03); } } }
+    for (const [x, y] of c.auto || []) for (let k = 0; k < 5; k++) { const X = x + (R() - 0.5) * 24, Z = y + (R() - 0.5) * 24, t = R(); if (!free(X, Z) || !clearOfRoads(X, Z, 0.5)) continue; const g = 1 + R() * 2; dec(X, Z, R() * 7, t < 0.8 ? g : 5 + R() * 5, t < 0.8 ? g : 4 + R() * 6, t < 0.3 ? K.leaves : t < 0.5 ? K.trash : t < 0.7 ? K.weeds : t < 0.8 || R() < 0.7 ? K.patch : K.tires, WHITE, 0.136); }
+  }
+  // the junk that stands up
+  function clutter(c, prop) {
+    const R = rng(c.i * 911 + c.j * 3307 + 4), open = (x, y, r = 0.6) => !buildingAt(x, y) && !buildingAt(x + r, y) && !buildingAt(x - r, y) && !buildingAt(x, y + r) && !buildingAt(x, y - r) && clearOfRoads(x, y, 0.4) && !inWater(x, y) && !c.props.some(q => Math.abs(q.x - x) < 1.6 && Math.abs(q.y - y) < 1.6) && !(c.lotSpots || []).some(q => Math.abs(q.x - x) < 2.8 && Math.abs(q.y - y) < 2.8) && !(c.autoSpots || []).some(q => Math.abs(q.x - x) < 2.8 && Math.abs(q.y - y) < 2.8);
+    for (const b of c.blds) { const p = b.p, n = p.length / 2, st = b.t || 0, A = Math.abs(polyArea(p)), ang = Math.atan2(p[3] - p[1], p[2] - p[0]); if (Math.hypot(b.cx - YARD.AT.x, b.cy - YARD.AT.y) < 48) continue;
+      if (b.flatY) { const ins = (x, y, r) => inPoly(x - r, y - r, p) && inPoly(x + r, y - r, p) && inPoly(x + r, y + r, p) && inPoly(x - r, y + r, p), used = []; for (let k = 0, m = Math.min(16, 1 + A / 95); k < m; k++) { const x = lerp(b.bb[0], b.bb[2], R()), y = lerp(b.bb[1], b.bb[3], R()), t = R(); if (!ins(x, y, 2) || used.some(q => Math.hypot(q[0] - x, q[1] - y) < 4)) continue; used.push([x, y]); prop(t < 0.42 ? "roofac" : t < 0.78 ? "roofvent" : t < 0.9 ? "roofhatch" : "satdish", x, y, b.flatY, ang + (R() < 0.5 ? 0 : Math.PI / 2), [0xc9c8c0, 0xb4b3aa, 0xa7a08e][R() * 3 | 0]); } }
+      const wall = (e, t, off) => { const j = (e + 1) % n, dx = p[2 * j] - p[2 * e], dy = p[2 * j + 1] - p[2 * e + 1], l = Math.hypot(dx, dy) || 1; return [p[2 * e] + dx * t + dy / l * off, p[2 * e + 1] + dy * t - dx / l * off, Math.atan2(dy, dx), l]; };
+      const put = (k, off, col, r = 0.6) => { for (let i = 0; i < 4; i++) { const [x, y, a, l] = wall(R() * n | 0, 0.15 + R() * 0.7, off); if (l < 3 || !open(x, y, r * 0.7)) continue; prop(k, x, y, 0, a, col); return; } };
+      if (st === 1 || st === 6 || st === 3) { if (R() < 0.45) put("pallet", 1.3, 0xffffff, 0.8); if (R() < 0.25) put("tires", 1.2, 0xffffff, 0.8); if (R() < 0.4) put("xfmr", 2, 0x3f5a45, 1); if (R() < 0.3) put("propane", 1.6, 0xffffff, 1); if (st === 1 && R() < 0.35) for (let i = 0; i < 3; i++) put("umbrella", 2.6, [0x9c2b22, 0x23507a, 0x2f6a45][hash(b) % 3], 1.4); if (st === 1 && R() < 0.5) for (let i = 0; i < 2; i++) put("planter", 0.9, [0x4f6b34, 0x8a4a55][R() * 2 | 0]); }
+      if (st === 2 || st === 4 || st === 5) { for (let i = 0; i < 4; i++) put("planter", 1, 0x4f6b34); if (R() < 0.7) put("xfmr", 2.4, 0x3f5a45, 1); if (R() < 0.6) put("table", 4, 0xffffff, 1.2); }
+      if (st === 0 && A > 60) { if (R() < 0.3) put("logs", 1.1, 0xffffff, 0.8); if (R() < 0.22) put("toys", 3, [0x3f8fc0, 0xc0588a, 0x58a060][R() * 3 | 0], 1.2); if (R() < 0.16) put("swing", 4.4, [0x2f5f9a, 0x8a2f28][R() * 2 | 0], 1.8); if (R() < 0.25) put("table", 3.4, 0xffffff, 1.2); if (R() < 0.12) put("tires", 1.2, 0xffffff, 0.8); if (R() < 0.2) put("planter", 0.9, 0x5a7a3a); if (R() < 0.35 && !b.flatY) { const x = lerp(b.cx, p[0], 0.45), y = lerp(b.cy, p[1], 0.45); prop("satdish", x, y, b.h + 0.9, R() * 7, 0xffffff); } }
+    }
+    for (const s of c.segs) { const r = s.r; if (r.c > 6 || r.c <= 1 || (r.z && (s.az > 0.3 || s.bz > 0.3))) continue; const L = Math.hypot(s.bx - s.ax, s.by - s.ay); if (L < 14) continue; const ux = (s.bx - s.ax) / L, uy = (s.by - s.ay) / L, a = Math.atan2(uy, ux), k = k3(s.ax, s.by), o = r.w / 2 + 0.8, at = (t, off) => [s.ax + ux * L * t - uy * off, s.ay + uy * L * t + ux * off];
+      if (k % 5 === 0) { const [x, y] = at(0.3, o); if (!nearSegOther(x, y, r) && !buildingAt(x, y)) prop("roadsign", x, y, 0, a - Math.PI / 2, 0xffffff); }
+      if (k % 67 === 0 && L > 30) for (let i = 0; i < 9; i++) { const [x, y] = at(0.25 + i * 0.055, r.w / 2 - 0.35 - Math.min(1, i / 3) * 0.6); if (!nearSegOther(x, y, r)) prop(i % 4 === 0 ? "barrel" : "cone", x, y, 0, R(), 0xd9541a); }      // somebody's always digging something up
+    }
+  }
+
   // ---------------------------------------------------------------- building and dropping blocks
-  const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete"]);
+  const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete", "tarp"]);
   function flush(list) {
     for (const m in out) {
       const mesh = new THREE.Mesh(out[m].geometry(), mats[m]); mesh.matrixAutoUpdate = false; mesh.castShadow = SHADOW.has(m); mesh.receiveShadow = true;
-      mesh.renderOrder = m === "paint" ? 2 : m === "stain" ? 1 : 0; if (SHADOW.has(m)) mesh.layers.enable(1); scene.add(mesh); if (list) list.push(mesh);
+      mesh.renderOrder = m === "paint" ? 2 : m === "decal" ? 3 : m === "stain" ? 1 : 0; if (SHADOW.has(m)) mesh.layers.enable(1); scene.add(mesh); if (list) list.push(mesh);
     }
     if (aoK.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(aoP, 3)); g.setAttribute("k", new THREE.Float32BufferAttribute(aoK, 1)); const mesh = new THREE.Mesh(g, mats.ao); mesh.matrixAutoUpdate = false; mesh.renderOrder = 1; scene.add(mesh); if (list) list.push(mesh); }
     out = {}; aoP = []; aoK = [];
@@ -495,7 +564,7 @@ const WORLD = (() => {
     }
     for (const b of c.blds) building(b);
     for (const s of c.signs) sign(s);
-    pave(c); lots(c);
+    pave(c); lots(c); litter(c);
     c.meshes = []; flush(c.meshes); wires(c);
     if (!c.trees) scatter(c);
     c.built = true;
