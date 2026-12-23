@@ -71,11 +71,11 @@ go to openstreetmap.org, hit export, and "manually select a different area". you
   "real": [30.2562, -94.2030, 30.2668, -94.1925],
   "at": [-2975, -4830],
   "hooks": [
-    { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [[-2580, -2900], [-2572, -3080], [-2566, -3300], ["town", 30.2563, -94.1981]] },
-    { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [["town", 30.2563, -94.1981], [-2594, -3300], [-2600, -3080], [-2608, -2900]] }
+    { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [[-2580, -2900], [-2632, -2965], [-2666, -3050], [-2672, -3150], [-2650, -3270], [-2590, -3440], ["town", 30.2563, -94.1981]] },
+    { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [["town", 30.2563, -94.1981], [-2616, -3432], [-2677, -3264], [-2700, -3150], [-2693, -3042], [-2657, -2951], [-2608, -2900]] }
   ],
   "zones": [],
-  "streets": { "main": "lumber lane" },
+  "streets": { "main": "timber" },
   "signs": [["^sonic", "sub sonic boom"], ["^walton", null]],
   "places": [["welcome to lumbertown", -2560, -3600, 11, 1]]
 }
@@ -85,7 +85,7 @@ go to openstreetmap.org, hit export, and "manually select a different area". you
 
 - `at` is where the top left corner of your box lands in the game, in meters. x goes east, y goes **south**, so north is a smaller number. boomont runs from -4600, -2900 to 3400, 3700.
 - `hooks` are the roads that tie you on. `p` is the points it goes through, in the direction traffic drives. one end has to be a point that's already on the map, to the decimal. `["town", lat, lon]` is the closest corner in your town. `c` is the kind of road (0 freeway, 2 big road, 4 regular road), `w` is how wide in meters, `o` is one way.
-- `streets` are your street jokes. real name on the left, lowercase, no north or south, no street or drive. anything you skip uses boomont's joke if there is one, or the real name.
+- `streets` are your street jokes. real name on the left, lowercase. leave off the north, south, street and drive on both sides, the game puts them back. anything you skip uses boomont's joke if there is one, or the real name.
 - `signs` are your business jokes. the left side matches the start of the real name. null means no sign. the big chains already have boomont's names.
 - `zones` are parts of town, if you want any: `["name", x0, y0, x1, y1]`.
 - `places` are signs you want standing somewhere: name, x, y, how wide, and 1 to put it on a pole.
