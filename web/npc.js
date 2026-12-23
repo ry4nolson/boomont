@@ -5,7 +5,7 @@
 const cars = [], people = [];                             // every vehicle and every person, the player included
 window.cars = cars; env.people = people;
 let vehId = 0;
-const SHIRTS = ["#b5432f", "#35609a", "#c9a227", "#2f7a52", "#d8d6d0", "#1f2022", "#7a4a96", "#c46a2c", "#4f93b8", "#8f8f8f", "#5b2330", "#e9e2cf"];
+const SHIRTS = ["#8a4238", "#3f5676", "#a98f4e", "#4a6353", "#d8d6d0", "#1f2022", "#5d5068", "#9c6b46", "#6d8b9c", "#8f8f8f", "#5b2330", "#e9e2cf", "#d8d6d0", "#2a3038", "#6b6a62"];
 const PANTS = ["#1f2633", "#2c2a28", "#3b4a63", "#5a4a38", "#7c7466", "#17181a", "#4a5240"];
 const SKINS = ["#e3b592", "#b97f52", "#7d4a22", "#d19a62", "#4f3120", "#f0cdb0"], HAIRS = ["#17120e", "#2f2015", "#5a3a1e", "#8a6a3a", "#6f6f6f", "#a3401f", "#1d3a5c"];
 

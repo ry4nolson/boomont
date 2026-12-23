@@ -138,6 +138,7 @@ const TEX = (() => {
     for (let x = 0; x < w; x += 32) { g.fillStyle = x / 32 % 2 ? "#e9e1cf" : "#8d3527"; g.fillRect(x, 34, 32, 26); }
     g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(0, 60, w, 6);
   }, 1, g => { for (const x of [14, 96, 178]) g.fillRect(x, 72, 64, 122); });
+  T.awning = T.block = null;
   add("office", W, H, (g, w, h) => {
     g.fillStyle = "#7d858a"; g.fillRect(0, 0, w, h); noise(g, w, h, 12);
     for (let x = 6; x < w; x += 64) {
@@ -207,5 +208,39 @@ const TEX = (() => {
   }), n: null, m: null };
   // one row per sign. filled in by the renderer once the map says which names it needs
   T.canvas = canvas;
+
+  // ------------------------------------------------------------ photos of real stuff
+  // scans from poly haven (cc0, list in CREDITS.md) go under the windows and paint lines drawn here. if they don't load, the drawn ones above stay
+  T.scans = async () => {
+    const im = {}; await Promise.all("asphalt grass grass2 concrete shingle tar brick brick2 clad plaster iron".split(" ").map(async n => { try { const r = await fetch("m/" + n + ".webp"); if (!r.ok) throw r.status; im[n] = await createImageBitmap(await r.blob()); } catch (e) { console.warn("no scan", n, e); } }));
+    const lay = (g, n, w, h, nx, ny) => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) g.drawImage(im[n], i * w / nx, j * h / ny, w / nx, h / ny); };
+    const put = (name, need, w, h, draw, bump, mask) => { if (need.every(n => im[n])) add(name, w, h, draw, bump, mask); };
+    put("asphalt", ["asphalt"], 1024, 1024, (g, w, h) => lay(g, "asphalt", w, h, 3, 3), 1.8);
+    put("grass", ["grass", "grass2"], 1024, 1024, (g, w, h) => { lay(g, "grass", w, h, 6, 6); g.globalAlpha = 1; const c = canvas(w, h, q => { lay(q, "grass2", w, h, 7, 7); q.globalCompositeOperation = "destination-in"; const o = canvas(w, h, z => blotches(z, w, h, 34, "rgba(0,0,0,.8)", 60, 170)); q.drawImage(o, 0, 0); }); g.drawImage(c, 0, 0); }, 2);
+    put("concrete", ["concrete"], 512, 512, (g, w, h) => { lay(g, "concrete", w, h, 1, 1); g.strokeStyle = "rgba(48,44,38,.75)"; g.lineWidth = 5; g.strokeRect(0, 0, w, h); g.lineWidth = 4; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, h); g.moveTo(0, h / 2); g.lineTo(w, h / 2); g.stroke(); }, 2.2);
+    put("shingle", ["shingle"], 1024, 1024, (g, w, h) => lay(g, "shingle", w, h, 1, 1), 1.6);
+    put("gravel", ["tar"], 512, 512, (g, w, h) => { lay(g, "tar", w, h, 3, 3); g.strokeStyle = "rgba(40,38,34,.3)"; g.lineWidth = 3; for (let x = 0; x < w; x += 128) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); } }, 1.4);
+    put("metal", ["iron"], 512, 512, (g, w, h) => { lay(g, "iron", w, h, 1, 1); blotches(g, w, h, 12, "rgba(120,72,40,.16)", 30, 120); for (let x = 0; x < w; x += 64) { g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(x, 0, 5, h); g.fillStyle = "rgba(0,0,0,.42)"; g.fillRect(x + 6, 0, 7, h); } }, 2);
+    // walls: twice the size of the drawn ones, still 4 m wide and a floor tall
+    const X = W * 2, Y = H * 2, up = f => (g, w, h) => { g.save(); g.scale(2, 2); f(g, W, H); g.restore(); }, grime = (g, k = 0.3) => { const q = g.createLinearGradient(0, H, 0, H - 40); q.addColorStop(0, `rgba(52,44,34,${k})`); q.addColorStop(1, "rgba(52,44,34,0)"); g.fillStyle = q; g.fillRect(0, H - 40, W, 40); };
+    // a real window: it sits back in the wall, has a sill, blinds pulled some of the way, and the sky in the top half
+    const pane = (g, x, y, w, h, fr, bars = 1, blind = 0) => {
+      g.fillStyle = "rgba(0,0,0,.42)"; g.fillRect(x - 5, y - 8, w + 12, h + 12); g.fillStyle = fr; g.fillRect(x - 4, y - 4, w + 8, h + 8);
+      const q = g.createLinearGradient(x, y, x + w * 0.35, y + h); q.addColorStop(0, "#8ba3b0"); q.addColorStop(0.3, "#4a5f6b"); q.addColorStop(0.55, "#18222a"); q.addColorStop(1, "#232e34"); g.fillStyle = q; g.fillRect(x, y, w, h);
+      if (blind) { g.fillStyle = "rgba(214,206,188,.8)"; g.fillRect(x, y, w, h * blind); g.fillStyle = "rgba(70,64,54,.45)"; for (let i = 0; i < h * blind; i += 3.5) g.fillRect(x, y + i, w, 0.9); }
+      g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(x, y, w, 4); g.fillRect(x, y, 3, h); g.fillStyle = fr; for (let i = 1; i <= bars; i++) g.fillRect(x + w * i / (bars + 1) - 1.5, y, 3, h); g.fillRect(x, y + h * 0.5 - 1.5, w, 3); g.fillStyle = "rgba(230,224,210,.9)"; g.fillRect(x - 9, y + h + 4, w + 18, 6); g.fillStyle = "rgba(0,0,0,.4)"; g.fillRect(x - 9, y + h + 10, w + 18, 4);
+    };
+    put("siding", ["clad"], X, Y, (g, w, h) => { lay(g, "clad", w, h, 2, 2); up(g => { pane(g, 90, 50, 70, 88, "#ece7dc", 0, 0.45); g.fillStyle = "rgba(60,54,48,.85)"; for (const x of [62, 168]) { g.fillRect(x, 46, 20, 98); g.fillStyle = "rgba(20,18,16,.5)"; for (let i = 0; i < 96; i += 5) g.fillRect(x + 2, 48 + i, 16, 1.6); g.fillStyle = "rgba(60,54,48,.85)"; } grime(g, 0.5); g.fillStyle = "#8f887a"; g.fillRect(0, H - 14, W, 14); })(g); }, 1.6, up(g => g.fillRect(90, 50, 70, 88)));
+    put("brick", ["brick"], X, Y, (g, w, h) => { lay(g, "brick", w, h, 2, 2); up(g => { pane(g, 80, 48, 96, 90, "#d6d0c3", 1, 0.3); g.fillStyle = "rgba(120,62,46,.85)"; g.fillRect(70, 36, 116, 8); grime(g); })(g); }, 1.8, up(g => g.fillRect(80, 48, 96, 90)));
+    put("apartment", ["brick2"], X, Y, (g, w, h) => { lay(g, "brick2", w, h, 3, 2); up(g => { pane(g, 24, 46, 78, 86, "#d8d2c4", 1, 0.6); pane(g, 152, 46, 78, 86, "#d8d2c4", 1, 0.2); g.fillStyle = "#6b6052"; g.fillRect(0, H - 13, W, 13); })(g); }, 1.6, up(g => { g.fillRect(24, 46, 78, 86); g.fillRect(152, 46, 78, 86); }));
+    put("corrugated", ["iron"], X, Y, (g, w, h) => { lay(g, "iron", w, h, 2, 1); blotches(g, w, h, 16, "rgba(122,70,40,.2)", 20, 100); up(g => { grime(g, 0.5); g.fillStyle = "rgba(110,58,34,.3)"; g.fillRect(0, H - 12, W, 12); })(g); }, 2.6);
+    // store fronts: big glass with the shelves lit behind it, a plain band on top. one with a canvas awning, one block wall with a roll up door
+    const front = (g, base, fascia) => { g.fillStyle = "#3c3a37"; g.fillRect(0, 62, W, 138); for (const [x, w] of [[5, 78], [89, 78], [173, 78]]) { const q = g.createLinearGradient(x, 66, x + 40, 196); q.addColorStop(0, "#93a9b5"); q.addColorStop(0.28, "#51636c"); q.addColorStop(0.6, "#1a2226"); q.addColorStop(1, "#2b3336"); g.fillStyle = q; g.fillRect(x, 67, w, 127); g.fillStyle = "rgba(190,170,130,.13)"; for (let i = 0; i < 4; i++) g.fillRect(x + 4, 112 + i * 20, w - 8, 9); g.fillStyle = "rgba(200,215,225,.12)"; g.beginPath(); g.moveTo(x + 10, 67); g.lineTo(x + 30, 67); g.lineTo(x + 6, 194); g.lineTo(x, 194); g.lineTo(x, 110); g.fill(); g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x, 67, w, 5); }
+      g.fillStyle = "#8d8f90"; g.fillRect(108, 96, 2, 98); g.fillRect(126, 130, 3, 26); g.fillStyle = fascia; g.fillRect(0, 26, W, 34); g.fillStyle = "rgba(255,255,255,.2)"; g.fillRect(0, 26, W, 2); g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(0, 58, W, 7); g.fillStyle = base; g.fillRect(0, H - 9, W, 9); };
+    const glass = up(g => { for (const x of [5, 89, 173]) g.fillRect(x, 67, 78, 127); });
+    put("stucco", ["plaster"], X, Y, (g, w, h) => { lay(g, "plaster", w, h, 2, 2); up(g => front(g, "#7d766a", "#5f5a52"))(g); }, 1, glass);
+    put("awning", ["brick2"], X, Y, (g, w, h) => { lay(g, "brick2", w, h, 3, 2); up(g => { front(g, "#6b5a4c", "#6b2e28"); g.fillStyle = "#74332c"; g.fillRect(0, 40, W, 32); g.fillStyle = "rgba(0,0,0,.16)"; for (let x = 0; x < W; x += 32) g.fillRect(x, 40, 2, 32); g.fillStyle = "rgba(255,255,255,.12)"; g.fillRect(0, 40, W, 6); g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(0, 72, W, 9); })(g); }, 1.4, glass);
+    put("block", ["plaster"], X, Y, (g, w, h) => { lay(g, "plaster", w, h, 2, 2); up(g => { g.strokeStyle = "rgba(70,64,54,.3)"; g.lineWidth = 1; for (let y = 0, k = 0; y < H; y += 13, k++) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); for (let x = (k % 2) * 13; x < W; x += 26) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 13); g.stroke(); } } g.fillStyle = "#4d5356"; g.fillRect(168, 76, 58, H - 76); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(168, 76, 58, 5); pane(g, 40, 70, 60, 46, "#55595a", 1); grime(g, 0.45); })(g); }, 1.3, up(g => g.fillRect(40, 70, 60, 46)));
+  };
   return T;
 })();

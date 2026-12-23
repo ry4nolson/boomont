@@ -28,9 +28,9 @@ const WORLD = (() => {
     U.uNoise.value = tex(TEX.noise.c, false); U.uAsph.value = tex(TEX.asphalt.c); U.uWear.value = tex(TEX.wear.c, false);
     def("asphalt", "asphalt", 10, 10, { road: 1, lane: 1 }); def("concrete", "concrete", 3, 3, { road: 1 }); def("dirt", "dirt", 8, 8, { road: 1 });
     def("lot", "lot", 6, 16, { road: 1 }); def("lawn", "grass", 14, 14, { road: 1 });
-    def("shingle", "shingle", 5, 5, { fade: 1, roof: 1 }); def("gravel", "gravel", 10, 10, { fade: 1, roof: 1, flat: 1 }); def("metal", "metal", 4, 4, { fade: 1, roof: 1, flat: 1 }, { roughness: 0.5, metalness: 0.35 });
+    def("shingle", "shingle", TEX.shingle.c.width > 512 ? 7 : 5, TEX.shingle.c.width > 512 ? 7 : 5, { fade: 1, roof: 1 }); def("gravel", "gravel", 10, 10, { fade: 1, roof: 1, flat: 1 }); def("metal", "metal", 4, 4, { fade: 1, roof: 1, flat: 1 }, { roughness: 0.5, metalness: 0.35 });
     for (const k of ["siding", "brick", "office", "corrugated", "stone", "apartment"]) def(k, k, 4, 3.2, { fade: 1 }, k === "office" ? { roughness: 0.45, metalness: 0.25 } : {});
-    def("stucco", "stucco", 4, 3.2, { fade: 1, shop: 1 });
+    for (const k of ["stucco", "awning", "block"]) def(k, TEX[k] ? k : "stucco", 4, 3.2, { fade: 1, shop: 1 });
     mats.water = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0.02, normalMap: tex(TEX.water.n, false) }), { water: 1 });
     mats.paint = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, transparent: true, opacity: 0.88, depthWrite: false }), { road: 1, p: 1 });
     mats.ao = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "attribute float k; varying float vK; void main() { vK = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "varying float vK; void main() { gl_FragColor = vec4(0., 0., 0., vK * vK * .55); }" });
@@ -224,8 +224,8 @@ const WORLD = (() => {
   }
   function building(b) {
     const p = b.p, st = b.t || 0, hs = hash(b), R = rng(hs), h = b.h, n = p.length / 2, area = Math.abs(polyArea(p));
-    let wall = WALL[st]; if (st === 0 && hs % 10 < 4) wall = "brick"; if (st === 5 && hs % 3 === 0) wall = "brick"; if (st === 1 && hs % 4 === 0) wall = "brick"; if (st === 6 && area > 30) wall = "siding"; if (b.m) wall = b.m;
-    const wc = b.mc ? b.mc : st === 0 ? (wall === "brick" ? [[1, 1, 1], [1.12, 0.96, 0.86], [0.8, 0.8, 0.82]][hs % 3] : SIDING[hs % SIDING.length]) : st === 1 ? [[1, 1, 1], [0.92, 0.82, 0.72], [0.84, 0.9, 0.94], [1.02, 0.96, 0.9]][hs % 4] : st === 2 ? [[1, 1, 1], [0.86, 0.8, 0.72], [0.74, 0.8, 0.88]][hs % 3] : WHITE;
+    let wall = WALL[st]; if (st === 0 && hs % 10 < 4) wall = "brick"; if (st === 5 && hs % 3 === 0) wall = "brick"; if (st === 1) wall = ["stucco", "brick", "awning", "stucco", "block", "stucco", "block"][hs % 7]; if (st === 6 && area > 30) wall = "siding"; if (b.m) wall = b.m;
+    const wc = b.mc ? b.mc : st === 0 ? (wall === "brick" ? [[0.92, 0.98, 1.02], [1.12, 1.12, 1.08], [0.68, 0.74, 0.8]][hs % 3] : SIDING[hs % SIDING.length]) : st === 1 ? [[1, 1, 1], [0.92, 0.82, 0.72], [0.84, 0.9, 0.94], [1.02, 0.96, 0.9]][hs % 4] : st === 2 ? [[1, 1, 1], [0.86, 0.8, 0.72], [0.74, 0.8, 0.88]][hs % 3] : WHITE;
     const floorH = st === 2 || st === 5 ? 3.2 : Math.max(3, h / Math.max(1, Math.round(h / 4.2)));
     walls(p, 0, h, wall, wc, floorH, hs % 57, false);
     // soft dark edge where the wall meets the ground
@@ -255,7 +255,7 @@ const WORLD = (() => {
     } else {
       const roof = st === 3 || st === 6 ? "metal" : "gravel", rc = roof === "gravel" ? [[1.3, 1.3, 1.27], [0.5, 0.5, 0.52], [0.95, 0.92, 0.86], [1.12, 1.08, 1]][hs % 4] : [[1, 1, 1], [0.82, 0.9, 0.96], [0.94, 0.8, 0.7], [0.7, 0.76, 0.72]][hs % 4];
       const q = area > 60 && h > 3.4 ? inset(p, 0.4) : null, ph = st === 2 ? 1.2 : 0.75;
-      if (q) { flat(q, [], h, roof, rc); walls(p, h, h + ph, wall === "stucco" || wall === "office" ? "corrugated" : wall, wc.map(v => v * 0.8), 40, 0, false); walls(q, h, h + ph, "gravel", [0.7, 0.68, 0.66], 10, 0, true);
+      if (q) { flat(q, [], h, roof, rc); walls(p, h, h + ph, wall === "stucco" || wall === "awning" || wall === "block" || wall === "office" ? "corrugated" : wall, wc.map(v => v * 0.8), 40, 0, false); walls(q, h, h + ph, "gravel", [0.7, 0.68, 0.66], 10, 0, true);
         const cb = bucket("concrete"); for (let i = 0; i < n; i++) { const j = (i + 1) % n, v = (r, k) => [r[2 * k], h + ph, r[2 * k + 1], r[2 * k] / 3, r[2 * k + 1] / 3]; cb.quad(v(p, i), v(p, j), v(q, j), v(q, i), UP, [1.15, 1.12, 1.06]); }
       } else flat(p, [], h, roof, rc);
       // rooftop junk: air handlers, vents, ducts, the stair hut on towers
@@ -477,7 +477,7 @@ const WORLD = (() => {
   }
 
   // ---------------------------------------------------------------- building and dropping blocks
-  const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "office", "corrugated", "stone", "apartment", "sign", "concrete"]);
+  const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete"]);
   function flush(list) {
     for (const m in out) {
       const mesh = new THREE.Mesh(out[m].geometry(), mats[m]); mesh.matrixAutoUpdate = false; mesh.castShadow = SHADOW.has(m); mesh.receiveShadow = true;

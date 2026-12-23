@@ -117,7 +117,7 @@ function shell(m, s, k, paint) {
     for (let j = 0; j + 1 < n; j++) { const h = Math.min(j, n - 2 - j); let t = paint(z);      // h counts up from the rocker: 0-5 door, 6-7 side glass, 8 the edge of the roof, 9-10 the top
       if (h === 0) t = P.trim; if (u > 0.02) { if (h === 6 || h === 7) t = u < 0.12 ? t : box && z > lerp(roof0, roof1, box) ? t : Math.abs(z - lerp(roof0, roof1, 0.515)) < 0.012 ? P.black : P.glass; else if (h >= 9 && slope) t = P.glass; }
       const a = S[i][j], b = S[i][j + 1], c = S[i + 1][j + 1], d = S[i + 1][j], base = m.p.length / 3, topS = h >= 5 && (z < cowl || z > deck), side = h >= 1 && h < 6 && z > cowl - 0.012 && z < 0.44;
-      const sv = (kz, jj) => { const g = q(kz), f = Math.min(jj, n - 1 - jj); return topS ? [g, f <= 5 ? 0 : f / 12] : side ? [g, 0.5] : [0.5, 0.5]; }, A = sv(keys[i], j), B = sv(keys[i], j + 1), Cc = sv(keys[i + 1], j + 1), D = sv(keys[i + 1], j);
+      const glass = t === P.glass && h >= 9 ? (z < roof0 ? 10 : 20) : 0, sv = (kz, jj) => { const g = q(kz), f = Math.min(jj, n - 1 - jj); if (glass) return [glass + clamp(glass < 15 ? (kz - cowl) / (roof0 - cowl) : (deck - kz) / (deck - roof1), 0, 1), slice(kz)[jj][0] / W]; return topS ? [g, f <= 5 ? 0 : f / 12] : side ? [g, 0.5] : [0.5, 0.5]; }, A = sv(keys[i], j), B = sv(keys[i], j + 1), Cc = sv(keys[i + 1], j + 1), D = sv(keys[i + 1], j);
       m.tri(a, c, b, t).tri(a, d, c, t); [A, Cc, B, A, D, Cc].forEach((v, e) => m.s.push([base + e, v[0], v[1]])); } }
   for (const [sl, zz, f] of [[S[0], -1, 0], [S[S.length - 1], 1, 1]]) for (let j = 1; j + 1 < n; j++) f ? m.tri(sl[0], sl[j + 1], sl[j], P.trim) : m.tri(sl[0], sl[j], sl[j + 1], P.trim);
   // lamps wrap the corners, mirrors, wipers, a plate
@@ -201,8 +201,8 @@ function vehicleGeometry(type) {
 // limb: 0 torso, 1 left arm, 2 right arm, 3 left leg, 4 right leg, 5 head. tint: 0 shirt, 1 pants, 2 skin, 3 hair or hat, 4 shoes, 5 gun
 function pedGeometry() {
   const parts = [], add = (limb, tint, f) => { const m = new Mesh3(); f(m); const g = m.geometry(0.5, "tint"); const n = g.attributes.tint.count; g.attributes.tint.array.fill(tint); g.setAttribute("limb", new THREE.BufferAttribute(new Float32Array(n).fill(limb), 1)); parts.push(g); };
-  const ring = (y, w, d, z = 0, n = 8) => Array.from({ length: n }, (_, i) => { const a = (i + 0.5) / n * TAU; return [Math.cos(a) * w, y, Math.sin(a) * d + z]; });
-  add(0, 0, m => m.loft([ring(0.88, 0.17, 0.115), ring(1.08, 0.175, 0.12), ring(1.32, 0.215, 0.13), ring(1.44, 0.17, 0.1), ring(1.5, 0.07, 0.07)], 0));
+  const ring = (y, w, d, z = 0, n = 12) => Array.from({ length: n }, (_, i) => { const a = (i + 0.5) / n * TAU; return [Math.cos(a) * w, y, Math.sin(a) * d + z]; });
+  add(0, 0, m => m.loft([ring(0.88, 0.17, 0.115), ring(1.08, 0.175, 0.12), ring(1.3, 0.212, 0.135), ring(1.39, 0.225, 0.125), ring(1.45, 0.17, 0.105), ring(1.5, 0.07, 0.07)], 0));
   add(0, 1, m => m.loft([ring(0.8, 0.165, 0.12), ring(0.92, 0.178, 0.122)], 1));
   add(5, 2, m => m.loft([ring(1.48, 0.055, 0.06), ring(1.56, 0.08, 0.09), ring(1.66, 0.095, 0.115), ring(1.75, 0.085, 0.1), ring(1.8, 0.03, 0.04)], 2).box(0, 1.62, -0.12, 0.03, 0.05, 0.04, 2));
   add(5, 3, m => m.loft([ring(1.65, 0.103, 0.115, 0.022), ring(1.74, 0.104, 0.118, 0.012), ring(1.815, 0.07, 0.085, 0.01), ring(1.84, 0.02, 0.02, 0.01)], 3));
@@ -238,7 +238,7 @@ function treeGeometry(kind) {
     card(p, unit([d[0] * 0.7 + r() * 0.5 - 0.25, d[1] * 0.6 + 0.75, d[2] * 0.7 + r() * 0.5 - 0.25]), size * (0.75 + r() * 0.5), cell + (r() < 0.5 ? 1 : 0), [d[0] * 0.55 + o[0] * 0.6, d[1] * 0.5 + 0.35, d[2] * 0.55 + o[2] * 0.6], clamp((p[1] - y0) / (y1 - y0), 0, 1) * 0.7 + 0.3 * Math.min(1, k / R)); } };
   const limb = (a, b, w) => { m.quad([a[0] - w, a[1], a[2]], [a[0] + w, a[1], a[2]], [b[0] + w * 0.5, b[1], b[2]], [b[0] - w * 0.5, b[1], b[2]], 0); m.quad([a[0], a[1], a[2] - w], [a[0], a[1], a[2] + w], [b[0], b[1], b[2] + w * 0.5], [b[0], b[1], b[2] - w * 0.5], 0); };
   if (kind.startsWith("oak")) {
-    const two = kind === "oak2", N = two ? 6 : 8, R = two ? 2.3 : 2.75; m.cyl(0, 2.6, 0, 0.32, 5.2, "y", 0, 7, 0.17); m.blob(0, 4.7, 0, 2.5, 1, 1, 0.55, 0.15); clump([0, 5.2, 0], [0, 3.6, 0], 2.1, 26, 1.15, 0, 3.4, 7.4);
+    const two = kind === "oak2", N = two ? 6 : 8, R = two ? 2.3 : 2.75; m.cyl(0, 2.6, 0, 0.32, 5.2, "y", 0, 7, 0.17); m.blob(0, 4.4, 0, 2.4, 1, 1, 0.5, 0.15); clump([0, 5.2, 0], [0, 3.6, 0], 2.1, 38, 1.15, 0, 3.4, 7.4);
     for (let i = 0; i < N; i++) { const a = i / N * TAU + r() * 0.5, q = R * (0.8 + r() * 0.42), l = [Math.cos(a) * q, 4.2 + r() * 1.0, Math.sin(a) * q]; limb([0, 2.4, 0], l, 0.13); clump(l, [0, 3.6, 0], 1.2 + r() * 0.5, 15, 1.0, 0, 3.4, 7.4); }
   } else if (kind === "pine") {                  // loblolly: a pole with everything up top, in rings of limbs with gaps between
     m.cyl(0, 4.95, 0, 0.22, 9.9, "y", 0, 6, 0.09); m.blob(0, 9.4, 0, 0.85, 1, 1, 1.6, 0.15);

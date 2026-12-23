@@ -126,7 +126,7 @@ float rut = 0., gut = 0.;
     vec2 q = abs(fract(vMapUv * vec2(3.3, .8)) - .5); float pt = step(.86, h21(floor(vMapUv * vec2(3.3, .8)) + 5.)); diffuseColor.rgb *= (1. - ring * .2) * (1. - wr.r * .4) * (1. - pt * .22) * (1. - smoothstep(.485, .5, max(q.x, q.y)) * .25); }` : ""} }`;
     if (o.ped) col = "\ndiffuseColor.rgb = vTint;";
     if (o.leaf) col = `
-{ vec3 lf = vCol * .16;
+{ vec3 lf = vCol * .16; if (vLeaf > .5 && vLeaf < 1.5) { vec2 u = vWP.xz * .55 + vWP.y * vec2(.37, .29); vec4 t = textureGrad(map, fract(u) * .42 + vec2(.04, .54), dFdx(u) * .42, dFdy(u) * .42); lf = vCol * (.05 + .3 * t.r * t.a); }      // the inside of the crown, leaves in the shade
   if (vLeaf > 1.5) { vec4 t = texture2D(map, vLU); float lod = log2(max(length(dFdx(vLU)), length(dFdy(vLU))) * 1024. + 1e-4); if (t.a * (1. + max(0., lod) * .16) < .5) discard;      // mips thin the leaves out, this puts them back
     float l = mix(t.r, t.r * .72, smoothstep(.8, .45, t.a)), ao = fract(vLeaf); float hue = fract(vTr * 7.3 + ao * 3.1);
     lf = vCol * (.2 + 1.25 * l * l) * (.16 + .9 * ao * ao) * mix(vec3(.88, .94, .8), vec3(1.14, 1.05, .95), hue); lf = mix(lf, lf * vec3(1.5, 1.05, .6), step(.86, vTr) * .5 * hue); }
@@ -137,8 +137,11 @@ float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
 { vec3 c = vCol;
   if (P == 0. || P == 9. || P == 11. || P == 12.) { c = min(c, vec3(.62)); if (P == 9.) c = vec3(.6, .6, .585); if (P == 11.) c = vec3(.62, .36, .025); if (P == 12.) c = vec3(.02, .021, .025);
     { float ny = clamp(inverseTransformDirection(normalize(vNormal), viewMatrix).y, 0., 1.); c *= mix(.42, 1.05, smoothstep(.15, .97, ny)); }
-    vec2 f = abs(vSm - floor(vSm + .5)) / max(fwidth(vSm), vec2(1e-5)); c *= 1. - .72 * (1. - smoothstep(.35, 1.1, min(f.x, f.y))); c *= .9 + .16 * texture2D(uNoise, vWP.xz / 3.).b; }      // panel gaps, about a pixel wide however far up you are
-  else if (P == 1.) c = vec3(.018, .024, .03); else if (P == 2.) c = vec3(.022); else if (P == 3.) c = vec3(.85, .84, .78); else if (P == 4.) c = vec3(.32, .012, .012);
+    vec2 f = abs(vSm - floor(vSm + .5)) / max(fwidth(vSm), vec2(1e-5)); c *= 1. - .72 * (1. - smoothstep(.35, 1.1, min(f.x, f.y))); c *= .9 + .16 * texture2D(uNoise, vWP.xz / 3.).b;
+    if (vSm.x != .5 && vSm.y > .5) { float k = vSm.y - .76; c *= 1. + .16 * smoothstep(.0, .012, k) * smoothstep(.07, .02, k) - .2 * smoothstep(.0, -.012, k) * smoothstep(-.06, -.02, k); } }      // panel gaps, about a pixel wide however far up you are
+  else if (P == 1.) { c = vec3(.018, .024, .03); float s = vSm.x, x = vSm.y, ax = abs(x);
+    if (s > 19.5) { s -= 20.; c = mix(vec3(.05, .047, .043), vec3(.02), smoothstep(.2, .26, s)); float seat = smoothstep(.62, .56, ax) * smoothstep(.34, .4, s) * smoothstep(.86, .8, s); c = mix(c, vec3(.085, .08, .072), seat); c = mix(c, vec3(.11, .104, .094), smoothstep(.12, .1, abs(ax - .34)) * smoothstep(.2, .26, s) * smoothstep(.5, .44, s)); }
+    else if (s > 9.5) { s -= 10.; c = mix(vec3(.07, .067, .062), vec3(.016), smoothstep(.36, .42, s)); c *= 1. - .5 * smoothstep(.05, .0, s); float st = length(vec2((x + .34) * 1.25, (s - .46) * .9)); c = mix(c, vec3(.075), smoothstep(.03, .015, abs(st - .15))); float seat = smoothstep(.22, .18, abs(ax - .35)) * smoothstep(.62, .7, s); c = mix(c, vec3(.1, .094, .085), seat); c = mix(c, vec3(.3, .32, .33), smoothstep(.05, .04, abs(x)) * smoothstep(.86, .9, s) * .5); } } else if (P == 2.) c = vec3(.022); else if (P == 3.) c = vec3(.85, .84, .78); else if (P == 4.) c = vec3(.32, .012, .012);
   else if (P == 5.) c = vec3(.5, .02, .02); else if (P == 6.) c = vec3(.02, .05, .6); else if (P == 7.) c = vec3(.62, .63, .65); else if (P == 8.) c = vec3(.07, .072, .076);
  else if (P == 10.) c = vec3(.2, .13, .08);
   diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
@@ -226,7 +229,7 @@ void main() {
   h = h + texture2D(tB, vUv).rgb * uBloom;
   h *= uExp * (1. + uFlash); h = aces(h);
   h = pow(h, vec3(1. / 2.2));
-  h = mix(vec3(dot(h, vec3(.3, .59, .11))), h, uSat); h = (h - .5) * uCon + .5; h = h * uTint + uLift * (1. - h);
+  h = mix(vec3(dot(h, vec3(.3, .59, .11))), h, uSat); h = (h - .5) * uCon + .5; h = h * uTint + uLift * (1. - h); { float mx = max(h.r, max(h.g, h.b)), mn = min(h.r, min(h.g, h.b)); h = mix(h, vec3(dot(h, vec3(.3, .59, .11))), .3 * smoothstep(.4, .95, mx - mn)); }      // nothing outside is that red
   h *= 1. - r * uVig; h = mix(h, vec3(.55, 0., 0.), uHurt * smoothstep(.12, .5, r));
   h = mix(h, vec3(dot(h, vec3(.3, .59, .11))), uGrey);
   h += (fract(sin(dot(vUv + fract(uT), vec2(12.9898, 78.233))) * 43758.5453) - .5) * uGrain;
