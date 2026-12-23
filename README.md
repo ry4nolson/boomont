@@ -90,6 +90,14 @@ roads carry a second set of coordinates (`rd`: across, along, half width, lanes 
 
 `Q` in main.js is the list of graphics levels. auto walks down it when frames get slow. the lowest costs about a quarter of the highest.
 
+## the buildings
+
+`web/builds.js` decides what stands on each footprint: houses, stores, offices, warehouses, churches, apartments and the refinery each have their own function. `web/landmarks.js` holds the 12 built by hand, keyed by the name on the sign. footprints and heights still come from the map, nothing moved.
+
+every door, window and painted board is one square of one picture (`T.kit` in textures.js), so a whole block of them is one draw. walls have no windows painted on them anymore. a color over 3 is neon: paint in the day, light at night. thin stuff (sills, rails) goes in `kit2`, which has no shadow and turns off past 230 m. a small unsigned store on a street of houses gets treated as a house, because the scan got a lot of those wrong.
+
+blocks get built in small bites now (`buildChunk` is a generator), so driving into a new one hitches less than it used to.
+
 ## the cars
 
 every car but the rat rod is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 12 its own car. no real makes or badges.

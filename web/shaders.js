@@ -144,8 +144,8 @@ float rut = 0., gut = 0.;
     if (o.slab) col += `
 { vec2 id = floor(vMapUv * 2.); float a = h21(id + 3.7), b = h21(id + 19.1); if (abs(normalize(cross(dFdx(vWP), dFdy(vWP))).y) > .9) { diffuseColor.rgb *= .91 + .16 * a; diffuseColor.rgb *= mix(vec3(1.), vec3(.74, .72, .68), step(.93, b)); vec4 w2 = texture2D(uWear, vWP.zx / 13.); diffuseColor.rgb *= 1. - .3 * w2.r - .35 * w2.g; float st = texture2D(uNoise, vWP.xz / 4.1).b; diffuseColor.rgb *= 1. - .22 * smoothstep(.55, .75, st); } }`;
     if (!o.road && !o.ground && !o.roof && !o.veh && !o.leaf && !o.ped && !o.folk && !o.water && !o.sign) col += `
-{ vec3 gn = normalize(cross(dFdx(vWP), dFdy(vWP))); if (abs(gn.y) < .5) { float al = dot(vWP.xz, normalize(vec2(-gn.z, gn.x) + 1e-4)); float s1 = texture2D(uNoise, vec2(al * .11, vWP.y * .012 + .3)).b, s2 = texture2D(uNoise, vec2(al * .43, vWP.y * .02 + .7)).r;
-  diffuseColor.rgb *= 1. - .42 * smoothstep(.5, .72, s1 * .55 + s2 * .45); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.55, .5, .42), smoothstep(1.3 + s2, .0, vWP.y) * .65); } }`;
+{ vec3 gn = floor(inverseTransformDirection(normalize(vNormal), viewMatrix) * 256. + .5) / 256.; if (abs(gn.y) < .5) { float al = dot(vWP.xz, normalize(vec2(-gn.z, gn.x) + 1e-4)); float s1 = texture2D(uNoise, vec2(al * .11, vWP.y * .012 + .3)).b, s2 = texture2D(uNoise, vec2(al * .43, vWP.y * .02 + .7)).r;
+  diffuseColor.rgb *= 1. - .3 * smoothstep(.5, .72, s1 * .55 + s2 * .45); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.55, .5, .42), smoothstep(1.3 + s2, .0, vWP.y) * .65); } }`;
     if (o.ped) col = "\ndiffuseColor.rgb = vTint;"; if (o.folk) col = "\ndiffuseColor.rgb *= vTint;";
     if (o.leaf) col = `
 { vec3 lf = vCol * .16; if (vLeaf > .5 && vLeaf < 1.5) { vec2 u = vWP.xz * .55 + vWP.y * vec2(.37, .29); vec4 t = textureGrad(map, fract(u) * .42 + vec2(.04, .54), dFdx(u) * .42, dFdy(u) * .42); lf = vCol * (.05 + .3 * t.r * t.a); }      // the inside of the crown, leaves in the shade
@@ -177,6 +177,7 @@ float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
   else if (P == 20.) c = vec3(.045, .046, .05);
   else if (P > 99.) { float k = P - 100.; c = vec3(floor(k / 1024.), floor(mod(k, 1024.) / 32.), mod(k, 32.)) / 31.; c *= c; }
   diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
+    if (o.kit) col += "\nif (max(vColor.r, max(vColor.g, vColor.b)) > 3.) diffuseColor.rgb *= .3;";      // neon. paint in the day, light at night
     if (col) f = f.replace("#include <color_fragment>", "#include <color_fragment>" + col);
     // ---------------------------------------------------------------- roughness and metal
     let rough = "";
@@ -209,8 +210,8 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
     ${o.road || o.ground ? "totalEmissiveRadiance += L * L * .05 * (uWet * .45 + pud * 1.7) * (.75 + .5 * texture2D(uNoise, vWP.xz / 2.7).b);" : ""}
   } }`;
     if (mask) glow += `
-{ vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id + 9.1); float on = step(1. - ${o.shop ? ".72" : ".38"}, r) * smoothstep(.25, .8, uNight);
-  totalEmissiveRadiance += win * on * mix(vec3(1.5, .86, .38), vec3(.8, 1., 1.25), step(.78, r2)) * (.35 + r2 * .8); }`;
+{ vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id + 9.1); ${o.kit ? "vec2 kc = floor(fract(vMapUv) * 4.); r = max(r, step(2.5, kc.x) * step(2.5, kc.y) * step(.25, r)); id += kc; " : ""}float on = step(1. - .38, r) * smoothstep(.25, .8, uNight);
+  totalEmissiveRadiance += win * on * mix(vec3(1.5, .86, .38), vec3(.8, 1., 1.25), step(.78, r2)) * (.35 + r2 * .8)${o.kit ? " * (.16 + 2.4 * dot(texture2D(map, vMapUv).rgb, vec3(.33)))" : ""}; }`;
     if (o.veh) glow += `
 { float on = vSt.x, bl = vSt.z;
   if (P < 1.5 || P == 9. || P == 11. || P == 12.) { vec3 rw = reflect(normalize(vWP - uCam), inverseTransformDirection(normal, viewMatrix)); float cl = texture2D(uNoise, rw.xz * .42 + vWP.xz * .006).r, gl = P == 1. ? 1. : .3;      // sky and clouds sliding over the glass
@@ -219,6 +220,7 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
   if (P == 4.) totalEmissiveRadiance += vec3(3., .06, .03) * (on * .35 + vSt.y * 2.2);
   if (P == 5.) totalEmissiveRadiance += vec3(9., .1, .1) * step(.5, bl) * step(0., sin(uT * 17.));
   if (P == 6.) totalEmissiveRadiance += vec3(.1, .6, 10.) * step(.5, bl) * step(0., -sin(uT * 17.)); }`;
+    if (o.kit) glow += "\nif (max(vColor.r, max(vColor.g, vColor.b)) > 3.) totalEmissiveRadiance += vColor.rgb * (.03 + .42 * uNight);";
     if (o.sign) glow += "\ntotalEmissiveRadiance += diffuseColor.rgb * uNight * 1.7;";
     if (o.lampGlow) glow += "\nif (floor(vPart + .5) == 3.) totalEmissiveRadiance += vec3(7., 5., 2.6) * uNight;";
     f = f.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>" + glow);
