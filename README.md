@@ -191,7 +191,11 @@ big mama's plants are in `web/jungle.js`. the trees all share one gray leaf shee
 
 ## how it drives
 
-arcade on purpose. LAT in drive() is how hard the tires hold in a turn, about 2.5 g, and gas or brakes don't take any of it away. the handbrake is the only thing that breaks the back loose. raise LAT for more stick, lower MG * 0.55 for longer slides.
+like a go kart, on purpose. LAT in drive() is how hard the tires hold in a turn, about 3.7 g, and gas or brakes don't take any of it away. raise it for tighter turns. the steering bites right away (the 24 on the v.av line), lifting off the gas slows you down (the 2.6), and the brakes are strong.
+
+two things keep it from feeling like a boat, so don't undo them. the car turns around its back axle (`tail`), not its middle. and the body leans to the outside of the turn, two degrees or so. it used to lean into the turn, five degrees, like a speedboat. traffic in npc.js follows the same lean.
+
+the handbrake is the only thing that breaks the back loose. stay on the gas to keep the slide going, lower MG * 0.55 for longer slides. `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
 
 ## signs and landmarks
 
@@ -211,8 +215,8 @@ folsom ("foul drive") is on the map only so there's a corner of foul and odor. i
 
 ## the crew, maloo and moon
 
-`web/crew.js` and `web/crew/`. ryan, adam and madi each stand in one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town.
+`web/crew.js` and `web/crew/`. ryan, adam, madi, louis and daryl each stand in one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town.
 
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`, how they move is `gait`. nothing can hurt them.
 
-they all load after the game's up, about 4.5 mb, through `FOLK.add` in people.js. to add one or change one, `tools/crew/`: `pull.js` opens the glb in a browser and writes plain numbers and one picture, `pack.mjs` puts people on the same 24 bones as everybody else (so they get the same moves), gives the pets bones of their own, and thins it all out.
+they all load after the game's up, about 6.5 mb, through `FOLK.add` in people.js. to add one or change one, `tools/crew/`: `pull.js` opens the glb in a browser and writes plain numbers and one picture, `pack.mjs` puts people on the same 24 bones as everybody else (so they get the same moves), gives the pets bones of their own, and thins it all out.

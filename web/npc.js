@@ -164,7 +164,7 @@ const NPC = (() => {
     } else if (a.v > 2) a.stuck = a.honked = 0;
     if (a.dodge > 0) a.dodge -= dt;
     a.brake = target < a.v - 0.3 || a.v < 0.2; const was = a.v; a.v = Math.max(0, a.v + clamp(target - a.v, -10 * dt, (a.panic > 0 ? 7 : 3.5) * dt)); a.s += a.v * dt;
-    { const g = (a.v - was) / Math.max(dt, 0.001); a.pitch += (clamp(g * 0.006, -0.05, 0.032) - a.pitch) * Math.min(1, dt * 5); a.bob = a.v > 2 ? Math.sin(a.s * 1.9 + a.id) * Math.sin(a.s * 0.37) * 0.018 : 0; }
+    { const g = (a.v - was) / Math.max(dt, 0.001); a.pitch += (clamp(g * 0.0026, -0.026, 0.018) - a.pitch) * Math.min(1, dt * 5); a.bob = a.v > 2 ? Math.sin(a.s * 1.9 + a.id) * Math.sin(a.s * 0.37) * 0.018 : 0; }
     if (a.s >= L) {
       const c = control.get(ek); if (c && c.sig !== undefined) { a.passCtrl = c.sig; a.passT = 8; }
       if (!a.next) { if (inView(a.x, a.y, 30)) { a.i += a.d; a.d = -a.d; a.s = 0; a.v = 2; if (a.r.o) return cars.splice(n, 1); } else return cars.splice(n, 1); }
@@ -173,7 +173,7 @@ const NPC = (() => {
     }
     const [tx, ty, hx, hy] = trackPoint(a), ox = a.x, oy = a.y, k = Math.min(1, dt * 12); a.x += (tx - a.x) * k; a.y += (ty - a.y) * k; a.z += (a.tz - a.z) * k; if (a.r.z) { const e = (a.r.z[a.i + a.d] - a.r.z[a.i]) / (Math.hypot(a.r.p[2 * (a.i + a.d)] - a.r.p[2 * a.i], a.r.p[2 * (a.i + a.d) + 1] - a.r.p[2 * a.i + 1]) || 1); a.nose = (a.nose || 0) + (Math.atan(e || 0) - (a.nose || 0)) * k * 0.5; } else a.nose = (a.nose || 0) * (1 - k * 0.5); const da = turnToward(a, hx, hy, Math.min(1, dt * 7));
     a.wheel = (a.wheel || 0) + (clamp(da / Math.max(dt, 0.001) * a.len * 0.6 / Math.max(2.5, a.v), -0.6, 0.6) - (a.wheel || 0)) * Math.min(1, dt * 8);
-    a.vx = (a.x - ox) / dt; a.vy = (a.y - oy) / dt; a.roll += (clamp(-da / Math.max(dt, 0.001) * a.v * 0.0075, -0.085, 0.085) - a.roll) * Math.min(1, dt * 5);
+    a.vx = (a.x - ox) / dt; a.vy = (a.y - oy) / dt; a.roll += (clamp(da / Math.max(dt, 0.001) * a.v * 0.0012, -0.035, 0.035) - a.roll) * Math.min(1, dt * 5);
   }
   // a car that got knocked around goes back to its lane if it still can
   function rejoin(a) { const n = nearestRoad(a.x, a.y, 14, false, 6); if (!n || !carOK(n.s.r)) return false; const r = n.s.r, dir = r.o || Math.sin(a.a) * (n.s.bx - n.s.ax) - Math.cos(a.a) * (n.s.by - n.s.ay) > 0 ? 1 : -1; Object.assign(a, { mode: "lane", r, i: dir === 1 ? n.s.i : n.s.i + 1, d: dir, v: 0, stuck: 0 }); const L = segDir(r, a.i, a.d)[2]; a.s = segT(a.x, a.y, n.s.ax, n.s.ay, n.s.bx, n.s.by) * L; if (dir < 0) a.s = L - a.s; const [fx, fy] = segDir(r, a.i, a.d); a.next = nextStep(r, a.i + a.d, fx, fy, carOK, true); return true; }
