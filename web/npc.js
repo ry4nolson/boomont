@@ -86,7 +86,7 @@ const NPC = (() => {
       const n = lastIdx(r); if (n < 1) continue;
       const i = Math.floor(Math.random() * n), d = r.o || Math.random() < 0.5 ? 1 : -1, a = makeVehicle(type || pickType(), 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random() }), at = d === 1 ? i : i + 1;
       DRIVE.start(a, r, at, d, Math.random() * segDir(r, at, d)[2]); const { x, y } = a;
-      if ((!warm && inView(x, y, 8)) || Math.hypot(x - camX, y - camY) > 420 || near(x, y, 13).some(o => !o.isPed) || cars.some(o => o.mode === "lane" && Math.hypot(o.x - x, o.y - y) < 13) || (warm && Math.hypot(x - car.x, y - car.y) < 14)) continue;
+      if ((!warm && inView(x, y, 8)) || Math.hypot(x - camX, y - camY) > 420 || near(x, y, 13).some(o => !o.isPed) || cars.some(o => Math.hypot(o.x - x, o.y - y) < (o.mode === "lane" ? 13 : 8)) || (warm && Math.hypot(x - car.x, y - car.y) < 14)) continue;
       cars.push(a); return a;
     }
   }
