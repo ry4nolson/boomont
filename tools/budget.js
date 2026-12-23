@@ -1,5 +1,5 @@
 // checks what the game asks a phone to do, everywhere in town, and fails if it's over the limits in budget.json.
-// node tools/budget.js [--web folder] [--base folder] [--json out.json] [--jobs 3] [--seed 409]
+// node tools/budget.js [--town lumberton] [--web folder] [--base folder] [--json out.json] [--jobs 3] [--seed 409]
 // it opens the real game in a headless browser set up like a phone, visits a spot about every 260 m in both cameras, and
 // counts what gets sent to the graphics chip. nothing really gets drawn, so it's the same on any machine and takes about a minute.
 // --base does the same to another copy (main, usually) so you can see what an update added.
@@ -48,7 +48,7 @@ async function measure(web) {
     const open = async () => {
       const p = await (await browser.newContext({ viewport: { width: 915, height: 412 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true })).newPage(); p.on("pageerror", e => errors.push(e.message)); p.setDefaultTimeout(180000);
       await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(spy);
-      await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 }); return p;
+      await p.goto(`http://localhost:${srv.address().port}/${arg("town") ? "?town=" + arg("town") : ""}`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 }); return p;
     };
     const first = await open(), start = sent; counting = false; const pages = [first, ...await Promise.all(Array.from({ length: JOBS - 1 }, open))], parts = await Promise.all(pages.map((p, i) => p.evaluate(visit, [i, JOBS, +arg("seed", 409)])));
     if (errors.length) throw new Error("the game threw an error: " + errors[0]); if (parts.some(p => !p.folks)) throw new Error("the crew never loaded, so the memory number would be wrong");

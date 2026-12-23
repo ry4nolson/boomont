@@ -39,9 +39,11 @@ const PHOTO = (() => {
     else if (!busy) rect = r;
     U.uPhR.value.set(rect[0], rect[1], rect[2], rect[3]);
   }
+  // did the photo get this far? the towns past the edge of boomont don't have one
+  const has = (x, y) => !!real && x >= real.pave.x && y >= real.pave.y && x < real.pave.x + real.pave.w * real.pave.c && y < real.pave.y + real.pave.h * real.pave.c;
   // is this spot paved? 3 m grid, one bit each
   function paved(x, y) { const p = real.pave, c = (x - p.x) / p.c | 0, r = (y - p.y) / p.c | 0; if (c < 0 || r < 0 || c >= p.w || r >= p.h) return 0; const i = r * p.w + c; return bits[i >> 3] >> (7 - (i & 7)) & 1; }
   // every tree in a block: [kind, x, y, height]. kinds are oak, pine
   function trees(i, j, CH) { const e = real.treeI.get(i + "," + j), l = []; if (!e) return l; for (let k = 0, o = e[0]; k < e[1]; k++, o += 3) { const h = real.treeB[o + 2]; l.push([h & 1 ? "pine" : "oak", (i + (real.treeB[o] + 0.5) / 256) * CH, (j + (real.treeB[o + 1] + 0.5) / 256) * CH, 2.5 + (h >> 1) * 0.3]); } return l; }
-  return { load, init, update, paved, trees, get on() { return !!real; }, get idle() { return !busy && !queue.length; } };
+  return { load, init, update, paved, trees, has, get on() { return !!real; }, get idle() { return !busy && !queue.length; } };
 })();

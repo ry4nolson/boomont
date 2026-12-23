@@ -41,14 +41,7 @@ to look at it: `cd site && python3 -m http.server 8001`.
 
 found something broken? open an issue. say where you were (the street name on the screen is enough) and add a screenshot.
 
-want to fix it yourself? fork it, change something in `web/`, reload the page, send a pull request. there's no build step, it's plain javascript in the order index.html loads it. small pull requests go in faster than big ones.
-
-- if you touched a road or anything in core.js, run `node tools/drivecheck.js`. it drives every lane in town and lists anything that would stop a car. it needs node and nothing else.
-- every pull request gets checked for how hard it is on a phone, see "staying fast".
-- if you touched traffic, run `node tools/trafficcheck.js`. it drives a minute of traffic in six parts of town and counts cars that spin, slide, overlap or get stuck.
-- names and jokes are all in `web/names.js`.
-- no real logos or brand names, and don't put anybody's real name, face or address in it. the people in `web/crew/` said yes themselves.
-- anything you didn't make yourself (models, textures, sounds) needs a license that's ok in a public game, and a line in CREDITS.md.
+want to fix it yourself, or add your own town? CONTRIBUTING.md has how, the checks and the rules. names and jokes are all in `web/names.js`.
 
 ## license
 
@@ -71,6 +64,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `names.js` every parody name, all in one place, plus the parts of town. it's ryan's list, word for word. null means no sign
 - `places.js` olson's garage, olson labs, the far left, sign designs
 - `monica.js` the 911 dispatcher: scanner station lines and chase calls. calm, kind, never cusses. never the butt of the joke
+- `towns.js` adds the towns around boomont, see "the towns"
 - `core.js` map loading, collision grid, road lookups, input, saves
 - `people.js` the people: loads people.json, works out everybody's bones each frame, draws them
 - `textures.js`, `models.js`, `shaders.js` surfaces, meshes, materials
@@ -243,6 +237,10 @@ what stands there is in `web/homes.js`: the buildings, the yards (`YARDS` is one
 the skeleton yard is in `web/yard.js`. everything in it is sculpted in code with `web/bones.js`: bent sheets and tubes with smooth normals, no model files. every loose thing is its own prop, so you can run it over, and its lights go out with it. the bulbs are real little bulbs. a color made with `E()` is plain plastic by day and lights up at night, and one made with `C()` is just a color. it's about 250k triangles, so it gets built a piece at a time behind the title screen, and past 70 meters (50 on a phone, 38 on low) the big ones swap for the old blocky versions in `FAR` and the small ones aren't drawn. the carport has no walls, so you can park in it. `getMonth()` picks the outfit: december, october, or neither. the trees stand where the real ones do (`plans/yard-trees.jpg`), and `pear` in models.js is the round kind that's out front.
 
 big mama's plants are in `web/jungle.js`. the trees all share one gray leaf sheet and get colored in later, but these have their own sheet in color, painted at load, so a banana leaf can have a rib and brown edges. each plant is bent strips of it. they're props, so a car flattens them. the oaks still stop you. the whole yard is about 80,000 triangles. `plans/big-mamas-before-after.jpg` is the difference.
+
+## the towns
+
+`web/towns.js` adds towns to the map before `prepare()` sees it. each one is a folder in `web/towns/` made by `tools/town.py`, and `web/towns/list.json` says which are in the game. boomont's map.json, layout.py, shrink.py and places.py don't know about them. the only thing a town counts on is the exact points where 69 leaves the map, `-2580, -2900` and `-2608, -2900`, so if those move, rebuild the towns. a town's street names carry a tag in `MAP.names` ("North Main Street@lumberton"), so its jokes and ours stay apart. `PHOTO.has(x, y)` says if the aerial photo covers a spot. where it doesn't, the ground, trees and lots are the made up kind. how to make one is in CONTRIBUTING.md.
 
 ## how it drives
 
