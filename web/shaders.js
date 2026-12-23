@@ -175,7 +175,7 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
 { vec4 t = texture2D(map, vLU); float lod = log2(max(length(dFdx(vLU)) * 1536., length(dFdy(vLU)) * 1024.) + 1e-4), ao = fract(vLeaf); if (vLeaf > 1.5 && t.a * (1. + max(0., lod) * .16) < .5) discard;
   diffuseColor.rgb = t.rgb * t.rgb * vCol * (.22 + .95 * ao * ao) * (.86 + .28 * vTr); }`;      // these come with their own colors
     if (o.veh) col = `
-float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
+vec3 lit = vec3(0.); float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
 { vec3 c = vCol;
   if (P == 0. || P == 9. || P == 11. || P == 12.) { c = min(c, vec3(.62)); if (P == 9.) c = vec3(.6, .6, .585); if (P == 11.) c = vec3(.62, .36, .025); if (P == 12.) c = vec3(.02, .021, .025);
     { float ny = clamp(inverseTransformDirection(normalize(vNormal), viewMatrix).y, 0., 1.); c *= mix(.42, 1.05, smoothstep(.15, .97, ny)); }
@@ -195,14 +195,14 @@ float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
   else if (P == 18.) c = vec3(.5, .52, .54);
   else if (P == 19.) c = vec3(.14, .006, .007);
   else if (P == 20.) c = vec3(.045, .046, .05);
-  else if (P > 99.) { float k = P - 100.; c = vec3(floor(k / 1024.), floor(mod(k, 1024.) / 32.), mod(k, 32.)) / 31.; c *= c; }
+  else if (P > 99.) { float k = P > 79999. ? P - 80000. : P > 39999. ? P - 40000. : P - 100.; c = vec3(floor(k / 1024.), floor(mod(k, 1024.) / 32.), mod(k, 32.)) / 31.; c *= c; lit = P > 39999. ? c : vec3(0.); if (P > 79999.) c = vec3(.05, .055, .06); }
   diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
     if (o.kit) col += "\nif (max(vColor.r, max(vColor.g, vColor.b)) > 3.) diffuseColor.rgb *= .3;";      // neon. paint in the day, light at night
     if (o.lush) f = f.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;");      // light comes through a leaf, so both sides get it
     if (col) f = f.replace("#include <color_fragment>", "#include <color_fragment>" + col);
     // ---------------------------------------------------------------- roughness and metal
     let rough = "";
-    if (o.veh) rough = "\nroughnessFactor = P == 1. ? .06 : P == 0. || P == 9. || P == 11. || P == 12. ? .3 : P == 7. ? .2 : P == 2. || P == 13. ? .9 : P == 14. ? .7 : P == 16. || P == 20. ? .34 : P > 16.5 && P < 19.5 || P == 3. || P == 4. ? .12 : .5; roughnessFactor = mix(roughnessFactor, .95, burnt);";
+    if (o.veh) rough = "\nroughnessFactor = P == 1. ? .06 : P == 0. || P == 9. || P == 11. || P == 12. ? .3 : P == 7. ? .2 : P == 2. || P == 13. ? .9 : P == 14. ? .7 : P == 16. || P == 20. ? .34 : P > 16.5 && P < 19.5 || P == 3. || P == 4. ? .12 : P > 99. ? .74 : .5; roughnessFactor = mix(roughnessFactor, .95, burnt);";
     if (mask) rough = "\nfloat win = texture2D(uMask, vMapUv).r; roughnessFactor = mix(roughnessFactor, .12, win);";
     if (o.road || o.ground) rough = `
 float pud = 0.;${o.lane ? " diffuseColor.rgb *= 1. - .5 * wat; roughnessFactor = mix(mix(roughnessFactor, .6, tarW), .06, wat);" : ""}
@@ -243,7 +243,7 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
   if (P == 6.) totalEmissiveRadiance += vec3(.1, .6, 10.) * step(.5, bl) * step(0., -sin(uT * 17.)); }`;
     if (o.kit) glow += "\nif (max(vColor.r, max(vColor.g, vColor.b)) > 3.) totalEmissiveRadiance += vColor.rgb * (.03 + .42 * uNight);";
     if (o.sign) glow += "\ntotalEmissiveRadiance += diffuseColor.rgb * uNight * 1.7;";
-    if (o.lampGlow) glow += "\nif (floor(vPart + .5) == 3.) totalEmissiveRadiance += vec3(7., 5., 2.6) * uNight;";
+    if (o.lampGlow) glow += "\nif (floor(vPart + .5) == 3.) totalEmissiveRadiance += vec3(7., 5., 2.6) * uNight; totalEmissiveRadiance += lit * (P > 79999. ? 2.6 * uNight : .06 + 4.2 * uNight);";      // lit is christmas lights, and past 80000 it's a window
     f = f.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>" + glow);
     f = f.replace("#include <opaque_fragment>", `
 { float c = texture2D(uNoise, vWP.xz / 900. + uT * vec2(.0035, .0016)).r; outgoingLight *= 1. - uCloud * smoothstep(.44, .62, c);
