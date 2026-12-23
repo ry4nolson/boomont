@@ -198,9 +198,11 @@ there are two of each: about 15,000 triangles up close, about 3,500 far off. ren
 
 ## in the driver's seat
 
-`web/cockpit.js`. it's `env.camMode` 4. every car has an inside: dash, wheel, hands, gauges that read right, mirrors that show what's behind you, visors, seats, wipers. each one gets built the first time you sit in it, 18,000 to 29,000 triangles.
+`web/cockpit.js`. it's `env.camMode` 4. every car has an inside: dash, wheel, hands, gauges that read right, mirrors that show what's behind you, visors, seats, wipers. each one gets built the first time you sit in it, 24,000 to 35,000 triangles.
 
 the pillars, roof and window openings come from the same `cab()` numbers as the outside, so they line up on their own. the rest is one line a car in `CABIN`: where your eyes are, the wheel, which gauges, colors, and the junk hanging off the mirror. a new car without a line gets the sedan's.
+
+the hands are `web/hands.json` and `web/p/hand.webp`, one makehuman arm used twice. `tools/people/hands.py` turns it to face the wheel and closes every finger until it touches the rim, then saves how shaded each spot is. `build()` bends the wrist so the arm goes to where your elbow is in that car, and puts a sleeve on it.
 
 it draws after everything else with its own depth, so a dash 40 cm away and a tower a mile off can share a picture. the sun comes in through the windows by math (`open` in the shader), not the shadow map. trees and buildings shade it, street lights pass over it.
 
