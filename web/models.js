@@ -5,7 +5,7 @@
 const PART = { paint: 0, glass: 1, rubber: 2, head: 3, tail: 4, sirenR: 5, sirenB: 6, chrome: 7, trim: 8, white: 9, wood: 10, yellow: 11, black: 12 };
 
 class Mesh3 {
-  constructor() { this.p = []; this.a = []; }                 // positions, one tag per vertex
+  constructor() { this.p = []; this.a = []; this.s = null; }                 // positions, one tag per vertex
   tri(a, b, c, t) { this.p.push(...a, ...b, ...c); this.a.push(t, t, t); return this; }
   // corners go around the face; `out` is a point the face should look away from
   quad(a, b, c, d, t, out) {
@@ -76,6 +76,7 @@ class Mesh3 {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(nor, 3));
     g.setAttribute(attr, new THREE.BufferAttribute(new Float32Array(this.a), 1));
+    if (attr === "part") { const q = new Float32Array(p.length / 3 * 2).fill(0.5); if (this.s) for (const [i, u, v] of this.s) { q[i * 2] = u; q[i * 2 + 1] = v; } g.setAttribute("seam", new THREE.BufferAttribute(q, 2)); }
     return g;
   }
 }
@@ -97,6 +98,34 @@ const VEH = {
   lifted:  { name: "mudbug 4x4", len: 5.8, wid: 2.3, ht: 2.5, top: 44, mu: 0.72, pw: 82, pull: 0.52, rwd: 1, acc: 13, grip: 7.2, turn: 0.9, mass: 2.2, hp: 180, w: 0 },
 };
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
+
+// a car body as one smooth skin. slices run nose to tail, each one goes from one rocker panel up over the top and down the other
+// side. k has where the glass starts and stops, in fractions of the length (-0.5 is the nose). seams are where the shader draws panel gaps
+function shell(m, s, k, paint) {
+  const L = s.len, W = s.wid / 2, P = PART, sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }; m.s = m.s || [];
+  const { cowl, roof0, roof1, deck, hood, belt, top, wr = 0.74, nose = 0.13, tail = 0.09, box = 0 } = k, keys = [-0.5, -0.496, -0.485, -0.465, -0.44, -0.38, -0.3, (cowl - 0.3) / 2, cowl - 0.012, cowl, ...[0.25, 0.5, 0.75].map(t => lerp(cowl, roof0, t)), roof0, roof0 + 0.012, ...[0.18, 0.36, 0.5, 0.53, 0.7, 0.85].map(t => lerp(roof0, roof1, t)), roof1 - 0.012, roof1, ...[0.25, 0.5, 0.75].map(t => lerp(roof1, deck, t)), deck, deck + 0.012, (deck + 0.44) / 2, 0.44, 0.47, 0.487, 0.496, 0.5].filter((v, i, a) => v >= -0.5 && v <= 0.5).sort((a, b) => a - b).filter((v, i, a) => !i || v - a[i - 1] > 0.002);
+  const wide = z => W * (1 - nose * Math.pow(sm(-0.36, -0.5, z), 1.6) - 0.10 * Math.pow(clamp((-0.47 - z) / 0.03, 0, 1), 2) - tail * Math.pow(sm(0.36, 0.5, z), 1.6) - 0.08 * Math.pow(clamp((z - 0.475) / 0.025, 0, 1), 2)) * (1 - 0.018 * Math.cos(z * 9));
+  const bel = z => { const n = clamp((z + 0.5) / 0.09, 0, 1), t = clamp((0.5 - z) / 0.06, 0, 1); return lerp(hood, belt, sm(-0.42, cowl, z)) - (hood - 0.42) * 0.42 * (1 - n) ** 2 - (belt - 0.42) * 0.3 * (1 - t) ** 2.4 * (box ? 0.2 : 1); };
+  const up = z => z <= cowl || z >= deck ? 0 : z < roof0 ? Math.pow((z - cowl) / (roof0 - cowl), 0.86) : z > roof1 ? Math.pow((deck - z) / (deck - roof1), 0.8) : 1;
+  const y0 = k.y0 || 0.2, slice = z => {
+    const w = wide(z), b = bel(z), u = up(z), r = b + (top - b) * u - (u === 1 ? 0.035 * Math.pow(Math.abs((z - (roof0 + roof1) / 2) / (roof1 - roof0)) * 2, 2) : 0), wc = w * lerp(0.86, wr, u), Z = z * L, e = 0.05 * u, lip = z < -0.49 || z > 0.49 ? 0.06 : 0;
+    const half = [[w * 0.9, y0 + lip], [w * 0.985, y0 + 0.1 + lip], [w, (y0 + b) * 0.52], [w * 0.995, b - 0.15], [w * 0.965, b - 0.05], [w * 0.9, b - 0.008], [lerp(w * 0.84, w * 0.86, u), b + 0.004], [lerp(w * 0.8, lerp(w * 0.86, wc, 0.5), u), lerp(b + 0.008, (b + r) / 2, u)], [lerp(w * 0.72, wc, u), r - e], [lerp(w * 0.62, wc - 0.07, u), r - e * 0.16], [w * 0.36, r + 0.018 + 0.012 * u], [0, r + 0.026 + 0.02 * u]];
+    return [...half.map(([x, y]) => [-x, y, Z]), ...half.slice(0, -1).reverse().map(([x, y]) => [x, y, Z])];
+  };
+  const S = keys.map(slice), n = S[0].length, q = z => { const c = [[-0.475, 0], [cowl - 0.012, 1], [lerp(roof0, roof1, 0.52), 2], [Math.min(0.42, lerp(roof1, deck, 0.35)), 3], [deck + 0.012, 4], [0.478, 5]]; for (let i = 0; i + 1 < c.length; i++) if (z <= c[i + 1][0]) return z < c[0][0] ? -0.5 : c[i][1] + (z - c[i][0]) / Math.max(0.001, c[i + 1][0] - c[i][0]); return 5.5; };
+  for (let i = 0; i + 1 < S.length; i++) { const z = (keys[i] + keys[i + 1]) / 2, u = up(z), slope = z > cowl && z < roof0 || z > roof1 && z < deck;
+    for (let j = 0; j + 1 < n; j++) { const h = Math.min(j, n - 2 - j); let t = paint(z);      // h counts up from the rocker: 0-5 door, 6-7 side glass, 8 the edge of the roof, 9-10 the top
+      if (h === 0) t = P.trim; if (u > 0.02) { if (h === 6 || h === 7) t = u < 0.12 ? t : box && z > lerp(roof0, roof1, box) ? t : Math.abs(z - lerp(roof0, roof1, 0.515)) < 0.012 ? P.black : P.glass; else if (h >= 9 && slope) t = P.glass; }
+      const a = S[i][j], b = S[i][j + 1], c = S[i + 1][j + 1], d = S[i + 1][j], base = m.p.length / 3, topS = h >= 5 && (z < cowl || z > deck), side = h >= 1 && h < 6 && z > cowl - 0.012 && z < 0.44;
+      const sv = (kz, jj) => { const g = q(kz), f = Math.min(jj, n - 1 - jj); return topS ? [g, f <= 5 ? 0 : f / 12] : side ? [g, 0.5] : [0.5, 0.5]; }, A = sv(keys[i], j), B = sv(keys[i], j + 1), Cc = sv(keys[i + 1], j + 1), D = sv(keys[i + 1], j);
+      m.tri(a, c, b, t).tri(a, d, c, t); [A, Cc, B, A, D, Cc].forEach((v, e) => m.s.push([base + e, v[0], v[1]])); } }
+  for (const [sl, zz, f] of [[S[0], -1, 0], [S[S.length - 1], 1, 1]]) for (let j = 1; j + 1 < n; j++) f ? m.tri(sl[0], sl[j + 1], sl[j], P.trim) : m.tri(sl[0], sl[j], sl[j + 1], P.trim);
+  // lamps wrap the corners, mirrors, wipers, a plate
+  const wf = wide(-0.485), wb = wide(0.488), hf = bel(-0.48), hb = bel(0.485);
+  for (const e of [-1, 1]) { m.box(e * wf * 0.74, hf - 0.15, -0.478 * L, wf * 0.4, 0.13, 0.17, P.head, 0.8); m.box(e * wb * 0.78, hb - 0.17, 0.484 * L, wb * 0.36, 0.17, 0.12, P.tail, 0.85); m.box(e * (W + 0.05), belt - 0.02, (cowl + 0.045) * L, 0.2, 0.13, 0.12, paint(cowl), 0.8); }
+  m.box(0, 0.3, -0.5 * L, wf * 1.1, 0.2, 0.05, P.black); m.box(0, hf - 0.16, -0.497 * L, wf * 0.9, 0.08, 0.04, P.black); m.box(0, hb - 0.3, 0.5 * L, 0.34, 0.12, 0.03, P.white);
+  for (const e of [-0.42, 0.16]) m.box(e * W, belt + 0.035, (cowl + 0.006) * L, 0.62, 0.015, 0.025, P.black);
+}
 
 function vehicleGeometry(type) {
   const s = VEH[type], m = new Mesh3(), L = s.len, W = s.wid / 2, P = PART;
@@ -127,13 +156,14 @@ function vehicleGeometry(type) {
 
   if (type === "pickup" || type === "lifted") {
     const u = type === "lifted" ? 0.55 : 0, r = type === "lifted" ? 0.56 : 0.4;
-    body([[-0.5, 0.84, 0.42 + u, 0.92 + u], [-0.46, 0.97, 0.34 + u, 1.06 + u], [-0.2, 1, 0.32 + u, 1.14 + u], [0.12, 1, 0.32 + u, 1.12 + u]]);
-    cabin(-0.215, -0.13, 0.085, 0.115, 1.12 + u, 1.86 + u, 0.9, 0.76);
+    { const half = Object.assign({}, s, {}), at = m.p.length; shell(m, half, { cowl: -0.215, roof0: -0.125, roof1: 0.085, deck: 0.113, hood: 1.06, belt: 1.13, top: 1.86, wr: 0.77, nose: 0.09, y0: 0.34 }, () => P.paint);
+      const p = m.p, keep = [], map = new Map(); for (let i = at; i < p.length; i += 9) { const zc = (p[i + 2] + p[i + 5] + p[i + 8]) / 3; if (zc < 0.118 * L) keep.push(i); }      // only the cab comes from the skin. the bed gets built
+      const P2 = p.slice(0, at), A2 = m.a.slice(0, at / 3); for (const i of keep) { for (let e = 0; e < 3; e++) { map.set(i / 3 + e, P2.length / 3); P2.push(p[i + e * 3], p[i + e * 3 + 1] + u, p[i + e * 3 + 2]); A2.push(m.a[i / 3 + e]); } } m.p = P2; m.a = A2; m.s = m.s.filter(q => map.has(q[0])).map(q => [map.get(q[0]), q[1], q[2]]); }
     m.box(0, 0.36 + u, 0.305 * L, W * 1.96, 0.3, 0.38 * L, P.paint);                              // bed floor
-    m.box(0, 0.662 + u, 0.305 * L, W * 1.7, 0.02, 0.36 * L, P.trim);
+    m.box(0, 0.662 + u, 0.305 * L, W * 1.7, 0.02, 0.36 * L, P.black); for (let i = 0; i < 6; i++) m.box((i - 2.5) * W * 0.28, 0.68 + u, 0.305 * L, 0.09, 0.02, 0.35 * L, P.trim); for (const e of [-1, 1]) m.box(e * W * 0.68, 0.68 + u, 0.33 * L, 0.22, 0.24, 0.8, P.trim, 0.8); m.box(0, 0.7 + u, 0.135 * L, W * 1.6, 0.42, 0.42, P.chrome);
     for (const k of [-1, 1]) m.box(k * (W * 0.93), 0.5 + u, 0.305 * L, 0.14, 0.62, 0.38 * L, P.paint);
     m.box(0, 0.5 + u, 0.49 * L, W * 1.92, 0.6, 0.1, P.paint);
-    for (const k of [-1, 1]) { m.box(k * W * 0.7, 0.74 + u, -0.5 * L, 0.36, 0.2, 0.09, P.head); m.box(k * W * 0.93, 0.7 + u, 0.502 * L, 0.15, 0.32, 0.05, P.tail); }
+    for (const k of [-1, 1]) { m.box(k * W * 0.93, 0.7 + u, 0.502 * L, 0.15, 0.32, 0.05, P.tail); }
     m.box(0, 0.66 + u, -0.502 * L, W * 0.98, 0.32, 0.06, P.chrome); m.box(0, 0.36 + u, -0.5 * L, W * 1.94, 0.2, 0.2, P.chrome); m.box(0, 0.36 + u, 0.505 * L, W * 1.9, 0.18, 0.18, P.chrome);
     if (u) { m.box(0, 0.62, 0, W * 1.1, 0.2, L * 0.72, P.black); for (const x of [-0.5, -0.17, 0.17, 0.5]) m.box(x, 1.88 + u, -0.1 * L, 0.2, 0.14, 0.1, P.head); }
     wheel(-0.33 * L, r, u ? 0.42 : 0.28, W + (u ? 0.06 : 0)); wheel(0.31 * L, r, u ? 0.42 : 0.28, W + (u ? 0.06 : 0));
@@ -148,36 +178,21 @@ function vehicleGeometry(type) {
     wheel(-0.36 * L, 0.45, 0.3); wheel(0.24 * L, 0.45, 0.42); wheel(0.38 * L, 0.45, 0.42);
   } else if (type === "van" || type === "swat") {
     const h = s.ht, col = type === "swat" ? P.black : P.paint;
-    body([[-0.5, 0.82, 0.32, 0.86], [-0.44, 0.97, 0.28, 1.1], [-0.36, 1, 0.28, 1.2], [0.49, 1, 0.3, 1.24], [0.5, 0.95, 0.36, 1.2]], col);
-    cabin(-0.4, -0.27, 0.47, 0.495, 1.18, h, 0.95, 0.85, col);
-    m.box(0, 1.2, 0.17 * L, W * 1.94, h - 1.34, 0.62 * L, col, 0.95);
-    lamps(0.72, -0.5, 0.5);
+    shell(m, s, { cowl: -0.41, roof0: -0.28, roof1: 0.478, deck: 0.496, hood: 1.02, belt: 1.2, top: h, wr: 0.86, nose: 0.1, tail: 0.03, y0: 0.28, box: 0.2 }, () => col); for (let i = 0; i < 7; i++) m.box(0, h + 0.03, (-0.2 + i * 0.1) * L, W * 1.5, 0.015, 0.05, col);
     if (type === "swat") { lightbar(h, -0.2 * L); m.box(0, h, 0.15 * L, 0.9, 0.1, 0.9, P.trim); for (const k of [-1, 1]) m.box(k * W * 1.0, 1.35, 0.16 * L, 0.03, 0.3, 2, P.white); }
-    else for (const k of [-0.5, 0.5]) m.box(k, h, 0.1 * L, 0.05, 0.07, 0.6 * L, P.trim);
-    wheel(-0.32 * L, 0.38); wheel(0.31 * L, 0.38);
-  } else if (type === "suv") {
-    body([[-0.5, 0.82, 0.38, 0.9], [-0.46, 0.96, 0.32, 1.03], [-0.24, 1, 0.3, 1.1], [0.48, 1, 0.32, 1.12], [0.5, 0.94, 0.4, 1.06]]);
-    cabin(-0.25, -0.13, 0.42, 0.485, 1.1, 1.8, 0.93, 0.78);
-    for (const k of [-1, 1]) m.box(k * W * 0.66, 1.8, 0.13 * L, 0.05, 0.08, 0.46 * L, P.trim);
-    lamps(0.74, -0.5, 0.5); wheel(-0.32 * L, 0.38); wheel(0.31 * L, 0.38);
-  } else if (type === "sports") {
-    body([[-0.5, 0.74, 0.24, 0.5, 0.08], [-0.45, 0.95, 0.18, 0.64], [-0.3, 1, 0.16, 0.76], [-0.05, 0.96, 0.16, 0.8], [0.25, 1.01, 0.16, 0.86], [0.46, 0.98, 0.2, 0.84], [0.5, 0.88, 0.3, 0.76]]);
-    cabin(-0.17, 0.0, 0.17, 0.36, 0.78, 1.16, 0.84, 0.62);
-    for (const k of [-0.22, 0.22]) m.box(k, 0.7, -0.24 * L, 0.05, 0.07, 0.24 * L, P.trim);
-    m.box(0, 1.0, 0.47 * L, W * 1.8, 0.05, 0.3, P.paint); for (const k of [-0.6, 0.6]) m.box(k, 0.82, 0.47 * L, 0.06, 0.2, 0.16, P.trim);
-    lamps(0.5, -0.49, 0.5, 0.42, 0.09); wheel(-0.31 * L, 0.33, 0.28); wheel(0.3 * L, 0.35, 0.32);
+    else for (const k of [-0.5, 0.5]) m.box(k, h + 0.02, 0.1 * L, 0.05, 0.07, 0.6 * L, P.trim);
+    wheel(-0.32 * L, 0.38, 0.24, W - 0.02); wheel(0.31 * L, 0.38, 0.24, W - 0.02);
   } else {
-    const hatch = type === "compact", mus = type === "muscle", h = s.ht, deck = mus ? 0.9 : 0.94;
-    const mid = type === "cop" ? P.white : P.paint, end = type === "cop" ? P.black : type === "taxi" ? P.yellow : P.paint, c2 = type === "taxi" ? P.yellow : mid;
-    body([[-0.5, 0.8, 0.3, 0.68], [-0.46, 0.96, 0.24, 0.8], [-0.22, 1, 0.22, deck - 0.02]], end);
-    body([[-0.22, 1, 0.22, deck - 0.02], [0.2, 1, 0.22, deck]], c2);
-    body([[0.2, 1, 0.22, deck], [0.46, 0.98, 0.24, deck], [0.5, 0.88, 0.32, deck - 0.1]], end);
-    if (hatch) cabin(-0.24, -0.07, 0.34, 0.47, deck, h, 0.92, 0.74, c2);
-    else cabin(mus ? -0.14 : -0.22, mus ? 0.0 : -0.07, mus ? 0.2 : 0.18, 0.33, deck, h, 0.9, 0.7, c2);
-    if (mus) { m.box(0, 0.88, -0.28 * L, 0.6, 0.12, 0.7, P.paint, 0.8); for (const k of [-0.2, 0.2]) { m.box(k, 0.93, -0.31 * L, 0.2, 0.012, 0.36 * L, P.white); m.box(k, h, 0.1 * L, 0.2, 0.012, 0.19 * L, P.white); m.box(k, 0.9, 0.42 * L, 0.2, 0.012, 0.15 * L, P.white); } }
-    if (type === "taxi") { m.box(0, h, 0.06 * L, 0.9, 0.2, 0.24, P.head); m.box(0, h + 0.2, 0.06 * L, 0.92, 0.03, 0.26, P.black); }
-    if (type === "cop") { lightbar(h, 0.05 * L); m.box(0, 0.36, -0.52 * L, 1.1, 0.42, 0.08, P.black); }
-    lamps(0.58, -0.5, 0.5); wheel(-0.31 * L, 0.34); wheel(0.29 * L, 0.34);
+    const c2 = type === "taxi" ? P.yellow : P.paint, col = type === "cop" ? z => z > -0.17 && z < 0.2 ? P.white : P.black : () => c2, h = s.ht;
+    const K = { suv: { cowl: -0.24, roof0: -0.12, roof1: 0.41, deck: 0.478, hood: 0.98, belt: 1.08, top: h, wr: 0.76, nose: 0.1, y0: 0.28 }, sports: { cowl: -0.17, roof0: 0.0, roof1: 0.12, deck: 0.35, hood: 0.7, belt: 0.82, top: h, wr: 0.6, nose: 0.17, tail: 0.1, y0: 0.15 }, compact: { cowl: -0.25, roof0: -0.09, roof1: 0.32, deck: 0.462, hood: 0.86, belt: 0.95, top: h, wr: 0.7, nose: 0.16, tail: 0.12 },
+      muscle: { cowl: -0.13, roof0: 0.0, roof1: 0.17, deck: 0.33, hood: 0.84, belt: 0.9, top: h, wr: 0.66, nose: 0.08 } }[type] || { cowl: -0.22, roof0: -0.075, roof1: 0.16, deck: 0.33, hood: 0.84, belt: 0.94, top: h, wr: 0.68, nose: 0.14 };
+    shell(m, s, K, col); const r = type === "suv" ? 0.38 : type === "sports" ? 0.34 : 0.335; wheel(-0.31 * L, r, 0.22, W - 0.02); wheel(0.29 * L, r, 0.22, W - 0.02);
+    if (type === "suv") for (const e of [-1, 1]) m.box(e * W * 0.66, h - 0.02, 0.13 * L, 0.05, 0.07, 0.42 * L, P.trim);
+    if (type === "sports") { m.box(0, 0.98, 0.465 * L, W * 1.7, 0.04, 0.28, P.paint); for (const e of [-0.6, 0.6]) m.box(e, 0.8, 0.465 * L, 0.05, 0.2, 0.14, P.black); for (const e of [-0.24, 0.24]) m.box(e, 0.755, -0.27 * L, 0.2, 0.02, 0.32, P.black, 0.8); }
+    if (type === "muscle") { m.box(0, 0.86, -0.27 * L, 0.56, 0.09, 0.8, P.paint, 0.75); for (const e of [-0.2, 0.2]) { m.box(e, 0.862, -0.41 * L, 0.18, 0.012, 0.07 * L, P.white); m.box(e, 0.95, -0.27 * L, 0.16, 0.008, 0.55, P.white); m.box(e, h + 0.036, 0.085 * L, 0.18, 0.01, 0.15 * L, P.white); m.box(e, 0.928, 0.4 * L, 0.18, 0.01, 0.12 * L, P.white); } }
+    if (type === "taxi") { m.box(0, h + 0.02, 0.04 * L, 0.8, 0.18, 0.2, P.head); m.box(0, h + 0.2, 0.04 * L, 0.82, 0.03, 0.22, P.black); }
+    if (type === "cop") { lightbar(h + 0.03, 0.04 * L); m.box(0, 0.34, -0.515 * L, 1.0, 0.4, 0.07, P.black); }
+    if (type !== "cop") m.box(0.05, h + 0.02, 0.13 * L, 0.05, 0.06, 0.16, P.black, 0.5);      // the little fin on the roof
   }
   return m.geometry(0.72);
 }

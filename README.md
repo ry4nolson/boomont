@@ -72,6 +72,10 @@ the photos, heights, trees and driveways come from public data. build_map.py alo
 
 map data © openstreetmap contributors, overture maps, microsoft, odbl. aerial photos usda naip and txgio. lidar usgs and txgio.
 
+## the look
+
+roads carry a second set of coordinates (`rd`: across, along, half width, lanes and age) so the shader knows where tires run, and `TEX.wear` is the cracks and stains. trees are cards with leaves on them (`treeGeometry`), cars are one skin (`shell` in models.js) with panel gaps drawn by the shader. poles, wires, fences, parking rows, yard junk and store lights are planned in world.js from the map, nothing is placed by hand. on wet nights `shine` in render3d.js draws every light twice.
+
 ## the small city
 
 `tools/layout.py` says which pieces of the full size map get cut out, where they land, and which roads get made up between them. `python3 tools/shrink.py FULL WORK web` builds it (add `map` at the end to skip the photo). FULL is the full size map.json and real.json from `full-size-city/`, WORK has photo.npy and lut.npy. it also checks for one way streets nobody can get out of.

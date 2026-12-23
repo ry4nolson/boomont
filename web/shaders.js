@@ -46,7 +46,7 @@ function patch(mat, o = {}) {
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = v.replace("#include <common>", `#include <common>
 uniform float uT; varying vec3 vWP; ${o.lane ? "attribute vec4 rd; varying vec4 vRd;" : ""} ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
-${o.veh ? "attribute float part; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt;" : "") : ""}
+${o.veh ? "attribute float part; attribute vec2 seam; varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt;" : "") : ""}
 ${o.leaf ? "attribute float leaf; varying float vLeaf; varying vec3 vLN; varying vec2 vLU; varying float vTr; attribute vec3 iCol; varying vec3 vCol;" : ""}
 ${o.ped ? PED_VERT : ""}`);
     if (o.ped) v = v.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nobjectNormal = pose(objectNormal, true);")
@@ -57,7 +57,7 @@ vTint = tint < .5 ? iShirt : tint < 1.5 ? iPants : tint < 2.5 ? iSkin : tint < 3
 vLeaf = leaf; vLN = normal; vLU = uv; vTr = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .211); vCol = iCol;
 if (uPhOn > .5) { vec3 f = textureLod(uFar, (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }
 { float ph = uT * 1.3 + instanceMatrix[3].x * .3 + instanceMatrix[3].z * .2; float k = transformed.y * transformed.y * .0022; transformed.x += sin(ph) * k + step(1.5, leaf) * sin(uT * 3.7 + position.z * 3. + ph) * .05; transformed.z += cos(ph * .8) * k; }`);
-    if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; ${o.inst ? "vCol = iCol; vSt = iSt;" : "vCol = vec3(1.); vSt = vec4(0.);"}
+    if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; vSm = seam; ${o.inst ? "vCol = iCol; vSt = iSt;" : "vCol = vec3(1.); vSt = vec4(0.);"}
 ${o.inst ? "if (iSt.w > .02) { float d = sin(position.x * 9. + iSt.z) * cos(position.z * 5. + iSt.w * 9.) * iSt.w; transformed += normal * d * .11; }" : ""}`);
     v = v.replace("#include <project_vertex>", `#include <project_vertex>
 { vec4 wp_ = vec4(transformed, 1.);
@@ -67,7 +67,7 @@ wp_ = instanceMatrix * wp_;
 vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec4 vRd;\n" : "") +
-      (o.veh ? "varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped ? "varying vec3 vTint;\n" : ""));
+      (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped ? "varying vec3 vTint;\n" : ""));
     if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
@@ -135,9 +135,12 @@ float rut = 0., gut = 0.;
     if (o.veh) col = `
 float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
 { vec3 c = vCol;
-  if (P == 1.) c = vec3(.018, .024, .03); else if (P == 2.) c = vec3(.022); else if (P == 3.) c = vec3(.85, .84, .78); else if (P == 4.) c = vec3(.32, .012, .012);
+  if (P == 0. || P == 9. || P == 11. || P == 12.) { c = min(c, vec3(.62)); if (P == 9.) c = vec3(.6, .6, .585); if (P == 11.) c = vec3(.62, .36, .025); if (P == 12.) c = vec3(.02, .021, .025);
+    { float ny = clamp(inverseTransformDirection(normalize(vNormal), viewMatrix).y, 0., 1.); c *= mix(.42, 1.05, smoothstep(.15, .97, ny)); }
+    vec2 f = abs(vSm - floor(vSm + .5)) / max(fwidth(vSm), vec2(1e-5)); c *= 1. - .72 * (1. - smoothstep(.35, 1.1, min(f.x, f.y))); c *= .9 + .16 * texture2D(uNoise, vWP.xz / 3.).b; }      // panel gaps, about a pixel wide however far up you are
+  else if (P == 1.) c = vec3(.018, .024, .03); else if (P == 2.) c = vec3(.022); else if (P == 3.) c = vec3(.85, .84, .78); else if (P == 4.) c = vec3(.32, .012, .012);
   else if (P == 5.) c = vec3(.5, .02, .02); else if (P == 6.) c = vec3(.02, .05, .6); else if (P == 7.) c = vec3(.62, .63, .65); else if (P == 8.) c = vec3(.07, .072, .076);
-  else if (P == 9.) c = vec3(.78, .78, .76); else if (P == 10.) c = vec3(.2, .13, .08); else if (P == 11.) c = vec3(.85, .5, .035); else if (P == 12.) c = vec3(.022, .023, .027);
+ else if (P == 10.) c = vec3(.2, .13, .08);
   diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
     if (col) f = f.replace("#include <color_fragment>", "#include <color_fragment>" + col);
     // ---------------------------------------------------------------- roughness and metal
@@ -173,6 +176,8 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
   totalEmissiveRadiance += win * on * mix(vec3(1.5, .86, .38), vec3(.8, 1., 1.25), step(.78, r2)) * (.35 + r2 * .8); }`;
     if (o.veh) glow += `
 { float on = vSt.x, bl = vSt.z;
+  if (P < 1.5 || P == 9. || P == 11. || P == 12.) { vec3 rw = reflect(normalize(vWP - uCam), inverseTransformDirection(normal, viewMatrix)); float cl = texture2D(uNoise, rw.xz * .42 + vWP.xz * .006).r, gl = P == 1. ? 1. : .3;      // sky and clouds sliding over the glass
+    totalEmissiveRadiance += uFog * (1. - uNight * .9) * gl * (.015 + .12 * smoothstep(.44, .6, cl)) * (1. - burnt); }
   if (P == 3.) totalEmissiveRadiance += vec3(5., 4.6, 3.6) * on;
   if (P == 4.) totalEmissiveRadiance += vec3(3., .06, .03) * (on * .35 + vSt.y * 2.2);
   if (P == 5.) totalEmissiveRadiance += vec3(9., .1, .1) * step(.5, bl) * step(0., sin(uT * 17.));
