@@ -31,7 +31,7 @@ const COCKPIT = (() => {
   };
   const SIDEM = { bus: [1.36, 1.86, -3.6, 0.1, 0.17], van: [1.13, 1.42, -1.3, 0.1, 0.17], truck: [1.2, 1.77, -2.67, 0.065, 0.17], swat: [1.29, 1.79, -1.36, 0.045, 0.14], ratrod: [0.86, 0.92, -0.42, 0.085, 0.055] };
 
-  const mix = (a, b, t) => a + (b - a) * t, V3 = (a, b, t) => [0, 1, 2].map(i => mix(a[i], b[i], t)), add = (...l) => [0, 1, 2].map(i => l.reduce((s, v) => s + v[i], 0)), mul = (v, k) => [v[0] * k, v[1] * k, v[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], norm = v => { const l = Math.hypot(...v) || 1; return mul(v, 1 / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const mix = (a, b, t) => a + (b - a) * t, V3 = (a, b, t) => [0, 1, 2].map(i => mix(a[i], b[i], t)), add = (...l) => [0, 1, 2].map(i => l.reduce((s, v) => s + v[i], 0)), mul = (v, k) => [v[0] * k, v[1] * k, v[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], norm = v => { const l = Math.hypot(...v) || 1; return mul(v, 1 / l); }, smooth = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
   // ---------------------------------------------------------------- building one
   function build(type) {
@@ -44,7 +44,7 @@ const COCKPIT = (() => {
     const limb = (l, r, t) => { const n = 12; if (r[r.length - 1] < 0.006 && r[0] > 0.009) { const e = l.length - 1; l = [...l, add(l[e], mul(norm(sub(l[e], l[e - 1])), r[e] * 0.5))]; r = [...r, 0.0002]; } for (let i = 0; i + 1 < l.length; i++) { const ring = k => { const d = norm(sub(l[Math.min(l.length - 1, k + 1)], l[Math.max(0, k - 1)])), u = norm(cross(Math.abs(d[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], d)), w = cross(d, u); return a => add(l[k], mul(u, Math.cos(a) * r[k]), mul(w, Math.sin(a) * r[k])); }, A = ring(i), B = ring(i + 1); for (let j = 0; j < n; j++) { const a = j / n * TAU, b = (j + 1) / n * TAU; m.q4(A(a), A(b), B(b), B(a), typeof t === "function" ? t(i) : t, V3(l[i], l[i + 1], 0.5)); } } };
     // the same, with the corners rounded off
     const curve = (l, r, t) => { const L = [], R2 = [], tg = [], n = 4, at = i => l[clamp(i, 0, l.length - 1)], cr = (a, b, c, d, u) => 0.5 * (2 * b + (c - a) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (3 * b - a - 3 * c + d) * u * u * u); for (let i = 0; i + 1 < l.length; i++) for (let k = 0; k < n; k++) { const u = k / n; L.push([0, 1, 2].map(q => cr(at(i - 1)[q], at(i)[q], at(i + 1)[q], at(i + 2)[q], u))); R2.push(mix(r[i], r[i + 1], u)); tg.push(t(i)); } L.push(at(99)); R2.push(r[r.length - 1]); limb(L, R2, i => tg[i]); };
-    const tie = (kind, f) => { const s = m.p.length / 3; f(); m.w.push([s, m.p.length / 3, kind, 0, 0, 0]); };      // 1 turns with the wheel, 2 is an arm, 3 swings
+    const tie = (kind, f) => { const s = m.p.length / 3; f(); m.w.push([s, m.p.length / 3, kind, 0, 0, 0]); };      // 1 turns with the wheel, 3 swings. 4 and 5 are hands and sleeves, they carry how much they turn
     const face = (p, u, v, t) => m.q4(sub(sub(p, u), v), sub(add(p, u), v), add(p, u, v), add(sub(p, u), v), t, add(p, cross(u, v)), [0, 0], [1, 0], [1, 1], [0, 1]);
 
     // the frame. every bit of the outside skin that isn't glass, moved in a little, with a lip around each window so it has some thickness. nothing under the windshield, the dash covers that and the two poked through each other
@@ -81,13 +81,18 @@ const COCKPIT = (() => {
     });
     m.cyl(hub[0], hub[1] - Math.sin(tilt) * 0.09, hub[2] - Math.cos(tilt) * 0.09, 0.036, 0.13, "z", T.top, 14); for (const k of [-1, 1]) limb([on(0.035, k * 1.57, -0.05), on(0.12, k * 1.45, -0.045), on(0.155, k * 1.42, -0.04)], [0.006, 0.006, 0.009], T.black);
     if (c.column) limb([on(0.04, 1.2, -0.06), on(0.17, 1.12, -0.05), on(0.215, 1.08, -0.02)], [0.008, 0.008, 0.013], i => i ? T.black : T.chrome);
-    for (const k of [-1, 1]) {
-      const a = k * 1.32, P = on(wr, a), rd = norm(sub(P, hub)), tn = mul(norm(cross(rd, ax)), k), D = (r, t, o) => add(P, mul(rd, r), mul(tn, t), mul(ax, o)), wrist = D(0.045, -0.062, 0.03), elbow = [x + k * 0.27, hub[1] - 0.17, E[2] - 0.06];
-      const TN = sub(D(0, 1, 0), P)[1] > 0 ? 1 : -1, d = (r, t, o) => D(r, t * TN, o);
-      tie(1, () => { lump(d(0.024, -0.008, 0.024), mul(rd, 0.02), mul(tn, 0.043), mul(add(ax, mul(rd, 0.35)), 0.016), T.skin, 0.85);
-        for (let f = 0; f < 4; f++) { const t = 0.028 - f * 0.0195, l = [1.05, 1.1, 1.05, 0.9][f], pts = [], rs = []; for (let i = 0; i <= 7; i++) { const b = mix(0.95, -3.6 * l, i / 7), r = 0.0255 - 0.002 * i / 7; pts.push(d(Math.cos(b) * r, t + 0.002 * i / 7, Math.sin(b) * r)); rs.push([0.0108, 0.0112, 0.0104, 0.0106, 0.0098, 0.0094, 0.0086, 0.004][i] * (f === 3 ? 0.88 : 1)); } limb(pts, rs, T.skin); }
-        limb([d(0.022, -0.026, 0.034), d(0.006, 0.0, 0.033), d(-0.004, 0.018, 0.028), d(-0.008, 0.034, 0.024), d(-0.009, 0.041, 0.021)], [0.0145, 0.0132, 0.0118, 0.0105, 0.005], T.skin); });
-      const w2 = d(0.045, -0.062, 0.03); tie(2, () => curve([d(0.027, -0.03, 0.026), d(0.036, -0.048, 0.029), w2, V3(w2, elbow, 0.25), V3(w2, elbow, 0.5), V3(w2, elbow, 0.75), elbow, add(elbow, [k * 0.02, 0.1, 0.2])], [0.018, 0.0225, 0.025, 0.032, 0.039, 0.043, 0.046, 0.06], i => i > 3 ? T.sleeve : T.skin));
+    // the hands. the mesh is a real one curled around a rim (tools/people/hands.py), x out from the hub, y up the rim, z at you. it turns at the wrist here so the arm goes to where your elbow would be
+    const skinV = { p: [], n: [], s: [], w: [], i: [] }; if (HAND) for (const k of [-1, 1]) {
+      const a = k * 1.32, P = on(wr, a), rd = norm(sub(P, hub)), tn = mul(norm(cross(ax, rd)), k), fr = q => add(mul(rd, q[0]), mul(tn, q[1]), mul(ax, q[2])), into = q => [rd, tn, ax].map(e => q[0] * e[0] + q[1] * e[1] + q[2] * e[2]), sag = t => Math.pow(clamp(t, -0.06, 0.06), 2) / 2 / wr;
+      const WR = HAND.wrist, d0 = norm(sub(HAND.elbow, WR)), L = 0.235, d1 = norm(sub(into(sub([x + k * 0.23, hub[1] - 0.17, E[2] - 0.06], P)), WR)), H = HAND.v, N = H.length / 10, axis = norm(cross(d0, d1)), full = Math.acos(clamp(d0[0] * d1[0] + d0[1] * d1[1] + d0[2] * d1[2], -1, 1)), spin = (v, t) => { const c = Math.cos(t), s = Math.sin(t), q = cross(axis, v), g = (axis[0] * v[0] + axis[1] * v[1] + axis[2] * v[2]) * (1 - c); return [0, 1, 2].map(i => v[i] * c + q[i] * s + axis[i] * g); };
+      const along = [], fat = new Array(12).fill(0.03), o = skinV.p.length / 3, turnW = s => 1 - smooth(0.05, 1, s);
+      for (let i = 0; i < N; i++) { const b = i * 10, w = H[b + 9] / 3e4, q0 = sub([H[b] / 1e5, H[b + 1] / 1e5, H[b + 2] / 1e5], WR), q = add(WR, spin(q0, full * w)), g = sub(q, WR), s = (g[0] * d1[0] + g[1] * d1[1] + g[2] * d1[2]) / L; along.push(s); if (s > 0.2) { const e = s * 12 - 0.5, l = Math.hypot(...sub(g, mul(d1, s * L))); for (let q = Math.max(0, Math.ceil(e - 1.1)); q <= Math.min(11, e + 1.1); q++) fat[q] = Math.max(fat[q], l); } q[0] -= sag(q[1]) * (1 - w); skinV.p.push(...add(P, fr(q))); skinV.n.push(...fr(spin([H[b + 3] / 3e4, H[b + 4] / 3e4, H[b + 5] / 3e4], full * w))); skinV.s.push(H[b + 6] / 3e4, 1 - H[b + 7] / 3e4); skinV.w.push(4, turnW(s), H[b + 8] / 3e4, Math.exp(-Math.pow(s / 0.16, 2))); }
+      for (let i = 0; i < HAND.i.length; i += 3) if (Math.min(along[HAND.i[i]], along[HAND.i[i + 1]], along[HAND.i[i + 2]]) < 0.42) skinV.i.push(o + HAND.i[i], o + HAND.i[i + 1], o + HAND.i[i + 2]);
+      // the sleeve: pushed up a little, some folds in it, and on past the elbow to your shoulder
+      const from = add(P, fr(WR)), dir = fr(d1), elb = add(from, mul(dir, L)), sh2 = [x + k * 0.2, E[1] - 0.2, E[2] + 0.08], u0 = norm(cross(dir, [0, 1, 0])), CUFF = 0.4, rows = 26;
+      const ring = v => { const s = mix(CUFF, 1, Math.min(1, v / 0.55)), past = clamp((v - 0.55) / 0.45, 0, 1), c = past ? V3(elb, sh2, past) : add(from, mul(dir, s * L)), d = past ? norm(V3(dir, norm(sub(sh2, elb)), smooth(0, 0.3, past))) : dir, u = norm(sub(u0, mul(d, u0[0] * d[0] + u0[1] * d[1] + u0[2] * d[2]))), y = cross(d, u), e = s * 12 - 0.5, i = clamp(Math.floor(e), 0, 10), r = mix(fat[i], fat[i + 1], clamp(e - i, 0, 1)) + 0.0045 + past * 0.012, lip = v < 0.012 ? 0.93 : v < 0.07 ? 1.05 : 1; return { s, a: t => { const f = v < 0.08 ? 0 : 0.0035 * Math.sin(v * 46 + Math.sin(t * 2 + k) * 1.7 + t) * (0.5 + 0.5 * Math.sin(t + v * 9)); return add(c, mul(u, Math.cos(t) * (r * lip + f)), mul(y, Math.sin(t) * (r * lip + f))); } }; };
+      const G = []; for (let j = 0; j <= rows; j++) { const v = j < 4 ? [0, 0.012, 0.04, 0.07][j] : mix(0.085, 1, (j - 4) / (rows - 4)), R3 = ring(v); G.push({ v, w: v > 0.55 ? 0 : turnW(R3.s), p: Array.from({ length: 19 }, (_, i) => R3.a(i / 18 * TAU)) }); } const o2 = skinV.p.length / 3;
+      G.forEach((g, j) => { const A = G[Math.max(0, j - 1)].p, B = G[Math.min(rows, j + 1)].p, mid2 = V3(g.p[0], g.p[9], 0.5); g.p.forEach((q, i) => { let n = norm(cross(sub(g.p[(i + 1) % 18], g.p[(i + 17) % 18]), sub(B[i], A[i]))); const e = sub(q, mid2); if (n[0] * e[0] + n[1] * e[1] + n[2] * e[2] < 0) n = mul(n, -1); skinV.p.push(...q); skinV.n.push(...n); skinV.s.push(i / 18, g.v); skinV.w.push(5, g.w, j ? 1 : 0.35, 0); if (j < rows && i < 18) { const a = o2 + j * 19 + i; skinV.i.push(a, a + 1, a + 20, a, a + 20, a + 19); } }); });
     }
 
     // middle: radio, knobs, shifter, cupholders
@@ -128,8 +133,15 @@ const COCKPIT = (() => {
     m.s.forEach((s, i) => { if (m.a[s[0]] !== T.screen) return; if (i < GS) s[2] = 1 / 3 + s[2] * 2 / 3; else { s[1] = s[1] / 2 + (s.c ? 0.5 : 0); s[2] /= 3; } });
     // wipers swing on the same slant as the glass
     const wip = X => { const a = sh.pt(sh.x(Math.min(0.88, Math.abs(X) / sh.w)), g0); return [X, a[1] - 0.005, a[2]]; }, W0 = wip(x - 0.16), W1 = wip(x + 0.44), sl = norm(sub(ws1, ws0)), wl = clamp(Math.hypot(ws1[1] - ws0[1], ws1[2] - ws0[2]) * 0.97, 0.3, 0.72);
-    return { geo: m.done(0.6), glass: gl.done(0.2), eye: E, hub, up, ax, wr, hk, gp, roof: [roof, ws1[2], Math.max(E[2] + 0.4, sh.pt(3, g1)[2]), sh.pt(1.5, g1)[0]], belt: [belt(E[2])[1], ws0[2], sh.pt(3, g0)[2], HW], wip: [W0, W1], sl, wl, cfg: c, tris: m.p.length / 9 };
+    return { geo: hands(m.done(0.6), skinV), glass: gl.done(0.2), eye: E, hub, up, ax, wr, hk, gp, roof: [roof, ws1[2], Math.max(E[2] + 0.4, sh.pt(3, g1)[2]), sh.pt(1.5, g1)[0]], belt: [belt(E[2])[1], ws0[2], sh.pt(3, g0)[2], HW], wip: [W0, W1], sl, wl, cfg: c, tris: (m.p.length + skinV.i.length * 3) / 9 };
   }
+  // sticks the hands and sleeves on the end of everything else
+  function hands(g, h) {
+    if (!h.p.length) return g; const n = g.attributes.position.count, k = h.p.length / 3, put = (name, l, s) => { const a = new Float32Array((n + k) * s); a.set(g.attributes[name].array); a.set(l, n * s); g.setAttribute(name, new THREE.BufferAttribute(a, s)); };
+    put("part", Array.from({ length: k }, (_, i) => h.w[i * 4] === 4 ? T.skin : T.sleeve), 1); put("position", h.p, 3); put("normal", h.n, 3); put("seam", h.s, 2); put("whl", h.w, 4); const ix = new Uint32Array(g.index.count + h.i.length); ix.set(g.index.array); h.i.forEach((v, i) => ix[g.index.count + i] = v + n); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g;
+  }
+  let HAND = null, handT = null;
+  async function load() { try { const un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, r = await fetch("hands.json"); if (!r.ok) throw r.status; const d = await r.json(); handT = await new THREE.TextureLoader().loadAsync("p/hand.webp"); handT.colorSpace = THREE.SRGBColorSpace; handT.anisotropy = 4; HAND = { ...d, v: new Int16Array(un(d.v)), i: new Uint16Array(un(d.i)) }; } catch (e) { console.warn("no hands", e); } }
 
   // ---------------------------------------------------------------- what it looks like
   // it gets drawn last with its own depth, so a dash 40 cm from your face and a tower a mile off can share a picture
@@ -146,22 +158,23 @@ const COCKPIT = (() => {
     cv = document.createElement("canvas"); cv.width = 512; cv.height = 384; g2 = cv.getContext("2d"); tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
     mirT = new THREE.WebGLRenderTarget(640, 176, { type: THREE.HalfFloatType, samples: 2 }); mirCam = new THREE.PerspectiveCamera(26, 640 / 176, 0.5, 420);
     const v = x => ({ value: x }), n3 = () => v(new THREE.Vector3()), n4 = () => v(new THREE.Vector4());
-    Object.assign(U2, { uNoise: U.uNoise, uT: U.uT, uSunC: n3(), uSunD: n3(), uSky: n3(), uGnd: n3(), uLampC: n3(), uLampD: n3(), uGlowC: n3(), uGlowP: n3(), uRoof: n4(), uBelt: n4(), uHub: n3(), uUp: n3(), uAx: n3(), uHk: n3(), uSt: v(0), uWr: v(0.18), uSw: v(0), uEye: n3(), uTex: v(tex), uMir: v(mirT.texture), uMirK: v(1), uPal: v(TAGS.map(() => new THREE.Vector4())), uScr: v(1), uDrop: v(0), uWp: v(-1), uW0: n4(), uW1: n4(), uFogC: U.uFog, uSp: v(0) });
+    Object.assign(U2, { uNoise: U.uNoise, uT: U.uT, uSunC: n3(), uSunD: n3(), uSky: n3(), uGnd: n3(), uLampC: n3(), uLampD: n3(), uGlowC: n3(), uGlowP: n3(), uRoof: n4(), uBelt: n4(), uHub: n3(), uUp: n3(), uAx: n3(), uHk: n3(), uSt: v(0), uWr: v(0.18), uSw: v(0), uEye: n3(), uTex: v(tex), uMir: v(mirT.texture), uMirK: v(1), uPal: v(TAGS.map(() => new THREE.Vector4())), uScr: v(1), uDrop: v(0), uWp: v(-1), uW0: n4(), uW1: n4(), uFogC: U.uFog, uHand: v(handT), uSp: v(0) });
     const mat = new THREE.ShaderMaterial({ uniforms: U2, side: THREE.DoubleSide, transparent: true, blending: THREE.NoBlending,
-      vertexShader: `attribute float part; attribute vec2 seam; attribute vec4 whl; uniform vec3 uHub, uUp, uAx, uHk; uniform float uSt, uWr, uSw; varying vec3 vP, vN, vS; varying vec2 vU; flat varying float vT;
+      vertexShader: `attribute float part; attribute vec2 seam; attribute vec4 whl; uniform vec3 uHub, uUp, uAx, uHk; uniform float uSt, uWr, uSw; varying vec3 vP, vN, vS; varying vec2 vU; varying vec2 vA; flat varying float vT;
         vec3 turn(vec3 q, float s) { vec3 X = vec3(1., 0., 0.); float a = dot(q, X), b = dot(q, uUp), c = dot(q, uAx); return X * (a * cos(s) + b * sin(s)) + uUp * (b * cos(s) - a * sin(s)) + uAx * c; }
-        void main() { vec3 p = position, n = normal; vS = p; vT = part; vU = seam; if (whl.x > .5 && whl.x < 2.5) { float w = whl.x > 1.5 ? 1. - smoothstep(uWr * 1.38, uWr * 1.38 + .22, length(p - uHub)) : 1.; p = mix(p, uHub + turn(p - uHub, uSt), w); n = normalize(mix(n, turn(n, uSt), w)); }
+        void main() { vec3 p = position, n = normal; vS = p; vT = part; vU = seam; vA = whl.x > 3.5 ? whl.zw : vec2(1., 0.); if (whl.x > .5 && whl.x < 2.5 || whl.x > 3.5) { float w = whl.x > 3.5 ? whl.y : 1.; float s = whl.x > 3.5 ? uSt * .75 : uSt; p = mix(p, uHub + turn(p - uHub, s), w); n = normalize(mix(n, turn(n, s), w)); }      // the wheel slides through your hands a little
           else if (whl.x > 2.5) { vec3 q = p - uHk; float c = cos(uSw), s = sin(uSw); p = uHk + vec3(q.x * c - q.y * s, q.x * s + q.y * c, q.z); }
           vP = p; vN = n; ${NEAR} }`,
-      fragmentShader: `${LIGHT} uniform sampler2D uNoise, uTex, uMir; uniform vec4 uPal[${TAGS.length}]; uniform vec3 uEye; uniform float uMirK, uScr; varying vec3 vP, vN, vS; varying vec2 vU; flat varying float vT;
+      fragmentShader: `${LIGHT} uniform sampler2D uNoise, uTex, uMir, uHand; uniform vec4 uPal[${TAGS.length}]; uniform vec3 uEye; uniform float uMirK, uScr; varying vec3 vP, vN, vS; varying vec2 vU; varying vec2 vA; flat varying float vT;
         void main() { int t = int(vT + .5); vec4 m = uPal[t]; vec3 V = normalize(uEye - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec3 col = m.rgb; float gl = m.a;
           if (t == ${T.mirror}) { vec3 c = texture2D(uMir, vec2(1. - vU.x, vU.y)).rgb; gl_FragColor = vec4(mix(uSky * .4, c * .82, uMirK), 1.); return; }
           vec3 a3 = abs(n); vec2 q = a3.y > .6 ? vS.xz : a3.x > .6 ? vS.zy : vS.xy; float gr = texture2D(uNoise, q * 5.).r * .5 + texture2D(uNoise, q * 23.).g * .5;      // grain
           if (t < 2 || t == ${T.pillar} || t == ${T.head} || t == ${T.wheel}) col *= .8 + .4 * gr; else if (t == ${T.seat} || t == ${T.seat2} || t == ${T.floor} || t == ${T.sleeve}) col *= .7 + .6 * gr;
           if (t == ${T.seat}) { float l = abs(fract(vS.x * 14.) - .5); col *= .72 + .28 * smoothstep(.0, .09, l); } if (t == ${T.wood}) col *= .6 + .8 * texture2D(uNoise, vec2(q.x * 1.3, q.y * 16.)).r;
-          if (t == ${T.skin}) { float fr = pow(1. - max(dot(n, V), 0.), 2.); col = mix(col, col * vec3(1.12, .82, .72), .35 * gr + .3 * fr); }
+          float sk = 0.; if (t == ${T.skin}) { vec3 h = mix(texture2D(uHand, vU).rgb, vec3(.5), vA.y); float l = dot(h, vec3(.33)); sk = 1.; vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, n), r2 = cross(n, dx); float dt = dot(dx, r1); n = normalize(n - .0022 * sign(dt) * (dFdx(l) * r1 + dFdy(l) * r2) / max(abs(dt), 1e-9));      // creases and knuckles push the light around
+            col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, .86) * .74 * pow(h * 2., vec3(1.9)) * mix(vec3(.62, .34, .27), vec3(1.), vA.x); gl *= .8 + .5 * gr; } if (t == ${T.sleeve}) { col *= .35 + .65 * vA.x; col *= .86 + .14 * sin(vU.x * 6.2832 * 60.) * step(vU.y, .07); }
           float ao = mix(.22, 1., smoothstep(uBelt.x - .62, uBelt.x + .06, vP.y)); vec3 F = vec3(0., .25, -.97);
-          float win = .42 + .58 * max(0., dot(n, F)) + .25 * max(0., n.y) + .2 * abs(n.x); vec3 amb = mix(uGnd, uSky, n.y * .5 + .5) * ao * win * 3.4;
+          float win = .42 + .58 * max(0., dot(n, F)) + .25 * max(0., n.y) + .2 * abs(n.x); vec3 amb = mix(uGnd, uSky, n.y * .5 + .5) * ao * win * 3.4 * mix(.4, 1., vA.x);
           float s = open(vP + n * .012, uSunD); vec3 L = amb + uSunC * s * max(dot(n, uSunD), 0.);
           if (t == ${T.skin}) L += uSunC * s * vec3(.16, .05, .03) * max(0., .45 - abs(dot(n, uSunD)));      // light bleeds through skin a little
           L += uSunC * .11 * ao * (.6 + .4 * n.y);      // what the sun throws around in here
@@ -271,5 +284,5 @@ const COCKPIT = (() => {
     if (!st.on) return; U2.uMirK.value = every ? 1 : 0; if (!every || tick++ % every) return; aimMir(v);
     const au = renderer.shadowMap.autoUpdate; group.visible = false; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(mirT); renderer.autoClear = true; renderer.render(scene, mirCam); renderer.shadowMap.autoUpdate = au; group.visible = true;
   }
-  return { init, seat, fov, snap, light, look: look_, mirrors, inCar, get on() { return st.on; }, build, CABIN, st, get cur() { return cur; } };
+  return { load, init, seat, fov, snap, light, look: look_, mirrors, inCar, get on() { return st.on; }, build, CABIN, st, get cur() { return cur; } };
 })();
