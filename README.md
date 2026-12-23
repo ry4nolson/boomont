@@ -117,3 +117,7 @@ elevate() in core.js lifts every freeway point to RISE (1.4 m, about four and a 
 ## how it drives
 
 arcade on purpose. LAT in drive() is how hard the tires hold in a turn, about 2.5 g, and gas or brakes don't take any of it away. the handbrake is the only thing that breaks the back loose. raise LAT for more stick, lower MG * 0.55 for longer slides.
+
+## signs and landmarks
+
+poleSigns() in world.js stands a tall two sided sign on the street in front of every named place, and sign() puts one flat on the walls as well as the old one on the roof (that one is for the straight down view). anything in SPOTS.LOOK (places.js) counts as a landmark: bigger sign, its own colors, and a label on the big map and the radar. the map label's jump lands you on the street its tall sign is on, a little short of it. to add a landmark, give it a LOOK. never add a home.

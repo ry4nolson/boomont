@@ -7,7 +7,7 @@ const WORLD = (() => {
   let scene, renderer;
   const chunks = new Map();                       // "i,j" -> {items, built, meshes, trees, props, lamps, spots}
   const ck = (x, y) => Math.floor(x / CH) + "," + Math.floor(y / CH);
-  function chunkAt(x, y) { const k = ck(x, y); let c = chunks.get(k); if (!c) chunks.set(k, c = { k, i: Math.floor(x / CH), j: Math.floor(y / CH), segs: [], blds: [], ends: [], signs: [], built: false }); return c; }
+  function chunkAt(x, y) { const k = ck(x, y); let c = chunks.get(k); if (!c) chunks.set(k, c = { k, i: Math.floor(x / CH), j: Math.floor(y / CH), segs: [], blds: [], ends: [], signs: [], posts: [], built: false }); return c; }
   const UP = [0, 1, 0], WHITE = [1, 1, 1];
   const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -312,8 +312,8 @@ const WORLD = (() => {
   const SIGN_COL = ["#c8281e", "#1d4f9e", "#e08a12", "#19683c", "#6d2a84", "#0f7f88", "#d9b21c", "#222428"];
   const signCol = nm => (SPOTS.LOOK[nm] || [SIGN_COL[hashS(nm) % SIGN_COL.length]])[0];
   function makeSigns() {
-    const cells = new Map();
-    const add = (nm, x, y, b, max, pole) => { if (!signRow.has(nm)) { if (signRow.size >= 96) return; signRow.set(nm, signRow.size); } chunkAt(x, y).signs.push({ x: b ? b.cx : x, y: b ? b.cy : y, h: b ? b.h + 1.0 : 5, w: b ? clamp((b.bb[2] - b.bb[0]) * 0.62, 5, max) : max > 15 || pole ? max : 5, pole: !b, nm, row: signRow.get(nm) }); };
+    const cells = new Map(), all = [];
+    const add = (nm, x, y, b, max, pole) => { if (!signRow.has(nm)) { if (signRow.size >= 96) return; signRow.set(nm, signRow.size); } chunkAt(x, y).signs.push({ x: b ? b.cx : x, y: b ? b.cy : y, h: b ? b.h + 1.0 : 5, w: b ? clamp((b.bb[2] - b.bb[0]) * 0.62, 5, max) : max > 15 || pole ? max : 5, pole: !b, nm, row: signRow.get(nm) }); const c = chunkAt(x, y), q = c.signs[c.signs.length - 1]; q.big = nm in SPOTS.LOOK; q.px = x; q.py = y; q.b = buildingAt(x, y); all.push(q); };
     for (const [nm, x, y, max, pole] of SPOTS.SIGNS) { const b = pole ? null : buildingAt(x, y); if (b) b.signed = 1; add(nm, x, y, b, max, pole); }
     for (const p of [...MAP.pois].sort((a, b) => (parody(b) in SPOTS.LOOK) - (parody(a) in SPOTS.LOOK))) {      // the ones that matter get first pick of the spots
       const nm = parody(p); if (!nm || (/^memorial|:memorial|:parking/.test(p.k))) continue;
@@ -329,7 +329,7 @@ const WORLD = (() => {
       for (const [nm, i] of signRow) {
         const x = (i % 4) * 512, y = Math.floor(i / 4) * 85, L = SPOTS.LOOK[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
         g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 2, y + 2, 508, 81); g.fillStyle = col; g.fillRect(x + 8, y + 7, 496, 71);
-        let fs = 52; g.font = `800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (g.measureText(nm).width > 460) g.font = `800 ${--fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+        let fs = 68; g.font = `800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (g.measureText(nm).width > 470) g.font = `800 ${--fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
         if (nm === "HELL") {                     // flames up from the bottom, wide letters
           for (let k = 0; k < 26; k++) { const fx = x + 18 + k * 18.4, fh = 22 + (hashS("f" + k) % 30); const gr = g.createLinearGradient(0, y + 78, 0, y + 78 - fh); gr.addColorStop(0, "#d81e08"); gr.addColorStop(1, "rgba(255,150,20,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(fx - 13, y + 78); g.quadraticCurveTo(fx - 8, y + 70 - fh * 0.4, fx + 3, y + 78 - fh); g.quadraticCurveTo(fx + 6, y + 66 - fh * 0.2, fx + 13, y + 78); g.fill(); }
           g.font = '900 74px "Barlow Condensed", Impact, sans-serif'; g.fillStyle = "#ffe9b0"; "HELL".split("").forEach((ch, k) => { g.fillText(ch, x + 106 + k * 100, y + 47); }); continue;
@@ -338,12 +338,61 @@ const WORLD = (() => {
       }
     });
     signTex = tex(c); signTex.wrapS = signTex.wrapT = THREE.ClampToEdgeWrapping;
-    mats.sign = patch(new THREE.MeshStandardMaterial({ map: signTex, vertexColors: true, roughness: 0.6, side: THREE.DoubleSide }), { sign: 1 }); tw.sign = [1, 1];
+    mats.sign = patch(new THREE.MeshStandardMaterial({ map: signTex, vertexColors: true, roughness: 0.6 }), { sign: 1 }); tw.sign = [1, 1];
+    poleSigns(all); markLand(all);
+  }
+  // the tall ones out by the road, for whoever's driving. same name stacked on two or three lines so the letters can be big
+  const landmarks = [], cell2 = new Map();
+  function poleSigns(all) {
+    const names = [...new Set(all.map(s => s.nm))].sort((a, b) => (b in SPOTS.LOOK) - (a in SPOTS.LOOK)); let x = 0, y = 0, was = 0;
+    for (const nm of names) { const w = nm in SPOTS.LOOK ? 512 : 256; if (was && w !== was && x) { x = 0; y += was / 2; } was = w; if (y + w / 2 > 2048) break; cell2.set(nm, [x, y, w]); x += w; if (x >= 2048) { x = 0; y += w / 2; } }
+    const c = TEX.canvas(2048, 2048, g => {
+      g.textAlign = "center"; g.textBaseline = "middle";
+      for (const [nm, [x, y, w]] of cell2) {
+        const h = w / 2, k = w / 512, L = SPOTS.LOOK[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], ink = L ? L[1] : col === "#d9b21c" ? "#1c1a14" : "#fff8e6", F = f => `${nm === "HELL" ? 900 : 800} ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+        g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 1, y + 1, w - 2, h - 2); g.fillStyle = col; g.fillRect(x + 9 * k, y + 9 * k, w - 18 * k, h - 18 * k);
+        if (nm === "HELL") for (let i = 0; i < 22; i++) { const fx = x + 20 + i * 22.4, fh = 60 + hashS("f" + i) % 90, gr = g.createLinearGradient(0, y + h - 9, 0, y + h - 9 - fh); gr.addColorStop(0, "#d81e08"); gr.addColorStop(1, "rgba(255,150,20,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(fx - 15, y + h - 9); g.quadraticCurveTo(fx - 9, y + h - 20 - fh * 0.4, fx + 3, y + h - 9 - fh); g.quadraticCurveTo(fx + 7, y + h - 22 - fh * 0.2, fx + 15, y + h - 9); g.fill(); }
+        // whichever way of breaking the name up gives the biggest letters
+        const W = nm.split(" "), n = W.length; let best = [0, [nm]]; for (let m = 0; m < 1 << Math.min(5, n - 1); m++) { const l = [W[0]]; for (let i = 1; i < n; i++) if (m >> (i - 1) & 1) l.push(W[i]); else l[l.length - 1] += " " + W[i]; if (l.length > 3) continue; g.font = F(100); const f = Math.min(...l.map(t => (w - 44 * k) / g.measureText(t).width * 100), (h - 26 * k) / l.length / 0.86); if (f > best[0]) best = [f, l]; }
+        const [f, l] = best, sp = Math.min(f * 0.92, (h - 20 * k) / l.length); g.font = F(f); g.fillStyle = nm === "HELL" ? "#ffe9b0" : ink; l.forEach((t, i) => g.fillText(t, x + w / 2, y + h / 2 + (i - (l.length - 1) / 2) * sp + f * 0.05));
+      }
+    });
+    const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.sign2 = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.55 }), { sign: 1 }); tw.sign2 = [1, 1];
+    const used = [];
+    for (const s of all.sort((a, b) => b.big - a.big || (b.nm === "HELL") - (a.nm === "HELL") || (b.b ? Math.abs(polyArea(b.b.p)) : 0) - (a.b ? Math.abs(polyArea(a.b.p)) : 0))) {
+      const hello = /^welcome to /.test(s.nm);
+      if (!cell2.has(s.nm) || s.pole && hello) continue;
+      const nr = [[150, 4], [110, 6], ...s.big ? [[240, 4], [220, 7]] : []].map(([d, k]) => nearestRoad(s.px, s.py, d, false, k)).find(q => q && q.s.r.c > 1 && q.s.r.c !== 5 && !(q.s.az > 0.3)); if (!nr) continue;
+      const r = nr.s, L = Math.hypot(r.bx - r.ax, r.by - r.ay) || 1, ux = (r.bx - r.ax) / L, uy = (r.by - r.ay) / L, t0 = segT(s.px, s.py, r.ax, r.ay, r.bx, r.by) * L, side = (s.px - r.ax) * -uy + (s.py - r.ay) * ux > 0 ? 1 : -1, w = s.nm === "HELL" ? 15 : s.big ? 11 : 6.4, top = s.nm === "HELL" ? 21 : s.big ? 15 : 8.6;
+      const edge = r.r.w / 2 + walkW(r.r); let at = null;
+      for (const off of [w / 2 + 0.8, w / 4 + 1, 1.3]) { for (const d of [0, 9, -9, 18, -18, 28, -28, 40, -40, 55, -55, ...s.big ? [75, -75, 100, -100, 125, -125] : []]) { const o = (edge + off) * side, x = r.ax + ux * (t0 + d) - uy * o, y = r.ay + uy * (t0 + d) + ux * o; if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => buildingAt(x + a * 1.4, y + b * 1.4)) || !clearOfRoads(x, y, 0.5) || inWater(x, y) || [-0.5, 0.5].some(e => { const b = buildingAt(x - uy * w * e, y + ux * w * e); return b && b.h > top - w / 2 - 1; }) || used.some(q => Math.hypot(q[0] - x, q[1] - y) < (s.big && q[2] ? 14 : 22))) continue; at = [x, y]; break; } if (at) break; }
+      if (!at) continue; used.push([...at, s.big]); s.at = { x: at[0], y: at[1], r: r.r, ux, uy, d: Math.hypot(at[0] - s.px, at[1] - s.py) }; chunkAt(...at).posts.push({ x: at[0], y: at[1], s: 1.5, ux, uy, w, top, nm: s.nm });
+    }
+  }
+  // what the map labels. the way in is the street its tall sign is on, a little short of it so you see it when you land
+  function markLand(all) {
+    const l = all.filter(s => s.big && !/^welcome to /.test(s.nm)).sort((a, b) => (a.at ? a.at.d : 1e4) - (b.at ? b.at.d : 1e4));
+    for (const s of l) { if (landmarks.some(q => q.n === s.nm && Math.hypot(q.x - s.px, q.y - s.py) < 400)) continue;
+      const a = s.at; let k = a ? Math.max(6, a.r.c) : 6, q = a ? snapToRoad(a.x - a.ux * 38, a.y - a.uy * 38, 60, k) : snapToRoad(s.px, s.py, 200, k); if (a && q.r !== a.r) q = snapToRoad(a.x, a.y, 60, k); if (!a && Math.hypot(q.x - s.px, q.y - s.py) > 120) q = snapToRoad(s.px, s.py, 200, k = 7);
+      landmarks.push({ n: s.nm, x: s.px, y: s.py, gx: q.x, gy: q.y, k, look: SPOTS.LOOK[s.nm] }); }
+  }
+  function poleSign(q) {
+    const [cx, cy, cw] = cell2.get(q.nm), h = q.w / 2, y1 = q.top, y0 = y1 - h, u0 = cx / 2048, u1 = (cx + cw) / 2048, v1 = 1 - cy / 2048, v0 = 1 - (cy + cw / 2) / 2048, a = Math.atan2(q.ux, -q.uy), b = bucket("sign2"), T = 0.32;
+    for (const k of [1, -1]) { const nx = q.ux * k, nz = q.uy * k, X = nz, Z = -nx, P = (e, y, u, v) => [q.x + X * e * q.w / 2 + nx * T, y, q.y + Z * e * q.w / 2 + nz * T, u, v]; b.quad(P(-1, y0, u0, v0), P(1, y0, u1, v0), P(1, y1, u1, v1), P(-1, y1, u0, v1), [nx, 0, nz], WHITE); }
+    box(q.x, y0 - 0.12, q.y, q.w + 0.2, h + 0.24, T * 1.9, a, "metal", [0.34, 0.34, 0.36]);
+    for (const e of q.w > 9 ? [-0.3, 0.3] : [0]) box(q.x - q.uy * e * q.w, 0, q.y + q.ux * e * q.w, q.w > 9 ? 0.5 : 0.34, y0, q.w > 9 ? 0.5 : 0.34, a, "metal", [0.55, 0.55, 0.57]);
   }
   const hashS = s => { let h = 7; for (const c of s) h = (h * 33 + c.charCodeAt(0)) | 0; return Math.abs(h); };
   function sign(s) {
     const w = s.w, t = w * 0.166, u = (s.row % 4) * 0.25, v = 1 - (Math.floor(s.row / 4) + 1) * 85 / 2048, dv = 85 / 2048, y0 = s.h, up = t * 0.62, bk = t * 0.78, z = s.y + bk / 2, b = bucket("sign");
     b.quad([s.x - w / 2, y0, z, u, v], [s.x + w / 2, y0, z, u + 0.25, v], [s.x + w / 2, y0 + up, z - bk, u + 0.25, v + dv], [s.x - w / 2, y0 + up, z - bk, u, v + dv], [0, 0.78, 0.62], WHITE);
+    { const q = (e, y, d) => [s.x + e * w / 2, y, z - d - 0.06, u + 0.02, v + 0.02]; b.quad(q(-1, y0, 0), q(1, y0, 0), q(1, y0 + up, bk), q(-1, y0 + up, bk), [0, -0.78, -0.62], [0.12, 0.12, 0.12]); }
+    // and flat on the walls, over the doors, where a driver looks
+    if (s.b && !s.pole) {
+      const p = s.b.p, n = p.length / 2, H = s.b.h, E = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = p[2 * i], ay = p[2 * i + 1], dx = p[2 * j] - ax, dy = p[2 * j + 1] - ay, l = Math.hypot(dx, dy); if (l < 6) continue; const tt = clamp(((s.px - ax) * dx + (s.py - ay) * dy) / l / l, 0, 1), W = Math.min(l * 0.82, s.big ? 24 : 13, (H + 0.8) * 3.4); let nx = dy / l, ny = -dx / l; const mx = ax + dx / 2, my = ay + dy / 2; if (buildingAt(mx + nx * 0.4, my + ny * 0.4) === s.b) { nx = -nx; ny = -ny; } const strip = s.x !== s.b.cx, t = strip ? clamp(tt, W / 2 / l, 1 - W / 2 / l) : 0.5, x = ax + dx * t, y = ay + dy * t; if (buildingAt(x + nx * 4, y + ny * 4)) continue; E.push({ x, y, nx, ny, W, d: strip ? Math.hypot(ax + dx * tt - s.px, ay + dy * tt - s.py) : -l }); }
+      E.sort((a, b) => a.d - b.d); const done = []; for (const e of E) { if (done.length >= (s.x !== s.b.cx ? 1 : 4)) break; if (done.some(q => q.nx * e.nx + q.ny * e.ny > 0.5)) continue; done.push(e); const h = e.W * 0.166, y0 = Math.max(2.6, H - h * 0.45), X = e.ny, Z = -e.nx, P = (k, y, uu, vv, o) => [e.x + X * k * e.W / 2 + e.nx * o, y, e.y + Z * k * e.W / 2 + e.ny * o, uu, vv];
+        b.quad(P(-1, y0, u, v, 0.42), P(1, y0, u + 0.25, v, 0.42), P(1, y0 + h, u + 0.25, v + dv, 0.42), P(-1, y0 + h, u, v + dv, 0.42), [e.nx, 0, e.ny], WHITE); box(e.x + e.nx * 0.2, y0 - 0.06, e.y + e.ny * 0.2, e.W + 0.12, h + 0.12, 0.38, Math.atan2(Z, X), "metal", [0.3, 0.3, 0.32]); }
+    }
     for (const k of [-0.4, 0.4]) box(s.x + w * k, s.pole ? 0 : y0 - 1, z - bk * 0.7, 0.16, (s.pole ? y0 : 1) + up * 0.6, 0.16, 0, "metal", [0.4, 0.4, 0.4]);
   }
 
@@ -368,11 +417,12 @@ const WORLD = (() => {
   }
   function scatter(c) {
     const R = rng(c.i * 7349 + c.j * 1931 + 5), x0 = c.i * CH, y0 = c.j * CH; c.trees = []; c.props = []; c.lamps = []; c.fences = [];
+    const byPost = (x, y) => near(x, y, 50, 1).some(q => q.posts.some(p => Math.abs((p.x - x) * p.ux + (p.y - y) * p.uy) < (p.w > 9 ? 48 : 9) && Math.abs((p.x - x) * p.uy - (p.y - y) * p.ux) < p.w * 0.6 + 2));      // nobody plants a tree in front of their own sign
     const areas = query(x0, y0, x0 + CH, y0 + CH, "areas").filter(a => a.k === "wood" || a.k === "park" || a.k === "pitch" || a.k === "lot" || a.k === "farm" || a.k === "ind");
     const kindAt = (x, y) => { let k = ""; for (const a of areas) if (x > a.bb[0] && x < a.bb[2] && y > a.bb[1] && y < a.bb[3] && inPoly(x, y, a.p)) { k = a.k; if (k === "lot" || k === "pitch") return k; } return k; };
     const wild = c.blds.length < 3;
     // the real ones, each where the laser scan saw it and as tall as it was
-    if (PHOTO.on) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1)) continue; c.trees.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
+    if (PHOTO.on) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1) || byPost(x, y)) continue; c.trees.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
     else for (let i = 0, n = wild ? 230 : 150; i < n; i++) {
       const x = x0 + R() * CH, y = y0 + R() * CH, t = R(), k = kindAt(x, y), ur = urbanAt(x, y);
       if (k === "lot" || k === "pitch" || k === "farm" || (c.auto && c.auto.some(q => Math.abs(q[0] - x) < 13 && Math.abs(q[1] - y) < 13))) continue;
@@ -557,7 +607,7 @@ const WORLD = (() => {
       disc(x, z, rad, h, Y.road + lift - 0.0012, r.c === 8 ? "dirt" : "asphalt", r.k ? toned(r.k, r.c === 8 ? "dirt" : "asphalt", r.c === 8 ? 1 : 0.8) : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
     }
     for (const b of c.blds) building(b);
-    for (const s of c.signs) sign(s);
+    for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
     pave(c); lots(c); litter(c);
     c.meshes = []; flush(c.meshes); wires(c);
     if (!c.trees) scatter(c);
@@ -579,8 +629,8 @@ const WORLD = (() => {
     if (++lastSweep > 120) { lastSweep = 0; for (const c of chunks.values()) if (c.built && Math.hypot((c.i + 0.5) * CH - x, (c.j + 0.5) * CH - y) > radius + 700) { dropChunk(c); version++; } }
     return want.length - n;
   }
-  function near(x, y, radius) {
-    const l = []; for (let i = Math.floor((x - radius) / CH); i <= Math.floor((x + radius) / CH); i++) for (let j = Math.floor((y - radius) / CH); j <= Math.floor((y + radius) / CH); j++) { const c = chunks.get(i + "," + j); if (c && c.trees) l.push(c); }
+  function near(x, y, radius, any) {
+    const l = []; for (let i = Math.floor((x - radius) / CH); i <= Math.floor((x + radius) / CH); i++) for (let j = Math.floor((y - radius) / CH); j <= Math.floor((y + radius) / CH); j++) { const c = chunks.get(i + "," + j); if (c && (any || c.trees)) l.push(c); }
     return l;
   }
 
@@ -614,5 +664,5 @@ const WORLD = (() => {
     const o = offsets(p), b = bucket("metal");
     for (const s of [-0.72, 0.72]) for (let i = 0; i + 3 < p.length; i += 2) { const v = (k, d) => { const x = p[2 * k] + o[2 * k] * (s + d), z = p[2 * k + 1] + o[2 * k + 1] * (s + d); return [x, 0.12, z, 0.02, 0]; }, k = i / 2; b.quad(v(k, 0.06), v(k, -0.06), v(k + 1, -0.06), v(k + 1, 0.06), UP, [0.7, 0.6, 0.52]); }
   }
-  return { init, stream, near, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
+  return { init, stream, near, landmarks, get posts() { return [...chunks.values()].flatMap(c => c.posts); }, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
 })();
