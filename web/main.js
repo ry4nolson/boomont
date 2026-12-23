@@ -20,20 +20,20 @@ const MAIN = (() => {
     if (foot) {
       camBase += look.yaw + dx; look.yaw = 0; if (look.t > 0.6) { camBase += ((keys.right ? 0.9 : 0) - (keys.left ? 0.9 : 0) + pad.x * 0.9 + touch.x * 1.1) * dt; if (S.mount && sp > 3) { const d = angDiff(player.a, camBase); if (Math.abs(d) < 2.2) camBase += d * dt * 1.3; } }
     } else {
-      if (car.speedF >= -1.5) camBase += angDiff(car.a + clamp(car.av * 0.1, -0.2, 0.2), camBase) * Math.min(1, dt * 8.5); look.yaw = angDiff(look.yaw + dx, 0);
+      if (env.camMode === 4) { camBase = car.a; look.yaw = clamp(look.yaw, -2.75, 2.75); } else if (car.speedF >= -1.5) camBase += angDiff(car.a + clamp(car.av * 0.1, -0.2, 0.2), camBase) * Math.min(1, dt * 8.5); look.yaw = env.camMode === 4 ? clamp(look.yaw + dx, -2.75, 2.75) : angDiff(look.yaw + dx, 0);
       if (look.t > look.wait && sp > 2) { const k = Math.min(1, dt * 2.8); look.yaw -= look.yaw * k; look.p -= look.p * k; }
     }
     camYaw = camBase + look.yaw + (pad.behind || keys.behind ? Math.PI : 0);
   }
   look.dx = look.dy = 0; const faceCam = a => { camYaw = camBase = a; look.yaw = look.p = 0; look.t = 9; };
-  // near, middle and far, like holding down on the d-pad and hitting x
-  const DIST = [[1.35, "close"], [1, "middle"], [0.6, "far"]]; function nextDist() { const i = DIST.findIndex(([z]) => Math.abs(z - zoomMul) < 0.02), [z, n] = DIST[(i + 1 || 1) % 3]; zoomBy(z / zoomMul); HUD.toast(n, 1); }
+  // near, middle and far, like holding down on the d-pad and hitting x. behind the car there's one more stop: the driver's seat
+  const DIST = [[1.35, "close"], [1, "middle"], [0.6, "far"]]; function nextDist() { const inside = env.camMode === 4 && car !== player; if (inside || env.camMode === 2 && car !== player && Math.abs(zoomMul - 0.6) < 0.02) { setCam(inside ? 2 : 4); if (inside) zoomBy(DIST[0][0] / zoomMul); HUD.toast(inside ? "close" : CAMN[4], 1); return; } const i = DIST.findIndex(([z]) => Math.abs(z - zoomMul) < 0.02), [z, n] = DIST[(i + 1 || 1) % 3]; zoomBy(z / zoomMul); HUD.toast(n, 1); }
   // your zoom sets the height. speed pulls up from there
-  function zoomBy(k) { zoomMul = clamp(zoomMul * k, 0.35, 2.6); SAVE.zoom = zoomMul; clearTimeout(zoomBy.t); zoomBy.t = setTimeout(save, 600); }
-  // straight down is the game. the view button goes through VIEWS in this order. 3 (hood) only works from the console
-  const CAMN = { 0: "straight down", 1: "tilted", 2: "behind the car" }, VIEWS = [0, 1, 2];
+  function zoomBy(k) { if (COCKPIT.on && env.camMode === 4) return; zoomMul = clamp(zoomMul * k, 0.35, 2.6); SAVE.zoom = zoomMul; clearTimeout(zoomBy.t); zoomBy.t = setTimeout(save, 600); }
+  // straight down is the game. the view button goes through VIEWS in this order, and skips the driver's seat when you're on foot. 3 (hood) only works from the console
+  const CAMN = { 0: "straight down", 1: "tilted", 2: "behind the car", 4: "in the car" }, VIEWS = [0, 1, 2, 4];
   function setCam(m) { env.camMode = m; SAVE.view = m; faceCam(car.a); document.body.classList.toggle("chase", m >= 2); $("o-cam").textContent = CAMN[m] || m; save(); }
-  const nextCam = () => { setCam(VIEWS[(VIEWS.indexOf(env.camMode) + 1) % VIEWS.length]); HUD.toast(CAMN[env.camMode], 1.4); };
+  const nextCam = () => { const l = VIEWS.filter(m => m !== 4 || car !== player); setCam(l[(l.indexOf(env.camMode) + 1) % l.length]); HUD.toast(CAMN[env.camMode], 1.4); };
   function setCrime(on) { SAVE.crime = on; save(); $("o-crime").textContent = on ? "on" : "off"; document.body.classList.toggle("calm", !on); if (!on) { GAME.setStars(0); GAME.clearHeli(); if (MISSIONS.cur) MISSIONS.fail(""); } touch.was = null; HUD.dirty(); }
 
   // ---------------------------------------------------------------- weather and time
@@ -43,7 +43,7 @@ const MAIN = (() => {
   }
 
   // drop resolution first, then shadows, if the frame rate can't hold. climbs back once if there's room
-  const Q = [{ px: 1, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.8, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.72, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.55, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.5, shadow: 512, bloom: false, trace: false, sky: false, half: true }];
+  const Q = [{ px: 1, mir: 2, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.8, mir: 2, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.72, mir: 3, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.55, mir: 6, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.5, mir: 0, shadow: 512, bloom: false, trace: false, sky: false, half: true }];
   function setLevel(n) { qLevel = n; R3.setQuality(Q[n]); NPC.density = n > 3 ? 0.6 : 1; }
   function autoQuality(ms) { if (SAVE.quality !== "auto" || S.state !== "play" || document.hidden) return; slowFrames.push(ms); if (slowFrames.length < (qLevel < 2 ? 70 : 110)) return; const a = slowFrames.sort((x, y) => x - y)[slowFrames.length * 0.64 | 0]; slowFrames = []; if (a > 21 && qLevel < Q.length - 1) setLevel(Math.min(Q.length - 1, qLevel + (a > 42 ? 2 : 1))); }      // really slow skips a step
   // frames actually shown, counted over half a second. a long gap is a pause or a hidden tab, so the count starts over
