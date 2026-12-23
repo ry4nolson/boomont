@@ -3,7 +3,7 @@
 // 2 the back corner, 3 the middle of the tail, minus is the left side) and `v` runs up it, rocker to shoulder. lamps, grilles, bumpers,
 // handles and trim are patches laid on that skin, so they wrap the corners like the real thing. the cab is a second skin on top.
 "use strict";
-Object.assign(PART, { alloy: 16, amber: 17, lens: 18, dred: 19, gun: 20, mesh: 21 });
+Object.assign(PART, { alloy: 16, amber: 17, lens: 18, dred: 19, gun: 20, mesh: 21, wiper: 22 });
 const CARS = (() => {
   const P = PART, HP = Math.PI / 2, mix = (a, b, t) => a + (b - a) * t, at = (v, t) => typeof v === "number" ? v : mix(v[0], v[1], t);
   // straight lines between points
@@ -94,7 +94,7 @@ const CARS = (() => {
       for (let i = 0; i < n; i++) { const f = (i / 3 | 0) * 3; let x = 0, y = 0, z = 0; for (let j = head[key[i]]; j >= 0; j = next[j]) { const g = (j / 3 | 0) * 3; if (un[f] * un[g] + un[f + 1] * un[g + 1] + un[f + 2] * un[g + 2] > crease) { x += fn[g]; y += fn[g + 1]; z += fn[g + 2]; } } const l = Math.hypot(x, y, z); if (l < 1e-9) { x = 0; y = 1; z = 0; } else { x /= l; y /= l; z /= l; }
         const k = key[i] + "," + this.a[i] + "," + (Math.round(x * 40) * 10000 + Math.round(y * 40) * 100 + Math.round(z * 40)) + "," + Math.round(sx[i] * 500) + "," + Math.round(sy[i] * 500) + "," + wh[i * 4 + 1] * wh[i * 4]; let q = V.get(k); if (q === undefined) { q = c++; V.set(k, q); O.p.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); O.n.push(x, y, z); O.a.push(this.a[i]); O.s.push(sx[i], sy[i]); O.w.push(wh[i * 4], wh[i * 4 + 1], wh[i * 4 + 2], wh[i * 4 + 3]); } idx[i] = q; }
       const ix = []; for (let i = 0; i < n; i += 3) if (idx[i] !== idx[i + 1] && idx[i + 1] !== idx[i + 2] && idx[i] !== idx[i + 2]) ix.push(idx[i], idx[i + 1], idx[i + 2]);
-      const g = new THREE.BufferGeometry(); for (const [k, l, s] of [["position", O.p, 3], ["normal", O.n, 3], ["part", O.a, 1], ["seam", O.s, 2], ["whl", O.w, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(l), s)); g.setIndex(new THREE.BufferAttribute(c < 65536 ? new Uint16Array(ix) : new Uint32Array(ix), 1)); return g;
+      const g = new THREE.BufferGeometry(); g.userData.cab = this.cab; g.userData.mir = this.mir; for (const [k, l, s] of [["position", O.p, 3], ["normal", O.n, 3], ["part", O.a, 1], ["seam", O.s, 2], ["whl", O.w, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(l), s)); g.setIndex(new THREE.BufferAttribute(c < 65536 ? new Uint16Array(ix) : new Uint32Array(ix), 1)); return g;
     }
   }
 
@@ -137,13 +137,14 @@ const CARS = (() => {
     const cs = cols.map(q => sh.pt(q.a(1), 1)), xs = hi ? [0, 0.2, 0.36, 0.5] : [0, 0.35], cr = o.crown === undefined ? 0.045 : o.crown, z0 = cs[0][2], z1 = cs[cs.length - 1][2], F = cs.map(e => { const k = Math.min(1, Math.sqrt(sm(-0.02, 0.5, e[2] - z0) * sm(-0.02, 0.5, z1 - e[2]))); return [...xs.map(x => { const X = Math.min(x, e[0]); return [X, e[1] + cr * (1 - (X / Math.max(0.01, e[0])) ** 2) * k, e[2]]; }), e]; });
     // the skin's columns bunch up at the pillars, so the roof gets its own even rows
     for (const k of [1, -1]) for (let i = 0; i + 1 < F.length; i++) for (let j = 0; j + 1 < F[0].length; j++) { const l = [F[i][j], F[i + 1][j], F[i + 1][j + 1], F[i][j + 1]], zc = (l[0][2] + l[2][2]) / 2; m.q4(...l.map(p => [p[0] * k, p[1], p[2]]), o.roof ? o.roof((l[0][0] + l[2][0]) / 2, zc) : paint(zc, 1), [0, l[0][1] - 1, zc]); }
+    m.cab = { sh, cols, lv, g0, g1, F, W0, half: W };      // the cockpit gets built from the inside of this
     sh.roofY = (x, z) => { const e = sh.top(z); return e + cr * 0.9; };
-    if (hi) { for (const [a, b] of o.wipe || [[-0.62, -0.08], [0.02, 0.56]]) { const A = Math.sign(a) * sh.x(Math.abs(a)), B = Math.sign(b) * sh.x(Math.abs(b)), yb = m.on(sh, 0, sh.hts(0)[0])[0][1]; const p = t => m.on(sh, mix(A, B, t), yb + (sh.top(0) - yb) * mix(0.09, 0.13, t), 0.012)[0]; m.tube([p(0), p(0.5), p(1)], 0.009, P.black, 4); } }
+    if (hi) { for (const [a, b] of o.wipe || [[-0.62, -0.08], [0.02, 0.56]]) { const A = Math.sign(a) * sh.x(Math.abs(a)), B = Math.sign(b) * sh.x(Math.abs(b)), yb = m.on(sh, 0, sh.hts(0)[0])[0][1]; const p = t => m.on(sh, mix(A, B, t), yb + (sh.top(0) - yb) * mix(0.09, 0.13, t), 0.012)[0]; m.tube([p(0), p(0.5), p(1)], 0.009, P.wiper, 4); } }
     return sh;
   }
 
   // little helpers the cars share
-  const mirror = (m, x, y, z, t, w = 0.11, h = 0.075) => { for (const k of [-1, 1]) { m.egg(k * (x + w * 0.9), y, z, w, h, 0.07, t, P.glass); m.box(k * x, y - h * 0.9, z + 0.01, 0.12, 0.035, 0.05, P.black); } };
+  const mirror = (m, x, y, z, t, w = 0.11, h = 0.075) => { m.mir = [x + w * 0.9, y, z + 0.074, w, h]; for (const k of [-1, 1]) { m.egg(k * (x + w * 0.9), y, z, w, h, 0.07, t, P.glass); m.box(k * x, y - h * 0.9, z + 0.01, 0.12, 0.035, 0.05, P.black); } };
   const handles = (m, sh, zs, y, t, l = 0.17) => { for (const z of zs) { m.patch(sh, sh.z(z - l * 0.62), sh.z(z + l * 0.62), y - 0.028, y + 0.028, 0.002, P.black, { n: 1, fine: 1, edge: -1 }); m.patch(sh, sh.z(z - l / 2), sh.z(z + l / 2), y - 0.012, y + 0.014, 0.024, t, { n: 2, fine: 1, depth: 0.012 }); } };
   // the tail counts on past 3 to the other side
   const around = sh => ({ src: sh, pt: (a, v) => sh.pt(a > 3 ? a - 6 : a, v), nor: (a, v) => sh.nor(a > 3 ? a - 6 : a, v), v: (a, y) => sh.v(a > 3 ? a - 6 : a, y) });

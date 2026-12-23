@@ -17,6 +17,7 @@
   body.playing #gl { cursor: crosshair; }
   #hud { position: fixed; inset: 0; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.9), 0 0 10px rgba(0,0,0,.45); }
 
+  body.cockpit #speedo { visibility: hidden; }      /* it's on the dash */
   #tr { position: absolute; right: calc(24px + var(--sr)); top: calc(18px + var(--st)); text-align: right; }
   #stars { display: flex; gap: 3px; justify-content: flex-end; height: 30px; }
   #stars svg { width: 30px; height: 30px; fill: rgba(0,0,0,.38); stroke: rgba(246,240,226,.34); stroke-width: 1.4; }
@@ -133,6 +134,7 @@
 <script src="landmarks.js"></script>
 <script src="builds.js"></script>
 <script src="world.js"></script>
+<script src="cockpit.js"></script>
 <script src="render3d.js"></script>
 <script src="npc.js"></script>
 <script src="game.js"></script>
