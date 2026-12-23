@@ -68,7 +68,7 @@ const NPC = (() => {
 
   function trackPoint(a) {                               // lane position for a car, sidewalk position for a person
     const [fx, fy, L] = segDir(a.r, a.i, a.d), t = Math.min(a.s, L), k = t / L;
-    const off = a.isPed ? a.side * (a.r.w / 2 + (a.r.c >= 9 ? 0 : 1.3)) : (a.r.o ? 0 : a.r.w * 0.24) - (a.dodge > 0 ? 3 : 0);
+    const off = a.isPed ? a.side * (a.r.w / 2 + (a.r.c >= 9 ? 0 : 1.3)) : (a.r.o ? 0 : a.r.w * (a.r.five ? 0.2 : 0.24)) - (a.dodge > 0 ? 3 : 0);
     a.tz = a.r.z ? lerp(a.r.z[a.i], a.r.z[a.i + a.d], k) : 0;
     return [px(a.r, a.i) + fx * t - fy * off, py(a.r, a.i) + fy * t + fx * off, fx, fy, L];
   }

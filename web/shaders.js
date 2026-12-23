@@ -4,13 +4,13 @@
 "use strict";
 const U = {
   uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
-  uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null },
+  uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uPhR: { value: new THREE.Vector4() },
 };
 const GLSL_COMMON = `
 uniform float uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR;
-uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear;
+uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear, uTar;
 uniform vec3 uLMc, uFog, uFocus, uCam; uniform vec4 uUrbanB;
 varying vec3 vWP;
 uniform sampler2D uPh, uFar; uniform float uPhS, uPhOn; uniform vec4 uFarB, uPhR;
@@ -59,7 +59,7 @@ function patch(mat, o = {}) {
     Object.assign(sh.uniforms, U); if (mask) sh.uniforms.uMask = { value: mask };
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = v.replace("#include <common>", `#include <common>
-uniform float uT; varying vec3 vWP; ${o.lane ? "attribute vec4 rd; varying vec4 vRd;" : ""} ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
+uniform float uT; varying vec3 vWP; ${o.lane ? "attribute vec4 rd; varying vec2 vRd; flat varying vec2 vRi;" : ""} ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
 ${o.veh ? "attribute float part; attribute vec2 seam; varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt; attribute vec4 whl; attribute vec3 iMo; varying float vDr;" : "") : ""}
 ${o.leaf ? "attribute float leaf; varying float vLeaf; varying vec3 vLN; varying vec2 vLU; varying float vTr; attribute vec3 iCol; varying vec3 vCol;" : ""}
 ${o.ped ? PED_VERT : ""}`);
@@ -78,9 +78,9 @@ ${o.inst ? "if (iSt.w > .02) { float d = sin(position.x * 9. + iSt.z) * cos(posi
 #ifdef USE_INSTANCING
 wp_ = instanceMatrix * wp_;
 #endif
-vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd;" : ""} }`);
+vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd.xy; vRi = rd.zw;" : ""} }`);
 
-    f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec4 vRd;\n" : "") +
+    f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") +
       (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr;\n" : "") : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : ""));
     if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
@@ -111,29 +111,45 @@ float vegW = 0.;
     { float an = floor(h21(floor(vWP.xz / 70.)) * 6.) * .5236, w = sin(dot(vWP.xz, vec2(cos(an), sin(an))) * 2.3); G *= 1. + .07 * smoothstep(-.35, .35, w) * smoothstep(.42, .55, nA.b + nA.r * .3) - .02; }      // somebody mowed
     { float bare = smoothstep(.66, .74, nC.b * .45 + nB.r * .55); G = mix(G, vec3(.3, .235, .16) * (.8 + .4 * nE.r), bare * .75); }
     { vec2 gp = vWP.xz; float gu = sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31), rip = texture2D(uNoise, (gp - vec2(uT * 3.4, uT * 1.1)) / 31.).g; G *= 1. + (.05 + .13 * max(0., gu)) * smoothstep(.42, .66, rip) * (1. - uNight); }      // and you can see it cross the grass
+    { float cl2 = smoothstep(.6, .72, nE.b * .55 + nC.b * .45), dry = smoothstep(.5, .66, nB.g * .6 + nC.r * .4); G = mix(G, vec3(l) * vec3(1.3, 1.16, .52), dry * .55); G = mix(G, G * vec3(.5, .68, .45), cl2 * .8); float dirt_ = smoothstep(.62, .7, nC.g * .6 + nE.g * .4); G = mix(G, vec3(.25, .2, .135), dirt_ * .5); }      // yellow where nobody waters, dark clumps where the weeds won
     vegW = veg; gr = mix(A, G, veg) * (.88 + .24 * nB.r); gr *= 1. - .35 * smoothstep(.12, .0, abs(veg - .5) - .3) * smoothstep(.5, .6, nC.g); }
   diffuseColor.rgb = gr; }`;
     if (o.road) col = `
 { float n = texture2D(uNoise, vWP.xz / 83.).g, m = texture2D(uNoise, vWP.xz / 19.).r; diffuseColor.rgb *= .8 + .36 * n + .16 * (m - .5); ${o.p ? `
-  float w = texture2D(uNoise, vWP.xz / 6.3).r * .5 + texture2D(uNoise, vWP.zx / 1.9).b * .5, old = texture2D(uNoise, vWP.xz / 270.).g; float wk = texture2D(uWear, vWP.xz / 24.).g; diffuseColor.a *= mix(1., smoothstep(.3, .52, w + (.62 - old) * .5), .85) * (1. - wk * .8); diffuseColor.rgb *= .8 + .3 * w;` : `
+  float fresh = step(.85, vColor.r), w = texture2D(uNoise, vWP.xz / 6.3).r * .5 + texture2D(uNoise, vWP.zx / 1.9).b * .5, old = texture2D(uNoise, vWP.xz / 270.).g; float wk = texture2D(uWear, vWP.xz / 24.).g; diffuseColor.a *= mix(1., smoothstep(.3, .52, w + (.62 - old) * .5 - .05), .92 * (1. - fresh)) * (1. - wk * .8 * (1. - fresh)); diffuseColor.rgb *= .8 + .3 * w;` : `
   vec4 wr = texture2D(uWear, vWP.xz / 24.);`} }`;
+    // rd is where you are on the road: across, along. ri is the road itself: half width (over 1000 is the round end of a street), then
+    // kind * 1000 + lane width * 10 + age. kinds: 1 neighborhood concrete, 2 big road, 3 asphalt, 4 interstate, 5 mlk, 6 the mall's ring road
     if (o.lane) col += `
-float rut = 0., gut = 0.;
-{ float of = vRd.x, al = vRd.y, hf = abs(vRd.z), lw = floor(vRd.w) / 10., sd = fract(vRd.w); vec4 wr = texture2D(uWear, vWP.xz / 24.), n2 = texture2D(uNoise, vWP.xz / 7.7); float aa = max(.03, fwidth(vWP.x) + fwidth(vWP.z)); vec3 c = diffuseColor.rgb; float tar = 0.;
-  if (hf < .1) c *= .97;
-  if (hf > .1) { float x = of + hf, ed = hf - abs(of), id = floor(x / lw), t = abs(fract(x / lw) - .5) * lw, j = lw * .5 - t;
-    if (vRd.z < 0.) {                              // the interstate is concrete: slabs, a joint every 4.6 m, and black where the tires go
-      float sl = floor(al / 4.6), q = h21(vec2(sl, id) + sd * 37.); c = mix(c, vec3(.33, .315, .285), .75) * (.86 + .26 * q); float jd = min(abs(fract(al / 4.6 + .5) - .5) * 4.6, j); tar = (1. - smoothstep(.02, .02 + aa, jd)) * .6; c *= 1. - .1 * step(.93, q); }
-    else c *= mix(.86, 1.08, sd);
-    rut = exp(-pow((t - .82) / .3, 2.)); float oil = exp(-pow(t / .32, 2.)); c *= 1. - rut * .1 - oil * (.08 + .22 * n2.g) * (lw > 2.4 ? 1. : 0.);
-    if (vRd.z > 0. && sd < .965) {
-      float wob = (textureLod(uNoise, vec2(al / 23., sd * 7.), 0.).b - .5) * .7, on = smoothstep(.5, .56, textureLod(uNoise, vec2(al / 160., sd * 3.1 + id * .17), 0.).g); tar = max(tar, (1. - smoothstep(.02, .02 + aa, abs(j - .22 + wob * .4))) * on * .8);
-      float k = floor(al / 13.), r1 = h21(vec2(k, 3.) + sd * 91.); if (r1 < .34) { float w2 = (textureLod(uNoise, vec2(of / 40., r1 * 9.), 0.).g - .5) * 2.2; tar = max(tar, .8 - .8 * smoothstep(.02, .02 + aa, abs(al - (k + .3 + r1 * .8) * 13. + w2))); }
-      vec2 pc = vec2(floor(al / 19.), id); float r2 = h21(pc * 1.7 + sd * 53.); if (r2 < .2) { float r3 = fract(r2 * 57.), r4 = fract(r2 * 131.); vec2 hs = vec2(.9 + r3 * 4.2, .55 + r4 * lw * .36), q = abs(vec2(al - (pc.x + .5) * 19. - (r4 - .5) * 6., (fract(x / lw) - .5) * lw + (r3 - .5) * .6)) - hs; float d = max(q.x, q.y) + (n2.b - .5) * .12;      // where somebody dug it up
-        c = mix(c, c * (r3 < .6 ? .58 : 1.24), 1. - smoothstep(0., aa, d)); tar = max(tar, (1. - smoothstep(.05, .05 + aa, abs(d))) * .7); } }
-    gut = smoothstep(.9, .05, ed + (n2.r - .5) * 1.3); c = mix(c, vec3(.2, .165, .115) * (.7 + .5 * n2.b), gut * .5); }      // sand and leaves end up against the curb
-  c *= 1. - .22 * wr.r; c *= 1. + .1 * (wr.b - .3); tar = max(tar, wr.g * .6 * step(0., vRd.z)); c = mix(c, vec3(.026), tar * .6);
-  if (hf > .1 && sd > .965) { float ed = hf - abs(of); c = vec3(.05, .051, .054) * (.9 + .35 * n2.r) * (1. - rut * .08); c = mix(c, vec3(.44, .42, .37), smoothstep(.42, .38, ed)); }      // mlk gets fresh blacktop and a clean gutter
+float rut = 0., gut = 0., wat = 0., tarW = 0.;
+{ float round_ = step(900., vRi.x), hf = vRi.x - 1000. * round_, kd = floor(vRi.y / 1000.), lw = floor(mod(vRi.y, 1000.)) / 10., sd = fract(vRi.y), of = vRd.x, al = vRd.y;
+  vec4 wr = texture2D(uWear, vWP.xz / 24.), n2 = texture2D(uNoise, vWP.xz / 7.7); vec2 rp = vec2(al, of), gx = dFdx(rp), gy = dFdy(rp); float aa = max(.02, (length(gx) + length(gy)) * .6); vec3 c = diffuseColor.rgb;
+  float ed = round_ > .5 ? hf - length(rp) : hf - abs(of), x = of + (round_ > .5 ? lw * 8. : hf), id = floor(x / lw), t = abs(fract(x / lw) - .5) * lw, j = lw * .5 - t; rut = exp(-pow((t - .82) / .3, 2.)); float oil = exp(-pow(t / .32, 2.)) * (lw > 2.4 ? 1. : 0.);
+  if (kd > 4.5 && kd < 5.5) { c = vec3(.05, .051, .054) * (.9 + .35 * n2.r) * (1. - rut * .08) * (1. - .1 * wr.r); c = mix(c, vec3(.44, .42, .37), smoothstep(.42, .38, ed)); }      // mlk gets fresh blacktop and a clean gutter
+  else {
+    bool hood = kd < 1.5, tarmac = kd == 3. || kd == 6., fwy = kd == 4.; float bad = hood ? .55 + .4 * sd : tarmac ? .6 + .3 * sd : fwy ? .1 : .24 + .3 * sd;
+    vec3 det = diffuseColor.rgb / max(texture2D(map, vMapUv, 12.).rgb * vColor, .01); float peb = texture2D(uTar, rp / 7.).b * 2. - 1., big = texture2D(uNoise, vWP.xz / 61.).r;
+    // slabs. each one has its own luck
+    float SL = hood ? 5.3 : fwy ? 4.6 : 6.1, sl = floor(al / SL), jl = abs(fract(al / SL + .5) - .5) * SL; vec2 key = vec2(sl, id) + sd * 37.; float q = h21(key), q2 = h21(key + 17.3), q3 = h21(key + 41.9);
+    if (tarmac) c = (kd == 6. ? vec3(.2, .15, .118) : vec3(.165, .155, .142)) * mix(vec3(1.), det, .9) * (.8 + .4 * big);
+    else { c = (hood ? vec3(.335, .28, .212) : fwy ? vec3(.35, .32, .275) : vec3(.385, .325, .25)) * mix(vec3(1.), det, .7) * (1. + peb * (hood ? .5 : .28)) * (.84 + .32 * big) * (.88 + .22 * q);
+      c = mix(c, c * vec3(1.3, 1.36, 1.46), step(.95, q)); }      // the one they did replace
+    c *= 1. - rut * .07 - oil * (.07 + .26 * n2.g) * (hood ? .6 : 1.);
+    vec4 tx = textureGrad(uTar, (rp + vec2(q, q2) * 16.) / 16. * (q3 < .5 ? 1. : -1.), gx / 16., gy / 16.); float tar = 0., crk = 0.;
+    float pick = tarmac ? .5 : q2; tar = tx.r * step(pick, bad); crk = tx.g * step(q3, bad * (tarmac ? .5 : .3));
+    if (!tarmac) { float sealed = step(hood ? .6 : .42, h21(vec2(floor(al / SL + .5), sd * 91.))), e = min(jl, j + .012); crk = max(crk, (1. - smoothstep(.012, .012 + aa, e)) * .85); tar = max(tar, (1. - smoothstep(.028, .028 + aa, jl + (n2.b - .5) * .03)) * sealed * (fwy ? .5 : .9));
+      vec2 cn = vec2(floor(al / SL + .5), floor(x / lw + .5)); if (h21(cn * 1.7 + vec2(step(.5, fract(al / SL)), step(.5, fract(x / lw))) * 9.7 + sd * 11.) < bad * .3) { float cd = jl + j * .8 - .55 - n2.r * .7; crk = max(crk, (1. - smoothstep(.015, .015 + aa, abs(cd))) * .9); c *= 1. - .14 * step(cd, 0.); } }      // corners break off first
+    if (!fwy) {                                    // and one long crack that goes on for blocks
+      float g1 = textureLod(uNoise, vec2(al / 41., sd * 7.), 0.).r - .5, g2 = textureLod(uNoise, vec2(al / 27., sd * 5.3), 0.).g + textureLod(uNoise, vec2(al / 37., sd * 9.1), 0.).b * .22 - .61, on = smoothstep(.47, .5, textureLod(uNoise, vec2(al / 190., sd * 3.1), 0.).g + (bad - .5) * .16);
+      float d = abs(of - (sd - .5) * hf * .7 - g1 * 5. - g2 * 1.9); tar = max(tar, (1. - smoothstep(.045, .045 + aa, d + (n2.g - .5) * .06)) * on * (1. - round_)); }
+    // where somebody dug it up and filled it with whatever was on the truck
+    vec2 pc = vec2(floor(al / 17.), id); float r2 = h21(pc * 1.7 + sd * 53.); if (r2 < bad * (tarmac ? .5 : .28)) { float r3 = h21(pc + 7.7), r4 = h21(pc + 23.1); vec2 hs = vec2(.7 + r3 * r3 * 4.5, .45 + r4 * lw * .3), o_ = vec2(al - (pc.x + .5) * 17. - (r4 - .5) * 7., (fract(x / lw) - .5) * lw + (r3 - .5) * .8), e = abs(o_) - hs; float d = max(e.x, e.y) + (n2.b - .5) * .3 + (n2.g - .5) * .3, k = 1. - smoothstep(-.02, .02 + aa, d);
+      vec3 fill = tarmac && r4 < .6 ? vec3(.29, .27, .235) * det : vec3(.075, .073, .07) * (.6 + .5 * det) * (1. + peb * .4) * (1. + r3 * .7); c = mix(c, fill, k * .92); tar *= 1. - k; crk *= 1. - k * .7; tar = max(tar, (1. - smoothstep(.035, .035 + aa, abs(d))) * .7); }
+    // potholes. dirt in the bottom, some of them never dry out
+    if (!fwy) { vec2 hc = vec2(floor(al / 8.3), id); float h1 = h21(hc * 1.3 + sd * 71.); if (h1 < bad * (hood ? .16 : tarmac ? .2 : .07)) { float h2 = h21(hc + 3.3), h3 = h21(hc + 9.1); vec2 o_ = vec2(al - (hc.x + .25 + h2 * .5) * 8.3, (fract(x / lw) - .3 - h3 * .4) * lw); float R = .22 + h2 * h2 * .65, d = length(o_ * vec2(.75, 1.15)) - R + (n2.b - .5) * .3 + (n2.g - .5) * .35, k = 1. - smoothstep(-.02, .02 + aa, d);
+      c *= 1. - .3 * smoothstep(.45, .0, d); c = mix(c, vec3(.27, .235, .19) * (1. + peb * .5), (1. - smoothstep(.0, .07 + aa, abs(d - .05))) * .55); c = mix(c, mix(vec3(.028, .024, .02), vec3(.15, .118, .08) * (.8 + peb * .5), smoothstep(-.03, -.3, d)), k); tar *= 1. - k; crk *= 1. - k; wat = k * smoothstep(-.05, -.12, d) * step(.45, h3); } }
+    float low = smoothstep(.57, .63, texture2D(uNoise, vWP.xz / 71.).g * .7 + n2.g * .3); gut = smoothstep(hood ? 1.15 : .9, .05, ed + (n2.r - .5) * 1.3); c = mix(c, vec3(.17, .135, .088) * (.7 + .6 * n2.b), gut * (fwy ? .5 : .72)); if (!fwy) wat = max(wat, low * smoothstep(.75, .55, ed + (n2.b - .5) * .7));      // sand and leaves end up against the curb. so does the water
+    c *= 1. - (hood ? .42 : .3) * wr.r; c *= 1. + .12 * (wr.b - .3); c = mix(c, c * .3, crk * .8); c = mix(c, vec3(.017, .017, .018) * (1. + peb * .3), tar * (fwy ? .5 : .93)); tarW = tar; }
   diffuseColor.rgb = c; }`;
     if (o.roof) col = `
 { float n = texture2D(uNoise, vWP.xz / 31.).r; diffuseColor.rgb *= .84 + .32 * n; ${o.flat ? "" : `
@@ -185,9 +201,9 @@ float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
     if (o.veh) rough = "\nroughnessFactor = P == 1. ? .06 : P == 0. || P == 9. || P == 11. || P == 12. ? .3 : P == 7. ? .2 : P == 2. || P == 13. ? .9 : P == 14. ? .7 : P == 16. || P == 20. ? .34 : P > 16.5 && P < 19.5 || P == 3. || P == 4. ? .12 : .5; roughnessFactor = mix(roughnessFactor, .95, burnt);";
     if (mask) rough = "\nfloat win = texture2D(uMask, vMapUv).r; roughnessFactor = mix(roughnessFactor, .12, win);";
     if (o.road || o.ground) rough = `
-float pud = 0.;
+float pud = 0.;${o.lane ? " diffuseColor.rgb *= 1. - .5 * wat; roughnessFactor = mix(mix(roughnessFactor, .6, tarW), .06, wat);" : ""}
 if (uWet > .01) { float n = texture2D(uNoise, vWP.xz / 37.).r * .65 + texture2D(uNoise, vWP.xz / 9.).g * .35;
-  ${o.lane ? "n += rut * .035 + gut * .1;" : ""} pud = smoothstep(.60 - .16 * uWet, .66 - .1 * uWet, n) * uWet ${o.ground ? "* mix(.95, .15, vegW)" : ""};
+  ${o.lane ? "n += rut * .035 + gut * .1 + wat * .3;" : ""} pud = smoothstep(.60 - .16 * uWet, .66 - .1 * uWet, n) * uWet ${o.ground ? "* mix(.95, .15, vegW)" : ""};
   diffuseColor.rgb *= 1. - .42 * uWet - .2 * pud; roughnessFactor = mix(mix(roughnessFactor, ${o.ground ? "mix(.38, .8, vegW)" : ".34"}, uWet), .05 + .25 * uNight, pud); }`;
     if (rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>" + rough);
     if (o.veh) f = f.replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = P == 7. ? .95 : P == 16. ? .7 : P == 20. || P == 18. ? .5 : P == 0. || P == 12. ? .35 : .0;");

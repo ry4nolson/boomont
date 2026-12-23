@@ -20,7 +20,7 @@ const STREETS = K => {
   const MED = 1.0;                                 // half the median
   let cells = new Map(); const corners = []; const CW = 340, CR = 40;
   function init(nodes, NK, chunkAt) {
-    for (const r of MAP.roads) if (isMLK(r)) { r.nice = 1; r.med = !r.o && r.w > 20; }
+    for (const r of MAP.roads) if (isMLK(r)) { r.nice = 1; r.med = !r.o && r.w > 20; } else if (!r.o && r.w > 16.5 && r.n !== undefined && /major drive/i.test(MAP.names[r.n])) r.five = 1;      // two lanes each way and one in the middle for turning
     // corners: anywhere two streets with different names meet
     const at = new Map(); for (const r of MAP.roads) { if (r.c < 2 || r.c > 6 || r.c === 5 || r.n === undefined) continue; const n = r.p.length / 2; for (let i = 0; i < n; i++) { const x = r.p[2 * i], y = r.p[2 * i + 1], k = NK(x, y), q = nodes.get(k); if (!q || q.n < 3 || r.z && r.z[i] > 0.2) continue; let l = at.get(k); if (!l) at.set(k, l = { x, y, m: new Map() }); const nm = streetName(MAP.names[r.n], "blade"); if (l.m.has(nm)) continue; const j = i + 1 < n ? i + 1 : i - 1, dx = r.p[2 * j] - x, dy = r.p[2 * j + 1] - y, L = Math.hypot(dx, dy) || 1; l.m.set(nm, { nm, real: MAP.names[r.n].toLowerCase(), ux: dx / L, uy: dy / L, w: r.w, nice: r.nice }); } }
     const used = [], big = m => FAMOUS.some(f => f.every(n => [...m.values()].some(q => q.real.startsWith(n))));
