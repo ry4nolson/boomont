@@ -40,10 +40,12 @@ const R3 = (() => {
 
   // ---------------------------------------------------------------- lights drawn from above into one texture
   const LMAX = 900; let ln = 0, lPos, lCol, lDir, lCut; const OPEN = [1, 1, 1, 1];
-  // type 0 is a round pool, 1 is a headlight beam pointing along angle a
+  // type 0 is a round pool with the lamp `a` meters up, 1 is a headlight pointing along angle a, 2 is a tail light, 3 is a reflection stretched `cut[0]` times along a
   function light(x, y, r, cr, cg, cb, type = 0, a = 0, cut = OPEN) { if (ln >= LMAX) return; const i = ln++; lPos.setXYZ(i, x, y, r); lCol.setXYZ(i, cr, cg, cb); lDir.setXY(i, type, a); lCut.setXYZW(i, cut[0], cut[1], cut[2], cut[3]); }
   // on a wet street you see every light twice, and the second one slides as you drive. it sits where the bounce lines up with the camera
-  function shine(x, y, z, r, cr, cg, cb, k) { if (env.wet < 0.1) return; const H = Math.max(4, camera.position.y), t = z / (z + H), w = k * env.wet; light(x + (camera.position.x - x) * t, y + (camera.position.z - y) * t, r, cr * w, cg * w, cb * w); }
+  // rough pavement smears it toward you, more the flatter you're looking at it. far off ones fade out, they only ever looked like spots
+  const smear = [1, 1, 1, 1];
+  function shine(x, y, z, r, cr, cg, cb, k) { if (env.wet < 0.1) return; const H = Math.max(4, camera.position.y), dx = camera.position.x - x, dy = camera.position.z - y, t = z / (z + H), f = Math.hypot(dx, dy) / (z + H), w = k * env.wet * clamp((5.5 - f) / 3, 0, 1); if (w <= 0) return; smear[0] = 1 + f * 1.5; light(x + dx * t, y + dy * t, r, cr * w, cg * w, cb * w, 3, Math.atan2(dx, -dy), smear); }
   // how far each quarter of a headlight beam gets before it hits a wall. looked up a few times a second, not every frame
   function beamCut(a) {
     if (a.cut && a.cutT > U.uT.value && a.cutT < U.uT.value + 1) return a.cut; a.cutT = U.uT.value + 0.08 + Math.random() * 0.05; const c = a.cut || (a.cut = [1, 1, 1, 1]), fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2, R = 34;
@@ -71,10 +73,15 @@ const R3 = (() => {
     lPos = at("iP", 3); lCol = at("iC", 3); lDir = at("iD", 2); lCut = at("iK", 4);
     const m = new THREE.ShaderMaterial({ uniforms: { uLMc: U.uLMc, uHt: U.uHt, uHtB: U.uHtB, uTr: uTrace }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide,
       vertexShader: `attribute vec3 iP, iC; attribute vec2 iD; attribute vec4 iK; uniform vec3 uLMc; varying vec2 q, wp; varying vec3 c, lp; varying vec4 cut; varying float t, rad;
-        void main() { q = position.xy; c = iC; cut = iK; t = iD.x; vec2 p = q * iP.z; if (t > .5) { p = vec2(q.x * iP.z * .42, -(q.y * .5 + .5) * iP.z); float s = sin(iD.y), k = cos(iD.y); p = vec2(p.x * k - p.y * s, p.x * s + p.y * k); }
+        void main() { q = position.xy; c = iC; cut = iK; t = iD.x; vec2 p = q * iP.z; if (t > .5) { p = t > 2.5 ? vec2(q.x, -mix(q.y, q.y * .8 + .2, min(1., iK.x - 1.)) * iK.x) * iP.z * (mix(.6, .3, min(1., (iK.x - 1.) / 3.)) + .012 * max(0., iK.x - 4.)) : vec2(q.x * iP.z * (t > 1.5 ? .9 : .42), -(q.y * .5 + .5) * iP.z); float s = sin(iD.y), k = cos(iD.y); p = vec2(p.x * k - p.y * s, p.x * s + p.y * k); }
           wp = iP.xy + p; lp = vec3(iP.xy, iD.x > .5 ? 0. : max(iD.y, 2.4)); rad = iP.z; gl_Position = vec4((wp - uLMc.xy) / uLMc.z, 0., 1.); }`,
       fragmentShader: `varying vec2 q, wp; varying vec3 c, lp; varying float t, rad; varying vec4 cut; uniform sampler2D uHt; uniform vec4 uHtB; uniform float uTr;
-        void main() { float v; if (t > .5) { float y = q.y * .5 + .5, w = .16 + y * .84; float e = abs(q.x) / w; v = smoothstep(1., .15, e) * smoothstep(0., .06, y) * pow(1. - y, 1.5) * 1.5; float s = q.x / w, k = s < -.5 ? cut.x : s < 0. ? cut.y : s < .5 ? cut.z : cut.w; v *= 1. - smoothstep(k, k + .02, y); } else { float d = dot(q, q); v = max(0., 1. - d); v = v * v * (.18 + .82 / (1. + d * 11.));
+        void main() { float v;
+          if (t > 2.5) { float d = dot(q, q); v = max(0., 1. - d); v *= v * exp(-d * 4.); }
+          else if (t > 1.5) { vec2 m = vec2(q.x * .9, q.y * .5 + .5); float a = atan(m.x, m.y + .03); v = exp(-a * a * 1.6) * smoothstep(0., .12, m.y) * pow(1. - m.y, 2.) / (1. + m.y * m.y * 14.) * smoothstep(1., .5, abs(q.x)); }
+          // a low beam: a hot stripe down the lane, a dim wide spill, a dark gap under the bumper, and it reaches farther on the right so it stays out of people's eyes
+          else if (t > .5) { float y = q.y * .5 + .5, w = .16 + y * .84, m = y * rad, a = atan(q.x * rad * .42, m + .5), kick = smoothstep(-.03, .12, a);
+            v = (exp(-a * a * 30.) * 1.3 + exp(-pow((a - .06) / .09, 2.)) * .22 + exp(-a * a * 5.) * .3) * smoothstep(.3, 3.6, m) / (1. + pow(m / 13., 2.)) * smoothstep(.8 + .2 * kick, .3 + .15 * kick, y) * smoothstep(1., .7, abs(q.x)) * 1.7; float s = q.x / w, k = s < -.5 ? cut.x : s < 0. ? cut.y : s < .5 ? cut.z : cut.w; v *= 1. - smoothstep(k, k + .02, y); } else { float d = dot(q, q); v = max(0., 1. - d); v = v * v * (.05 + 1.2 * pow(1. + d * clamp(rad * rad / (lp.z * lp.z), 4., 12.), -1.5));
           // walk from the pavement up to the lamp. a building in the way means no light
           if (uTr > .5 && uHtB.w > .5 && rad > 6. && v > .004) { float b = 0.; for (int i = 0; i < 7; i++) { float k = (float(i) + .4) / 7.; vec2 p = mix(wp, lp.xy, k); float h = textureLod(uHt, (p - uHtB.xy) / (2. * uHtB.z) + .5, 0.).g; b = max(b, smoothstep(.2, 1.6, h - lp.z * k)); } v *= 1. - b * .93; } } gl_FragColor = vec4(c * v, 1.); }` });
     lmMesh = new THREE.Mesh(g, m); lmMesh.frustumCulled = false; lmScene = new THREE.Scene(); lmScene.add(lmMesh);
@@ -84,17 +91,22 @@ const R3 = (() => {
   const PMAX = 1400, parts = []; let pnA = 0, pnB = 0, pA, pB;
   // o: {x,y,z, vx,vy,vz, life, size, grow, r,g,b, a, drag, grav, add}
   function puff(o) { if (parts.length > 1100) parts.shift(); o.t = 0; o.rot = Math.random() * 7; parts.push(o); }
+  // a light you can look at: a small hot lens and a faint halo around it. size is how far the halo gets, the lens is about a seventh of that
   function glow(x, y, z, size, r, g, b) { pushP(pB, pnB, x, z, y, size, r, g, b, 1, 2); pnB++; }
+  // the same, for a lamp that points somewhere (dx, dy, dz). most of them you can't see from behind or from on top. low is what's left when you're not in front of it
+  function aim(x, y, z, size, r, g, b, dx, dy, dz, low = 0) { const ex = camera.position.x - x, ey = camera.position.z - y, ez = camera.position.y - z, c = (ex * dx + ey * dy + ez * dz) / (Math.hypot(ex, ey, ez) || 1), k = Math.max(low, Math.min(1, c * 1.5 + 0.1)); if (k > 0.01) glow(x, y, z, size, r * k, g * k, b * k); }
+  // a soft patch of lit up air
+  function haze(x, y, z, size, r, g, b) { pushP(pB, pnB, x, z, y, size, r, g, b, 1, 3); pnB++; }
   function pushP(P, i, X, Y, Z, s, r, g, b, a, kind) { if (i >= PMAX) return; P.p.setXYZW(i, X, Y, Z, s); P.c.setXYZW(i, r, g, b, a); P.k.setX(i, kind); }
   function initParticles() {
     const mk = add => {
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
       const at = (n, s) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(PMAX * s), s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; };
       const P = { p: at("iP", 4), c: at("iC", 4), k: at("iK", 1), g };
-      const m = new THREE.ShaderMaterial({ uniforms: { uNoise: U.uNoise, uAmb: { value: new THREE.Color(1, 1, 1) } }, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
-        vertexShader: `attribute vec4 iP, iC; attribute float iK; varying vec2 q; varying vec4 c; varying float k; void main() { q = position.xy; c = iC; k = iK; vec4 v = modelViewMatrix * vec4(iP.xyz, 1.); v.xy += q * iP.w; if (iK > 1.5) v.xyz += normalize(-v.xyz) * .8; gl_Position = projectionMatrix * v; }`,
+      const m = new THREE.ShaderMaterial({ uniforms: { uNoise: U.uNoise, uAmb: { value: new THREE.Color(1, 1, 1) }, uPxH: { value: 500 } }, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
+        vertexShader: `uniform float uPxH; attribute vec4 iP, iC; attribute float iK; varying vec2 q; varying vec4 c; varying float k; void main() { q = position.xy; c = iC; k = iK; vec4 v = modelViewMatrix * vec4(iP.xyz, 1.); float s = iP.w; if (iK > 1.5 && iK < 2.5) { float m = 7. * max(1., -v.z) / uPxH; if (s < m) { c.rgb *= pow(s / m, 1.2); s = m; } } v.xy += q * s; if (iK > 1.5) v.xyz += normalize(-v.xyz) * .8; gl_Position = projectionMatrix * v; }`,
         fragmentShader: `uniform sampler2D uNoise; uniform vec3 uAmb; varying vec2 q; varying vec4 c; varying float k; void main() { float d = dot(q, q); if (d > 1.) discard; float a = 1. - d;
-          ${add ? "a = k > 1.5 ? a * a * a : a * a * (.5 + texture2D(uNoise, q * .3 + c.xy).r); gl_FragColor = vec4(c.rgb * a * c.a, 1.);" : "a *= smoothstep(.25, .75, texture2D(uNoise, q * .22 + vec2(c.a, k)).r + a * .45); gl_FragColor = vec4(c.rgb * uAmb, a * c.a);"} }` });
+          ${add ? "a = k > 2.5 ? a * a * a : k > 1.5 ? smoothstep(.17, .09, sqrt(d)) + .13 * a * a / (1. + d * 70.) : a * a * (.5 + texture2D(uNoise, q * .3 + c.xy).r); gl_FragColor = vec4(c.rgb * a * c.a, 1.);" : "a *= smoothstep(.25, .75, texture2D(uNoise, q * .22 + vec2(c.a, k)).r + a * .45); gl_FragColor = vec4(c.rgb * uAmb, a * c.a);"} }` });
       const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = add ? 11 : 10; scene.add(mesh); P.m = m; return P;
     };
     pA = mk(false); pB = mk(true);
@@ -144,7 +156,7 @@ const R3 = (() => {
     const lm = patch(new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 }), { leaf: 1, fade: 1 }), leafDepth = map => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); }; return d; }, ld2 = leafDepth(lt);
     lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); }
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
-    for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...SPOTS.KINDS, ...HOMES.KINDS]) props[k] = known(k, propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
+    for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...SPOTS.KINDS, ...HOMES.KINDS]) props[k] = known(k, propGeometry(k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     // big mama's plants. they're props, so you can run them over, but they get leaves instead of paint
     { const jt = JUNGLE.sheet(), jm = patch(new THREE.MeshStandardMaterial({ map: jt, roughness: 0.9, side: THREE.DoubleSide }), { leaf: 1, lush: 1, fade: 1 }), jd = leafDepth(jt); for (const k of JUNGLE.KINDS) { props[k] = known(k, JUNGLE.geometry(k), jm, 160, [["iCol", 3], ["iSt", 4]]); props[k].customDepthMaterial = jd; } }
     fence = known("fence", propGeometry("fence"), pm, 1600, [["iCol", 3], ["iSt", 4]]);
@@ -260,7 +272,7 @@ const R3 = (() => {
     for (const f of hooks.frame) f(dt, night, inLM);
     stepParticles(dt);
     for (const [P, n] of [[pA, pnA], [pB, pnB]]) { P.g.instanceCount = Math.min(PMAX, n); P.p.needsUpdate = P.c.needsUpdate = P.k.needsUpdate = true; }
-    pA.m.uniforms.uAmb.value.setRGB(...d[3]).multiplyScalar(0.5 + d[2] * 0.12);
+    pB.m.uniforms.uPxH.value = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; pA.m.uniforms.uAmb.value.setRGB(...d[3]).multiplyScalar(0.5 + d[2] * 0.12);
     if (dDirty) { dp.needsUpdate = dc.needsUpdate = true; dDirty = false; }
     lmMesh.geometry.instanceCount = ln; lPos.needsUpdate = lCol.needsUpdate = lDir.needsUpdate = lCut.needsUpdate = true;
     rainMesh.visible = env.rain > 0.02; rainMesh.material.uniforms.uA.value = env.rain * (far ? 0.5 : 0.75); rainMesh.material.uniforms.uF.value.set(far ? camera.position.x : cx, 0, far ? camera.position.z : cy, far ? 60 : span * 1.8);
@@ -300,8 +312,8 @@ const R3 = (() => {
         if (Math.abs(p.x - x) > R || Math.abs(p.y - y) > R) continue;
         addProp(props[p.k], p);
       }
-      if (c.strings && night > 0.02) for (const s of c.strings) { const k = night * (0.75 + 0.25 * Math.sin(U.uT.value * 2.3 + s.i * 1.9)); glow(s.x, s.y, s.z, s.size, s.c[0] * k, s.c[1] * k, s.c[2] * k); if (s.spill) light(s.x, s.y, s.spill, s.c[0] * 0.5 * k, s.c[1] * 0.5 * k, s.c[2] * 0.5 * k); }
-      if (night > 0.02) for (const l of c.lamps) if (!l.off && inLM(l.x, l.y, 20)) { if (l.wall) { const q = l.rgb; light(l.x, l.y, l.wall, q[0] * night * 0.62, q[1] * night * 0.62, q[2] * night * 0.62, 0, l.z); if (!l.sign) glow(l.x, l.y, l.z, 0.5, q[0] * night, q[1] * night, q[2] * night); shine(l.x, l.y, l.z, l.sign ? 5 : 2.2, q[0] * 2, q[1] * 2, q[2] * 2, night); continue; } const k = night, w = l.col; light(l.x, l.y, 27, (w ? 1.55 : 2.1) * k, (w ? 1.45 : 1.02) * k, (w ? 1.25 : 0.3) * k, 0, l.z); shine(l.x, l.y, l.z, 3.2, w ? 5 : 6, w ? 4.4 : 3.6, w ? 3.4 : 1.5, k); glow(l.x, l.y, l.z - 0.1, 1.3, 1.5 * k, (w ? 1.3 : 0.9) * k, (w ? 1 : 0.35) * k); }
+      if (c.strings && night > 0.02) for (const s of c.strings) { const k = night * (0.75 + 0.25 * Math.sin(U.uT.value * 2.3 + s.i * 1.9)); glow(s.x, s.y, s.z, s.size * 1.6, s.c[0] * k * 2, s.c[1] * k * 2, s.c[2] * k * 2); if (s.spill) light(s.x, s.y, s.spill, s.c[0] * 0.5 * k, s.c[1] * 0.5 * k, s.c[2] * 0.5 * k); }
+      if (night > 0.02) for (const l of c.lamps) if (!l.off && inLM(l.x, l.y, 20)) { if (l.wall) { const q = l.rgb; light(l.x, l.y, l.wall, q[0] * night * 0.62, q[1] * night * 0.62, q[2] * night * 0.62, 0, l.z); if (l.lot) aim(l.x, l.y, l.z - 0.02, 1.5, q[0] * 5 * night, q[1] * 5 * night, q[2] * 5 * night, 0, 0, -1, 0.02); else if (l.n) aim(l.x - l.n[0] * 0.86, l.y - l.n[1] * 0.86, l.z, 0.8, q[0] * 3 * night, q[1] * 3 * night, q[2] * 3 * night, l.n[0] * 0.85, l.n[1] * 0.85, -0.5); else if (!l.sign) haze(l.x, l.y, l.z, 1.5, q[0] * 0.05 * night, q[1] * 0.05 * night, q[2] * 0.05 * night); shine(l.x, l.y, l.z, l.sign ? 2.6 : 2.2, q[0] * 1.3, q[1] * 1.3, q[2] * 1.3, night); continue; } const k = night, w = l.col; light(l.x, l.y, 27, (w ? 1.55 : 2.1) * k, (w ? 1.45 : 1.02) * k, (w ? 1.25 : 0.3) * k, 0, l.z); shine(l.x, l.y, l.z, 3.2, w ? 5 : 6, w ? 4.4 : 3.6, w ? 3.4 : 1.5, k); aim(l.x, l.y, l.z - 0.02, 1.7, 7 * k, (w ? 6.2 : 4.2) * k, (w ? 5 : 1.7) * k, 0, 0, -1, 0.02); }
     }
     for (const p of env.loose || []) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);
     if (SAVE.crime) for (const p of env.items || []) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);
@@ -309,7 +321,7 @@ const R3 = (() => {
   const SIG = { g: [0.1, 2.6, 0.7], y: [3, 1.7, 0.1], r: [3.2, 0.12, 0.08] };
   function drawSignals(inLM, night) {
     const m = props.signal;
-    for (const s of sigArms) { if (!inLM(s.x, s.y, 5)) continue; addProp(m, s); if (s.hit) continue; const st = window.signalState ? signalState(s.c, s.axis) : "r", c = SIG[st], o = st === "r" ? 0.42 : st === "g" ? -0.42 : 0, lx = Math.sin(s.a), ly = -Math.cos(s.a); for (const e of [0, -2.1]) glow(s.hx + lx * (o + e), s.hy + ly * (o + e), s.z + 5.72, 0.62, ...c); shine(s.hx, s.hy, 5.7, 2.4, c[0] * 2, c[1] * 2, c[2] * 2, 0.3 + night * 0.7); light(s.hx, s.hy, 9, c[0] * (0.1 + night * 0.3), c[1] * (0.1 + night * 0.3), c[2] * (0.1 + night * 0.3)); }
+    for (const s of sigArms) { if (!inLM(s.x, s.y, 5)) continue; addProp(m, s); if (s.hit) continue; const st = window.signalState ? signalState(s.c, s.axis) : "r", c = SIG[st], o = st === "r" ? 0.42 : st === "g" ? -0.42 : 0, lx = Math.sin(s.a), ly = -Math.cos(s.a); for (const e of [0, -2.1]) glow(s.hx + lx * (o + e), s.hy + ly * (o + e), s.z + 5.72, 1.35, c[0] * 1.4, c[1] * 1.4, c[2] * 1.4); shine(s.hx, s.hy, 5.7, 2.4, c[0] * 2, c[1] * 2, c[2] * 2, 0.3 + night * 0.7); light(s.hx, s.hy, 9, c[0] * (0.1 + night * 0.3), c[1] * (0.1 + night * 0.3), c[2] * (0.1 + night * 0.3)); }
     for (const k in props) done(props[k]);
   }
   let frameDt = 0.016, tick = 0;
@@ -327,9 +339,9 @@ const R3 = (() => {
       place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0), (a.roll || 0) + (a.tip || 0)); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / (WHEEL[a.type] || 0.34)) % (Math.PI * 2); m.A.iMo.setXYZ(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 : 0); } m.count++;
       const fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2;
       if (under.count < under.max) { Eu.set(0, -a.a, 0); Q.setFromEuler(Eu); M4.compose(V.set(a.x, (a.z || 0) + 0.15, a.y), Q, S.set(a.wid * 1.45, 1, a.len * 1.2)); under.setMatrixAt(under.count++, M4); }
-      if (a.sig && a.driver && (U.uT.value * 1.4 + a.id * 0.37) % 1 < 0.5) for (const e of [L * 0.94, -L * 0.96]) glow(a.x + fx * e - fy * a.sig * a.wid * 0.44, a.y + fy * e + fx * a.sig * a.wid * 0.44, (a.z || 0) + 0.75, 0.42, 3.2, 1.25, 0.08);
-      if (lit && !a.dead) for (const k of [-0.62, 0.62]) { light(a.x + fx * L - fy * k, a.y + fy * L + fx * k, 34, 1.25, 1.15, 0.92, 1, a.a, beamCut(a)); glow(a.x + fx * L - fy * k, a.y + fy * L + fx * k, (a.z || 0) + (a.type === "lifted" ? 1.34 : a.spec.ht > 1.7 ? 0.98 : 0.7), 0.5, 1.6, 1.5, 1.2); }
-      if (a.driver && !a.dead && (a.brake || lit)) for (const k of [-0.6, 0.6]) shine(a.x - fx * L - fy * k, a.y - fy * L + fx * k, 0.8, 1.5, a.brake ? 5 : 2, 0.08, 0.05, 0.4 + night * 0.6); if (a.driver && !a.dead && (a.brake || lit)) light(a.x - fx * (L + 1), a.y - fy * (L + 1), a.brake ? 6 : 3.5, a.brake ? 1.4 : 0.5, 0.03, 0.02);
+      if (a.sig && a.driver && (U.uT.value * 1.4 + a.id * 0.37) % 1 < 0.5) for (const e of [L * 0.94, -L * 0.96]) aim(a.x + fx * e - fy * a.sig * a.wid * 0.44, a.y + fy * e + fx * a.sig * a.wid * 0.44, (a.z || 0) + 0.75, 0.6, 5, 1.9, 0.1, e > 0 ? fx : -fx, e > 0 ? fy : -fy, 0, 0.35);
+      if (lit && !a.dead) for (const k of [-0.62, 0.62]) { light(a.x + fx * L - fy * k, a.y + fy * L + fx * k, 34, 1.5, 1.38, 1.12, 1, a.a, beamCut(a)); aim(a.x + fx * L - fy * k, a.y + fy * L + fx * k, (a.z || 0) + (a.type === "lifted" ? 1.34 : a.spec.ht > 1.7 ? 0.98 : 0.7), 0.6, 4.5, 4.2, 3.5, fx, fy, -0.05); }
+      if (a.driver && !a.dead && (a.brake || lit)) for (const k of [-0.6, 0.6]) shine(a.x - fx * L - fy * k, a.y - fy * L + fx * k, 0.8, 1.5, a.brake ? 3 : 1.6, 0.08, 0.05, 0.4 + night * 0.6); if (a.driver && !a.dead && (a.brake || lit)) light(a.x - fx * L * 0.96, a.y - fy * L * 0.96, a.brake ? 8 : 5, a.brake ? 1.5 : 0.4, a.brake ? 0.05 : 0.015, 0.02, 2, a.a + Math.PI);
       if (siren) { const f = Math.sin(U.uT.value * 17) > 0, z = (a.z || 0) + a.spec.ht + 0.2, k = 0.5 + night * 0.7; light(a.x - fy * (f ? -4 : 4), a.y + fx * (f ? -4 : 4), 24, f ? 1.7 * k : 0.05, 0.05, f ? 0.04 : 2.4 * k); glow(a.x - fy * (f ? -0.4 : 0.4), a.y + fx * (f ? -0.4 : 0.4), z, 1.6, f ? 5 : 0.2, 0.3, f ? 0.2 : 6); }
       if (a.type === "taxi" && lit) glow(a.x, a.y, 1.8, 0.7, 1, 0.8, 0.2);
     }
@@ -352,6 +364,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, init, frame, project, ground, light, glow, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, init, frame, project, ground, light, glow, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();
