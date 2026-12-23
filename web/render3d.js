@@ -148,7 +148,7 @@ const R3 = (() => {
   function initThings() {
     const vm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1 });
     // two of each car, a plain one for far off and the full one for up close. the full ones get made one at a time while the title is up
-    const va = [["iCol", 3], ["iSt", 4], ["iMo", 4]], lv = patch(new THREE.MeshStandardMaterial({ roughness: 0.4, side: THREE.DoubleSide }), { veh: 1, inst: 1 }), split = (t, g) => { WRECK.cut(g, t); if (!vehLoose[t]) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(WRECK.only(g)); vehLoose[t] = inst(q, lv, 24, va, false); } return g; }; for (const t in VEH) { if (t === "ratrod" && RATROD.data) { veh[t] = vehNear[t] = inst(split(t, RATROD.geometry()), vm, 12, va); continue; } const k = t === "ratrod" ? "sports" : t; veh[t] = inst(split(t, carGeometry(k, false)), vm, 60, va); vehTodo.push(() => vehNear[t] = inst(split(t, carGeometry(k)), vm, 24, va)); }
+    const va = [["iCol", 3], ["iSt", 4], ["iMo", 4]], lv = patch(new THREE.MeshStandardMaterial({ roughness: 0.4, side: THREE.DoubleSide }), { veh: 1, inst: 1 }), split = (t, g) => { WRECK.cut(g, t); if (!vehLoose[t]) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(WRECK.only(g)); vehLoose[t] = inst(q, lv, 24, va, false); } return g; }; for (const t in VEH) { if (t === "ratrod" && RATROD.data) { veh[t] = vehNear[t] = inst(split(t, RATROD.geometry()), vm, 12, va); continue; } const k = t === "ratrod" ? "sports" : t; veh[t] = inst(split(t, carGeometry(k, false)), vm, 60, va); vehTodo.push(Object.assign(() => vehNear[t] = inst(split(t, carGeometry(k)), vm, 24, va), { t })); }
     folk = FOLK.init(inst); if (!folk) peds = inst(pedGeometry(), patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { ped: 1 }), 160, [["iA", 4], ["iShirt", 3], ["iPants", 3], ["iSkin", 3], ["iHair", 3]]); if (peds) peds.customDepthMaterial = pedDepth();
     // the canvas leaves the clear parts black, which would put a dark edge on every leaf once it's shrunk. so they get a middle gray
     const lc = TEX.leaf.c, li = lc.getContext("2d").getImageData(0, 0, lc.width, lc.height), ld = new Uint8Array(li.data.length); for (let y = 0; y < lc.height; y++) for (let x = 0, w = lc.width; x < w; x++) { const i = (y * w + x) * 4, o = ((lc.height - 1 - y) * w + x) * 4, a = li.data[i + 3], v = a > 40 ? li.data[i] : 90; ld[o] = ld[o + 1] = ld[o + 2] = v; ld[o + 3] = a; }
@@ -211,7 +211,7 @@ const R3 = (() => {
     // reflections for a few times of day, rendered once
     const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), s2 = new THREE.Mesh(sky.geometry, skyMat.clone()); s2.material.uniforms.uN = U.uNoise; s2.material.vertexShader = "varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }"; es.add(s2);
     for (const [h, o] of [[0, 0], [6.6, 0], [12, 0], [18.7, 0], [12, 1]]) { const d = dayAt(h), u = s2.material.uniforms; setSky(u, d, h, o); u.uStars.value = 0; const t = pm.fromScene(es, 0.02, 1, 1000).texture; envs.push([o ? 99 : h, t]); }
-    initHeights(); initLights(); initParticles(); initDecals(); initThings();
+    initHeights(); initLights(); initParticles(); initDecals(); initThings(); COCKPIT.init(scene);
     // post
     fsScene = new THREE.Scene(); fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsQuad.frustumCulled = false; fsScene.add(fsQuad);
     const sm = (frag, u) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false }), v = x => ({ value: x });
@@ -246,6 +246,8 @@ const R3 = (() => {
     } else {
       const tilt = mode === 1 ? 0.62 : 0.0; camPos.set(camX + sx, z + h * Math.cos(tilt), camY + sy + h * Math.sin(tilt)); camLook.set(camX + sx, z, camY + sy); camera.up.set(0, mode === 1 ? 1 : 0, mode === 1 ? 0 : -1); camera.near = Math.max(2, h * 0.08); camera.far = h * 3.2 + 260;
     }
+    const seated = COCKPIT.seat(camera, focus, dt, sx, sy);      // in the driver's seat the camera is bolted to the car, so everything below gets skipped
+    if (seated) { const f = COCKPIT.fov(camera, focus); camera.fov += (f - camera.fov) * (COCKPIT.snap() ? 1 : Math.min(1, dt * 4)); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); return; } if (COCKPIT.snap()) camera.fov = 58;
     if (env.cine) { camPos.set(...env.cine.pos); camLook.set(...env.cine.look); camera.up.set(0, 1, 0); camera.near = 1; camera.far = 2600; }
     camera.position.copy(camPos); camera.lookAt(camLook); const wide = mode >= 2 && !focus.isPed ? 58 + Math.min(16, Math.hypot(focus.vx, focus.vy) * 0.32) : mode >= 2 || env.cine ? 55 : FOV; camera.fov += (wide - camera.fov) * (mode >= 2 ? Math.min(1, dt * 4) : 1); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
@@ -256,7 +258,7 @@ const R3 = (() => {
     WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 7); lastX = vx; lastY = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
     // sun, sky, haze
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);
-    U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = far ? 2.2 : 7; if (env.cine) U.uFadeR.value = 0.01;
+    U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = far ? 2.2 : 7; if (env.cine || COCKPIT.on) U.uFadeR.value = 0.01;
     sun.color.setRGB(...d[1]); sun.intensity = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) + env.flash * 5; hemi.color.setRGB(...d[3]); hemi.groundColor.setRGB(...d[4]); hemi.intensity = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) + env.flash * 2;
     setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uFogD.value = far ? lerp(620, 380, Math.max(over * 0.8, night * 0.3)) : 2600;
     let best = envs[0]; for (const e of envs) if (e[0] < 90 && Math.abs(e[0] - H) < Math.abs(best[0] - H)) best = e; if (H > 20.6) best = envs[0]; if (over > 0.5 && night < 0.5) best = envs[4]; scene.environment = best[1];
@@ -271,7 +273,7 @@ const R3 = (() => {
 
     U.uSunL.value.copy(sun.color).multiplyScalar(sun.intensity * (1 - night)); U.uSunD.value.copy(sd); uTrace.value = quality.trace === false ? 0 : 1;
     WORLD.mats.wire.opacity = far ? 0.8 : clamp(scale / 15, 0.2, 0.75); drawTrees(vx, vy, viewR); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt, viewR); drawSignals(inLM, night);
-    drawVehicles(night, inLM); drawPeds();
+    drawVehicles(night, inLM); drawPeds(); COCKPIT.light(focus, dt, d, night, over);
     for (const f of hooks.frame) f(dt, night, inLM);
     stepParticles(dt);
     for (const [P, n] of [[pA, pnA], [pB, pnB]]) { P.g.instanceCount = Math.min(PMAX, n); P.p.needsUpdate = P.c.needsUpdate = P.k.needsUpdate = true; }
@@ -283,7 +285,7 @@ const R3 = (() => {
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
     heights(cx, cy, far ? 200 : span * 1.35 + 20); renderer.info.reset(); renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam);
-    renderer.autoClear = true; if (quality.half) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (tick ^= 1) === 1; } else renderer.shadowMap.autoUpdate = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
+    COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); renderer.autoClear = true; if (quality.half) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (tick ^= 1) === 1; } else renderer.shadowMap.autoUpdate = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
     if (quality.bloom) {
       let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set(0.5 / src.width, 0.5 / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
       renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
@@ -335,12 +337,12 @@ const R3 = (() => {
     tickV++;
     if (vehTodo.length && tickV % 3 === 0) vehTodo.shift()();
     for (const t in veh) { veh[t].count = 0; if (vehNear[t]) vehNear[t].count = 0; } under.count = 0; const pxm = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2;
-    const on = night > 0.25 || env.rain > 0.3 ? 1 : 0;
+    const on = night > 0.25 || env.rain > 0.3 ? 1 : 0, inMine = COCKPIT.on ? car : null;
     for (const a of window.cars || cars) {
       if (!inLM(a.x, a.y, 12)) continue; const near = vehNear[a.type], big = pxm / Math.max(1, Math.hypot(a.x - camera.position.x, (a.z || 0) - camera.position.y, a.y - camera.position.z)); a.fine = big > (a.fine ? 21 : 24); const m = near && a.fine && near.count < near.max ? near : veh[a.type], i = m.count; if (i >= m.max) continue;
       const lit = a.driver && (a.lamp ?? on) ? 1 : 0, siren = a.siren ? 1 : 0, wreck = (a.lit = lit, a.dead) ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
       if (a.up === undefined || ((tickV + a.id) & 7) === 0) { const g = groundAt(a.x, a.y, a.z || 0).road ? 0.118 : 0.062; if (a.up === undefined) a.lift = g; a.up = g; } a.lift += (a.up - a.lift) * Math.min(1, frameDt * 9);      // the pavement has a thickness. tires go on top of it, not in it
-      place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0), (a.roll || 0) + (a.tip || 0)); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / (WHEEL[a.type] || 0.34)) % (Math.PI * 2); m.A.iMo.setXYZW(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 : 0, a.gone_ || 0); } m.count++;
+      place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0), (a.roll || 0) + (a.tip || 0)); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / (WHEEL[a.type] || 0.34)) % (Math.PI * 2); m.A.iMo.setXYZW(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 + (a === inMine ? 2 : 0) : 0, a.gone_ || 0); } m.count++;
       const fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2;
       if (under.count < under.max) { Eu.set(0, -a.a, 0); Q.setFromEuler(Eu); M4.compose(V.set(a.x, (a.z || 0) + 0.15, a.y), Q, S.set(a.wid * 1.45, 1, a.len * 1.2)); under.setMatrixAt(under.count++, M4); }
       if (a.sig && a.driver && (U.uT.value * 1.4 + a.id * 0.37) % 1 < 0.5) for (const e of [L * 0.94, -L * 0.96]) aim(a.x + fx * e - fy * a.sig * a.wid * 0.44, a.y + fy * e + fx * a.sig * a.wid * 0.44, (a.z || 0) + 0.75, 0.6, 5, 1.9, 0.1, e > 0 ? fx : -fx, e > 0 ? fy : -fy, 0, 0.35);
@@ -376,6 +378,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, init, frame, project, ground, light, glow, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, init, frame, project, ground, light, glow, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();

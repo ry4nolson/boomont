@@ -178,7 +178,7 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
   diffuseColor.rgb = t.rgb * t.rgb * vCol * (.22 + .95 * ao * ao) * (.86 + .28 * vTr); }`;      // these come with their own colors
     if (o.veh) col = `
 vec3 lit = vec3(0.); float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
-{ vec3 c = vCol;
+${o.inst ? "if (vDr > 2. && (P == 1. || P == 22.)) discard;      // you're sitting in this one, cockpit.js draws its own glass and wipers\n" : ""}{ vec3 c = vCol;
   if (P == 0. || P == 9. || P == 11. || P == 12.) { c = min(c, vec3(.62)); if (P == 9.) c = vec3(.6, .6, .585); if (P == 11.) c = vec3(.62, .36, .025); if (P == 12.) c = vec3(.02, .021, .025);
     { float ny = clamp(inverseTransformDirection(normalize(vNormal), viewMatrix).y, 0., 1.); c *= mix(.42, 1.05, smoothstep(.15, .97, ny)); }
     vec2 f = abs(vSm - floor(vSm + .5)) / max(fwidth(vSm), vec2(1e-5)); c *= 1. - .72 * (1. - smoothstep(.35, 1.1, min(f.x, f.y))); c *= .9 + .16 * texture2D(uNoise, vWP.xz / 3.).b;
@@ -197,6 +197,7 @@ vec3 lit = vec3(0.); float P = floor(vPart + .5); float burnt = smoothstep(.96, 
   else if (P == 18.) c = vec3(.5, .52, .54);
   else if (P == 19.) c = vec3(.14, .006, .007);
   else if (P == 20.) c = vec3(.045, .046, .05);
+  else if (P == 22.) c = vec3(.02);
   else if (P > 99.) { float k = P > 79999. ? P - 80000. : P > 39999. ? P - 40000. : P - 100.; c = vec3(floor(k / 1024.), floor(mod(k, 1024.) / 32.), mod(k, 32.)) / 31.; c *= c; lit = P > 39999. ? c : vec3(0.); if (P > 79999.) c = vec3(.05, .055, .06); }
   ${o.inst ? `if (vOff > .5) { vec4 q = texture2D(uNoise, vWP.xz / 1.3 + vWP.y); c = mix(vec3(.012), q.r > .6 ? vec3(.12, .06, .03) : vec3(.075, .078, .08), step(.47, q.g)); }      // what's behind it: dark, greasy, some rust` : ""}
   diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
