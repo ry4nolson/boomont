@@ -15,16 +15,16 @@ const R3 = (() => {
   // ---------------------------------------------------------------- time of day
   // hour, sun color, sun strength, sky light, ground light, ambient strength, sky top, horizon, exposure, tint, saturation
   const DAY = [
-    [0,    [0.32, 0.45, 0.85], 0.55, [0.2, 0.27, 0.48], [0.09, 0.1, 0.14], 1.1, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
-    [5.2,  [0.32, 0.45, 0.85], 0.5,  [0.2, 0.27, 0.48], [0.09, 0.1, 0.14], 1.1, [0.01, 0.016, 0.05],   [0.07, 0.06, 0.11], 1.25, [0.97, 1.0, 1.07], 1.02],
+    [0,    [0.32, 0.45, 0.85], 0.55, [0.26, 0.33, 0.52], [0.13, 0.14, 0.18], 1.75, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
+    [5.2,  [0.32, 0.45, 0.85], 0.5,  [0.26, 0.33, 0.52], [0.13, 0.14, 0.18], 1.75, [0.01, 0.016, 0.05],   [0.07, 0.06, 0.11], 1.25, [0.97, 1.0, 1.07], 1.02],
     [6.5,  [1.0, 0.5, 0.26],   2.2,  [0.42, 0.42, 0.62], [0.24, 0.2, 0.17], 0.95, [0.09, 0.17, 0.4],     [0.9, 0.46, 0.3],   1.12, [1.05, 0.99, 0.95], 1.1],
     [8.5,  [1.0, 0.86, 0.66],  3.6,  [0.62, 0.74, 0.95], [0.32, 0.3, 0.2],  1.0,  [0.13, 0.3, 0.7],      [0.6, 0.72, 0.86],  1.38, [1.03, 1.0, 0.96], 1.18],
     [13,   [1.0, 0.95, 0.85],  4.2,  [0.66, 0.8, 1.0],   [0.36, 0.34, 0.24], 1.1, [0.11, 0.29, 0.74],    [0.58, 0.72, 0.9],  1.34, [1.03, 1.0, 0.95], 1.18],
     [16.8, [1.0, 0.8, 0.54],  4.4,  [0.62, 0.7, 0.9],   [0.34, 0.3, 0.2],  1.0,  [0.13, 0.27, 0.62],    [0.8, 0.7, 0.62],   1.45, [1.05, 1.0, 0.93], 1.2],
     [18.7, [1.0, 0.54, 0.24],    4.4,  [0.62, 0.56, 0.62],  [0.34, 0.25, 0.19], 1.15, [0.12, 0.16, 0.4],     [1.0, 0.46, 0.24],  1.75,  [1.08, 0.98, 0.92], 1.16],
     [19.7, [0.8, 0.32, 0.3],   0.7,  [0.3, 0.27, 0.5],   [0.13, 0.1, 0.13], 0.85, [0.045, 0.05, 0.17],   [0.42, 0.18, 0.22], 1.25, [1.04, 0.97, 1.04], 1.1],
-    [20.8, [0.32, 0.45, 0.85], 0.5,  [0.2, 0.27, 0.48], [0.09, 0.1, 0.14], 1.1, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
-    [24,   [0.32, 0.45, 0.85], 0.55, [0.2, 0.27, 0.48], [0.09, 0.1, 0.14], 1.1, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
+    [20.8, [0.32, 0.45, 0.85], 0.5,  [0.26, 0.33, 0.52], [0.13, 0.14, 0.18], 1.75, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
+    [24,   [0.32, 0.45, 0.85], 0.55, [0.26, 0.33, 0.52], [0.13, 0.14, 0.18], 1.75, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
   ];
   function dayAt(h) {
     let i = 0; while (DAY[i + 1][0] < h) i++;
@@ -38,20 +38,26 @@ const R3 = (() => {
   }
 
   // ---------------------------------------------------------------- lights drawn from above into one texture
-  const LMAX = 900; let ln = 0, lPos, lCol, lDir;
+  const LMAX = 900; let ln = 0, lPos, lCol, lDir, lCut; const OPEN = [1, 1, 1, 1];
   // type 0 is a round pool, 1 is a headlight beam pointing along angle a
-  function light(x, y, r, cr, cg, cb, type = 0, a = 0) { if (ln >= LMAX) return; const i = ln++; lPos.setXYZ(i, x, y, r); lCol.setXYZ(i, cr, cg, cb); lDir.setXY(i, type, a); }
+  function light(x, y, r, cr, cg, cb, type = 0, a = 0, cut = OPEN) { if (ln >= LMAX) return; const i = ln++; lPos.setXYZ(i, x, y, r); lCol.setXYZ(i, cr, cg, cb); lDir.setXY(i, type, a); lCut.setXYZW(i, cut[0], cut[1], cut[2], cut[3]); }
+  // how far each quarter of a headlight beam gets before it hits a wall. looked up a few times a second, not every frame
+  function beamCut(a) {
+    if (a.cut && a.cutT > U.uT.value && a.cutT < U.uT.value + 1) return a.cut; a.cutT = U.uT.value + 0.08 + Math.random() * 0.05; const c = a.cut || (a.cut = [1, 1, 1, 1]), fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2, R = 34;
+    for (let k = 0; k < 4; k++) { c[k] = 1; if ((a.z || 0) > 3) continue; const e = (k - 1.5) * 0.5; for (let d = 0.5; d < 26; d += d < 8 ? 1 : 2) { const s = e * (0.16 + 0.84 * d / R) * R * 0.42; if (buildingAt(a.x + fx * (L + d) - fy * s, a.y + fy * (L + d) + fx * s)) { c[k] = d / R; break; } } }
+    return c;
+  }
   function initLights() {
     lmT = new THREE.WebGLRenderTarget(768, 768, { type: THREE.HalfFloatType, depthBuffer: false }); U.uLM.value = lmT.texture;
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
     const at = (n, s) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(LMAX * s), s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; };
-    lPos = at("iP", 3); lCol = at("iC", 3); lDir = at("iD", 2);
+    lPos = at("iP", 3); lCol = at("iC", 3); lDir = at("iD", 2); lCut = at("iK", 4);
     const m = new THREE.ShaderMaterial({ uniforms: { uLMc: U.uLMc }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide,
-      vertexShader: `attribute vec3 iP, iC; attribute vec2 iD; uniform vec3 uLMc; varying vec2 q; varying vec3 c; varying float t;
-        void main() { q = position.xy; c = iC; t = iD.x; vec2 p = q * iP.z; if (t > .5) { p = vec2(q.x * iP.z * .42, -(q.y * .5 + .5) * iP.z); float s = sin(iD.y), k = cos(iD.y); p = vec2(p.x * k - p.y * s, p.x * s + p.y * k); }
+      vertexShader: `attribute vec3 iP, iC; attribute vec2 iD; attribute vec4 iK; uniform vec3 uLMc; varying vec2 q; varying vec3 c; varying vec4 cut; varying float t;
+        void main() { q = position.xy; c = iC; cut = iK; t = iD.x; vec2 p = q * iP.z; if (t > .5) { p = vec2(q.x * iP.z * .42, -(q.y * .5 + .5) * iP.z); float s = sin(iD.y), k = cos(iD.y); p = vec2(p.x * k - p.y * s, p.x * s + p.y * k); }
           gl_Position = vec4((iP.xy + p - uLMc.xy) / uLMc.z, 0., 1.); }`,
-      fragmentShader: `varying vec2 q; varying vec3 c; varying float t;
-        void main() { float v; if (t > .5) { float y = q.y * .5 + .5, w = .16 + y * .84; float e = abs(q.x) / w; v = smoothstep(1., .15, e) * smoothstep(0., .06, y) * pow(1. - y, 1.5) * 1.5; } else { float d = dot(q, q); v = max(0., 1. - d); v = v * v * (.35 + .65 / (1. + d * 9.)); } gl_FragColor = vec4(c * v, 1.); }` });
+      fragmentShader: `varying vec2 q; varying vec3 c; varying float t; varying vec4 cut;
+        void main() { float v; if (t > .5) { float y = q.y * .5 + .5, w = .16 + y * .84; float e = abs(q.x) / w; v = smoothstep(1., .15, e) * smoothstep(0., .06, y) * pow(1. - y, 1.5) * 1.5; float s = q.x / w, k = s < -.5 ? cut.x : s < 0. ? cut.y : s < .5 ? cut.z : cut.w; v *= 1. - smoothstep(k, k + .02, y); } else { float d = dot(q, q); v = max(0., 1. - d); v = v * v * (.35 + .65 / (1. + d * 9.)); } gl_FragColor = vec4(c * v, 1.); }` });
     lmMesh = new THREE.Mesh(g, m); lmMesh.frustumCulled = false; lmScene = new THREE.Scene(); lmScene.add(lmMesh);
   }
 
@@ -221,7 +227,7 @@ const R3 = (() => {
     for (const [P, n] of [[pA, pnA], [pB, pnB]]) { P.g.instanceCount = Math.min(PMAX, n); P.p.needsUpdate = P.c.needsUpdate = P.k.needsUpdate = true; }
     pA.m.uniforms.uAmb.value.setRGB(...d[3]).multiplyScalar(0.5 + d[2] * 0.12);
     if (dDirty) { dp.needsUpdate = dc.needsUpdate = true; dDirty = false; }
-    lmMesh.geometry.instanceCount = ln; lPos.needsUpdate = lCol.needsUpdate = lDir.needsUpdate = true;
+    lmMesh.geometry.instanceCount = ln; lPos.needsUpdate = lCol.needsUpdate = lDir.needsUpdate = lCut.needsUpdate = true;
     rainMesh.visible = env.rain > 0.02; rainMesh.material.uniforms.uA.value = env.rain * (far ? 0.5 : 0.75); rainMesh.material.uniforms.uF.value.set(far ? camera.position.x : cx, 0, far ? camera.position.z : cy, far ? 60 : span * 1.8);
     floodMesh.visible = (env.flood || 0) > 0.01; if (floodMesh.visible) floodMesh.position.set(vx, 0.1 + env.flood, vy);
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
@@ -272,7 +278,7 @@ const R3 = (() => {
       const lit = on && a.driver ? 1 : 0, siren = a.siren ? 1 : 0, wreck = a.dead ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
       place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) - (a.sinking || 0) * 1.1, a.a, a.pitch || 0, a.roll || 0); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); m.count++;
       const fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2;
-      if (lit && !a.dead) for (const k of [-0.62, 0.62]) { light(a.x + fx * L - fy * k, a.y + fy * L + fx * k, 34, 1.9, 1.75, 1.35, 1, a.a); glow(a.x + fx * L - fy * k, a.y + fy * L + fx * k, (a.z || 0) + 0.7, 0.5, 1.6, 1.5, 1.2); }
+      if (lit && !a.dead) for (const k of [-0.62, 0.62]) { light(a.x + fx * L - fy * k, a.y + fy * L + fx * k, 34, 1.9, 1.75, 1.35, 1, a.a, beamCut(a)); glow(a.x + fx * L - fy * k, a.y + fy * L + fx * k, (a.z || 0) + 0.7, 0.5, 1.6, 1.5, 1.2); }
       if (a.driver && !a.dead && (a.brake || lit)) light(a.x - fx * (L + 1), a.y - fy * (L + 1), a.brake ? 6 : 3.5, a.brake ? 1.4 : 0.5, 0.03, 0.02);
       if (siren) { const f = Math.sin(U.uT.value * 17) > 0, z = (a.z || 0) + a.spec.ht + 0.2, k = 0.5 + night * 0.7; light(a.x - fy * (f ? -4 : 4), a.y + fx * (f ? -4 : 4), 24, f ? 1.7 * k : 0.05, 0.05, f ? 0.04 : 2.4 * k); glow(a.x - fy * (f ? -0.4 : 0.4), a.y + fx * (f ? -0.4 : 0.4), z, 1.6, f ? 5 : 0.2, 0.3, f ? 0.2 : 6); }
       if (a.type === "taxi" && lit) glow(a.x, a.y, 1.8, 0.7, 1, 0.8, 0.2);

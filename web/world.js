@@ -257,8 +257,9 @@ const WORLD = (() => {
       const nr = nearestRoad(b.cx, b.cy, 48, false, 6);
       if (nr && nr.s.r.c >= 3 && !(nr.s.az > 0.3)) {
         const s = nr.s, t = segT(b.cx, b.cy, s.ax, s.ay, s.bx, s.by), rx = lerp(s.ax, s.bx, t), ry = lerp(s.ay, s.by, t), dx = b.cx - rx, dy = b.cy - ry, d = Math.hypot(dx, dy) || 1, sx = -dy / d, sy = dx / d, side = (hs >> 4) % 2 ? 1 : -1, off = Math.min(7, Math.sqrt(area) * 0.32) * side;
-        const px = rx + sx * off, py = ry + sy * off, L = Math.max(0, d - Math.sqrt(area) * 0.36);
-        if (L > 7 && L < 40 && !buildingAt(px + dx / d * (L - 3), py + dy / d * (L - 3))) { strip([px, py, px + dx / d * L, py + dy / d * L], 1.5, Y.drive, "concrete", [0.98, 0.96, 0.92]); b.drive = { x: px + dx / d * (L - 3.4), y: py + dy / d * (L - 3.4), a: Math.atan2(-dx, dy) }; }
+        const px = rx + sx * off, py = ry + sy * off, ux = dx / d, uy = dy / d; let L = 0; while (L < 48 && [-1.1, 0, 1.1].every(o => !buildingAt(px + ux * L + sx * o, py + uy * L + sy * o))) L += 0.4;
+        const at = [-1.1, 0, 1.1].map(o => buildingAt(px + ux * L + sx * o, py + uy * L + sy * o)).find(q => q); L = at === b ? L - 0.3 : 0;
+        if (L > 9 && L < 45) { strip([px, py, px + dx / d * L, py + dy / d * L], 1.5, Y.drive, "concrete", [0.98, 0.96, 0.92]); b.drive = { x: px + ux * (L - 3.3), y: py + uy * (L - 3.3), a: Math.atan2(-dx, dy) }; }
       }
     }
   }
