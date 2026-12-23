@@ -107,3 +107,13 @@ it comes out of the water by itself, you still in it. "bring it here" in the pau
 ## streets that end
 
 cutting the city up left about 300 streets and lot lanes ending in the middle of nothing. shrink.py ("no street just stops") hooks each one to the street it points at, or runs a street along the edge of the neighborhood, or trims it back to the last corner. it also drops pieces nobody could drive to. real dead ends stay, and residential ones get drawn with a round to turn around in (buildChunk in world.js). after changing layout.py, run `python3 tools/shrink.py FULL WORK web map` for the map alone, the photo and trees don't need it.
+
+anything that still can't reach a street straight ahead takes the closest clear way there, with one bend if it has to. scraps under 140 m left out in the country get dropped.
+
+## the interstate and jumping it
+
+elevate() in core.js lifts every freeway point to RISE (1.4 m, about four and a half feet) and grades the ramps down from there. anything raised less than BANK gets grass slopes (banks() works out how far each one can run, bank() in world.js draws it), anything higher keeps its walls and rails. a flat street that crosses the interstate with no bridge climbs up to it. groundAt() knows about the slopes, and drive() in game.js keeps whatever climb you had when you run out of slope. 45 mph lands you on the freeway, 65 or so clears the whole thing.
+
+## how it drives
+
+arcade on purpose. LAT in drive() is how hard the tires hold in a turn, about 2.5 g, and gas or brakes don't take any of it away. the handbrake is the only thing that breaks the back loose. raise LAT for more stick, lower MG * 0.55 for longer slides.

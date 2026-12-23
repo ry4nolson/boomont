@@ -315,6 +315,7 @@ def join(q, r, z, o=None, i=None):
     if z != q: lay([q, z], r, one=r.get("o"), c=min(r["c"], 7), tag=2)
 
 
+REAL = {q for q, r in loose_ends() if not (isc(q) or r["c"] == 7 and near_cut(q)) and q[0] % 10 and q[1] % 10}      # a cut leaves round numbers. these stopped here before anybody cut anything
 for q, r in sorted(loose_ends(), key=lambda e: e[1]["c"]):      # straight ahead
     if r["c"] == 7 and chain(q, r)[1] < 60: continue
     b = meet(q, r, (170 if r["c"] < 7 else 70) if isc(q) else 45)
@@ -348,6 +349,49 @@ for again in range(12):
             stat["cut back to the corner"] += 1; n_ += 1
         elif not r.get("cul"): r["cul"] = 1; stat["left as a cul-de-sac"] += 1
     if not n_: break
+# the stubborn ones: nothing straight ahead, but there's a street within a long block some other way
+for q, r in sorted(loose_ends(), key=lambda e: e[1]["c"]):
+    if q in REAL or q not in r["p"] or q not in (r["p"][0], r["p"][-1]) or not any(q == e for e, _ in loose_ends()): continue
+    cut, l, _ = chain(q, r); mine = {id(w) for w, _ in cut}; h = away(q, r); best = None
+    if r["c"] < 7:
+        for o in roads + new:
+            if id(o) in mine or o["c"] in (0, 1, 5) or o["c"] > 7: continue
+            g = LineString(o["p"]) if len(o["p"]) > 1 else None
+            if g is None or g.distance(Point(q)) > 330: continue
+            for z in [g.interpolate(g.project(Point(q)))] + [g.interpolate(d) for d in np.arange(0, g.length, 12)] + [Point(o["p"][0]), Point(o["p"][-1])]:
+                z = (r1(z.x), r1(z.y)); d = math.dist(q, z)
+                if d < 8 or d > 330: continue
+                v = unit(z[0] - q[0], z[1] - q[1]); turn = math.degrees(math.acos(max(-1, min(1, v[0] * h[0] + v[1] * h[1]))))
+                if turn > 95: continue
+                cost = d * (1.5 if o["c"] == 7 else 1) + turn * 1.6
+                if best and cost >= best[0] or not clear([q, z]) or doubled([q, z]): continue
+                x = LineString([q, z])
+                if any(id(w) != id(o) and w["c"] <= 7 and len(w["p"]) > 1 and z not in w["p"] and q not in w["p"] and x.intersects(LineString(w["p"])) for w in roads + new): continue
+                best = (cost, o, z)
+    if best:
+        o, z = best[1:]; i = min(range(len(o["p"]) - 1), key=lambda i: LineString(o["p"][i:i + 2]).distance(Point(z))); join(q, r, z, o, i); stat["took the long way"] += 1
+        continue
+    if r["c"] < 7:                            # one bend in it
+        for L in range(16, 260, 8):
+            e = (r1(q[0] + h[0] * L), r1(q[1] + h[1] * L))
+            if not clear([q, e]) or any(LineString([(q[0] + h[0], q[1] + h[1]), e]).intersects(LineString(w["p"])) for w in roads + new if w["c"] <= 7 and len(w["p"]) > 1): break
+            for v in ((-h[1], h[0]), (h[1], -h[0])):
+                ray = LineString([e, (e[0] + v[0] * 260, e[1] + v[1] * 260)]); hit = []
+                for o in roads + new:
+                    if id(o) in mine or o["c"] > 7 or len(o["p"]) < 2 or not ray.intersects(LineString(o["p"])): continue
+                    for i, ab in enumerate(zip(o["p"], o["p"][1:])):
+                        x = ray.intersection(LineString(ab))
+                        if x.geom_type == "Point": hit.append((math.dist(e, x.coords[0]), i, (r1(x.x), r1(x.y)), o))
+                if not hit: continue
+                d, i, z, o = min(hit, key=lambda t: t[0])
+                if o["c"] in (0, 1, 5) or d < 12 or not clear([e, z]) or doubled([e, z]): continue
+                if best is None or L + d < best[0]: best = (L + d, o, z, i, e)
+    if best:
+        _, o, z, i, e = best; join(q, r, e); join(e, r, z, o, i); stat["took the long way, with a bend"] += 1
+    elif r["c"] == 7 or l < 140:
+        for w, keep in cut: w["p"] = keep if len(keep) > 1 else keep[:1]
+        stat["cut back to the corner"] += 1
+    else: stat["stuck"] += 1; print("stuck", q, round(l))
 # islands nobody can drive to
 adj = collections.defaultdict(set)
 for r in roads + new:
@@ -428,6 +472,13 @@ for r in list(roads + new):               # a ramp that stops one car length sho
         if deg[q] > 1: continue
         z = min((v for w in roads + new if w is not r and w["c"] <= 5 for v in w["p"]), key=lambda v: math.dist(v, q))
         if 0 < math.dist(z, q) < 20: lay([q, z] if e else [z, q], r, one=True, c=5, w=r["w"])
+for again in range(6):                    # scraps the cuts left out in the country
+    scrap = [(q, r) for q, r in loose_ends() if r["c"] in (6, 7) and (q[0] % 10 == 0 or q[1] % 10 == 0) and chain(q, r)[1] < 140]
+    for q, r in scrap:
+        if len(r["p"]) < 2 or q not in (r["p"][0], r["p"][-1]): continue
+        for w, keep in chain(q, r)[0]: w["p"] = keep if len(keep) > 1 else keep[:1]
+    roads = [r for r in roads if len(r["p"]) > 1]; new = [r for r in new if len(r["p"]) > 1]
+    if not scrap: break
 extra = []
 for r in new + roads:                     # the bridge part becomes its own road, like osm does it
     if "over" not in r: continue
