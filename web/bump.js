@@ -76,6 +76,13 @@ const BUMP = (() => {
     for (const o of NPC.near(x, y, 10)) if (o !== v && !o.isPed && Math.abs((o.z || 0) - z) < 2 && over(b, carBox(o))) return o;
     for (const [px, py] of [...corners(b), [x, y]]) { const q = house(px, py); if (q) return q; } return null;
   }
+  // would rolling to there put it in something, or deeper in something it's already touching? people too
+  function blocked(v, x, y, a) {
+    const b = carBox(v, x, y, a, 0.12), c = carBox(v, v.x, v.y, v.a, 0.12), z = v.z || 0, worse = B => { const h = over(b, B); if (!h) return false; const h0 = over(c, B); return !h0 || h[2] > h0[2] + 0.0005; };
+    for (const e of near(x, y, v.len / 2 + 1)) if (!e.soft && e.z1 > z + 0.2 && e.z0 < z + 1.2 && worse(e)) return true;
+    for (const o of NPC.near(x, y, 11)) if (o !== v && !o.gone && !o.hidden && Math.abs((o.z || 0) - z) < 2 && (o.isPed ? !o.down && round(o.x, o.y, 0.5, b) && !round(o.x, o.y, 0.5, c) : worse(carBox(o)))) return true;
+    const w = corners(c); return corners(b).some(([p, q], i) => house(p, q) && !house(...w[i]));
+  }
   // a building you can't go through. gas station roofs you drive under, and garden walls break
   function house(x, y) { for (const b of query(x, y, x, y, "buildings")) if (!b.gas && !b.thin && x > b.bb[0] && x < b.bb[2] && y > b.bb[1] && y < b.bb[3] && inPoly(x, y, b.p)) return b; return null; }
 
@@ -155,12 +162,13 @@ const BUMP = (() => {
   // runs a traffic car's own driving, then takes the step back if it ended up inside somebody
   function hold(a, run) {
     const was = { ...a }; run(); if ((a.posts = (a.posts || 0) + 1) % 8 === 0) for (const e of near(a.x, a.y, a.len / 2)) if (e.k === "stick" && over(carBox(a), e)) knock(e, a.vx, a.vy);      // cut the corner too close
-    if (a.back && a.mode === "lane" && !a.gone && yard(a, was)) return; if (a.dodge > 0 && !(was.dodge > 0) && !room(a)) { a.dodge = 0; a.stuck = 1.5; } if (a.mode !== "lane" || a.gone) return; if (a.ghost > 0) { a.ghost -= DT; return; } const now = carBox(a, a.x, a.y, a.a, -0.04), then = carBox(was, was.x, was.y, was.a, -0.04); let by = null;
-    for (const o of NPC.near(a.x, a.y, 11)) { if (o === a || o.isPed || o.gone || Math.abs((o.z || 0) - a.z) > 2) continue; const b = carBox(o, o.x, o.y, o.a, -0.04), h = over(now, b); if (!h) continue; const h0 = over(then, b); if (!h0 || h[2] > h0[2] + 0.0005) { by = o; break; } }
+    if (a.back && a.mode === "lane" && !a.gone && yard(a, was)) return; if (a.dodge > 0 && !(was.dodge > 0) && !room(a)) { a.dodge = 0; a.stuck = 1.5; } if (a.mode !== "lane" || a.gone) return; if (a.ghost > 0) a.ghost -= DT; const now = carBox(a, a.x, a.y, a.a, -0.04), then = carBox(was, was.x, was.y, was.a, -0.04); let by = null;
+    for (const o of NPC.near(a.x, a.y, 11)) { if (o === a || o.isPed || o.gone || a.ghost > 0 && o.mode === "lane" || Math.abs((o.z || 0) - a.z) > 2) continue; const b = carBox(o, o.x, o.y, o.a, -0.04), h = over(now, b); if (!h) continue; const h0 = over(then, b); if (!h0 || h[2] > h0[2] + 0.0005) { by = o; break; } }
     if (!by) { a.heldT = Math.max(0, (a.heldT || 0) - DT * 0.5); return; }
     const v = Math.hypot(was.vx, was.vy), T = (a.heldT || 0) + DT; Object.assign(a, was, { heldT: T, brake: 1 });
     if (by.mode !== "lane" && v > 4) { a.mode = "free"; a.slick = 0.6; a.idle = a.stuck = a.jerk = 0; return; }      // too fast to stop. that's a wreck, let the crash code have it
-    a.v = a.vx = a.vy = 0; if (by !== car && (by.mode !== "lane" ? T > 5 : T > 4 && (by.heldT > 1 || by.stuck > 2.5) && a.id > by.id || T > 24)) { a.heldT = 0; if (unseen(a)) a.gone = 1; else { a.ghost = 1.5; stats.ghost++; } }      // locked up for good. one of them has to give
+    a.v = a.vx = a.vy = 0; if (by.mode !== "lane") { if (T > 5) { a.heldT = 0; if (by !== car && unseen(a)) a.gone = 1; else NPC.turnBack(a); } return; }      // it's not going to move, so go around or go home. never through
+    if ((T > 4 && (by.heldT > 1 || by.stuck > 2.5) && (a.id > by.id || by.lead && by.lead.who === a) || T > 24)) { a.heldT = 0; if (unseen(a)) a.gone = 1; else { a.ghost = 1.5; stats.ghost++; } }      // locked up for good. one of them has to give
   }
   let DT = 1 / 120; const stats = { ghost: 0, freed: 0 };
 
@@ -168,5 +176,5 @@ const BUMP = (() => {
   function open(v, r0 = 1) { for (let r = r0; r < 30; r += 1) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = v.x + Math.cos(a) * r, y = v.y + Math.sin(a) * r; if (!hits(v, x, y, v.a, 0.1) && !inWater(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1) return [x, y]; } return null; }
 
   hooks.step.push(dt => { DT = dt; step(dt); });
-  return { carBox, over, round, corners, inside, learn, near, hits, house, index, clear, addProp, put, take, knock, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };
+  return { carBox, over, round, corners, inside, learn, near, hits, blocked, house, index, clear, addProp, put, take, knock, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };
 })();

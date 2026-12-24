@@ -127,7 +127,7 @@ const NPC = (() => {
 
   // ---------------------------------------------------------------- cars
   // how they drive is in traffic.js
-  const DRIVE = TRAFFIC({ near, options, junction, key, segDir, carOK, CAR_SPEED, control, seen, light: (c, dx, dy) => signalState(c, axisOf(c, dx, dy)) });
+  const DRIVE = TRAFFIC({ near, options, junction, key, segDir, carOK, CAR_SPEED, control, seen, rejoin: a => rejoin(a), light: (c, dx, dy) => signalState(c, axisOf(c, dx, dy)) });
   function laneCar(a, n, dt) { DRIVE.drive(a, n, dt); }
   // a car that got knocked around goes back to its lane if it still can
   // going: still rolling. then it only counts if it's on the road and pointed the right way. from a stop, there has to be a clear way back to the street
@@ -215,5 +215,5 @@ const NPC = (() => {
     }
     for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.job && !a.down) { if (gone(a, 90)) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && gone(a, 90)) people.splice(n, 1); continue; } if (gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3))) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
   }
-  return { lanes: DRIVE.lanes, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
+  return { lanes: DRIVE.lanes, send: DRIVE.start, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
 })();
