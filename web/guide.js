@@ -75,7 +75,7 @@ const GUIDE = (() => {
       // a see through band with bright edges, and arrows running up it. uv.y is meters left to go, so the arrows don't jump when the line gets shorter
       fragmentShader: `uniform vec3 uC; uniform vec4 uW; uniform float uT, uK; varying vec2 u; void main() { float s = uW.w - u.y, a = smoothstep(uW.x, uW.x + 5., s) * smoothstep(uW.y, uW.y * .6 + uW.x * .4, s) * smoothstep(0., 3., u.y); if (a < .01) discard;
         float e = abs(u.x), w = fwidth(u.x) + .001, k = u.y / 7. + e * .22 + uT, f = fwidth(u.y / 7. + e * .22), t = fract(k), v = mix(smoothstep(0., f + .02, t) * smoothstep(.34 + f, .34, t), .34, smoothstep(.25, .6, f)) * smoothstep(.8 + w, .8, e), rim = smoothstep(.86 - w, .86, e) * smoothstep(1., 1. - w, e);
-        gl_FragColor = vec4(mix(uC * uC * .5, mix(uC, vec3(1.), .55) * 1.3, max(v, rim * .5)) * uK, a * max(max(.62, v * .96), rim * .85)); }` });
+        gl_FragColor = vec4(mix(pow(uC, vec3(1.5)) * .62, mix(uC, vec3(1.), .55) * 1.3, max(v, rim * .5)) * uK, a * max(max(.62, v * .96), rim * .85)); }` });
     mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 3.7; mesh.visible = false; R3.scene.add(mesh);
     tag = document.createElement("div"); tag.id = "turn"; tag.hidden = true; tag.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><b></b><i></i>'; $("hud").insertBefore(tag, $("tags")); arrow = tag.querySelector("path"); words = [tag.children[1], tag.children[2]];
   }
@@ -101,8 +101,13 @@ const GUIDE = (() => {
   // ---------------------------------------------------------------- the next turn, floating over the line
   const TURN = { 1: "M4 22V12a4 4 0 0 1 4-4h7V2l8 8-8 8v-6H9v10z", "-1": "M20 22V12a4 4 0 0 0-4-4H9V2l-8 8 8 8v-6h6v10z", 0: "M18 22V9A6 6 0 0 0 6 9v4H1l7 8 7-8h-5V9a2 2 0 0 1 4 0v13z" };
   function say(way, a, b) { const k = way + a + "|" + b; if (k === said) return; said = k; arrow.setAttribute("d", TURN[way]); words[0].textContent = a; words[1].textContent = b; }
-  // monica and the toasts share the screen with it. where they are right now, checked a few times a second
-  let boxes = [], boxT = 0; const crowd = dt => { if ((boxT -= dt) > 0) return; boxT = 0.15; boxes = [...$("low").children].filter(e => !e.hidden && (e.id !== "toast" || e.classList.contains("on"))).map(e => e.getBoundingClientRect()).filter(b => b.width && b.height); };
+  // monica, the map, the clock and the touch buttons share the screen with it. where they are right now, checked a few times a second
+  let boxes = [], boxT = 0, slid = 0; const crowd = dt => { if ((boxT -= dt) > 0) return; boxT = 0.15; boxes = [...$("low").children].filter(e => e.id !== "toast" || e.classList.contains("on")).concat($("tr"), $("radar"), $("speedo"), touch.on ? [...$("tc").querySelectorAll("button")] : []).map(e => e.getBoundingClientRect()).filter(b => b.width && b.height); };
+  // the closest spot straight up or down from y that nothing else is using
+  function room(x, y, w, h) {
+    const near = boxes.filter(b => x + w > b.left && x - w < b.right), free = y => y > h + 4 && y < innerHeight - 4 && !near.some(b => y > b.top - 3 && y - h < b.bottom + 3); if (free(y)) return y;
+    let best = y, d = 1e9; for (const b of near) for (const q of [b.top - 6, b.bottom + h + 6]) if (free(q) && Math.abs(q - y) < d) { d = Math.abs(q - y); best = q; } return best;
+  }
   // runs after the picture's drawn, same as the names over people's heads
   function sign(dt) {
     if (!tag) return; crowd(dt); let on = P && mesh.visible && GAME.S.state === "play" && !HUD.mapOpen && !document.body.classList.contains("cine");
@@ -111,7 +116,7 @@ const GUIDE = (() => {
       const ahead = low ? 45 : Math.min(innerWidth, innerHeight) * 0.3 / scale;
       if (lost > 0.5) { q = [car.x + Math.sin(car.a) * Math.min(ahead, 26), car.y - Math.cos(car.a) * Math.min(ahead, 26), car.z || 0]; say(0, "turn around", ""); }
       else { const t = P.turns.find(t => t.s > s0 - 2), d = t && t.s - s0; if (t && d < Math.max(CALL, sp * 11)) { const ft = d * 3.281; q = spot(Math.min(t.s, s0 + ahead)); say(t.way, t.way ? t.to || (t.way > 0 ? "right" : "left") : "u-turn", ft < 90 ? "" : ft < 1000 ? Math.round(ft / 50) * 50 + " ft" : (ft / 5280).toFixed(1) + " mi"); } }
-      on = !!q; if (on) { const [x, y, front] = R3.project(q[0], q[1], q[2] + (low ? 3.2 : 0)), w = tag.offsetWidth / 2 + 8; on = front && x > -40 && x < innerWidth + 40 && y > 0 && y < innerHeight; if (on) { const X = clamp(x, w, innerWidth - w), H = tag.offsetHeight; let Y = Math.max(H + 6, y); for (const b of boxes) if (X + w > b.left && X - w < b.right && Y > b.top - 4 && Y - H < b.bottom + 6) Y = b.top > innerHeight / 2 ? b.top - 8 : b.bottom + H + 8;
+      on = !!q; if (on) { const [x, y, front] = R3.project(q[0], q[1], q[2] + (low ? 3.2 : 0)), w = tag.offsetWidth / 2 + 8; on = front && x > -40 && x < innerWidth + 40 && y > 0 && y < innerHeight; if (on) { const X = clamp(x, w, innerWidth - w), H = tag.offsetHeight, y0 = Math.max(H + 6, y), to = room(X, y0, w, H) - y0; slid = tag.hidden ? to : slid + (to - slid) * Math.min(1, dt * 10); const Y = y0 + slid;
         tag.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) translate(-50%, -100%)`; const r = low ? 0 : Math.round((lost > 0.5 ? car.a : head) * 180 / Math.PI / 5) * 5; if (r !== turned) { turned = r; arrow.parentNode.style.transform = r ? `rotate(${r}deg)` : ""; }      // up top north is always up, so the arrow turns to match the line
         if (spin !== HUD.routeColor) tag.style.color = spin = HUD.routeColor; } }
     }
