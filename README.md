@@ -17,7 +17,7 @@ cd boomont/web && python3 -m http.server 8000
 
 open http://localhost:8000. press anything to start.
 
-wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and jump on foot. mouse aims and shoots, ctrl too. l is headlights, comma and period are blinkers. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (tap a spot, then jump there. a saves/jumps on a pad), p pause. v goes from straight down to tilted to behind the car to in the car. in the last two, click once and the mouse looks around (or hold and drag if the browser won't lock it), and c looks behind you. - and + or the wheel zooms. speed pulls the camera up from wherever you left it.
+wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and jump on foot. mouse aims and shoots, ctrl too. l is headlights, comma and period are blinkers. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (tap a spot, then jump there. a saves/jumps on a pad), p pause. v goes from straight down to tilted to behind the car to in the car. in the last two, hold a mouse button and drag to look around (the game never locks the cursor). with cops and missions on, left shoots at the cursor and right is look and aim, and c looks behind you. - and + or the wheel zooms. speed pulls the camera up from wherever you left it.
 
 it opens as just driving: you start in a car and the cops, missions, guns and pickups stay off until you turn on "cops and missions" in the pause menu (`SAVE.crime`).
 

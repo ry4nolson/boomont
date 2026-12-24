@@ -56,7 +56,7 @@ const MAIN = (() => {
   let dotWas = false; const looking = () => env.camMode >= 2 && S.state === "play" && !HUD.mapOpen;
   function frame(t) {
     requestAnimationFrame(frame); const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); if (raw < 0.25) autoQuality(raw * 1000); countFps(raw); pollPad(); padUI(); if (touch.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (env.camMode < 2 || pad.down ? pad.zoom : 0) + (touch.z || 0); if (z && S.state === "play") zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
-    if (mouse.lock && !looking()) document.exitPointerLock(); if (!looking()) look.held = false; const dot = SAVE.crime && looking() && (mouse.lock || pad.on && car === player && pad.brake > 0.3); if (dot !== dotWas) show("dot", dotWas = dot);
+    if (!looking()) look.held = false; const dot = SAVE.crime && looking() && (mouse.on && look.held || pad.on && car === player && pad.brake > 0.3); if (dot !== dotWas) show("dot", dotWas = dot);
     if (S.state === "title") { titleT += dt; const a = titleT * 0.045 + 2.3, r = 235; env.cine = { pos: [60 + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, 190 + Math.sin(a) * r], look: [40, 24, 170] }; camX = 60; camY = 190; scale = 4; NPC.step(dt); R3.frame(dt, { x: 60, y: 190, z: 0, vx: 0, vy: 0, len: 4 }); return; }
     if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") { if (pad.ry) $("pause").scrollTop += pad.ry * dt * 900; return; } HUD.mapPad(dt); SFX.update(dt); return; }
     const g = dt * S.slow; for (let i = 0; i < 2; i++) GAME.tick(g / 2); weather(g); moveCamera(dt); if (helpT > 0 && (helpT -= dt) <= 0) $("help").classList.add("gone");
@@ -79,7 +79,7 @@ const MAIN = (() => {
   }
   function warp(x, y, k = 6) { const q = snapToRoad(x, y, 300, k); Object.assign(car, { x: q.x, y: q.y, z: q.z, a: q.a, vx: 0, vy: 0, av: 0 }); player.x = q.x; player.y = q.y; player.z = q.z; camX = q.x; camY = q.y; faceCam(q.a); HUD.fade(); NPC.warm(); HUD.dirty(); }
   // gta 6's buttons, turned into the keys that already do each thing. it has no straight down view, so that's on the d-pad next to its camera stuff
-  let armed = "", escT = 0;
+  let armed = "";
   function padPress(c) {
     const foot = car === player, ride = !foot || S.mount;
     if (c === "PadA") { if (foot) GAME.jump(); return ""; } if (c === "PadB") { GAME.lights(); return ""; } if (c === "PadX") { if (pad.down) { armed = ""; nextDist(); } return ""; }
@@ -89,7 +89,7 @@ const MAIN = (() => {
   }
   press.push((c, e) => {
     const dp = /^Pad(Down|Left|Right)(Tap|Hold)?$/.exec(c); if (dp && !dp[2]) armed = S.state === "play" && !HUD.mapOpen ? dp[1] : ""; else if (dp) { const ok = armed === dp[1]; if (ok) armed = ""; if (!ok || S.state !== "play" || HUD.mapOpen) return; }
-    if (S.state === "title") { if (!/^(Meta|Alt|Tab)/.test(c)) play(); return; } if (S.state === "pause") { if ((c === "Escape" && performance.now() > escT) || c === "KeyP" || c === "PadMenu" || c === "PadB") pause(false); else if (!e.code) menuPad(c); return; } if (S.state !== "play") return;
+    if (S.state === "title") { if (!/^(Meta|Alt|Tab)/.test(c)) play(); return; } if (S.state === "pause") { if (c === "Escape" || c === "KeyP" || c === "PadMenu" || c === "PadB") pause(false); else if (!e.code) menuPad(c); return; } if (S.state !== "play") return;
     if (!e.code && !HUD.mapOpen && !(c = padPress(c))) return;
     if (c === "KeyM" || (c === "Escape" && HUD.mapOpen)) return HUD.openMap(!HUD.mapOpen); if (HUD.mapOpen) { if (c === "PadA" || c === "Enter") HUD.mapGo(); else if (/^Pad(B|Y|View|Menu)$/.test(c)) HUD.openMap(false); return; } if (c === "Escape" || c === "KeyP") return pause(true); if (c === "KeyE" || c === "KeyF" || c === "Enter") return GAME.useDoor(); if (c === "KeyV") return nextCam(); if (c === "Space") return GAME.jump(); if (c === "KeyL") return GAME.lights(); if (c === "Comma" || c === "Period") return GAME.blink(c === "Comma" ? -1 : 1); if (c === "KeyR" && S.mount) return CREW.swap(); if (c === "KeyH" && S.mount) return CREW.say(); if (c === "KeyR" && car !== player) return SFX.nextStation(); if (c === "KeyQ") return GAME.cycleGun(); if (c === "KeyH" && car !== player) { if (car.spec === VEH.cop || car.spec === VEH.swat) car.siren = car.siren ? 0 : 1; else { SFX.horn(car, 0.5); for (const p of NPC.near(car.x, car.y, 14)) if (p.walk && !p.down && Math.random() < 0.6) { p.flee = 1; p.fx = Math.sign(p.x - car.x) || 1; p.fy = Math.sign(p.y - car.y); } } return; }
     const n = /^Digit([1-4])$/.exec(c); if (n && !GAME.buy(n[1] - 1)) { const g = Object.keys(GUNS)[n[1] - 1]; if (S.guns[g]) { S.gun = g; SFX.tick(); } }
@@ -104,23 +104,22 @@ const MAIN = (() => {
     const d = document, e = d.documentElement; try { if (isFull()) { await (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; } if (!canFull()) return; await (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: "hide" }); }
     catch (x) { if (!quiet) { fullNo = true; if (S.state === "play") HUD.toast("this app won't let the game go full screen. try chrome", 4); else $("go").textContent = "this app won't do full screen. try chrome. press anything"; } } fullUI();
   }
-  // a click in the behind the car view hands the mouse to the camera. some apps don't allow that, so holding the button and dragging works too
-  let lockOk = false, lockNo = false, finger = null, fx = 0, fy = 0, skip = 0;
-  function grab(el) { try { const p = el.requestPointerLock(); if (p && p.catch) p.catch(() => { if (!lockOk) lockNo = true; }); } catch (x) { lockNo = true; } }
+  // the cursor is always yours, the game never locks it. behind the car or in it, hold a button and drag to look around.
+  // with cops and missions on, left shoots at the cursor and right looks and aims, both at once if you want
+  let finger = null, fx = 0, fy = 0;
+  function mouseButtons(e) { const l = !!(e.buttons & 1), r = !!(e.buttons & 2); if (!l && !r) mouse.on = false; const go = mouse.on, see = looking(); mouse.down = go && l && (!see || SAVE.crime); look.held = go && see && (r || l && !SAVE.crime); document.body.classList.toggle("drag", look.held); }
   function wire() {
     for (const n of ["b-full", "b-full2"]) $(n).onclick = e => { e.stopPropagation(); fullScreen(false); }; for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, fullUI); fullUI();
     const gl = $("gl"); gl.addEventListener("pointerdown", e => {
       if (e.pointerType !== "mouse") { if (finger === null && looking()) { finger = e.pointerId; fx = e.clientX; fy = e.clientY; look.held = true; } return; }
-      mouse.x = e.clientX; mouse.y = e.clientY; if (!looking()) { if (e.button === 0) mouse.down = true; return; } if (mouse.lock) { if (e.button === 0) mouse.down = true; return; }
-      if (e.button === 0 && lockNo && SAVE.crime) mouse.down = true; else { look.held = true; if (!lockNo) grab(gl); }
+      mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; try { gl.setPointerCapture(e.pointerId); } catch (x) {} mouseButtons(e);      // keeps the drag going past the edge of the window
     });
-    for (const k of ["pointerup", "pointercancel"]) addEventListener(k, e => { if (e.pointerType === "mouse") mouse.down = look.held = false; else if (e.pointerId === finger) { finger = null; look.held = false; } });
+    for (const k of ["pointerup", "pointercancel"]) addEventListener(k, e => { if (e.pointerType === "mouse") mouseButtons(e); else if (e.pointerId === finger) { finger = null; look.held = false; } });
     addEventListener("pointermove", e => {
-      if (e.pointerType === "mouse") { const mx = mouse.lock ? e.movementX : e.clientX - mouse.x, my = mouse.lock ? e.movementY : e.clientY - mouse.y; mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = 2.5; if (skip > 0) skip--; else if (looking() && (mouse.lock || look.held) && Math.hypot(mx, my) < 250) { look.dx += mx * 0.0026; look.dy += my * 0.002; } }      // browsers throw in one wild jump right as the mouse locks
+      if (e.pointerType === "mouse") { const mx = e.clientX - mouse.x, my = e.clientY - mouse.y; mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = 2.5; if (mouse.on) { mouseButtons(e); if (look.held) { look.dx += mx * 0.0045; look.dy += my * 0.0032; } } }
       else if (e.pointerId === finger) { if (looking()) { look.dx += (e.clientX - fx) * 0.0065; look.dy += (e.clientY - fy) * 0.0045; } fx = e.clientX; fy = e.clientY; }
     });
-    document.addEventListener("pointerlockchange", () => { mouse.lock = !!document.pointerLockElement; skip = 1; if (mouse.lock) { if (!lockOk) HUD.toast("mouse looks around. esc lets go of it", 3); lockOk = true; } else { mouse.down = false; if (looking()) { escT = performance.now() + 400; pause(true); } } });
-    document.addEventListener("pointerlockerror", () => { if (!lockOk) lockNo = true; }); gl.addEventListener("contextmenu", e => e.preventDefault());
+    gl.addEventListener("contextmenu", e => e.preventDefault());
     gl.addEventListener("wheel", e => { zoomBy(e.deltaY > 0 ? 0.92 : 1.09); }, { passive: true }); $("title").addEventListener("click", play);
     // the test blocks: a corner of old town where the look gets pushed first
     const tryOut = wet => { pause(false); if (S.stars) return HUD.toast("lose the cops first"); warp(-650, 60); env.hour = wet ? 21.5 : 15; storm = wet; weatherT = wet ? 240 : 200; Object.assign(env, wet ? { cloudy: 1, rain: 0.9, wet: 1 } : { cloudy: 0, rain: 0, wet: 0 }); };
