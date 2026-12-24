@@ -72,7 +72,7 @@ const CREW = (() => {
   const say = () => S.mount && S.mount.k.say(S.mount);
   // words on the buttons that already exist
   function ui() {
-    if (touch.on && car === player) { $("t-door").textContent = S.mount ? "hop off" : near_ && !GAME.nearestCar() ? "ride" : "get in"; } $("t-radio").textContent = S.mount && pets.length > 1 ? "swap" : "radio";
+    if (touch.on && car === player) { $("t-door").textContent = S.mount ? "hop off" : near_ && !GAME.nearestCar() ? "ride" : "get in"; } $("t-radio").textContent = touch.tray && car !== player ? "lights" : S.mount && pets.length > 1 ? "swap" : "radio";
     const l = ["nobody special", ...folks.map(f => f.n)]; $("o-me").textContent = l.includes(SAVE.me) ? SAVE.me : l[0];
   }
   $("o-me").onclick = () => { const l = ["", ...folks.map(f => f.n)]; SAVE.me = l[(l.indexOf(SAVE.me) + 1) % l.length]; save(); ui(); NET.hello(); };
