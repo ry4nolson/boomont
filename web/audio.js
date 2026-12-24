@@ -34,6 +34,9 @@ const SFX = (() => {
     ping(x, y) { play(x, y, 16, (o, t) => tone(o, t, 0.12, "triangle", 2300 + Math.random() * 1600, 900, 0.14)); },
     slap(x, y, v) { if (limit("sl", 35)) return; const k = clamp(v / 25, 0.25, 1); play(x, y, 18, (o, t) => { burst(o, t, 0.05, "bandpass", 1500 + Math.random() * 900, 700, 0.9 * k); tone(o, t, 0.09, "triangle", 300 + Math.random() * 130, 120, 0.5 * k); }); },      // a plastic post on a bumper
     thud(x, y) { play(x, y, 14, (o, t) => { tone(o, t, 0.16, "sine", 150, 45, 0.9); burst(o, t, 0.1, "lowpass", 900, 200, 0.5); }); },
+    bounce(x, y, k = 1) { if (limit("bb", 60)) return; play(x, y, 14, (o, t) => { tone(o, t, 0.13, "sine", 190, 85, 0.6 * k); burst(o, t, 0.03, "lowpass", 1400, 400, 0.3 * k); }); },      // a basketball
+    swish(x, y) { play(x, y, 18, (o, t) => { burst(o, t, 0.26, "bandpass", 2600, 5200, 0.42); }); },
+    clank(x, y) { play(x, y, 18, (o, t) => { tone(o, t, 0.34, "triangle", 410, 395, 0.32); tone(o, t, 0.2, "triangle", 1130, 1100, 0.14); burst(o, t, 0.04, "bandpass", 1800, 900, 0.4); }); },
     swing() { play(undefined, 0, 0, (o, t) => burst(o, t, 0.13, "bandpass", 500, 1500, 0.22)); },
     step(wet) { play(undefined, 0, 0, (o, t) => burst(o, t, wet ? 0.12 : 0.045, wet ? "bandpass" : "lowpass", wet ? 900 : 700, 260, wet ? 0.16 : 0.12)); },
     door(x, y) { play(x, y, 14, (o, t) => { burst(o, t, 0.05, "bandpass", 1800, 900, 0.3); tone(o, t + 0.17, 0.12, "sine", 120, 55, 0.7); burst(o, t + 0.17, 0.08, "lowpass", 1000, 200, 0.5); }); },

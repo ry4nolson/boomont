@@ -88,7 +88,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - paint shops clear your stars. pawn shops sell guns. both sit where osm says those businesses are.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
-- eight missions. seven come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels. action shots is made up. how they work is under "the missions".
+- nine missions. seven come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels. action shots and past due are made up. how they work is under "the missions".
 - three radio stations, engines, sirens and rain, all synthesized.
 
 ## the code
@@ -114,6 +114,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `lockedup.js` is dr. lockedup, the closed clinic on the other end of dudd's strip
 - `brutus.js` is big brutus, the pizza place between them with the hole in the front
 - `booth.js` is all your bad sides, the 360 photo booth, and the camera move that goes with it
+- `hoops.js` is wilco park: the court, the ball, the hoa and the game you play against them
 - `dance.js` is gator dance co: the building, the signs and the show
 - `jungle.js` is big mama's plants: the picture sheet they're cut from and how each one grows
 - `colossus.js` is the giant coming out of the roof behind the skeleton yard, the skull you park under and the sand worm
@@ -475,6 +476,10 @@ all your bad sides is a 360 photo booth on laurel by the interstate. it's made u
 
 the camera part works anywhere: `BOOTH.shoot({ secs, turns, slow, r, up, done })` goes around whatever you're in and calls `done` when it's over. it says no if you're dead, busted or it's already going. action shots uses it in mid air.
 
+wilco park is a basketball court on old downleaux, and the hoa thinks it's theirs. park and hoa are both made up. walk onto the ball and you can shoot around. stand still in the middle and you play them one at a time, the treasurer to 3, the secretary to 4, the president to 5. inside is 1, past the arc is 2. any action button shoots: hold it, let go in the green. close to the rim it's a dunk. on defense the same buttons steal, and jump blocks. new ball means taking it back out past the line first. walk off and that's a forfeit. it works with missions off, and past due is the same three games plus getting out of there after.
+
+all of it is `web/hoops.js`, no map tool to run. how good each one is lives in `CREW` and what they say is in `SAID`. whether a shot goes in gets decided when you let go, and the ball just flies there. everything falls over, hoops too, and nobody plays till the block comes back if you run over the north one. `raise` builds what can fall over every time the block gets built, `place` only does the lights. `plans/hoops.jpg` is what it looks like.
+
 pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
 ## the towns
@@ -515,13 +520,14 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 
 - **the line under the name:** `story` if it really happened, and it says "true story" in front of it. `tale` if we made it up.
 - **places:** never type in a spot and hope. `street`, `tail`, `house`, `flats` and `poi` find real ones, `road` puts it on the street, and cars and things slide over by themselves if there's a building in the way.
+- **on foot:** a mission doesn't need a `m.vital`. without one, checkpoints put you back on foot where you were standing. past due does that till you take the president's car.
 - **clocks:** `drivetime(from, to, speed)` is how long the real route takes. add slack to that.
 - **checkpoints:** wrap a step in `save(...)`. coming back runs the mission's setup again, then moves `m.vital`, reloads it, and restores every number on `m`. so keep the mission's numbers on `m`, not in a `let`, and don't pick random places in the setup. the second argument goes easy on the numbers, so nobody comes back with 2 seconds on the clock.
 - **things that hop in the truck:** give an item `fly = { t: 0, x, y, z, into: v }` and it lands in the next slot in the bed, even if the truck's moving. `gone: 1` and it disappears at the other end. set `m.draw` for anything a mission has to light up every frame. not my barrels uses all of it.
 - **what it says on screen:** on a phone the clock and the meter share a line up top, and the radio, the job and little messages stack under them. the radio is one line at a time there, like subtitles, in step with the recording (`oneLine` in hud.js). a computer gets the whole call at once. a job over 45 letters goes away after ten seconds of driving (`objFade` in hud.js). stop, or open the menu, and it's back.
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
 
-`node tools/missioncheck.js` has a robot play all eight start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+`node tools/missioncheck.js` has a robot play all nine start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
 
 ## what's solid and what breaks
 
