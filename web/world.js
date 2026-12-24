@@ -604,7 +604,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); REFINERY.place(c, prop); clutter(c, prop);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);
@@ -726,6 +726,29 @@ const WORLD = (() => {
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = p[2 * j] - p[2 * i], dy = p[2 * j + 1] - p[2 * i + 1], l = Math.hypot(dx, dy), a = Math.atan2(dy, dx); for (let t = 1.5; t < l - 1; t += 2.6 + R() * 3) { const x = p[2 * i] + dx / l * t + dy / l * 0.35, y = p[2 * i + 1] + dy / l * t - dx / l * 0.35; if (R() < (st === 2 ? 0.15 : 0.5) && free(x, y)) dec(x, y, a, 2.4 + R() * 2.4, 1 + R() * 0.9, R() < 0.7 ? K.weedline : K.wash, WHITE, 0.147); if (st && R() < 0.07) { const e = 1.2 + R() * 2, X = p[2 * i] + dx / l * t + dy / l * e, Z = p[2 * i + 1] + dy / l * t - dx / l * e; if (free(X, Z) && clearOfRoads(X, Z, 0.5)) dec(X, Z, R() * 7, 1.7, 1.7, R() < 0.6 ? K.trash : R() < 0.5 ? K.box : K.spill, WHITE, 0.148); } } }
       if (b.flatY) { const A = Math.abs(polyArea(p)), ang = Math.atan2(p[3] - p[1], p[2] - p[0]); for (let k = 0, m = Math.min(26, A / 55); k < m; k++) { const x = lerp(b.bb[0], b.bb[2], R()), y = lerp(b.bb[1], b.bb[3], R()), z = R(), w = 1.5 + R() * 5, l = 1 + R() * 3.5; if (![[-w, -l], [w, -l], [w, l], [-w, l]].every(q => inPoly(x + q[0] * 0.7, y + q[1] * 0.7, p))) continue; dec(x, y, ang, z < 0.4 ? w : 3.6, z < 0.4 ? l : 3.6, z < 0.4 ? K.roofpatch : z < 0.75 ? K.drain : K.spill, WHITE, b.flatY + 0.03); } } }
     for (const [x, y] of c.auto || []) for (let k = 0; k < 5; k++) { const X = x + (R() - 0.5) * 24, Z = y + (R() - 0.5) * 24, t = R(); if (!free(X, Z) || !clearOfRoads(X, Z, 0.5)) continue; const g = 1 + R() * 2; const tw_ = t >= 0.8; dec(X, Z, R() * 7, tw_ ? 2.4 + R() * 2.6 : g, tw_ ? 2 + R() * 2.4 : g, t < 0.3 ? K.leaves : t < 0.5 ? K.trash : t < 0.7 ? K.weeds : t < 0.8 || R() < 0.45 ? K.patch : K.tires, WHITE, 0.136); }
+  }
+  // the yellow plastic posts that are supposed to keep people from cutting across. they run back from the corners down the middle of the wide roads.
+  // with a turn lane they go between it and the cars coming at you. somebody already got to a few of them
+  const STICK = { most: 18, gap: 2.6, back: 5 };      // how many in a row, how far apart, how far from the corner
+  // where they go on one road: [how far along, which way the corner is]
+  function stickRow(r) {
+    if (r._st) return r._st; prepRoad(r); const out = r._st = [], end = r._d[r._d.length - 1], { most, gap, back } = STICK, cuts = r._x.map(q => [q[0], q[1]]).sort((p, q) => p[0] - q[0]); let u = 0, open = false;      // open: there's a corner behind this stretch, not just the end of the line
+    for (const [x0, x1] of [...cuts, [end, end]]) {
+      const n = Math.floor((x0 - u - back * 2) / gap) + 1, last = x0 >= end - 0.01;
+      if (n >= 4) { const a = last ? 0 : Math.min(most, n), b = open ? Math.min(most, n - a - 2) : 0; for (let i = 0; i < a; i++) out.push([x0 - back - i * gap, -1]); for (let i = 0; i < b; i++) out.push([u + back + i * gap, 1]); }
+      u = Math.max(u, x1); open = true;
+    }
+    return out;
+  }
+  function sticks(c) {
+    for (const s of c.segs) {
+      const r = s.r; if (r.o || r.nice || r.c < 2 || r.c > 4 || r.w < 13 || !flatSeg(s)) continue; const row = stickRow(r), i = s.i, p = r.p, o = r._o, d0 = r._d[i], d1 = r._d[i + 1], a = Math.atan2(s.by - s.ay, s.bx - s.ax);
+      for (const [d, dir] of row) {
+        if (d < d0 || d >= d1) continue; const t = (d - d0) / (d1 - d0), off = r.five ? dir * r.w / 10 : 0, side = (e, j) => p[2 * (i + e) + j] + o[2 * (i + e) + j] * off, x = lerp(side(0, 0), side(1, 0), t), y = lerp(side(0, 1), side(1, 1), t), k = k3(x * 3.7, y * 5.3) % 100; if (k < 9 || nearSegOther(x, y, r)) continue;
+        const z = Y.road + LIFT(r), q = { k: "stick", x, y, z, low: z, a, col: [0xffd400, 0xf7c80a, 0xd9a816][k % 3], hit: 0 }; c.props.push(q);
+        if (k < 22) Object.assign(q, { hit: 1, fa: a + Math.PI / 2 * (k & 1 ? 1 : -1) + (k - 15) * 0.09, th: 1.5, sq: 1, up: 0.05, hop: 0 }); else if (k < 40) q.pr = (k - 31) * 0.02;      // flat, or leaning
+      }
+    }
   }
   // the junk that stands up
   function clutter(c, prop) {
