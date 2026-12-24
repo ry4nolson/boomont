@@ -256,21 +256,27 @@ const R3 = (() => {
   function setSky(u, d, h, over) { const g = over * 0.75, lum = (d[7][0] + d[7][1] + d[7][2]) / 3; u.uTop.value.setRGB(...d[6].map(v => lerp(v, lum * 0.36, g))); u.uHor.value.setRGB(...d[7].map(v => lerp(v, lum * 0.55, g))); u.uSun.value.copy(sunDir(h)); u.uSunC.value.setRGB(...d[1]).multiplyScalar(d[2] / 3.2); u.uStars.value = clamp((0.75 - d[2]) * 3, 0, 1) * (1 - over); u.uOver.value = over; }
 
   // ---------------------------------------------------------------- per frame
-  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camInit = false, lastX = 1e9, lastY = 1e9, treeKey = "", propVer = -1;
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camInit = false, dip = 0, roofed = 1, lastX = 1e9, lastY = 1e9, treeKey = "", propVer = -1;
   function setCamera(dt, focus) {
     FOV = env.lean || 58;
     const h = (Hd / 2) / (Math.tan(FOV * Math.PI / 360) * scale), mode = env.camMode || 0; let sx = 0, sy = 0; if (shake > 0) { sx = (Math.random() - 0.5) * shake / 14; sy = (Math.random() - 0.5) * shake / 14; }
     const z = focus.z || 0;
     if (mode >= 2) {
+      dip = 0; UNDER.reset();
       const zm = clamp(1 / zoomMul, 0.6, 2.4), up_ = focus.perch ? 1 : 0, d0 = (focus.isPed ? 5.2 + up_ * 3.4 : 7.6 + Math.min(4, Math.hypot(focus.vx, focus.vy) * 0.07) + focus.len * 0.3) * zm, up0 = (focus.isPed ? 2.7 + up_ * 1.8 : 3.1 + (focus.ht || 1.5) * 0.45) * zm, fx = Math.sin(camYaw), fy = -Math.cos(camYaw);
       // swing it over the top or down low, same distance from the car. lower than the ground turns into looking up
       const e0 = Math.atan2(up0, d0), e = clamp(e0 + look.p, 0.03, 1.25), R = Math.hypot(d0, up0), d = R * Math.cos(e), up = R * Math.sin(e);
       let k = 1; for (let t = 0.25; t <= 1; t += 0.125) if (z < 4 && buildingAt(focus.x - fx * d * t, focus.y - fy * d * t)) { k = Math.max(0.25, t - 0.15); break; } k = look.k = k < look.k ? k : look.k + (k - look.k) * Math.min(1, dt * 4);
-      camPos.set(focus.x - fx * d * k + sx * 0.3, z + up + (1 - k) * 2.5, focus.y - fy * d * k + sy * 0.3); camPos.y = Math.max(camPos.y, groundAt(camPos.x, camPos.z, z).z + 0.5);
+      camPos.set(focus.x - fx * d * k + sx * 0.3, z + up + (1 - k) * 2.5, focus.y - fy * d * k + sy * 0.3); camPos.y = Math.max(UNDER.lid(dt, focus, camPos.x, camPos.z, camPos.y), groundAt(camPos.x, camPos.z, z).z + 0.5);
       const ahead = 6 * clamp((1.25 - e) / (1.25 - e0), 0, 1); camLook.set(focus.x + fx * ahead, z + 1.2 + Math.tan(Math.max(0, 0.03 - e0 - look.p)) * (d + ahead), focus.y + fy * ahead); camera.up.set(0, 1, 0); camera.near = 0.6; camera.far = 1900;
       if (mode === 3 && !focus.isPed) { const a = focus.a, hx = Math.sin(a), hy = -Math.cos(a), o = focus.len * 0.2, ey = z + (focus.ht || focus.spec.ht) * 0.86 + (focus.bob || 0); camPos.set(focus.x + hx * o, ey, focus.y + hy * o); camLook.set(focus.x + hx * 30, ey - 0.7 + (focus.pitch || 0) * 26, focus.y + hy * 30); camera.up.set(Math.cos(a) * (focus.roll || 0) * 0.5, 1, Math.sin(a) * (focus.roll || 0) * 0.5); camera.near = 0.25; }
     } else {
       const tilt = mode === 1 ? 0.62 : 0.0; camPos.set(camX + sx, z + h * Math.cos(tilt), camY + sy + h * Math.sin(tilt)); camLook.set(camX + sx, z, camY + sy); camera.up.set(0, mode === 1 ? 1 : 0, mode === 1 ? 0 : -1); camera.near = Math.max(2, h * 0.08); camera.far = h * 3.2 + 260;
+      dip = env.cine ? 0 : UNDER.step(dt, focus);
+      if (dip > 0) {                                     // something's over the car. swing down behind it, see under.js
+        const o = UNDER.shot(focus, camX, camY, z, h, Math.PI / 2 - tilt), c = Math.cos(o.e), s = Math.sin(o.e), fx = Math.sin(o.yaw), fy = -Math.cos(o.yaw), k = Math.min(1, dip);
+        camLook.set(o.x + sx * (1 - k * 0.7), o.z, o.y + sy * (1 - k * 0.7)); camPos.set(camLook.x - fx * c * o.r, o.z + s * o.r, camLook.z - fy * c * o.r); camera.up.set(fx * s, c, fy * s); camera.near = lerp(camera.near, 0.6, k); camera.far = lerp(camera.far, 900, k);
+      }
     }
     const seated = COCKPIT.seat(camera, focus, dt, sx, sy);      // in the driver's seat the camera is bolted to the car, so everything below gets skipped
     if (seated) { const f = COCKPIT.fov(camera, focus); camera.fov += (f - camera.fov) * (COCKPIT.snap() ? 1 : Math.min(1, dt * 4)); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); return; } if (COCKPIT.snap()) camera.fov = 58;
@@ -280,13 +286,13 @@ const R3 = (() => {
   function frame(dt, focus) {
     frameDt = dt; ln = pnA = pnB = 0; U.uT.value = (U.uT.value + dt) % 5000;
     setCamera(dt, focus);
-    const mode = env.camMode || 0, far = mode >= 2 || env.cine, vx = env.cine ? camLook.x : focus.x, vy = env.cine ? camLook.z : focus.y, viewR = far ? 620 : Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 ? 190 : 60);
+    const mode = env.camMode || 0, far = mode >= 2 || env.cine, vx = env.cine ? camLook.x : focus.x, vy = env.cine ? camLook.z : focus.y, low = far ? 0 : Math.min(1, dip), viewR = far ? 620 : Math.max(Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 ? 190 : 60), low > 0 || UNDER.close(vx, vy) ? 280 : 0);      // low is how far down it's swung to get under something
     WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 7); lastX = vx; lastY = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
     // sun, sky, haze
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);
-    U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = far ? 2.2 : 7; if (env.cine || COCKPIT.on) U.uFadeR.value = 0.01;
+    U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = far ? 2.2 : lerp(7, 2.2, low); if (env.cine || COCKPIT.on) U.uFadeR.value = 0.01;
     sun.color.setRGB(...d[1]); sun.intensity = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) + env.flash * 5; hemi.color.setRGB(...d[3]); hemi.groundColor.setRGB(...d[4]); hemi.intensity = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) + env.flash * 2;
-    setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uFogD.value = far ? lerp(620, 380, Math.max(over * 0.8, night * 0.3)) : 2600;
+    setSky(skyMat.uniforms, d, H, over); sky.visible = far || low > 0; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uFogD.value = far ? lerp(620, 380, Math.max(over * 0.8, night * 0.3)) : 2600 * Math.pow(230 / 2600, low);
     let best = envs[0]; for (const e of envs) if (e[0] < 90 && Math.abs(e[0] - H) < Math.abs(best[0] - H)) best = e; if (H > 20.6) best = envs[0]; if (over > 0.5 && night < 0.5) best = envs[4]; scene.environment = best[1];
     // shadows follow the view, snapped to whole texels so edges don't crawl
     const span = far ? 95 : Math.min(260, Math.hypot(Wd, Hd) / 2 / scale + (mode ? 40 : 14)), cx = env.cine ? vx : far ? focus.x + Math.sin(camYaw) * 55 : camX, cy = env.cine ? vy : far ? focus.y - Math.cos(camYaw) * 55 : camY - (mode === 1 ? 22 : 0), tx = span * 2 / quality.shadow * 4, sxx = Math.round(cx / tx) * tx, syy = Math.round(cy / tx) * tx;
@@ -295,7 +301,7 @@ const R3 = (() => {
     sight(sd, sxx, syy, span, COCKPIT.look(focus, quality.mir || 0));
     // light map window
     PHOTO.update(cx, cy);
-    const lh = far ? 210 : span * 1.02 + 10; U.uLMc.value.set(cx, cy, lh);
+    const lh = far ? 210 : lerp(span * 1.02 + 10, 210, low); U.uLMc.value.set(cx, cy, lh);
     const inLM = (x, y, r) => Math.abs(x - cx) < lh + r && Math.abs(y - cy) < lh + r;
 
     U.uSunL.value.copy(sun.color).multiplyScalar(sun.intensity * (1 - night)); U.uSunD.value.copy(sd); uTrace.value = quality.trace === false ? 0 : 1;
@@ -307,7 +313,7 @@ const R3 = (() => {
     pB.m.uniforms.uPxH.value = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; pA.m.uniforms.uAmb.value.setRGB(...d[3]).multiplyScalar(0.5 + d[2] * 0.12);
     if (dDirty) { dp.needsUpdate = dc.needsUpdate = true; dDirty = false; }
     lmMesh.geometry.instanceCount = ln; lPos.needsUpdate = lCol.needsUpdate = lDir.needsUpdate = lCut.needsUpdate = true;
-    rainMesh.visible = env.rain > 0.02; rainMesh.material.uniforms.uA.value = env.rain * (far ? 0.5 : 0.75); rainMesh.material.uniforms.uF.value.set(far ? camera.position.x : cx, 0, far ? camera.position.z : cy, far ? 60 : span * 1.8);
+    rainMesh.visible = env.rain > 0.02; if (rainMesh.visible) roofed += ((UNDER.over(camera.position.x, camera.position.z, camera.position.y - 3) ? 0.15 : 1) - roofed) * Math.min(1, dt * 8); rainMesh.material.uniforms.uA.value = env.rain * lerp(0.75, 0.5, far ? 1 : low) * roofed; { const down = far || low > 0.5; rainMesh.material.uniforms.uF.value.set(down ? camera.position.x : cx, 0, down ? camera.position.z : cy, down ? 60 : span * 1.8); }
     floodMesh.visible = (env.flood || 0) > 0.01; if (floodMesh.visible) floodMesh.position.set(vx, 0.1 + env.flood, vy);
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
