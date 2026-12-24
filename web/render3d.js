@@ -459,7 +459,8 @@ const R3 = (() => {
     m.count = n; done(m);
   }
   function drawHeli(h) { heli.count = h ? 1 : 0; rotor.visible = !!h; if (h) { place(heli, 0, h.x, h.y, h.z, h.a, h.tilt || 0, h.roll || 0, 1.15); heli.A.iSt.setXYZW(0, 0, 0, 1, 0); heli.A.iCol.setXYZ(0, 1, 1, 1); rotor.position.set(h.x, h.z + 3.35, h.y); rotor.rotation.y = U.uT.value * 31; } done(heli); }
-  function setMarkers(list) { marker.forEach((g, i) => { const t = list[i]; g.visible = !!t; if (!t) return; const p = 1 + Math.sin(U.uT.value * 4) * 0.05, r = t.r || 4; g.position.set(t.x, (t.z || 0) + 0.17, t.y); g.scale.set(r * p, 1, r * p); g.tube.scale.y = t.r < 2 ? 2.4 : 9; g.tube.position.y = g.tube.scale.y / 2; g.tube.visible = Math.hypot(camera.position.x - t.x, camera.position.z - t.y) > r + 1.5 || camera.position.y > 14; C.set(t.col); g.ring.material.color.copy(C).multiplyScalar(1.5); g.tube.material.uniforms.c.value.copy(C); light(t.x, t.y, r * 2.6, C.r * 0.9, C.g * 0.9, C.b * 0.9); }); }
+  function setMarkers(list) { marker.forEach((g, i) => { const t = list[i]; g.visible = !!t; if (!t) return; const p = 1 + Math.sin(U.uT.value * 4) * 0.05, r = t.r || 4; g.position.set(t.x, (t.z || 0) + 0.17, t.y); g.scale.set(r * p, 1, r * p); g.tube.scale.y = t.r < 2 ? 2.4 : 9; g.tube.position.y = g.tube.scale.y / 2; g.tube.visible = Math.hypot(camera.position.x - t.x, camera.position.z - t.y) > r + 1.5 || camera.position.y > 14; C.set(t.col); g.ring.material.color.copy(C).multiplyScalar(1.5); g.tube.material.uniforms.c.value.copy(C).multiplyScalar(camera.position.y > 40 ? 1 : clamp((Math.hypot(camera.position.x - t.x, camera.position.z - t.y) - r) / 26, 0.1, 1));      // thins out as you get to it, or the whole screen goes green
+      light(t.x, t.y, r * 2.6, C.r * 0.9, C.g * 0.9, C.b * 0.9); }); }
 
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
