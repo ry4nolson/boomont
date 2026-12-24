@@ -85,7 +85,7 @@ const MAIN = (() => {
     if (S.state === "title") { titleT += dt; const a = titleT * 0.045 + 2.3, r = 235, [hx, hy] = home; env.cine = { pos: [hx + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, hy + Math.sin(a) * r], look: [hx - 20, 24, hy - 20] }; camX = hx; camY = hy; scale = 4; NPC.step(dt); R3.frame(dt, { x: hx, y: hy, z: 0, vx: 0, vy: 0, len: 4 }); return; }
     if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") { if (pad.ry) $("pause").scrollTop += pad.ry * dt * 900; return; } HUD.mapPad(dt); SFX.update(dt); return; }
     const g = dt * S.slow; for (let i = 0; i < 2; i++) GAME.tick(g / 2); weather(g); moveCamera(dt); if (helpT > 0 && (helpT -= dt) <= 0) $("help").classList.add("gone");
-    R3.frame(g, car); NET.tags(); HUD.update(dt); SFX.update(dt);
+    R3.frame(g, car); NET.tags(); GUIDE.sign(dt); HUD.update(dt); SFX.update(dt);
   }
 
   // ---------------------------------------------------------------- menus

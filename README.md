@@ -99,6 +99,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `npc.js` people, and what shows up on the road and when
 - `game.js` driving, walking, guns, cops, shops
 - `audio.js`, `hud.js`, `missions.js`
+- `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. colors match the minimap: purple is a spot you picked, yellow is a job
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
