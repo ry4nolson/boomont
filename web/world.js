@@ -168,15 +168,19 @@ const WORLD = (() => {
   }
   // ---- who's on top. two streets that cross are at the same height, so if both get drawn the graphics chip flips a coin for every pixel, every frame,
   // and the corner flickers. so only one gets drawn. the bigger street keeps its pavement and the other one gets cut out around it
-  const LIFT = r => (8 - Math.min(8, r.c)) * 0.0016, TUCK = 0.02;      // the one that got cut still slides this far under, so there's no gap
-  const beats = (a, i, b, j) => (a === b ? i - j : a.c - b.c || b.wide - a.wide || (a.n ?? 1e9) - (b.n ?? 1e9) || a.id - b.id) < 0;
+  let niceEnds = null; const LIFT = r => (8 - Math.min(8, r.c)) * 0.0016, TUCK = 0.02;      // the one that got cut still slides this far under, so there's no gap
+  const nice = r => r.nice ? 1 : 0;      // mlk beats everybody
+  const beats = (a, i, b, j) => (a === b ? i - j : nice(b) - nice(a) || a.c - b.c || b.wide - a.wide || (a.n ?? 1e9) - (b.n ?? 1e9) || a.id - b.id) < 0;
   // the outline of one piece of street, the same corners it gets drawn with
   function outline(r, i) {
     const l = r._q || (r._q = []); if (l[i] !== undefined) return l[i]; prepRoad(r); const h = r.w / 2, T = trim(r, i, h), p = r.p, o = r._o; if (T === null) return l[i] = null;
     const q = [[0, h], [0, -h], [1, -h], [1, h]].map(([e, a]) => { const u = T ? T[a > 0 ? 0 : 1][e] : e; return [lerp(p[2 * i] + o[2 * i] * a, p[2 * i + 2] + o[2 * i + 2] * a, u), lerp(p[2 * i + 1] + o[2 * i + 1] * a, p[2 * i + 3] + o[2 * i + 3] * a, u)]; });
     const za = r.z ? r.z[i] : 0, zb = r.z ? r.z[i + 1] : 0, z = (x, y) => za === zb ? za : lerp(za, zb, segT(x, y, p[2 * i], p[2 * i + 1], p[2 * i + 2], p[2 * i + 3]));
     const cut = blade(q, z), two = cut ? [cut] : [blade([q[0], q[1], q[2]], z), blade([q[0], q[2], q[3]], z)].filter(Boolean);      // a really tight bend folds over itself. that one goes in halves
-    return l[i] = { T, cuts: two };
+    // where this piece runs into the next one, cut a hair past the line instead of short of it. otherwise a sliver of the other street shows between them
+    if (cut) for (const [k, end] of [[i, 0], [i + 1, 1]]) { const x = p[2 * k], y = p[2 * k + 1], nd = nodes.get(NK(x, y)), last = k === 0 || k === p.length / 2 - 1; if (last && !(r.nice && nd && nd.n > 1)) continue; const ux = p[2 * i + 2] - p[2 * i], uy = p[2 * i + 3] - p[2 * i + 1], L = Math.hypot(ux, uy) || 1, s = end ? -1 : 1;
+      let best = null, bd = 0.9; for (const e of cut.e) { const d = (e[0] * ux + e[1] * uy) / L * s; if (d > bd && Math.abs(e[0] * x + e[1] * y - e[2]) < 0.3) { bd = d; best = e; } } if (best) best[3] = -TUCK; }
+    if (cut) cut.r = r; return l[i] = { T, cuts: two };
   }
   // a shape to cut with: every side as a line, and what's inside is on the plus side of all of them. null if it's dented
   function blade(q, z) {
@@ -199,14 +203,16 @@ const WORLD = (() => {
   function lay(r, i, k, shapes, mat, col) {
     let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const f of shapes) for (const v of f) { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); y0 = Math.min(y0, v[2]); y1 = Math.max(y1, v[2]); }
     const by = [], seen = new Set(), base = Y.road + LIFT(r), add = c => { if (c && c.bb[0] < x1 && c.bb[2] > x0 && c.bb[1] < y1 && c.bb[3] > y0) by.push(c); };
-    for (const s of query(x0, y0, x1, y1, "segs")) { const q = s.r; if (q.c > 8) continue; if (i === null || beats(q, s.i, r, i)) { const l = outline(q, s.i); if (l) l.cuts.forEach(add); }
+    for (const s of query(x0, y0, x1, y1, "segs")) { const q = s.r; if (q.c > 8) continue; if (i === null ? nice(q) >= nice(r) : beats(q, s.i, r, i)) { const l = outline(q, s.i); if (l) l.cuts.forEach(add); }
       if (i === null && !seen.has(q)) { seen.add(q); for (const e of [0, q.p.length / 2 - 1]) if (q === r ? e < k : beats(q, 0, r, 0)) add(roundEnd(q, e).cut); } }
-    const b = bucket(mat), tuck = new Set();
+    if (i !== null && !r.nice) { if (!niceEnds) niceEnds = MAP.roads.filter(q => q.nice).flatMap(q => [roundEnd(q, 0).cut, roundEnd(q, q.p.length / 2 - 1).cut]); niceEnds.forEach(add); }      // and so do its round ends, or a tan street runs through the middle of them
+    const b = bucket(mat), tuck = new Set(), hid = (x, y) => { for (const c of tuck) if (c.e.every(([nx, ny, d]) => x * nx + y * ny > d - 0.004)) return true; return false; };
     for (const f of shapes) { let left = [f];
-      for (const c of by) { const next = []; for (const g of left) { const out = []; let g_ = g; for (const [nx, ny, d] of c.e) { const [a, o] = split(g_, nx, ny, d + TUCK); if (o) out.push(o); g_ = a; if (!a) break; }
+      for (const c of by) { const next = []; for (const g of left) { const out = []; let g_ = g; for (const [nx, ny, d, t = TUCK] of c.e) { const [a, o] = split(g_, nx, ny, d + (c.r === r || r.nice ? TUCK : t));      // a street never does that to itself
+            if (o) out.push(o); g_ = a; if (!a) break; }
           if (!g_) { next.push(g); continue; } let dz = 0, top = -1; for (const v of g_) { const h = v[1] - base - c.z(v[0], v[2]); dz += h / g_.length; top = Math.max(top, h); } if (Math.abs(dz) > 0.06 || c.round && top > 0.02) { next.push(g); continue; } tuck.add(c); next.push(...out); } if (!(left = next).length) break; }      // one's over the other, like a bridge, or it's a round end that tips down into the ground. leave it alone
       const under = (v, c, d0) => c.e.every(([nx, ny, d]) => v[0] * nx + v[2] * ny > d + d0);
-      for (const g of left) { if ([...tuck].some(c => g.every(v => under(v, c, -0.004)))) continue;      // a crumb, all of it tucked under
+      for (const g of left) { if (i !== null && tuck.size && g.every((v, j) => { const w = g[(j + 1) % g.length]; return hid(v[0], v[2]) && hid((v[0] + w[0]) / 2, (v[2] + w[2]) / 2); }) && hid(g.reduce((t, v) => t + v[0], 0) / g.length, g.reduce((t, v) => t + v[2], 0) / g.length)) continue;      // a crumb, all of it tucked under. sometimes under two, along the line where they meet. round ends keep theirs, it fills the crack where two pieces of a street meet
         const l = g.map(v => { for (const c of tuck) if (under(v, c, 0.001)) { v = v.slice(); v[1] -= 0.003; break; } return v; }); for (let j = 1; j + 1 < l.length; j++) b.tri(l[0], l[j], l[j + 1], UP, col); } }
   }
   // cut a shape along a line. [the plus side, the other side], null for nothing
