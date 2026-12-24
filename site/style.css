@@ -45,6 +45,8 @@ figcaption { padding: 9px 0 0; font-size: 22px; line-height: 1.2; }
 .signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr)); gap: 30px 20px; margin-top: 40px; }
 .signs li { line-height: 1.4; }
 .sign { display: grid; place-items: center; height: 104px; margin-bottom: 12px; padding: 0 12px 6px; background: var(--b); color: var(--t); border: 5px solid var(--e); font-size: 34px; line-height: .86; text-align: center; box-shadow: 9px 12px 0 rgb(27 25 23 / .26); }
+/* the two Ls stacked, same shape as T.hell in web/textures.js */
+.hell { display: block; height: 1.15em; margin-top: 6px; fill: currentColor; }
 .neon { text-shadow: 0 0 16px color-mix(in srgb, var(--t) 75%, transparent); }
 
 .blades { display: flex; flex-wrap: wrap; gap: 14px 12px; margin: 40px 0 34px; }
