@@ -302,7 +302,7 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
     if (mask) glow += `
 if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id + 9.1); ${o.kit ? "vec2 kc = floor(fract(vMapUv) * 4.); r = max(r, step(2.5, kc.x) * step(2.5, kc.y) * step(.25, r)); id += kc; " : ""}
   vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float sk = skyAt(vWP + wn * 1.2); vec3 N = normalize(floor(vec3(wn.x, 0., wn.z) * 128. + .5) + 1e-3), V = normalize(vWP - uCam); vec2 T = vec2(-N.z, N.x); vec3 d = vec3(dot(V.xz, T), V.y, max(.04, -dot(V, N)));
-  float shop = step(.5, wm.b), W = mix(3.6, 14.2, shop), D = mix(3.4, 7., shop), F = 3.2, al = dot(vWP.xz, T), y = vWP.y + .02; vec2 rm = vec2(floor(al / W), floor(y / F)); vec3 o_ = vec3(al - rm.x * W, y - rm.y * F, 0.);
+  float shop = step(.5, wm.b), kind = floor(vMapUv.x / 16. + .001) * shop, W = mix(3.6, 14.2, shop), D = mix(3.4, 7., shop), F = 3.2, al = dot(vWP.xz, T), y = vWP.y + .02; vec2 rm = vec2(floor(al / W), floor(y / F)); vec3 o_ = vec3(al - rm.x * W, y - rm.y * F, 0.);
   float sd = floor(T.x * 9. + .5) + floor(T.y * 5. + .5) * 3.; rm = mod(rm + vec2(sd, 0.), 97.); float q1 = h21(rm + .31), q2 = h21(rm + 31.7), on = max(step(mix(.6, .3, shop), q1) * smoothstep(.2, .7, uNight), shop * step(.2, q1) * .24);      // stores leave the lights on all day
  
   vec3 lampC = mix(vec3(1.5, .92, .46), vec3(1.05, 1.12, 1.1), step(mix(.8, .45, shop), q2)); vec3 amb = dot(uFog, vec3(.42)) * vec3(1., .98, .93) * (1. - uNight), refl;
@@ -310,10 +310,21 @@ if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id +
   vec3 wall_ = mix(mix(vec3(.5, .46, .38), vec3(.36, .42, .44), q2), mix(vec3(.5, .47, .42), vec3(.3, .36, .38), q2), shop), c = wall_;
   if (t == tt.y) c = d.y > 0. ? vec3(.6) + step(.5, fract(h.z * .55)) * step(abs(fract(h.x * .5) - .5), .2) * shop * (.6 + 2. * on) : mix(vec3(.2, .13, .08), vec3(.3, .29, .27), shop);
   else if (t == tt.z) { float k = fract(h.x * .37 + q1); c *= mix(1., .35, step(abs(k - .5), .13) * step(h.y, 2.05) * (1. - shop)); c = mix(c, vec3(.13, .1, .08) + .3 * vec3(q2, .4, q1), step(abs(fract(h.x * .29 + q2) - .5), .16) * step(abs(h.y - 1.65), .32) * (1. - shop)); }
-  // shelves in the shops, a couch or a table in the houses
-  for (int i = 0; i < 2; i++) { float z = (float(i) * 2.3 + 1.1 + q2 * .8) * mix(.8, 1., shop), s = z / d.z; if (s < t) { vec3 p = o_ + d * s; float hh = mix(.85, 1.25 + .5 * float(i), shop) - .1 * q1, gap = step(mix(.35, .16, shop), abs(fract(p.x / mix(2.9, 3.2, shop) + q1 + float(i) * .37) - .5) * 2.);
-    if (p.y > 0. && p.y < hh && gap > .5) { float cx = floor(p.x * 5.5), cy = floor(p.y * 2.6), k = h21(mod(vec2(cx, cy * 3. + float(i) * 9.), 61.) + q1), ck = fract(k * 9.1), px = smoothstep(.25, .9, fwidth(al) * 5.5); vec3 g = ck < .3 ? vec3(.5, .13, .09) : ck < .5 ? vec3(.62, .55, .42) : ck < .68 ? vec3(.12, .22, .36) : ck < .82 ? vec3(.6, .42, .1) : vec3(.16, .3, .15); g = mix(vec3(.36, .3, .23), g * (.7 + .6 * k), .8 * (1. - px)) * mix(step(.12, fract(p.y * 2.6)) * step(fract(p.y * 2.6), .55 + k * .4), .55, px); c = mix(mix(vec3(.17, .13, .1), vec3(.2, .24, .3), q2) * (.8 + .3 * step(hh * .55, p.y)), g + .03, shop); h = p; t = s; break; } } }
+  // what's in there depends on what kind of place it is: 1 somewhere to eat, 2 clothes, 3 an office, 4 closed down, 5 washers. shelves in the rest, a couch or a table in the houses
+  if (kind > .5 && t != tt.y) { vec3 pc = q2 < .25 ? vec3(.3, .1, .08) : q2 < .5 ? vec3(.13, .23, .25) : q2 < .75 ? vec3(.4, .31, .17) : vec3(.2, .25, .17); if (kind < 1.5) c = mix(c, pc, step(h.y, 1.15)); else if (kind < 2.5) c = mix(c, pc, .5 * step(1.9, h.y)); else if (kind < 3.5) c = vec3(.56, .56, .53);
+    float fr_ = step(abs(fract(h.x * .31 + h.z * .31 + q1) - .5), .15) * step(abs(h.y - 1.85), .34); if (kind < 3.5) c = mix(c, .1 + .5 * vec3(q1, q2, fract(q1 * 7.)), fr_); }
+  if (kind < 3.5 || kind > 4.5) for (int i = 0; i < 2; i++) { float z = (float(i) * 2.3 + 1.1 + q2 * .8) * mix(.8, 1., shop), s = z / d.z; if (s < t) { vec3 p = o_ + d * s; float hh = mix(.85, 1.25 + .5 * float(i), shop) - .1 * q1, gap = step(mix(.35, .16, shop), abs(fract(p.x / mix(2.9, 3.2, shop) + q1 + float(i) * .37) - .5) * 2.);
+    if (kind > .5) { float px = p.x + float(i) * 1.1 + q1 * 2., f = fract(px / 2.2), k = h21(mod(vec2(floor(px / 2.2), float(i) * 7.), 61.) + q2), hit = 0.; vec3 g = c;
+      if (kind < 1.5) { hit = max(step(abs(f - .5), .3) * step(abs(p.y - .76), .035), max(step(abs(f - .5), .02) * step(p.y, .74), step(.36, abs(f - .5)) * step(abs(f - .5), .47) * step(p.y, .98) * step(.42, p.y))); g = p.y > .7 && p.y < .8 ? vec3(.42, .3, .18) : mix(vec3(.34, .08, .06), vec3(.12, .12, .12), step(.5, q2)); if (p.y > 2. && p.y < 2.24 && abs(f - .5) < .09) { hit = 1.; g = vec3(1.6, 1.1, .6) * (.3 + on); } }
+      else if (kind < 2.5) { float s2 = floor(px * 9.), k2 = h21(mod(vec2(s2, float(i) * 5. + 3.), 61.) + q1); hit = step(abs(f - .5), .4) * step(.55 + .22 * k2, p.y) * step(p.y, 1.42); g = p.y > 1.37 ? vec3(.3) : mix(vec3(.05 + .4 * k2), .06 + .4 * vec3(k2, fract(k2 * 5.3), fract(k2 * 9.7)), .45) * (.75 + .25 * step(.18, fract(px * 9.))); }
+      else if (kind < 3.5) { hit = step(abs(f - .5), .36) * step(p.y, .76) * step(.3, k); g = p.y > .7 ? vec3(.4, .3, .2) : vec3(.26, .22, .18); if (k > .5 && abs(f - .55) < .12 && abs(p.y - 1.) < .16) { hit = 1.; g = vec3(.05, .06, .08); } }
+      else { float m = fract(px / .74); hit = step(p.y, 1.05 + float(i) * .9) * step(.03, m); g = vec3(.62, .64, .64); float r_ = length(vec2((m - .5) * .74, fract(p.y / .98) * .98 - .5)); g = r_ < .2 ? vec3(.06, .08, .1) : r_ < .25 ? vec3(.4, .42, .44) : g; }
+      if (p.y > 0. && hit > .5) { c = g; h = p; t = s; break; } }
+    else if (p.y > 0. && p.y < hh && gap > .5) { float cx = floor(p.x * 5.5), cy = floor(p.y * 2.6), k = h21(mod(vec2(cx, cy * 3. + float(i) * 9.), 61.) + q1), ck = fract(k * 9.1), px = smoothstep(.25, .9, fwidth(al) * 5.5); vec3 g = ck < .3 ? vec3(.5, .13, .09) : ck < .5 ? vec3(.62, .55, .42) : ck < .68 ? vec3(.12, .22, .36) : ck < .82 ? vec3(.6, .42, .1) : vec3(.16, .3, .15); g = mix(vec3(.36, .3, .23), g * (.7 + .6 * k), .8 * (1. - px)) * mix(step(.12, fract(p.y * 2.6)) * step(fract(p.y * 2.6), .55 + k * .4), .55, px); c = mix(mix(vec3(.17, .13, .1), vec3(.2, .24, .3), q2) * (.8 + .3 * step(hh * .55, p.y)), g + .03, shop); h = p; t = s; break; } } }
   float far_ = exp(-h.z * mix(.5, .26, shop)); vec3 room = c * amb * far_ * mix(.55, .75, shop) + c * lampC * on * (.5 + .5 * smoothstep(D, 0., h.z)) * mix(.75, 1.25, shop) * (.6 + .6 * q2) + c * amb * shop * .12;
+  // paper on the inside of the glass where somebody went out of business, and a poster or two on the ones that didn't
+  if (shop > .5) { vec2 cu = fract(vMapUv * 4.); float ph = h21(id + 4.4); if (kind > 3.5 && kind < 4.5) { float cr = texture2D(uNoise, vMapUv * vec2(1.7, 1.1) + r).r; room = mix(room, vec3(.42, .34, .23) * (.75 + .5 * cr) * (amb * .8 + lampC * on * .3), step(.16, abs(cu.y - .98 + cr * .3)) * step(cu.y, .72 + .2 * sin(floor(cu.x * 4.) * 9. + r * 9.))); }
+    vec2 pq = (cu - vec2(.2 + .5 * r2, .42 + .2 * ph)) / vec2(.065, .105); if (kind < 3.5 && ph > .62 && max(abs(pq.x), abs(pq.y)) < 1.) { vec3 pc = r < .3 ? vec3(.34, .07, .05) : r < .55 ? vec3(.42, .34, .12) : r < .8 ? vec3(.42, .42, .38) : vec3(.07, .13, .24); room = (abs(pq.y - .35) < .2 && abs(pq.x) < .75 || abs(pq.y + .3) < .08 && abs(pq.x) < .6 ? vec3(.55) - pc * .7 : pc) * (amb * 1.1 + lampC * on * .35 + uSunL * .06 * sk); } }
   vec3 R = reflect(V, N); float az = atan(R.z, R.x), sil = .1 + .13 * texture2D(uNoise, vec2(az * .21, .13)).r + .12 * step(.52, texture2D(uNoise, vec2(floor(az * 9.) * .073, .6)).g), up = R.y + .02 * (r - .5) + .05;
   float cl = texture2D(uNoise, R.xz / (max(R.y, 0.) + .25) * .11 + vWP.xz * .002).r; refl = mix(mix(uFog, uTopC, smoothstep(.05, .6, up)), uFog * 1.15 + uSunL * .05, smoothstep(.5, .68, cl) * .7); refl = mix(refl, uFog * vec3(.2, .22, .19) + uSunL * .012, smoothstep(sil + .015, sil - .015, up));
   float fr = .16 + .84 * pow(1. - clamp(-dot(V, N), 0., 1.), 4.); ${o.kit ? "" : "fr = mix(fr, 1., .28);"}
@@ -366,17 +377,19 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }`;
 const COMPOSITE_FRAG = `
-varying vec2 vUv; uniform sampler2D tA, tB, tO; uniform float uOcc, uExp, uBloom, uVig, uGrain, uSat, uAb, uHurt, uT, uFlash, uGrey, uCon; uniform vec3 uTint, uLift;
+varying vec2 vUv; uniform sampler2D tA, tB, tO, tR; uniform vec3 uRay; uniform float uGrade, uOcc, uExp, uBloom, uVig, uGrain, uSat, uAb, uHurt, uT, uFlash, uGrey, uCon; uniform vec3 uTint, uLift;
 vec3 aces(vec3 x) { const mat3 a = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777), b = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602);
   x = a * x; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .4329510) + .238081); return clamp(b * x, 0., 1.); }
 void main() {
   vec2 c = vUv - .5; float r = dot(c, c); vec2 o = c * r * uAb;
   vec3 h = vec3(texture2D(tA, vUv - o).r, texture2D(tA, vUv).g, texture2D(tA, vUv + o).b);
   if (uOcc > 0.) h *= mix(1., texture2D(tO, vUv).r, uOcc);
-  h = h + texture2D(tB, vUv).rgb * uBloom;
+  h = h + texture2D(tB, vUv).rgb * uBloom; if (uRay.r > 0.) h += texture2D(tR, vUv).r * uRay;
   h *= uExp * (1. + uFlash); h = aces(h);
   h = pow(h, vec3(1. / 2.2));
   h = mix(vec3(dot(h, vec3(.3, .59, .11))), h, uSat); h = (h - .5) * uCon + .5; h = h * uTint + uLift * (1. - h); { float mx = max(h.r, max(h.g, h.b)), mn = min(h.r, min(h.g, h.b)); h = mix(h, vec3(dot(h, vec3(.3, .59, .11))), .3 * smoothstep(.4, .95, mx - mn)); }      // nothing outside is that red
+  // sunlight is warm and what it misses is lit by the sky, so the bright half leans gold and the dark half leans blue green
+  { float l = dot(h, vec3(.3, .59, .11)); h += uGrade * (vec3(-.03, .004, .022) * smoothstep(.5, .08, l) * smoothstep(0., .1, l) + vec3(.018, .006, -.018) * smoothstep(.42, .85, l)); h = mix(h, h * h * (3. - 2. * h), .22 * uGrade); }
   h *= 1. - r * uVig; h = mix(h, vec3(.55, 0., 0.), uHurt * smoothstep(.12, .5, r));
   h = mix(h, vec3(dot(h, vec3(.3, .59, .11))), uGrey);
   h += (fract(sin(dot(vUv + fract(uT), vec2(12.9898, 78.233))) * 43758.5453) - .5) * uGrain;
@@ -404,6 +417,14 @@ void main() {
   float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))), o = 0., R = clamp(z * .05, .7, 2.4); vec2 sc = min(vec2(R / z) / uPr.xy * .5, vec2(.16));
   for (int i = 0; i < 9; i++) { float k = (float(i) + n) / 9., a = (float(i) + n) * 2.399963; vec2 q = mid(me + vec2(cos(a), sin(a)) * sqrt(k) * sc); vec3 v = pos(q, lin(q)) - P; float vv = dot(v, v), c = max(0., dot(v, N) - .012 * z * .1 - .015) / sqrt(vv + 1e-4); o += c * smoothstep(R * R * 1.6, R * R * .3, vv); }
   o = pow(clamp(1. - o / 9. * 2.7, 0., 1.), 1.35); gl_FragColor = vec4(mix(o, 1., smoothstep(uFar * .55, uFar, z)), z, 0., 1.);
+}`;
+// sun shafts. walk from here toward the sun and count how much of the way is open sky
+const RAY_FRAG = `
+varying vec2 vUv; uniform highp sampler2D tD; uniform vec2 uSunP; uniform float uAsp;
+void main() {
+  vec2 d = uSunP - vUv; float far_ = length(d * vec2(uAsp, 1.)), n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))), s = 0., w = 0.; d *= min(1., .75 / max(far_, 1e-3));
+  for (int i = 0; i < 28; i++) { float k = (float(i) + n) / 28.; vec2 q = vUv + d * k; if (max(abs(q.x - .5), abs(q.y - .5)) > .5) { if (q.y > 1.) { s += .6 * (1. - k); w += 1. - k; } continue; } s += step(.99999, textureLod(tD, q, 0.).r) * (1. - k); w += 1. - k; }
+  gl_FragColor = vec4(s / max(w, .01) * exp(-far_ * 1.5), 0., 0., 1.);
 }`;
 const OBLUR_FRAG = `
 varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx;
