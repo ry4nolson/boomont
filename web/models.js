@@ -100,6 +100,8 @@ const VEH = {
 };
 // ryan's car. what it looks like is in ratrod.js
 VEH.ratrod = { name: "the rat rod", len: 3.94, wid: 1.8, ht: 1.28, top: 77, mu: 0.97, pw: 205, pull: 0.86, rwd: 1, acc: 22, grip: 9, turn: 1.14, mass: 1.05, hp: 100, w: 0, paint: 0x3b3b39 };
+// his side by side, sxs.js. dirt: grass and mud don't slow it down or cost it any grip
+VEH.sxs = { name: "the side by side", len: 2.95, wid: 1.52, ht: 1.95, top: 30, mu: 0.9, pw: 74, pull: 0.72, rwd: 0, acc: 14, grip: 9, turn: 1.15, mass: 0.8, hp: 110, w: 0, paint: 0xb4b8bb, dirt: 1 };
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 
 // ---------------------------------------------------------------- people

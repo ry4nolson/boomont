@@ -419,7 +419,7 @@ const R3 = (() => {
   }
   let frameDt = 0.016;
   let tickV = 0;
-  const WHEEL = { compact: 0.315, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, truck: 0.46, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32 };      // how big around the tires are
+  const WHEEL = { compact: 0.315, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, truck: 0.46, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32, sxs: 0.33 };      // how big around the tires are
   function drawVehicles(night, inLM) {
     tickV++;
     if (vehTodo.length && tickV % 3 === 0) vehTodo.shift()();

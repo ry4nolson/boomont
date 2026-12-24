@@ -306,6 +306,14 @@ it says itself what breaks off: anything made inside `m.piece("front", ...)` lea
 
 `dash` is the inside, ryan's real dash off a photo: a bedliner box, an orange plate with five yellow gauges, the ignition and kill switch panels, five lit switches, his wheel and shifter. cockpit.js calls it instead of its own dash when a car's gauges are `"box"`. the gauges are real (speed, revs, oil goes with revs, water climbs as the car gets beat up, the amber lamp is the blinker or a hurt car). there's no radio in it because he hasn't got one. picture: plans/rat-rod-dash.jpg.
 
+## the side by side
+
+ryan's work utv, off two photos of the real one. it lives in `web/sxs.js`, and traffic never spawns it. about 12,500 triangles up close. same idea as the rat rod: meters, z is minus at the nose, `both` mirrors the right side to the left. `hood` is the height of the hood anywhere on it, so the stripes laid on top follow it. `cage` is the bent tube, `cab` is a shape nobody sees that the windshield gets cut from and the seats get measured off of. the bumper and the tailgate break off, nothing else does. no names or badges on it, keep it that way.
+
+it's open, so `open: 1` in its `CABIN` line (cockpit.js) means no doors, no roof lining, no wipers, one bench, and the cabin doesn't get hollowed out. from the driver's seat the cage and roof you see are the outside of the thing. the windshield's scratched: seam numbers past 30 on the glass do that in shaders.js, `uOld` does it from the inside.
+
+`dirt: 1` in `VEH` is what makes it an off road rig. grass and mud don't cost it any grip or speed, standing water barely slows it down, and it throws dirt. it does about 63 everywhere, which beats everything else on grass and nothing on the street. any car can have it.
+
 ## in the driver's seat
 
 `web/cockpit.js`. it's `env.camMode` 4. every car has an inside: dash, wheel, hands, gauges that read right, mirrors that show what's behind you, visors, seats, wipers. each one gets built the first time you sit in it, 21,000 to 35,000 triangles.
