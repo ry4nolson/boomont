@@ -160,7 +160,8 @@ float vegW = 0.;
     vec3 t = p; t.b = min(t.b, t.g * .56); t.r = max(t.r, t.g * .78); t = mix(t, vec3(l) * vec3(.93, 1.1, .5), .35);
     float cl = texture2D(uNoise, g2 / 13.).b * .6 + nC.g * .4; vec3 G = t * mix(dg, dh, .5) * mix(vec3(.9, .93, .86), vec3(1.08, 1.06, 1.), smoothstep(.3, .7, cl)) * mix(vec3(.84, .9, .8), vec3(1.14, 1.08, .98), smoothstep(.35, .65, nB.b * .6 + nB.r * .4)); G = mix(G, vec3(l) * vec3(1.32, 1.08, .74), smoothstep(.6, .72, nC.g * .5 + nB.g * .5) * .4);
     vec3 a0 = max(texture2D(uAsph, vWP.xz / 7., 12.).rgb, .01); vec3 A = mix(p, vec3(l) * vec3(1.05, 1., .93), .45) * mix(vec3(1.), texture2D(uAsph, vWP.xz / 7.).rgb / a0, .8);
-    A *= .66; A *= 1. - .26 * wr.r; A *= 1. + .1 * (wr.b - .3); A = mix(A, A * .42, wr.g * .5); A = mix(A, t * .8, smoothstep(.25, .6, wr.g) * smoothstep(.5, .62, nC.g) * .8);      // weeds come up through the cracks
+    A *= .66; A *= 1. - .26 * wr.r; A *= 1. + .1 * (wr.b - .3); A = mix(A, A * .3, wr.g * .7);
+    A *= mix(vec3(.62, .6, .57), vec3(1.07, 1.06, 1.03), smoothstep(.36, .62, nA.r * .5 + nB.g * .5)); A = mix(A, A * vec3(.45, .43, .42), smoothstep(.6, .7, nC.b * .55 + nB.r * .45) * .7); A = mix(A, vec3(l) * vec3(1.02, .84, .6) * .8, smoothstep(.57, .68, nB.b * .6 + nC.r * .4) * .6);      // old and new pours, oil, and dirt that blew in A = mix(A, t * .8, smoothstep(.25, .6, wr.g) * smoothstep(.5, .62, nC.g) * .8);      // weeds come up through the cracks
     { float an = floor(h21(floor(vWP.xz / 70.)) * 6.) * .5236, w = sin(dot(vWP.xz, vec2(cos(an), sin(an))) * 2.3); G *= 1. + .07 * smoothstep(-.35, .35, w) * smoothstep(.42, .55, nA.b + nA.r * .3) - .02; }      // somebody mowed
     { float bare = smoothstep(.66, .74, nC.b * .45 + nB.r * .55); G = mix(G, vec3(.3, .235, .16) * (.8 + .4 * nE.r), bare * .75); }
     { vec2 gp = vWP.xz; float gu = sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31), rip = texture2D(uNoise, (gp - vec2(uT * 3.4, uT * 1.1)) / 31.).g; G *= 1. + (.05 + .13 * max(0., gu)) * smoothstep(.42, .66, rip) * (1. - uNight); }      // and you can see it cross the grass
@@ -291,7 +292,7 @@ vec3 wm = texture2D(uMask, vMapUv).rgb; float win = wm.r; roughnessFactor = mix(
 float pud = 0.;${o.lane ? " diffuseColor.rgb *= 1. - .5 * wat; roughnessFactor = mix(mix(roughnessFactor, .6, tarW), .06, wat);" : ""}
 if (uWet > .01) { float n = texture2D(uNoise, vWP.xz / 37.).r * .65 + texture2D(uNoise, vWP.xz / 9.).g * .35;
   ${o.lane ? "n += rut * .035 + gut * .1 + wat * .3;" : ""} pud = smoothstep(.60 - .16 * uWet, .66 - .1 * uWet, n) * uWet ${o.ground ? "* mix(.95, .15, vegW)" : ""};
-  diffuseColor.rgb *= 1. - .42 * uWet - .2 * pud; roughnessFactor = mix(mix(roughnessFactor, ${o.ground ? "mix(.38, .8, vegW)" : ".34"}, uWet), .05 + .25 * uNight, pud); }`;
+  diffuseColor.rgb *= 1. - mix(.42, .3, uNight) * uWet - .2 * pud; roughnessFactor = mix(mix(roughnessFactor, ${o.ground ? "mix(.38, .8, vegW)" : ".34"}, uWet), .05 + .25 * uNight, pud); }`;
     if (rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>" + rough);
     if (o.veh) f = f.replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = P == 7. ? .95 : P == 16. ? .7 : P == 20. || P == 18. ? .5 : P == 0. || P == 12. ? .35 : .0;" + (o.car ? " if (vOff > .5) metalnessFactor = mD;" : ""));
     if (o.car) f = f.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
@@ -318,7 +319,7 @@ float sky0; { vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix
     vec4 D = textureLod(uLD, uv, 0.); vec3 to = vec3(D.xyz / max(D.w, 1e-4)).xzy, wp = inverseTransformDirection(normal, viewMatrix); float y = max(0., vWP.y - uFocus.y);
     vec3 tl = to + vec3(wn.x * .9, .02 - y, wn.z * .9); float g2 = dot(to, to), r2 = dot(tl, tl), tu = max(to.y * inversesqrt(g2 + 1e-4), .45); vec3 l = tl * inversesqrt(r2 + 1e-4);
     ${o.road || o.ground ? `L *= exp(-max(0., vWP.y - uFocus.y - 1.5) * .4); L /= 1. + max(L.r, max(L.g, L.b)) * .28; float wt = clamp(1. + dot(wp - wn, l) / max(l.y, .3) * .8, .35, 1.9);
-    totalEmissiveRadiance += (diffuseColor.rgb + .012) * L * mix(wt, 1., uWet * .7) * (1. - .2 * uWet * uMirK.x);
+    totalEmissiveRadiance += (diffuseColor.rgb + .012 + .045 * uWet) * L * mix(wt, 1., uWet * .7) * (1. + .6 * uWet);      // wet or not, you still have to see the road
     if (uWet > .01) { vec3 v = normalize(uCam - vWP), hv = normalize(l + v), n = normalize(mix(wp, wn, .3)); float hl = max(dot(n, hv), 0.); totalEmissiveRadiance += L * uWet * uMirK.x * pow(hl, 12.) * (.12 + .1 * pud) * smoothstep(1.5, 5., to.y) * (.35 + .65 * smoothstep(.6, .1, v.y)); }      // wet pavement shines toward you under a lamp` : `
     L *= exp(-max(0., y - to.y) / (.5 + .13 * length(to.xz))) * clamp((g2 + 2.) / (r2 + 2.), .3, 2.2);      // nothing much goes up past the lamp, and closer to it is brighter
     float nl = dot(wp, l), wt = ${o.leaf ? ".3 + .5 * abs(nl)" : "max(nl, 0.)"}; L *= min(wt / tu, 1.7) + .06; L /= 1. + max(L.r, max(L.g, L.b)) * .28;

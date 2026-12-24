@@ -1,0 +1,37 @@
+{
+  "about": "who reads what for tools/voices.js. id is an elevenlabs voice. stock or library voices only, never a copy of a real person. monica most of all. ryan picked jessica for her. lead goes in front of everything they say.",
+  "model": "eleven_v4",
+  "settings": { "stability": 0.5, "similarity_boost": 0.75 },
+  "voices": {
+    "monica": { "want": "warm southern woman, 50s, unhurried, church lady, tired but kind", "name": "Jessica", "id": "cgSgspJ2msm6clMCkdW9", "lead": "[strong southern accent]" },
+    "unit 2": { "want": "young man, eager", "name": "Liam", "id": "TX3LPaxmHKxFdv7VOQHJ", "lead": "[southern accent]" },
+    "unit 3": { "want": "man, easygoing, texas", "name": "Chris", "id": "iP95p4xoKVk53GoZ742B", "lead": "[southern accent]" },
+    "unit 4": { "want": "man, dry, slow", "name": "Brian", "id": "nPczCjzI2devNBz1zQrb", "lead": "[southern accent]" },
+    "unit 5": { "want": "woman, deadpan", "name": "Laura", "id": "FGY2WhTYpPnrIDTdsKH5", "lead": "[southern accent]" },
+    "unit 6": { "want": "older man, gravelly", "name": "Bill", "id": "pqHfZKP75CvOlQylNhV4", "lead": "[southern accent]" },
+    "unit 7": { "want": "man, worn out", "name": "Eric", "id": "cjVigY5qzO86Huf0OWal", "lead": "[southern accent]" },
+    "unit 8": { "want": "young woman, upbeat", "name": "Sarah", "id": "EXAVITQu4vr4xnSDxMaL", "lead": "[southern accent]" },
+    "unit 9": { "want": "older man, sheepish", "name": "Callum", "id": "N2lVS1w4EtoT3dr4eOWO", "lead": "[southern accent]" },
+    "unit 12": { "want": "young man, nervous", "name": "Will", "id": "bIHbv24MWmeRgasZH58o", "lead": "[southern accent]" },
+    "lady": { "want": "older southern woman", "name": "Matilda", "id": "XrExE9yKIg1WjnnlVkGX", "lead": "[southern accent]" },
+    "gal": { "want": "younger woman", "name": "Sarah", "id": "EXAVITQu4vr4xnSDxMaL", "lead": "[southern accent]" },
+    "fella": { "want": "older southern man", "name": "Bill", "id": "pqHfZKP75CvOlQylNhV4", "lead": "[southern accent]" },
+    "guy": { "want": "younger man", "name": "Chris", "id": "iP95p4xoKVk53GoZ742B", "lead": "[southern accent]" }
+  },
+  "callers": {
+    "there's a gator on my porch.": "lady", "he's ON the screen.": "lady",
+    "somebody died in the parking lot at marked casket.": "gal", "my suburban.": "gal",
+    "yeah let me get two larges.": "guy", "how long's the wait?": "guy",
+    "something smells awful out here.": "lady", "corner of foul and odor.": "lady",
+    "the whole sky's on fire.": "guy", "at the refinery.": "guy",
+    "i need somebody out here right now you blankety blank": "fella",
+    "i think i struck oil.": "fella", "swindletop. under my truck.": "fella",
+    "i'm not supposed to say where i'm at.": "guy", "how'd you know?": "guy",
+    "i heard a gunshot.": "gal",
+    "there's a man asleep in the drive-thru at whazaburden.": "gal", "he's snoring. there's nine cars behind him.": "gal",
+    "my husband's been on the roof for two hours.": "lady", "...i'll call you back.": "lady",
+    "are y'all busy?": "fella", "nothing. it's just quiet over here.": "fella",
+    "there's water in my yard.": "lady", "it's looking at the house.": "lady",
+    "somebody just hit everything on this street.": "guy", "he's still driving.": "guy"
+  }
+}
