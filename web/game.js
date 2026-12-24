@@ -186,7 +186,7 @@ const GAME = (() => {
     }
   }
   function eject(v, fast) {                              // put the driver out on the street
-    if (!v.driver) return null; v.driver = 0; if (v.mode === "lane" || v.mode === "cop") v.mode = "free"; const [fx, fy] = fwd(v.a), p = makePerson(v.x + fy * (v.wid / 2 + 0.7), v.y - fx * (v.wid / 2 + 0.7), { z: v.z, a: v.a }); people.push(p); if (v.type === "cop" || v.type === "swat") { v.cop = 0; makeCop(p, v.type === "swat"); } else { NPC.joinWalk(p); p.flee = fast ? 5 : 2.5; const l = Math.hypot(p.x - v.x, p.y - v.y) || 1; p.fx = (p.x - v.x) / l; p.fy = (p.y - v.y) / l; } return p;
+    if (!v.driver) return null; v.driver = 0; if (v.mode === "lane" || v.mode === "cop") v.mode = "free"; const [fx, fy] = fwd(v.a), p = makePerson(v.x + fy * (v.wid / 2 + 0.7), v.y - fx * (v.wid / 2 + 0.7), v.who ? Object.assign(v.who, { z: v.z, a: v.a, x: v.x + fy * (v.wid / 2 + 0.7), y: v.y - fx * (v.wid / 2 + 0.7) }) : { z: v.z, a: v.a }); v.who = null; people.push(p); if (v.type === "cop" || v.type === "swat") { v.cop = 0; makeCop(p, v.type === "swat"); } else { NPC.joinWalk(p); p.flee = fast ? 5 : 2.5; const l = Math.hypot(p.x - v.x, p.y - v.y) || 1; p.fx = (p.x - v.x) / l; p.fy = (p.y - v.y) / l; } return p;
   }
 
   // ---------------------------------------------------------------- getting in and out
