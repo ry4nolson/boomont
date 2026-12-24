@@ -133,18 +133,18 @@ const MISSIONS = (() => {
           if (m.leak >= 100) fail("it's all over the road. the road's glowing. that's evidence."); else if (m.t <= 0) fail("the state got there first. they brought clipboards.");
         };
         m.crash = n => { const k = have(); if (car === v && n > 3 && k && m.hit <= 0) { m.hit = 0.8; m.leak += Math.min(8 + k * 4, n * 1.4); SFX.hiss(v.x, v.y); } };
-        // whatever it is, it's been out here since the gusher. three little lights going around a bigger one, and a beam once you're parked
+        // whatever it is, it's been out here since the gusher. same saucer as everybody else gets
         m.draw = night => {
           const k = 0.35 + night * 0.65, t = performance.now() / 1000, n = have(), mid = 2; if (n) R3.light(v.x - Math.sin(v.a) * mid, v.y + Math.cos(v.a) * mid, 5 + n * 0.8, 0.04 * n * k, 0.17 * n * k, 0.05 * n * k);
           for (const d of dig) if (!d.it.on && !d.it.fly && !d.it.hide && D(d, car) < 150) R3.light(d.it.x, d.it.y, 6, 0.15 * k, 0.8 * k, 0.2 * k);
-          if (m.i < N + 1 || D(eye, car) > 700) return; const z = eye.z + Math.sin(t * 0.9) * 1.2; R3.glow(eye.x, eye.y, z, 7, 3, 4, 3.2); for (let i = 0; i < 3; i++) { const a = t * 1.7 + i * TAU / 3; R3.glow(eye.x + Math.cos(a) * 4, eye.y + Math.sin(a) * 4, z - 0.6, 2.4, 0.8, 3.4, 1.4); }
-          R3.light(eye.x, eye.y, 26, 0.5 * k, 1.1 * k, 0.65 * k); if (m.up > 0) { R3.light(v.x, v.y, 8, 1.4 * k, 2.4 * k, 1.6 * k); for (let i = 1; i < 12; i++) { const q = i / 12; R3.haze(lerp(eye.x, v.x, q), lerp(eye.y, v.y, q), lerp(z, v.z + 1, q), 1.5 + q * 2.2, 0.05 * k, 0.1 * k, 0.06 * k); } }
+          if (m.i < N + 1 || D(eye, car) > 700) return;      // it hangs back over the gusher till you've parked, then slides over the truck. the saucer itself is in aliens.js
+          const q = clamp(m.up / 1.2, 0, 1), e = q * q * (3 - 2 * q); ALIENS.draw({ x: lerp(eye.x, v.x, e), y: lerp(eye.y, v.y, e), z: eye.z + 3 + Math.sin(t * 0.9) * 0.5, gz: v.z || 0, spin: t * 0.5, tilt: Math.sin(t * 1.1) * 0.03, roll: Math.cos(t * 1.3) * 0.03, beam: q });
         };
         const easy = p => m => { m.t = Math.max(m.t, 20 + leg(v, p, 13)); m.leak = Math.min(m.leak, 40); };
         const steps = [Object.assign(getIn(v, "take the truck. the boss needs a few things moved."), { tick: hum })];
         dig.forEach((d, i) => { const st = goTo(d, i ? `${N - i} to go` : "drive by the barrels close, they'll hop in. don't stop. don't crash.", { need: v, r: 9, fast: 1, tick: haul, after: () => { const it = d.it; it.slot = v.load = (v.load || 0) + 1; it.slot--; it.px = 0; it.fly = { t: 0, x: it.x, y: it.y, z: it.z, into: v }; for (let k = 0; k < 7; k++) GAME.smoke(it.x, it.y, 0.3, 0.5, 0.2, 0.5); m.t += leg(d, dig[i + 1] || hole) + (i + 1 < N ? 6 : 8); SFX.pickup(); HUD.toast(FOUND[i], 3.2); } }); steps.push(i ? save(st, easy(d)) : st); });
         steps.push(save(goTo(hole, "take them out to the old gusher. leave them for the light.", { need: v, r: 8, tick: haul, after: () => { m.bonus = Math.round(Math.max(0, m.t) * 5 + (100 - m.leak) * 4); HUD.timer(null); HUD.meter("", null); } }), easy(hole)),
-          { text: "don't touch anything.", target: () => null, tick: dt => { const n = Math.floor(m.up / 0.6); m.up += dt; v.vx = v.vy = 0; if (Math.floor(m.up / 0.6) > n) { const it = m.items.filter(i => i.on).pop(); if (it) { it.on = null; it.fly = { t: 0, x: it.x, y: it.y, z: it.z, tx: eye.x, ty: eye.y, tz: eye.z - 1, gone: 1 }; v.load--; v.squash = 0.06; } else if (!m.said) { m.said = 1; HUD.toast("it says thank you. you didn't hear it. you just know.", 3.2); } } }, done: () => m.up > 0.6 * N + 3.4 });
+          { text: "don't touch anything.", target: () => null, tick: dt => { const n = Math.floor(m.up / 0.6); m.up += dt; v.vx = v.vy = 0; if (Math.floor(m.up / 0.6) > n) { const it = m.items.filter(i => i.on).pop(); if (it) { it.on = null; it.fly = { t: 0, x: it.x, y: it.y, z: it.z, tx: v.x, ty: v.y, tz: eye.z + 1.6, gone: 1 }; v.load--; v.squash = 0.06; } else if (!m.said) { m.said = 1; HUD.toast("it says thank you. you didn't hear it. you just know.", 3.2); } } }, done: () => m.up > 0.6 * N + 3.4 });
         return steps;
       }, end: "that's $22,312 the boss didn't have to pay. you got some of it." },
   ];

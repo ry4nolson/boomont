@@ -211,7 +211,7 @@ const NPC = (() => {
       const a = cars[n]; if (a === car || a.keep || a.cop) continue;
       if (gone(a, a.wild ? 330 : a.parked ? 190 : 160)) { cars.splice(n, 1); continue; }
       if (a.mode === "lane") BUMP.hold(a, () => laneCar(a, n, dt));
-      else if (a.driver && !a.dead && !a.trip && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
+      else if (a.driver && !a.dead && !a.trip && !a.float && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
     }
     for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.job && !a.down) { if (gone(a, 90)) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && gone(a, 90)) people.splice(n, 1); continue; } if (gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3))) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
   }
