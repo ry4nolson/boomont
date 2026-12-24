@@ -386,7 +386,7 @@ turn on "cops and missions" in the pause menu and the orange letters on the map 
 
 they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list of steps, and `getIn`, `goTo`, `grab` and `putIn` make most of the steps.
 
-- **places:** never type in a spot and hope. `street`, `tail`, `house`, `flats`, `bank` and `poi` find real ones, `road` puts it on the street, and cars and things slide over by themselves if there's a building in the way.
+- **places:** never type in a spot and hope. `street`, `tail`, `house`, `flats` and `poi` find real ones, `road` puts it on the street, and cars and things slide over by themselves if there's a building in the way.
 - **clocks:** `drivetime(from, to, speed)` is how long the real route takes. add slack to that.
 - **checkpoints:** wrap a step in `save(...)`. coming back runs the mission's setup again, then moves `m.vital`, reloads it, and restores every number on `m`. so keep the mission's numbers on `m`, not in a `let`, and don't pick random places in the setup. the second argument goes easy on the numbers, so nobody comes back with 2 seconds on the clock.
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
