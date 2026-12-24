@@ -72,6 +72,7 @@
   @media (max-width: 639px) { body.demo #title #go { right: auto; } #dsay, #dradio { bottom: calc(84px + var(--sb)); max-width: 88vw; } #dsay { font-size: 52px; } }
   #dstars { position: fixed; right: calc(5vw + var(--sr)); top: calc(24px + var(--st)); display: flex; gap: 3px; pointer-events: none; } #dstars svg { width: clamp(26px, 4vw, 44px); height: auto; fill: var(--sodium); stroke: #2a1a04; stroke-width: 1.4; }
   #title footer { position: absolute; left: calc(6vw + var(--sl)); bottom: calc(20px + var(--sb)); font-size: 15px; color: var(--dim); } a { color: inherit; }
+  @media (max-height: 560px) { body:not(.demo) #title { padding-bottom: 72px; } body:not(.demo) #title h1 { font-size: min(25vw, 42vh); } #title p { margin-top: 16px; } #go { margin-top: 14px; } #title footer { bottom: calc(12px + var(--sb)); font-size: 13px; } }      /* a phone held sideways. the credits were on top of "tap anywhere" */
 
   #pause { position: fixed; inset: 0; background: rgba(9,9,12,.8); overflow: auto; } #pause section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px 7vw; padding: max(9vh, 28px) 6vw 40px; max-width: 1200px; }
   #pause h2 { font-size: 72px; line-height: .9; font-weight: 800; font-style: italic; margin: 0 0 8px; } #pause footer { padding: 0 6vw 24px; font-size: 15px; color: var(--dim); } #done { color: var(--sodium); font-size: 22px; margin-bottom: 22px; }
@@ -142,7 +143,7 @@
   <h1><span>409</span></h1>
   <p>boomont, texas. the good parts, closer together. go drive around.</p>
   <p id="tnote" hidden></p>
-  <div id="go">press anything</div>
+  <div id="go">press anything</div><script>if (matchMedia("(pointer: coarse)").matches) document.getElementById("go").textContent = "tap anywhere";</script>
   <footer>map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap contributors</a>, overture maps, microsoft. aerial photos usda naip and txgio. laser scan usgs and txgio. voices by <a href="https://elevenlabs.io" target="_blank" rel="noopener">elevenlabs.io</a>. parody. the folks with names said yes, nobody else in here is real.</footer>
 </div>
 <button id="b-full" hidden aria-label="full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg><span>full screen</span></button>
