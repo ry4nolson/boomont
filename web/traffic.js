@@ -4,7 +4,7 @@
 // npc.js spawns them and hands over what this needs to know about the road graph.
 "use strict";
 const TRAFFIC = K => {
-  const { near, options, junction, key, segDir, carOK, CAR_SPEED, control, light, inView } = K;
+  const { near, options, junction, key, segDir, carOK, CAR_SPEED, control, light, seen } = K;
   const REAR = 0.28, AHEAD = 120;                        // back axle, as a share of length behind the middle. how far ahead a route gets planned
   let clock = 0;
 
@@ -42,16 +42,16 @@ const TRAFFIC = K => {
     let o = options(l.r, l.i + l.d, l.fx, l.fy, carOK, true); if (straight) o = o.filter(q => q.dx * l.fx + q.dy * l.fy > 0.83); if (!o.length) return null;
     for (const q of o) if (!q.r.o && o.length > 1 && deadEnd(q.r, q.d)) q.w *= 0.08; let t = Math.random() * o.reduce((s, q) => s + q.w, 0); for (const q of o) if ((t -= q.w) <= 0) return q; return o[o.length - 1];
   }
-  // plan more road. legs are never changed in place, so whoever kept the old list still has a good one
+  // plan more road. true if there isn't any more. legs are never changed in place, so whoever kept the old list still has a good one
   function extend(a, from) {
     let legs = a.legs; const cur = a.cur || 0, drop = Math.max(0, cur - 5); if (drop) legs = legs.slice(drop); else legs = legs.slice(); a.cur = cur - drop;
-    let have = 0; for (let j = from ?? a.cur; j < legs.length; j++) have += legs[j].L; const want = AHEAD + CAR_SPEED[a.r.c] * 4;
+    let have = 0; for (let j = from ?? a.cur; j < legs.length; j++) have += legs[j].L; const want = AHEAD + CAR_SPEED[a.r.c] * 4; let end = false;
     while (have < want && legs.length < 90) {
       const j = legs.length - 1, l = legs[j] = { ...legs[j] }, q = l.pick || choose(l); let b;
-      if (q) { b = leg(q.r, q.i, q.d, 0); meet(l, b); } else if (!l.r.o) { b = leg(l.r, l.i + l.d, -l.d, 0); l.th = -Math.PI; l.turn = -1; l.want = 0; l.uturn = 1; } else break;
+      if (q) { b = leg(q.r, q.i, q.d, 0); meet(l, b); } else if (!l.r.o) { b = leg(l.r, l.i + l.d, -l.d, 0); l.th = -Math.PI; l.turn = -1; l.want = 0; l.uturn = 1; } else { end = true; break; }
       legs.push(b); have += b.L;
     }
-    a.legs = legs; build(a, drop);
+    a.legs = legs; build(a, drop); return end;
   }
   function relane(a, lane) {                             // move over: same route, different lane, and the car eases across
     const legs = a.legs.slice(); legs[a.cur] = { ...legs[a.cur], lane }; for (let j = a.cur; j + 1 < legs.length && !legs[j].turn; j++) { legs[j + 1] = { ...legs[j + 1] }; meet(legs[j], legs[j + 1]); }
@@ -192,7 +192,7 @@ const TRAFFIC = K => {
   // ---------------------------------------------------------------- behind the wheel
   function drive(a, n, dt) {
     if (!a.path) return false; let P = a.path; const v = a.v; while (a.cur + 1 < a.legs.length && a.s > P.start[a.cur + 1]) a.cur++; const l = a.legs[a.cur]; a.r = l.r; a.i = l.i; a.d = l.d;
-    if (P.len - a.s < AHEAD * 0.75 && !P.last) { const was = a.legs.length; extend(a); P = a.path; if (a.legs.length === was) P.last = 1; } if (P.last && P.len - a.s < 4) return cars.splice(n, 1);
+    if (P.len - a.s < AHEAD * 0.75 && !P.last) { const end = extend(a); P = a.path; if (end) P.last = 1; } if (P.last && (P.len - a.s < 4 || !seen(a.x, a.y, 6, 1.5))) return cars.splice(n, 1);      // the road leaves the map. go as soon as nobody's looking
     const sf = front(a), panic = a.panic > 0, heavy = a.spec.mass > 3; if (panic) a.panic -= dt; if (a.skipT > 0) a.skipT -= dt;
     // look around about 25 times a second, and at crossing traffic about 7. the hands and feet run every step
     let stop = a.stopS ?? Infinity; a.tk = (a.tk || 0) - dt; a.td = (a.td || 0) + dt;
