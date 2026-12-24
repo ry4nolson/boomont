@@ -13,15 +13,16 @@ const DANCE = (() => {
   const SAYS = {
     cast: ["#f7c9d8", "#7a1438", [1, "now casting a new lead"], [0.62, "the last one was delicious"], [0.5, NAME]], exit: ["#17301a", "#ffd0e0", [1, NAME], [0.55, "next exit. bring a date."], [0.55, "bring a spare date."]],
     stage: ["#3a0710", "#ffd76a", [1, "swamp lake. tonight at 7"]], tail: ["#f4f1e6", "#1c5a2c", [1, "exit (sorry)"]], bite: ["#ffd23f", "#16181a", [1, "bite zone"], [0.6, "rows 1 through 5"]],
-    days: ["#f4f1e6", "#16181a", [0.5, "days since last incident"], [1.5, "0"]], feed: ["#1c5a2c", "#fff6dc", [1, "feed the dancers $2"], [0.7, "hands not included"]],
+    days: ["#f4f1e6", "#16181a", [0.72, "days since last incident"], [1.3, "0"]], feed: ["#1c5a2c", "#fff6dc", [1, "feed the dancers $2"], [0.7, "hands not included"]],
     snack: ["#a81c3c", "#fff6dc", [1, "fried gator bites"], [0.62, "formerly the understudies"]], class: ["#f7c9d8", "#7a1438", [1, "beginner ballet"], [0.6, "bring your own leg warmers."], [0.6, "and legs."]],
     lost: ["#f4f1e6", "#1d3f6a", [1, "lost and found"], [0.7, "mostly lefts"]], shoes: ["#f7c9d8", "#7a1438", [1, "toe shoes"], [0.7, "toes sold separately"]], tall: ["#1d3f6a", "#fff6dc", [0.8, "you must be this tall"], [0.8, "to not look like lunch"]],
     box: ["#3a0710", "#ffd76a", [1, "box office"], [0.6, "in the mouth. it's fine."]], clap: ["#f4f1e6", "#a81c3c", [0.9, "please clap quietly"], [0.6, "they think it's a splash"]], pose: ["#17301a", "#ffd0e0", [0.9, "photos with the dancers"], [0.6, "one per arm"]] };
   function sheet() {
-    return TEX.canvas(...SHEET, g => {
-      g.textAlign = "center"; g.textBaseline = "middle";
-      for (const k in CELL) {
-        const [x, y, w, h] = CELL[k], [bg, ink, ...l] = SAYS[k], F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`, e = Math.round(h / 20) + 1; g.fillStyle = ink; g.fillRect(x, y, w, h); g.fillStyle = bg; g.fillRect(x + e, y + e, w - 2 * e, h - 2 * e); g.fillStyle = ink;
+    const k = 0.75; return TEX.canvas(SHEET[0] * k, SHEET[1] * k, g => {      // as big as the phone's got room for
+
+      g.scale(k, k); g.textAlign = "center"; g.textBaseline = "middle";
+      for (const c in CELL) {
+        const [x, y, w, h] = CELL[c], [bg, ink, ...l] = SAYS[c], F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`, e = Math.round(h / 20) + 1; g.fillStyle = ink; g.fillRect(x, y, w, h); g.fillStyle = bg; g.fillRect(x + e, y + e, w - 2 * e, h - 2 * e); g.fillStyle = ink;
         const all = l.reduce((s, q) => s + q[0], 0), room = h - e * 4; let at = y + e * 2; for (const [s, t] of l) { const tall = room * s / all; let f = tall * 1.02; g.font = F(f); const wide = g.measureText(t).width, max = w - e * 6; if (wide > max) g.font = F(f = f * max / wide); g.fillText(t, x + w / 2, at + tall / 2 + f * 0.05); at += tall; }
       }
     });
@@ -181,11 +182,11 @@ const DANCE = (() => {
   // walk or swim that way. it won't go through a wall, it'll slide along it
   function head(g, x, y, v, dt, turn = 2.4) { const dx = x - g.x, dy = y - g.y, d = Math.hypot(dx, dy); g.a += clamp(wrap(Math.atan2(dx, -dy) - g.a), -turn * dt, turn * dt); const mx = Math.sin(g.a) * v * dt, my = -Math.cos(g.a) * v * dt; if (!buildingAt(g.x + mx, g.y + my)) { g.x += mx; g.y += my; } else { g.a += turn * 1.6 * dt; } g.go = v; return d; }
   // whoever's closest and still standing. everybody counts, not just you. the boardwalk's safe, that's what it's for
-  function meal(g, far) { let b = null, bd = far; const try_ = p => { if (p.down || p.hidden || p.away || (p.z || 0) > 1.2) return; const d = Math.hypot(p.x - g.x, p.y - g.y); if (d < bd && (loose && g.out || inPit(p.x, p.y, 0.98) && !walk(p.x))) { bd = d; b = p; } }; if (car === player && !GAME.S.dead) try_(player); for (const p of people) if (p !== player) try_(p); return b && [b, bd]; }
+  function meal(g, far) { let b = null, bd = far; const try_ = p => { if (p.down || p.hidden || p.away || (p.z || 0) > 1.2) return; const d = Math.hypot(p.x - g.x, p.y - g.y) * (p === player ? 0.6 : 1); if (d < bd && (loose && g.out || inPit(p.x, p.y, 0.98) && !walk(p.x))) { bd = d; b = p; } }; if (car === player && !GAME.S.dead) try_(player); for (const p of people) if (p !== player) try_(p); return b && [b, bd]; }
   function bite(g, p, d) { if (g.cool > 0 || T < turnUp || d > 0.7 + g.s * 0.75) return; g.cool = 1.5; turnUp = T + 0.8; g.snap = 0.35; const dx = p.x - g.x, dy = p.y - g.y; SFX.snap(g.x, g.y); GAME.hurt(p, p === player ? 15 : 11, dx * 4 / d, dy * 4 / d, null); if (p === player && T > saidBite) { saidBite = T + 30; HUD.toast(["days since last incident: 0", "the dancers don't take requests", "that one's lunch. you're lunch"][R() * 3 | 0], 2.6); } }
   function wake(gap) {
     loose = [gap.x, gap.y]; HUD.toast("you let the dancers out", 3.2); SFX.hiss(gap.x, gap.y); NPC.scare(gap.x, gap.y, 60, 6); crowd && scatter();
-    cast.filter(g => g.job !== "star" && g.job !== "kid" && !g.flip).sort((a, b) => Math.hypot(a.x - gap.x, a.y - gap.y) - Math.hypot(b.x - gap.x, b.y - gap.y)).slice(0, 7).forEach((g, i) => { g.out = 1; g.wait = i * 0.7; });
+    cast.filter(g => g.job !== "star" && g.job !== "kid" && !g.flip).sort((a, b) => Math.hypot(a.x - gap.x, a.y - gap.y) - Math.hypot(b.x - gap.x, b.y - gap.y)).slice(0, 7).forEach((g, i) => { g.out = 1; g.wait = i * 0.3; });
   }
   function scatter() { for (const p of people) if (p.fan && !p.down) { p.fan = 0; p.job = null; p.z = 0; p.x = -1889; NPC.joinWalk(p); p.walk = 1; p.flee = 5 + R() * 3; p.fx = -1; p.fy = (R() - 0.5) * 1.6; if (R() < 0.5) SFX.scream(p); } }
   function seat() { crowd = true; if (env.rain > 0.4 || env.hour < 7 || env.hour > 23.5) return; for (let i = 0; i < 9; i++) { const r = i * 7 % 5; if (people.length > 60) return; people.push(makePerson(-1882 - r * 0.85, 1655.6 + i * 2.95 + R(), { z: 0.46 + r * 0.45, a: Math.PI / 2, job: "stand", look: Math.PI / 2, fan: 1 })); } }
@@ -204,7 +205,7 @@ const DANCE = (() => {
       g.over = Math.max(0, (g.over || 0) - dt * 2.5);
       if (g.out && (g.wait -= dt) < 0 || g.fell) {
         const m = meal(g, g.out ? 45 : 9), gone = !inPit(g.x, g.y, 1.03); g.z += ((wet(g.x, g.y) ? -0.09 * g.s : 0) - g.z) * Math.min(1, dt * 4);
-        if (g.out && !gone && !(m && m[1] < 6)) head(g, loose[0] + (loose[0] - AT[0]) * 0.12, loose[1] + (loose[1] - AT[1]) * 0.12, 3.2, dt, 4);
+        if (g.out && !gone && !(m && m[1] < 6)) head(g, loose[0] + (loose[0] - AT[0]) * 0.12, loose[1] + (loose[1] - AT[1]) * 0.12, 4.2, dt, 5);
         else if (m) { const d = head(g, m[0].x, m[0].y, 3.7, dt, 3.4); bite(g, m[0], Math.max(0.1, d)); if (m[0].walk && d < 12 && !(m[0].flee > 0)) { m[0].flee = 3; m[0].fx = (m[0].x - g.x) / d; m[0].fy = (m[0].y - g.y) / d; } }
         else { if (!g.to || g.t > g.toT) { g.toT = g.t + 5; const c = g.out ? loose : [g.hx, g.hy], r = g.out ? 34 : 2; g.to = [c[0] + (R() - 0.5) * r, c[1] + (R() - 0.5) * r]; } if (Math.hypot(g.to[0] - g.x, g.to[1] - g.y) > 1) head(g, ...g.to, 1.1, dt); else if (!g.out) g.fell = 0; }
         continue;
