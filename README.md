@@ -304,9 +304,11 @@ it's the car you start in, there's one of it, and traffic never spawns it. it's 
 
 it says itself what breaks off: anything made inside `m.piece("front", ...)` leaves with the front, `"stay"` never leaves, and `m.cuts` is where the doors and the trunk lid get sliced. no plate number and no badges on it, keep it that way. picture: plans/rat-rod-before-after.jpg.
 
+`dash` is the inside, ryan's real dash off a photo: a bedliner box, an orange plate with five yellow gauges, the ignition and kill switch panels, five lit switches, his wheel and shifter. cockpit.js calls it instead of its own dash when a car's gauges are `"box"`. the gauges are real (speed, revs, oil goes with revs, water climbs as the car gets beat up, the amber lamp is the blinker or a hurt car). there's no radio in it because he hasn't got one. picture: plans/rat-rod-dash.jpg.
+
 ## in the driver's seat
 
-`web/cockpit.js`. it's `env.camMode` 4. every car has an inside: dash, wheel, hands, gauges that read right, mirrors that show what's behind you, visors, seats, wipers. each one gets built the first time you sit in it, 24,000 to 35,000 triangles.
+`web/cockpit.js`. it's `env.camMode` 4. every car has an inside: dash, wheel, hands, gauges that read right, mirrors that show what's behind you, visors, seats, wipers. each one gets built the first time you sit in it, 21,000 to 35,000 triangles.
 
 the pillars, roof and window openings come from the same `cab()` numbers as the outside, so they line up on their own. the rest is one line a car in `CABIN`: where your eyes are, the wheel, which gauges, colors, and the junk hanging off the mirror. a new car without a line gets the sedan's.
 
