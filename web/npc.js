@@ -121,7 +121,7 @@ const NPC = (() => {
   function rejoin(a, going) {
     const n = nearestRoad(a.x, a.y, going ? 14 : 24, false, 6); if (!n || !carOK(n.s.r)) return false; const s = n.s, r = s.r, dx = s.bx - s.ax, dy = s.by - s.ay, along = (Math.sin(a.a) * dx - Math.cos(a.a) * dy) / (Math.hypot(dx, dy) || 1), T = segT(a.x, a.y, s.ax, s.ay, s.bx, s.by), d = r.o || along > 0 ? 1 : -1, px = lerp(s.ax, s.bx, T), py = lerp(s.ay, s.by, T), out = Math.hypot(a.x - px, a.y - py);
     if (going ? (r.o ? along : Math.abs(along)) < 0.85 || out > r.w / 2 - a.wid / 2 : out > r.w / 2 && !clearLine([a.x, a.y], [px, py])) return false;
-    const i = d === 1 ? s.i : s.i + 1, L = segDir(r, i, d)[2], t = T * L; DRIVE.resume(a, r, i, d, Math.max(0, (d < 0 ? L - t : t) - a.len * 0.28)); a.mode = "lane"; a.back = out > r.w / 2 ? 1 : 0; return true;
+    a.temper ??= 0.3; const i = d === 1 ? s.i : s.i + 1, L = segDir(r, i, d)[2], t = T * L; DRIVE.resume(a, r, i, d, Math.max(0, (d < 0 ? L - t : t) - a.len * 0.28)); a.mode = "lane"; a.back = out > r.w / 2 ? 1 : 0; return true;
   }
 
   // ---------------------------------------------------------------- people
