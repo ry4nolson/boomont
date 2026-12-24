@@ -332,7 +332,7 @@ const R3 = (() => {
     if (seated) { const f = COCKPIT.fov(camera, focus); camera.fov += (f - camera.fov) * (COCKPIT.snap() ? 1 : Math.min(1, dt * 4)); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); return; } if (COCKPIT.snap()) camera.fov = 58;
     if (BIKES.rides(focus)) { BIKES.seat(camera, focus, sx, sy); camera.fov += (COCKPIT.fov(camera, focus) - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); return; }
     if (env.cine) { camPos.set(...env.cine.pos); camLook.set(...env.cine.look); camera.up.set(0, 1, 0); camera.near = 1; camera.far = 2600; }
-    camera.position.copy(camPos); camera.lookAt(camLook); const wide = mode >= 2 && !focus.isPed ? 58 + Math.min(16, Math.hypot(focus.vx, focus.vy) * 0.32) : mode >= 2 || env.cine ? (pad.close && focus.isPed ? 30 : 55) : FOV; camera.fov += (wide - camera.fov) * (mode >= 2 ? Math.min(1, dt * 4) : 1); if (env.cine && env.cine.fov) camera.fov = env.cine.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    camera.position.copy(camPos); camera.lookAt(camLook); const wide = mode >= 2 && !focus.isPed ? 58 + Math.min(16, Math.hypot(focus.vx, focus.vy) * 0.32) : mode >= 2 || env.cine ? (closer() && focus.isPed ? 30 : 55) : FOV; camera.fov += (wide - camera.fov) * (mode >= 2 ? Math.min(1, dt * 4) : 1); if (env.cine && env.cine.fov) camera.fov = env.cine.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
   let shOdd = false, shX = 1e9, shY = 0;
   function frame(dt, focus) {

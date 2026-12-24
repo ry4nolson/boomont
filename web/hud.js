@@ -84,7 +84,8 @@ const HUD = (() => {
     if (GAME.S.stars) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineWidth = 6 * d; ctx.strokeStyle = GAME.S.unseen > 1 ? "rgba(255,255,255,.35)" : fl ? "rgba(255,60,50,.8)" : "rgba(70,110,255,.8)"; ctx.strokeRect(0, 0, w, h); }
   }
   const view = { s: 1, x: 0, y: 0 };
-  function openMap(o) { bigOpen = o; hide("bigmap", !o); if (o) { const c = id("bigc"); c.width = innerWidth * Math.min(2, devicePixelRatio || 1); c.height = innerHeight * Math.min(2, devicePixelRatio || 1); view.s = Math.max(0.05, innerHeight / 5200); view.x = car.x; view.y = car.y; pick = waypoint; spots(); drawBig(); } }
+  function openMap(o) { bigOpen = o; hide("bigmap", !o); if (o) { keys.up = keys.down = keys.left = keys.right = false;      // still holding the gas shouldn't slide the map
+    const c = id("bigc"); c.width = innerWidth * Math.min(2, devicePixelRatio || 1); c.height = innerHeight * Math.min(2, devicePixelRatio || 1); view.s = Math.max(0.05, innerHeight / 5200); view.x = car.x; view.y = car.y; pick = waypoint; spots(); drawBig(); } }
   // jumping. tap a spot, or line it up under the cross with the sticks. saved spots live on this phone or computer and nowhere else
   let pick = null; const streetAt = (x, y) => { const n = nearestRoad(x, y, 60, true); return n ? roadName(MAP.names[n.s.r.n]) : "the middle of nowhere"; };
   function spots() {
@@ -93,7 +94,7 @@ const HUD = (() => {
   }
   function zoomMap(f, sx = innerWidth / 2, sy = innerHeight / 2) { const s = clamp(view.s * f, 0.035, 1.6), a = (sx - innerWidth / 2), b = (sy - innerHeight / 2); view.x += a / view.s - a / s; view.y += b / view.s - b / s; view.s = s; drawBig(true); }
   function setPick(q) { pick = q; waypoint = q; route = null; if (q) { routeT = 0; gps(1); } spots(); drawBig(); }
-  function mapPad(dt) { const pz = Math.abs(pad.ry) > 0.3 ? -pad.ry : 0; if (!pad.on || !(pad.x || pad.y || pz)) return; view.x += pad.x * dt * 620 / view.s; view.y += pad.y * dt * 620 / view.s; view.x = clamp(view.x, MAP.bounds[0], MAP.bounds[2]); view.y = clamp(view.y, MAP.bounds[1], MAP.bounds[3]); if (pz) view.s = clamp(view.s * Math.exp(pz * 1.8 * dt), 0.035, 1.6); layMap(true); let q = null, low = 22; for (const m of marks) if (m.q) { const d = Math.hypot(m.x - innerWidth / 2, m.y - innerHeight / 2); if (d < low) { low = d; q = m.q; } } q = q || snapToRoad(view.x, view.y); pick = q; hide("mapgo", false); text("mapwhere", q.n || streetAt(q.x, q.y)); drawBig(true); }
+  function mapPad(dt) { const on = (a, b) => (a ? 1 : 0) - (b ? 1 : 0), px = pad.x + on(keys.right, keys.left), py = pad.y + on(keys.down, keys.up), pz = (Math.abs(pad.ry) > 0.3 ? -pad.ry : 0) + on(keys.Equal || keys.NumpadAdd, keys.Minus || keys.NumpadSubtract); if (!(px || py || pz)) return; view.x += px * dt * 620 / view.s; view.y += py * dt * 620 / view.s; view.x = clamp(view.x, MAP.bounds[0], MAP.bounds[2]); view.y = clamp(view.y, MAP.bounds[1], MAP.bounds[3]); if (pz) view.s = clamp(view.s * Math.exp(pz * 1.8 * dt), 0.035, 1.6); layMap(true); let q = null, low = 22; for (const m of marks) if (m.q) { const d = Math.hypot(m.x - innerWidth / 2, m.y - innerHeight / 2); if (d < low) { low = d; q = m.q; } } q = q || snapToRoad(view.x, view.y); pick = q; hide("mapgo", false); text("mapwhere", q.n || streetAt(q.x, q.y)); drawBig(true); }
   // street names on the big map, laid along the street. the busy streets go first and nothing prints over anything else
   let chains = null;
   function chain() {
@@ -129,8 +130,20 @@ const HUD = (() => {
   function shopPad(c) { const s = GAME.shop, d = { PadLeft: -1, PadUp: -2, PadRight: 1, PadDown: 2 }[c]; if (!s) return false; if (c === "PadA") GAME.buy(at); else if (d) { at = (at + d + s.wares.length) % s.wares.length; SFX.tick(); } else return false; counter(); return true; }
   // on a phone a long objective covers the road, so it goes away once you've had time to read it. it's back when you stop, or in the pause menu. short ones stay
   function objFade(dt) { const t = id("obj").textContent; if (!t || !touch.on || bigT > 0) return; objT = Math.hypot(car.vx, car.vy) < 1 ? Math.max(0, objT - dt * 8) : objT + dt; hide("obj", t.length > 45 && objT > 10); }
+  // on a phone the radio is one line at a time, like subtitles, so it doesn't cover the road. each bit is [words, how far into the call it's done, 0 to 1]
+  let bits = [], bitT = 0, bitS = 0;
+  function oneLine(t, who) {
+    const e = id("scan"), c = getComputedStyle(e), wide = n => { ctx.save(); ctx.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; const w = ctx.measureText(n).width; ctx.restore(); return w; };
+    const room = Math.max(120, (id("low").clientWidth || 300) - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - parseFloat(c.borderLeftWidth) - wide(who + "  ") - 10), out = [];
+    const pack = (l, max) => { const o = []; for (const w of l) { const n = o.length && o[o.length - 1] + " " + w; if (n && wide(n) <= max) o[o.length - 1] = n; else o.push(w); } return o; };
+    // as few lines as it takes, cut about even, so there's never one word left by itself
+    const even = l => { let best = pack(l, room); for (let m = room - 8; m > 60 && best.length > 1; m -= 8) { const o = pack(l, m); if (o.length > best.length) break; best = o; } return best; };
+    for (const q of t.match(/[.?!]*[^.?!]+[.?!]*\s*/g) || [t]) out.push(...even(q.trim().split(/\s+/)));
+    const all = even(out), sum = all.reduce((n, q) => n + q.length + 4, 0); let n = 0; return all.map(q => [q, (n += q.length + 4) / sum]);
+  }
+  function radio(dt) { if (bits.length < 2 || !bitS) return; bitT += dt; if (bitT > bitS * bits[0][1]) { bits.shift(); text("said", bits[0][0]); } }
   function update(dt) {
-    objFade(dt);
+    objFade(dt); radio(dt);
     const S = GAME.S; if (toastT > 0 && (toastT -= dt) <= 0) id("toast").classList.remove("on"); if (bigT > 0 && (bigT -= dt) <= 0) { id("big").classList.remove("on"); document.body.classList.remove("cine"); }
     if ((radarT -= dt) <= 0) { radarT = 1 / 30; radar(); } gps(dt); if (bigOpen) return; const inCar = car !== player; hide("speedo", !inCar); if (inCar) text("mph", String(Math.round(Math.hypot(car.vx, car.vy) * MPS2MPH)));
     if (cashShown !== SAVE.cash) { const d = SAVE.cash - cashShown; cashShown += Math.abs(d) < 3 ? d : Math.round(d * Math.min(1, dt * 7)) || Math.sign(d); text("cash", "$" + cashShown.toLocaleString("en-US")); }
@@ -154,7 +167,8 @@ const HUD = (() => {
     cash(n) { if (!n) return; const e = id("cashd"); e.textContent = (n > 0 ? "+$" : "-$") + Math.abs(n).toLocaleString("en-US"); e.className = n > 0 ? "up go" : "dn go"; clearTimeout(e._h); e._h = setTimeout(() => { e.className = ""; }, 1500); },
     carName(n) { text("carname", n); const e = id("carname"); e.classList.remove("in"); void e.offsetWidth; e.classList.add("in"); }, station(n) { text("station", n); const e = id("station"); e.classList.remove("in"); void e.offsetWidth; e.classList.add("in"); },
     objective(t) { if (id("obj").textContent !== (t || "")) objT = 0; text("obj", t || ""); hide("obj", !t); }, meter(label, v, bad) { hide("meter", v === null); if (v === null) return; text("ml", label); const b = id("mb"); b.style.width = clamp(v, 0, 100) + "%"; b.style.background = bad ? (v > 70 ? "#ff5a3c" : v > 40 ? "#ffb03a" : "#8fd672") : (v < 30 ? "#ff5a3c" : v < 60 ? "#ffb03a" : "#8fd672"); }, timer(t) { hide("timer", t === null); if (t !== null) { const s = Math.max(0, Math.ceil(t)); text("timer", `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`); id("timer").classList.toggle("low", s <= 10); } },
-    scan(who, t) { hide("scan", !who); if (!who) return; const e = id("scan"); e.classList.toggle("other", who !== "monica"); e.children[0].textContent = who; e.children[1].textContent = t; },
+    scan(who, t, s = 0) { const e = id("scan"); bits = []; hide("scan", !who); if (!who) return; e.classList.toggle("other", who !== "monica"); e.children[0].textContent = who; if (touch.on) { bits = oneLine(t, who); bitS = s; bitT = 0; } text("said", bits.length ? bits[0][0] : t); },
+    scanTime(s) { bitS = s; bitT = 0; },      // how long the recording really is, once it's loaded
     fade() { const e = id("fade"); e.classList.add("on"); setTimeout(() => e.classList.remove("on"), 380); }, clearWay() { waypoint = null; route = null; }, dirty() { route = null; routeT = 0; },
   };
   return api;
