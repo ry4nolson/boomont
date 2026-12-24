@@ -27,6 +27,8 @@ controller: the gta 6 default layout, xbox names. right stick looks around, clic
 
 the free look is `lookAround` in main.js. `camBase` is the way you're headed and `camYaw` is where the camera points, so steering and walking use the first one and drawing uses the second. let go in a moving car and it drifts back after about a second. parked, it stays put.
 
+going under a bridge, straight down and tilted both swing the camera down behind the car, stay there till you're out the other side, and climb back up. behind the car just ducks. it's all in `web/under.js`. the bridges come from the road heights, so a new overpass works by itself. a spot that needs its own shot gets a line in `PLACES`, like `{ x: -1341, y: 55, r: 40, back: 14 }`: where, how far around it, and whichever numbers from `SHOT` are different. `off: true` turns it off there. if you're holding a direction on foot or on touch while it swings, it keeps meaning the same way until you let go. if the view's slid off the car, it comes back for the bridge once you let go. parked, or still dragging, it stays where you put it.
+
 ## the live site
 
 cloudflare serves the `web/` folder as is. it watches this repo, so whatever gets merged to main goes live by itself. settings are in `wrangler.jsonc`. to try it the way cloudflare serves it, run `npx wrangler dev` from the top folder.
@@ -81,7 +83,9 @@ plain scripts, loaded in this order, all in `web/`:
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
+- `under.js` what the camera does when there's a bridge over you
 - `cockpit.js` the view from the driver's seat
+- `seats.js` what you see through the windows of everybody else's car: seats, a wheel, a driver
 - `glide.js` the ride from one view to the next when you hit v. `setCamera` in render3d.js says where a view wants the camera, this eases there. `W` is how fast (8.5 is about half a second)
 - `stress.js` the stress test, does nothing unless you ask for it
 - `main.js` boot, clock, camera moves, menus
@@ -175,6 +179,12 @@ leaves stack up, so the leaf shader is kept cheap on purpose: one picture and on
 
 every door, window and painted board is one square of one picture (`T.kit` in textures.js), so a whole block of them is one draw. walls have no windows painted on them anymore. a color over 3 is neon: paint in the day, light at night. thin stuff (sills, rails) goes in `kit2`, which has no shadow and turns off past 230 m. a small unsigned store on a street of houses gets treated as a house, because the scan got a lot of those wrong.
 
+windows are real glass, sort of. the mask picture says what's a window (red), what's clear enough to see through (green) and what's a store (blue). `if (mask)` in shaders.js works out a room behind every one of them by following your line of sight into a box: back wall, floor, ceiling lights, shelves in the stores. the street and sky reflect on top. it's all math, no extra shapes. stores leave the lights on all day.
+
+wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
+
+**contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on, only the top two levels have it, and the driver's seat skips it.
+
 blocks get built in small bites now (`buildChunk` is a generator), so driving into a new one hitches less than it used to.
 
 ## bad roads
@@ -206,6 +216,10 @@ every car but the rat rod is made from numbers when the game loads, no model fil
 a body is a skin stretched around the car's outline with the wheel arches cut out. lamps, grilles, bumpers and trim are patches laid on that skin, so they wrap the corners. the cab is a second skin on top. to change a car, edit its numbers in carkinds.js. size and how it drives live in `VEH` in models.js, and the wheels sit where they always did.
 
 there are two of each: about 15,000 triangles up close, about 3,500 far off. render3d.js picks by how big the car is on screen. the up close ones get made one at a time while the title is up.
+
+the up close ones have glass you can see through (`web/seats.js`). it adds about 500 triangles of seats, dash and wheel to the car's own mesh, pulls the real windows out into a second mesh that gets drawn last, and the shader hollows out the cabin, since the body runs right through it. the driver is one of the people, sat down, hands bent to reach that car's wheel. drag them out and it's the same person. behind the car and in the driver's seat you only get drivers within 30 m. far off cars have plain dark glass.
+
+a new car gets all of it for free if it's made with `cab()` and has a line in `CABIN` (cockpit.js). glass that's just stuck on a wall stays solid.
 
 ## the rat rod
 
@@ -275,7 +289,11 @@ like a go kart, on purpose. LAT in drive() is how hard the tires hold in a turn,
 
 two things keep it from feeling like a boat, so don't undo them. the car turns around its back axle (`tail`), not its middle. and the body leans to the outside of the turn, two degrees or so. it used to lean into the turn, five degrees, like a speedboat. traffic in npc.js follows the same lean.
 
-the handbrake is the only thing that breaks the back loose. stay on the gas to keep the slide going, lower MG * 0.55 for longer slides. let off the gas and the handbrake stops you too (the two 1.4s, your car only, so wrecks still slide). `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
+steering calms down as you speed up, your car only: full go kart under 30 mph, half as sharp by 80 (`calm`), and the wheel takes longer to wind up (`fast`). let go of the wheel while you're pointed nearly down the road and follow() straightens you out to match it. any real steering, a drift, or being off the road turns that off. leaning on another car gives you all your steering back for a bit (`v.rub`), so you can still run people off the road. it was tuned with a pretend driver who's a quarter to a third of a second late on everything: before, that one spent 15% of the time off the street at 50 to 70, now none.
+
+drifting is your car only (`v.drift`, 0 to 1). a tap of the handbrake, or a stomp on the brake while you're turning, kicks the back out. gas and steering keep it out for about a second after you let go (the 1.1), and holding the handbrake on the gas keeps it out as long as you want, around 40 degrees (the 1.05). hold the handbrake off the gas and after 0.45 s in a turn, 0.08 going straight, it quits drifting and stops you. a brake you keep holding is back to full after 0.25 s. what you lose sideways goes out the front, so a drift doesn't cost you speed. cops still slide the old way.
+
+`v.knock` is seconds where the tires let go of the spin, for after a hard hit.
 
 ## running people off the road
 

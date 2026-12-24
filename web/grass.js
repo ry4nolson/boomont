@@ -7,7 +7,7 @@
 const GRASS = (() => {
   const G = 0.27, HALF = 56, PX = 512;           // meters between tufts, and the map of what's paved: how far out it goes and how many pixels
   const own = { uPic: { value: null }, uCut: { value: null }, uCutC: { value: new THREE.Vector2() }, uMid: { value: new THREE.Vector2() }, uN: { value: 100 }, uNeat: { value: new THREE.Vector4(1e6, 1e6, 1e6, 1e6) } };
-  let mesh = null, rt, eye, hard, soft, key = "";
+  let mesh = null, on = false, rt, eye, hard, soft, key = "";
   const WHERE = `
 int id_ = gl_InstanceID, n_ = int(uN); vec2 cell = vec2(float(id_ % n_), float(id_ / n_)), c0 = floor(uMid / ${G}) - uN * .5; cell = c0 + mod(cell - c0, uN);      // same spot in the world, whichever way the patch moves
 float a1 = h1(cell), a2 = h1(cell + 31.7), a3 = h1(cell + 77.1); vec2 at = (cell + vec2(a1, a2)) * ${G}; float R = uN * ${G} * .5, s = 1. - smoothstep(.72, .98, length(at - uMid) / R);
@@ -52,9 +52,9 @@ diffuseColor.rgb = vTone * mix(vec3(1.), t.rgb * vec3(2.9, 2.6, 5.4), .42);`;
   }
   const F = new THREE.Vector3();
   function draw(renderer, scene, camera, low, px) {
-    if (!mesh) return; mesh.visible = low; if (!low) return; const seat = env.camMode === 4;
+    if (!mesh) return; mesh.visible = on = low; if (!low) return; const seat = env.camMode === 4;
     const n = px >= 1 ? 260 : px > 0.6 ? seat ? 124 : 168 : 96, R = n * G / 2; camera.getWorldDirection(F); const l = Math.hypot(F.x, F.z) || 1; own.uN.value = n; mesh.geometry.instanceCount = n * n;
     const mx = camera.position.x + F.x / l * R * 0.8, my = camera.position.z + F.z / l * R * 0.8; own.uMid.value.set(mx, my); survey(renderer, scene, mx, my);
   }
-  return { init, draw, HARD: m => !/^(lawn|bank|decal|stain|paint|sign|sign2|blade|tarp)$/.test(m), SOFT: m => m === "lawn" || m === "bank", hide(v) { if (mesh) mesh.visible = !v && env.camMode >= 2; }, get mesh() { return mesh; } };
+  return { init, draw, HARD: m => !/^(lawn|bank|decal|stain|paint|sign|sign2|blade|tarp)$/.test(m), SOFT: m => m === "lawn" || m === "bank", hide(v) { if (mesh) mesh.visible = !v && on; }, get mesh() { return mesh; } };
 })();

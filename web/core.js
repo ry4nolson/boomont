@@ -279,7 +279,7 @@ function prepare(m) {
   for (const w of m.water) { w.bb = bbox(w.o.flat()); insert(w, "water", w.bb); }
   for (const r of m.rivers) { r.bb = bbox(r.p); insert(r, "rivers", [r.bb[0] - r.w, r.bb[1] - r.w, r.bb[2] + r.w, r.bb[3] + r.w]); }
   for (const p of m.rails) insert({ p }, "rails", bbox(p));
-  elevate(m.roads); const raised = [];
+  m.under = elevate(m.roads).map(c => ({ x: c.x, y: c.y })); const raised = [];
   for (const r of m.roads) {
     insert(r, "roads", r.bb); const pad = r.z ? Math.max(r.w, r.w / 2 + 3 + BANK / SLOPE) : r.w;
     for (let i = 0; i + 3 < r.p.length; i += 2) {

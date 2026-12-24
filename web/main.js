@@ -51,7 +51,7 @@ const MAIN = (() => {
   }
 
   // graphics levels. it only goes down one when it can't hold a steady 30, never to go faster than that
-  const Q = [{ px: 1, mir: 2, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.8, mir: 2, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.72, mir: 3, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.55, mir: 6, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.5, mir: 0, shadow: 512, bloom: false, trace: false, sky: false, half: true }];
+  const Q = [{ px: 1, occ: true, mir: 2, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.8, occ: true, mir: 2, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.72, occ: false, mir: 3, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.55, occ: false, mir: 6, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.5, occ: false, mir: 0, shadow: 512, bloom: false, trace: false, sky: false, half: true }];
   function setLevel(n) { qLevel = n; R3.setQuality(Q[n]); NPC.density = n > 3 ? 0.6 : 1; }
   // an even 30 looks smoother than something that wanders between 30 and 50. so each camera gets a try at 60, and if too many frames
   // show up late it locks to 30. it gets another try later on, and waits twice as long every time that doesn't work out.
@@ -165,11 +165,12 @@ const MAIN = (() => {
   function touchDrive(DT) {                                // turns the thumb into wheel and pedals, every frame
     const foot = car === player, pt = SAVE.touch === "point", x = touch.sx || 0, y = touch.sy || 0; touch.x = x; touch.y = foot ? y : 0; touch.gas = 0;
     if (touch.was !== foot + SAVE.touch) { touch.was = foot + SAVE.touch; touch.g = touch.b = 0; touch.fire = touch.hb = false; $("t-gas").textContent = foot ? "hit" : "gas"; $("t-gas").hidden = foot ? !SAVE.crime : pt; $("t-brake").hidden = foot; $("t-hb").textContent = foot ? "jump" : "slide"; $("t-door").textContent = foot ? "get in" : "get out"; }
-    if (foot) return; const v = car.speedF || 0; if (!pt) { touch.gas = touch.b ? -1 : touch.g || 0; return; } const m = Math.hypot(x, y); touch.x = 0;
-    if (m > 0) { const up = env.camMode >= 2 ? camBase : 0, da = angDiff(Math.atan2(x, -y) + up, car.a), ad = Math.abs(da); touch.back = touch.back ? ad > 1.7 : ad > 2.35 && v < 4;
+    if (foot) return; const v = car.speedF || 0; if (!pt) { touch.gas = touch.b ? -1 : touch.g || 0; return; } const m = Math.hypot(x, y); touch.x = 0; if (!m) UNDER.up(0, 0);
+    if (m > 0) { const up = env.camMode >= 2 ? camBase : UNDER.up(x, y), da = angDiff(Math.atan2(x, -y) + up, car.a), ad = Math.abs(da); touch.back = touch.back ? ad > 1.7 : ad > 2.35 && v < 4;
       if (touch.back) { touch.gas = -m; touch.x = clamp(-angDiff(Math.atan2(x, -y) + up + Math.PI, car.a) * 2, -1, 1); } else { touch.x = clamp(da * 2.4, -1, 1); const want = ad > 2.35 ? 0 : 7 + 60 * m * m * Math.max(0, 1 - ad * 1.1); touch.gas = v > want + 1.5 ? -clamp((v - want) * 0.12, 0.15, 1) : m > 0.92 || v < want ? Math.min(1, m * 1.15) : 0; } } else touch.back = false;
     // nosed into a wall: back out on its own, wheel turned the other way, then carry on
     if (touch.out > 0) { touch.out -= DT; touch.gas = -0.8; touch.x = -Math.sign(touch.x || 1); } else if (m > 0.4 && !touch.back && touch.gas > 0.3 && Math.abs(v) < 0.7) { if ((touch.stuck += DT) > 0.9) { touch.stuck = 0; touch.out = 1.1; } } else touch.stuck = 0; if (!m) touch.out = 0;
+    if (touch.hb && m > 0.3 && !touch.back) touch.gas = m;                       // sliding: the car's sideways, so don't let it lift off the gas to straighten up
     if (touch.b) { touch.gas = -1; touch.out = 0; }
   }
 
