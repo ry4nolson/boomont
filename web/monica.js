@@ -8,9 +8,9 @@ const MONICA = (() => {
   const clean = n => streetName(n, "short");
   // the line in pieces, one for each recording
   function fill(t) {
-    if (!t.includes("{")) return [t]; const n = nearestRoad(car.x, car.y, 60, true); let st = n ? clean(MAP.names[n.s.r.n]) : LINES.LOSTST; if (clips && !clips[`${M}: on ${st}.`]) st = LINES.LOSTST;
-    const a = Math.atan2(car.vx, -car.vy), [lo, hi] = LINES.MPH, is = { st, road: any(LINES.roads.get(t) || [st]), way: LINES.WAYS[Math.round(a / (Math.PI / 2) + 4) % 4], car: car === player ? LINES.foot : LINES.a(car.spec.name), mph: clamp(Math.round(Math.hypot(car.vx, car.vy) * MPS2MPH / 5) * 5, lo, hi) };
-    return t.split("|").map(p => p.trim().replace(/\{(\w+)\}/g, (_, k) => is[k]));
+    if (!t.includes("{")) return [t]; const n = nearestRoad(car.x, car.y, 60, true); st = n ? clean(MAP.names[n.s.r.n]) : LINES.LOSTST;
+    const a = Math.atan2(car.vx, -car.vy), [lo, hi] = LINES.MPH, is = { st, road: any(LINES.roads.get(t) || [st]), way: LINES.WAYS[Math.round(a / (Math.PI / 2) + 4) % 4], car: car === player ? LINES.foot : LINES.a(car.spec.name), mph: clamp(Math.round(Math.hypot(car.vx, car.vy) * MPS2MPH / 10) * 10, lo, hi) };
+    return t.split("|").filter(p => !clips || !p.includes("{st}") || clips[`${M}: on ${st}.`]).map(p => p.trim().replace(/\{(\w+)\}/g, (_, k) => is[k]));
   }
   // no recording for it, and you still get the captions
   let clips = null, turn = 0; fetch("voices/list.json").then(r => r.ok ? r.json() : null).then(l => { clips = l; }, () => {});

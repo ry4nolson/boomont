@@ -2,7 +2,7 @@
 // monica is calm because the people calling won't be. she's kind, she's heard it all, she prays for you while she sends three units
 // after you, and "dad gummit" is as strong as it gets. the joke is never her and never her faith.
 // {st} is the street you're on, {road} is one of ROADS, {car} and {way} are what you're driving and which way, {mph} is how fast.
-// a | is where she takes a breath. each side is its own recording, so a street name can drop in without wrecking the sentence.
+// a | is where she takes a breath. each side is its own recording, so a street name can drop in without wrecking the sentence. a street nobody's recorded gets skipped.
 // change a line and it goes quiet (captions still work) until somebody records it again: node tools/voices.js
 "use strict";
 const LINES = (() => {
@@ -40,15 +40,15 @@ const LINES = (() => {
   ];
   const NIGHT = [[[M, "it's a quiet one tonight. don't anybody say it."], ["unit 4", "say what?"], [M, "four. i said don't."]], [["unit 9", "how late are you on, monica?"], [M, "till everybody's home."]]];
   const RAIN = [[[M, "it's coming down, y'all. if the road's under water, turn around. i don't want to meet your mama that way."]], [[C, "there's water in my yard."], [M, "is it in the house, hon?"], [C, "it's looking at the house."], [M, "put your shoes and your papers up high. unit 8's coming to sit with you."]]];
-  const FAST = [[[M, "i've got a caller says somebody's doing {mph}.| on {st}.| if you can hear me, hon, slow down. somebody loves you."]], [[M, "that's four calls about {car}.| on {st}.| baby, wherever it is, it'll still be there."]]];
-  const WRECK = [[[M, "i've got a report of a wreck.| on {st}.| sit tight, hon. i've got three units coming and i'm praying till they get there."]], [[C, "{car} just hit everything on this street."], [M, "is the driver moving?"], [C, "he's still driving."], [M, "well dad gummit."]]];
-  const CHASE = { 1: [[[M, "unit 12. i've got {car}.| on {st}.| headed {way}.| go have a word."]], [[M, "unit 4. somebody's cutting up.| on {st}.| it's {car}.| be nice first."]]], 2: [[[M, "it's {car}.| not stopping.| on {st}.| headed {way}.| y'all be careful. i mean it."]]],
+  const FAST = [[[M, "i've got a caller says somebody's doing {mph}.| on {st}.| if you can hear me, hon, slow down. somebody loves you."]], [[M, "that's four calls.| it's {car}.| on {st}.| baby, wherever it is, it'll still be there."]]];
+  const WRECK = [[[M, "i've got a report of a wreck.| on {st}.| sit tight, hon. i've got three units coming and i'm praying till they get there."]], [[C, "somebody just hit everything on this street."], [M, "is the driver moving?"], [C, "he's still driving."], [M, "well dad gummit."]]];
+  const CHASE = { 1: [[[M, "unit 12.| it's {car}.| on {st}.| headed {way}.| go have a word."]], [[M, "unit 4. somebody's cutting up.| on {st}.| it's {car}.| be nice first."]]], 2: [[[M, "it's {car}.| not stopping.| on {st}.| headed {way}.| y'all be careful. i mean it."]]],
     3: [[[M, "send everybody.| it's {car}.| on {st}.| headed {way}.| helicopter's up, and i'm praying for whoever's driving."]]], 4: [[[M, "swat's rolling. hon, if you've got a scanner in there, just pull over. nobody's mad at you."]]], 5: [[[M, "that's every unit i have. y'all come home tonight. you hear me?"]]] };
   const LOST = [[["unit 12", "monica, we lost them."], [M, "dad gummit. well. i hope they get home safe."]], [["unit 5", "they're gone."], [M, "okay. everybody breathe. who's hungry?"]]], GOT = [[["unit 12", "we got them."], [M, "thank you, lord. is everybody okay? are THEY okay?"]]], DOWN = [[[M, "i need an ambulance.| on {st}.| hurry for me, please."]]];
-  // {road} calls are recorded whole, three streets each, so nothing gets stitched
+  // {road} calls are recorded whole, two streets each, so nothing gets stitched
   const ROADS = ["felon", "colder", "washyursister", "libre", "croakland", "crockpot", "verge of tears", "pearl clutcher", "mangolia", "fat chance", "two grand", "downleaux"];
-  const all = [CALLS, NIGHT, RAIN, FAST, WRECK, ...Object.values(CHASE), LOST, GOT, DOWN].flat(2), roads = new Map(); for (const [, t] of all) if (t.includes("{road}")) { const i = roads.size * 3; roads.set(t, [0, 1, 2].map(k => ROADS[(i + k) % ROADS.length])); }
-  const MPH = [95, 175], WAYS = ["north", "east", "south", "west"], LOSTST = "the back forty";      // LOSTST is anywhere without a name we recorded
+  const all = [CALLS, NIGHT, RAIN, FAST, WRECK, ...Object.values(CHASE), LOST, GOT, DOWN].flat(2), roads = new Map(); for (const [, t] of all) if (t.includes("{road}")) { const i = roads.size * 2; roads.set(t, [0, 1].map(k => ROADS[(i + k) % ROADS.length])); }
+  const MPH = [90, 170], WAYS = ["north", "east", "south", "west"], LOSTST = "the back forty";      // LOSTST is anywhere there's no street
   const a = n => /^(the|somebody) /.test(n) ? n : (/^[aeiou]/.test(n) ? "an " : "a ") + n;
   return { M, C, CALLS, NIGHT, RAIN, FAST, WRECK, CHASE, LOST, GOT, DOWN, MPH, WAYS, LOSTST, all, roads, a, foot: "somebody on foot" };
 })();
