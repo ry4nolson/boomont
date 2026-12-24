@@ -265,6 +265,18 @@ two things keep it from feeling like a boat, so don't undo them. the car turns a
 
 the handbrake is the only thing that breaks the back loose. stay on the gas to keep the slide going, lower MG * 0.55 for longer slides. let off the gas and the handbrake stops you too (the two 1.4s, your car only, so wrecks still slide). `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
 
+## running people off the road
+
+everybody else's tires hold as well as yours until you touch them. a hit sets `v.slick`, seconds where that car's grip drops to about 0.6 g. your car never gets it. `bump` in game.js decides what happens:
+
+- lean on their door and they keep sliding the way you pushed, and the driver yanks the wheel away from you (`jerk`).
+- tap a back corner while they're doing over about 13 mph and the tail comes around. that's the pit.
+- `k` is your weight against theirs. cars and pickups go easy, a bus or a box truck mostly doesn't care.
+
+a slick car doesn't get its grip back till it's done sliding. then `shaken` puts it back in its lane if it's on the road and pointed the right way. if not, it brakes, sits a couple seconds and drives back slow. if there's a building in the way or the car's too beat up, the driver gets out and leaves it there. chasing cops spin the same way.
+
+`node tools/shovecheck.js` shoves, taps and rear ends one of each on a straight street and says what broke. `--all` does every kind of car.
+
 ## what's solid and what breaks
 
 buildings, overpasses, their pillars and the port cranes stay put. everything else comes down if you hit it: trees, poles, signs, signals, fences, trailers, the fortress wall, the derrick. power lines drop with their pole. go too slow to snap something and you lean on it till it gives. it all comes back when you reload.
