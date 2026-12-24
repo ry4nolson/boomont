@@ -37,7 +37,7 @@ float skyAt(vec3 p) {
   return 1. - k * min(.9, o1 * .3 + o2 * .38 + o3 * .38);
 }
 // past the edge of the photo it's the made up ground, same as with no photo at all
-bool shot(vec2 w) { vec2 q = (w - uFarB.xy) / uFarB.zw; return uPhOn > .5 && min(q.x, q.y) > 0. && max(q.x, q.y) < 1.; }
+bool shot(vec2 w) { w += vec2(5. * sin(w.y * .19) + 2.5 * sin(w.y * .71), 5. * sin(w.x * .17) + 2.5 * sin(w.x * .67)); vec2 q = (w - uFarB.xy) / uFarB.zw; return uPhOn > .5 && min(q.x, q.y) > 0. && max(q.x, q.y) < 1.; }
 // the aerial photo at a spot. one photo pixel is 75 cm, so the lookup gets nudged by noise to keep edges from looking like a blurry jpeg
 vec3 photo(vec2 w) {
   vec3 f = texture2D(uFar, (w - uFarB.xy) / uFarB.zw).rgb; vec2 a = w - uPhR.xy, b = uPhR.zw - w; float k = smoothstep(4., 60., min(min(a.x, a.y), min(b.x, b.y)));
@@ -365,7 +365,7 @@ if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id +
       else { float m = fract(px / .74); hit = step(p.y, 1.05 + float(i) * .9) * step(.03, m); g = vec3(.62, .64, .64); float r_ = length(vec2((m - .5) * .74, fract(p.y / .98) * .98 - .5)); g = r_ < .2 ? vec3(.06, .08, .1) : r_ < .25 ? vec3(.4, .42, .44) : g; }
       if (p.y > 0. && hit > .5) { c = g; h = p; t = s; break; } }
     else if (p.y > 0. && p.y < hh && gap > .5) { float cx = floor(p.x * 5.5), cy = floor(p.y * 2.6), k = h21(mod(vec2(cx, cy * 3. + float(i) * 9.), 61.) + q1), ck = fract(k * 9.1), px = smoothstep(.25, .9, fwidth(al) * 5.5); vec3 g = ck < .3 ? vec3(.5, .13, .09) : ck < .5 ? vec3(.62, .55, .42) : ck < .68 ? vec3(.12, .22, .36) : ck < .82 ? vec3(.6, .42, .1) : vec3(.16, .3, .15); g = mix(vec3(.36, .3, .23), g * (.7 + .6 * k), .8 * (1. - px)) * mix(step(.12, fract(p.y * 2.6)) * step(fract(p.y * 2.6), .55 + k * .4), .55, px); c = mix(mix(vec3(.17, .13, .1), vec3(.2, .24, .3), q2) * (.8 + .3 * step(hh * .55, p.y)), g + .03, shop); h = p; t = s; break; } } }
-  float far_ = exp(-h.z * mix(.5, .26, shop)); vec3 room = c * amb * far_ * mix(.55, .75, shop) + c * lampC * on * (.5 + .5 * smoothstep(D, 0., h.z)) * mix(.75, 1.25, shop) * (.6 + .6 * q2) + c * amb * shop * .12;
+  float far_ = exp(-h.z * mix(.5, .26, shop)); vec3 room = c * amb * far_ * mix(.55, .75, shop) + c * lampC * on * (.5 + .5 * smoothstep(D, 0., h.z)) * mix(${o.kit ? "1.15" : "2.6"}, 1.25, shop) * (.6 + .6 * q2) + c * amb * shop * .12;
   // paper on the inside of the glass where somebody went out of business, and a poster or two on the ones that didn't
   if (shop > .5) { vec2 cu = fract(vMapUv * 4.); float ph = h21(id + 4.4); if (kind > 3.5 && kind < 4.5) { float cr = texture2D(uNoise, vMapUv * vec2(1.7, 1.1) + r).r; room = mix(room, vec3(.42, .34, .23) * (.75 + .5 * cr) * (amb * .8 + lampC * on * .3), step(.16, abs(cu.y - .98 + cr * .3)) * step(cu.y, .72 + .2 * sin(floor(cu.x * 4.) * 9. + r * 9.))); }
     vec2 pq = (cu - vec2(.2 + .5 * r2, .42 + .2 * ph)) / vec2(.065, .105); if (kind < 3.5 && ph > .62 && max(abs(pq.x), abs(pq.y)) < 1.) { vec3 pc = r < .3 ? vec3(.34, .07, .05) : r < .55 ? vec3(.42, .34, .12) : r < .8 ? vec3(.42, .42, .38) : vec3(.07, .13, .24); room = (abs(pq.y - .35) < .2 && abs(pq.x) < .75 || abs(pq.y + .3) < .08 && abs(pq.x) < .6 ? vec3(.55) - pc * .7 : pc) * (amb * 1.1 + lampC * on * .35 + uSunL * .06 * sk); } }

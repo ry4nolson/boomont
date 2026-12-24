@@ -86,12 +86,20 @@ const STRESS = (() => {
   const out = { rows: [] }; let bar;
   const say = (t, k) => { bar.firstChild.textContent = t; if (k !== undefined) bar.lastChild.style.width = k * 100 + "%"; };
   function warmUp() {
-    const c = R3.renderer.getContext(); gl = c; ext = c.getExtension("EXT_disjoint_timer_query_webgl2"); SAVE.quality = "fixed"; SAVE.crime = false; R3.allCars(); $("help").hidden = true; MAIN.setLevel(DEF);
+    const c = R3.renderer.getContext(); gl = c; ext = c.getExtension("EXT_disjoint_timer_query_webgl2"); SAVE.quality = "fixed"; SAVE.crime = false; R3.allCars(); $("help").hidden = true; DEF = touch.on ? 1 : 0; MAIN.setLevel(DEF);
+    R3.renderer.domElement.addEventListener("webglcontextlost", () => stop_("the graphics chip gave up and quit. that's worth knowing, so tell me what was on the screen when it happened."));
   }
   // how often the screen refreshes. timed before the game's drawing anything heavy, or a slow frame looks like a slow screen
   let hz_ = 99; const framed = window.top !== window; (function clock() { const l = []; let a = 0; const f = t => { if (a) l.push(t - a); a = t; if (l.length < 90) return raf(f); l.sort((x, y) => x - y); if (l[9] < hz_) hz_ = l[9]; }; raf(f); })();
   async function models() { for (let n = -1, same = 0, i = 0; i < 20 && same < 3; i++) { const m = CREW.folks.length + CREW.pets.length; same = m === n && m ? same + 1 : 0; n = m; await wait(1); } }
-  const DEF = touch.on ? 1 : 0;
+  let DEF = 0; const drops = [];      // the level this screen starts on. warmUp works it out, because nobody knows it's a phone until the title's up
+  // frames are coming steadily. the first look through a camera can stall a phone for seconds while it builds its shaders
+  async function steady(most = 8) { const t0 = performance.now(); let n = drawn_, good = 0; while (good < 3 && performance.now() - t0 < most * 1000) { await wait(0.3); good = drawn_ - n > 3 ? good + 1 : 0; n = drawn_; } }
+  // next to nothing for three seconds. go down a level instead of sitting there
+  let stuckAt = 0, showing = false; function unstick() {
+    const now = performance.now(); if (!stuckAt || !showing || document.hidden || S.state !== "play") { stuckAt = now; unstick.n = drawn_; return; } if (now - stuckAt < 3000) return;
+    const few = drawn_ - unstick.n < 6; stuckAt = now; unstick.n = drawn_; if (few && DEF < 4) { MAIN.setLevel(++DEF); drops.push(LEVELS[DEF]); }
+  }
 
   // ---------------------------------------------------------------- the movie
   const MOV = "movie", JAM = [171, 280], RUSH = [[24, 24], ...CROWD];      // downtown packs a lot more road into the picture than the lab's corner does, so it starts with fewer cars
@@ -101,20 +109,20 @@ const STRESS = (() => {
       #mvf { right: 5vw; bottom: 0; height: 7vh; display: grid; align-items: center; font-size: 17px; color: var(--dim); } #mvk { inset: 0; background: #000; opacity: 1; transition: opacity .45s; } #mvp { left: 0; bottom: 0; height: 3px; width: 0; background: var(--sodium); }`; document.head.append(css);
     const add = (id, html = "", cls = "") => { const e = document.createElement("div"); e.id = id; e.className = "mv " + cls; e.innerHTML = html; document.body.append(e); return e; };
     const black = add("mvk"), title = add("mvt", "<b></b><span></span>"); add("mv1", "", "mvb").style.top = 0; add("mv2", "", "mvb").style.bottom = 0; const count = add("mvf"), prog = add("mvp");
-    const dark = async on => { black.style.opacity = on ? 1 : 0; await wait(0.5); }, card = (a, b) => { title.children[0].textContent = a; title.children[1].textContent = b; title.style.opacity = a ? 1 : 0; };
-    const tick = setInterval(() => { seen_.push([performance.now(), drawn_]); if (seen_.length > 3) seen_.shift(); const [a, b] = [seen_[0], seen_[seen_.length - 1]]; if (b[0] > a[0]) count.textContent = `${Math.round((b[1] - a[1]) / (b[0] - a[0]) * 1000)} fps`; }, 500);
-    warmUp(); await models(); const L = MOVIE.SCENES, secs = L.map(q => q.shots.reduce((a, b) => a + b[1], 0)), all = secs.reduce((a, b) => a + b, 0) + 70; let gone = 0; const far = s => { prog.style.transition = `width ${s}s linear`; prog.style.width = Math.min(100, (gone += s) / all * 100) + "%"; };
+    const dark = async on => { showing = !on; stuckAt = 0; black.style.opacity = on ? 1 : 0; await wait(0.5); }, card = (a, b) => { title.children[0].textContent = a; title.children[1].textContent = b; title.style.opacity = a ? 1 : 0; };
+    const tick = setInterval(() => { seen_.push([performance.now(), drawn_]); if (seen_.length > 3) seen_.shift(); const [a, b] = [seen_[0], seen_[seen_.length - 1]]; if (b[0] > a[0]) count.textContent = `${Math.round((b[1] - a[1]) / (b[0] - a[0]) * 1000)} fps`; unstick(); }, 500);
+    warmUp(); card("hang on", "warming up the cameras"); await models(); for (const cam of VIEWS) { env.camMode = cam; await steady(); } card(""); const L = MOVIE.SCENES, secs = L.map(q => q.shots.reduce((a, b) => a + b[1], 0)), all = secs.reduce((a, b) => a + b, 0) + 70; let gone = 0; const far = s => { prog.style.transition = `width ${s}s linear`; prog.style.width = Math.min(100, (gone += s) / all * 100) + "%"; };
     const rnd = Math.random; let sd = 409; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;      // the same dice every time, so two runs are the same drive
     pub.paced = true;
     for (const [i, q] of L.entries()) {
-      const rows = new Map(); sd = 409 + i * 1000; try { MOVIE.set(q, () => {}); } catch (e) { console.warn(e.message); (out.lost = out.lost || []).push(q.name); far(secs[i]); continue; } await wait(1.2);
+      const rows = new Map(); sd = 409 + i * 1000; try { MOVIE.set(q, () => {}); } catch (e) { console.warn(e.message); (out.lost = out.lost || []).push(q.name); far(secs[i]); continue; } await wait(0.8); await steady(8);
       reel = sh => { const k = VIEWS.find(v => v === { down: TOP, behind: BACK, seat: SEAT }[sh.name]) ?? MOV; if (!rows.has(k)) rows.set(k, blank()); return rows.get(k); };
       const end = MOVIE.roll(); far(secs[i]); dark(false); card(q.name, q.say); setTimeout(() => card(""), 4200); await end; reel = null; log = null; for (const [cam, l] of rows) out.rows.push(Object.assign({ what: "drive", cam, scene: q.name, pace: MAIN.pace }, tally(l))); await dark(true);
     }
     // the jam. nothing's held to 30 in here, it goes as fast as it can, so this is the part that finds the limit
     MOVIE.stop(); pub.paced = false; sd = 409; go(BACK, JAM); Object.assign(env, { hour: 18.9, forced: "clear", cloudy: 0, rain: 0, wet: 0 }); let t = 0, ring = false; const drift = before; before = dt => { drift(dt); if (ring) MOVIE.circle(t += dt, 17 + t * 0.12, 6 + t * 0.1); else env.cine = null; };
     const view = cam => { ring = cam === MOV; env.camMode = ring ? BACK : cam; camYaw = camBase = car.a; camX = car.x; camY = car.y; };
-    view(MOV); await crowd(...RUSH[0]); await wait(1.2); dark(false); let broke = false;
+    view(MOV); await crowd(...RUSH[0]); await wait(0.8); await steady(6); dark(false); let broke = false;
     for (const [c, p] of RUSH) {
       card(c === RUSH[0][0] ? "rush hour" : `${c} cars`, `${p} people, and ${c === RUSH[0][0] ? "it's about to get worse" : "nobody's moving"}`); far(9); view(MOV); await crowd(c, p); const see = async cam => { view(cam); topUp(); const r = await measure(2, cam === MOV ? 0.6 : 0.4); out.rows.push(Object.assign({ what: "crowd", cam, c, p }, r)); return r; };
       await see(MOV); card(""); let low = 99; for (const cam of VIEWS.slice().reverse()) low = Math.min(low, (await see(cam)).fps); if (low < BROKE) { broke = true; break; }
@@ -125,7 +133,7 @@ const STRESS = (() => {
     const R = out.rows, dr = R.filter(r => r.what === "drive"), cr = R.filter(r => r.what === "crowd"), T = [], nm = c => c === MOV ? "movie camera" : NAME[c];
     const head = [...VIEWS].map(cam => { const l = cr.filter(r => r.cam === cam), ok = l.filter(r => r.fps >= 30).pop(), bad = l.find(r => r.fps < BROKE), d = dr.filter(r => r.cam === cam), late = Math.round(d.reduce((a, r) => a + r.late, 0) / (d.length || 1)); return `${nm(cam)}: ${late}% of frames late on the drive. ${bad ? `dropped under ${BROKE} at ${bad.c} cars` : ok ? `still over 30 with ${ok.c} cars` : "right around 30 in traffic"}.`; });
     const ln = r => `${r.fps} fps, slow ones ${r.slow} ms, code ${r.code}, gpu ${r.gpu ?? "?"}, ${r.calls} calls, ${r.tris}m tris`;
-    T.push("409 stress test, version 5", ...about(), "", ...head, "", "THE DRIVE, held to an even 30 or 60"); if (out.lost) T.push(`skipped, couldn't find the way: ${out.lost.join(", ")}`); let was = ""; for (const r of dr) { if (r.scene !== was) T.push("", was = r.scene); T.push(`${nm(r.cam)}: ${ln(r)}, ${r.late}% late, worst ${r.worst} ms, ${r.long} hiccups`); }
+    T.push("409 stress test, version 6", ...about(), ...(drops.length ? [`got stuck, so it went down to: ${drops.join(", then ")}`] : []), "", ...head, "", "THE DRIVE, held to an even 30 or 60"); if (out.lost) T.push(`skipped, couldn't find the way: ${out.lost.join(", ")}`); let was = ""; for (const r of dr) { if (r.scene !== was) T.push("", was = r.scene); T.push(`${nm(r.cam)}: ${ln(r)}, ${r.late}% late, worst ${r.worst} ms, ${r.long} hiccups`); }
     T.push("", "THE JAM, as fast as it'll go"); for (const cam of [...VIEWS, MOV]) { T.push("", nm(cam)); for (const r of cr.filter(q => q.cam === cam)) T.push(`${r.c} cars ${r.p} people: ${ln(r)}`); }
     out.text = T.join("\n"); out.done = true; panel(head, out.text);
   }
@@ -174,10 +182,13 @@ const STRESS = (() => {
     copy.onclick = async () => { try { await navigator.clipboard.writeText(text); copy.textContent = "copied. paste it in the chat"; } catch (e) { getSelection().selectAllChildren(pre); copy.textContent = "couldn't. it's highlighted, copy it yourself"; } }; share.onclick = () => navigator.share({ text }).catch(() => {}); back.onclick = () => { location.search = ""; };
     p.append(el("div", "font-size:44px;font-weight:800;font-style:italic;", "done"), big, copy); if (navigator.share) p.append(share); p.append(back, pre); document.body.append(p); hold = null; before = null; wantCars = wantPeople = 0; bar.remove(); S.state = "stress over";
   }
+  function stop_(why, err) {
+    const e = err || new Error(why); if (out.done) return; console.error(e); out.error = e.message; out.done = true; hold = null; before = reel = null; for (const m of [...document.querySelectorAll(".mv")]) m.remove(); const w = el("div", COVER); const again = el("button", BTN, "run it again"); again.onclick = () => location.reload(); w.append(el("div", "font-size:30px;max-width:26em;", e.message), again); document.body.append(w);
+  }
   hooks.ready.push(() => {
     const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", lab ? "the boring one. it piles on cars and people till the game breaks, about three minutes. turn off battery saver and leave this on the screen the whole time." : "sit back. the car drives itself around town for about four minutes while the game gets measured. hold a phone sideways, turn off battery saver, turn the sound up. there's a traffic jam at the end that's supposed to get ugly."), b); document.body.append(p);
     bar = el("div", "position:fixed;left:0;right:0;top:0;z-index:9;background:rgba(9,9,12,.8);padding:8px 6vw 10px;font-size:20px;"); bar.append(el("div", "margin-bottom:6px;"), el("div", "height:4px;width:0;background:var(--sodium);"));
-    const start = () => { if (start.did) return; start.did = 1; MAIN.play(); p.remove(); if (lab) { document.body.append(bar); say("getting ready", 0); } (lab ? run : show_)().catch(e => { console.error(e); out.error = e.message; out.done = true; hold = null; before = reel = null; for (const m of [...document.querySelectorAll(".mv")]) m.remove(); const w = el("div", COVER); const again = el("button", BTN, "run it again"); again.onclick = () => location.reload(); w.append(el("div", "font-size:30px;max-width:26em;", e.message), again); document.body.append(w); }); };
+    const start = () => { if (start.did) return; start.did = 1; MAIN.play(); p.remove(); if (lab) { document.body.append(bar); say("getting ready", 0); } (lab ? run : show_)().catch(e => stop_(e.message, e)); };
     b.onclick = start; const t = setInterval(() => { if (S.state === "play") { clearInterval(t); start(); } }, 200);      // a key or a controller button starts the game underneath, so go with it
   });
   return Object.assign(pub, { out, lab });
