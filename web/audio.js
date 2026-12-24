@@ -1,13 +1,13 @@
-// all the sound, made on the spot with web audio. no samples. engines, tires, crashes, guns, sirens, weather,
+// all the sound, made on the spot with web audio. the only recordings are the voices on the radio. engines, tires, crashes, guns, sirens, weather,
 // three radio stations that write themselves, and a police scanner.
 "use strict";
 const SFX = (() => {
-  let ac = null, master, fx, music, noiseBuf, eng = null, loops = {}, sirens = [], muted = false;
+  let ac = null, master, fx, music, duck, noiseBuf, eng = null, loops = {}, sirens = [], muted = false;
   const now = () => ac.currentTime;
   function start() {
     if (ac) { if (ac.state === "suspended") ac.resume(); return; }
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return; ac = new A();
-    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.connect(ac.destination); master = ac.createGain(); master.gain.value = SAVE.vol; master.connect(comp); fx = ac.createGain(); fx.connect(master); music = ac.createGain(); music.gain.value = 0; music.connect(master);
+    const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.connect(ac.destination); master = ac.createGain(); master.gain.value = SAVE.vol; master.connect(comp); fx = ac.createGain(); fx.connect(master); music = ac.createGain(); music.gain.value = 0; duck = ac.createGain(); music.connect(duck).connect(master);
     noiseBuf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     const loop = (type, f, q) => { const s = ac.createBufferSource(); s.buffer = noiseBuf; s.loop = true; const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; const g = ac.createGain(); g.gain.value = 0; s.connect(b).connect(g).connect(fx); s.start(); return { g, b }; };
     loops = { skid: loop("bandpass", 1500, 3.5), dirt: loop("lowpass", 380, 0.5), wind: loop("bandpass", 500, 0.4), rain: loop("highpass", 1700, 0.3), city: loop("lowpass", 170, 0.6), heli: loop("lowpass", 260, 1.2), fire: loop("bandpass", 700, 0.5) };
@@ -54,11 +54,22 @@ const SFX = (() => {
     spray() { play(undefined, 0, 0, (o, t) => { burst(o, t, 0.5, "highpass", 4000, 6000, 0.3); burst(o, t + 0.6, 0.5, "highpass", 4000, 6000, 0.3); }); },
     thunder(d) { if (!ac) return; const o = out(); burst(o.g, now() + d, 3.2, "lowpass", 420, 40, 0.9); burst(o.g, now() + d, 0.5, "lowpass", 1500, 200, 0.4); },
     engineOn(v) { engineOn(v); }, engineOff() { if (!eng) return; const e = eng; eng = null; e.g.gain.setTargetAtTime(0, now(), 0.12); setTimeout(() => { for (const o of e.o) o.stop(); }, 700); api.radio(-1); },
+    speak, quiet,
     squelch() { if (!ac) return; const t = now(); burst(fx, t, 0.09, "bandpass", 2600, 1800, 0.16, 1.2); tone(fx, t + 0.02, 0.05, "square", 1180, 1180, 0.018); },
     get scanner() { return !!ac && !!STATIONS[cur] && !!STATIONS[cur].scan; },
     start, update, nextStation, get station() { return cur; }, get names() { return STATIONS.map(s => s.name); }, setVol(v) { SAVE.vol = v; if (ac) master.gain.setTargetAtTime(v, now(), 0.05); save(); }, get on() { return !!ac; },
     radio(i) { play_ = i; if (ac) music.gain.setTargetAtTime(i < 0 ? 0 : 0.36, now(), 0.25); }, pause(p) { if (!ac) return; p ? ac.suspend() : ac.resume(); },
   };
+
+  // recorded voices, one or more pieces back to back, through a cheap radio (or a phone line). gives back how long it runs, 0 if it couldn't
+  const heard = new Map(); let said = [], ask = 0;
+  const load = u => { let p = heard.get(u); if (!p) { p = fetch(u, { signal: AbortSignal.timeout(6000) }).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)); p.catch(() => heard.delete(u)); heard.set(u, p); if (heard.size > 60) heard.delete(heard.keys().next().value); } return p; };
+  async function speak(urls, phone) {
+    if (!ac) return 0; const me = ++ask; let l; try { l = await Promise.all(urls.map(load)); } catch (e) { return 0; } if (me !== ask) return 0;
+    const hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.value = phone ? 420 : 260; lp.type = "lowpass"; lp.frequency.value = phone ? 3000 : 4600; g.gain.value = 0.95; hp.connect(lp).connect(g).connect(master);
+    let t = now() + 0.1; const t0 = t; said = l.map(b => { const s = ac.createBufferSource(); s.buffer = b; s.connect(hp); s.start(t); t += b.duration + 0.05; return s; }); duck.gain.setTargetAtTime(0.3, now(), 0.08); duck.gain.setTargetAtTime(1, t, 0.3); return t - t0 + 0.1;
+  }
+  function quiet() { ask++; if (!said.length) return; for (const s of said) try { s.stop(); } catch (e) {} said = []; duck.gain.cancelScheduledValues(now()); duck.gain.setTargetAtTime(1, now(), 0.2); }
 
   function engineOn(v) {
     if (!ac) return; if (eng) { for (const o of eng.o) o.stop(); eng = null; }
