@@ -31,7 +31,7 @@ function insert(obj, type, b) {
   for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) {
     const k = cellKey(i, j);
     let c = grid.get(k);
-    if (!c) grid.set(k, c = { roads: [], buildings: [], water: [], rivers: [], areas: [], segs: [] });
+    if (!c) grid.set(k, c = { roads: [], buildings: [], water: [], rivers: [], areas: [], segs: [], rails: [] });
     c[type].push(obj);
   }
 }
@@ -76,10 +76,25 @@ function inWater(x, y) {
   }
   for (const r of query(x, y, x, y, "rivers")) {
     if (r.w < 10) continue;
-    for (let i = 0; i + 3 < r.p.length; i += 2)
-      if (segDist2(x, y, r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]) < (r.w / 2) ** 2) return true;
+    // the same four corners strip() in world.js draws. measuring from the middle line instead puts a round end on every canal that nobody can see
+    const p = r.p, o = offsets2(r), h = r.w / 2;
+    for (let i = 0; i + 3 < p.length; i += 2) {
+      const j = i + 2, q = _q; q[0] = p[i] + o[i] * h; q[1] = p[i + 1] + o[i + 1] * h; q[2] = p[i] - o[i] * h; q[3] = p[i + 1] - o[i + 1] * h;
+      q[4] = p[j] - o[j] * h; q[5] = p[j + 1] - o[j + 1] * h; q[6] = p[j] + o[j] * h; q[7] = p[j + 1] + o[j + 1] * h; if (inPoly(x, y, q)) return true;
+    }
   }
   return false;
+}
+const _q = new Float64Array(8);
+// water you'd go into from here. a street, its sidewalk, a footpath or the train tracks over it will hold you up. z is how high you are, so a bridge over your head won't
+function sinksAt(x, y, z) {
+  if (z >= 0.6 || !inWater(x, y)) return false;
+  for (const s of query(x, y, x, y, "segs")) {
+    const w = s.r.w / 2 + Math.max(0.7, walkW(s.r));
+    if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < w * w && lerp(s.az, s.bz, segT(x, y, s.ax, s.ay, s.bx, s.by)) <= z + 1.3) return false;
+  }
+  for (const { p } of query(x, y, x, y, "rails")) for (let i = 0; i + 3 < p.length; i += 2) if (segDist2(x, y, p[i], p[i + 1], p[i + 2], p[i + 3]) < 1.7 ** 2) return false;
+  return true;
 }
 function buildingAt(x, y) {
   for (const b of query(x, y, x, y, "buildings"))
@@ -263,6 +278,7 @@ function prepare(m) {
   for (const r of m.roads) r.bb = bbox(r.p);
   for (const w of m.water) { w.bb = bbox(w.o.flat()); insert(w, "water", w.bb); }
   for (const r of m.rivers) { r.bb = bbox(r.p); insert(r, "rivers", [r.bb[0] - r.w, r.bb[1] - r.w, r.bb[2] + r.w, r.bb[3] + r.w]); }
+  for (const p of m.rails) insert({ p }, "rails", bbox(p));
   elevate(m.roads); const raised = [];
   for (const r of m.roads) {
     insert(r, "roads", r.bb); const pad = r.z ? Math.max(r.w, r.w / 2 + 3 + BANK / SLOPE) : r.w;

@@ -129,7 +129,7 @@ const NPC = (() => {
     const dpx = a.x - car.x, dpy = a.y - car.y, dp = Math.hypot(dpx, dpy), ps = Math.hypot(car.vx, car.vy);
     if (a.flee > 0) {
       a.flee -= dt; const sp = 4.6, nx = a.x + a.fx * sp * dt, ny = a.y + a.fy * sp * dt;
-      if (buildingAt(nx, ny) || inWater(nx, ny)) { const t = a.fx; a.fx = -a.fy; a.fy = t; } else { a.x = nx; a.y = ny; } BUMP.around(a, a.x + a.fx * 6, a.y + a.fy * 6, sp, dt); a.phase += dt * 13; a.amp = 1; a.pose = a.hands ? 2 : 0; turnToward(a, a.fx, a.fy, 0.3); return;
+      if (buildingAt(nx, ny) || sinksAt(nx, ny, a.z || 0)) { const t = a.fx; a.fx = -a.fy; a.fy = t; } else { a.x = nx; a.y = ny; } BUMP.around(a, a.x + a.fx * 6, a.y + a.fy * 6, sp, dt); a.phase += dt * 13; a.amp = 1; a.pose = a.hands ? 2 : 0; turnToward(a, a.fx, a.fy, 0.3); return;
     }
     a.pose = 0;
     if (!car.isPed && dp < 15 && ps > 8 && (car.vx * dpx + car.vy * dpy) / (dp * ps) > 0.75) { const sx = -car.vy / ps, sy = car.vx / ps, k = sx * dpx + sy * dpy > 0 ? 1 : -1; a.flee = 1 + Math.random(); a.fx = sx * k; a.fy = sy * k; if (Math.random() < 0.25) SFX.scream(a); return; }
