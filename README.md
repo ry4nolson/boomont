@@ -141,6 +141,8 @@ wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from 
 
 `uHt` is a height map of whatever's near the camera, drawn from above every frame. it darkens ground next to tall things and stops street lights at walls. `TEX.litter` is one sheet of 16 flat things (manholes, leaves, weeds, patches). `litter()` in world.js lays them down, `clutter()` and `extras()` do the things that stand up. cars and people get `iMo` (steer, wheel spin, driver) per instance.
 
+what a pixel costs matters most, because every view pays it and `tools/budget.js` can't see it. shadows get read four times a pixel, not three.js's 16 (top of shaders.js, `shadowRoom` in render3d.js), and it's the same picture. `uLit` is 0 when no lamp is on, so nobody works out street lights at noon. keep new shader work behind a check like that when it's only for night, rain or up close.
+
 `Q` in main.js is the list of graphics levels. auto goes down one when it can't hold 30, never to go faster than that. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
 
 `web/awake.js` keeps the phone's screen on while you're playing, and lets it sleep on the pause menu. it uses the browser's wake lock, or a tiny hidden video where that's blocked. `AWAKE.how` in the console says which one is on.
@@ -149,7 +151,7 @@ wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from 
 
 two halves. the stress test finds out what a real phone or computer can take, and the budget keeps updates under it.
 
-**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about three minutes: every graphics level, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. the drives run the way the game does, held to an even 30 or 60, and say how many frames were late. it does every camera and ends with something you can copy and send. it doesn't change your settings.
+**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about three minutes: every graphics level, behind the car again with contact shadows on, no glow and half the pixels, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. the drives run the way the game does, held to an even 30 or 60, and say how many frames were late. it does every camera and ends with something you can copy and send. it doesn't change your settings.
 
 **the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. it unloads far off blocks between spots, so where it was before doesn't change the numbers. in the real game they hang around a while.
 
@@ -195,7 +197,7 @@ wall dirt is in the same file: it runs down from the top of the wall for a coupl
 
 **the top level.** `top` in `Q` (main.js) is for computers with room to spare. it gets shadows twice as sharp and sun shafts (`RAY_FRAG`, a quarter size pass that walks from every pixel toward the sun and counts open sky). phones start one level down and don't pay for any of it. the daytime color grade is in `COMPOSITE_FRAG` and everybody gets that one, it's about free.
 
-**contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on, only the top two levels have it, and the driver's seat skips it.
+**contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on. only the top level has it. phones start one level down, and reading the depth back costs them a lot, so there the dark patch under each car (`under` in render3d.js) gets bigger instead. the driver's seat skips it.
 
 blocks get built in small bites now (`buildChunk` is a generator), so driving into a new one hitches less than it used to.
 
