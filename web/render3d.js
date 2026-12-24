@@ -2,7 +2,7 @@
 // game positions are 2d map meters (x east, y south, z up). three's axes are X = x, Y = z, Z = y.
 "use strict";
 let camX = 0, camY = 0, scale = 5, zoomMul = 1, shake = 0, camYaw = 0, camBase = 0;      // camBase is which way you're headed, camYaw is where the camera really points
-const look = { yaw: 0, p: 0, t: 9, wait: 1, k: 1, px: 0, py: 0, mx: 0, my: 0, z: 1 };       // the free look: how far around, how far up or down, how long since you touched it
+const look = { yaw: 0, p: 0, t: 9, wait: 1, k: 1, px: 0, py: 0, mx: 0, my: 0, s: 0, z: 1 };       // the free look: how far around, how far up or down, how long since you touched it
 const env = { hour: 17.1, speed: 1 / 50, wet: 0, rain: 0, cloud: 0.25, target: 0, flash: 0, sepia: 0, grey: 0, hurt: 0, frozen: false, forced: null };   // speed: game hours per real second
 
 const R3 = (() => {
@@ -259,6 +259,12 @@ const R3 = (() => {
 
   // ---------------------------------------------------------------- per frame
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camInit = false, lastX = 1e9, lastY = 1e9, treeKey = "", propVer = -1;
+  // is there a wall or somebody else's car where the camera wants to be
+  function blocked(x, y, h, z, me) {
+    if (z < 4 && buildingAt(x, y)) return true;
+    for (const c of cars) { const dx = x - c.x, dy = y - c.y; if (c === me || dx * dx + dy * dy > 49 || h < (c.z || 0) - 0.3 || h > (c.z || 0) + c.spec.ht + 0.5) continue; const sa = Math.sin(c.a), ca = Math.cos(c.a); if (Math.abs(dx * sa - dy * ca) < c.len / 2 + 0.7 && Math.abs(dx * ca + dy * sa) < c.wid / 2 + 0.7) return true; }
+    return false;
+  }
   function setCamera(dt, focus) {
     FOV = env.lean || 58;
     const h = (Hd / 2) / (Math.tan(FOV * Math.PI / 360) * scale), mode = env.camMode || 0; let sx = 0, sy = 0; if (shake > 0) { sx = (Math.random() - 0.5) * shake / 14; sy = (Math.random() - 0.5) * shake / 14; }
@@ -270,7 +276,7 @@ const R3 = (() => {
       let k = 1; for (let t = 0.25; t <= 1; t += 0.125) if (z < 4 && buildingAt(focus.x - fx * d * t, focus.y - fy * d * t)) { k = Math.max(0.25, t - 0.15); break; } k = look.k = k < look.k ? k : look.k + (k - look.k) * Math.min(1, dt * 4);
       camPos.set(focus.x - fx * d * k + sx * 0.3, z + up + (1 - k) * 2.5, focus.y - fy * d * k + sy * 0.3); camPos.y = Math.max(camPos.y, groundAt(camPos.x, camPos.z, z).z + 0.5);
       const ahead = 6 * clamp((1.25 - e) / (1.25 - e0), 0, 1); camLook.set(focus.x + fx * ahead, z + 1.2 + Math.tan(Math.max(0, 0.03 - e0 - look.p)) * (d + ahead), focus.y + fy * ahead); camera.up.set(0, 1, 0); camera.near = 0.6; camera.far = 1900;
-      if (look.mx || look.my) { let s = look.mx * 4 * zm; if (z < 4 && buildingAt(camPos.x - fy * s, camPos.z + fx * s)) s = 0; const h = Math.max(look.my * 4 * zm, groundAt(camPos.x - fy * s, camPos.z + fx * s, z).z + 0.5 - camPos.y); for (const v of [camPos, camLook]) v.set(v.x - fy * s, v.y + h, v.z + fx * s); }      // slid over or up, without turning
+      if (look.mx || look.my) { const to = look.mx * 4 * zm, sg = Math.sign(to); let s = 0; while (s < Math.abs(to) && !blocked(camPos.x - fy * sg * (s + 0.25), camPos.z + fx * sg * (s + 0.25), camPos.y + look.my * 4 * zm, z, focus)) s += 0.25; s = Math.min(s, Math.abs(to)) * sg; s = look.s += (s - look.s) * Math.min(1, dt * (Math.abs(s) < Math.abs(look.s) ? 18 : 9)); const h = Math.max(look.my * 4 * zm, groundAt(camPos.x - fy * s, camPos.z + fx * s, z).z + 0.5 - camPos.y); for (const v of [camPos, camLook]) v.set(v.x - fy * s, v.y + h, v.z + fx * s); }      else look.s = 0;      // slid over or up, without turning. stops short of walls and other cars
       if (mode === 3 && !focus.isPed) { const a = focus.a, hx = Math.sin(a), hy = -Math.cos(a), o = focus.len * 0.2, ey = z + (focus.ht || focus.spec.ht) * 0.86 + (focus.bob || 0); camPos.set(focus.x + hx * o, ey, focus.y + hy * o); camLook.set(focus.x + hx * 30, ey - 0.7 + (focus.pitch || 0) * 26, focus.y + hy * 30); camera.up.set(Math.cos(a) * (focus.roll || 0) * 0.5, 1, Math.sin(a) * (focus.roll || 0) * 0.5); camera.near = 0.25; }
     } else {
       const tilt = mode === 1 ? 0.62 : 0.0; camPos.set(camX + sx, z + h * Math.cos(tilt), camY + sy + h * Math.sin(tilt)); camLook.set(camX + sx, z, camY + sy); camera.up.set(0, mode === 1 ? 1 : 0, mode === 1 ? 0 : -1); camera.near = Math.max(2, h * 0.08); camera.far = h * 3.2 + 260;
