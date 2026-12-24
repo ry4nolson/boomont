@@ -31,7 +31,24 @@ going under a bridge, straight down and tilted both bring the camera down on a s
 
 ## the live site
 
-cloudflare serves the `web/` folder as is. it watches this repo, so whatever gets merged to main goes live by itself. settings are in `wrangler.jsonc`. to try it the way cloudflare serves it, run `npx wrangler dev` from the top folder.
+cloudflare serves the `web/` folder as is, plus one small server for playing with friends (`server/room.js`). it watches this repo, so whatever gets merged to main goes live by itself. settings are in `wrangler.jsonc`. to try it the way cloudflare serves it, run `npx wrangler dev` from the top folder.
+
+## playing with friends
+
+pause menu, "play with a friend". that makes a link like `/?with=kq7mzt4wpa`. anybody who opens it lands next to you, up to 8 people. you see each other drive, walk around and ride maloo or moon, and your cars can hit each other. everybody's name floats over them, and "name friends see" in the pause menu is yours. "go to" in the same menu puts you next to somebody. everybody gets the same weather and the same clock.
+
+traffic, people on the street, cops and missions are still each person's own, so your friend might swerve around a car you can't see. you can't shoot each other or ride in the same car yet.
+
+`server/room.js` is one small room per link, on cloudflare. it passes messages along and keeps nothing. `web/net.js` is the rest:
+
+- your phone runs your car and nobody else's. it sends where you are 15 times a second (twice a second parked), and everybody else draws a stand in, moved up to where you ought to be by now.
+- the stand ins sit in `cars` and `people` like anything else, with `away: 1`. our traffic goes around them. nothing on this end gets to drive, hurt, steal or delete one. if you add something that changes a car or a person, skip the `away` ones.
+- when two cars hit, each phone works out its own car, so it feels instant on both ends. if only one of them saw it, it tells the other.
+- what comes in is from somebody else's phone. `where` and `words` check all of it before using it.
+- if you change what gets sent, bump `V` in net.js. an old copy gets told to reload.
+- no server, no friends, no signal: the game doesn't care. it keeps trying in the background and you keep driving.
+
+to run it at home: `npx wrangler dev` from the top folder, then open the link in two windows. plain `python3 -m http.server` still runs the game, just without the server. `node tools/friendcheck.js` does the two windows for you: it puts two copies in one room, makes them crash into each other, get out, lose the connection and come back, with and without lag.
 
 ## the website
 
@@ -84,6 +101,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
+- `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `under.js` what the camera does when there's a bridge over you
 - `cockpit.js` the view from the driver's seat
