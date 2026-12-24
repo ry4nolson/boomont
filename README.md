@@ -307,9 +307,9 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 - nobody shows up or leaves while you're looking. `hiddenSpot` in npc.js asks the real camera, buildings included, so use it for anything you add or take away. way down the road, where there's nowhere to hide, cars grow in over a second or two (`a.show` and `edge` in render3d.js).
 - everybody keeps right. one lane each way, they stay over by the curb. two or more, the left lane is for getting by somebody or turning left (`lanework`).
 - if two traffic cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends. it only ever works on other traffic. yours, a wreck or anything else that isn't driving itself stays solid.
-- can't get by your car? they honk, look for a way around (a little grass is fine), then `turnBack`: back and forth till they're pointed the other way. the ones lined up behind do it too. on a one way they back up and get a run at going around.
+- can't get by your car? they honk, look for a way around (a little grass is fine), then `turnBack`. `plan` looks two moves ahead, every way to turn the wheel, forward and back, and picks what leaves them best off. it does that every time they stop, so they keep working at it instead of sitting there. it thinks a slice at a time so it never costs a frame. the longer they're stuck the less they care about the grass. whoever's on their bumper backs up (`giveRoom`). on a one way they back up and get a run at going around.
 
-`node tools/blockcheck.js` leaves a car in the road in 13 spots and sends traffic at it. nobody's allowed to end up inside it. under a minute.
+`node tools/blockcheck.js` leaves a car in the road in 14 spots and sends traffic at it. nobody's allowed to end up inside it, and it says how much they sat around. under a minute.
 
 `node tools/popcheck.js` drives around town in every view, plus the stress test movie, and counts anything that pops in or out in plain sight. it was over 600 before this and a handful of far off specks after. it takes about two minutes, or name a view to do just that one. `--max 5` makes it fail past five.
 
