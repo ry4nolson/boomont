@@ -79,7 +79,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   function pose(p, a, dt, person) {
     const dx = p.x - (a.x ?? p.x), dy = p.y - (a.y ?? p.y), d = Math.hypot(dx, dy); a.x = p.x; a.y = p.y; if (dt > 0 && d < 3) a.v += (d / dt - a.v) * Math.min(1, dt * 9); if (p.amp < 0.05) a.v = Math.min(a.v, 0.2);
     if (p.perch) { a.v = 0; return ride(p, a, dt); }
-    let want = p.down ? "die" : a.v > 4.1 ? "sprint" : a.v > 2.1 ? "jog" : a.v > 0.22 ? a.gait : p.smoke ? "use" : p.party ? "dance" : p.chat || p.job === "stand" && !p.push ? "talk" : "idle";
+    let want = p.down ? "die" : a.v > 4.1 ? "sprint" : a.v > 2.1 ? "jog" : a.v > 0.22 ? a.gait : p.smoke || p.dug ? "use" : p.party ? "dance" : p.chat || p.job === "stand" && !p.push ? "talk" : "idle";
     if (want !== a.clip) { if (a.clip) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } const g = GAIT[want] && GAIT[a.clip]; a.t = g ? a.t / clips[a.clip].dur * clips[want].dur : want === "die" ? 0 : a.seed * clips[want].dur; a.clip = want; }
     a.t += dt * (GAIT[want] ? clamp(a.v / GAIT[want] / person.leg, 0.5, 1.7) : 1); if (a.mix < 1) a.mix = Math.min(1, a.mix + dt * (want === "die" ? 9 : 5));
     if (want === "idle" || want === "talk") { stand(a); hT[0] = hT[1] = hT[2] = 0; if (want === "talk") sample("talk", a.t, T, null, true, ARMS, 0.7); } else sample(want, a.t, T, hT, want !== "die"); const ps = p.pose || 0;

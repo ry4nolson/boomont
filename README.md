@@ -343,9 +343,23 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 `node tools/popcheck.js` drives around town in every view, plus the stress test movie, and counts anything that pops in or out in plain sight. it was over 600 before this and a handful of far off specks after. it takes about two minutes, or name a view to do just that one. `--max 5` makes it fail past five.
 
+## road work
+
+seven spots are torn up, all of them open sometime around 2030: i-10 by 11th, the eastex, cardinal, the i-10 feeder, north 11th, and north and south major. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
+
+![road work](plans/road-work.jpg)
+
+- `ZONES` at the top is the list. a new one is two spots on the road, which side is shut, how many lanes, and how long. barrels, signs, machines, dirt and the crew lay themselves out from that. keep it between two junctions with 60 meters to spare in front, and never shut every lane.
+- nothing on mlk, ever, and nothing by anybody's house.
+- traffic gets over when there's room. if there isn't, they wait at the barrels till somebody in the open lane lets one in. the gps line stays in the open lane too.
+- all of it falls over. barrels don't cost you anything, a digger does. the water filled walls are full of water. the trucks parked in there are real, so you can take one.
+- one guy digs and the rest look at the hole. they run if you come through the barrels, then walk back when it's quiet.
+- the signs are letters made out of flat strips (`STROKES` in models.js), so they don't use any picture memory.
+- after touching it run `node tools/workcheck.js`. it drives traffic through every zone and says who got stuck, who hit a barrel and whether the gps line goes over one.
+
 ## the cars
 
-every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 12 its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
+every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 13 its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
 
 a body is a skin stretched around the car's outline with the wheel arches cut out. lamps, grilles, bumpers and trim are patches laid on that skin, so they wrap the corners. the cab is a second skin on top. to change a car, edit its numbers in carkinds.js. size and how it drives live in `VEH` in models.js, and the wheels sit where they always did.
 
@@ -353,7 +367,9 @@ there are two of each: about 15,000 triangles up close, about 3,500 far off. ren
 
 the up close ones have glass you can see through (`web/seats.js`). it adds about 500 triangles of seats, dash and wheel to the car's own mesh, pulls the real windows out into a second mesh that gets drawn last, and the shader hollows out the cabin, since the body runs right through it. the driver is one of the people, sat down, hands bent to reach that car's wheel. the first time somebody sits in a kind of car it measures the roof over their head (`bend`). if it's tight they lean back, and if that's still not enough they get a little smaller. boots and robes stop at the car's floor, door and front wheel. drag them out and it's the same person. behind the car and in the driver's seat you only get drivers within 30 m. far off cars have plain dark glass.
 
-a new car gets all of it for free if it's made with `cab()` and has a line in `CABIN` (cockpit.js). glass that's just stuck on a wall stays solid.
+a new car gets all of it for free if it's made with `cab()` and has a line in `CABIN` (cockpit.js). glass that's just stuck on a wall stays solid. it also needs its tire size in `WHEEL` (render3d.js), and if it's a hatch, its name in `NOTRUNK` (wreck.js). if a back corner turns black, the cab reaches too far back into where the body curves in.
+
+the tantrum is the little blue hatchback, because somebody asked for one. it's always blue. slow, light, easy to turn. about 1 in 20 cars in traffic. picture: plans/tantrum.jpg.
 
 ## the rat rod
 
