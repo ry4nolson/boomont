@@ -345,11 +345,11 @@ const R3 = (() => {
     // light map window
     PHOTO.update(cx, cy);
     const lh = Math.ceil(lerp(top * 1.02 + 10, 210, lo) / 8) * 8 + 4, lt = lh / 12; U.uLMc.value.set(Math.round(cx / lt) * lt, Math.round(cy / lt) * lt, lh); wetStart(focus, lo);      // it moves 32 texels at a time, or the soft copies of it crawl
-    const inLM = (x, y, r) => Math.abs(x - cx) < lh + r && Math.abs(y - cy) < lh + r;
+    const inLM = (x, y, r) => Math.abs(x - cx) < lh + r && Math.abs(y - cy) < lh + r, edge = (x, y) => clamp((lh + 12 - Math.max(Math.abs(x - cx), Math.abs(y - cy))) / 30, 0, 1);
 
     U.uSunL.value.copy(sun.color).multiplyScalar(sun.intensity * (1 - night)); U.uSunD.value.copy(sd); uTrace.value = quality.trace === false ? 0 : 1;
     WORLD.mats.wire.opacity = lerp(clamp(scale / 15, 0.2, 0.75), 0.8, lo); WORLD.mats.wire.uLow.value = lo; drawTrees(vx, vy, viewR); GRASS.draw(renderer, scene, camera, lo > 0.2, quality.px); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt, viewR); drawSignals(inLM, night);
-    drawVehicles(night, inLM); drawPeds(); COCKPIT.light(focus, dt, d, night, over);
+    drawVehicles(night, inLM, lo > 0.5 ? edge : null); drawPeds(); COCKPIT.light(focus, dt, d, night, over);
     for (const f of hooks.frame) f(dt, night, inLM);
     stepParticles(dt);
     for (const [P, n] of [[pA, pnA], [pB, pnB], [pC, pnC]]) { P.g.instanceCount = Math.min(PMAX, n); P.p.needsUpdate = P.c.needsUpdate = P.k.needsUpdate = true; }
@@ -417,22 +417,24 @@ const R3 = (() => {
   let frameDt = 0.016;
   let tickV = 0;
   const WHEEL = { compact: 0.315, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, truck: 0.46, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32 };      // how big around the tires are
-  function drawVehicles(night, inLM) {
+  function drawVehicles(night, inLM, edge) {
     tickV++;
     if (vehTodo.length && tickV % 3 === 0) vehTodo.shift()();
     for (const t in veh) { veh[t].count = 0; if (vehNear[t]) vehNear[t].count = vehGlass[t].count = 0; } under.count = 0; SEATS.sat.length = 0; const pxm = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2;
     const on = night > 0.25 || env.rain > 0.3 ? 1 : 0, inMine = COCKPIT.on ? car : null;
     for (const a of window.cars || cars) {
-      if (!inLM(a.x, a.y, 12) || UNDER.gone(camera.position, U.uHole.value, U.uFocus.value.y, a.x, a.y, a.z || 0)) continue; const near = vehNear[a.type], big = pxm / Math.max(1, Math.hypot(a.x - camera.position.x, (a.z || 0) - camera.position.y, a.y - camera.position.z)); a.fine = big > (a.fine ? 21 : 24); const m = near && a.fine && near.count < near.max ? near : veh[a.type], i = m.count; if (i >= m.max) continue;
+      if (!inLM(a.x, a.y, 12) || UNDER.gone(camera.position, U.uHole.value, U.uFocus.value.y, a.x, a.y, a.z || 0)) continue; const near = vehNear[a.type], big = pxm / Math.max(1, Math.hypot(a.x - camera.position.x, (a.z || 0) - camera.position.y, a.y - camera.position.z)); a.fine = big > (a.fine ? 21 : 24); const shot = a === car || inside(eyes, a.x, (a.z || 0) + 1, a.y, a.len) || mirOn && inside(mirE, a.x, (a.z || 0) + 1, a.y, a.len), m = near && a.fine && shot && near.count < near.max ? near : veh[a.type], i = m.count;      // out of the picture it's only a shadow, so the plain one will do
+      if (i >= m.max) continue;
+      a.show = Math.min(1, (a.show ?? 1) + frameDt / 2); const grown = a.vis = edge && a !== car ? Math.min(a.show, edge(a.x, a.y)) : 1; if (grown < 0.02) continue;      // way down the road they grow out of nothing instead of popping in. they're a few pixels tall out there
       const lit = a.driver && (a.lamp ?? on) ? 1 : 0, siren = a.siren ? 1 : 0, wreck = (a.lit = lit, a.dead) ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
       if (a.up === undefined || ((tickV + a.id) & 7) === 0) { const k = (a.z || 0) < 0.5 ? kerbAt(a.x, a.y) : 0, g = (k || groundAt(a.x, a.y, a.z || 0).road ? 0.118 : 0.062) + (a.hop === undefined ? k * CURB : 0); a.on = k * CURB; if (a.up === undefined) a.lift = g; a.up = g; } a.lift += (a.up - a.lift) * Math.min(1, frameDt * 9);      // the pavement has a thickness. tires go on top of it, not in it
-      place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0), (a.roll || 0) + (a.tip || 0)); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / (WHEEL[a.type] || 0.34)) % (Math.PI * 2); m.A.iMo.setXYZW(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 + (a === inMine ? 2 : 0) : 0, WRECK.pack(a)); } m.count++;
+      place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0), (a.roll || 0) + (a.tip || 0), grown); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / (WHEEL[a.type] || 0.34)) % (Math.PI * 2); m.A.iMo.setXYZW(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 + (a === inMine ? 2 : 0) : 0, WRECK.pack(a)); } m.count++;
       if (m === near && a !== inMine) { const w = vehGlass[a.type], j = w.count++; for (const [q, b] of [[m.instanceMatrix, w.instanceMatrix], [m.A.iCol, w.A.iCol], [m.A.iSt, w.A.iSt], [m.A.iMo, w.A.iMo]]) { const s = q.itemSize; for (let e = 0; e < s; e++) b.array[j * s + e] = q.array[i * s + e]; } if (a.driver && !a.dead && folk && ((env.camMode || 0) < 2 || Math.hypot(a.x - camera.position.x, a.y - camera.position.z) < 30)) { const y = (a.z || 0) + 1; if (inside(eyes, a.x, y, a.y, 1.5) || mirOn && inside(mirE, a.x, y, a.y, 1.5)) SEATS.ride(a, m, i); } }
       const fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2;
-      if (under.count < under.max) { Eu.set(0, -a.a, 0); Q.setFromEuler(Eu); M4.compose(V.set(a.x, (a.z || 0) + 0.15 + (a.on || 0), a.y), Q, S.set(a.wid * (quality.occ ? 1.45 : 1.75), 1, a.len * (quality.occ ? 1.2 : 1.32))); under.setMatrixAt(under.count++, M4); }
+      if (under.count < under.max) { Eu.set(0, -a.a, 0); Q.setFromEuler(Eu); M4.compose(V.set(a.x, (a.z || 0) + 0.15 + (a.on || 0), a.y), Q, S.set(a.wid * (quality.occ ? 1.45 : 1.75) * grown, 1, a.len * (quality.occ ? 1.2 : 1.32) * grown)); under.setMatrixAt(under.count++, M4); }
       if (a.sig && a.driver && (U.uT.value * 1.4 + a.id * 0.37) % 1 < 0.5) for (const e of [L * 0.94, -L * 0.96]) aim(a.x + fx * e - fy * a.sig * a.wid * 0.44, a.y + fy * e + fx * a.sig * a.wid * 0.44, (a.z || 0) + 0.75, 0.6, 5, 1.9, 0.1, e > 0 ? fx : -fx, e > 0 ? fy : -fy, 0, 0.35);
-      if (lit && !a.dead) for (const k of [-0.62, 0.62]) { light(a.x + fx * L - fy * k, a.y + fy * L + fx * k, 34, 1.5, 1.38, 1.12, 1, a.a, beamCut(a)); aim(a.x + fx * L - fy * k, a.y + fy * L + fx * k, (a.z || 0) + (a.type === "lifted" ? 1.34 : a.spec.ht > 1.7 ? 0.98 : 0.7), 0.6, 4.5, 4.2, 3.5, fx, fy, -0.05); }
-      if (a.driver && !a.dead && (a.brake || lit)) for (const k of [-0.6, 0.6]) shine(a.x - fx * L - fy * k, a.y - fy * L + fx * k, 0.8, 1.5, a.brake ? 3 : 1.6, 0.08, 0.05, 0.4 + night * 0.6); if (a.driver && !a.dead && (a.brake || lit)) light(a.x - fx * L * 0.96, a.y - fy * L * 0.96, a.brake ? 8 : 5, a.brake ? 1.5 : 0.4, a.brake ? 0.05 : 0.015, 0.02, 2, a.a + Math.PI);
+      if (lit && !a.dead) for (const k of [-0.62, 0.62]) { light(a.x + fx * L - fy * k, a.y + fy * L + fx * k, 34, 1.5 * grown, 1.38 * grown, 1.12 * grown, 1, a.a, beamCut(a)); aim(a.x + fx * L - fy * k, a.y + fy * L + fx * k, (a.z || 0) + (a.type === "lifted" ? 1.34 : a.spec.ht > 1.7 ? 0.98 : 0.7), 0.6, 4.5 * grown, 4.2 * grown, 3.5 * grown, fx, fy, -0.05); }
+      if (a.driver && !a.dead && (a.brake || lit)) for (const k of [-0.6, 0.6]) shine(a.x - fx * L - fy * k, a.y - fy * L + fx * k, 0.8, 1.5, a.brake ? 3 : 1.6, 0.08, 0.05, (0.4 + night * 0.6) * grown); if (a.driver && !a.dead && (a.brake || lit)) light(a.x - fx * L * 0.96, a.y - fy * L * 0.96, a.brake ? 8 : 5, a.brake ? 1.5 : 0.4, a.brake ? 0.05 : 0.015, 0.02, 2, a.a + Math.PI);
       if (siren) { const f = Math.sin(U.uT.value * 17) > 0, z = (a.z || 0) + a.spec.ht + 0.2, k = 0.5 + night * 0.7; light(a.x - fy * (f ? -4 : 4), a.y + fx * (f ? -4 : 4), 24, f ? 1.7 * k : 0.05, 0.05, f ? 0.04 : 2.4 * k); glow(a.x - fy * (f ? -0.4 : 0.4), a.y + fx * (f ? -0.4 : 0.4), z, 1.6, f ? 5 : 0.2, 0.3, f ? 0.2 : 6); }
       if (a.type === "taxi" && lit) glow(a.x, a.y, 1.8, 0.7, 1, 0.8, 0.2);
     }
