@@ -107,6 +107,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `traffic.js` how traffic drives: routes, lanes, corners, right of way
 - `npc.js` people, and what shows up on the road and when
 - `game.js` driving, walking, guns, cops, shops
+- `bikes.js` dirt bikes, quads, and whoever's sitting on one. `riders.js` is where they ride
 - `detour.js` the gps that keeps sending you down pinch-my-ass
 - `audio.js`, `hud.js`, `missions.js`
 - `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
@@ -348,6 +349,22 @@ it's open, so `open: 1` in its `CABIN` line (cockpit.js) means no doors, no roof
 `dirt: 1` in `VEH` is what makes it an off road rig. grass and mud don't cost it any grip or speed, standing water barely slows it down, and it throws dirt. it does about 63 on the street and on grass, where the rat rod, the sedan and the lifted truck top out around 56. any car can have it.
 
 it's in `KEPT` right next to the rat rod, so it's always in its spot too.
+
+## dirt bikes and quads
+
+ryan heard some go by outside, so now the town has them. the machines and whoever's on them are `web/bikes.js`, where they ride is `web/riders.js`. anything with `bike: 1` in `VEH` goes through both.
+
+**who's riding.** groups of two to five, up to a couple groups at once, more of them late at night. one leads, the rest follow the trail it leaves (`trip = "tail"`). on the street the leader drives like traffic with `wild: 1`: faster, rolls stop signs, runs a red if nobody's coming, stays off the interstate. when there's open grass it leaves the road (`plan`), does loops, stops and revs, then finds a street again. they come and go where you can't see, same rule as traffic (`NPC.hiddenSpot`). they aren't counted as traffic. now and then there's one parked with nobody on it.
+
+**riding one.** walk up and take it like a car. floor it from slow and the front end comes up. hit something hard and you come off (`spill`), so do they, and it takes less if a car did the hitting.
+
+**the rider.** nobody's animated. `pose` works out every joint each frame: hands go to the grips wherever the bars are pointed, feet to the pegs, the back bends till the arms reach. so any person model fits. if somebody's arms are never going to reach, they sit up straight and hope. `lean`, `wh` (the wheelie), `stand` and `tuck` get figured out from how it's moving, so a friend's bike does it too with nothing extra sent. in first person your head and chest shrink to nothing so you can see your hands.
+
+**parts that turn.** `whl.w` on the model is 1 for a wheel. 2 turns with the bars, 3 turns and spins. they go around a slanted line, `RAKE`, the way real forks do.
+
+**the sound.** `hear` in audio.js. the four closest ones get a voice, up to 460 m off, louder at night. the dirt bike's a two stroke, the quad's a thumper. far away you only get the low end.
+
+to add one: a line in `VEH` with `bike: 1`, its measurements in `KIND` (bikes.js), and a function that builds it.
 
 ## in the driver's seat
 

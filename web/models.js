@@ -102,6 +102,11 @@ const VEH = {
 VEH.ratrod = { name: "the rat rod", len: 3.94, wid: 1.8, ht: 1.28, top: 77, mu: 0.97, pw: 205, pull: 0.86, rwd: 1, acc: 22, grip: 9, turn: 1.14, mass: 1.05, hp: 100, w: 0, paint: 0x3b3b39 };
 // his side by side, sxs.js. dirt: grass and mud don't slow it down or cost it any grip
 VEH.sxs = { name: "the side by side", len: 2.95, wid: 1.52, ht: 1.95, top: 30, mu: 0.9, pw: 74, pull: 0.72, rwd: 0, acc: 14, grip: 9, turn: 1.15, mass: 0.8, hp: 110, w: 0, paint: 0xb4b8bb, dirt: 1 };
+// what you hear tearing around at night, bikes.js and riders.js. bike: you sit on it and not in it, so no doors, no cab and no radio, and a hard enough hit throws you off.
+// new ones go at the end. net.js sends what somebody's driving by its place in this list
+VEH.dirtbike = { name: "skeeter 250", len: 2.2, wid: 0.8, ht: 1.25, top: 36, mu: 0.98, pw: 78, pull: 0.72, rwd: 0, acc: 24, grip: 9.5, turn: 1.25, mass: 0.28, hp: 100, w: 0, dirt: 1, bike: 1 };
+VEH.quad = { name: "mud dauber 450", len: 1.98, wid: 1.2, ht: 1.15, top: 29, mu: 0.95, pw: 70, pull: 0.72, rwd: 0, acc: 16, grip: 9.5, turn: 1.2, mass: 0.42, hp: 130, w: 0, dirt: 1, bike: 1 };
+const BIKE_PAINTS = [0xc8481a, 0xc8481a, 0x1d4fa8, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414, 0xe4e2dc, 0x1a1b1e];
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 
 // ---------------------------------------------------------------- people
