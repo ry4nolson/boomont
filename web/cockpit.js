@@ -263,12 +263,13 @@ const COCKPIT = (() => {
     bolt(v); group.matrix.copy(X4); group.matrixWorldNeedsUpdate = true;
     // you get pushed around in the seat, a little
     const vf = v.speedF || 0, ac = dt > 0 ? clamp((vf - st.pv) / dt, -16, 12) : 0, la = clamp((v.av || 0) * vf, -40, 40); st.pv = vf; const e = Math.min(1, dt * 6); st.lean += (clamp(-la * 0.0011, -0.035, 0.035) - st.lean) * e; st.dive += (clamp(ac * 0.0028, -0.04, 0.028) - st.dive) * e; st.sv += (la * -0.09 - st.swing * 60 - st.sv * 2.2) * dt; st.swing = clamp(st.swing + st.sv * dt, -0.9, 0.9);
-    st.steer += (clamp((v.wheel || 0) / 0.6, -1, 1) * 1.5 - st.steer) * Math.min(1, dt * 16); const yaw = angDiff(camYaw, v.a), back = clamp((Math.abs(yaw) - 1.2) / 1.6, 0, 1), side = clamp(yaw / 1.4, -1, 1), E = cur.eye, ey = E[1] + (v.bob || 0) * 0.4 + sy * 0.02;
-    camera.near = 0.25; camera.far = 1900; const px = E[0] + st.lean + sx * 0.02 + back * -E[0] * 0.45 - side * (1 - back) * -0.03, pz = E[2] + st.dive - back * 0.12; U2.uEye.value.set(px, ey, pz); camera.position.set(px, ey, pz).applyMatrix4(X4);
+    st.steer += (clamp((v.wheel || 0) / 0.6, -1, 1) * 1.5 - st.steer) * Math.min(1, dt * 16); const yaw = angDiff(camYaw, v.a), back = clamp((Math.abs(yaw) - 1.2) / 1.6, 0, 1), side = clamp(yaw / 1.4, -1, 1), E = cur.eye, ey = E[1] + (v.bob || 0) * 0.4 + sy * 0.02 + look.my * (look.my > 0 ? 0.05 : 0.14);
+    camera.near = 0.25; camera.far = 1900; const px = E[0] + st.lean + sx * 0.02 + back * -E[0] * 0.45 - side * (1 - back) * -0.03 + look.mx * (look.mx > 0 ? 0.42 : 0.13), pz = E[2] + st.dive - back * 0.12; U2.uEye.value.set(px, ey, pz); camera.position.set(px, ey, pz).applyMatrix4(X4);
     const y = yaw + clamp(st.steer * 0.05, -0.1, 0.1) * (1 - Math.min(1, Math.abs(look.yaw) * 3)), p = clamp(-0.1 - look.p * 0.9, -0.95, 0.6) * (back > 0.5 ? 0.6 : 1), cp = Math.cos(p); local(D, Math.sin(y) * cp, Math.sin(p), -Math.cos(y) * cp).add(camera.position); camera.up.copy(local(B, 0, 1, 0)).lerp(A.set(0, 1, 0), 0.35).normalize(); camera.lookAt(D); return true;
   }
   // tall screens need a wider lens or you'd only see the wheel
-  const fov = (camera, v) => { const w = 63 + Math.min(9, Math.hypot(v.vx, v.vy) * 0.2), as = camera.aspect; return as < 1.3 ? clamp(2 * Math.atan(Math.tan(w * Math.PI / 360) * 1.3 / as) * 180 / Math.PI, w, 88) : as > 1.9 ? w - 3 : w; };
+  const lens = (camera, v) => { const w = 63 + Math.min(9, Math.hypot(v.vx, v.vy) * 0.2), as = camera.aspect; return as < 1.3 ? clamp(2 * Math.atan(Math.tan(w * Math.PI / 360) * 1.3 / as) * 180 / Math.PI, w, 88) : as > 1.9 ? w - 3 : w; };
+  const fov = (camera, v) => { const w = lens(camera, v); return look.z === 1 ? w : 2 * Math.atan(Math.tan(w * Math.PI / 360) / look.z) * 180 / Math.PI; };      // zooming in here is squinting. the camera stays in the seat
   const snap = () => { const p = st.pop; st.pop = false; return p; };
   function light(v, dt, d, night, over) {
     if (!st.on) return; outside(v, dt, d, night); const q = QQ.clone().invert(), k = 1 / Math.PI, S = R3.sunDir(env.hour), day = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) * st.shade * k; U2.uSunC.value.set(...d[1]).multiplyScalar(day).addScalar(env.flash * 1.2); U2.uSunD.value.copy(S).applyQuaternion(q);

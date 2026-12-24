@@ -324,7 +324,7 @@ addEventListener("blur", () => { for (const k in keys) keys[k] = false; mouse.do
 
 // gamepad, laid out like gta 6. this part only reads it. what each button does is padPress in main.js
 const PADN = { 0: "PadA", 1: "PadB", 2: "PadX", 3: "PadY", 4: "PadLB", 8: "PadView", 9: "PadMenu", 10: "PadL3", 12: "PadUp", 13: "PadDown", 14: "PadLeft", 15: "PadRight" };
-const PAD0 = { on: false, x: 0, y: 0, rx: 0, ry: 0, gas: 0, brake: 0, hb: false, shoot: false, punch: false, behind: false, down: false, zoom: 0 };
+const PAD0 = { on: false, x: 0, y: 0, rx: 0, ry: 0, gas: 0, brake: 0, hb: false, shoot: false, punch: false, behind: false, down: false, right: false };
 const pad = Object.assign({ was: [], at: [], name: "", state: "none" }, PAD0);
 let padSeen = 0;
 function pollPad() {
@@ -340,7 +340,7 @@ function pollPad() {
   }
   const used = g.buttons.some(q => q.pressed) || Math.abs(dz(g.axes[0])) + Math.abs(dz(g.axes[1])) > 0; if (used) padSeen = performance.now();
   if (!pad.on) { if (!used) { pad.state = "idle"; pad.name = g.id; return; } pad.on = true; pad.name = g.id; }
-  Object.assign(pad, { state: "on", x: dz(g.axes[0]), y: dz(g.axes[1]), rx: dz(rx), ry: dz(ry), gas: rt, brake: lt, hb: b(0) > 0.5, shoot: b(5) > 0.5, punch: b(2) > 0.5 && b(13) < 0.5, behind: b(11) > 0.5, down: b(13) > 0.5 }); pad.zoom = Math.abs(pad.ry) > 0.3 ? -pad.ry : 0;
+  Object.assign(pad, { state: "on", x: dz(g.axes[0]), y: dz(g.axes[1]), rx: dz(rx), ry: dz(ry), gas: rt, brake: lt, hb: b(0) > 0.5, shoot: b(5) > 0.5, punch: b(2) > 0.5 && b(13) < 0.5, behind: b(11) > 0.5, down: b(13) > 0.5, right: b(15) > 0.5 });
   // every button says so when it goes down. the d-pad also says whether it was a tap or a hold
   const now = performance.now(), say = c => { for (const f of press) f(c, {}); };
   for (const i in PADN) {
