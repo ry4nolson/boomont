@@ -84,7 +84,8 @@ const HUD = (() => {
     if (GAME.S.stars) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineWidth = 6 * d; ctx.strokeStyle = GAME.S.unseen > 1 ? "rgba(255,255,255,.35)" : fl ? "rgba(255,60,50,.8)" : "rgba(70,110,255,.8)"; ctx.strokeRect(0, 0, w, h); }
   }
   const view = { s: 1, x: 0, y: 0 };
-  function openMap(o) { bigOpen = o; hide("bigmap", !o); if (o) { const c = id("bigc"); c.width = innerWidth * Math.min(2, devicePixelRatio || 1); c.height = innerHeight * Math.min(2, devicePixelRatio || 1); view.s = Math.max(0.05, innerHeight / 5200); view.x = car.x; view.y = car.y; pick = waypoint; spots(); drawBig(); } }
+  function openMap(o) { bigOpen = o; hide("bigmap", !o); if (o) { keys.up = keys.down = keys.left = keys.right = false;      // still holding the gas shouldn't slide the map
+    const c = id("bigc"); c.width = innerWidth * Math.min(2, devicePixelRatio || 1); c.height = innerHeight * Math.min(2, devicePixelRatio || 1); view.s = Math.max(0.05, innerHeight / 5200); view.x = car.x; view.y = car.y; pick = waypoint; spots(); drawBig(); } }
   // jumping. tap a spot, or line it up under the cross with the sticks. saved spots live on this phone or computer and nowhere else
   let pick = null; const streetAt = (x, y) => { const n = nearestRoad(x, y, 60, true); return n ? roadName(MAP.names[n.s.r.n]) : "the middle of nowhere"; };
   function spots() {
@@ -93,7 +94,7 @@ const HUD = (() => {
   }
   function zoomMap(f, sx = innerWidth / 2, sy = innerHeight / 2) { const s = clamp(view.s * f, 0.035, 1.6), a = (sx - innerWidth / 2), b = (sy - innerHeight / 2); view.x += a / view.s - a / s; view.y += b / view.s - b / s; view.s = s; drawBig(true); }
   function setPick(q) { pick = q; waypoint = q; route = null; if (q) { routeT = 0; gps(1); } spots(); drawBig(); }
-  function mapPad(dt) { const pz = Math.abs(pad.ry) > 0.3 ? -pad.ry : 0; if (!pad.on || !(pad.x || pad.y || pz)) return; view.x += pad.x * dt * 620 / view.s; view.y += pad.y * dt * 620 / view.s; view.x = clamp(view.x, MAP.bounds[0], MAP.bounds[2]); view.y = clamp(view.y, MAP.bounds[1], MAP.bounds[3]); if (pz) view.s = clamp(view.s * Math.exp(pz * 1.8 * dt), 0.035, 1.6); layMap(true); let q = null, low = 22; for (const m of marks) if (m.q) { const d = Math.hypot(m.x - innerWidth / 2, m.y - innerHeight / 2); if (d < low) { low = d; q = m.q; } } q = q || snapToRoad(view.x, view.y); pick = q; hide("mapgo", false); text("mapwhere", q.n || streetAt(q.x, q.y)); drawBig(true); }
+  function mapPad(dt) { const on = (a, b) => (a ? 1 : 0) - (b ? 1 : 0), px = pad.x + on(keys.right, keys.left), py = pad.y + on(keys.down, keys.up), pz = (Math.abs(pad.ry) > 0.3 ? -pad.ry : 0) + on(keys.Equal || keys.NumpadAdd, keys.Minus || keys.NumpadSubtract); if (!(px || py || pz)) return; view.x += px * dt * 620 / view.s; view.y += py * dt * 620 / view.s; view.x = clamp(view.x, MAP.bounds[0], MAP.bounds[2]); view.y = clamp(view.y, MAP.bounds[1], MAP.bounds[3]); if (pz) view.s = clamp(view.s * Math.exp(pz * 1.8 * dt), 0.035, 1.6); layMap(true); let q = null, low = 22; for (const m of marks) if (m.q) { const d = Math.hypot(m.x - innerWidth / 2, m.y - innerHeight / 2); if (d < low) { low = d; q = m.q; } } q = q || snapToRoad(view.x, view.y); pick = q; hide("mapgo", false); text("mapwhere", q.n || streetAt(q.x, q.y)); drawBig(true); }
   // street names on the big map, laid along the street. the busy streets go first and nothing prints over anything else
   let chains = null;
   function chain() {

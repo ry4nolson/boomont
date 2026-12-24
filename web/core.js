@@ -436,7 +436,7 @@ function parody(p) {
 const keys = {};
 const mouse = { x: 0, y: 0, down: false, moved: 0, on: false };
 const KEYMAP = { Equal: "Equal", Minus: "Minus", NumpadAdd: "NumpadAdd", NumpadSubtract: "NumpadSubtract", ArrowUp: "up", KeyW: "up", ArrowDown: "down", KeyS: "down", ArrowLeft: "left", KeyA: "left",
-                 ArrowRight: "right", KeyD: "right", Space: "hb", ShiftLeft: "run", ShiftRight: "run", ControlLeft: "fire", ControlRight: "fire", KeyC: "behind" };
+                 ArrowRight: "right", KeyD: "right", Space: "hb", ShiftLeft: "run", ShiftRight: "run", ControlLeft: "fire", ControlRight: "fire", KeyZ: "fire", KeyJ: "fire", KeyX: "punch", KeyC: "behind" };      // ctrl has z and j as backups: with an arrow it switches desktops on a mac, with w it closes the tab on windows
 const press = [];                                         // functions called with each fresh key code
 addEventListener("keydown", e => {
   if (e.target && e.target.type === "text") return;      // they're typing their name, not driving
@@ -472,6 +472,9 @@ function pollPad() {
     const d = b(i) > 0.5, n = PADN[i]; if (d && !pad.was[i]) { pad.at[i] = now; say(n); } if ((i > 12 || i == 4 || i == 10) && pad.at[i]) { if (!d) { pad.at[i] = 0; say(n + "Tap"); } else if (now - pad.at[i] > 350) { pad.at[i] = 0; say(n + "Hold"); if (i == 4) pad.more = now; } } if (i == 4 && pad.more) { if (!d) pad.more = 0; else if (now - pad.more > 450) { pad.more = now; say(n + "Hold"); } } pad.was[i] = d;
   }
 }
+
+// aiming on foot, c (or the right stick click) looks closer. the rest of the time it looks behind you
+const closer = () => pad.close || !!(keys.behind && mouse.on && look.held && SAVE.crime && car === player && env.camMode >= 2), behind = () => pad.behind || !!keys.behind && !closer();
 
 // ------------------------------------------------------------ saved progress
 const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, fps: false, spots: [], me: "ryan", name: "" };
