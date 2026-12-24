@@ -1,26 +1,29 @@
 # puts a "try it" link on every pull request that changes the game, forks too. tap details next to it.
 # the page comes straight out of the pull request's own commit, so there's nothing to build and the live game isn't involved.
 # it's a status and not a comment, because github emails ryan for every comment.
+#
+# it rides along behind the budget workflow because a fork's own run isn't allowed to write anything, and this one is.
+# so it must never check out or run a pull request's code. it only makes one api call.
 name: preview
 on:
-  # this one is allowed to write on pull requests from forks. it must never check out or run their code
-  pull_request_target:
-    types: [opened, reopened, synchronize]
-    paths: ["web/**"]
+  workflow_run:
+    workflows: [budget]
+    types: [requested, completed]
 permissions:
   statuses: write
 jobs:
   link:
     name: preview link
+    if: github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.repository }}
-          HEAD: ${{ github.event.pull_request.head.repo.full_name }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-          NOTE: ${{ github.event.pull_request.user.login == github.repository_owner && 'play this version' || 'play this version, after somebody reads the code' }}
+          HEAD: ${{ github.event.workflow_run.head_repository.full_name }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          NOTE: ${{ github.event.workflow_run.head_repository.full_name == github.repository && 'play this version' || 'play this version, after somebody reads the code' }}
         run: |
           gh api "repos/$BASE/statuses/$SHA" --silent -f state=success -f context="try it" -f description="$NOTE" \
             -f target_url="https://rawcdn.githack.com/$HEAD/$SHA/web/index.html"
