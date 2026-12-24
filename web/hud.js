@@ -16,9 +16,10 @@ const HUD = (() => {
     const pts = []; for (let k = end; k; k = from.get(k)) { const c = k.indexOf(","); pts.push([+k.slice(0, c), +k.slice(c + 1)]); } pts.reverse(); pts.push([bx, by]); return pts;
   }
   function gps(dt) {
-    const t = MISSIONS.target || waypoint; if (!t) { route = null; return; } if (waypoint && !MISSIONS.target && Math.hypot(waypoint.x - car.x, waypoint.y - car.y) < 15) { waypoint = null; route = null; api.toast("you're here"); return; }
+    const t = MISSIONS.target || waypoint; if (!t) { route = null; DETOUR.forget(); return; } if (waypoint && !MISSIONS.target && Math.hypot(waypoint.x - car.x, waypoint.y - car.y) < 15) { waypoint = null; route = null; api.toast("you're here"); return; }
     if (route) { let bi = 0, bd = 1e9; for (let i = 0; i + 1 < Math.min(route.length, 60); i++) { const d = segDist2(car.x, car.y, ...route[i], ...route[i + 1]); if (d < bd) { bd = d; bi = i; } } if (bi) route.splice(0, bi); route.off = bd > 35 * 35; }
-    routeT -= dt; if (!route || route.tx !== t.x && Math.hypot(route.tx - t.x, route.ty - t.y) > 25 || (route.off && routeT < 0)) { if (routeT > 0 && route && !route.off) return; routeT = 2.5; route = Math.hypot(t.x - car.x, t.y - car.y) > 60 ? findRoute(car.x, car.y, t.x, t.y) || [] : []; route.tx = t.x; route.ty = t.y; }
+    routeT -= dt; if (!route || route.tx !== t.x && Math.hypot(route.tx - t.x, route.ty - t.y) > 25 || (route.off && routeT < 0)) { if (routeT > 0 && route && !route.off) return; routeT = 2.5; route = Math.hypot(t.x - car.x, t.y - car.y) > 60 ? (MISSIONS.target ? findRoute(car.x, car.y, t.x, t.y) : DETOUR.route(car.x, car.y, t.x, t.y, findRoute, route && route.off)) || [] : []; route.tx = t.x; route.ty = t.y; }
+    if (!MISSIONS.target && !bigOpen) { const s = DETOUR.tell(route, car.x, car.y); if (s) api.toast(s, 5); }
   }
 
   // ---------------------------------------------------------------- maps

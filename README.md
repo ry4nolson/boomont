@@ -98,6 +98,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `traffic.js` how traffic drives: routes, lanes, corners, right of way
 - `npc.js` people, and what shows up on the road and when
 - `game.js` driving, walking, guns, cops, shops
+- `detour.js` the gps that keeps sending you down pinch-my-ass
 - `audio.js`, `hud.js`, `missions.js`
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
@@ -365,6 +366,8 @@ the skeleton yard is in `web/yard.js`. everything in it is sculpted in code with
 big mama's plants are in `web/jungle.js`. the trees all share one gray leaf sheet and get colored in later, but these have their own sheet in color, painted at load, so a banana leaf can have a rib and brown edges. each plant is bent strips of it. they're props, so a car flattens them. the oaks still stop you. the whole yard is about 80,000 triangles. `plans/big-mamas-before-after.jpg` is the difference.
 
 gator dance co is in the empty country south of washyursister, on tutu much lane. `tools/gators.py` puts it on the map, it runs after `places.py`. everything else is `web/dance.js`: the gator you walk into, the stage, the pit, the signs (`SAYS` is every joke, they share one picture) and the show. the gators come from `gator.js`. `dress()` stands one up and puts a tutu on it, twice, and the dancers swap between the two on the beat, so nothing bends while the game's running. get in the pit and they bite. the boardwalk's safe. knock down a piece of the fence and they get out, and they go home once you're 190 meters off. hit one with a car and it's on its back for a few seconds. the music's swan lake off a music box, it's in `TUNE`. `plans/gator-dance-co.jpg` is what it looks like.
+
+pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
 ## the towns
 

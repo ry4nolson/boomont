@@ -16,7 +16,7 @@ const streetName = (() => {
 const STREETS = K => {
   const { loose, bucket, tw, box, clearOfRoads, tex, patch, mats, rng } = K, isMLK = r => r.n !== undefined && r.c <= 3 && /martin luther king/i.test(MAP.names[r.n]) && !/frontage/i.test(MAP.names[r.n]);
   // corners worth slowing down for: bigger signs, and one on each side so you can't miss it. real names, first two words are enough
-  const FAMOUS = [["folsom", "odom"]];
+  const FAMOUS = [["folsom", "odom"], ["pinchback", "wall"]];
   const MED = 1.0;                                 // half the median
   let cells = new Map(); const corners = []; const CW = 340, CR = 40;
   function init(nodes, NK, chunkAt) {
