@@ -68,8 +68,8 @@ const GAME = (() => {
     else if (gas < 0) af = vf > 0.4 ? BR * gas * (kick ? 0.4 : 1) : vf > -9 ? 3 * gas : 0;
     if (hb && s > 0.3) af = gas > 0 && s > 5 ? MG * (mine ? 0.45 * gas : -0.2) : -Math.sign(vf) * MG * lerp(0.45, 1.4, hard);      // stay on the gas and the slide keeps going
     const was = vf; vf += af * dt; vf -= Math.sign(vf) * Math.min(s, ((grip ? lerp(2.6, 0.15, Math.min(1, Math.abs(gas) * 4)) : 0.55) + (off ? 0.9 : 0) + P / sp.top ** 3 * vf * vf * (flood < 1 ? 14 : 1)) * dt); if (vf > top * 1.02 && flood === 1) vf -= (vf - top) * dt; if (!gas && s < 0.25 || (gas < 0 && was > 0.4 && vf < 0)) vf = 0;
-    // full lock when parking, less as you speed up, never more than the tires can hold
-    const lock = Math.min(0.6, Math.atan(base * LAT / Math.max(4, vf * vf))), yaw = vf * Math.tan(steer * lock) / base * lerp(1, mine ? 1.8 * clamp(1.05 - Math.abs(vr) / Math.max(5, s), 0, 1) : 1.25 * clamp(1.5 - Math.abs(vr) / Math.max(5, s), 0, 1), D);
+    // full lock when parking, less as you speed up, never more than the tires can hold. your car calms down on top of that past 30 mph or so, half as sharp by 80. drifting gets all of it
+    const calm = mine ? lerp(1, 0.5, clamp((s - 12) / 24, 0, 1) * (1 - D) * (v.rub > 0 ? 0 : 1)) : 1, lock = Math.min(0.6, Math.atan(base * LAT * calm / Math.max(4, vf * vf))), yaw = vf * Math.tan(steer * lock) / base * lerp(1, mine ? 1.8 * clamp(1.05 - Math.abs(vr) / Math.max(5, s), 0, 1) : 1.25 * clamp(1.5 - Math.abs(vr) / Math.max(5, s), 0, 1), D);
     // it turns around the back axle, so the nose goes where you point it and the tail follows. turning around the middle swings the tail out like a boat
     const tail = grip && !slick ? v.av * sp.len * 0.27 * (1 - D) : 0, slip = Math.abs(vr - tail);
     v.av += ((grip ? yaw : v.av * 0.9) - v.av) * Math.min(1, dt * (slick ? lerp(6, 0.8, Math.min(1, (s + Math.abs(vr)) / 9)) : v.knock > 0 ? 3 : D > 0 || slip > 2.6 ? 12 : 24)); if (v.knock > 0) v.knock -= dt; v.a += v.av * dt;
@@ -163,7 +163,7 @@ const GAME = (() => {
       const act = a === car || a.cop || (a.mode !== "lane" && Math.abs(a.vx) + Math.abs(a.vy) > 0.4); if (!act) continue;
       for (const b of NPC.near(a.x, a.y, 9)) {
         if (b === a || b.isPed || b.spec === undefined || Math.abs(a.z - b.z) > 2 || (b.id < a.id && (b === car || b.cop || (b.mode !== "lane" && Math.abs(b.vx) + Math.abs(b.vy) > 0.4)))) continue;
-        const N = BUMP.over(BUMP.carBox(a), BUMP.carBox(b)); if (!N) continue;
+        const N = BUMP.over(BUMP.carBox(a), BUMP.carBox(b)); if (!N) continue; if (a === car || b === car) car.rub = 0.6;      // leaning on somebody: you get all your steering back
         const [nx, ny, best, cx, cy] = N, ma = a.spec.mass, mb = b.spec.mass * (b.dead ? 1.3 : 1), t = ma + mb, give = b.mode === "lane" ? 1 : mb / t; a.x -= nx * best * give; a.y -= ny * best * give; if (give < 1) { b.x += nx * best * ma / t; b.y += ny * best * ma / t; hitWalls(b); }
         const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (rel <= 0.2) continue; if (b.mode === "lane") { if (rel < 1.2 && a !== car) { a.vx *= 0.8; a.vy *= 0.8; continue; } loosen(b); } if (b.parked) b.parked = null;
         const J = rel * 1.28 / t; a.vx -= nx * J * mb; a.vy -= ny * J * mb; b.vx += nx * J * ma; b.vy += ny * J * ma; const sa = (cx - a.x) * ny - (cy - a.y) * nx, sb = (cx - b.x) * ny - (cy - b.y) * nx; a.av -= clamp(sa * rel * 0.06 * mb / t, -2.4, 2.4); b.av += clamp(sb * rel * 0.09 * ma / t, -3, 3);
@@ -397,11 +397,17 @@ const GAME = (() => {
   }
   function buy(i) { if (!atPlace || !atPlace.startsWith("cash") || !WARES[i]) return false; const [n, c] = WARES[i]; if (SAVE.cash < c) { HUD.toast("can't afford it"); return true; } pay(-c); SFX.cash(); if (n === "vest") S.armor = 100; else giveGun(n); return true; }
 
+  // hands off the wheel and pointed nearly down the road already: the car straightens out to match it. any real steering turns this off
+  function follow(v, turn, dt) {
+    const g = groundAt(v.x, v.y, v.z).seg, s = v.speedF || 0; if (!g || !v.road || v.air || v.drift > 0 || v.rub > 0 || s < 9 || Math.abs(turn) > 0.12) return;
+    let d = angDiff(Math.atan2(g.bx - g.ax, g.ay - g.by), v.a); if (Math.abs(d) > Math.PI / 2) d -= Math.sign(d) * Math.PI; if (Math.abs(d) < 0.3) v.a += d * Math.min(1, dt * 3);
+  }
+
   // ---------------------------------------------------------------- one tick
   let clockT = 0;
   function tick(dt) {
     clockT += dt; NPC.step(dt);
-    if (car === player) walk(dt); else { const v = car, turn = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), st = turn * (0.6 + 0.4 * Math.abs(turn)), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const slow = 9 - Math.min(3, Math.abs(v.speedF || 0) * 0.08); S.st = (S.st || 0) + clamp((stop ? 0 : st) - (S.st || 0), -dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5), dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5)); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 14, dt * 10); if (S.pedal * gas < 0) S.pedal = 0; v.stomp = !!(keys.down || pad.brake > 0.6 || touch.b); drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
+    if (car === player) walk(dt); else { const v = car, turn = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), fast = v.rub > 0 ? 0 : clamp((Math.abs(v.speedF || 0) - 11) / 20, 0, 1), st = turn * lerp(1, Math.abs(turn), lerp(0.4, 0.75, fast)), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const to = stop ? 0 : st, was = S.st || 0, rate = dt * (Math.abs(to) < Math.abs(was) || to * was < 0 ? 16 : lerp(13, 4.5, fast)); S.st = was + clamp(to - was, -rate, rate); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 14, dt * 10); if (S.pedal * gas < 0) S.pedal = 0; v.stomp = !!(keys.down || pad.brake > 0.6 || touch.b); if (v.rub > 0) v.rub -= dt; follow(v, turn, dt); drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
     if (car.sig && Math.abs(angDiff(car.a, S.sigA)) > 1 && Math.abs(S.st) < 0.2) car.sig = 0;      // the blinker shuts off after the turn
     for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.vx || v.vy || v.vz || v.av)) { shaken(v, dt); if (v.mode === "lane") continue; if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
     carsCollide(dt); unstick(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && SAVE.crime) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();

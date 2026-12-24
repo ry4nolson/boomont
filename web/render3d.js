@@ -8,7 +8,7 @@ const env = { hour: 17.1, speed: 1 / 50, wet: 0, rain: 0, cloud: 0.25, target: 0
 const R3 = (() => {
   let FOV = 58;                                  // how hard buildings lean away from the middle of the screen. 45 is mild, 75 is a lot
   let renderer, scene, camera, sun, hemi, sky, skyMat, envs = [], sigArms = [];
-  let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
+  let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matOcc, matOB, occA, occB, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
@@ -19,9 +19,9 @@ const R3 = (() => {
     [0,    [0.42, 0.52, 0.8], 0.55, [0.28, 0.33, 0.46], [0.13, 0.13, 0.15], 1.05, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
     [5.2,  [0.42, 0.52, 0.8], 0.5,  [0.28, 0.33, 0.46], [0.13, 0.13, 0.15], 1.05, [0.01, 0.016, 0.05],   [0.07, 0.06, 0.11], 1.25, [0.97, 1.0, 1.07], 1.02],
     [6.5,  [1.0, 0.56, 0.3],   2.4,  [0.44, 0.49, 0.64], [0.24, 0.2, 0.17], 1.0, [0.09, 0.17, 0.4],     [0.9, 0.46, 0.3],   1.12, [1.03, 1.01, 0.95], 1.05],
-    [8.2,  [1.0, 0.87, 0.68],  4.3,  [0.6, 0.73, 0.95], [0.32, 0.3, 0.2],  0.9,  [0.13, 0.3, 0.7],      [0.6, 0.72, 0.86],  1.38, [1.03, 1.0, 0.96], 1.1],
-    [13,   [1.0, 0.95, 0.85],  4.7,  [0.62, 0.78, 1.0],   [0.36, 0.34, 0.24], 0.92, [0.11, 0.29, 0.74],    [0.58, 0.72, 0.9],  1.34, [1.03, 1.0, 0.95], 1.12],
-    [16.8, [1.0, 0.83, 0.6],  4.7,  [0.58, 0.7, 0.93],   [0.34, 0.3, 0.2],  0.88,  [0.13, 0.27, 0.62],    [0.8, 0.7, 0.62],   1.45, [1.05, 1.0, 0.94], 1.12],
+    [8.2,  [1.0, 0.87, 0.68],  4.3,  [0.6, 0.73, 0.95], [0.32, 0.3, 0.2],  0.9,  [0.12, 0.29, 0.72],     [0.5, 0.66, 0.88],  1.24, [1.02, 1.0, 0.97], 1.1],
+    [13,   [1.0, 0.95, 0.85],  5.2,  [0.62, 0.78, 1.0],   [0.36, 0.34, 0.24], 0.8, [0.09, 0.26, 0.74],    [0.46, 0.64, 0.9],  1.14, [1.02, 1.0, 0.97], 1.12],
+    [16.8, [1.0, 0.83, 0.6],  5.1,  [0.58, 0.7, 0.93],   [0.34, 0.3, 0.2],  0.78,  [0.11, 0.26, 0.66],    [0.6, 0.66, 0.76],   1.24, [1.04, 1.0, 0.95], 1.12],
     [18.7, [1.0, 0.6, 0.31],    4.4,  [0.52, 0.56, 0.72],  [0.34, 0.25, 0.19], 1.0, [0.12, 0.16, 0.4],     [1.0, 0.5, 0.28],  1.6,  [1.05, 1.02, 0.93], 1.08],
     [19.7, [0.8, 0.32, 0.3],   0.7,  [0.3, 0.27, 0.5],   [0.13, 0.1, 0.13], 0.85, [0.045, 0.05, 0.17],   [0.42, 0.18, 0.22], 1.25, [1.02, 0.99, 1.03], 1.05],
     [20.8, [0.42, 0.52, 0.8], 0.5,  [0.28, 0.33, 0.46], [0.13, 0.13, 0.15], 1.05, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
@@ -245,15 +245,17 @@ const R3 = (() => {
     // post
     fsScene = new THREE.Scene(); fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsQuad.frustumCulled = false; fsScene.add(fsQuad);
     const sm = (frag, u) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false }), v = x => ({ value: x });
-    matComp = sm(COMPOSITE_FRAG, { tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.34), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
+    matOcc = sm(OCC_FRAG, { tD: v(null), uPx: v(new THREE.Vector2()), uNF: v(new THREE.Vector2()), uPr: v(new THREE.Vector4()), uFar: v(160), uFull: v(new THREE.Vector2()) }); matOB = sm(OBLUR_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()) });
+    matComp = sm(COMPOSITE_FRAG, { tO: v(null), uOcc: v(0), tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.34), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
     matDown = sm(DOWN_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()), uFirst: v(0) }); matUp = sm(UP_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()) }); matUp.transparent = true; matUp.blending = THREE.CustomBlending; matUp.blendSrc = THREE.OneFactor; matUp.blendDst = THREE.OneFactor;
     resize(); addEventListener("resize", resize);
   }
   function resize() {
     Wd = innerWidth; Hd = innerHeight; pr = Math.min(devicePixelRatio || 1, 2) * quality.px;
     renderer.setPixelRatio(pr); renderer.setSize(Wd, Hd); camera.aspect = Wd / Hd;
-    const w = Math.max(2, Math.round(Wd * pr)), h = Math.max(2, Math.round(Hd * pr)); if (hdr) hdr.dispose(); for (const t of [...bloomA]) t.dispose();
-    hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: pr >= 1.5 ? 2 : 4 }); bloomA = [];
+    const w = Math.max(2, Math.round(Wd * pr)), h = Math.max(2, Math.round(Hd * pr)); if (hdr) { if (hdr.depthTexture) hdr.depthTexture.dispose(); hdr.dispose(); } for (const t of [...bloomA]) t.dispose();
+    hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: pr >= 1.5 ? 2 : 4 }); bloomA = []; for (const t of [occA, occB]) if (t) t.dispose(); occA = occB = null;
+    if (quality.occ) { hdr.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); const o = { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false }; occA = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), o); occB = occA.clone(); }
     for (let i = 1; i <= 6; i++) bloomA.push(new THREE.WebGLRenderTarget(Math.max(2, w >> i), Math.max(2, h >> i), { type: THREE.HalfFloatType, depthBuffer: false }));
   }
   function setQuality(q) { Object.assign(quality, q); if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize(); }
@@ -303,7 +305,7 @@ const R3 = (() => {
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);
     U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = lerp(7, 2.2, lo); if (env.cine || COCKPIT.on) U.uFadeR.value = 0.01;
     sun.color.setRGB(...d[1]); sun.intensity = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) + env.flash * 5; hemi.color.setRGB(...d[3]); hemi.groundColor.setRGB(...d[4]); hemi.intensity = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) + env.flash * 2;
-    setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uFogD.value = 2600 * Math.pow(lerp(620, 380, Math.max(over * 0.8, night * 0.3)) / 2600, lo); UNDER.hole(focus, U.uHole.value);
+    setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uTopC.value.copy(skyMat.uniforms.uTop.value); U.uFogD.value = 2600 * Math.pow(lerp(620, 380, Math.max(over * 0.8, night * 0.3)) / 2600, lo); UNDER.hole(focus, U.uHole.value);
     let best = envs[0]; for (const e of envs) if (e[0] < 90 && Math.abs(e[0] - H) < Math.abs(best[0] - H)) best = e; if (H > 20.6) best = envs[0]; if (over > 0.5 && night < 0.5) best = envs[4]; scene.environment = best[1];
     // shadows follow the view, snapped to whole texels so edges don't crawl
     const top = Math.min(260, Math.hypot(Wd, Hd) / 2 / scale + (mode ? 40 : 14)), span = lerp(top, 95, lo), cx = env.cine ? vx : lerp(camX, focus.x + Math.sin(camYaw) * 55, lo), cy = env.cine ? vy : lerp(camY - (mode === 1 ? 22 : 0), focus.y - Math.cos(camYaw) * 55, lo), tx = span * 2 / quality.shadow * 4, sxx = Math.round(cx / tx) * tx, syy = Math.round(cy / tx) * tx;
@@ -331,11 +333,13 @@ const R3 = (() => {
     heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset(); renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam);
     if (mirror) for (const m of moving) sift(m, false, true); COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) for (const m of moving) sift(m);      // the mirrors look the other way, so they get their own pile
     renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
+    // not in the driver's seat. the dash is 40 cm away with its own depth, and that view has the least room to spare
+    const occ = occA && !COCKPIT.on; if (occ) { const e = camera.projectionMatrix.elements, q = matOcc.uniforms; q.tD.value = hdr.depthTexture; q.uPx.value.set(1 / occA.width, 1 / occA.height); q.uFull.value.set(hdr.width, hdr.height); q.uNF.value.set(camera.near, camera.far); q.uPr.value.set(1 / e[0], 1 / e[5], 0, 0); q.uFar.value = lo > 0.5 ? 130 : 900; pass(matOcc, occA); matOB.uniforms.tA.value = occA.texture; matOB.uniforms.uPx.value.set(1 / occA.width, 1 / occA.height); pass(matOB, occB); }
     if (quality.bloom) {
       let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set(0.5 / src.width, 0.5 / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
       renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
     }
-    const u = matComp.uniforms; u.tA.value = hdr.texture; u.tB.value = bloomA[0].texture; u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8]; u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uSat.value = d[10] * (1 - over * 0.25);
+    const u = matComp.uniforms; u.tA.value = hdr.texture; u.tO.value = occ ? occB.texture : null; u.uOcc.value = occ ? 0.85 : 0; u.tB.value = bloomA[0].texture; u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8]; u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uSat.value = d[10] * (1 - over * 0.25);
     u.uTint.value.set(...d[9]); u.uLift.value.set(0.0, 0.004, 0.012); u.uAb.value = 0.004 + shake * 0.0022; pass(matComp, null);
   }
   function pass(m, t) { fsQuad.material = m; renderer.setRenderTarget(t); renderer.render(fsScene, fsCam); }
