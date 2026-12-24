@@ -76,13 +76,18 @@ const BUMP = (() => {
     for (const o of NPC.near(x, y, 10)) if (o !== v && !o.isPed && Math.abs((o.z || 0) - z) < 2 && over(b, carBox(o))) return o;
     for (const [px, py] of [...corners(b), [x, y]]) { const q = house(px, py); if (q) return q; } return null;
   }
-  // would rolling to there put it in something, or deeper in something it's already touching? people too
-  function blocked(v, x, y, a) {
-    const b = carBox(v, x, y, a, 0.12), c = carBox(v, v.x, v.y, v.a, 0.12), z = v.z || 0, worse = B => { const h = over(b, B); if (!h) return false; const h0 = over(c, B); return !h0 || h[2] > h0[2] + 0.0005; };
-    for (const e of near(x, y, v.len / 2 + 1)) if (!e.soft && e.z1 > z + 0.2 && e.z0 < z + 1.2 && worse(e)) return true;
-    for (const o of NPC.near(x, y, 11)) if (o !== v && !o.gone && !o.hidden && Math.abs((o.z || 0) - z) < 2 && (o.isPed ? !o.down && round(o.x, o.y, 0.5, b) && !round(o.x, o.y, 0.5, c) : worse(carBox(o)))) return true;
-    const w = corners(c); return corners(b).some(([p, q], i) => house(p, q) && !house(...w[i]));
+  // looks around once and hands back a quick test: would sitting there put it in something, or deeper in something it's already touching? people too
+  // boxes are a hair big, and slack is how much of that hair you can use up. planning keeps more of it than rolling does
+  function scene(v, reach = 0, slack = 0.03) {
+    const r = v.len / 2 + 1 + reach, z = v.z || 0, c = carBox(v, v.x, v.y, v.a, 0.12), w = corners(c), all = near(v.x, v.y, r).filter(e => !e.soft && e.z1 > z + 0.2 && e.z0 < z + 1.2).map(e => ({ b: e, r: Math.hypot(e.hw, e.hl) }));
+    for (const o of NPC.near(v.x, v.y, r + 6)) if (o !== v && !o.gone && !o.hidden && !(o.isPed && o.down) && Math.abs((o.z || 0) - z) < 2) { const b = o.isPed ? { x: o.x, y: o.y, c: 1, s: 0, hw: 0.45, hl: 0.45 } : carBox(o); all.push({ b, r: Math.hypot(b.hw, b.hl) }); }
+    for (const e of all) { const h = over(c, e.b); e.h = h ? h[2] : 0; } const R = Math.hypot(c.hw, c.hl), homes = query(v.x - r, v.y - r, v.x + r, v.y + r, "buildings").filter(b => !b.gas && !b.thin), was = homes.map(b => w.map(q => inPoly(q[0], q[1], b.p)));
+    return (x, y, a) => {
+      let b = null; for (const e of all) { if (Math.hypot(e.b.x - x, e.b.y - y) > e.r + R) continue; b = b || carBox(v, x, y, a, 0.12); const h = over(b, e.b); if (h && h[2] > Math.max(e.h, slack) + 0.0005) return true; }
+      return homes.some((q, k) => corners(b = b || carBox(v, x, y, a, 0.12)).some(([m, n], i) => !was[k][i] && inPoly(m, n, q.p)));
+    };
   }
+  const blocked = (v, x, y, a) => scene(v, 0, 0.1)(x, y, a);
   // a building you can't go through. gas station roofs you drive under, and garden walls break
   function house(x, y) { for (const b of query(x, y, x, y, "buildings")) if (!b.gas && !b.thin && x > b.bb[0] && x < b.bb[2] && y > b.bb[1] && y < b.bb[3] && inPoly(x, y, b.p)) return b; return null; }
 
@@ -167,7 +172,7 @@ const BUMP = (() => {
     if (!by) { a.heldT = Math.max(0, (a.heldT || 0) - DT * 0.5); return; }
     const v = Math.hypot(was.vx, was.vy), T = (a.heldT || 0) + DT; Object.assign(a, was, { heldT: T, brake: 1 });
     if (by.mode !== "lane" && v > 4) { a.mode = "free"; a.slick = 0.6; a.idle = a.stuck = a.jerk = 0; return; }      // too fast to stop. that's a wreck, let the crash code have it
-    a.v = a.vx = a.vy = 0; if (by.mode !== "lane") { if (T > 5) { a.heldT = 0; if (by !== car && unseen(a)) a.gone = 1; else NPC.turnBack(a); } return; }      // it's not going to move, so go around or go home. never through
+    a.v = a.vx = a.vy = 0; if (by.mode !== "lane") { if (T > 1 + (1 - a.temper) * 1.5) { a.heldT = 0; if (by !== car && unseen(a)) a.gone = 1; else NPC.turnBack(a); } return; }      // it's not going to move, so go around or go home. never through
     if ((T > 4 && (by.heldT > 1 || by.stuck > 2.5) && (a.id > by.id || by.lead && by.lead.who === a) || T > 24)) { a.heldT = 0; if (unseen(a)) a.gone = 1; else { a.ghost = 1.5; stats.ghost++; } }      // locked up for good. one of them has to give
   }
   let DT = 1 / 120; const stats = { ghost: 0, freed: 0 };
@@ -176,5 +181,5 @@ const BUMP = (() => {
   function open(v, r0 = 1) { for (let r = r0; r < 30; r += 1) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = v.x + Math.cos(a) * r, y = v.y + Math.sin(a) * r; if (!hits(v, x, y, v.a, 0.1) && !inWater(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1) return [x, y]; } return null; }
 
   hooks.step.push(dt => { DT = dt; step(dt); });
-  return { carBox, over, round, corners, inside, learn, near, hits, blocked, house, index, clear, addProp, put, take, knock, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };
+  return { carBox, over, round, corners, inside, learn, near, hits, scene, blocked, house, index, clear, addProp, put, take, knock, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };
 })();

@@ -219,10 +219,10 @@ const TRAFFIC = K => {
     acc = clamp(acc, -8.5, panic ? 5 : pull); a.acc = (a.acc || 0) + (acc - (a.acc || 0)) * Math.min(1, dt * (acc < -4 ? 20 : 7)); a.v = Math.max(0, v + a.acc * dt); if (a.v < 0.04 && a.acc < 0.05) a.v = 0;
     a.brake = a.acc < -0.7 || a.v < 0.15; if (a.v < 0.3 && stop < Infinity && a.at && stop > sf - 1 && a.cf < Infinity) a.waitT = (a.waitT || 0) + dt; else if (a.v > 2) a.waitT = 0; if (a.waitT > 14) { a.waitT = 6; a.skip = null; a.skipT = a.ghost = 3; }
 
-    // stuck behind something that isn't moving: lean on the horn, then go around
+    // stuck behind something that isn't moving: lean on the horn, then go around. if there's a person in it (you), they might just be waiting on a light
     if (a.v < 0.4 && lead && gap < 8 && !(a.stopS < sf + gap)) {
       const o = lead.who; a.stuck = (a.stuck || 0) + dt; if (a.stuck > 1.8 && !a.honked) { a.honked = 1; if (o === car || o.isPed) SFX.horn(a, 0.3 + a.temper * 0.5); }
-      if (o.isPed) { if (a.stuck > 12) a.honked = a.stuck = 0; } else if (o.mode !== "lane") { a.jam = 1; if (a.stuck > 3.2) { a.stuck = 2; a.fails = pass(a, o, a.fails > 1) ? 0 : (a.fails || 0) + 1; if (a.fails > 2 + (1 - a.temper) * 3) turnBack(a); } } else if (o.jam && o.v < 0.3) { a.jam = 1; if (a.stuck > 4 + a.temper * 3) { a.stuck = 3; turnBack(a); } } else if (a.stuck > 9 && Math.sin(a.a) * Math.sin(o.a) + Math.cos(a.a) * Math.cos(o.a) < 0.9) { a.skip = o; a.skipT = a.ghost = 3; a.stuck = 0; }      // two cars nosed into each other. somebody has to blink. ghost tells bump.js to let it
+      if (o.isPed) { if (a.stuck > 12) a.honked = a.stuck = 0; } else if (o.mode !== "lane") { a.jam = 1; const you = o === car || o.away, first = you ? 3.2 : 1.6; if (a.stuck > first) { a.stuck = first - 1; a.fails = pass(a, o, a.fails > 1) ? 0 : (a.fails || 0) + 1; if (a.fails > (you ? 22 : 1 + (1 - a.temper) * 2)) turnBack(a); } } else if (o.jam && (o.v < 0.3 || o.flip)) { a.jam = 1; if (o.flip && o.flip.g < 0 && gap < 4 && a.stuck > 0.5) giveRoom(a); else if (a.stuck > 2.5 + (1 - a.temper) * 2) { a.stuck = 2; turnBack(a); } } else if (a.stuck > 9 && Math.sin(a.a) * Math.sin(o.a) + Math.cos(a.a) * Math.cos(o.a) < 0.9) { a.skip = o; a.skipT = a.ghost = 3; a.stuck = 0; }      // two cars nosed into each other. somebody has to blink. ghost tells bump.js to let it
     } else if (a.v > 2) a.stuck = a.honked = a.jam = a.fails = 0; else if (!lead) a.jam = 0;
     if (a.around) { const o = a.around, dx = o.x - a.x, dy = o.y - a.y, al = dx * Math.sin(a.a) - dy * Math.cos(a.a); if (al < -(a.len + o.len) / 2 - 0.5 || Math.hypot(dx, dy) > 24 || o.gone) { a.around = null; a.to = 0; } }
 
@@ -248,25 +248,46 @@ const TRAFFIC = K => {
     for (const [to] of opts) { if (!l.r.o && me + to < a.wid / 2 && near(a.x + fx * 25, a.y + fy * 25, 40).some(q => q !== a && q !== o && !q.isPed && q.spec && Math.hypot(q.vx, q.vy) > 1 && Math.sin(q.a) * fx - Math.cos(q.a) * fy < -0.5 && (q.x - a.x) * fx + (q.y - a.y) * fy > 0)) continue; if (near(o.x - fy * (to - lat), o.y + fx * (to - lat), 3).some(q => q !== o && q !== a && !q.isPed)) continue; if (wide && [-3, 0, 3, 6].some(d => BUMP.hits(a, a.x + fx * (ahead + d) - fy * (to - a.sh), a.y + fy * (ahead + d) + fx * (to - a.sh), a.a, 0.1))) continue; a.around = o; a.to = to; return true; }
     return false;
   }
-  // no way by. back and forth till it's pointed the other way, then go home. on a one way it only backs up, to get a run at going around.
+  // no way by. work it back and forth like anybody would till it's pointed home. on a one way it only backs up, to get a run at going around.
   // it's still only steering and rolling, and it never rolls into anything. nobody gets to drive through what's in the way
   function turnBack(a) {
     if (a.flip) return true; if (a.rest > 0) return false; const l = a.legs[a.cur], p = a.cur && a.legs[a.cur - 1], S = a.path.start, out = p && p.uturn && a.s - S[a.cur] < 16 ? 1 : -1;      // halfway around the end of a dead end, home is the way it was going
-    const to = Math.atan2(l.fx * out, -l.fy * out), d = angDiff(to, a.a); a.flip = { one: l.r.o, to, k: Math.abs(d) > 2.4 ? -1 : Math.sign(d) || -1, g: -1, t: 0, wait: 0.4, far: 0, dud: 0 };
-    Object.assign(a, { v: 0, acc: 0, stopS: undefined, lead: null, zip: null, at: null, inside: false, around: null, to: 0, blink: 0, sig: l.r.o ? 0 : a.flip.k, stuck: 0, waitT: 0 }); return true;
+    return begin(a, { one: l.r.o, back: 7, to: Math.atan2(l.fx * out, -l.fy * out), wait: 0.2 });
   }
-  const offRoad = (a, x, y, h) => { let m = 0; for (const [cx, cy] of BUMP.corners(BUMP.carBox(a, x, y, h))) { let b = 99; for (const s of query(cx - 12, cy - 12, cx + 12, cy + 12, "segs")) if (carOK(s.r)) b = Math.min(b, Math.sqrt(segDist2(cx, cy, s.ax, s.ay, s.bx, s.by)) - s.r.w / 2); m = Math.max(m, b); } return m; };
+  // the one in front needs to back up and we're on their bumper
+  function giveRoom(a) { return !a.flip && !(a.rest > 0) && begin(a, { one: 1, back: 4, to: 0, wait: 0.2 }); }
+  function begin(a, f) { a.flip = Object.assign(f, { g: -1, w: 0, go: 0, far: 0, t: 0, dud: 0 }); Object.assign(a, { v: 0, acc: 0, stopS: undefined, lead: null, zip: null, at: null, inside: false, around: null, to: 0, blink: 0, sig: 0, stuck: 0, waitT: 0 }); return true; }
+  // roll it d meters with the wheel at w. d under zero is backing up
+  function roll(a, p, w, d) { const h = p[2] + d * Math.tan(w) / (a.len * 0.58), k = a.len * REAR, fx = Math.sin(p[2]), fy = -Math.cos(p[2]), gx = Math.sin(h), gy = -Math.cos(h); return [p[0] - fx * k + (fx + gx) / 2 * d + gx * k, p[1] - fy * k + (fy + gy) / 2 * d + gy * k, h]; }
+  // how far off the pavement the worst corner is. looks the streets up once
+  function pavement(a) { const segs = query(a.x - 22, a.y - 22, a.x + 22, a.y + 22, "segs").filter(s => carOK(s.r)); return ([x, y, h]) => { let m = 0; for (const [cx, cy] of BUMP.corners(BUMP.carBox(a, x, y, h))) { let b = 99; for (const s of segs) b = Math.min(b, Math.sqrt(segDist2(cx, cy, s.ax, s.ay, s.bx, s.by)) - s.r.w / 2); m = Math.max(m, b); } return m; }; }
+  const WHEEL = [-0.62, -0.3, 0, 0.3, 0.62], LONG = 6, BIT = 0.5;
+  // looks two moves ahead: every way to turn the wheel, forward and back, how far each one goes before it's in something, and which leaves it best off.
+  // it thinks a little at a time, one slice a step, so it never costs a frame
+  function* plan(a, f) {
+    const hit = BUMP.scene(a, LONG * 2 + 4), off = pavement(a), here = [a.x, a.y, a.a], o0 = Math.max(1.6, off(here)), bad = p => hit(...p) || off(p) > o0 + 0.01;
+    const open = p => { let n = 0; for (; n < 5; n++) if (hit(p[0] + Math.sin(p[2]) * (n + 1), p[1] - Math.cos(p[2]) * (n + 1), p[2])) break; return n; };      // no good being pointed home with your nose on somebody's door
+    const worth = p => { const e = Math.abs(angDiff(f.to, p[2])); return -e * 3 + (e < 0.9 ? open(p) * 0.5 : 0); };
+    const moves = (from, g0) => { const l = []; for (const g of [1, -1]) if (g !== g0) for (const w of WHEEL) { if (from === here && f.no && f.no.has(g + "," + w)) continue; let p = from; for (let d = BIT; d <= LONG; d += BIT) { const q = roll(a, p, w, g * BIT); if (bad(q)) break; p = q; if (d === 1 || d === 2.5 || d === 4 || d === LONG) l.push({ g, w, go: d, p }); } } return l; };
+    yield; const one = []; for (const g of [1, -1]) { one.push(...moves(here, -g)); yield; } for (const m of one) m.v = worth(m.p) - m.go * 0.04 - (m.g === f.g ? 0 : 0.1); one.sort((p, q) => q.v - p.v); let best = one[0] || null; yield;
+    const pool = [...one.slice(0, 4), ...WHEEL.map(w => one.filter(m => m.g < 0 && m.w === w).sort((p, q) => q.go - p.go)[0]).filter(Boolean)]; for (const m of pool) { for (const q of moves(m.p, m.g)) { const v = worth(q.p) - (m.go + q.go) * 0.04 - 0.4; if (v > best.v) best = { ...m, v }; } yield; } return best;
+  }
   function maneuver(a, dt) {
-    const f = a.flip, wb = a.len * 0.58; f.t += dt; a.wheel = (a.wheel || 0) + clamp((f.one ? 0 : f.g * f.k * 0.62) - (a.wheel || 0), -dt * 2.2, dt * 2.2); a.brake = f.g < 0 || f.wait > 0; a.pitch *= 1 - Math.min(1, dt * 5); a.roll *= 1 - Math.min(1, dt * 5);
-    if ((f.wait -= dt) > 0) { a.v = a.vx = a.vy = a.av = 0; return true; }
-    a.v = Math.min(2.6, a.v + 2 * dt); const step = f.g * a.v * dt, yaw = step * Math.tan(a.wheel) / wb, h = a.a + yaw, fx = Math.sin(a.a), fy = -Math.cos(a.a), gx = Math.sin(h), gy = -Math.cos(h), x = a.x - fx * a.len * REAR + (fx + gx) / 2 * step + gx * a.len * REAR, y = a.y - fy * a.len * REAR + (fy + gy) / 2 * step + gy * a.len * REAR;
-    const off = f.one ? 0 : offRoad(a, x, y, h), wall = BUMP.blocked(a, x, y, h) || off > 1.6 && off > offRoad(a, a.x, a.y, a.a), done = f.one ? f.far > 7 : Math.abs(angDiff(f.to, h)) < 0.4;
-    if (!wall) { a.vx = (x - a.x) / dt; a.vy = (y - a.y) / dt; a.av = yaw / dt; a.x = x; a.y = y; a.a = h; a.z += (groundAt(x, y, a.z).z - a.z) * Math.min(1, dt * 12); f.far += Math.abs(step); }
-    if (f.one ? done || wall : done) {
-      a.flip = null; if (f.one) { a.v = 0; a.rest = 4; settle(a); while (a.cur && a.s < a.path.start[a.cur]) a.cur--; a.fails = 2; return true; } if (rejoin(a)) { a.v = f.g > 0 ? a.v : 0; a.jam = a.fails = a.stuck = 0; a.rest = 2; return true; } a.flip = f;
+    const f = a.flip; f.t += dt; a.wheel = (a.wheel || 0) + clamp(f.w - (a.wheel || 0), -dt * 2.4, dt * 2.4); a.pitch *= 1 - Math.min(1, dt * 5); a.roll *= 1 - Math.min(1, dt * 5); a.brake = f.wait > 0; const stop = t => { a.v = a.vx = a.vy = a.av = 0; f.wait = t; f.go = f.far = 0; }, home = r => { a.flip = null; a.v = 0; a.stuck = a.waitT = 0; a.rest = r; return true; };
+    if (f.wait > 0) { f.wait -= dt; a.v = a.vx = a.vy = a.av = 0; return true; }
+    const back = () => { settle(a); while (a.cur && a.s < a.path.start[a.cur]) a.cur--; a.fails = 2; };
+    if (!f.go) {                                         // stopped. what now?
+      if (f.one) { if (f.did) { back(); return home(1.5); } f.did = 1; f.g = -1; f.w = 0; f.go = f.back; }
+      else {
+        if (!f.think && Math.abs(angDiff(f.to, a.a)) < 0.45 && !BUMP.blocked(a, a.x + Math.sin(a.a) * 2.5, a.y - Math.cos(a.a) * 2.5, a.a)) { a.flip = null; if (rejoin(a)) { a.jam = a.fails = a.stuck = 0; a.rest = 2; return true; } a.flip = f; }
+        if (f.t < 45) { f.think = f.think || plan(a, f); const r = f.think.next(); if (!r.done) return true; f.think = null; f.pick = r.value; } else f.pick = null;
+        const m = f.pick; if (!m) { a.jam = 1; f.no = null; if (f.t >= 45) { back(); return home(2); } if (f.dud++ % 3 === 0) SFX.horn(a, 0.3 + a.temper * 0.6); stop(0.5 + Math.random() * 0.6); return true; }      // boxed in. lean on the horn and look again
+        f.dud = 0; f.g = m.g; f.w = m.w; f.go = m.go; f.far = 0; a.sig = Math.sign(m.g * m.w); f.wait = 0.12 + Math.abs(m.w - a.wheel) / 2.4; return true;      // turn the wheel, then go
+      }
     }
-    if (wall || done) { f.dud = f.far < 0.25 ? f.dud + 1 : 0; f.g = -f.g; f.far = 0; f.wait = 0.45; a.v = a.vx = a.vy = a.av = 0; if (f.dud > 3 || f.t > 60) { a.flip = null; settle(a); a.rest = 3 + Math.random() * 5; a.jam = 1; } }      // boxed in. sit there, lean on the horn, try again in a bit
-    return true;
+    const left = f.go - f.far, top = Math.min(3.2, Math.sqrt(2 * 3 * Math.max(0.02, left))); a.v = Math.min(top, a.v + 2.6 * dt); const step = Math.min(left, a.v * dt), p = roll(a, [a.x, a.y, a.a], a.wheel, f.g * step);
+    if (left < 0.005 || BUMP.blocked(a, ...p)) { if (f.far < 0.1) (f.no = f.no || new Set()).add(f.g + "," + f.w); stop(0.2 + (1 - a.temper) * 0.3); return true; }      // somebody pulled up while we were rolling
+    a.vx = (p[0] - a.x) / dt; a.vy = (p[1] - a.y) / dt; a.av = (p[2] - a.a) / dt; a.x = p[0]; a.y = p[1]; a.a = p[2]; a.z += (groundAt(a.x, a.y, a.z).z - a.z) * Math.min(1, dt * 12); f.far += step; if (f.no && f.far > 0.5) f.no = null; if (f.go - f.far < 0.01) stop(0.15 + (1 - a.temper) * 0.25); return true;
   }
 
   // ---------------------------------------------------------------- getting on the road
