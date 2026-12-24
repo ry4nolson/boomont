@@ -69,6 +69,8 @@ const MOVIE = /[?&]stress\b/.test(location.search) && (() => {
     crane: (k, h) => { const e = ease(k); return { at: from(h + avg(0.7, 0.15, e), -avg(75, 13, e), 0, avg(48, 4, e)), on: from(h, avg(25, 5, e), 0, 1.2), fov: avg(42, 52, e) }; },
     rise: (k, h) => { const e = ease(k); return { at: from(h - avg(0.1, 0.9, e), -avg(11, 60, e), 0, avg(3, 44, e)), on: from(h, avg(4, 18, e), 0, 1), fov: 50 }; },
     drone: (k, h) => ({ at: from(h + avg(-0.5, 0.35, k), -42, 0, 27), on: from(h, 16, 0, 0), fov: 46 }),
+    // behind and off to the left, coming down, looking past the car at whatever's up ahead on the right
+    skyline: (k, h) => { const e = ease(k); return { at: from(h, -avg(34, 15, e), -avg(20, 9, e), avg(22, 4, e)), on: from(h, avg(30, 14, e), avg(16, 9, e), avg(3, 2.5, e)), fov: 54 }; },
     side: (k, h, o) => ({ at: from(h, avg(-3.5, 4, ease(k)), 8.5 * o.side, 1.7), on: from(h, avg(1.5, -0.3, k), 0, 0.8), fov: 48 }),
     front: (k, h, o) => ({ at: from(h, avg(13, 8.5, k), avg(3.4, -1.5, ease(k)) * o.side, avg(1.1, 1.9, k)), on: from(h, 0, 0, 0.9), fov: 44 }),
     orbit: (k, h, o) => ({ at: from(h + o.side * avg(2.6, 0.3, ease(k)), -9, 0, avg(1.6, 4.4, k)), on: from(h, 0, 0, 0.8), fov: 50 }),
@@ -94,8 +96,8 @@ const MOVIE = /[?&]stress\b/.test(location.search) && (() => {
   }
   const PLAY = { down: 0, behind: 2, seat: 4 };
   function cut(c, i) {
-    const [name, secs] = c.scene.shots[i]; now = { name, secs, i, t: 0, o: { side: i & 1 ? -1 : 1 } }; look.yaw = look.p = look.px = look.py = 0; camYaw = camBase = car.a; camX = car.x; camY = car.y; env.cine = null; env.camMode = PLAY[name] ?? 2;
-    if (name === "side" || name === "wheel" || name === "front") { let best = 0; for (const s of [1, -1]) { let n = 0; for (let k = 0; k < 6; k++) { const p = spot(c.line, c.s + c.v * secs * k / 5), h = aim(c.line, c.s + c.v * secs * k / 5, 6, 6); n += seen(p[0] + Math.cos(h) * 8.5 * s, p[1] + Math.sin(h) * 8.5 * s, p[2] + 1.7, p); } if (n + (s > 0 ? 0.1 : 0) > best) { best = n + (s > 0 ? 0.1 : 0); now.o.side = s; } } }
+    const [name, secs, side] = c.scene.shots[i]; now = { name, secs, i, t: 0, o: { side: i & 1 ? -1 : 1 } }; look.yaw = look.p = look.px = look.py = 0; camYaw = camBase = car.a; camX = car.x; camY = car.y; env.cine = null; env.camMode = PLAY[name] ?? 2;
+    if (side) now.o.side = side; else if (name === "side" || name === "wheel" || name === "front") { let best = 0; for (const s of [1, -1]) { let n = 0; for (let k = 0; k < 6; k++) { const p = spot(c.line, c.s + c.v * secs * k / 5), h = aim(c.line, c.s + c.v * secs * k / 5, 6, 6); n += seen(p[0] + Math.cos(h) * 8.5 * s, p[1] + Math.sin(h) * 8.5 * s, p[2] + 1.7, p); } if (n + (s > 0 ? 0.1 : 0) > best) { best = n + (s > 0 ? 0.1 : 0); now.o.side = s; } } }
     if (name === "pass" || name === "far") { const o = stand(c, secs, name === "far"); if (o) now.o = o; else now.name = "orbit"; }
     c.on(now);
   }
@@ -118,13 +120,13 @@ const MOVIE = /[?&]stress\b/.test(location.search) && (() => {
     stop() { cur = now = null; env.cine = null; }, line, SHOTS, get shot() { return now; }, get cur() { return cur; },
     // a slow circle around a car that isn't going anywhere, for the traffic jam
     circle(t, r = 15, up = 7) { const a = t * 0.16, x = car.x + Math.cos(a) * r, y = car.y + Math.sin(a) * r; env.cine = { pos: [x, car.z + up, y], look: [car.x, car.z + 1, car.y], fov: 55 }; },
-    // where it goes. every spot is meters on the map, x east and y south. shots are the kind and how many seconds. behind, down and seat are the views you play in
+    // where it goes. every spot is meters on the map, x east and y south. shots are the kind, how many seconds, and which side to film from if it matters (-1 is the driver's side, 1 is the other one). behind, down and seat are the views you play in
     SCENES: [
       { name: "sunrise", say: "coming in over the river", go: [[1500, -430], [360, -410], [-300, -580]], fast: 27, hour: [6.7, 7.3], shots: [["crane", 8], ["side", 5], ["behind", 6], ["pass", 4]] },
       { name: "downtown", say: "before anybody's awake", go: [[60, -200], [90, 30], [330, 290], [520, 480]], fast: 14, hour: [9.5, 10.2], shots: [["pass", 5], ["down", 6], ["front", 5], ["seat", 6], ["drone", 5]] },
       { name: "mlk", say: "the nice road", go: [[-860, 60], [-820, 360], [-350, 860], [150, 1360]], fast: 20, hour: [16.4, 17.4], shots: [["drone", 5], ["behind", 6], ["wheel", 4], ["seat", 6], ["orbit", 6]] },
       { name: "i-10", say: "nobody uses a blinker", go: [[-1300, 1250], [-1330, 400], [-1330, -260], [-900, -520], [-300, -590]], fast: 30, hour: [18.7, 19.3], shots: [["drone", 6], ["front", 5], ["behind", 6], ["pass", 4], ["seat", 6]] },
-      { name: "the refinery", say: "smells like money", go: [[690, 1650], [1030, 1290]], fast: 19, hour: [20.0, 20.5], shots: [["drone", 6], ["behind", 6], ["side", 5], ["down", 6]] },
+      { name: "the refinery", say: "smells like money", go: [[1470, 2602], [1276, 2538], [763, 2390]], fast: 24, hour: [20.6, 21.2], shots: [["skyline", 7], ["behind", 6], ["side", 5, -1], ["seat", 5]] },
       { name: "by the mall", say: "open late", go: [[-2380, -1000], [-2200, -1240], [-1700, -1290], [-1420, -1500]], fast: 16, hour: [21.3, 21.8], shots: [["orbit", 6], ["seat", 6], ["pass", 5], ["down", 5], ["rise", 6]] },
       { name: "downtown again", say: "and of course it's raining", go: [[420, 900], [250, 680], [20, 390], [-25, -40]], fast: 13, hour: [22.4, 22.9], rain: 1, shots: [["pass", 5], ["behind", 6], ["front", 5], ["seat", 6], ["side", 4]] },
     ],
