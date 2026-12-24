@@ -1,6 +1,6 @@
 {
   "about": "the most an update can ask of a phone. tools/budget.js checks these on every pull request. raise one only on purpose, and say why in the pull request.",
-  "from": "ryan's android phone in the stress test, 2026-12-23. the target is a steady 30 with looks first, ryan's call. parked on the busiest corner it did 36 behind the car, and another million triangles costs about 3 or 4 ms, so these leave some room before it drops under 30. thousands of extra draw calls did nothing.",
+  "from": "ryan's android phone in the stress test, 2026-12-23. the target is a steady 30 with looks first, ryan's call. parked on the busiest corner it did 36 behind the car, and another million triangles costs about 3 or 4 ms, so these leave some room before it drops under 30. thousands of extra draw calls did nothing. shapes went from 100 to 110 on 2026-12-24: main was at 97 after the smooth curves, and the refinery plus a small copy of the whole town for the far view is 6. it's a third of what the pictures take.",
   "limits": {
     "calls_down": 350,
     "calls_behind": 650,
@@ -10,7 +10,7 @@
     "tris_seat": 1.75,
     "sent": 0.5,
     "textures": 330,
-    "shapes": 100,
+    "shapes": 110,
     "download": 7
   }
 }
