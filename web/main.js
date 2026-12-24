@@ -170,6 +170,7 @@ const MAIN = (() => {
       if (touch.back) { touch.gas = -m; touch.x = clamp(-angDiff(Math.atan2(x, -y) + up + Math.PI, car.a) * 2, -1, 1); } else { touch.x = clamp(da * 2.4, -1, 1); const want = ad > 2.35 ? 0 : 7 + 60 * m * m * Math.max(0, 1 - ad * 1.1); touch.gas = v > want + 1.5 ? -clamp((v - want) * 0.12, 0.15, 1) : m > 0.92 || v < want ? Math.min(1, m * 1.15) : 0; } } else touch.back = false;
     // nosed into a wall: back out on its own, wheel turned the other way, then carry on
     if (touch.out > 0) { touch.out -= DT; touch.gas = -0.8; touch.x = -Math.sign(touch.x || 1); } else if (m > 0.4 && !touch.back && touch.gas > 0.3 && Math.abs(v) < 0.7) { if ((touch.stuck += DT) > 0.9) { touch.stuck = 0; touch.out = 1.1; } } else touch.stuck = 0; if (!m) touch.out = 0;
+    if (touch.hb && m > 0.3 && !touch.back) touch.gas = m;                       // sliding: the car's sideways, so don't let it lift off the gas to straighten up
     if (touch.b) { touch.gas = -1; touch.out = 0; }
   }
 
