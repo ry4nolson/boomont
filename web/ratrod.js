@@ -1,6 +1,7 @@
 // ryan's car, all of it from numbers like the rest (cars.js is the toolbox). it's off his own photos and a tape measure's worth of real sizes:
 // 2.4 m between the axles, 1.75 wide, 245s up front and 275s out back. z is minus at the nose, the front axle is at -1.425 and the rear at .975.
 // the front half is an engine in a cage, the back half is a body. to move something, find its number.
+// `dash` near the bottom is the inside.
 "use strict";
 const RATROD = (() => {
   const { Car, cab, crv, sm, mix, span } = CARS, P = PART, BED = 13, ORANGE = 14, GRATE = 15;
@@ -202,7 +203,42 @@ const RATROD = (() => {
     m.cyl(-0.42, 0.655, -1.035, 0.112, 0.1, "z", P.black, hi ? 18 : 7); m.cyl(-0.42, 0.655, -1.16, 0.03, 0.16, "z", C.alu, hi ? 10 : 5); if (hi) { m.cyl(-0.42, 0.725, -1.15, 0.036, 0.07, "y", C.cream, 10); m.cyl(-0.42, 0.768, -1.15, 0.032, 0.02, "y", P.black, 10); m.cyl(-0.28, 0.72, -1.04, 0.026, 0.06, "y", C.cream, 10); m.cyl(-0.28, 0.757, -1.04, 0.024, 0.016, "y", P.black, 10); }
   }
 
+  // ---------------------------------------------------------------- his dash, for cockpit.js
+  // a box he built and sprayed with bedliner. orange plate with five yellow gauges on your side, a panel in the middle that runs down to the console, and nothing much on the other side.
+  // k is cockpit.js's own tools. pictures come off one sheet, 512 x 384, that `gauges` draws
+  function dash({ m, T, f, cx, grid, pad, lump, limb, tie, on }) {
+    const { x, E, HW, hub, ax, up, wr, yT, zL, fl } = f, cy = E[1] - 0.62, Z = zL, F0 = 0.004, q = (a, b, c, d, t, o) => m.q4(a, b, c, d, t, o);
+    // a round picture, and a flat one. u, v and r are on the sheet
+    const pic = (X, y, z, r, u, v, R, n = 20) => { const at = (a, k) => [[X + Math.cos(a) * r * k, y + Math.sin(a) * r * k, z], [(u + Math.cos(a) * R * k) / 512, 1 - (v - Math.sin(a) * R * k) / 384]]; for (let i = 0; i < n; i += 2) { const p = [[0, 0], [i, 1], [i + 1, 1], [i + 2, 1]].map(([a, k]) => at(a / n * TAU, k)); m.q4(...p.map(e => e[0]), T.screen, [X, y, z - 1], ...p.map(e => e[1])); } };
+    const plate = (l, z, t) => { const c = [0, 1].map(i => l.reduce((a, p) => a + p[i], 0) / l.length); l.forEach((p, i) => { const e = l[(i + 1) % l.length]; m.tri3([...c, z], [...p, z], [...e, z], t, [...c, z - 1]); }); }, bolt = (X, y, z = Z + F0) => m.disc([X, y, z], [0, 0, 1], 0.0045, 0.002, T.chrome, T.chrome, 6);
+    // the box: a flat top back to the glass, then a face that's deep on your side, deepest in the middle and shallow on the other
+    const c0 = cx - 0.125, c1 = cx + 0.125, lip = yT - 0.004; grid((u, v) => { const X = mix(-HW, HW, u), p = f.dash(X, 0); return v > 0.99 ? [X, lip, Z] : [X, mix(p[1], yT, Math.min(1, v * 1.6)), mix(p[2], Z - 0.006, v)]; }, 14, 4, T.top, (u, v) => [0, yT - 1, Z]);
+    for (const [a, b, h, back] of [[-HW, c0, 0.205, 0.22], [c0, c1, lip - cy + 0.02, 0.1], [c1, HW, 0.135, 0.26]]) { const y = lip - h, o = [(a + b) / 2, lip - h / 2, Z - 0.1]; q([a, lip, Z], [b, lip, Z], [b, y, Z], [a, y, Z], T.top, o); q([a, y, Z], [b, y, Z], [b, y, Z - back], [a, y, Z - back], T.top, o); for (const X of [a, b]) q([X, lip - 0.02, Z], [X, y, Z], [X, y, Z - back], [X, lip - 0.02, Z - back], T.top, o); }
+    q([-HW, yT - 0.1, Z - 0.2], [HW, yT - 0.1, Z - 0.2], [HW, fl, Z - 0.29], [-HW, fl, Z - 0.29], T.floor, [0, 0, Z - 9]);
+    for (const X of [c0 + 0.0, c0 - 0.004]) q([X, lip, Z + 0.001], [X + 0.003, lip, Z + 0.001], [X + 0.003, lip - 0.2, Z + 0.001], [X, lip - 0.2, Z + 0.001], T.black, [X, lip, 0 - 9]);
+    // the orange plate, corners clipped. fuel, water, speed, revs, oil
+    const py = yT - 0.108, ph = 0.072, L = x - 0.302, W = x + 0.2, k = 0.03; plate([[L + k, py + ph], [W - k, py + ph], [W, py + ph - k], [W, py - ph + k], [W - k, py - ph], [L + k, py - ph], [L, py - ph + k], [L, py + ph - k]], Z + F0, T.paint);
+    for (const [X, r, u, v, R] of [[-0.262, 0.030, 424, 48, 46], [-0.187, 0.030, 424, 146, 46], [-0.082, 0.049, 94, 94, 92], [0.034, 0.049, 282, 94, 92], [0.130, 0.030, 48, 208, 46]]) { m.disc([x + X, py, Z + F0], [0, 0, 1], r + 0.005, 0.012, T.chrome, T.chrome, 24, r + 0.002); pic(x + X, py, Z + F0 + 0.0135, r, u, v, R); }
+    for (const X of [-0.272, -0.225, -0.14, -0.024, 0.094, 0.172]) for (const e of [-1, 1]) bolt(x + X, py + e * (ph - 0.011)); pic(x + 0.226, py - 0.01, Z + 0.006, 0.007, 350, 290, 20, 10);
+    // the middle: ignition, the big red kill switch, then sockets, knobs and five lit switches
+    { const z = Z + F0, a = cx - 0.057, b = cx + 0.062, y = lip - 0.062; m.box(a, y - 0.036, Z, 0.074, 0.074, 0.008, T.black); m.box(b, y - 0.03, Z, 0.062, 0.062, 0.008, T.black); pic(a - 0.02, y + 0.014, z + 0.002, 0.0095, 290, 290, 20, 12); limb([[a + 0.004, y + 0.014, z], [a + 0.006, y + 0.018, z + 0.02]], [0.0035, 0.0045], T.chrome); m.disc([a + 0.004, y - 0.018, z], [0, 0, 1], 0.014, 0.006, T.chrome, T.chrome, 16); m.disc([a + 0.004, y - 0.018, z + 0.006], [0, 0, 1], 0.0115, 0.004, T.red, T.red, 16);
+      m.disc([b, y, z], [0, 0, 1], 0.017, 0.006, T.chrome, T.chrome, 16); m.disc([b + 0.005, y, z + 0.006], [0, 0, 1], 0.014, 0.014, T.red, T.red, 14, 0.012); pad(b - 0.012, y + 0.002, z + 0.013, 0.02, 0.006, 0.006, T.red, 0.5); for (const e of [-1, 1]) for (const g of [-1, 1]) bolt(b + e * 0.026, y + 0.001 + g * 0.026);
+      const w = 0.094, by = lip - 0.178, t = by + 0.031; m.box(cx + 0.006, by - 0.056, Z, w * 2, 0.112, 0.008, T.black); for (const X of [-0.062, -0.008]) { m.disc([cx + X, t, z], [0, 0, 1], 0.019, 0.006, T.vent, T.vent, 16); m.disc([cx + X, t, z + 0.006], [0, 0, 1], 0.012, 0.003, T.face, T.face, 14); } m.disc([cx + 0.058, t, z], [0, 0, 1], 0.019, 0.005, T.vent, T.vent, 16); pic(cx + 0.058, t, z + 0.006, 0.0155, 456, 312, 50, 16);
+      for (let i = 0; i < 5; i++) { const X = cx - 0.062 + i * 0.034; m.disc([X, by - 0.003, z], [0, 0, 1], 0.0075, 0.014, T.vent, T.vent, 10, 0.006); const y0 = by - 0.05, y1 = by - 0.014, s = 0.0145, u0 = (4 + i * 50) / 512, u1 = (48 + i * 50) / 512, v0 = 1 - 364 / 384, v1 = 1 - 260 / 384, o = [X, by, z - 1]; q([X - s, y0, z + 0.004], [X + s, y0, z + 0.004], [X + s, y0, z - 0.004], [X - s, y0, z - 0.004], T.vent, [X, by, z]); m.q4([X - s, y0, z + 0.004], [X + s, y0, z + 0.004], [X + s, y1, z + 0.009], [X - s, y1, z + 0.009], T.screen, o, [u0, v0], [u1, v0], [u1, v1], [u0, v1]); q([X - s, y1, z + 0.009], [X + s, y1, z + 0.009], [X + s, y1, z - 0.004], [X - s, y1, z - 0.004], T.vent, [X, by, z]); } }
+    // console, more bedliner. a gray ball on a short stick, the hand brake, and a hole he hasn't filled yet
+    { const w = 0.115, z1 = E[2] + 0.28, o = [cx, cy - 0.2, (Z + z1) / 2]; q([cx - w, cy, Z - 0.05], [cx + w, cy, Z - 0.05], [cx + w, cy, z1], [cx - w, cy, z1], T.top, o); for (const e of [-1, 1]) q([cx + e * w, cy, Z - 0.05], [cx + e * w, cy, z1], [cx + e * w, fl, z1], [cx + e * w, fl, Z - 0.05], T.top, o); q([cx - w, cy, z1], [cx + w, cy, z1], [cx + w, fl, z1], [cx - w, fl, z1], T.top, o);
+      const s = [cx - 0.02, cy, Z + 0.13]; m.disc(s, [0, 1, 0], 0.036, 0.002, T.black, T.vent, 18); limb([s, [s[0], cy + 0.03, s[2]]], [0.024, 0.013], T.vent); limb([[s[0], cy + 0.03, s[2]], [s[0] - 0.003, cy + 0.075, s[2] + 0.006]], [0.007, 0.006], T.chrome); lump([s[0] - 0.004, cy + 0.093, s[2] + 0.008], [0.026, 0, 0], [0, 0.026, 0], [0, 0, 0.026], T.metal, 1); m.disc([cx - 0.02, cy, Z + 0.27], [0, 1, 0], 0.036, 0.002, T.black, T.vent, 18);
+      limb([[cx + 0.07, cy + 0.01, Z + 0.36], [cx + 0.07, cy + 0.045, Z + 0.27], [cx + 0.07, cy + 0.07, Z + 0.19]], [0.017, 0.015, 0.013], T.vent); }
+    // the wheel. suede, three fat spokes, red stitching around the inside, six bolts and a plain button
+    limb([on(0, 0, -0.02), on(0, 0, -0.24)], [0.024, 0.024], T.vent); tie(1, () => {
+      const rm = 0.0165; grid((u, v) => { const a = u * TAU, b = v * TAU; return on(wr + Math.cos(b) * rm, a, Math.sin(b) * rm); }, 40, 9, T.wheel, u => on(wr, (u + 0.0125) * TAU)); grid((u, v) => { const b = 2.55 + v * 0.13; return on(wr + Math.cos(b) * (rm + 0.0006), u * TAU, Math.sin(b) * (rm + 0.0006)); }, 40, 1, T.red, u => on(wr, (u + 0.0125) * TAU));
+      for (const a of [-Math.PI / 2, Math.PI / 2, Math.PI]) grid((u, v) => { const r = mix(0.036, wr - 0.004, u), w = mix(0.027, 0.03, u) + 0.024 * Math.pow(u, 5), e = (v - 0.5) * 2; const p = on(r, a, mix(-0.012, 0.004, u) - 0.004 * e * e), s = on(1, a + Math.PI / 2), d = [0, 1, 2].map(i => s[i] - hub[i]); return p.map((n, i) => n + d[i] * e * w); }, 8, 4, (u) => u < 0.45 ? T.face : T.wheel, on(0, 0, -1));
+      m.disc(on(0, 0, -0.022), ax, 0.047, 0.026, T.black, T.face, 24, 0.044); m.disc(on(0, 0, 0.004), ax, 0.026, 0.005, T.chrome, T.chrome, 20, 0.025); m.disc(on(0, 0, 0.009), ax, 0.0225, 0.003, T.black, T.black, 18, 0.018); for (let i = 0; i < 6; i++) m.disc(on(0.035, (i + 0.5) / 6 * TAU, 0.004), ax, 0.0042, 0.003, T.chrome, T.chrome, 6);
+    });
+  }
+
   return {
+    dash,
     cab: m => roof(m, false),      // for cockpit.js, so the inside has the same windows
     geometry(hi = true) {
       const m = new Car(hi); m.half = VEH.ratrod.wid / 2; shell(m); m.piece("stay", () => { tail(m); top(m); front(m); engine(m); }); { const d = [0.3, 0.872, -0.6, 0.545]; m.cuts = [[WRECK.Z.left, -9, -0.6, ...d], [WRECK.Z.right, 0.6, 9, ...d], [WRECK.Z.trunk, -0.64, 0.64, 0.7, 1.1, 0.85, 1.555]]; }
