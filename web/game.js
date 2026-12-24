@@ -239,7 +239,7 @@ const GAME = (() => {
     for (let k = 0; k < 6; k++) { const o = k * 5.5, tx = spot.x + Math.sin(s.a) * o, ty = spot.y - Math.cos(s.a) * o; if (!cars.some(c => c !== v && Math.hypot(c.x - tx, c.y - ty) < 4.6) && Math.hypot(player.x - tx, player.y - ty) > 1.7) { x = tx; y = ty; break; } }
     dryOff(v, x, y, spot.z || 0, s.a); return "";
   }
-  function nearestCar() { let b = null, bd = 3.4; for (const v of cars) { if (v.dead || v.sinking || Math.abs(v.z - player.z) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2; if (d < bd) { bd = d; b = v; } } return b; }
+  function nearestCar() { let b = null, bd = 3.4; for (const v of cars) { if (v.dead || v.sinking || Math.abs(v.z - player.z) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2, k = v.mission ? d - 2 : d; if (d < 3.4 && k < bd) { bd = k; b = v; } } return b; }   // the mission's car wins a close call
   function useDoor() {
     if (S.dead || S.enter) return;
     if (car !== player) { if (car.noExit) return HUD.toast(car.noExit); const v = car, sp = Math.hypot(v.vx, v.vy); leave(); if (sp > 7) { hurt(player, (sp - 5) * 1.6, 0, 0, null); player.vx = v.vx * 0.5; player.vy = v.vy * 0.5; } return; }
@@ -322,13 +322,13 @@ const GAME = (() => {
   function pay(n) { SAVE.cash = Math.max(0, SAVE.cash + n); HUD.cash(n); save(); }
 
   // ---------------------------------------------------------------- the law
-  function crime(n) { if (S.dead || S.immune || !SAVE.crime) return; const was = S.stars; if (was >= 3) n *= 0.45; else if (was >= 1) n *= 0.75; S.heat = Math.min(5.95, S.heat + n); S.unseen = 0; S.stars = Math.floor(S.heat); if (S.stars > was) HUD.stars(S.stars); }
+  function crime(n) { if (S.dead || S.immune || !SAVE.crime) return; const was = S.stars; if (was >= 3) n *= 0.45; else if (was >= 1) n *= 0.75; S.heat = Math.min((S.cap || 5) + 0.95, S.heat + n); S.unseen = 0; S.stars = Math.floor(S.heat); if (S.stars > was) HUD.stars(S.stars); }
   function setStars(n) { S.heat = n ? n + 0.4 : 0; S.stars = n; S.unseen = 0; HUD.stars(n); }
   function makeCop(p, swat) { Object.assign(p, { cop: 1, walk: 0, hp: swat ? 75 : 45, shirt: swat ? "#15171b" : "#1b2a4a", pants: swat ? "#15171b" : "#141c2e", hair: "#10131c", gun: 1, swat, cool: 1, aimK: 1.6 }); return p; }
   const COPS = [0, 2, 3, 5, 6, 8]; let copT = 0, blockT = 20, heli = null;
   function spawnCop() {
     for (let i = 0; i < 12; i++) {
-      const sp = Math.hypot(car.vx, car.vy), a = sp > 6 && Math.random() < 0.6 ? Math.atan2(car.vy, car.vx) + rand(-1, 1) : Math.random() * TAU, d = rand(105, 190), n = nearestRoad(car.x + Math.cos(a) * d, car.y + Math.sin(a) * d, 50, false, 6); if (!n) continue; const s = n.s, x = (s.ax + s.bx) / 2, y = (s.ay + s.by) / 2; if (!NPC.hiddenSpot(x, y, 8) || dist({ x, y }, car) > 260) continue;
+      const sp = Math.hypot(car.vx, car.vy), a = sp > 6 && Math.random() < 0.6 ? Math.atan2(car.vy, car.vx) + (S.stars < 3 ? Math.PI : 0) + rand(-1, 1) : Math.random() * TAU, d = rand(105, 190), n = nearestRoad(car.x + Math.cos(a) * d, car.y + Math.sin(a) * d, 50, false, 6); if (!n) continue; const s = n.s, x = (s.ax + s.bx) / 2, y = (s.ay + s.by) / 2; if (!NPC.hiddenSpot(x, y, 8) || dist({ x, y }, car) > 260) continue;
       let h = Math.atan2(s.bx - s.ax, -(s.by - s.ay)); if (Math.sin(h) * (car.x - x) - Math.cos(h) * (car.y - y) < 0) h += Math.PI; const v = makeVehicle(S.stars >= 4 && Math.random() < 0.4 ? "swat" : "cop", x, y, h, { mode: "cop", cop: 1, driver: 1, crew: 2, siren: 1, z: (s.az + s.bz) / 2 }); const [fx, fy] = fwd(h); v.vx = fx * 14; v.vy = fy * 14; cars.push(v); return v;
     }
   }
@@ -349,7 +349,7 @@ const GAME = (() => {
     if (v.dead || v.block) { drive(v, 0, 0, true, dt); return; } const d = dist(v, car), los = d < 60 && Math.abs(v.z - car.z) < 3 && clearLine(v.x, v.y, car.x, car.y), ps = Math.hypot(car.vx, car.vy), sp = v.speedF || 0; let tx, ty, want;
     if (!S.stars) { v.siren = 0; v.quiet = (v.quiet || 0) + dt; if (v.driver) { v.cop = 0; v.mode = "free"; v.temper = 0; if (!NPC.rejoin(v)) v.nav = null; } return drive(v, 0, 0, false, dt); }
     if (!v.driver) { drive(v, 0, 0, true, dt); return; }
-    if (los) { const lead = clamp(d / 30, 0, 1.1); tx = car.x + car.vx * lead; ty = car.y + car.vy * lead; want = S.stars === 1 ? ps + clamp((d - 9) * 0.9, -4, 14) : ps + 9 + d * 0.3; v.nav = null; } else { [tx, ty] = navigate(v); want = 27; }
+    if (los) { const lead = clamp(d / 30, 0, 1.1); tx = car.x + car.vx * lead; ty = car.y + car.vy * lead; want = S.stars === 1 ? ps + clamp((d - 9) * 0.9, -4, 14) : ps + 9 + d * 0.3; v.nav = null; if (S.stars < 3 && ps > 8 && Math.cos(v.a - car.a) < -0.4) { tx += Math.cos(v.a) * 4.5; ty += Math.sin(v.a) * 4.5; want = Math.min(want, 16); } } else { [tx, ty] = navigate(v); want = 27; }   // under 3 stars they come up behind you, and one coming at you goes by and turns around
     const da = angDiff(Math.atan2(tx - v.x, -(ty - v.y)), v.a), ad = Math.abs(da); if (ad > 0.5) want = Math.min(want, 13); if (ad > 1.2) want = Math.min(want, 8); if (!los) want = Math.min(want, 9 + Math.hypot(tx - v.x, ty - v.y) * 0.75);
     if (car === player || ps < 2.5) { if (d < 15 && los) { want = 0; if (Math.abs(sp) < 3 && v.crew > 0) { v.outT = (v.outT || 0) + dt; if (v.outT > 0.35) deploy(v); } } }
     if (Math.abs(sp) < 1.2 && want > 5) v.stuckT = (v.stuckT || 0) + dt; else v.stuckT = Math.max(0, (v.stuckT || 0) - dt); if (v.stuckT > 1.1) { v.rev = 1.1; v.stuckT = 0; }
@@ -376,7 +376,7 @@ const GAME = (() => {
       if ((copT -= dt) < 0 && near < COPS[S.stars] * (S.copK ?? 1)) { copT = S.stars === 1 ? 2.4 : 1.3; spawnCop(); } if (S.stars >= 3 && (blockT -= dt) < 0) blockT = roadblock() ? 24 : 2;
       if (S.stars >= 3 || S.forceHeli) { if (!heli) heli = { x: car.x + 190, y: car.y - 150, z: 34, a: 0, vx: 0, vy: 0, sx: car.x, sy: car.y, cool: 3 }; } else if (heli) heli.leave = 1;
       if (seen || (heli && !heli.leave && Math.hypot(heli.sx - car.x, heli.sy - car.y) < 9)) S.unseen = 0; else S.unseen += dt; if (S.unseen > 7 + S.stars * 1.6 && !S.lockHeat) { S.unseen = 5; const n = S.stars - 1; S.heat = n ? n + 0.5 : 0; S.stars = n; HUD.stars(n); if (!n) { HUD.toast("lost 'em"); SFX.clear(); } }
-      if (S.bustNow) { S.bustT += dt; if (S.bustT > (car === player ? 0.9 : 1.7)) die("busted"); } else S.bustT = Math.max(0, S.bustT - dt * 2);
+      if (S.bustNow) { S.bustT += dt; if (S.bustT > (car === player ? 0.9 : 1.7 * (S.slip || 1))) die("busted"); } else S.bustT = Math.max(0, S.bustT - dt * 2);
     } else { S.heat = Math.max(0, S.heat - dt * 0.03); if (heli) heli.leave = 1; }
     if (heli) flyHeli(dt);
   }
