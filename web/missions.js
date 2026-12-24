@@ -1,4 +1,4 @@
-// missions, each built from a real southeast texas news story. nobody real is named and the brands are knockoffs.
+// missions, each built from a real southeast texas news story, except the ones with a tale instead of a story. nobody real is named and the brands are knockoffs.
 "use strict";
 const MISSIONS = (() => {
   const S = GAME.S, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), speed = v => Math.hypot(v.vx, v.vy); let cur = null, wait = 0, list = [], target = null, last = null, lastT = 0, saved = null;
@@ -147,6 +147,26 @@ const MISSIONS = (() => {
           { text: "don't touch anything.", target: () => null, tick: dt => { const n = Math.floor(m.up / 0.6); m.up += dt; v.vx = v.vy = 0; if (Math.floor(m.up / 0.6) > n) { const it = m.items.filter(i => i.on).pop(); if (it) { it.on = null; it.fly = { t: 0, x: it.x, y: it.y, z: it.z, tx: v.x, ty: v.y, tz: eye.z + 1.6, gone: 1 }; v.load--; v.squash = 0.06; } else if (!m.said) { m.said = 1; HUD.toast("it says thank you. you didn't hear it. you just know.", 3.2); } } }, done: () => m.up > 0.6 * N + 3.4 });
         return steps;
       }, end: "that's $22,312 the boss didn't have to pay. you got some of it." },
+
+    { id: "booth", letter: "a", name: "action shots", tale: "the photo booth's sick of birthday parties. it wants you to do something stupid.", pay: 1800,
+      at: () => road({ x: -1478, y: 374 }),
+      // three pictures nobody should be able to take, then one on the platform. somebody loaded the money gun out of the wrong bag
+      run(m) {
+        // parked across the street, so it's already pointed at the interstate
+        const q = curbSpot(m.at, 9), w = (q.r ? q.r.w : 6) - 1.8, v = spawnCar("muscle", { x: q.x - Math.cos(q.a) * w, y: q.y - Math.sin(q.a) * w, a: q.a + Math.PI, z: q.z }, { color: 0xff3f8e }), B = Object.assign({ z: 0 }, BOOTH.AT), hop = { x: -1366, y: 369, z: 0, r: 6 }; m.vital = v; m.snap = m.side = m.law = m.t = 0; S.cap = 1; S.slip = 2;
+        // a picture. it's waiting on when(), then the camera does its lap and you're on to the next one
+        const picture = (text, said, when, o = {}) => ({ text, need: v, target: () => m.snap ? null : o.target || null, enter: () => { m.snap = 0; if (o.enter) o.enter(); }, tick: dt => { if (!m.snap && car === v && when(dt)) { m.snap = 1; HUD.meter("", null); if (!BOOTH.shoot({ ...o.cam, done: () => { m.snap = 2; HUD.toast(said, 3); } })) m.snap = 0; } }, done: () => m.snap === 2, after: () => { m.snap = 0; if (o.after) o.after(); } });
+        // sideways is the car pointed one way and going another
+        const slid = () => { const s = speed(v); return s > 7 && v.drift > 0.3 ? Math.abs(angDiff(Math.atan2(v.vx, -v.vy), v.a)) : 0; };
+        const cop = () => cars.find(c => c.cop && c.mode === "cop" && !c.dead && !c.sinking && D(c, v) < 15);
+        return [getIn(v, "the booth wants action shots. take the pink one."),
+          picture("first one's in the air. end of the street, jump the interstate. 60 or better.", "got it. your mouth was open.", () => v.air > 0.2 && speed(v) > 12, { target: hop, enter: () => { env.trafficMul = 0.5; }, after: () => { env.trafficMul = 1; }, cam: { secs: 3, slow: 0.1, r: 8.4, up: 1.2 } }),
+          save(picture("now one sideways. tap slide in a turn and stay on the gas.", "that one's going over the fireplace.", dt => { m.side = clamp(m.side + (slid() > 0.3 ? dt / 0.8 : -dt * 0.25), 0, 1); HUD.meter("sideways", m.side * 100); return m.side >= 1; }, { cam: { secs: 2.8, slow: 0.12 } }), m => { m.side = 0; }),
+          save(picture("last one needs a cop in it. let one get close.", "the officer wants a copy. you're free to go.", () => { if (!S.stars) GAME.setStars(1); const c = cop(); return !!c; }, { enter: () => { S.lockHeat = 1; GAME.setStars(1); HUD.toast("somebody told them you'd be flattered", 3); }, cam: { secs: 3, slow: 0.1, r: 9, up: 3.1 }, after: () => { S.lockHeat = 0; GAME.setStars(0); } })),
+          save(goTo(B, "back to the booth. park on the platform for the big one.", { need: v, r: 4.8, enter: () => { m.t = drivetime(v, B, 12) + 25; }, tick: dt => { HUD.timer(m.t -= dt); if (m.t <= 0) fail("the booth got rented out. it's a baby shower now."); }, after: () => HUD.timer(null) }), m => { m.t = 0; }),
+          { text: "hold still. don't blink.", target: () => null, tick: () => { v.vx = v.vy = v.av = 0; if (!m.snap) { m.snap = 1; if (!BOOTH.pose(1, () => { m.snap = 2; })) m.snap = 0; } }, done: () => m.snap === 2, after: () => { m.t = 16; SFX.cash(); HUD.toast("that wasn't the fake money", 3); } },
+          { text: "that's the rent money. grab all you can before somebody notices.", target: () => null, tick: dt => { HUD.timer(m.t -= dt); HUD.meter(`$${BOOTH.kept * 10}`, BOOTH.kept / 1.3); }, done: () => m.t <= 0 || m.t < 14 && !BOOTH.loose, after: () => { m.bonus = BOOTH.kept * 10; HUD.timer(null); HUD.meter("", null); } }];
+      }, end: "every one of them came out blurry. they love it." },
   ];
   // parked at the curb a little ways down the street, and never in a corner where it plugs up traffic
   function curbSpot(p, along = 7) {
@@ -158,7 +178,7 @@ const MISSIONS = (() => {
   // ---------------------------------------------------------------- running one
   hooks.ready.push(() => { list = DEFS.map(d => { let at = null; try { at = d.at(); } catch (e) { console.error(d.id, e); } return at && Object.assign(d, { at }); }).filter(Boolean); });
   function start(d, from) {
-    last = d; lastT = 0; saved = null; HUD.clearWay(); cur = { d, at: d.at, ents: [], items: [], folks: [], i: -1, bonus: 0, crash: null, spray: null }; GAME.setStars(0); try { cur.steps = d.run(cur); if (from) resume(cur, from); } catch (e) { console.error(e); cleanup(); cur = null; return; } HUD.big(d.name, "#ffb03a", from ? "back to the checkpoint" : "true story: " + d.story, from ? 2.5 : 5); SFX.clear(); if (from) begin(); else next();
+    last = d; lastT = 0; saved = null; HUD.clearWay(); cur = { d, at: d.at, ents: [], items: [], folks: [], i: -1, bonus: 0, crash: null, spray: null }; GAME.setStars(0); try { cur.steps = d.run(cur); if (from) resume(cur, from); } catch (e) { console.error(e); cleanup(); cur = null; return; } HUD.big(d.name, "#ffb03a", from ? "back to the checkpoint" : d.tale || "true story: " + d.story, from ? 2.5 : 5); SFX.clear(); if (from) begin(); else next();
   }
   function next() { const m = cur, o = m.steps[m.i]; if (o && o.after) o.after(); if (cur !== m) return; m.i++; begin(); }
   function begin() { const m = cur, s = m.steps[m.i]; if (!s) return win(); if (s.save) checkpoint(m); if (s.enter) s.enter(); HUD.objective(s.text); HUD.dirty(); if (m.i > 0) SFX.tick(); }
@@ -187,6 +207,6 @@ const MISSIONS = (() => {
     if (cur) for (const it of cur.items) if (it.on) ride(it, it.on);
       else if (it.fly) { const q = it.fly, t = Math.min(1, q.t += dt / 0.65); if (q.into) { ride(it, q.into); q.tx = it.x; q.ty = it.y; q.tz = it.z; if (t >= 1) { it.fly = null; it.on = q.into; SFX.thud(it.x, it.y); continue; } } it.x = lerp(q.x, q.tx, t); it.y = lerp(q.y, q.ty, t); it.z = lerp(q.z, q.tz, t) + Math.sin(t * Math.PI) * 2.4; it.a += dt * 7; if (t >= 1) { it.fly = null; if (q.gone) { it.hide = 1; SFX.hiss(it.x, it.y); } else if (q.tz < 0.5) { it.hide = 1; SFX.splash(it.x, it.y); } else it.t = 2; } } else if (it.k === "crate" && it.t < 9) it.hide = 1;
   });
-  hooks.frame.push((dt, night) => { if (cur && cur.draw) cur.draw(night); const l = []; if (cur) { if (target && !target.isPed) l.push({ x: target.x, y: target.y, z: target.z, r: target.spec ? 3.2 : target.r || 5, col: "#ffd23f" }); } else if (!S.stars && SAVE.crime) for (const d of list) if (D(d.at, car) < 260) l.push({ x: d.at.x, y: d.at.y, z: d.at.z, r: 3, col: "#ffb03a" }); for (const p of GAME.places) if ((SAVE.crime || p.n) && l.length < 8 && D(p, car) < 200) l.push({ x: p.x, y: p.y, z: p.z, r: p.kind === "pawn" ? 1.6 : 3.4, col: { spray: "#3fc878", food: "#ff8f4a", wash: "#5fd4ec" }[p.kind] || "#4f97ff" }); R3.setMarkers(l); });
+  hooks.frame.push((dt, night) => { if (cur && cur.draw) cur.draw(night); const l = []; if (cur) { if (target && !target.isPed) l.push({ x: target.x, y: target.y, z: target.z, r: target.spec ? 3.2 : target.r || 5, col: "#ffd23f" }); } else if (!S.stars && SAVE.crime) for (const d of list) if (D(d.at, car) < 260) l.push({ x: d.at.x, y: d.at.y, z: d.at.z, r: 3, col: "#ffb03a" }); for (const p of GAME.places) if ((SAVE.crime || p.n) && l.length < 8 && D(p, car) < 200) l.push({ x: p.x, y: p.y, z: p.z, r: p.kind === "pawn" ? 1.6 : 3.4, col: { spray: "#3fc878", food: "#ff8f4a", wash: "#5fd4ec", booth: "#ff6fae" }[p.kind] || "#4f97ff" }); if (BOOTH.on) l.length = 0; R3.setMarkers(l); });
   return { open: () => cur || !SAVE.crime ? [] : list, get cur() { return cur; }, get target() { return target; }, start, fail, again, retry, get last() { return last; }, get saved() { return saved; }, get list() { return list; }, next };
 })();
