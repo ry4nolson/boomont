@@ -108,11 +108,12 @@ const MAIN = (() => {
   // gta 6's buttons, turned into the keys that already do each thing. it has no straight down view, so that's on the d-pad next to its camera stuff
   let armed = "";
   function padPress(c) {
-    const foot = car === player, ride = !foot || S.mount;
+    const foot = car === player;
     if (c === "PadA") { if (foot) GAME.jump(); return ""; } if (c === "PadB") { GAME.lights(); return ""; } if (c === "PadX") { if (pad.down) { armed = ""; nextDist(); } return ""; }
-    if (c === "PadL3") { if (ride) return "KeyH"; S.run = S.run ? 0 : 1; return ""; } if (c === "PadDownTap") return "KeyV"; if (c === "PadLeftHold") return foot ? "" : "KeyR";
-    if (c === "PadLeftTap") { if (S.mount) return "KeyR"; GAME.blink(-1); return ""; } if (c === "PadRightTap") { GAME.blink(1); return ""; }
-    return { PadY: "KeyE", PadLB: SAVE.crime ? "KeyQ" : "", PadView: "KeyM", PadMenu: "KeyP", PadUp: "KeyT" }[c] || "";
+    if (c === "PadL3") { if (!foot) return "KeyH"; S.run = Math.min(2, S.run + 1); S.runT = 0; return ""; } if (c === "PadL3Hold") { if (foot) S.run = 2; return ""; }      // click to run, again (or keep it held) to sprint. it lasts till you let go of the stick
+    if (c === "PadLBTap" || c === "PadLBHold") { if (SAVE.crime) c === "PadLBTap" ? GAME.holster() : GAME.cycleGun(); return ""; } if (c === "PadY" && foot && !S.mount && SAVE.crime && pad.brake > 0.3) { GAME.cycleGun(); return ""; } if (c === "PadDownTap") return "KeyV"; if (c === "PadLeftHold") return foot ? "" : "KeyR";
+    if (c === "PadLeftTap") { if (S.mount) return "KeyR"; GAME.blink(-1); return ""; } if (c === "PadRightTap") { if (S.mount) return "KeyH"; GAME.blink(1); return ""; }
+    return { PadY: "KeyE", PadView: "KeyM", PadMenu: "KeyP", PadUp: "KeyT" }[c] || "";
   }
   press.push((c, e) => {
     const dp = /^Pad(Down|Left|Right)(Tap|Hold)?$/.exec(c); if (dp && !dp[2]) armed = S.state === "play" && !HUD.mapOpen ? dp[1] : ""; else if (dp) { const ok = armed === dp[1]; if (ok) armed = ""; if (!ok || S.state !== "play" || HUD.mapOpen) return; }
