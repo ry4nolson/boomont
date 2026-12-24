@@ -108,6 +108,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `game.js` driving, walking, guns, cops, shops
 - `detour.js` the gps that keeps sending you down pinch-my-ass
 - `audio.js`, `hud.js`, `missions.js`
+- `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
 - `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. colors match the minimap: purple is a spot you picked, yellow is a job
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
