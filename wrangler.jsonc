@@ -1,11 +1,14 @@
 {
-  // the live site. cloudflare serves everything in web/ as plain files, there's no server code.
-  // multiplayer would add a "main" script and a durable object per room here.
+  // the live site. cloudflare serves everything in web/ as plain files, free. the only server code is server/room.js,
+  // one small room for each "play with a friend" link. it only runs for /room/ addresses.
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "boomont",
+  "main": "server/room.js",
   "compatibility_date": "2026-12-17",
   "workers_dev": true,
-  "assets": { "directory": "./web" },
+  "assets": { "directory": "./web", "run_worker_first": ["/room/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }],
   // has to be here, even empty, or cloudflare's build fails on every pull request
   "previews": {}
 }

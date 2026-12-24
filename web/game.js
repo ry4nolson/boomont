@@ -102,16 +102,20 @@ const GAME = (() => {
     if (v.z > 1.2 && seg && !seg.bank && !v.air) {                              // guard rails: slide along them instead of flying off
       const q = groundAt(v.x, v.y, v.z); if (q.z < v.z - 0.9) { const dx = seg.bx - seg.ax, dy = seg.by - seg.ay, L = Math.hypot(dx, dy) || 1, al = (v.vx * dx + v.vy * dy) / L, im = Math.sqrt(Math.max(0, v.vx ** 2 + v.vy ** 2 - al * al)); v.vx = dx / L * al * 0.985; v.vy = dy / L * al * 0.985; v.x = ox + v.vx * dt; v.y = oy + v.vy * dt; if (groundAt(v.x, v.y, v.z).z < v.z - 0.9) { v.x = ox; v.y = oy; v.vx *= 0.5; v.vy *= 0.5; } if (im > 3) { sparks(v.x, v.y, v.z + 0.6, 5); impact(v, im * 0.6); } }
     }
-    // tire marks and smoke, dirt off the road
+    trail(v, dt, fx, fy, s, vr, off, mud);
+    const ax = clamp((vf - (v.pf || 0)) / Math.max(dt, 0.001), -14, 9); v.pf = vf; v.pitch += (clamp(ax * 0.0024, -0.026, 0.018) - v.pitch) * Math.min(1, dt * 14);
+    // the body leans a little to the outside of the turn, two degrees at most. plus is right side up
+    v.roll += (clamp(v.av * vf * 0.001, -0.035, 0.035) * (sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 14);
+    v.wheel = (v.wheel || 0) + (steer * Math.max(0.26, lock) - (v.wheel || 0)) * Math.min(1, dt * 20); v.bob = off && s > 3 ? Math.sin(v.x * 1.3 + v.y) * 0.03 : s > 2 ? Math.sin((v.x + v.y) * 1.9) * Math.sin((v.x - v.y) * 0.31) * 0.007 : 0; v.bob += v.hop; v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
+  }
+  // tire marks and smoke, dirt off the road. on its own because a friend's car leaves them too, and nobody drives that one here
+  function trail(v, dt, fx, fy, s, vr, off, mud) {
+    const rx = -fy, ry = fx, slide = v.slide > 0;
     if (!v.sinking && (slide || mud) && s + Math.abs(vr) > 3) {
       const b = -v.len * 0.3; for (const k of [-1, 1]) { const x = v.x + fx * b + rx * k * v.wid * 0.4, y = v.y + fy * b + ry * k * v.wid * 0.4, key = k < 0 ? "sk0" : "sk1", o = v[key]; if (o && slide) { if (Math.hypot(o[0] - x, o[1] - y) > 0.45) { R3.skid(o[0], o[1], x, y, 0.24, v.z + kerbAt(x, y) * CURB, off ? 0.35 : 0.6 * v.slide); v[key] = [x, y]; } } else v[key] = [x, y];
         if (Math.random() < dt * 26 && (v === car || Math.random() < 0.4)) { if (off) R3.puff({ x, y, z: v.z + 0.2, vx: rand(-1, 1), vy: rand(-1, 1), vz: 1, life: 0.9, size: 0.4, grow: 1.6, r: 0.36, g: 0.3, b: 0.2, a: 0.4, drag: 1 }); else if (env.wet < 0.4) R3.puff({ x, y, z: v.z + 0.2, vx: v.vx * 0.1, vy: v.vy * 0.1, vz: 0.7, life: 1.3, size: 0.45, grow: 1.9, r: 0.72, g: 0.72, b: 0.74, a: 0.34 * v.slide, drag: 1 }); } }
     } else v.sk0 = v.sk1 = null;
     if (env.wet > 0.4 && s > 9 && Math.random() < dt * 30) R3.puff({ x: v.x - fx * v.len / 2 + rand(-0.8, 0.8), y: v.y - fy * v.len / 2 + rand(-0.8, 0.8), z: v.z + 0.2, vx: v.vx * 0.3, vy: v.vy * 0.3, vz: 1, life: 0.6, size: 0.4, grow: 2.4, r: 0.6, g: 0.66, b: 0.72, a: 0.2, drag: 1 });
-    const ax = clamp((vf - (v.pf || 0)) / Math.max(dt, 0.001), -14, 9); v.pf = vf; v.pitch += (clamp(ax * 0.0024, -0.026, 0.018) - v.pitch) * Math.min(1, dt * 14);
-    // the body leans a little to the outside of the turn, two degrees at most. plus is right side up
-    v.roll += (clamp(v.av * vf * 0.001, -0.035, 0.035) * (sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 14);
-    v.wheel = (v.wheel || 0) + (steer * Math.max(0.26, lock) - (v.wheel || 0)) * Math.min(1, dt * 20); v.bob = off && s > 3 ? Math.sin(v.x * 1.3 + v.y) * 0.03 : s > 2 ? Math.sin((v.x + v.y) * 1.9) * Math.sin((v.x - v.y) * 0.31) * 0.007 : 0; v.bob += v.hop; v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
   }
   function corners(v) { const [fx, fy] = fwd(v.a), rx = -fy, ry = fx, hl = v.len / 2, hw = v.wid / 2; return [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [hl, 0], [-hl, 0], [0, hw], [0, -hw]].map(([f, r]) => [v.x + fx * f + rx * r, v.y + fy * f + ry * r]); }
   function pushOut(x, y, p) {                            // way out of a footprint through its closest wall
@@ -175,6 +179,21 @@ const GAME = (() => {
     if (!v.driver || v.dead || v.mission || v.burn || v.sinking || v.air || S.enter && S.enter.v === v) return drive(v, 0, 0, v.dead || !v.driver, dt); if (v.slick > 0) return drive(v, v.jerk ? 0.15 : 0, v.jerk || 0, false, dt);
     v.jerk = 0; const sp = v.speedF || 0; if (sp > 3 && v.road && v.hp > v.spec.hp * 0.45 && NPC.rejoin(v, true)) return; drive(v, sp > 0.5 ? -0.35 : 0, 0, false, dt);
   }
+  // one of them's a friend's car (net.js). their phone is what moves it, so all we ever change is our own side. their phone does the same with theirs
+  function friendly(a, b, [nx, ny, best, cx, cy]) {
+    if (a.away && b.away) return; if (a.away) { [a, b] = [b, a]; nx = -nx; ny = -ny; }      // now a is ours, b is theirs, n points at them
+    const you = a === car, ma = a.spec.mass, mb = b.spec.mass, t = ma + mb, rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (a.mode === "lane") { if (rel < 1.2) return; loosen(a); }
+    const k = you ? 0.5 : 1; a.x -= nx * best * k; a.y -= ny * best * k; hitWalls(a); if (you) a.rub = 0.6; if (a.parked) a.parked = null; if (rel <= 0.2 || you && !NET.fresh(b, rel)) return;
+    knockBack(a, -nx * rel * 1.28 * mb / t, -ny * rel * 1.28 * mb / t, clamp(-((cx - a.x) * ny - (cy - a.y) * nx) * rel * 0.06 * mb / t, -2.4, 2.4), rel, cx, cy);
+    if (you) NET.hit(b, nx * rel * 1.28 * ma / t, ny * rel * 1.28 * ma / t, clamp(((cx - b.x) * ny - (cy - b.y) * nx) * rel * 0.06 * ma / t, -2.4, 2.4), rel, cx - b.x, cy - b.y); else bump(b, a, -nx, -ny, rel, cx, cy);
+  }
+  // your side of a hit with a friend. it's fun and not a fight, so it hardly costs any health
+  function knockBack(v, jx, jy, spin, rel, cx, cy) {
+    v.vx += jx; v.vy += jy; v.av += spin; if (rel > 4) v.knock = clamp(rel * 0.04, 0.3, 0.6); if (rel <= 3) return;
+    sparks(cx, cy, v.z + 0.6, Math.min(16, rel)); SFX.crash(cx, cy, rel); hurtCar(v, dent((rel - 2.5) * 0.8), null, cx, cy); if (v === car) { shake = Math.max(shake, Math.min(16, rel * 0.7)); fire("crash", rel); }
+  }
+  // a friend's car knocks down the same things here that it does on their screen
+  function plow(v) { const sp = Math.hypot(v.vx, v.vy); if (sp < 1 || v.dead) return; for (const e of BUMP.near(v.x, v.y, v.len / 2 + 0.3)) if (!e.solid && e.z1 > v.z + 0.15 && e.z0 < v.z + v.ht && (e.soft || sp > e.hard / Math.sqrt(v.spec.mass || 1)) && BUMP.over(BUMP.carBox(v), e)) smash(e, v.vx, v.vy); BUMP.trample(v); }
   // the whole box, corners included
   function carsCollide(dt) {
     for (const a of cars) {
@@ -182,6 +201,7 @@ const GAME = (() => {
       for (const b of NPC.near(a.x, a.y, 9)) {
         if (b === a || b.isPed || b.spec === undefined || Math.abs(a.z - b.z) > 2 || (b.id < a.id && (b === car || b.cop || (b.mode !== "lane" && Math.abs(b.vx) + Math.abs(b.vy) > 0.4)))) continue;
         const N = BUMP.over(BUMP.carBox(a), BUMP.carBox(b)); if (!N) continue; if (a === car || b === car) car.rub = 0.6;      // leaning on somebody: you get all your steering back
+        if (a.away || b.away) { friendly(a, b, N); continue; }
         const [nx, ny, best, cx, cy] = N, ma = a.spec.mass, mb = b.spec.mass * (b.dead ? 1.3 : 1), t = ma + mb, give = b.mode === "lane" ? 1 : mb / t; a.x -= nx * best * give; a.y -= ny * best * give; if (give < 1) { b.x += nx * best * ma / t; b.y += ny * best * ma / t; hitWalls(b); }
         const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (rel <= 0.2) continue; if (b.mode === "lane") { if (rel < 1.2 && a !== car) { a.vx *= 0.8; a.vy *= 0.8; continue; } loosen(b); } if (b.parked) b.parked = null;
         const J = rel * 1.28 / t; a.vx -= nx * J * mb; a.vy -= ny * J * mb; b.vx += nx * J * ma; b.vy += ny * J * ma; const sa = (cx - a.x) * ny - (cy - a.y) * nx, sb = (cx - b.x) * ny - (cy - b.y) * nx; a.av -= clamp(sa * rel * 0.06 * mb / t, -2.4, 2.4); b.av += clamp(sb * rel * 0.09 * ma / t, -3, 3);
@@ -195,7 +215,7 @@ const GAME = (() => {
     }
   }
   function hurtCar(v, n, by, hx, hy) {
-    if (n <= 0 || v.dead) return; if (v === car) n *= (v.armorK || 1) * 0.62;      // your car takes a little less than everyone else's. it's more fun
+    if (n <= 0 || v.dead || v.away) return; if (v === car) n *= (v.armorK || 1) * 0.62;      // your car takes a little less than everyone else's. it's more fun
     v.hp -= n; if (v === car && !SAVE.crime) v.hp = Math.max(v.hp, v.spec.hp * 0.3); if (v === car) fire("hurtCar", n); if (hx !== null) WRECK.hit(v, n, hx, hy);
     if (v.hp <= 0 && !v.burn) { v.burn = v.driver && v !== car ? 2 + Math.random() * 2 : 4; v.by = by; if (v === car) HUD.toast("it's on fire. get out."); }
   }
@@ -211,7 +231,7 @@ const GAME = (() => {
 
   // ---------------------------------------------------------------- people getting hurt
   function hurt(p, n, dx = 0, dy = 0, by = null) {
-    if (p.down || S.dead && p === player) return;
+    if (p.down || p.away || S.dead && p === player) return;
     if (p === player) { if (S.god) return; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
     p.hp -= n; blood(p.x, p.y, p.z, Math.min(9, 3 + n / 10), dx, dy); if (p.cop && by === player) crime(0.5);
     if (p.hp <= 0) { p.down = 1; p.downT = 0; const l = Math.hypot(dx, dy); if (l > 0.5) p.a = Math.atan2(-dx, dy); p.x += dx * 0.07; p.y += dy * 0.07; R3.splat(p.x, p.y, rand(0.7, 1.2), p.z, 0.13, 0.006, 0.006, 0.8); fire("killed", p, by); if (by === player) { S.stats.hit++; crime(p.cop ? 1 : 0.55); if (Math.random() < 0.45) drop("cash", p.x + rand(-1, 1), p.y + rand(-1, 1), p.z, { n: 5 + Math.random() * 60 | 0 }); if (p.cop && Math.random() < 0.6) drop("gun", p.x + 0.8, p.y, p.z, { gun: "pistol" }); } }
@@ -220,7 +240,7 @@ const GAME = (() => {
   function carsVsPeople() {
     for (const v of cars) {
       const sp = Math.hypot(v.vx, v.vy); if (sp < 2.2) continue; const [fx, fy] = fwd(v.a);
-      const lane = v.mode === "lane" && !v.panic, see = lane ? sp * 0.45 : 0;
+      const lane = (v.mode === "lane" || v.away) && !v.panic, see = lane ? sp * 0.45 : 0;
       for (const p of NPC.near(v.x, v.y, 5 + see)) { if (!p.isPed || p.down || p.hidden || Math.abs((p.z || 0) - v.z) > 1.8 || (v.cop && p.cop)) continue; const dx = p.x - v.x, dy = p.y - v.y, ahead = dx * fx + dy * fy; if (ahead > v.len / 2 + 0.25 + (p === player ? 0 : see) || ahead < -v.len / 2 - 0.25 || Math.abs(dx * -fy + dy * fx) > v.wid / 2 + 0.2) continue;
         if (lane && p !== player) { if (p.walk) { const k = Math.sign(dx * -fy + dy * fx) || 1; p.flee = 0.5; p.fx = -fy * k; p.fy = fx * k; } continue; }      // regular traffic doesn't run people over. they jump back
         const n = sp < 4 ? 4 : sp * 5.2; if (p === player && (S.ouch || 0) > performance.now()) continue; if (p === player) S.ouch = performance.now() + 500; hurt(p, p === player ? sp * 2.6 : n, v.vx, v.vy, v === car ? player : null); SFX.thud(p.x, p.y); if (v === car) { v.vx *= 0.97; v.vy *= 0.97; fire("crash", 2); } if (!p.down) { p.x += v.vx * 0.09; p.y += v.vy * 0.09; } }
@@ -234,12 +254,12 @@ const GAME = (() => {
   // the rat rod always comes back: out of the water by itself, or from wherever it is with the button in the pause menu
   function dryOff(v, x, y, z, a) { Object.assign(v, { x, y, z, a, vx: 0, vy: 0, vz: 0, av: 0, sinking: 0, dead: 0, burn: 0, hp: v.spec.hp, gone: 0, pitch: 0, roll: 0, nose: 0, tip: 0, air: 0, climb: 0, bob: 0, parked: null, mode: v === car ? "player" : "free" }); }
   function bringRod() {
-    let v = cars.find(c => c.type === "ratrod" && !c.gone); if (v && v === car) return "you're in it"; if (S.stars) return "lose the cops first"; if (S.dead || S.busted || S.enter) return "hang on a second"; if (v && v.driver) v.driver = 0;
+    let v = cars.find(c => c.type === "ratrod" && !c.gone && !c.away); if (v && v === car) return "you're in it"; if (S.stars) return "lose the cops first"; if (S.dead || S.busted || S.enter) return "hang on a second"; if (v && v.driver) v.driver = 0;
     const s = snapToRoad(player.x, player.y), spot = curb({ x: player.x, y: player.y }, -1.1); if (!v) { v = makeVehicle("ratrod", 0, 0, 0, { lock: 0, keep: 1 }); cars.push(v); } v.keep = 1; let [x, y] = [spot.x, spot.y];
     for (let k = 0; k < 6; k++) { const o = k * 5.5, tx = spot.x + Math.sin(s.a) * o, ty = spot.y - Math.cos(s.a) * o; if (!cars.some(c => c !== v && Math.hypot(c.x - tx, c.y - ty) < 4.6) && Math.hypot(player.x - tx, player.y - ty) > 1.7) { x = tx; y = ty; break; } }
     dryOff(v, x, y, spot.z || 0, s.a); return "";
   }
-  function nearestCar() { let b = null, bd = 3.4; for (const v of cars) { if (v.dead || v.sinking || Math.abs(v.z - player.z) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2, k = v.mission ? d - 2 : d; if (d < 3.4 && k < bd) { bd = k; b = v; } } return b; }   // the mission's car wins a close call
+  function nearestCar() { let b = null, bd = 3.4; for (const v of cars) { if (v.dead || v.away || v.sinking || Math.abs(v.z - player.z) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2, k = v.mission ? d - 2 : d; if (d < 3.4 && k < bd) { bd = k; b = v; } } return b; }   // the mission's car wins a close call
   function useDoor() {
     if (S.dead || S.enter) return;
     if (car !== player) { if (car.noExit) return HUD.toast(car.noExit); const v = car, sp = Math.hypot(v.vx, v.vy); leave(); if (sp > 7) { hurt(player, (sp - 5) * 1.6, 0, 0, null); player.vx = v.vx * 0.5; player.vy = v.vy * 0.5; } return; }
@@ -295,7 +315,7 @@ const GAME = (() => {
     }
     if (who === player) { NPC.scare(x, y, 32, 5); let w = 0; for (const p of people) if (!p.down && p !== player && dist(p, src) < 45) w++; crime(w ? 0.07 : 0.015); shake = Math.max(shake, gun === "shotgun" ? 5 : 2); }
   }
-  function autoAim(a, range, cone) { let b = null, bs = 1e9; for (const p of people) { if (p === player || p.down || p.hidden) continue; const d = dist(p, car), da = Math.abs(angDiff(Math.atan2(p.x - car.x, -(p.y - car.y)), a)); if (d < range && da < cone) { const s = d * (1 + da * 2) * (p.cop ? 0.5 : 1); if (s < bs) { bs = s; b = p; } } } return b; }
+  function autoAim(a, range, cone) { let b = null, bs = 1e9; for (const p of people) { if (p === player || p.away || p.down || p.hidden) continue; const d = dist(p, car), da = Math.abs(angDiff(Math.atan2(p.x - car.x, -(p.y - car.y)), a)); if (d < range && da < cone) { const s = d * (1 + da * 2) * (p.cop ? 0.5 : 1); if (s < bs) { bs = s; b = p; } } } return b; }
   function attack(dt) {
     if (car === player && (pad.on && pad.brake > 0.3 || mouse.on && look.held && env.camMode >= 2) && !S.enter && !S.carry) { S.aimT = Math.max(S.aimT || 0, 0.15); if (env.camMode >= 2) player.a += angDiff(camYaw, player.a) * Math.min(1, dt * 14); }      // left trigger or the right mouse button aims where the camera looks
     S.cool -= dt; S.aimT = Math.max(0, (S.aimT || 0) - dt); if (player.pose >= 3) { player.pose += dt * 3; if (player.pose >= 4) player.pose = 0; } else player.pose = S.aimT > 0 && S.gun !== "fist" ? 1 : S.carry ? 1 : 0; player.gun = S.gun !== "fist" && !S.carry ? 1 : 0;
@@ -434,6 +454,6 @@ const GAME = (() => {
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
     for (const f of hooks.step) f(dt);
   }
-  return { S, player, on, tick, drive, lights, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringRod, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+  return { S, player, on, tick, drive, lights, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringRod, trail, plow, knockBack, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
 })();
 const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };

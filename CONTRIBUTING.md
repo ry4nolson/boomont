@@ -29,6 +29,7 @@ run these on your own machine before you send it. github's copy is only there to
 | roads, a town, core.js | `node tools/drivecheck.js` | 0 bad spots |
 | traffic | `node tools/trafficcheck.js` | nothing spinning, overlapping or stuck |
 | missions, cops | `node tools/missioncheck.js` | every one of them can be won |
+| driving, crashes, getting in and out, net.js, server/ | `node tools/friendcheck.js` | all good (two copies of the game in one room) |
 | anything you can see | `node tools/budget.js` | under budget (README "staying fast" has the setup) |
 
 the drive and budget ones also run by themselves on your pull request, every time you push. (ryan's own only run once, when it's opened. if that one goes red: fix it, run it at home, push, then flip it to draft and back to ready to run it again.) if it's your first one, they might sit there until ryan clicks ok. a red one means it doesn't go in yet. don't raise a limit in `tools/budget.json` to get past it.
@@ -40,6 +41,7 @@ the drive and budget ones also run by themselves on your pull request, every tim
 - **no addresses, license plates or private photos.** not in the game, the code, a screenshot or the pull request. don't point out whose house is whose.
 - **only use stuff you're allowed to use.** your own work, or a license that's ok in a public game (cc0 is easiest). every outside model, texture or sound gets a line in CREDITS.md with a link and the license.
 - jokes are about places and brands, not somebody's faith or some regular person.
+- **there can be more than one player.** anything with `away: 1` is a friend's car, or a friend. leave it alone, their phone runs it (README "playing with friends").
 - write like the rest of it. lowercase, short, plain.
 
 code you send goes in under the mit license, same as the rest.
