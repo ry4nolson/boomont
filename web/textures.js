@@ -149,7 +149,7 @@ const TEX = (() => {
 
   // ------------------------------------------------------------ the kit: every door, window and painted board in town, 16 squares on one picture. builds.js cuts them out
   {
-    const S = 256, lit = [], R = (a, b) => a + rnd() * (b - a);
+    const S = 256, lit = [], open = [], R = (a, b) => a + rnd() * (b - a);
     const c = canvas(S * 4, S * 4, (G, w, h) => {
       let k = 0, g = G; const cell = f => { G.save(); G.translate((k & 3) * S, (k >> 2) * S); G.beginPath(); G.rect(0, 0, S, S); G.clip(); f(); G.restore(); k++; };
       const base = (col, n = 0) => { g.fillStyle = col; g.fillRect(0, 0, S, S); for (let i = 0; i < n; i++) { g.fillStyle = `rgba(60,52,40,${R(0.01, 0.06)})`; g.fillRect(R(-20, S), R(-20, S), R(4, 60), R(2, 30)); } };
@@ -158,7 +158,7 @@ const TEX = (() => {
         if (o.blind) { g.fillStyle = "rgba(216,208,190,.82)"; g.fillRect(x, y, W, H * o.blind); g.fillStyle = "rgba(70,64,54,.42)"; for (let i = 0; i < H * o.blind; i += 7) g.fillRect(x, y + i, W, 1.6); }
         if (o.cur) { g.fillStyle = "rgba(206,196,176,.7)"; for (const s of [0, 1]) { g.beginPath(); const X = x + (s ? W : 0), d = s ? -1 : 1; g.moveTo(X, y); g.lineTo(X + d * W * 0.34, y); g.quadraticCurveTo(X + d * W * 0.26, y + H * 0.6, X + d * W * 0.12, y + H); g.lineTo(X, y + H); g.fill(); } }
         g.fillStyle = "rgba(0,0,0,.5)"; g.fillRect(x, y, W, 7); g.fillRect(x, y, 5, H); g.fillStyle = "rgba(215,228,236,.13)"; g.beginPath(); g.moveTo(x + W * 0.5, y); g.lineTo(x + W * 0.72, y); g.lineTo(x + W * 0.3, y + H); g.lineTo(x + W * 0.08, y + H); g.fill();
-        if (!o.off) lit.push([(k & 3) * S + x, (k >> 2) * S + y, W, H]);
+        if (!o.off) { const X = (k & 3) * S + x, Y = (k >> 2) * S + y, b = (o.blind || 0) * H; lit.push([X, Y, W, H]); if (b < H) open.push([X, Y + b, W, H - b, o.cur, o.shop]); }
       };
       const bev = (x, y, W, H, d = 4) => { g.fillStyle = "rgba(255,255,255,.4)"; g.fillRect(x, y, W, d); g.fillRect(x, y, d, H); g.fillStyle = "rgba(0,0,0,.34)"; g.fillRect(x, y + H - d, W, d); g.fillRect(x + W - d, y, d, H); };
       const sunk = (x, y, W, H, d = 4) => { g.fillStyle = "rgba(0,0,0,.36)"; g.fillRect(x, y, W, d); g.fillRect(x, y, d, H); g.fillStyle = "rgba(255,255,255,.42)"; g.fillRect(x, y + H - d, W, d); g.fillRect(x + W - d, y, d, H); };
@@ -167,9 +167,7 @@ const TEX = (() => {
       cell(() => { base(F); glass(20, 18, 216, 104, { blind: 0.55 }); glass(20, 134, 216, 104, { cur: 0 }); frame(0, 0, S, S, 18); g.fillStyle = F; g.fillRect(14, 120, 228, 15); bev(14, 120, 228, 15, 3); });
       cell(() => { base(F); glass(14, 16, 110, 224, { cur: 1 }); glass(132, 16, 110, 224, { cur: 1 }); frame(0, 0, S, S, 13); g.fillStyle = F; g.fillRect(122, 10, 12, 236); bev(122, 10, 12, 236, 3); });
       cell(() => {                                          // shop window, with the shelves in it
-        base("#3e3d3b"); glass(8, 8, 240, 52); glass(8, 68, 240, 180, { shop: 1 }); g.fillStyle = "rgba(238,232,216,.2)"; for (const x of [40, 130, 200]) g.fillRect(x, 74, 34, 5);
-        for (let r = 0; r < 3; r++) { const y = 138 + r * 34; g.fillStyle = "rgba(180,164,130,.4)"; g.fillRect(12, y + 22, 232, 4); for (let x = 16; x < 236;) { const W = R(7, 18), H = R(9, 21); g.fillStyle = ["rgba(170,70,50,.45)", "rgba(70,110,150,.45)", "rgba(196,170,80,.45)", "rgba(90,130,84,.45)", "rgba(210,205,190,.4)"][rnd() * 5 | 0]; g.fillRect(x, y + 22 - H, W, H); x += W + R(1, 8); } }
-        g.fillStyle = "rgba(196,44,34,.75)"; g.fillRect(172, 84, 52, 32); g.fillStyle = "rgba(255,250,235,.85)"; g.fillRect(178, 91, 40, 5); g.fillRect(184, 102, 28, 6); g.fillStyle = "#6f7274"; g.fillRect(0, 58, S, 9); bev(0, 0, S, S, 5);
+        base("#3e3d3b"); glass(8, 8, 240, 52); glass(8, 68, 240, 180, { shop: 1 }); g.fillStyle = "#6f7274"; g.fillRect(0, 58, S, 9); bev(0, 0, S, S, 5);
       });
       cell(() => { base("#dcd9d2"); for (const [x, y, W, H] of [[34, 96, 80, 62], [142, 96, 80, 62], [34, 176, 80, 62], [142, 176, 80, 62]]) sunk(x, y, W, H, 5); glass(44, 22, 168, 52); sunk(40, 18, 176, 60, 5); g.fillStyle = "#c9a24a"; g.beginPath(); g.arc(230, 146, 9, 0, 7); g.fill(); g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(0, 0, S, 5); });
       cell(() => { base("#77797a"); glass(12, 14, 112, 230, { shop: 1 }); glass(132, 14, 112, 230, { shop: 1 }); g.fillStyle = "#8e9091"; g.fillRect(12, 150, 112, 12); g.fillRect(132, 150, 112, 12); g.fillStyle = "#d8d8d4"; g.fillRect(108, 108, 8, 64); g.fillRect(140, 108, 8, 64); g.fillStyle = "rgba(240,236,220,.7)"; g.fillRect(34, 86, 34, 24); bev(0, 0, S, S, 5); });
@@ -186,7 +184,7 @@ const TEX = (() => {
       cell(() => { base("#6b6a64"); for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) glass(8 + x * 61, 8 + y * 82, 55, 76, { blind: (x * 3 + y) % 5 === 0 ? 1 : 0 }); });
       cell(() => { base("#cfd8da", 8); bev(0, 0, S, S, 10); });
     });
-    T.kit = { c, n: null, m: canvas(S * 4, S * 4, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = "#fff"; for (const l of lit) g.fillRect(...l); }) };
+    T.kit = { c, n: null, m: canvas(S * 4, S * 4, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = "#f00"; for (const l of lit) g.fillRect(...l); for (const [x, y, W, H, cur, shop] of open) { g.fillStyle = shop ? "#fff" : "#ff0"; g.beginPath(); if (cur) { g.moveTo(x + W * 0.34, y); g.lineTo(x + W * 0.66, y); g.quadraticCurveTo(x + W * 0.74, y + H * 0.6, x + W * 0.88, y + H); g.lineTo(x + W * 0.12, y + H); g.quadraticCurveTo(x + W * 0.26, y + H * 0.6, x + W * 0.34, y); } else g.rect(x, y, W, H); g.fill(); } }) };
   }
 
   // ------------------------------------------------------------ other bits
@@ -281,7 +279,7 @@ const TEX = (() => {
   // ------------------------------------------------------------ photos of real stuff
   // scans from poly haven (cc0, list in CREDITS.md) go under the windows and paint lines drawn here. if they don't load, the drawn ones above stay
   T.scans = async () => {
-    const im = {}; await Promise.all("asphalt grass grass2 concrete shingle tar brick brick2 clad plaster iron".split(" ").map(async n => { try { const r = await fetch("m/" + n + ".webp"); if (!r.ok) throw r.status; im[n] = await createImageBitmap(await r.blob()); } catch (e) { console.warn("no scan", n, e); } }));
+    const im = {}; await Promise.all("asphalt grass grass2 concrete shingle tar brick brick2 brick3 brick4 clad plaster iron".split(" ").map(async n => { try { const r = await fetch("m/" + n + ".webp"); if (!r.ok) throw r.status; im[n] = await createImageBitmap(await r.blob()); } catch (e) { console.warn("no scan", n, e); } }));
     const lay = (g, n, w, h, nx, ny) => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) g.drawImage(im[n], i * w / nx, j * h / ny, w / nx, h / ny); };
     const put = (name, need, w, h, draw, bump, mask) => { if (need.every(n => im[n])) add(name, w, h, draw, bump, mask); };
     put("asphalt", ["asphalt"], 1024, 1024, (g, w, h) => lay(g, "asphalt", w, h, 3, 3), 1.8);
@@ -294,10 +292,10 @@ const TEX = (() => {
     const X = W * 2, Y = H * 2, up = f => (g, w, h) => { g.save(); g.scale(2, 2); f(g, W, H); g.restore(); };
     put("siding", ["clad"], X, Y, (g, w, h) => { lay(g, "clad", w, h, 2, 2); }, 1.6);
     put("brick", ["brick"], X, Y, (g, w, h) => { lay(g, "brick", w, h, 2, 2); }, 1.8);
-    put("apartment", ["brick2"], X, Y, (g, w, h) => { lay(g, "brick2", w, h, 3, 2); }, 1.6);
+    put("apartment", ["brick4"], X, Y, (g, w, h) => { lay(g, "brick4", w, h, 2, 2); }, 1.5);
     put("corrugated", ["iron"], X, Y, (g, w, h) => { lay(g, "iron", w, h, 2, 1); blotches(g, w, h, 16, "rgba(122,70,40,.11)", 20, 100); }, 2.6);
     put("stucco", ["plaster"], X, Y, (g, w, h) => { lay(g, "plaster", w, h, 2, 2); }, 1);
-    put("awning", ["brick2"], X, Y, (g, w, h) => lay(g, "brick2", w, h, 3, 2), 1.4);
+    put("awning", ["brick3"], X, Y, (g, w, h) => lay(g, "brick3", w, h, 1, 1), 1.8);
     put("block", ["plaster"], X, Y, (g, w, h) => { lay(g, "plaster", w, h, 2, 2); up(g => { g.strokeStyle = "rgba(70,64,54,.3)"; g.lineWidth = 1; for (let y = 0, k = 0; y < H; y += 13, k++) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); for (let x = (k % 2) * 13; x < W; x += 26) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 13); g.stroke(); } } })(g); }, 1.3);
   };
   return T;
