@@ -219,19 +219,6 @@ function propGeometry(kind) {
   if (kind === "gun") { m.box(0, 0.8, 0, 0.12, 0.16, 0.75, P.black); m.box(0, 0.6, 0.2, 0.1, 0.24, 0.16, P.black); }
   if (kind === "heart") { m.box(0, 0.6, 0, 0.8, 0.55, 0.3, P.white); m.box(0, 0.8, -0.16, 0.36, 0.12, 0.03, P.tail); m.box(0, 0.68, -0.16, 0.12, 0.36, 0.03, P.tail); }
   if (kind === "vest") { m.box(0, 0.5, 0, 0.6, 0.7, 0.26, P.paint, 0.85); }
-  if (kind === "gator") {                          // about four feet of bad attitude
-    // rings from the nose to the end of the tail: how far back, sideways, half width, bottom, top. flat belly, round back
-    const S = (z, w, y0, y1, x = 0) => Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU, c = Math.cos(a), q = Math.sin(a), h = (y1 - y0) / 2; return [x + c * w * (q < 0 ? 1.04 : 1), y0 + h + (q < 0 ? Math.max(q, -0.72) : q) * h, z]; });
-    m.loft([S(-0.98, 0.035, 0.1, 0.13), S(-0.95, 0.062, 0.09, 0.145), S(-0.86, 0.066, 0.09, 0.145), S(-0.74, 0.07, 0.09, 0.155), S(-0.66, 0.088, 0.085, 0.18), S(-0.6, 0.112, 0.08, 0.215), S(-0.52, 0.118, 0.075, 0.21), S(-0.42, 0.105, 0.06, 0.2), S(-0.3, 0.13, 0.04, 0.225), S(-0.12, 0.165, 0.03, 0.25), S(0.06, 0.17, 0.03, 0.25), S(0.22, 0.14, 0.035, 0.225), S(0.36, 0.1, 0.045, 0.2), S(0.55, 0.072, 0.045, 0.175, 0.02), S(0.75, 0.05, 0.045, 0.15, 0.06), S(0.95, 0.032, 0.045, 0.125, 0.12), S(1.12, 0.012, 0.05, 0.085, 0.19)], P.paint);
-    m.loft([S(-0.96, 0.03, 0.045, 0.07), S(-0.93, 0.055, 0.035, 0.078), S(-0.74, 0.062, 0.035, 0.08), S(-0.6, 0.098, 0.04, 0.085), S(-0.48, 0.1, 0.045, 0.09)], P.wood);                              // bottom jaw, open a little
-    for (const k of [-1, 1]) {
-      for (let i = 0; i < 9; i++) { const z = -0.93 + i * 0.038; m.box(k * (0.056 + i * 0.0012), 0.078, z, 0.012, 0.024, 0.014, P.white, 0.2); }
-      m.blob(k * 0.066, 0.215, -0.6, 0.032, P.paint, 1, 1, 0); m.blob(k * 0.084, 0.222, -0.608, 0.017, P.yellow, 1, 1, 0); m.box(k * 0.099, 0.21, -0.608, 0.006, 0.024, 0.006, P.black); m.blob(k * 0.026, 0.145, -0.93, 0.016, P.paint, 1, 0.8, 0);
-      for (const [z, l] of [[-0.26, -1], [0.2, 1]]) { m.cyl(k * 0.2, 0.1, z, 0.046, 0.15, "x", P.paint, 8); m.cyl(k * 0.265, 0.055, z + l * 0.02, 0.034, 0.11, "y", P.paint, 8, 0.042); m.box(k * 0.28, 0, z - 0.03, 0.09, 0.025, 0.12, P.paint, 0.8); for (const q of [-1, 0, 1]) m.box(k * 0.28 + q * 0.03, 0, z - 0.105, 0.014, 0.018, 0.04, P.black, 0.5); }
-      for (let i = 0; i < 9; i++) { const z = -0.32 + i * 0.075, t = i / 8, h = 0.222 + Math.sin(t * Math.PI) * 0.026; m.box(k * 0.035, h - 0.005, z, 0.036, 0.03, 0.05, P.paint, 0.25); if (i > 1 && i < 8) m.box(k * 0.095, h - 0.03, z + 0.03, 0.034, 0.026, 0.046, P.paint, 0.25); }
-    }
-    for (let i = 0; i < 10; i++) { const t = i / 9, z = 0.4 + t * 0.66; m.box(t * t * 0.16, 0.185 - t * 0.095, z, 0.014, 0.05 * (1 - t * 0.45), 0.045, P.paint, 0.3); }      // the saw down the tail
-  }
   if (window.YARD_BUILD && YARD_BUILD[kind]) YARD_BUILD[kind](m);
   if (kind === "cash") { m.box(0, 0.25, 0, 0.5, 0.12, 0.28, P.paint); m.box(0, 0.25, 0, 0.12, 0.13, 0.29, P.white); }
   return m.geometry(0.7);
