@@ -143,7 +143,7 @@ const NPC = (() => {
     const mx = a.x + dx / 2, my = a.y + dy / 2;
     for (const o of near(mx, my, 18)) { if (o.isPed) continue; const v = Math.hypot(o.vx, o.vy); if (v < 1) continue; const tx = mx - o.x, ty = my - o.y; if (Math.hypot(tx, ty) < 18 && (tx * o.vx + ty * o.vy) / v > -3) return false; } return true;
   }
-  function scare(x, y, rad, t = 5) { for (const p of people) { if (!p.walk || p.down) continue; const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < rad) { const k = Math.atan2(dy, dx) + (Math.random() - 0.5); p.flee = t * (0.6 + Math.random() * 0.6); p.fx = Math.cos(k); p.fy = Math.sin(k); if (Math.random() < 0.3) SFX.scream(p); } } for (const a of cars) if (a.mode === "lane" && !a.cop && Math.hypot(a.x - x, a.y - y) < rad) a.panic = 6; }
+  function scare(x, y, rad, t = 5) { BRAWL.scare(x, y, rad); for (const p of people) { if (p.crew && Math.hypot(p.x - x, p.y - y) < rad) { const k = Math.atan2(p.y - y, p.x - x); p.spook = t + 1; p.fx = Math.cos(k); p.fy = Math.sin(k); } if (!p.walk || p.down) continue; const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < rad) { const k = Math.atan2(dy, dx) + (Math.random() - 0.5); p.flee = t * (0.6 + Math.random() * 0.6); p.fx = Math.cos(k); p.fy = Math.sin(k); if (Math.random() < 0.3) SFX.scream(p); } } for (const a of cars) if (a.mode === "lane" && !a.cop && Math.hypot(a.x - x, a.y - y) < rad) a.panic = 6; }
   function walker(a, dt) {
     const dpx = a.x - car.x, dpy = a.y - car.y, dp = Math.hypot(dpx, dpy), ps = Math.hypot(car.vx, car.vy);
     if (a.flee > 0) {
@@ -177,7 +177,7 @@ const NPC = (() => {
     const day = env.hour > 7.5 && env.hour < 19, open = env.hour > 6 && env.hour < 22.5, dry = env.rain < 0.2, hide = (x, y) => warm || hiddenSpot(x, y, 3), n = people.reduce((s, p) => s + (p.job ? 1 : 0), 0); if (n > 16) return;
     const add = (x, y, o) => { const p = makePerson(x, y, o); people.push(p); return p; };
     if (open && Math.random() < 0.7) {
-      const l = cars.filter(c => c.parked && !c.parked.own && Math.hypot(c.x - camX, c.y - camY) < 130); if (!l.length) return; const v = pick(l), b = query(v.x - 45, v.y - 45, v.x + 45, v.y + 45, "buildings").filter(q => q.t === 1).sort((p, q) => Math.hypot(p.cx - v.x, p.cy - v.y) - Math.hypot(q.cx - v.x, q.cy - v.y))[0]; if (!b) return;
+      const l = cars.filter(c => c.parked && !c.parked.own && Math.hypot(c.x - camX, c.y - camY) < 130); if (!l.length) return; const v = pick(l), b = query(v.x - 45, v.y - 45, v.x + 45, v.y + 45, "buildings").filter(q => q.t === 1 && !BRAWL.own(q.lm)).sort((p, q) => Math.hypot(p.cx - v.x, p.cy - v.y) - Math.hypot(q.cx - v.x, q.cy - v.y))[0]; if (!b) return;
       const side = [v.x + Math.cos(v.a) * 1.4, v.y + Math.sin(v.a) * 1.4], d = door(b, v.x, v.y); if (!d || !clearLine(side, d)) return; const out = Math.random() < 0.5, from = out ? d : side, to = out ? side : d; if (!warm && inView(from[0], from[1], 0) && !out) return;      // coming out a door is fine to see. appearing next to a truck isn't
       const p = add(from[0], from[1], { job: "shop", to, from }); if (warm) { const t = Math.random(); p.x = lerp(from[0], to[0], t); p.y = lerp(from[1], to[1], t); } if (out && Math.random() < 0.4) p.push = { k: "cart", x: p.x, y: p.y, a: 0, col: 0xc02a1e, z: 0 };
     } else if (day && dry) {
@@ -188,6 +188,7 @@ const NPC = (() => {
     }
   }
   function work(a, n, dt) {
+    if (a.crew) return WORKS.work(a, dt, turnToward);
     const go = (x, y, sp) => { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < 0.25) return true; const s = Math.min(d, sp * dt); a.x += dx / d * s; a.y += dy / d * s; a.phase += dt * sp * 4.6; a.amp = 0.5; turnToward(a, dx / d, dy / d, Math.min(1, dt * 6)); if (BUMP.around(a, x, y, sp, dt)) { a.jam = (a.jam || 0) + dt; if (d < 1.6 || a.jam > 9 && (a.job !== "shop" || !inView(a.x, a.y, 3))) { a.jam = 0; return true; } } return false; };
     if (!car.isPed && Math.hypot(car.x - a.x, car.y - a.y) < 9 && Math.hypot(car.vx, car.vy) > 7) { a.job = null; a.push = null; joinWalk(a); a.walk = 1; if (!a.r) { people.splice(n, 1); return; } a.flee = 3; const k = Math.atan2(a.y - car.y, a.x - car.x); a.fx = Math.cos(k); a.fy = Math.sin(k); return; }
     if (a.job === "shop") { if (go(a.to[0], a.to[1], a.speed)) { people.splice(n, 1); return; } }
