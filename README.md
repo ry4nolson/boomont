@@ -52,7 +52,9 @@ to run it at home: `npx wrangler dev` from the top folder, then open the link in
 
 ## the website
 
-https://boomont.netlify.app. `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the site gets the game's address from one spot, the `/play` redirect in `netlify.toml`.
+https://boomont.netlify.app. `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the site gets the game's address from one spot, the `/play` and `/watch` redirects in `netlify.toml`. `/watch` is the demo, and `/play?with=code` drops somebody in a friend's town. the friend button makes that code the same way `web/net.js` does, so if the rules for a code change there, change `site/drive.js` too.
+
+the video at the top is bits of the demo. the calls in `site/sound/` are recordings from `web/voices/` stuck together, so if monica's lines change, redo those.
 
 to look at it: `cd site && python3 -m http.server 8001`.
 
@@ -93,6 +95,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `textures.js`, `models.js`, `shaders.js` surfaces, meshes, materials
 - `world.js` builds the city in 250 m blocks as you get near
 - `homes.js` is the places people asked for by name (the school, NotOK, the houses)
+- `bookem.js` is book 'em stan, the comic shop, and its signs
 - `dance.js` is gator dance co: the building, the signs and the show
 - `jungle.js` is big mama's plants: the picture sheet they're cut from and how each one grows
 - `colossus.js` is the giant coming out of the roof behind the skeleton yard, the skull you park under and the sand worm
@@ -410,6 +413,8 @@ to start the game in one spot, put `?at=x,y` on the end of the address, in map m
 big mama's plants are in `web/jungle.js`. the trees all share one gray leaf sheet and get colored in later, but these have their own sheet in color, painted at load, so a banana leaf can have a rib and brown edges. each plant is bent strips of it. they're props, so a car flattens them. the oaks still stop you. the whole yard is about 80,000 triangles. `plans/big-mamas-before-after.jpg` is the difference.
 
 gator dance co is in the empty country south of washyursister, on tutu much lane. `tools/gators.py` puts it on the map, it runs after `places.py`. everything else is `web/dance.js`: the gator you walk into, the stage, the pit, the signs (`SAYS` is every joke, they share one picture) and the show. the gators come from `gator.js`. `dress()` stands one up and puts a tutu on it, twice, and the dancers swap between the two on the beat, so nothing bends while the game's running. get in the pit and they bite. the boardwalk's safe. knock down a piece of the fence and they get out, and they go home once you're 190 meters off. hit one with a car and it's on its back for a few seconds. the music's swan lake off a music box, it's in `TUNE`. `plans/gator-dance-co.jpg` is what it looks like.
+
+book 'em stan is on felon, about where the real comic shop is. `tools/bookem.py` puts the lot and the footprint on the map, it runs after `pinch.py`. everything else is `web/bookem.js`: the building, the plank fence (nine pieces, so you only lose the ones you hit), and every sign. the hero's drawn in code and he's ours. the tall sign by the road is `marquee`, painted onto the picture all the tall signs share. change the two bottom lines there when there's a new joke. `plans/bookem.jpg` is what it looks like.
 
 pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
