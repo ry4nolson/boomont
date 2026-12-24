@@ -82,6 +82,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crew.js` the one of a kind people, and maloo and moon
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `cockpit.js` the view from the driver's seat
+- `glide.js` the ride from one view to the next when you hit v. `setCamera` in render3d.js says where a view wants the camera, this eases there. `W` is how fast (8.5 is about half a second)
 - `stress.js` the stress test, does nothing unless you ask for it
 - `main.js` boot, clock, camera moves, menus
 
@@ -170,6 +171,8 @@ none of it changes how anything drives. potholes and curbs are only looks.
 
 `r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`lanes` in traffic.js). signals lie on their side, red on the left.
 
+where two streets cross, only one gets drawn. two at the same height makes the graphics chip flip between them every frame, and the corner flickers. `beats` in world.js picks who's on top (bigger road first, then the wider street), and `lay` cuts everybody else out around it. bridges are left alone. anything new that's flat and sits at road height should go through `lay` too.
+
 ## how traffic drives
 
 `web/traffic.js`. each car plans a few blocks ahead, turns that into one line down real lanes with a curve through every corner (`build`), and steers along it. nothing sets a car's position or heading directly. it only gets a steering angle and a speed, so it can't slide sideways or spin in place.
@@ -224,6 +227,10 @@ anything that still can't reach a street straight ahead takes the closest clear 
 
 elevate() in core.js lifts every freeway point to RISE (1.4 m, about four and a half feet) and grades the ramps down from there. anything raised less than BANK gets grass slopes (banks() works out how far each one can run, bank() in world.js draws it), anything higher keeps its walls and rails. groundAt() knows about the slopes, and drive() in game.js keeps whatever climb you had when you run out of slope. 45 mph lands you on the freeway, 65 or so clears the whole thing.
 
+## water
+
+you sink where the water is drawn and nowhere else. inWater() in core.js uses the same corners strip() in world.js draws the canals with, so change them together. sinksAt() is the one to ask if something should go under. it says no on a street, a sidewalk, a footpath or the train tracks. anything under 10 m wide is a ditch and only looks wet.
+
 ## merges, splits and crossings
 
 elevate() decides three things. where two roads cross without a corner, one goes over: the freeway, unless only the street is a real bridge. where pavement overlaps because two roads merge or split, they're glued to the same height. then everything runs downhill from the high spots at GRADE. railsOf() draws a wall only where there's no other pavement at that height, so merges stay open.
@@ -248,11 +255,11 @@ big mama's plants are in `web/jungle.js`. the trees all share one gray leaf shee
 
 ## how it drives
 
-like a go kart, on purpose. LAT in drive() is how hard the tires hold in a turn, about 3.7 g, and gas or brakes don't take any of it away. raise it for tighter turns. the steering bites right away (the 24 on the v.av line), lifting off the gas slows you down (the 2.6), and the brakes are strong.
+like a go kart, on purpose. LAT in drive() is how hard the tires hold in a turn, about 3.7 g, and gas or brakes don't take any of it away. raise it for tighter turns. the steering bites right away (the 24 on the v.av line), lifting off the gas slows you down (the 2.6), and the brakes (BR) stop you from 60 in about 13 m, a little more on grass or in the rain.
 
 two things keep it from feeling like a boat, so don't undo them. the car turns around its back axle (`tail`), not its middle. and the body leans to the outside of the turn, two degrees or so. it used to lean into the turn, five degrees, like a speedboat. traffic in npc.js follows the same lean.
 
-the handbrake is the only thing that breaks the back loose. stay on the gas to keep the slide going, lower MG * 0.55 for longer slides. `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
+the handbrake is the only thing that breaks the back loose. stay on the gas to keep the slide going, lower MG * 0.55 for longer slides. let off the gas and the handbrake stops you too (the two 1.4s, your car only, so wrecks still slide). `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
 
 ## what's solid and what breaks
 
