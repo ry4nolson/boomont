@@ -11,7 +11,7 @@ const CREW = (() => {
   };
   // the models are 3 or 4 mb, so they load once the game's already up
   hooks.ready.push(async () => {
-    let l; try { const r = await fetch("crew/list.json"); if (!r.ok) return; l = await r.json(); } catch (e) { return; }
+    let l; try { l = await (await FOLK.get("crew/list.json")).json(); } catch (e) { return; }
     for (const n of l.pets || []) if (KIND[n] && await FOLK.add(n)) { const k = KIND[n]; pets.push({ n, k, x: 0, y: 0, z: 0, a: 0, v: 0, ph: Math.random() * 6, big: 0, hidden: 1, rot: new Float32Array(72), wag: 0, side: pets.length ? 1 : -1, seed: Math.random() * 9 }); }
     for (const f of l.people || []) if (await FOLK.add(f.name)) { const q = spot(f); folks.push(Object.assign({ n: f.name, near: 0, back: 0, p: null }, q)); ui(); }
   });
