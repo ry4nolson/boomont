@@ -43,6 +43,7 @@
   #carname, #station { position: absolute; right: calc(24px + var(--sr)); opacity: 0; white-space: nowrap; } #carname { bottom: 128px; font-size: 30px; font-weight: 800; font-style: italic; } #station { bottom: 162px; color: var(--sodium); font-size: 20px; }
   .in { animation: nm 3.6s ease-out; } @keyframes nm { 0% { opacity: 0; transform: translateX(24px); } 10%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
+  #preview { position: absolute; left: 50%; bottom: var(--sb); transform: translateX(-50%); white-space: nowrap; font-size: 13px; line-height: 14px; padding: 0 8px; background: rgba(10,10,12,.72); border-radius: 4px 4px 0 0; color: var(--sodium); } #title #tnote { margin-top: 12px; color: var(--sodium); }
   #top { position: absolute; left: 50%; top: calc(20px + var(--st)); transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; }
   #timer { font-size: 42px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } #timer.low { color: var(--bad); }
   #meter { display: flex; align-items: center; gap: 10px; } #meter i { display: block; width: 170px; height: 10px; background: rgba(0,0,0,.55); box-shadow: 0 0 0 1px rgba(255,255,255,.2); } #mb { display: block; height: 100%; }
@@ -95,6 +96,7 @@
   <div id="top"><div id="timer" hidden></div><div id="meter" hidden><span id="ml"></span><i><b id="mb"></b></i></div></div>
   <div id="tr"><div id="stars"></div><div id="cash">$0</div><div id="cashd"></div><div id="gun"></div><div id="clock"></div><div id="fps" hidden></div></div>
   <div id="bl"><canvas id="radar"></canvas><div id="vitals"><i><b id="hp"></b></i><i><b id="ap"></b></i></div><div id="street"></div></div>
+  <div id="preview" hidden></div>
   <div id="station"></div><div id="carname"></div>
   <div id="speedo" hidden><span id="mph">0</span><small>mph</small><div id="cb"><div id="carhp"></div></div></div>
   <div id="low"><div id="scan" hidden><b></b> <span></span></div><div id="toast" role="status"></div><div id="hint" hidden></div><div id="obj" hidden></div></div>
@@ -105,6 +107,7 @@
 <div id="title" hidden>
   <h1><span>409</span></h1>
   <p>boomont, texas. the good parts, closer together. go drive around.</p>
+  <p id="tnote" hidden></p>
   <div id="go">press anything</div>
   <footer>map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap contributors</a>, overture maps, microsoft. aerial photos usda naip and txgio. laser scan usgs and txgio. car body on the rat rod based on <a href="https://sketchfab.com/3d-models/honda-s2000-da3ed72a753f45df908a1e67492fc091" target="_blank" rel="noopener">a model by waqas alam</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">cc by 4.0</a>, changed. parody. the folks with names said yes, nobody else in here is real.</footer>
 </div>
