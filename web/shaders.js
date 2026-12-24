@@ -64,7 +64,7 @@ vec3 crush(vec3 p, vec4 d, bool open) {
   return q;
 }`;
 // what's under a missing panel. it's drawn with real depth, by following your line of sight down into a height map made of a few shapes
-const CAR_FRAG = `uniform vec4 uCar, uBay, uBoot; varying vec3 vOP, vCO, vAx; varying vec4 vBent;
+const CAR_FRAG = `uniform vec4 uCar, uBay, uBoot, uCab; uniform vec2 uFl; varying vec3 vOP, vCO, vAx; varying vec4 vBent;
 float bx(vec2 p, vec2 c, vec2 h) { p = abs(p - c) - h; return max(p.x, p.y); }
 // x is how far down from the lid, y is what it's made of
 vec2 under(vec2 p, bool boot, float len) {
@@ -215,15 +215,12 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
   diffuseColor.rgb = t.rgb * t.rgb * vCol * (.22 + .95 * ao * ao) * (.86 + .28 * vTr); }`;      // these come with their own colors
     if (o.veh) col = `
 vec3 lit = vec3(0.); ${o.car ? "float kD = 0., hD = 0., mD = 0., body = 0.; vec3 nD = vec3(0.); " : ""}float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
-${o.inst ? "if (vDr > 2. && (P == 1. || P == 22.)) discard;      // you're sitting in this one, cockpit.js draws its own glass and wipers\n" : ""}{ vec3 c = vCol;
+${o.inst ? "if (vDr > 2. && (P == 1. || P == 22. || abs(vSm.x - 7.) < .1 || !gl_FrontFacing)) discard;      // you're sitting in this one, cockpit.js draws its own glass, wipers and seats\n" : ""}${o.open ? "if (abs(vSm.x - 7.) > .1 && vOP.z > uCab.x + uCab.y * vOP.x * vOP.x && vOP.z < uCab.z && abs(vOP.x) < uCab.w && vOP.y > uFl.x && vOP.y < uFl.y) discard;      // the body runs right through the cabin, so this hollows it out\n" : ""}${o.inst ? "if (!gl_FrontFacing && P != 15.) P = 2.;      // the inside of the body, behind the windows\n" : ""}{ vec3 c = vCol;
   if (P == 0. || P == 9. || P == 11. || P == 12.) { c = min(c, vec3(.62)); if (P == 9.) c = vec3(.6, .6, .585); if (P == 11.) c = vec3(.62, .36, .025); if (P == 12.) c = vec3(.02, .021, .025);
     { float ny = clamp(inverseTransformDirection(normalize(vNormal), viewMatrix).y, 0., 1.); c *= mix(.42, 1.05, smoothstep(.15, .97, ny)); }
     vec2 f = abs(vSm - floor(vSm + .5)) / max(fwidth(vSm), vec2(1e-5)); c *= 1. - .72 * (1. - smoothstep(.35, 1.1, min(f.x, f.y))); c *= .9 + .16 * texture2D(uNoise, vWP.xz / 3.).b;
     if (vSm.x != .5 && vSm.y > .5) { float k = vSm.y - .76; c *= 1. + .16 * smoothstep(.0, .012, k) * smoothstep(.07, .02, k) - .2 * smoothstep(.0, -.012, k) * smoothstep(-.06, -.02, k); } }      // panel gaps, about a pixel wide however far up you are
-  else if (P == 1.) { c = vec3(.018, .024, .03); float s = vSm.x, x = vSm.y, ax = abs(x);
-    if (s > 19.5) { s -= 20.; c = mix(vec3(.05, .047, .043), vec3(.02), smoothstep(.2, .26, s)); float seat = smoothstep(.62, .56, ax) * smoothstep(.34, .4, s) * smoothstep(.86, .8, s); c = mix(c, vec3(.085, .08, .072), seat); c = mix(c, vec3(.11, .104, .094), smoothstep(.12, .1, abs(ax - .34)) * smoothstep(.2, .26, s) * smoothstep(.5, .44, s)); }
-    else if (s > 9.5) { s -= 10.; c = mix(vec3(.07, .067, .062), vec3(.016), smoothstep(.36, .42, s)); c *= 1. - .5 * smoothstep(.05, .0, s); float st = length(vec2((x + .34) * 1.25, (s - .46) * .9)); c = mix(c, vec3(.075), smoothstep(.03, .015, abs(st - .15))); float seat = smoothstep(.22, .18, abs(ax - .35)) * smoothstep(.62, .7, s); c = mix(c, vec3(.1, .094, .085), seat); c = mix(c, vec3(.3, .32, .33), smoothstep(.05, .04, abs(x)) * smoothstep(.86, .9, s) * .5);
-      ${o.inst ? "if (vDr > .5) { float q = fract(vDr); vec3 sh = q < .3 ? vec3(.42, .4, .37) : q < .55 ? vec3(.08, .12, .22) : q < .8 ? vec3(.25, .07, .055) : vec3(.05); float arm = smoothstep(.06, .035, abs(abs(x + .34) - .12 - (s - .45) * .12)) * step(.42, s) * step(s, .72); c = mix(c, vec3(.36, .22, .15), arm * .8); c = mix(c, sh, smoothstep(.2, .16, abs(x + .35)) * smoothstep(.6, .68, s)); c = mix(c, vec3(.1, .065, .045), smoothstep(.1, .075, length(vec2(x + .35, (s - .92) * .8)))); }" : ""} } } else if (P == 2.) c = vec3(.022); else if (P == 3.) c = vec3(.66, .67, .66); else if (P == 4.) c = vec3(.32, .012, .012);
+  else if (P == 1.) { c = vec3(.018, .024, .03); if (vSm.x > 9.5 && vSm.x < 19.5) c = mix(vec3(.045, .044, .042), c, smoothstep(.3, .42, vSm.x - 10.)); } else if (P == 2.) c = vec3(.022); else if (P == 3.) c = vec3(.66, .67, .66); else if (P == 4.) c = vec3(.32, .012, .012);
   else if (P == 5.) c = vec3(.5, .02, .02); else if (P == 6.) c = vec3(.02, .05, .6); else if (P == 7.) c = vec3(.62, .63, .65); else if (P == 8.) c = vec3(.07, .072, .076);
  else if (P == 10.) c = vec3(.2, .13, .08);
   else if (P == 13.) { c = min(c, vec3(.5)) * (.82 + .5 * texture2D(uNoise, (vWP.xz + vWP.y) / 1.7).r) + .004; }      // bedliner
@@ -262,7 +259,7 @@ ${o.inst ? "if (vDr > 2. && (P == 1. || P == 22.)) discard;      // you're sitti
       c *= .7 + .6 * texture2D(uNoise, vOP.xy * 1.3).g; }
     c *= sh;
   }` : ""}
-  diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
+  ${o.open ? "if (abs(vSm.x - 7.) < .1) c *= .5;      // it's dim in there\n" : ""}diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
     if (o.kit) col += "\nif (max(vColor.r, max(vColor.g, vColor.b)) > 3.) diffuseColor.rgb *= .3;";      // neon. paint in the day, light at night
     if (o.lush) f = f.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;");      // light comes through a leaf, so both sides get it
     if (col) f = f.replace("#include <color_fragment>", "#include <color_fragment>" + col);
@@ -324,7 +321,7 @@ if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id +
   vec3 g_ = mix(curt, room, wm.g); totalEmissiveRadiance += win * (g_ * (1. - fr) + refl * fr * (1. - uNight * .85) * sk); if (wm.g > .5) { reflectedLight.directSpecular *= .6; reflectedLight.indirectSpecular *= .0; } }`;
     if (o.veh) glow += `
 { float on = vSt.x, bl = vSt.z;
-  if (P < 1.5 || P == 9. || P == 11. || P == 12.) { vec3 rw = reflect(normalize(vWP - uCam), inverseTransformDirection(normal, viewMatrix)); float cl = texture2D(uNoise, rw.xz * .42 + vWP.xz * .006).r, gl = P == 1. ? 1. : .3;      // sky and clouds sliding over the glass
+  if (P < 1.5 || P == 9. || P == 11. || P == 12.) { vec3 rw = reflect(normalize(vWP - uCam), inverseTransformDirection(normal, viewMatrix)); float cl = texture2D(uNoise, rw.xz * .42 + vWP.xz * .006).r, gl = P == 1. ? ${o.clear ? ".45" : "1."} : .3;      // sky and clouds sliding over the glass
     totalEmissiveRadiance += uFog * (1. - uNight * .9) * gl * (.015 + .12 * smoothstep(.44, .6, cl)) * (1. - burnt); }
   if (P == 3.) totalEmissiveRadiance += vec3(5., 4.6, 3.6) * on;
   if (P == 4.) totalEmissiveRadiance += vec3(3., .06, .03) * (on * .35 + vSt.y * 2.2);
@@ -334,6 +331,7 @@ if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id +
     if (o.sign) glow += "\ntotalEmissiveRadiance += diffuseColor.rgb * uNight * 1.7;";
     if (o.lampGlow) glow += "\nif (floor(vPart + .5) == 3.) totalEmissiveRadiance += vec3(7., 5., 2.6) * uNight; totalEmissiveRadiance += lit * (P > 79999. ? 2.6 * uNight : .06 + 4.2 * uNight);";      // lit is christmas lights, and past 80000 it's a window
     f = f.replace("#include <lights_fragment_end>", "#include <lights_fragment_end>" + glow);
+    if (o.clear) f = f.replace("#include <opaque_fragment>", "{ float e = 1. - abs(dot(normalize(vViewPosition), normal)); diffuseColor.a = max(mix(.42 + .45 * e * e * e * e, .95, burnt), min(1., dot(diffuseColor.rgb, vec3(2.)) - .15)); }      // dark, and more like a mirror from the side. cracks and frost aren't see through\n#include <opaque_fragment>");
     f = f.replace("#include <opaque_fragment>", `
 { float c = texture2D(uNoise, vWP.xz / 900. + uT * vec2(.0035, .0016)).r; outgoingLight *= 1. - uCloud * smoothstep(.44, .62, c);
   float d = length(vWP.xz - uCam.xz); float fg = 1. - exp(-pow(d / uFogD, 2.2)); vec3 vd = normalize(vWP - uCam);${o.lane || o.p ? `

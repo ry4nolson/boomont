@@ -132,7 +132,7 @@ const CARS = (() => {
     if (hi) push(c(2.03), "p"), push(c((R0 + 2) / 2), "p"); push(c(R0 - 0.03), "t"); seg(c(R0), c(3), nA, o.noR ? "p" : "R"); push(c(3), "");
     const lv = [0, g0 - 0.02, g0, ...(hi ? span(g0, g1, 5).slice(1, -1) : [0.5]), g1, g1 + 0.02, ...sh.levels.filter(v => v > g1 + 0.03)], paint = o.paint || (() => P.paint), W = m.half || sh.w;
     m.skin(sh, cols, lv, (t, v, z) => { const gl = v > g0 && v < g1, tr = v > g0 - 0.02 && v < g1 + 0.02; if (t === "B") return tr ? P.black : paint(z, v); if (t === "G" || t === "W" || t === "R") return gl ? P.glass : tr ? P.black : paint(z, v); if (t === "t") return tr ? P.black : paint(z, v); if (t === "V") return paint(z, v); return paint(z, v); },
-      (t, v, z, part) => part === P.glass && (t === "W" || t === "R") ? (q, k) => [(t === "W" ? 10 : 20) + clamp((q.u - g0) / (g1 - g0), 0, 1), q.p[0] * k / W] : null);
+      (t, v, z, part) => part === P.glass ? (q, k) => [(t === "W" ? 10 : 20) + clamp((q.u - g0) / (g1 - g0), 0, 1), q.p[0] * k / W] : null);
     // roof
     const cs = cols.map(q => sh.pt(q.a(1), 1)), xs = hi ? [0, 0.2, 0.36, 0.5] : [0, 0.35], cr = o.crown === undefined ? 0.045 : o.crown, z0 = cs[0][2], z1 = cs[cs.length - 1][2], F = cs.map(e => { const k = Math.min(1, Math.sqrt(sm(-0.02, 0.5, e[2] - z0) * sm(-0.02, 0.5, z1 - e[2]))); return [...xs.map(x => { const X = Math.min(x, e[0]); return [X, e[1] + cr * (1 - (X / Math.max(0.01, e[0])) ** 2) * k, e[2]]; }), e]; });
     // the skin's columns bunch up at the pillars, so the roof gets its own even rows
