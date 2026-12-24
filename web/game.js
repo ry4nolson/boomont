@@ -232,7 +232,7 @@ const GAME = (() => {
   // ---------------------------------------------------------------- people getting hurt
   function hurt(p, n, dx = 0, dy = 0, by = null) {
     if (p.down || p.away || S.dead && p === player) return;
-    if (p === player) { if (S.god) return; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
+    if (p === player) { if (S.god) return; if (S.fed > 0) n *= 0.6; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
     p.hp -= n; blood(p.x, p.y, p.z, Math.min(9, 3 + n / 10), dx, dy); if (p.cop && by === player) crime(0.5);
     if (p.hp <= 0) { p.down = 1; p.downT = 0; const l = Math.hypot(dx, dy); if (l > 0.5) p.a = Math.atan2(-dx, dy); p.x += dx * 0.07; p.y += dy * 0.07; R3.splat(p.x, p.y, rand(0.7, 1.2), p.z, 0.13, 0.006, 0.006, 0.8); fire("killed", p, by); if (by === player) { S.stats.hit++; crime(p.cop ? 1 : 0.55); if (Math.random() < 0.45) drop("cash", p.x + rand(-1, 1), p.y + rand(-1, 1), p.z, { n: 5 + Math.random() * 60 | 0 }); if (p.cop && Math.random() < 0.6) drop("gun", p.x + 0.8, p.y, p.z, { gun: "pistol" }); } }
     else if (p.walk) { p.flee = 6; const l = Math.hypot(dx, dy) || 1; p.fx = dx / l || 1; p.fy = dy / l; SFX.scream(p); }
@@ -298,7 +298,7 @@ const GAME = (() => {
     let ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x, iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + pad.y + touch.y; ix += touch.x; const m = Math.hypot(ix, iy);
     if (S.enter) { S.enter.t -= dt; const v = S.enter.v, dx = v.x - player.x, dy = v.y - player.y; player.a = Math.atan2(dx, -dy); player.vx = player.vy = 0; player.amp *= 0.8; if (m > 0.3 && S.enter.t > 0.35) S.enter = null; else if (S.enter.t <= 0) finishEnter(); return; }
     if (m > 1) { ix /= m; iy /= m; } { const up = env.camMode >= 2 ? camBase : 0, c = Math.cos(up), s = Math.sin(up); [ix, iy] = [ix * c - iy * s, ix * s + iy * c]; }
-    const wet = sinksAt(player.x, player.y, player.z), M = S.mount, run = keys.run || S.run || touch.on || M && pad.gas > 0.3, sp = wet ? (M ? 4 : 1.7) : (M ? (run ? 20 : 9) : run ? 6.4 : 3.6) * ((env.flood || 0) > 0.05 ? 0.7 : 1) * (S.carry ? 0.78 : 1), k = Math.min(1, dt * (M ? (m > 0.1 ? 3.4 : 6) : 11)), pad_ = M ? 0.9 : 0.3;
+    const wet = sinksAt(player.x, player.y, player.z), M = S.mount, run = keys.run || S.run || touch.on || M && pad.gas > 0.3, sp = wet ? (M ? 4 : 1.7) : (M ? (run ? 20 : 9) : (run ? 6.4 : 3.6) * (S.fed > 0 ? 1.45 : 1)) * ((env.flood || 0) > 0.05 ? 0.7 : 1) * (S.carry ? 0.78 : 1), k = Math.min(1, dt * (M ? (m > 0.1 ? 3.4 : 6) : 11)), pad_ = M ? 0.9 : 0.3;
     player.vx += (ix * sp - player.vx) * k; player.vy += (iy * sp - player.vy) * k; const v = Math.hypot(player.vx, player.vy); let x = player.x + player.vx * dt, y = player.y + player.vy * dt;
     if (M && player.z < 3) for (const [ox, oy] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) { const b = buildingAt(x + ox, y + oy); if (b) { const [nx, ny, pen] = pushOut(x + ox, y + oy, b.p); if (pen < 2) { x += nx * pen; y += ny * pen; } } }
     for (let i = 0; i < 2; i++) { const b = buildingAt(x, y); if (b && player.z < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3); y += ny * (pen + 0.3); } }
@@ -442,7 +442,8 @@ const GAME = (() => {
   });
   const WARES = [["pistol", 200], ["shotgun", 600], ["smg", 900], ["vest", 300]]; let atPlace = null;
   function stepPlaces() {
-    atPlace = null; for (const p of places) { if (!SAVE.crime && !p.n) continue; const d = dist(p, car); if (d > 5) continue;
+    atPlace = null; for (const p of places) { if (!SAVE.crime && !p.n) continue; const d = dist(p, car); if (d > (p.r || 5)) continue;
+      if (p.go) { atPlace = p.go(p, clockT) || atPlace; continue; }      // tacos and car washes, perks.js
       if (p.kind === "spray" && car !== player && d < 4.2 && Math.hypot(car.vx, car.vy) < 2.5) { if (p.used > clockT) continue; const free = !SAVE.crime, nm = p.n || "spray & pray", need = car.hp < car.spec.hp * 0.98 || S.stars || p.n; if (!need) { atPlace = "spray & pray. come back when it's worse."; continue; } if (!free && SAVE.cash < 100) { atPlace = nm + " is $100. you don't have $100."; continue; } if (S.lockSpray) { atPlace = S.lockSpray; continue; } p.used = clockT + (p.n ? 25 : 6); if (!free) pay(-100); car.hp = car.spec.hp; car.burn = 0; if (car.type !== "cop" && car.type !== "swat" && car.type !== "taxi") car.color = pick(PAINTS); setStars(0); fire("exit", { spray: 1 }); HUD.fade(); SFX.spray(); HUD.toast(p.n ? p.n + ". fixed it. painted it. don't ask." : "new paint. new you."); car.painted = 1; }
       if (p.kind === "pawn" && car === player && d < 2.6) atPlace = "cash landslide pawn: " + WARES.map(([n, c], i) => `[${i + 1}] ${n} $${c}`).join("  "); }
   }
