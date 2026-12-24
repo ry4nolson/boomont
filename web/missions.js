@@ -110,6 +110,43 @@ const MISSIONS = (() => {
         folks.forEach((o, i) => { const st = goTo(o.c, i ? `${N - i} to go` : "folks are stuck on their cars. drive by close and throw them water. don't stop, don't crash.", { need: v, r: 11, fast: 1, tick: wet, after: () => { o.got = 1; toss(o.c.x, o.c.y, o.c.z + o.c.spec.ht + 1); m.t += i + 1 < N ? leg(o.c, folks[i + 1].c) + 5 : leg(o.c, civic) + 8; SFX.pickup(); HUD.toast(SAY[i], 2.2); } }); steps.push(i === 3 || i === 6 ? save(st, m => { m.t = Math.max(m.t, 18 + leg(v, o.c)); m.cases = Math.max(m.cases, N - i + 2); }) : st); });
         steps.push(save(goTo(civic, "last of it goes to the civic center. slide it in.", { need: v, r: 9, fast: 1, tick: wet, after: () => { m.bonus = Math.max(0, m.cases) * 100 + Math.round(Math.max(0, m.t) * 10); } }), m => { m.t = Math.max(m.t, 18 + leg(v, civic)); })); return steps;
       }, end: "you did a nice thing. don't make it weird." },
+
+    { id: "drums", letter: "b", name: "not my barrels", story: "2017. a local company dumped its waste under its own storage sheds so it wouldn't have to pay to get rid of it. the fine was $22,312.", pay: 2200,
+      at: () => road({ x: 717, y: 1659 }),
+      // the boss buried some barrels in the 80s and the state's on the way. drive by close and they hop in the truck. it runs better on every one, which is the problem
+      run(m) {
+        const v = spawnCar("pickup", curbSpot(m.at, 9), { color: 0x2f5d50 }), q0 = snapToRoad(-323, 2421, 60, 7), hole = { x: q0.x, y: q0.y, z: q0.z }, eye = { x: -323, y: 2405, z: 8.5 };
+        // half buried, just off the edge of the street
+        const bury = (x, y) => { const q = snapToRoad(x, y, 300, 6), w = (q.r ? q.r.w / 2 : 4) + 2.2, it = item("drum", { x: q.x + Math.cos(q.a) * w, y: q.y + Math.sin(q.a) * w, z: q.z }, { col: 0xe0a80e }); it.z -= 0.4; it.px = 0.22; return { x: q.x, y: q.y, z: q.z, it }; };
+        const dig = [bury(745, 1290), bury(790, 790), bury(20, 1080), bury(-354, 1640)], N = dig.length, old = makePerson(m.at.x, m.at.y, { shirt: 0x2c2f33, pants: 0x2c2f33, hair: 0xd9d9d6, tall: 0.95, wide: 0.95 }); { const c = Math.cos(v.a), n = Math.sin(v.a); Object.assign(old, reach({ x: v.x + c * 3.4, y: v.y + n * 3.4 })); } old.home = { x: old.x, y: old.y }; people.push(old); m.folks.push(old);
+        const leg = (a, b, k = 16.5) => drivetime(a, b, k), have = () => m.items.filter(i => i.on || i.fly && i.fly.into).length;
+        const TALK = [[5.2, "boss: i put some barrels in the ground around town. for safekeeping."], [8.8, "you: what's in them?"], [11, "boss: the label said don't open it. i respected that."], [14.4, "boss: the state calls it dumping. i call it planting."], [17.8, "you: what'd you think was gonna grow?"], [20.2, "boss: so far, lawyers."]];
+        const FOUND = ["one. it's warm. that's probably fine.", "two. right by the sheriff's office. nobody looks there.", "three. the radio's picking up a ball game from 1974.", "that's all four. you can see your bones. they look good."];
+        m.vital = v; m.leak = m.hit = m.c = m.drip = m.up = 0; m.t = 45 + leg(v, dig[0]); env.hour = 20.9; S.cap = S.slip = 2; HUD.fade();
+        const hum = dt => {
+          const was = m.c; m.c += dt; for (const [t, s] of TALK) if (was < t && m.c >= t) HUD.toast(s, 3.3);
+          if (!old.down) { Object.assign(old, { x: old.home.x, y: old.home.y, vx: 0, vy: 0, amp: 0 }); old.a = Math.atan2(car.x - old.x, old.y - car.y); }
+        };
+        const haul = dt => {
+          hum(dt); m.hit -= dt; const n = have(); v.boost = 1 + n * 0.09; m.leak = Math.max(0, m.leak - dt * 1.5); HUD.meter("leak", m.leak, true); HUD.timer(m.t -= dt);
+          if (m.leak > 20 && speed(v) > 2 && (m.drip -= dt) < 0) { m.drip = 0.22; R3.splat(v.x - Math.sin(v.a) * 2.6, v.y + Math.cos(v.a) * 2.6, 0.35 + m.leak * 0.006, v.z, 0.09, 0.42, 0.05, 0.8); }
+          if (m.leak >= 100) fail("it's all over the road. the road's glowing. that's evidence."); else if (m.t <= 0) fail("the state got there first. they brought clipboards.");
+        };
+        m.crash = n => { const k = have(); if (car === v && n > 3 && k && m.hit <= 0) { m.hit = 0.8; m.leak += Math.min(8 + k * 4, n * 1.4); SFX.hiss(v.x, v.y); } };
+        // whatever it is, it's been out here since the gusher. three little lights going around a bigger one, and a beam once you're parked
+        m.draw = night => {
+          const k = 0.35 + night * 0.65, t = performance.now() / 1000, n = have(), mid = 2; if (n) R3.light(v.x - Math.sin(v.a) * mid, v.y + Math.cos(v.a) * mid, 5 + n * 0.8, 0.04 * n * k, 0.17 * n * k, 0.05 * n * k);
+          for (const d of dig) if (!d.it.on && !d.it.fly && !d.it.hide && D(d, car) < 150) R3.light(d.it.x, d.it.y, 6, 0.15 * k, 0.8 * k, 0.2 * k);
+          if (m.i < N + 1 || D(eye, car) > 700) return; const z = eye.z + Math.sin(t * 0.9) * 1.2; R3.glow(eye.x, eye.y, z, 7, 3, 4, 3.2); for (let i = 0; i < 3; i++) { const a = t * 1.7 + i * TAU / 3; R3.glow(eye.x + Math.cos(a) * 4, eye.y + Math.sin(a) * 4, z - 0.6, 2.4, 0.8, 3.4, 1.4); }
+          R3.light(eye.x, eye.y, 26, 0.5 * k, 1.1 * k, 0.65 * k); if (m.up > 0) { R3.light(v.x, v.y, 8, 1.4 * k, 2.4 * k, 1.6 * k); for (let i = 1; i < 12; i++) { const q = i / 12; R3.haze(lerp(eye.x, v.x, q), lerp(eye.y, v.y, q), lerp(z, v.z + 1, q), 1.5 + q * 2.2, 0.05 * k, 0.1 * k, 0.06 * k); } }
+        };
+        const easy = p => m => { m.t = Math.max(m.t, 20 + leg(v, p, 13)); m.leak = Math.min(m.leak, 40); };
+        const steps = [Object.assign(getIn(v, "take the truck. the boss needs a few things moved."), { tick: hum })];
+        dig.forEach((d, i) => { const st = goTo(d, i ? `${N - i} to go` : "drive by the barrels close, they'll hop in. don't stop. don't crash.", { need: v, r: 9, fast: 1, tick: haul, after: () => { const it = d.it; it.slot = v.load = (v.load || 0) + 1; it.slot--; it.px = 0; it.fly = { t: 0, x: it.x, y: it.y, z: it.z, into: v }; for (let k = 0; k < 7; k++) GAME.smoke(it.x, it.y, 0.3, 0.5, 0.2, 0.5); m.t += leg(d, dig[i + 1] || hole) + (i + 1 < N ? 6 : 8); SFX.pickup(); HUD.toast(FOUND[i], 3.2); } }); steps.push(i ? save(st, easy(d)) : st); });
+        steps.push(save(goTo(hole, "take them out to the old gusher. leave them for the light.", { need: v, r: 8, tick: haul, after: () => { m.bonus = Math.round(Math.max(0, m.t) * 5 + (100 - m.leak) * 4); HUD.timer(null); HUD.meter("", null); } }), easy(hole)),
+          { text: "don't touch anything.", target: () => null, tick: dt => { const n = Math.floor(m.up / 0.6); m.up += dt; v.vx = v.vy = 0; if (Math.floor(m.up / 0.6) > n) { const it = m.items.filter(i => i.on).pop(); if (it) { it.on = null; it.fly = { t: 0, x: it.x, y: it.y, z: it.z, tx: eye.x, ty: eye.y, tz: eye.z - 1, gone: 1 }; v.load--; v.squash = 0.06; } else if (!m.said) { m.said = 1; HUD.toast("it says thank you. you didn't hear it. you just know.", 3.2); } } }, done: () => m.up > 0.6 * N + 3.4 });
+        return steps;
+      }, end: "that's $22,312 the boss didn't have to pay. you got some of it." },
   ];
   // parked at the curb a little ways down the street, and never in a corner where it plugs up traffic
   function curbSpot(p, along = 7) {
@@ -126,7 +163,7 @@ const MISSIONS = (() => {
   function next() { const m = cur, o = m.steps[m.i]; if (o && o.after) o.after(); if (cur !== m) return; m.i++; begin(); }
   function begin() { const m = cur, s = m.steps[m.i]; if (!s) return win(); if (s.save) checkpoint(m); if (s.enter) s.enter(); HUD.objective(s.text); HUD.dirty(); if (m.i > 0) SFX.tick(); }
   // everything it takes to put you back here: the step, where the car was, what was in it, and every number the mission keeps on m
-  function checkpoint(m) { const v = m.vital, nums = {}; for (const k in m) if (typeof m[k] === "number") nums[k] = m[k]; saved = { d: m.d, nums, stars: S.stars, at: { x: v.x, y: v.y }, items: m.items.map(o => ({ k: o.k, on: !!o.on, slot: o.slot })) }; }
+  function checkpoint(m) { const v = m.vital, nums = {}; for (const k in m) if (typeof m[k] === "number") nums[k] = m[k]; saved = { d: m.d, nums, stars: S.stars, at: { x: v.x, y: v.y }, items: m.items.map(o => ({ k: o.k, on: !!(o.on || o.fly && o.fly.into), slot: o.slot })) }; }
   // the mission's already set up from the top. move its car to the checkpoint, load it back up and put you in it
   function resume(m, c) {
     const v = m.vital, p = curbSpot(c.at, 0); for (let i = cars.length - 1; i >= 0; i--) if (cars[i] !== v && !cars[i].keep && D(cars[i], p) < 9) cars.splice(i, 1); const q = fits(v.type, p); Object.assign(v, { x: q.x, y: q.y, a: q.a, z: q.z || 0, vx: 0, vy: 0, av: 0 });
@@ -139,16 +176,17 @@ const MISSIONS = (() => {
   const again = () => !cur && SAVE.crime && lastT > 0 && !S.dead && !S.busted && !S.enter ? last : null;
   function retry(any, over) { const d = any ? last : again(), c = over ? null : saved; if (!d || S.dead || S.busted || S.enter) return false; if (cur) fail(""); if (S.mount) CREW.off(); for (const l of [cars, people]) for (let i = l.length - 1; i >= 0; i--) if (l[i].cop && l[i] !== car) l.splice(i, 1); GAME.setStars(0); GAME.clearHeli(); if (car !== player) GAME.leave(true); player.hp = 100; const p = c ? c.at : d.at; MAIN.warp(p.x, p.y, 7); start(d, c); return true; }
   GAME.on.death.push(() => { if (cur) fail(""); }); GAME.on.crash.push(n => { if (cur && cur.crash) cur.crash(n); }); GAME.on.exit.push(v => { if (v.spray && cur && cur.spray) { cur.spray(); cur.spray = null; } });
+  // what's in the bed. two across, three deep, then another layer, so nothing hangs out the tailgate. a tv rides on the roof and a gator gets the whole bed
+  function ride(it, v) { const f = [Math.sin(v.a), -Math.cos(v.a)], b = v.type === "pickup" ? 0.68 : v.type === "lifted" ? 1.24 : 1.43, bed = v.type === "pickup" || v.type === "lifted", big = it.k === "gator", n = it.slot || 0, o = !bed ? 0 : big ? -v.len * 0.32 : -v.len * 0.17 - (n >> 1) % 3 * 0.66, w = !bed || big ? 0 : (n & 1 ? 0.37 : -0.37); it.x = v.x + f[0] * o - f[1] * w; it.y = v.y + f[1] * o + f[0] * w; it.z = v.z + b + (bed && !big ? Math.floor(n / 6) * 0.47 : 0); it.a = v.a + (it.wig || 0); }
   hooks.step.push(dt => {
     if (wait > 0) wait -= dt; if (lastT > 0 && !S.dead && !S.busted) lastT -= dt; target = null;
     if (!cur) { if (!SAVE.crime || wait > 0 || S.stars || S.dead || S.busted) return; for (const d of list) if (D(d.at, car) < 4 && speed(car) < 4) return start(d); return; }
     const m = cur; if (m.vital && (m.vital.dead || m.vital.sinking > 1 || m.vital.gone)) return fail("you wrecked the ride"); const s = m.steps[m.i]; if (s.tick) s.tick(dt); if (cur !== m) return;
     if (s.need && car !== s.need) { target = { x: s.need.x, y: s.need.y, z: s.need.z, r: 3.4 }; if (!m.nag) { m.nag = 1; HUD.objective("get back in"); } } else { if (m.nag) { m.nag = 0; HUD.objective(s.text); } target = s.target ? s.target() : null; } if (s.done()) next();
     if (S.carry) { const [x, y] = [Math.sin(player.a), -Math.cos(player.a)]; Object.assign(S.carry, { x: player.x + x * 0.55, y: player.y + y * 0.55, z: player.z + (S.carry.k === "gator" ? 1.37 : 0.75), a: player.a + (S.carry.k === "gator" ? Math.PI / 2 : 0) }); }
-    // what's in the bed. two across, three deep, then another layer, so nothing hangs out the tailgate. a tv rides on the roof and a gator gets the whole bed
-    if (cur) for (const it of cur.items) if (it.on) { const v = it.on, f = [Math.sin(v.a), -Math.cos(v.a)], b = v.type === "pickup" ? 0.68 : v.type === "lifted" ? 1.24 : 1.43, bed = v.type === "pickup" || v.type === "lifted", big = it.k === "gator", n = it.slot || 0, o = !bed ? 0 : big ? -v.len * 0.32 : -v.len * 0.17 - (n >> 1) % 3 * 0.66, w = !bed || big ? 0 : (n & 1 ? 0.37 : -0.37); it.x = v.x + f[0] * o - f[1] * w; it.y = v.y + f[1] * o + f[0] * w; it.z = v.z + b + (bed && !big ? Math.floor(n / 6) * 0.47 : 0); it.a = v.a + (it.wig || 0); }
-      else if (it.fly) { const q = it.fly, t = Math.min(1, q.t += dt / 0.65); it.x = lerp(q.x, q.tx, t); it.y = lerp(q.y, q.ty, t); it.z = lerp(q.z, q.tz, t) + Math.sin(t * Math.PI) * 2.4; it.a += dt * 7; if (t >= 1) { it.fly = null; if (q.tz < 0.5) { it.hide = 1; SFX.splash(it.x, it.y); } else it.t = 2; } } else if (it.k === "crate" && it.t < 9) it.hide = 1;
+    if (cur) for (const it of cur.items) if (it.on) ride(it, it.on);
+      else if (it.fly) { const q = it.fly, t = Math.min(1, q.t += dt / 0.65); if (q.into) { ride(it, q.into); q.tx = it.x; q.ty = it.y; q.tz = it.z; if (t >= 1) { it.fly = null; it.on = q.into; SFX.thud(it.x, it.y); continue; } } it.x = lerp(q.x, q.tx, t); it.y = lerp(q.y, q.ty, t); it.z = lerp(q.z, q.tz, t) + Math.sin(t * Math.PI) * 2.4; it.a += dt * 7; if (t >= 1) { it.fly = null; if (q.gone) { it.hide = 1; SFX.hiss(it.x, it.y); } else if (q.tz < 0.5) { it.hide = 1; SFX.splash(it.x, it.y); } else it.t = 2; } } else if (it.k === "crate" && it.t < 9) it.hide = 1;
   });
-  hooks.frame.push(() => { const l = []; if (cur) { if (target && !target.isPed) l.push({ x: target.x, y: target.y, z: target.z, r: target.spec ? 3.2 : target.r || 5, col: "#ffd23f" }); } else if (!S.stars && SAVE.crime) for (const d of list) if (D(d.at, car) < 260) l.push({ x: d.at.x, y: d.at.y, z: d.at.z, r: 3, col: "#ffb03a" }); for (const p of GAME.places) if ((SAVE.crime || p.n) && l.length < 8 && D(p, car) < 200) l.push({ x: p.x, y: p.y, z: p.z, r: p.kind === "pawn" ? 1.6 : 3.4, col: { spray: "#3fc878", food: "#ff8f4a", wash: "#5fd4ec" }[p.kind] || "#4f97ff" }); R3.setMarkers(l); });
+  hooks.frame.push((dt, night) => { if (cur && cur.draw) cur.draw(night); const l = []; if (cur) { if (target && !target.isPed) l.push({ x: target.x, y: target.y, z: target.z, r: target.spec ? 3.2 : target.r || 5, col: "#ffd23f" }); } else if (!S.stars && SAVE.crime) for (const d of list) if (D(d.at, car) < 260) l.push({ x: d.at.x, y: d.at.y, z: d.at.z, r: 3, col: "#ffb03a" }); for (const p of GAME.places) if ((SAVE.crime || p.n) && l.length < 8 && D(p, car) < 200) l.push({ x: p.x, y: p.y, z: p.z, r: p.kind === "pawn" ? 1.6 : 3.4, col: { spray: "#3fc878", food: "#ff8f4a", wash: "#5fd4ec" }[p.kind] || "#4f97ff" }); R3.setMarkers(l); });
   return { open: () => cur || !SAVE.crime ? [] : list, get cur() { return cur; }, get target() { return target; }, start, fail, again, retry, get last() { return last; }, get saved() { return saved; }, get list() { return list; }, next };
 })();
