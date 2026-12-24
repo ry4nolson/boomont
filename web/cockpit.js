@@ -11,6 +11,7 @@ const COCKPIT = (() => {
   const CABIN = {
     ratrod: { eye: [-0.35, 0.19, 0.29], wheel: [0.165, 0.4, 0.32, 0.46], g: "box", look: { top: [0x39393c, 0.3], face: [0x2a2a2c, 0.2], wheel: [0x1d1d1f, 0.02], accent: [0x6d7072, 0.5], seat: [0x141416, 0.25], seat2: [0x1b1b1d, 0.25], paint: [0xff7416, 0.5], head: [0x3b3935, 0.02], pillar: [0x57514a, 0.2], floor: [0x2a2623, 0.15] }, spokes: 3, stick: "h", bits: "rod" },
     compact: { eye: [-0.35, 0.2, 0.4], wheel: [0.182, 0.42, 0.36, 0.5], g: "analog", look: { seat2: [0x3c4e63, 0.05] }, spokes: 3, bits: "tree" },
+    tantrum: { eye: [-0.35, 0.235, 0.56], wheel: [0.182, 0.42, 0.36, 0.5], g: "analog", look: { seat: [0x2c2d31, 0.06], seat2: [0x26406b, 0.06], accent: [0x9a9ea3, 0.6] }, spokes: 3 },
     sedan: { eye: [-0.36, 0.19, 0.4], wheel: [0.188, 0.42, 0.36, 0.5], g: "analog", look: { ...tan, accent: [0x4d2c14, 0.7] }, spokes: 4 },
     sports: { eye: [-0.36, 0.165, 0.33], wheel: [0.175, 0.36, 0.33, 0.5], g: "sport", look: { seat: [0x18181a, 0.25], seat2: [0x8d1a15, 0.25], accent: [0x1b1c1f, 0.8], head: [0x1a1a1b, 0.03], pillar: [0x1c1c1d, 0.05] }, spokes: 3, stick: "h" },
     muscle: { eye: [-0.36, 0.18, 0.38], wheel: [0.196, 0.4, 0.35, 0.5], g: "old", look: { top: [0x161617, 0.2], face: [0x1b1b1c, 0.25], accent: [0x5a3216, 0.7], wheel: [0x5b2f13, 0.65], seat: [0x1a1a1b, 0.35], seat2: [0x121213, 0.35], head: [0x232323, 0.04] }, spokes: 3, drill: 1, stick: "h", bits: "dice" },
