@@ -61,10 +61,10 @@ const PLANTS = (() => {
   // ---------------------------------------------------------------- drawing it
   // leaves stack up, so a pixel here has to be cheap. it gets one picture and one look at the shadows. clouds, haze, street lights and
   // what the sun does on the way through all get worked out at the corners
-  const VERT = `uniform vec3 uCam, uFocus, uSunD, uSunL, uFog, uLMc; uniform float uT, uFadeR, uDet, uFogD, uCloud, uPhOn; uniform sampler2D uFar, uLM, uNoise; uniform vec4 uFarB;
+  const VERT = `uniform vec3 uCam, uFocus, uSunD, uSunL, uFog, uLMc; uniform float uT, uFadeR, uNear, uDet, uFogD, uCloud, uPhOn; uniform sampler2D uFar, uLM, uNoise; uniform vec4 uFarB;
 varying vec3 vTone, vGlow, vHaze; varying vec2 vUv2; varying vec2 vAir; varying float vKind, vGone;
-// clears a path between the camera and the car
-float inway(vec3 p) { if (p.y < uFocus.y + 2.3) return 1.; vec3 D = uFocus - uCam; float t = clamp(dot(p - uCam, D) / dot(D, D), 0., 1.), r = uFadeR * (.35 + .65 * t); return smoothstep(r * .45, r, length(p - uCam - D * t)); }
+// clears a path between the camera and the car, and anything about to be all over the lens when you're down behind the car
+float inway(vec3 p) { float n = uNear > 0. ? smoothstep(uNear * .45, uNear, length(p - uCam)) : 1.; if (p.y < uFocus.y + 2.3) return n; vec3 D = uFocus - uCam; float t = clamp(dot(p - uCam, D) / dot(D, D), 0., 1.), r = uFadeR * (.35 + .65 * t); return n * smoothstep(r * .45, r, length(p - uCam - D * t)); }
 // everything the light does that doesn't need a pixel. w is where, n is which way it faces
 void lightUp(vec3 w, vec3 n, float thin) {
   vec3 vd = w - uCam; float d = length(vd.xz); vd = normalize(vd); vAir.x = 1. - exp(-pow(d / uFogD, 2.2)); vHaze = uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1;

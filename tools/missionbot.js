@@ -11,7 +11,7 @@ function drive(t,lim){const v=car;if(!path||D(pt,t)>12||path.off){path=HUD.findR
  const sp=v.speedF||0,s=Math.abs(sp);const at=L=>{let i=bi,q=bt,x,y;for(;i<path.length-1;i++){const l=Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]);const r=l*(1-q);if(r>=L){q+=L/(l||1);return[lerp(path[i][0],path[i+1][0],q),lerp(path[i][1],path[i+1][1],q)];}L-=r;q=0;}return path[path.length-1];};
  const [ax,ay]=at(5+s*0.45);let ang=Math.atan2(ax-v.x,-(ay-v.y)),da=angDiff(ang,v.a);
  const far=at(8+s*1.5),h1=Math.atan2(far[0]-ax,-(far[1]-ay)),bend=Math.abs(angDiff(h1,ang));
- let want=Math.min((GAME.S.stars&&m0().d.id!=="tv"?38:26),D(v,t)<200?4+D(v,t)*0.33:99);{const ch=GAME.S.stars>0&&m0().d.id!=='tv';if(Math.abs(da)>0.5)want=Math.min(want,ch?13:9);if(bend>0.4)want=Math.min(want,ch?17:12);}if(D(v,t)<5)want=0;if(lim)want=Math.min(want,lim);
+ let want=Math.min((GAME.S.stars&&m0().d.id!=="tv"?38:26),D(v,t)<200&&!m0().steps[m0().i].fast?4+D(v,t)*0.33:99);{const ch=GAME.S.stars>0&&m0().d.id!=='tv';if(Math.abs(da)>0.5)want=Math.min(want,ch?13:9);if(bend>0.4)want=Math.min(want,ch?17:12);}if(D(v,t)<5&&!m0().steps[m0().i].fast)want=0;if(lim)want=Math.min(want,lim);
  // pick the clearest way to point the nose
  const chase=GAME.S.stars>0&&m0().d.id!=="tv";
  {const near=cars.filter(o=>o!==v&&Math.abs(o.x-v.x)<60&&Math.abs(o.y-v.y)<60&&Math.abs(o.z-v.z)<2),R=chase?[5,8,12,17,23,30]:[5,8,12,16,20];let bestC=1e9,bo=0,bfree=99;const hd=v.a+da;
