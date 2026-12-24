@@ -32,6 +32,7 @@ const COLON = (() => {
   // every column and the piece of wall behind it
   const BAYS = WALKS.flatMap(([x0, y0, x1, y1, nx, ny]) => { const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L, n = Math.round(L / 4.6), w = L / n; return Array.from({ length: n }, (_, i) => { const wx = x0 + ux * (i + 0.5) * w, wy = y0 + uy * (i + 0.5) * w; return { i, w, wx, wy, nx, ny, a: Math.atan2(uy, ux), x: wx + nx * (DEEP - 0.4), y: wy + ny * (DEEP - 0.4) }; }); });
   // once a block: where nobody parks, and the lights
+  const busy = (x, y) => [TABLE, SAX].some(q => Math.hypot(q.x - x, q.y - y) < 3.2) || BAYS.some(q => Math.hypot(q.x - x, q.y - y) < 1.6);      // no junk on the table
   function place(c) {
     const posts = BAYS.filter(q => inChunk(c, q.x, q.y)); if (posts.length) for (const k of ["autoSpots", "lotSpots"]) if (c[k]) c[k] = c[k].filter(s => !posts.some(q => Math.hypot(s.x - q.x, s.y - q.y) < 3.6));
     for (const q of posts) if (q.i % 3 === 1) c.lamps.push({ x: q.wx + q.nx * 1.5, y: q.wy + q.ny * 1.5, z: 2.85, wall: 6, lot: 1, rgb: [1.7, 1.45, 1.05] });
@@ -64,5 +65,5 @@ const COLON = (() => {
       box(SAX.x + U_[0] * 0.3, 0, SAX.y + U_[1] * 0.3, 1.5, 0.24, 0.8, A, "kit", bk);
     }, { keep: 0.8, hard: 2.5, col: [1, 0.7, 0.2], low: 0.1 });
   }
-  return { NAME, CLUB, TABLE, BOSS, SEAT, GUYS, LOT, GATE, N, U: U_, out, spare, place, raise };
+  return { NAME, CLUB, TABLE, BOSS, SEAT, GUYS, LOT, GATE, N, U: U_, out, busy, spare, place, raise };
 })();
