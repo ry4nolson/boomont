@@ -121,11 +121,15 @@ map data © openstreetmap contributors, overture maps, microsoft, odbl. aerial p
 
 ## the look
 
-roads carry a second set of coordinates (`rd`) so the shader knows where tires run, see "bad roads". `TEX.wear` is the stains. trees are cards with leaves on them (`treeGeometry`), cars are one skin (`shell` in models.js) with panel gaps drawn by the shader. poles, wires, fences, parking rows, yard junk and store lights are planned in world.js from the map, nothing is placed by hand. on wet nights `shine` in render3d.js draws every light twice.
+roads carry a second set of coordinates (`rd`) so the shader knows where tires run, see "bad roads". `TEX.wear` is the stains. trees are cards with leaves on them (`treeGeometry`), cars are one skin (`shell` in models.js) with panel gaps drawn by the shader. poles, wires, fences, parking rows, yard junk and store lights are planned in world.js from the map, nothing is placed by hand.
 
 on hot dry afternoons the far end of the road picks up the sky (`uHeat`, road material only, low cameras only). nothing on screen moves, that read as a bug.
 
 lights come in two halves, both in render3d.js. `light` is what lands on the ground, drawn from above into one texture: pools under lamps, low beams (hot stripe, dim spill, longer on the right), tail lights. `glow` is the lamp itself: a small hot lens with a faint halo. use `aim` for anything that points somewhere, so you don't see it from behind or from on top. `haze` is for lit up air. a bare `glow` with a big size turns back into a ball, so don't.
+
+`light` fills two textures at once. `uLM` is how much light, `uLD` is where it comes from (over to the lamp, and how high up it is), averaged over every lamp that reaches there. so a wall facing the lamp is bright, the back of it isn't, and the light stops a little above the lamp. that's why `z` on a lamp matters. `spill` reads `uLM` blurry, for light bouncing off the road and for what a car reflects at night.
+
+wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from under the road, small, into `uMir`, and the road shader lays it down. standing water is sharp, wet pavement smears it toward you. to get something in there, put its mesh on layer 4 (`mesh.layers.enable(4)`), and keep it cheap. `wet` in the graphics levels is how much smaller than the screen that picture is. 0 turns it off, and then `shine` fakes it by drawing every light twice. in the driver's seat it takes turns with the mirrors.
 
 ## scans
 
