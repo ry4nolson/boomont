@@ -73,7 +73,7 @@ const HUD = (() => {
   }
   function zoomMap(f, sx = innerWidth / 2, sy = innerHeight / 2) { const s = clamp(view.s * f, 0.035, 1.6), a = (sx - innerWidth / 2), b = (sy - innerHeight / 2); view.x += a / view.s - a / s; view.y += b / view.s - b / s; view.s = s; drawBig(); }
   function setPick(q) { pick = q; waypoint = q; route = null; if (q) { routeT = 0; gps(1); } spots(); drawBig(); }
-  function mapPad(dt) { if (!pad.on || !(pad.x || pad.y || pad.zoom)) return; view.x += pad.x * dt * 620 / view.s; view.y += pad.y * dt * 620 / view.s; view.x = clamp(view.x, MAP.bounds[0], MAP.bounds[2]); view.y = clamp(view.y, MAP.bounds[1], MAP.bounds[3]); if (pad.zoom) view.s = clamp(view.s * Math.exp(pad.zoom * 1.8 * dt), 0.035, 1.6); const l = WORLD.landmarks.find(l => Math.hypot(l.x - view.x, l.y - view.y) * view.s < 22), q = l ? placeOf(l) : snapToRoad(view.x, view.y); pick = q; hide("mapgo", false); text("mapwhere", q.n || streetAt(q.x, q.y)); drawBig(); }
+  function mapPad(dt) { const pz = Math.abs(pad.ry) > 0.3 ? -pad.ry : 0; if (!pad.on || !(pad.x || pad.y || pz)) return; view.x += pad.x * dt * 620 / view.s; view.y += pad.y * dt * 620 / view.s; view.x = clamp(view.x, MAP.bounds[0], MAP.bounds[2]); view.y = clamp(view.y, MAP.bounds[1], MAP.bounds[3]); if (pz) view.s = clamp(view.s * Math.exp(pz * 1.8 * dt), 0.035, 1.6); const l = WORLD.landmarks.find(l => Math.hypot(l.x - view.x, l.y - view.y) * view.s < 22), q = l ? placeOf(l) : snapToRoad(view.x, view.y); pick = q; hide("mapgo", false); text("mapwhere", q.n || streetAt(q.x, q.y)); drawBig(); }
   // street names on the big map, laid along the street. the busy streets go first and nothing prints over anything else
   let chains = null;
   function chain() {
