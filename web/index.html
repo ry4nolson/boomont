@@ -43,6 +43,7 @@
   #carname, #station { position: absolute; right: calc(24px + var(--sr)); opacity: 0; white-space: nowrap; } #carname { bottom: 128px; font-size: 30px; font-weight: 800; font-style: italic; } #station { bottom: 162px; color: var(--sodium); font-size: 20px; }
   .in { animation: nm 3.6s ease-out; } @keyframes nm { 0% { opacity: 0; transform: translateX(24px); } 10%, 78% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 
+  #preview { position: absolute; left: 50%; bottom: var(--sb); transform: translateX(-50%); white-space: nowrap; font-size: 13px; line-height: 14px; padding: 0 8px; background: rgba(10,10,12,.72); border-radius: 4px 4px 0 0; color: var(--sodium); } #title #tnote { margin-top: 12px; color: var(--sodium); }
   #top { position: absolute; left: 50%; top: calc(20px + var(--st)); transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; }
   #timer { font-size: 42px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } #timer.low { color: var(--bad); }
   #meter { display: flex; align-items: center; gap: 10px; } #meter i { display: block; width: 170px; height: 10px; background: rgba(0,0,0,.55); box-shadow: 0 0 0 1px rgba(255,255,255,.2); } #mb { display: block; height: 100%; }
@@ -86,6 +87,19 @@
   @media (prefers-reduced-motion: reduce) { #go, #stars.evade svg.on { animation: none; } }
   @media (max-width: 639px) { #tc button { width: 78px; height: 78px; font-size: 18px; background: rgba(10,10,12,.34); } #tc #t-brake, #tc #t-gas { width: 92px; height: 92px; font-size: 20px; } #t-gas { bottom: calc(126px + var(--sb)); } #t-hb { right: calc(122px + var(--sr)); } #tc #t-door { width: 66px; height: 66px; font-size: 15px; right: calc(124px + var(--sr)); bottom: calc(110px + var(--sb)); } body.touch #speedo { right: auto; left: calc(14px + var(--sl)); bottom: auto; top: calc(166px + var(--st)); transform: none; } body.touch #cb { margin: 4px 0 0; } }
   @media (max-height: 560px) { body.touch #low { bottom: auto; top: calc(12px + var(--st)); width: min(420px, calc(100vw - 480px)); } }      /* phone on its side. long lines ran off the top */
+  /* the small buttons, so none of them sit on each other. --r is the top row. cops and missions add stars and cash, so everything starts lower */
+  body.touch.playing #b-full { left: calc(174px + var(--sl)); top: calc(14px + var(--st)); transform: none; } body.touch { --r: 82px; } @media (min-width: 901px) { body.touch { --r: 92px; } } body.touch.calm { --r: 46px; } body.touch #tc :is(#t-map, #t-pause, #t-cam) { top: calc(var(--r) + var(--st)); } body.touch #tc :is(#t-in, #t-radio) { top: calc(var(--r) + 58px + var(--st)); } body.touch #tc #t-out { top: calc(var(--r) + 114px + var(--st)); }
+  body.touch:not(.calm) :is(#clock, #fps) { position: absolute; right: calc(100% + 10px); top: 3px; white-space: nowrap; } body.touch:not(.calm) #fps { top: 28px; }
+  @media (orientation: portrait) and (max-width: 639px) { body.touch:not(.calm) { --r: 136px; } body.touch:not(.calm) :is(#clock, #fps) { position: static; }
+    body.touch #tc :is(#t-map, #t-pause) { top: calc(var(--r) + var(--st)); } body.touch #tc :is(#t-pause, #t-cam) { right: calc(92px + var(--sr)); } body.touch #tc :is(#t-cam, #t-in) { top: calc(var(--r) + 56px + var(--st)); } body.touch #tc :is(#t-radio, #t-out) { top: calc(var(--r) + 112px + var(--st)); }
+    body.touch.playing #b-full { left: auto; right: calc(18px + var(--sr)); top: calc(var(--r) + 168px + var(--st)); } }
+  @media (orientation: portrait) and (max-width: 383px) { #tc #stick { left: calc(82px + var(--sl)); } }
+  @media (orientation: landscape) and (max-height: 340px) { #tc #stick { top: calc(100% - 86px - var(--sb)); } }
+  @media (orientation: landscape) and (max-height: 450px) { body.touch #tc :is(#t-in, #t-out, #t-radio) { top: calc(var(--r) + 54px + var(--st)); } body.touch #tc #t-out { right: calc(72px + var(--sr)); } body.touch #tc #t-radio { right: calc(126px + var(--sr)); } body.touch #tc #t-door { right: calc(244px + var(--sr)); bottom: calc(28px + var(--sb)); }
+    #tc:has(#t-brake[hidden]) #t-gas { bottom: calc(22px + var(--sb)); }      /* on foot there's no brake, so hit goes there. with pedals, all four sit in a row */
+    body.touch #tc:has(#t-gas:not([hidden])):has(#t-brake:not([hidden])) { & :is(#t-gas, #t-brake) { width: 84px; height: 84px; bottom: calc(22px + var(--sb)); } & #t-brake { right: calc(110px + var(--sr)); } & #t-hb { width: 76px; height: 76px; right: calc(202px + var(--sr)); } & #t-door { width: 70px; height: 70px; right: calc(286px + var(--sr)); bottom: calc(22px + var(--sb)); } }
+    body.touch:has(#t-gas:not([hidden])):has(#t-brake:not([hidden])) #speedo { right: auto; left: calc(188px + var(--sl)); transform: none; } }
+  @media (orientation: landscape) and (max-width: 720px) { body.touch #speedo { right: auto; left: calc(188px + var(--sl)); bottom: calc(14px + var(--sb)); top: auto; transform: none; } }
 </style>
 </head>
 <body>
@@ -95,6 +109,7 @@
   <div id="top"><div id="timer" hidden></div><div id="meter" hidden><span id="ml"></span><i><b id="mb"></b></i></div></div>
   <div id="tr"><div id="stars"></div><div id="cash">$0</div><div id="cashd"></div><div id="gun"></div><div id="clock"></div><div id="fps" hidden></div></div>
   <div id="bl"><canvas id="radar"></canvas><div id="vitals"><i><b id="hp"></b></i><i><b id="ap"></b></i></div><div id="street"></div></div>
+  <div id="preview" hidden></div>
   <div id="station"></div><div id="carname"></div>
   <div id="speedo" hidden><span id="mph">0</span><small>mph</small><div id="cb"><div id="carhp"></div></div></div>
   <div id="low"><div id="scan" hidden><b></b> <span></span></div><div id="toast" role="status"></div><div id="hint" hidden></div><div id="obj" hidden></div></div>
@@ -105,6 +120,7 @@
 <div id="title" hidden>
   <h1><span>409</span></h1>
   <p>boomont, texas. the good parts, closer together. go drive around.</p>
+  <p id="tnote" hidden></p>
   <div id="go">press anything</div>
   <footer>map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap contributors</a>, overture maps, microsoft. aerial photos usda naip and txgio. laser scan usgs and txgio. car body on the rat rod based on <a href="https://sketchfab.com/3d-models/honda-s2000-da3ed72a753f45df908a1e67492fc091" target="_blank" rel="noopener">a model by waqas alam</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">cc by 4.0</a>, changed. parody. the folks with names said yes, nobody else in here is real.</footer>
 </div>

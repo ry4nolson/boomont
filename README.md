@@ -27,7 +27,7 @@ controller: the gta 6 default layout, xbox names. right stick looks around, clic
 
 the free look is `lookAround` in main.js. `camBase` is the way you're headed and `camYaw` is where the camera points, so steering and walking use the first one and drawing uses the second. let go in a moving car and it drifts back after about a second. parked, it stays put.
 
-going under a bridge, straight down and tilted both swing the camera down behind the car, stay there till you're out the other side, and climb back up. behind the car just ducks. it's all in `web/under.js`. the bridges come from the road heights, so a new overpass works by itself. a spot that needs its own shot gets a line in `PLACES`, like `{ x: -1341, y: 55, r: 40, back: 14 }`: where, how far around it, and whichever numbers from `SHOT` are different. `off: true` turns it off there. if you're holding a direction on foot or on touch while it swings, it keeps meaning the same way until you let go. if the view's slid off the car, it comes back for the bridge once you let go. parked, or still dragging, it stays where you put it.
+going under a bridge, straight down and tilted both bring the camera down on a slant and move in, and the piece of bridge over you goes see through till you're out the other side. the view never turns. north stays up, because the stick goes by the screen and a push has to mean the same thing the whole way. behind the car just ducks. it's all in `web/under.js`, and the hole is `HOLE` in `web/shaders.js`, on the bridge copies of the road materials (`asphaltUp` and friends). the bridges come from the road heights, so a new overpass works by itself. a spot that needs its own shot gets a line in `PLACES`, like `{ x: -1341, y: 55, r: 40, back: 28 }`: where, how far around it, and whichever numbers from `SHOT` are different. `off: true` turns it off there. if the view's slid off the car, it comes back for the bridge once you let go. parked, or still dragging, it stays where you put it.
 
 ## the live site
 
@@ -147,7 +147,7 @@ two halves. the stress test finds out what a real phone or computer can take, an
 
 **the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about three minutes: every graphics level, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. the drives run the way the game does, held to an even 30 or 60, and say how many frames were late. it does every camera and ends with something you can copy and send. it doesn't change your settings.
 
-**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. it runs by itself on every pull request (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. it unloads far off blocks between spots, so where it was before doesn't change the numbers. in the real game they hang around a while.
+**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. it unloads far off blocks between spots, so where it was before doesn't change the numbers. in the real game they hang around a while.
 
 ```
 npm install --no-save playwright three@0.158.0
@@ -189,6 +189,8 @@ a store with a parking lot faces the lot (`lotSide`). the sides nobody comes in 
 
 wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
 
+**the top level.** `top` in `Q` (main.js) is for computers with room to spare. it gets shadows twice as sharp and sun shafts (`RAY_FRAG`, a quarter size pass that walks from every pixel toward the sun and counts open sky). phones start one level down and don't pay for any of it. the daytime color grade is in `COMPOSITE_FRAG` and everybody gets that one, it's about free.
+
 **contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on, only the top two levels have it, and the driver's seat skips it.
 
 blocks get built in small bites now (`buildChunk` is a generator), so driving into a new one hitches less than it used to.
@@ -214,13 +216,23 @@ before and after: `plans/refinery-before-after.jpg`
 
 on purpose. real boomont streets are tan concrete slabs held together with tar. `made()` in world.js picks what a road is made of and how old it is, and packs that in one number: neighborhood concrete (the worst), big road, asphalt, interstate (the best of the bunch, you still have to drive on it), mlk, and the dark ring road at the mall. the `o.lane` part of shaders.js draws it: slabs, joints, sealed cracks, shattered slabs, broken corners, patches, potholes and puddles. `bad` in there is the one number to turn up or down. `TEX.tar` is the crack picture: red is tar, green is shattered, blue is pebbles.
 
-none of it changes how anything drives. potholes and curbs are only looks.
+the potholes and cracks don't change how anything drives. the curbs on the big roads do, see "curbs".
 
-`kerb()` in world.js pours the curbs in short pieces. some are chipped, sunk or missing, and they drop at driveways. mlk skips all of this.
+`kerb()` in world.js pours the curbs in short pieces. some are chipped, sunk or missing, and they drop at driveways. mlk's are perfect.
 
 `r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`lanes` in traffic.js). signals lie on their side, red on the left.
 
 where two streets cross, only one gets drawn. two at the same height makes the graphics chip flip between them every frame, and the corner flickers. `beats` in world.js picks who's on top (bigger road first, then the wider street), and `lay` cuts everybody else out around it. bridges are left alone. anything new that's flat and sits at road height should go through `lay` too.
+
+## curbs
+
+the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown and so on) have real sidewalks, 18 cm up, that you bump over. neighborhood streets keep the flat ones. so do feeders and a couple of country roads (`NO_WALK` in core.js), they've got ditches.
+
+`kerbAt(x, y)` in core.js is the whole thing: 0 is the street or the grass, 1 is up on the walk. world.js draws from it (`lip` is the curb, `walkway` is the walk and the grass behind it) and everything else asks it, so what you see is what you hit. it ramps down at driveways, side streets, lots, train tracks and corners. `groundAt().z` doesn't include it, so add `kerbAt(x, y) * CURB` if you're standing something on the ground. props do that by themselves.
+
+`curbs()` in game.js is what the car does about it. each wheel finds out how high the ground is, the body rides on top, and hitting one with some speed throws the car up a little. it takes a couple percent of your speed. no damage, and it never turns the wheel. the median on mlk works the same way.
+
+`node tools/curbcheck.js` hits a curb with four cars at every speed and angle and says if one ever acts like a wall. run it after touching drive(), the curbs or the shape of the roads.
 
 ## how traffic drives
 
@@ -240,7 +252,7 @@ a body is a skin stretched around the car's outline with the wheel arches cut ou
 
 there are two of each: about 15,000 triangles up close, about 3,500 far off. render3d.js picks by how big the car is on screen. the up close ones get made one at a time while the title is up.
 
-the up close ones have glass you can see through (`web/seats.js`). it adds about 500 triangles of seats, dash and wheel to the car's own mesh, pulls the real windows out into a second mesh that gets drawn last, and the shader hollows out the cabin, since the body runs right through it. the driver is one of the people, sat down, hands bent to reach that car's wheel. drag them out and it's the same person. behind the car and in the driver's seat you only get drivers within 30 m. far off cars have plain dark glass.
+the up close ones have glass you can see through (`web/seats.js`). it adds about 500 triangles of seats, dash and wheel to the car's own mesh, pulls the real windows out into a second mesh that gets drawn last, and the shader hollows out the cabin, since the body runs right through it. the driver is one of the people, sat down, hands bent to reach that car's wheel. the first time somebody sits in a kind of car it measures the roof over their head (`bend`). if it's tight they lean back, and if that's still not enough they get a little smaller. boots and robes stop at the car's floor, door and front wheel. drag them out and it's the same person. behind the car and in the driver's seat you only get drivers within 30 m. far off cars have plain dark glass.
 
 a new car gets all of it for free if it's made with `cab()` and has a line in `CABIN` (cockpit.js). glass that's just stuck on a wall stays solid.
 

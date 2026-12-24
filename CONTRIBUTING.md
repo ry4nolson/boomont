@@ -15,12 +15,14 @@ open http://localhost:8000. nothing to install, no build step. change a file in 
 
 1. fork the repo on github, then make a branch: `git checkout -b my-thing`
 2. one thing per pull request. small ones go in faster.
-3. if you can see it in the game, put a screenshot in the pull request.
+3. if you can see it in the game, put a screenshot in the pull request. there's also a "try it" line down by the checks that opens your version, so anybody can play it.
 4. going to spend more than an evening on it? open an issue first, so two people don't build the same thing.
 
 nothing you send can change the live game until it gets merged, so don't worry about breaking it.
 
 ## the checks
+
+run these on your own machine before you send it. github's copy is only there to catch what slipped by.
 
 | what you touched | run this | what you want |
 | --- | --- | --- |
@@ -28,7 +30,7 @@ nothing you send can change the live game until it gets merged, so don't worry a
 | traffic | `node tools/trafficcheck.js` | nothing spinning, overlapping or stuck |
 | anything you can see | `node tools/budget.js` | under budget (README "staying fast" has the setup) |
 
-the first and last also run by themselves on your pull request. if it's your first one, they might sit there until ryan clicks ok. a red one means it doesn't go in yet. don't raise a limit in `tools/budget.json` to get past it.
+the first and last also run by themselves on your pull request, every time you push. (ryan's own only run once, when it's opened. if that one goes red: fix it, run it at home, push, then flip it to draft and back to ready to run it again.) if it's your first one, they might sit there until ryan clicks ok. a red one means it doesn't go in yet. don't raise a limit in `tools/budget.json` to get past it.
 
 ## the rules
 
@@ -55,7 +57,7 @@ there's a starter piece of lumberton in there: main street and about 420 buildin
 
 http://localhost:8000/?town=lumberton
 
-hit m, tap up north past the edge of boomont, and jump there. or drive up 69.
+that starts you on main street in lumberton. there's a line at the bottom of the screen that says it's a preview, so nobody thinks it's done. boomont is still there, 69 south takes you to it.
 
 ## 1. pick your box
 
@@ -121,7 +123,7 @@ node tools/drivecheck.js --town lumberton
 node tools/trafficcheck.js --town lumberton
 ```
 
-then drive around in it. `?town=lumberton` on the address.
+then drive around in it. `?town=lumberton` on the address starts you in town, on the biggest road, looking at the most buildings. name two towns and you start in the last one.
 
 ## 5. send it
 

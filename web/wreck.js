@@ -86,7 +86,7 @@ const WRECK = (() => {
       const sp = Math.hypot(o.vx, o.vy), door = o.z === Z.left || o.z === Z.right, tall = o.w ? lerp(o.hx[1], o.hx[0], clamp(o.r / 1.5, 0, 1)) : door ? o.hx[0] : Math.min(o.hx[1], 0.16);
       if (!o.still) {
         const nx = o.x + o.vx * dt, ny = o.y + o.vy * dt; if (BUMP.house(nx, ny)) { o.vx *= -0.35; o.vy *= -0.35; } else { o.x = nx; o.y = ny; }
-        const g = groundAt(o.x, o.y, o.h).z, down = o.h - tall <= g + 0.02; o.h += o.vz * dt; o.vz -= 13 * dt;
+        const g = groundAt(o.x, o.y, o.h).z + (o.h < 3 ? kerbAt(o.x, o.y) * CURB : 0), down = o.h - tall <= g + 0.02; o.h += o.vz * dt; o.vz -= 13 * dt;
         if (o.h - tall < g) { o.h = g + tall; if (o.vz < -2.5) { SFX.crash(o.x, o.y, 2.2); GAME.sparks(o.x, o.y, g + 0.1, 3); o.vz *= -0.32; o.wp *= 0.5; o.wr *= 0.5; o.wa *= 0.7; } else o.vz = 0; }
         if (o.w) {                                         // a wheel rolls till it's too slow to stand up, then it lies down
           if (sp > 0.6) o.a += angDiff(Math.atan2(o.vx, -o.vy), o.a) * Math.min(1, dt * 5); o.spin += sp / Math.max(0.2, o.hx[1]) * dt; const k = Math.exp(-dt * (down ? 0.55 : 0.1)); o.vx *= k; o.vy *= k;

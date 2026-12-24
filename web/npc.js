@@ -101,12 +101,13 @@ const NPC = (() => {
     }
   }
   // parked cars come from the driveways and stalls the world builder laid out
-  let parkT = 0;
+  let parkT = 0, lotMax = 46;
   function spawnParked(warm) {
     const fresh = []; let n = 0; for (const c of cars) if (c.parked) n++;
-    for (const ch of WORLD.near(camX, camY, 190)) for (const s of ch.spots) {
-      if (n > (s.t ? 60 : 46)) continue; const d = Math.hypot(s.x - camX, s.y - camY); if (s.used) { if (d > 330) s.used = false; continue; }
-      if (d > 185 || (!warm && !hiddenSpot(s.x, s.y, 7)) || Math.hypot(s.x - car.x, s.y - car.y) < 6) continue;
+    const open = []; for (const ch of WORLD.near(camX, camY, 190)) for (const s of ch.spots) { const d = Math.hypot(s.x - camX, s.y - camY); if (s.used) { if (d > 330) s.used = false; } else if (d <= 185) open.push([d, s]); }
+    open.sort((a, b) => a[0] - b[0]);      // closest first, or the lot you're in sits empty while one two blocks over fills up
+    for (const [, s] of open) {
+      if (n > (s.t ? lotMax + 14 : lotMax)) continue; if ((!warm && !hiddenSpot(s.x, s.y, 7)) || Math.hypot(s.x - car.x, s.y - car.y) < 6) continue;
       const t = s.t || pickType(); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; cars.push(v); fresh.push(v); n++;
     }
   }
@@ -120,7 +121,7 @@ const NPC = (() => {
   function rejoin(a, going) {
     const n = nearestRoad(a.x, a.y, going ? 14 : 24, false, 6); if (!n || !carOK(n.s.r)) return false; const s = n.s, r = s.r, dx = s.bx - s.ax, dy = s.by - s.ay, along = (Math.sin(a.a) * dx - Math.cos(a.a) * dy) / (Math.hypot(dx, dy) || 1), T = segT(a.x, a.y, s.ax, s.ay, s.bx, s.by), d = r.o || along > 0 ? 1 : -1, px = lerp(s.ax, s.bx, T), py = lerp(s.ay, s.by, T), out = Math.hypot(a.x - px, a.y - py);
     if (going ? (r.o ? along : Math.abs(along)) < 0.85 || out > r.w / 2 - a.wid / 2 : out > r.w / 2 && !clearLine([a.x, a.y], [px, py])) return false;
-    const i = d === 1 ? s.i : s.i + 1, L = segDir(r, i, d)[2], t = T * L; DRIVE.resume(a, r, i, d, Math.max(0, (d < 0 ? L - t : t) - a.len * 0.28)); a.mode = "lane"; a.back = out > r.w / 2 ? 1 : 0; return true;
+    const i = d === 1 ? s.i : s.i + 1, L = segDir(r, i, d)[2], t = T * L; DRIVE.resume(a, r, i, d, Math.max(0, (d < 0 ? L - t : t) - a.len * 0.28)); a.mode = "lane"; a.hop = undefined; a.back = out > r.w / 2 ? 1 : 0; return true;
   }
 
   // ---------------------------------------------------------------- people
@@ -201,5 +202,5 @@ const NPC = (() => {
     }
     for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.job && !a.down) { if (gone(a, 90)) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && gone(a, 90)) people.splice(n, 1); continue; } if (gone(a, 90)) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
   }
-  return { step, near, inView, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; } };
+  return { step, near, inView, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
 })();

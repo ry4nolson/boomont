@@ -104,6 +104,7 @@ const BUMP = (() => {
       if (p.vz || p.hop) { p.hop = (p.hop || 0) + p.vz * dt; p.vz -= 12 * dt; if (p.hop <= 0) { p.hop = 0; p.vz = p.vz < -3 ? -p.vz * 0.3 : 0; p.vx *= 0.6; p.vy *= 0.6; } p.air = p.hop > 0.02; busy = true; if (p.spin) p.a += p.spin * dt; }
       if (p.fold) { p.sq += (p.fold - p.sq) * Math.min(1, dt * 11); if (p.sq - p.fold > 0.01) busy = true; }
       else if (p.th < p.lie) { p.w += 7 * Math.sin(p.th + 0.06) / Math.sqrt(Math.max(0.5, p.ht * 0.3)) * dt; p.th += p.w * dt; busy = true; if (p.th >= p.lie) { p.th = p.lie; if (p.ht > 2.4) land(p); } }
+      if (p.z > 0 && p.z < 0.3) p.z += (kerbAt(p.x, p.y) * CURB - p.z) * Math.min(1, dt * 8);      // slid off the curb
       p.up = p.D * Math.sin(p.th); if (p.pose) p.pose(p); if (!busy && p.t > 0.3) moving.splice(i, 1);
     }
     if (moving.length) env.treeHit = env.fenceHit = 0.2; for (const d of downs) d.t += dt;
