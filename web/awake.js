@@ -3,7 +3,7 @@
 "use strict";
 const AWAKE = (() => {
   let lock = null, asking = false, no = false, vid = null;
-  const want = () => GAME.S.state === "play" && !document.hidden;
+  const want = () => GAME.S.state === "play" && !document.hidden && !DEMO.tired;
   // some apps that wrap the game don't allow the real way. browsers also stay awake for a playing video, so play a tiny one nobody sees
   function video(on) {
     if (!on) { if (vid) vid.pause(); return; }

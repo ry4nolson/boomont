@@ -137,7 +137,7 @@ const GAME = (() => {
   function impact(v, n) { hurtCar(v, dent(Math.max(0, n - 4) * 1.9 / Math.sqrt(v.spec.mass)), null); if ((v.hitT || 0) < performance.now()) { v.hitT = performance.now() + 250; SFX.crash(v.x, v.y, n); if (v === car) { shake = Math.max(shake, Math.min(16, n * 0.6)); fire("crash", n); } } }
   // it's coming down. e is what got hit, bump.js handles how it falls
   function smash(e, vx, vy) {
-    const p = e.o, sp = Math.hypot(vx, vy); BUMP.knock(e, vx, vy); if (e.soft) return; sparks(e.x, e.y, (e.z0 || 0) + 0.6, e.tree || e.k === "fence" ? 0 : e.ht > 3 ? 12 : 4); if (e.k === "fence" || e.tree) BUMP.bits(e.x, e.y, 0.5, e.tree ? 8 : 6, e.tree ? [0.3, 0.2, 0.12] : BUMP.tint(p));
+    const p = e.o, sp = Math.hypot(vx, vy); BUMP.knock(e, vx, vy); if (e.soft) return; if (e.k === "stick") { BUMP.bits(e.x, e.y, 0.3, 3, BUMP.tint(p), 3); return sp; } sparks(e.x, e.y, (e.z0 || 0) + 0.6, e.tree || e.k === "fence" ? 0 : e.ht > 3 ? 12 : 4); if (e.k === "fence" || e.tree) BUMP.bits(e.x, e.y, 0.5, e.tree ? 8 : 6, e.tree ? [0.3, 0.2, 0.12] : BUMP.tint(p));
     if (e.k === "hydrant" || e.k === "bighydrant") for (let i = e.k === "hydrant" ? 1 : 4; i--;) fountains.push({ x: e.x, y: e.y, t: 40 });
     if (e.k === "lamp" || e.k === "finelamp" || e.k === "lotlamp") for (const c of WORLD.near(e.x, e.y, 4)) for (const l of c.lamps) if (!l.off && (l.lot || !l.wall) && Math.hypot(l.x - e.x, l.y - e.y) < 2.6) { l.off = 1; flashes.push({ x: l.x, y: l.y, t: 0.15, r: 12, c: [3, 3, 4] }); }
     return sp;
@@ -150,7 +150,7 @@ const GAME = (() => {
       if (e.soft) { if (sp > 1) smash(e, v.vx, v.vy); continue; }
       const vn = (v.vx - v.av * (cy - v.y)) * nx + (v.vy + v.av * (cx - v.x)) * ny, m = Math.sqrt(v.spec.mass || 1), gas = v === car && Math.abs(S.pedal || 0) > 0.3; let go = !e.solid && vn > e.hard / m;
       if (!e.solid && !go && gas) { lean = true; v.leanT = (v.leanT || 0) + dt; if (v.leanT > 0.45) { go = true; v.leanT = 0; } }      // too slow to snap it off, so you push till it gives
-      if (go) { const k = clamp(1 - (1 - e.keep) / m, 0.25, 1), lost = sp * (1 - k); smash(e, v.vx + nx * 0.5, v.vy + ny * 0.5); v.vx *= k; v.vy *= k; hurtCar(v, dent(lost * 0.55), null, cx, cy); SFX.crash(cx, cy, 3 + lost); if (e.keep < 0.8 && sp > 8) v.av += clamp(((cx - v.x) * ny - (cy - v.y) * nx) * -lost * 0.06, -1.2, 1.2); if (v === car) { shake = Math.max(shake, Math.min(14, lost * 0.8)); fire("crash", lost); } continue; }
+      if (go) { const k = clamp(1 - (1 - e.keep) / m, 0.25, 1), lost = sp * (1 - k); smash(e, v.vx + nx * 0.5, v.vy + ny * 0.5); v.vx *= k; v.vy *= k; hurtCar(v, dent(lost * 0.55), null, cx, cy); if (e.k === "stick") SFX.slap(cx, cy, sp); else SFX.crash(cx, cy, 3 + lost); if (e.keep < 0.8 && sp > 8) v.av += clamp(((cx - v.x) * ny - (cy - v.y) * nx) * -lost * 0.06, -1.2, 1.2); if (v === car) { shake = Math.max(shake, Math.min(14, lost * 0.8)); fire("crash", lost); } continue; }
       v.x -= nx * pen; v.y -= ny * pen; const n = v.vx * nx + v.vy * ny; if (n > 0) { v.vx -= nx * n * 1.25; v.vy -= ny * n * 1.25; if (n > 3) { impact(v, n); sparks(cx, cy, v.z + 0.7, 4); } if (n > 6) v.knock = 0.3; }
     }
     if (!lean) v.leanT = Math.max(0, (v.leanT || 0) - dt * 0.5); BUMP.trample(v);

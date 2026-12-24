@@ -111,7 +111,7 @@ const NET = (() => {
   // ---------------------------------------------------------------- every frame
   let lx = 0, ly = 0, la = 0;
   function frame(dt) {
-    if (!room) { if (wait && S.state === "play") { const c = wait; wait = ""; join(c); } return; } const t = now(); dt = Math.min(dt, 0.1);
+    if (!room) { if (wait && S.state === "play" && !DEMO.on) { const c = wait; wait = ""; join(c); } return; } const t = now(); dt = Math.min(dt, 0.1);
     beat(t); if (!all.size && !up) return;
     for (const f of all.values()) {
       if (f.n && t - f.seen > 8000) { away(f); ui(); } if (!f.n) continue; const e = f.on && f.v || f.body || f.v;

@@ -1,8 +1,9 @@
-// the drive you watch in the stress test. the car takes itself around town while the camera cuts between movie shots and the views you play in.
-// SCENES at the bottom is the whole movie: where, when, and which shots. places are spots on the map, not road numbers, so the streets
-// can get redrawn and it still finds its way. nothing in here runs unless you open the game with ?stress.
+// films the game while it's running. the car takes itself around town while the camera cuts between movie shots and the views you play in.
+// two things use it: the stress test, and the demo that plays when nobody touches the title screen (demo.js, which has its own scenes).
+// SCENES at the bottom is the stress test's movie: where, when, and which shots. places are spots on the map, not road numbers, so the streets
+// can get redrawn and it still finds its way. it sits there doing nothing till one of them starts a scene.
 "use strict";
-const MOVIE = /[?&]stress\b/.test(location.search) && (() => {
+const MOVIE = (() => {
   const S = GAME.S, avg = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), STEP = 2, OPEN = [27, 22, 17, 16, 14, 12, 8];
   let cur = null, now = null;                            // the scene, the shot
 
@@ -28,8 +29,16 @@ const MOVIE = /[?&]stress\b/.test(location.search) && (() => {
   }
   // that, as one smooth line down a real lane, with how fast you can take every bit of it
   function line(spots, fast) {
-    const legs = route(spots); if (!legs || !legs.length) return null; let raw = [];
+    const legs = route(spots); if (!legs || !legs.length) return null; const raw = [];
     for (const l of legs) { const N = NPC.lanes(l.r), off = N[N.length > 1 ? 1 : 0], a = l.i, b = l.i + l.d, p = l.r.p, z = l.r.z, n = Math.max(1, Math.round(l.L / STEP)); for (let k = 0; k < n; k++) { const t = k / n; raw.push([avg(p[2 * a], p[2 * b], t) - l.fy * off, avg(p[2 * a + 1], p[2 * b + 1], t) + l.fx * off, z ? avg(z[a], z[b], t) : 0]); } }
+    return smooth(raw, fast);
+  }
+  // same thing, but straight across whatever's there. no roads needed
+  function across(spots, fast) {
+    const raw = []; for (let i = 1; i < spots.length; i++) { const [ax, ay] = spots[i - 1], [bx, by] = spots[i], n = Math.max(1, Math.round(Math.hypot(bx - ax, by - ay) / STEP)); for (let k = 0; k < n; k++) { const x = avg(ax, bx, k / n), y = avg(ay, by, k / n); raw.push([x, y, groundAt(x, y, 0).z]); } }
+    return smooth(raw, fast);
+  }
+  function smooth(raw, fast) {
     for (let pass = 0; pass < 3; pass++) raw = raw.map((_, i) => { const o = [0, 0, 0]; let w = 0; for (let k = -3; k <= 3; k++) { const q = raw[clamp(i + k, 0, raw.length - 1)], u = 4 - Math.abs(k); w += u; for (let j = 0; j < 3; j++) o[j] += q[j] * u; } return o.map(v => v / w); });
     // even steps again, since the corners got shorter
     const P = [raw[0]]; let left = STEP; for (let i = 1; i < raw.length; i++) { let a = raw[i - 1]; const b = raw[i]; for (;;) { const L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (L < left) { left -= L; break; } const t = left / L; a = a.map((v, j) => avg(v, b[j], t)); P.push(a); left = STEP; } }
@@ -47,9 +56,9 @@ const MOVIE = /[?&]stress\b/.test(location.search) && (() => {
   // how fast you can go without hitting whoever's in the way. they get hurried along, and if that's not enough they're gone the first time the camera isn't on them
   const lose = (o, now) => { const l = o.isPed ? people : cars, i = l.indexOf(o); if (i < 0 || o.away || !now && !NPC.hiddenSpot(o.x, o.y, 6)) return false; l.splice(i, 1); return true; };
   function room(c, dt) {
-    let v = 99, who = null; const l = c.line, near = NPC.near(car.x + Math.sin(car.a) * 45, car.y - Math.cos(car.a) * 45, 70);
+    let v = 99, who = null; if (c.scene.wild) return v; const l = c.line, near = NPC.near(car.x + Math.sin(car.a) * 45, car.y - Math.cos(car.a) * 45, 70);
     for (const o of near) {
-      if (o === car || o === player || o.dead) continue; const dx = o.x - car.x, dy = o.y - car.y, d = dx * Math.sin(car.a) - dy * Math.cos(car.a); if (d < 1 || d > 115) continue;
+      if (o === car || o === player || o.dead || o.cop || o.prop) continue; const dx = o.x - car.x, dy = o.y - car.y, d = dx * Math.sin(car.a) - dy * Math.cos(car.a); if (d < 1 || d > 115) continue;
       let at = -1, side = 9; for (let s = Math.max(2, d * 0.7); s < d * 1.5 + 6; s += 4) { const p = spot(l, c.s + s), q = Math.hypot(p[0] - o.x, p[1] - o.y); if (q < side) { side = q; at = s; } }
       if (side > (o.isPed ? 1.8 : 2.6) || Math.abs((o.z || 0) - spot(l, c.s + at)[2]) > 2.5) continue; if (at > 75 && !o.isPed) { if (!lose(o)) o.out = 1; continue; } if (o.mode === "lane") o.panic = Math.max(o.panic || 0, 0.3);
       const gap = at - (o.isPed ? 5 : car.len / 2 + o.len / 2 + 3), theirs = Math.max(0, (o.vx || 0) * Math.sin(car.a) - (o.vy || 0) * Math.cos(car.a)), q = gap < 0 ? 0 : Math.sqrt(theirs * theirs + 2 * 5 * gap); if (q < v) { v = q; who = o; }
@@ -57,7 +66,19 @@ const MOVIE = /[?&]stress\b/.test(location.search) && (() => {
     if (who && c.v < 1.5) { if ((c.stuck = (c.stuck || 0) + dt) > 1.6) { c.stuck = 0; if (!lose(who)) who.out = 1; } } else c.stuck = 0;
     return v;
   }
+  // a scene marked real gets driven with the real tires instead: this only works the wheel and the pedals, so it can jump, slide and hit things
+  function steer(c) {
+    const l = c.line, q = c.scene; let best = c.s, bd = 1e9; for (let s = c.s; s < c.s + 14; s++) { const p = spot(l, s), d = Math.hypot(p[0] - car.x, p[1] - car.y); if (d < bd) { bd = d; best = s; } } c.s = Math.min(l.len - 1, best); c.v = Math.max(0, car.speedF || 0);
+    const p = spot(l, c.s + clamp(c.v * 0.5, 6, 22)), da = angDiff(Math.atan2(p[0] - car.x, -(p[1] - car.y)), car.a), want = c.s > l.len - 8 ? 0 : l.V[Math.min(l.V.length - 1, c.s / STEP + 1 | 0)];
+    touch.x = clamp(da * 2.6, -1, 1); touch.gas = c.v < want ? 1 : c.v > want + 2 ? -0.5 : 0.2; touch.hb = !!(q.slide && q.slide(c)); car.hp = car.spec.hp;
+  }
+  // on foot, or on a pet
+  function trot(c, dt) {
+    const want = c.line.V[Math.min(c.line.V.length - 1, c.s / STEP + 1 | 0)]; c.v = clamp(want, c.v - 9 * dt, c.v + 6 * dt); c.s = Math.min(c.line.len - 4, c.s + c.v * dt); const [x, y, z] = spot(c.line, c.s), a = aim(c.line, c.s, 1.6, 1.6);
+    Object.assign(player, { x, y, z, a, vx: Math.sin(a) * c.v, vy: -Math.cos(a) * c.v, hp: 100 }); if (S.mount) Object.assign(S.mount, { x, y, z, a, v: c.v });
+  }
   function roll(c, dt) {
+    if (car === player) return trot(c, dt); if (c.scene.real && dt) return steer(c);
     const want = Math.min(c.line.V[Math.min(c.line.V.length - 1, c.s / STEP + 1 | 0)], room(c, dt)), was = c.v; c.v = clamp(want, c.v - 9 * dt, c.v + 5 * dt); c.s = Math.min(c.line.len - 4, c.s + c.v * dt); if (c.s >= c.line.len - 4.01) c.v = 0;
     const [x, y, z] = spot(c.line, c.s), a = aim(c.line, c.s, 1.6, 1.6), bend = angDiff(aim(c.line, c.s, -3, 6), a) / 4.5;
     Object.assign(car, { x, y, a, vx: Math.sin(a) * c.v, vy: -Math.cos(a) * c.v, av: 0, knock: 0, air: 0, vz: 0, drift: 0, hp: car.spec.hp, wheel: clamp(Math.atan(bend * 2.7), -0.5, 0.5), speedF: c.v }); if (Math.abs(car.z - z) > 0.4) car.z = z; car.brake = c.v < was - 1.5 * dt;
@@ -91,14 +112,14 @@ const MOVIE = /[?&]stress\b/.test(location.search) && (() => {
     return best;
   }
   function film(c, sh) {
-    const k = clamp(sh.t / sh.secs, 0, 1), h = aim(c.line, c.s, 14, 16), q = SHOTS[sh.name](k, h, sh.o); let [x, y, z] = q.at;
-    if (!q.still) { let r = 1; for (let t = 0.3; t <= 1.02; t += 0.1) if (shut(avg(car.x, x, t), avg(car.y, y, t), avg(car.z + 1, z, t))) { r = Math.max(0.35, t - 0.15); break; } sh.r = sh.r === undefined ? r : Math.min(sh.r + 0.012, sh.r + (r - sh.r) * 0.12); x = avg(car.x, x, sh.r); y = avg(car.y, y, sh.r); z = Math.max(avg(car.z + 1, z, sh.r), groundAt(x, y, z).z + 0.6); }
+    const k = clamp(sh.t / sh.secs, 0, 1), h = aim(c.line, c.s, 14, 16), q = (sh.film || SHOTS[sh.name])(k, h, sh.o, c); let [x, y, z] = q.at;
+    if (!q.still && !q.free) { let r = 1; for (let t = 0.3; t <= 1.02; t += 0.1) if (shut(avg(car.x, x, t), avg(car.y, y, t), avg(car.z + 1, z, t))) { r = Math.max(0.35, t - 0.15); break; } sh.r = sh.r === undefined ? r : Math.min(sh.r + 0.012, sh.r + (r - sh.r) * 0.12); x = avg(car.x, x, sh.r); y = avg(car.y, y, sh.r); z = Math.max(avg(car.z + 1, z, sh.r), groundAt(x, y, z).z + 0.6); }
     env.cine = { pos: [x, z, y], look: [q.on[0], q.on[2], q.on[1]], fov: q.fov };
   }
-  const PLAY = { down: 0, behind: 2, seat: 4 };
+  const PLAY = { down: 0, tilted: 1, behind: 2, seat: 4 };
   function cut(c, i) {
     for (const o of [...cars, ...people]) if (o.out) lose(o, true);      // the picture's changing anyway
-    const [name, secs, side] = c.scene.shots[i]; now = { name, secs, i, t: 0, o: { side: i & 1 ? -1 : 1 } }; look.yaw = look.p = look.px = look.py = 0; camYaw = camBase = car.a; camX = car.x; camY = car.y; env.cine = null; env.camMode = PLAY[name] ?? 2;
+    const [what, secs, side] = c.scene.shots[i], film = typeof what === "function" ? what : null, name = film ? "own" : what; if (c.scene.glide && i) GLIDE.go(); now = { name, film, secs, i, t: 0, o: { side: i & 1 ? -1 : 1 } }; look.yaw = look.p = look.px = look.py = 0; camYaw = camBase = car.a; camX = car.x; camY = car.y; env.cine = null; env.camMode = PLAY[name] ?? 2;
     if (side) now.o.side = side; else if (name === "side" || name === "wheel" || name === "front") { let best = 0; for (const s of [1, -1]) { let n = 0; for (let k = 0; k < 6; k++) { const p = spot(c.line, c.s + c.v * secs * k / 5), h = aim(c.line, c.s + c.v * secs * k / 5, 6, 6); n += seen(p[0] + Math.cos(h) * 8.5 * s, p[1] + Math.sin(h) * 8.5 * s, p[2] + 1.7, p); } if (n + (s > 0 ? 0.1 : 0) > best) { best = n + (s > 0 ? 0.1 : 0); now.o.side = s; } } }
     if (name === "pass" || name === "far") { const o = stand(c, secs, name === "far"); if (o) now.o = o; else now.name = "orbit"; }
     c.on(now);
@@ -113,12 +134,12 @@ const MOVIE = /[?&]stress\b/.test(location.search) && (() => {
   return {
     // puts the car at the start of a scene. call roll when the block's loaded
     set(scene, on) {
-      const l = line(scene.go, scene.fast); if (!l) throw new Error(`couldn't find the way through ${scene.name}. did the streets move?`);
-      const all = scene.shots.reduce((a, q) => a + q[1], 0), c = { scene, line: l, lights: lightsOn(l), s: 4, v: l.V[2] * 0.8, t: 0, all, on, rolling: false }; const [x, y] = spot(l, 4); cur = null; now = null; MAIN.warp(x, y); car.z = spot(l, 4)[2]; cur = c; const v = c.v; c.v = 0; roll(c, 0); c.v = v;
+      const l = scene.over ? across(scene.over, scene.fast) : line(scene.go, scene.fast); if (!l) throw new Error(`couldn't find the way through ${scene.name}. did the streets move?`);
+      const all = scene.shots.reduce((a, q) => a + q[1], 0), c = { scene, line: l, lights: lightsOn(l), s: scene.from || 4, v: l.V[2] * 0.8, t: 0, all, on, rolling: false }; const [x, y] = spot(l, c.s); cur = null; now = null; MAIN.warp(x, y); car.z = spot(l, c.s)[2]; cur = c; const v = c.v; c.v = 0; roll(c, 0); c.v = v;
       for (let i = cars.length - 1; i >= 0; i--) if (cars[i] !== car && !cars[i].keep && Math.hypot(cars[i].x - x, cars[i].y - y) < 14) cars.splice(i, 1);
       Object.assign(env, { frozen: true, hour: scene.hour[0], forced: scene.rain ? "storm" : "clear", cloudy: scene.rain ? 1 : 0, rain: scene.rain ? 0.9 : 0, wet: scene.rain ? 1 : 0, trafficMul: 1 }); cut(c, 0); return c;
     },
-    roll: () => new Promise(done => { cur.done = done; cur.rolling = true; }),
+    roll: () => new Promise(done => { cur.done = done; cur.rolling = true; if (cur.scene.real) { car.vx = Math.sin(car.a) * cur.v; car.vy = -Math.cos(car.a) * cur.v; } }),
     stop() { cur = now = null; env.cine = null; }, line, SHOTS, get shot() { return now; }, get cur() { return cur; },
     // a slow circle around a car that isn't going anywhere, for the traffic jam
     circle(t, r = 15, up = 7) { const a = t * 0.16, x = car.x + Math.cos(a) * r, y = car.y + Math.sin(a) * r; env.cine = { pos: [x, car.z + up, y], look: [car.x, car.z + 1, car.y], fov: 55 }; },

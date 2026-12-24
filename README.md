@@ -115,7 +115,8 @@ plain scripts, loaded in this order, all in `web/`:
 - `seats.js` what you see through the windows of everybody else's car: seats, a wheel, a driver
 - `glide.js` the ride from one view to the next when you hit v. `setCamera` in render3d.js says where a view wants the camera, this eases there. `W` is how fast (8.5 is about half a second)
 - `stress.js` the stress test, does nothing unless you ask for it
-- `movie.js` the drive around town you watch during the stress test. the scenes are a list at the bottom
+- `movie.js` drives the car and points the cameras for the demo and the stress test. it finds its own way through town. the stress test's scenes are a list at the bottom
+- `demo.js` what plays when nobody's touching the title screen. scenes are a list in the middle
 - `main.js` boot, clock, camera moves, menus
 
 ## rebuild the map
@@ -174,6 +175,16 @@ what a pixel costs matters most, because every view pays it and `tools/budget.js
 `web/awake.js` keeps the phone's screen on while you're playing, and lets it sleep on the pause menu. it uses the browser's wake lock, or a tiny hidden video where that's blocked. `AWAKE.how` in the console says which one is on.
 
 high water is `web/flood.js`. `env.flood` is how many meters deep, and a mission sets `env.floodTo` to bring it up. past 30 cm it's drawn first and solid, so the street under it never gets shaded, and that makes a flooded street cheaper than a wet one. it knows what's under it and what's standing in it from a small map drawn from above (`survey`). road layers get in by name (`SEEN`), and anything with a collision box gets a waterline by itself. the wakes are a small patch of real waves around you (`waves`). to make something push water, call `shove` for it in there.
+
+## the demo
+
+![six bits of the demo](plans/demo.jpg)
+
+leave the title screen alone for 9 seconds and the game plays itself. 14 scenes, about 3 minutes, then it starts over. it isn't a video, it's the real game driving around, so it changes when the town does and there's nothing extra to download. touch anything and you're playing. escape takes you back to the title. `?demo` on the end of the address starts it right away.
+
+it doesn't touch your save, your cars or your settings. there's no sound, because browsers won't play any till somebody touches the page. it keeps the screen on for one time through, then a phone can go to sleep. it stays off if your computer's set to reduced motion.
+
+to add a scene, copy a line in `SCENES` in `web/demo.js`: what it says, where to drive (`go` finds the streets, `over` goes straight there no matter what's in the way), how fast, what time, and the shots. keep it away from anybody's house.
 
 ## staying fast
 
@@ -452,6 +463,8 @@ it's in bump.js. everything is a box that can be turned, and cars check their wh
 - new prop kind: give it a size in `DIM` and it's solid and breakable.
 - new thing in a hand made place: draw it inside `loose(kind, x, y, angle, half width, half length, height, draw, options)` and it falls over in one piece.
 - something that never moves: `solid(x, y, half width, half length, angle, bottom, top)`. save that for buildings.
+
+the yellow posts down the middle of the wide roads are `sticks` in world.js. any two way road 13 m or wider gets them (not mlk), in rows running back from the corners, `STICK` says how many. on a road with a turn lane they stand between it and the cars coming at you. about one in five is already flat or gone when you get there. they cost you 1% of your speed each and never hurt the car. some snap off and fly, some stay bolted down and lie flat. traffic that cuts a corner too close takes them out too.
 
 people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed cars get let through so the road doesn't lock up, so you'll still catch one now and then. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
 
