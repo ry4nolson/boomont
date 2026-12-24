@@ -474,6 +474,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, project, ground, light, glow, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { inst, place, done, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, project, ground, light, glow, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();

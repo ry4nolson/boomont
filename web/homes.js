@@ -32,7 +32,7 @@ const HOMES = (() => {
     for (let i = 0; i < 30; i++) { const e = i % 3, t = R() * 26 - 13; plant(R() < 0.5 ? "fern" : "bigleaf", e ? t * 0.6 : -8.4 - R() * 3, e === 1 ? -10.6 - R() * 3.4 : e === 2 ? 11.8 + R() * 3.6 : t, 0.8 + R() * 0.5); }
     for (const [x, y, s] of [[14.6, -14.4, 1.15], [13.6, 5.4, 0.95], [8.6, -13, 1.35], [-10, -9, 1.4], [-9, 8, 1.5], [-1, -14.5, 1.3], [1, 15.5, 1.3], [-12, 0, 1.3]]) { p("oak", mx + x, my + y, R() * 7, 0, s); plant("creeper", x, y, s); } for (const [x, y] of [[10.4, 4.6], [10, -10.8]]) p("palm", mx + x, my + y, 0, 0, 1);
     for (const [x, y, a] of [[6.6, -7.4, Math.PI / 2], [-6.6, -5, -Math.PI / 2], [-6.6, 2.4, -Math.PI / 2], [-3, -8.6, 0], [3, -8.6, 0], [2.4, 8.6, Math.PI]]) p("vinewall", mx + x, my + y, a, 0xffffff, 1);
-    p("orangetree", mx + 17.4, my + 13, 0, 0xffffff, 1.05); p("carcover", mx + 11.5, my + 9.7, -Math.PI / 2, 0, 1); for (const y of [-16, -8, 0]) { p("planter", mx + 20, my + y, 0, 0x5a7a3a, 1); plant("fern", 20, y, 0.75, 0.45); } p("boat", mx + 18.4, my + 6, 0.3, 0x5b6a4a, 0.8);
+    p("orangetree", mx + 17.4, my + 13, 0, 0xffffff, 1.05); p("carcover", mx + 11.5, my + 9.7, -Math.PI / 2, 0, 1); for (const y of [-16, -8, 0]) { p("planter", mx + 20, my + y, 0, 0x5a7a3a, 1); plant("fern", 20, y, 0.75, 0.45); }
     for (let i = 0; i < 12; i++) p("fence", mx + 20 - i * 2.4 - 1.2, my - 18.6, 0, 0x7d7468, 1);
     // the lab
     const [lx, ly] = AT.methica; p("hoop", lx + 11.4, ly - 16, Math.PI / 2 + 0.3, 0, 1); p("grill", lx + 7.4, ly - 8.4, 0.4, 0, 1); p("boat", lx + 14.5, ly - 7.5, 0.25, 0xb8bcc0, 0.9); p("palm", lx - 9, ly - 13, 0, 0, 0.9); p("palm", lx - 9.4, ly - 12.6, 2, 0, 0.6); for (const [x, y] of [[13.4, -13.6], [16, -12], [17.6, -9]]) p("tub", lx + x, ly + y, 0, 0x4a7a30, 1);
