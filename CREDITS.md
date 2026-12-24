@@ -12,6 +12,8 @@ every texture scan is from poly haven (https://polyhaven.com), license cc0. that
 | tar.webp | tarred_gravel | https://polyhaven.com/a/tarred_gravel |
 | brick.webp | red_brick | https://polyhaven.com/a/red_brick |
 | brick2.webp | factory_brick | https://polyhaven.com/a/factory_brick |
+| brick3.webp | brick_wall_006 | https://polyhaven.com/a/brick_wall_006 |
+| brick4.webp | whitewashed_brick | https://polyhaven.com/a/whitewashed_brick |
 | clad.webp | exterior_wall_cladding | https://polyhaven.com/a/exterior_wall_cladding |
 | plaster.webp | painted_plaster_wall | https://polyhaven.com/a/painted_plaster_wall |
 | iron.webp | corrugated_iron_02 | https://polyhaven.com/a/corrugated_iron_02 |

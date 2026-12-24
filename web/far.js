@@ -6,7 +6,7 @@
 const FAR = (() => {
   const CH = 250, BIG = 1000, EDGE = 1000, KINDS = ["oak", "oak2", "pear", "pine", "palm"], TREE = 345, LAMP = 200;
   const uF = { uBuilt: { value: null }, uGrid: { value: new THREE.Vector4() }, uSky: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uEye: { value: new THREE.Vector2() }, uLeaf: { value: null }, uPxH: { value: 500 }, uSeeL: { value: 1 } };
-  let made = null, pic = null, scene = null, grid = null, ver = -1, treesM = null, lampsM = null, ring = null; const tiles = new Map(), woods = [];
+  let made = null, scene = null, grid = null, ver = -1, treesM = null, lampsM = null, ring = null; const tiles = new Map(), woods = [];
   // the same haze as everything in patch(), but it never closes all the way, so a tower on the horizon stays a faint shape
   const HAZE = "vec3 haze(vec3 c, vec3 w) { float d = length(w.xz - uCam.xz), fg = min(1. - exp(-pow(d / uFogD, 2.2)), .93); vec3 vd = normalize(w - uCam); return mix(c, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg); }";
   const LIT = "vec3 shade(vec3 a, vec3 n) { return a * .318 * (uSunL * max(0., dot(n, uSunD)) + mix(uGnd, uSky, n.y * .5 + .5)); }", HEAD = "precision highp float; uniform vec3 uCam, uFog, uSunL, uSunD, uSky, uGnd; uniform float uFogD, uNight, uT; uniform sampler2D uNoise;\n" + HAZE + LIT;
@@ -25,8 +25,8 @@ const FAR = (() => {
     const pitch = st === 0 && !b.unit || st === 4 || st === 6; if (pitch) { const y = h + Math.min(3.4, Math.sqrt(Math.abs(ar) / 2) * 0.24); for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = p[2 * i], az = p[2 * i + 1], bx = p[2 * j], bz = p[2 * j + 1], l = Math.hypot(bx - ax, bz - az) || 1, s = ar > 0 ? 1 : -1, nx = (bz - az) / l * s * 0.5, nz = -(bx - ax) / l * s * 0.5; T.ix.push(v(ax, h - 0.2, az, nx, 0.86, nz, roof, 0, 0), v(bx, h - 0.2, bz, nx, 0.86, nz, roof, 0, 0), v(b.cx, y, b.cy, nx, 0.86, nz, roof, 0, 0)); } }
     else { const o = []; for (let i = 0; i < n; i++) o.push(new THREE.Vector2(p[2 * i], p[2 * i + 1])); let f = []; try { f = THREE.ShapeUtils.triangulateShape(o, []); } catch (e) { return; } const v0 = o.map(q => v(q.x, h, q.y, 0, 1, 0, roof, 0, 0)); for (const [a, q, c] of f) T.ix.push(v0[a], v0[q], v0[c]); }
   }
-  function town() {
-    MAP.buildings.forEach(building);
+  function* town() {
+    let n = 0; for (const b of MAP.buildings) { building(b); if (!(++n % 40)) yield; }
     const m = mat(`attribute vec4 c4, h4; uniform sampler2D uBuilt; uniform vec4 uGrid; varying vec3 vC, vN, vW; varying vec4 vH; varying float vS;
 void main() { vec3 p = position; vN = normal; vC = c4.rgb; vS = c4.a * 2.55; vH = h4; vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; if (texture2D(uBuilt, (floor(h4.xy / ${CH}.) - uGrid.xy + .5) / uGrid.zw).r > .5) gl_Position = vec4(2., 2., 2., 1.); }`, `${HEAD}
 varying vec3 vC, vN, vW; varying vec4 vH; varying float vS;
@@ -34,7 +34,7 @@ void main() { vec3 n = normalize(vN), a = vC * (.75 + .5 * texture2D(uNoise, vW.
   if (vS > .5) { vec2 g = vec2(vH.z / (vS > 1.5 ? 2.6 : 4.2), vW.y / 3.3), q = fract(g), id = floor(g), aw = fwidth(g); float in_ = smoothstep(.18, .26, q.x) * smoothstep(.82, .74, q.x) * smoothstep(.22, .3, q.y) * smoothstep(.78, .7, q.y); in_ = mix(in_, .3, smoothstep(.35, .8, max(aw.x, aw.y))); float r = fract(sin(dot(id + floor(vH.xy), vec2(12.98, 78.23))) * 43758.5);
     a = mix(a, vec3(.035, .045, .055), in_ * .85); e = mix(vec3(1.5, .86, .38), vec3(.8, 1., 1.25), step(.78, fract(r * 7.))) * in_ * step(vS > 1.5 ? .55 : .72, r) * uNight * .8; }
   gl_FragColor = vec4(haze(shade(a, n) + e, vW), 1.); }`, { side: THREE.DoubleSide });
-    for (const T of tiles.values()) { if (!T.ix.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(T.p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(T.n), 4, true)); g.setAttribute("c4", new THREE.BufferAttribute(new Uint8Array(T.c), 4, true)); g.setAttribute("h4", new THREE.Float32BufferAttribute(T.h, 4)); g.setIndex(T.ix); g.computeBoundingSphere(); const q = new THREE.Mesh(g, m); q.position.set(T.x, 0, T.y); q.updateMatrix(); q.matrixAutoUpdate = false; scene.add(q); made.push(q); T.p = T.n = T.c = T.h = T.ix = null; }
+    for (const T of tiles.values()) { if (!T.ix.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(T.p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(T.n), 4, true)); g.setAttribute("c4", new THREE.BufferAttribute(new Uint8Array(T.c), 4, true)); g.setAttribute("h4", new THREE.Float32BufferAttribute(T.h, 4)); g.setIndex(T.ix); g.computeBoundingSphere(); const q = new THREE.Mesh(g, m); q.position.set(T.x, 0, T.y); q.updateMatrix(); q.matrixAutoUpdate = false; scene.add(q); made.push(q); T.p = T.n = T.c = T.h = T.ix = null; yield; }
   }
 
   // ---------------------------------------------------------------- trees
@@ -50,18 +50,18 @@ void main() { vec3 n = normalize(vN), a = vC * (.75 + .5 * texture2D(uNoise, vW.
       const c = new THREE.OrthographicCamera(-w, w, h, 0, 0.1, 200); c.position.set(0, 0, 60); c.updateMatrixWorld(); rt.viewport.set(i * W, 0, W, H); rt.scissor.set(i * W, 0, W, H); rt.scissorTest = true; rd.setRenderTarget(rt); rd.render(s, c); s.remove(me); m.dispose();
     });
     rd.setRenderTarget(was); rd.autoClear = auto; rd.setClearColor(cc, ca); U.uNight.value = keep.n; U.uFogD.value = keep.fog; U.uPhOn.value = keep.ph; U.uLMc.value.copy(keep.lm); U.uCam.value.copy(keep.cam); U.uFocus.value.copy(keep.f); U.uHtB.value.w = keep.ht; U.uCloud.value = keep.cl; U.uSunL.value.copy(keep.s); U.uWet.value = keep.wet;
-    uF.uLeaf.value = rt.texture; pic = rt; return size;
+    uF.uLeaf.value = rt.texture; return size;
   }
-  function plant() {
+  function* plant() {
     const size = picture(), by = new Map(), put = t => { const k = Math.floor(t.x / BIG) + "," + Math.floor(t.y / BIG); if (!by.has(k)) by.set(k, []); by.get(k).push(t); };
-    const B = MAP.bounds; for (let i = Math.floor((B[0] - EDGE) / CH); i * CH < B[2] + EDGE; i++) for (let j = Math.floor((B[1] - EDGE) / CH); j * CH < B[3] + EDGE; j++) for (const t of WORLD.treesAt(i, j)) put(t);
+    yield; const B = MAP.bounds; for (let i = Math.floor((B[0] - EDGE) / CH); i * CH < B[2] + EDGE; i++) for (let j = Math.floor((B[1] - EDGE) / CH); j * CH < B[3] + EDGE; j++) { for (const t of WORLD.treesAt(i, j)) put(t); if (j % 6 === 0) yield; }
     treesM = mat(`attribute vec4 iP; attribute vec4 iC; uniform vec2 uEye; uniform vec3 uCam; varying vec2 q; varying vec3 vC, vW; varying float see;
 void main() { float k = floor(iC.a * 255. + .5); vec2 z = k < .5 ? vec2(${size[0].map(v => v.toFixed(2))}) : k < 1.5 ? vec2(${size[1].map(v => v.toFixed(2))}) : k < 2.5 ? vec2(${size[2].map(v => v.toFixed(2))}) : k < 3.5 ? vec2(${size[3].map(v => v.toFixed(2))}) : vec2(${size[4].map(v => v.toFixed(2))}); see = smoothstep(${TREE - 15}., ${TREE + 15}., length(iP.xy - uEye));
   vec2 d = normalize(iP.xy - uCam.xz); float f = fract(iP.x * 3.7) > .5 ? 1. : -1.; vec3 p = vec3(iP.x, 0., iP.y) + vec3(-d.y, 0., d.x) * position.x * z.x * iP.z; p.y = position.y * z.y * iP.z; q = vec2((k + .5 + position.x * f * .98) / ${KINDS.length}., position.y); vC = iC.rgb; vW = p; gl_Position = see > .001 ? projectionMatrix * viewMatrix * vec4(p, 1.) : vec4(2., 2., 2., 1.); }`, `${HEAD}
 uniform sampler2D uLeaf; varying vec2 q; varying vec3 vC, vW; varying float see;
 void main() { vec4 t = texture2D(uLeaf, q); float b = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (t.a < .35 || b > see) discard; vec3 a = t.rgb / max(t.a, .35) * vC * 3.1; gl_FragColor = vec4(haze(a * .318 * (uSunL * (.18 + .5 * q.y) + mix(uGnd, uSky, .35 + .5 * q.y)), vW), 1.); }`, { side: THREE.DoubleSide });
     for (const [k, l] of by) { const [i, j] = k.split(",").map(Number), g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(l.length * 4), c = new Uint8Array(l.length * 4); l.forEach((t, n) => { a.set([t.x, t.y, t.s, 0], n * 4); c.set([...t.col.map(v => Math.min(255, v * 255)), KINDS.indexOf(t.k === "oak" && t.a > Math.PI ? "oak2" : t.k)], n * 4); }); g.setAttribute("iP", new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute("iC", new THREE.InstancedBufferAttribute(c, 4, true)); g.instanceCount = l.length;
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3((i + 0.5) * BIG, 8, (j + 0.5) * BIG), BIG * 0.72); const m = new THREE.Mesh(g, treesM); m.matrixAutoUpdate = false; scene.add(m); made.push(m); }
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3((i + 0.5) * BIG, 8, (j + 0.5) * BIG), BIG * 0.72); const m = new THREE.Mesh(g, treesM); m.matrixAutoUpdate = false; scene.add(m); made.push(m); yield; }
   }
 
   // ---------------------------------------------------------------- the edge of the world
@@ -91,16 +91,17 @@ void main() { vec4 v = viewMatrix * vec4(position, 1.); float d = max(1., length
 
   // ---------------------------------------------------------------- every frame
   const G = { x: 0, y: 0, w: 0, h: 0 };
-  function make() {
+  // about a second of work on a laptop, so it gets done a few milliseconds a frame behind the title screen
+  let job = null; function* make() {
     made = []; scene = R3.scene; const B = MAP.bounds; G.x = Math.floor(B[0] / CH) - 6; G.y = Math.floor(B[1] / CH) - 6; G.w = Math.ceil(B[2] / CH) + 6 - G.x; G.h = Math.ceil(B[3] / CH) + 6 - G.y; grid = new THREE.DataTexture(new Uint8Array(G.w * G.h), G.w, G.h, THREE.RedFormat); grid.unpackAlignment = 1; grid.needsUpdate = true; uF.uBuilt.value = grid; uF.uGrid.value.set(G.x, G.y, G.w, G.h);
-    town(); plant(); woodsRing(); lights();
+    woodsRing(); lights(); yield; yield* town(); yield* plant();
   }
   hooks.frame.push((dt, night) => {
-    const low = env.cine ? 1 : GLIDE.low, on = low > 0.003; if (!made) { if (!on) return; make(); }
+    const low = env.cine ? 1 : GLIDE.low, on = low > 0.003; if (!made) { if (!on) return; job = make(); job.next(); } if (job) { const t = performance.now(); do if (job.next().done) { job = null; break; } while (performance.now() - t < 7); }
     for (const m of made) m.visible = on; lampsM.visible = night > 0.02; if (!on && !lampsM.visible) return;
     if (ver !== WORLD.version) { ver = WORLD.version; const d = grid.image.data; d.fill(0); WORLD.standing((i, j) => { const x = i - G.x, y = j - G.y; if (x >= 0 && y >= 0 && x < G.w && y < G.h) d[y * G.w + x] = 255; }); grid.needsUpdate = true; }
     const d = R3.dayAt(env.hour), over = env.cloudy || 0, k = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) * (1 - night * 0.5); uF.uSky.value.setRGB(...d[3].map((v, i) => v * k + d[7][i] * 0.9)); uF.uGnd.value.setRGB(...d[4].map((v, i) => v * k + d[7][i] * 0.3));
     const c = R3.camera; uF.uEye.value.set(R3.eye.x, R3.eye.y); uF.uPxH.value = c.projectionMatrix.elements[5] * R3.renderer.domElement.height / 2;
   });
-  return { get made() { return made; }, get pic() { return pic; }, picture };
+  return { get made() { return made; }, get busy() { return !!job; } };
 })();

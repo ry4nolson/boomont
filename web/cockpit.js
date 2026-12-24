@@ -34,8 +34,19 @@ const COCKPIT = (() => {
   const mix = (a, b, t) => a + (b - a) * t, V3 = (a, b, t) => [0, 1, 2].map(i => mix(a[i], b[i], t)), add = (...l) => [0, 1, 2].map(i => l.reduce((s, v) => s + v[i], 0)), mul = (v, k) => [v[0] * k, v[1] * k, v[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], norm = v => { const l = Math.hypot(...v) || 1; return mul(v, 1 / l); }, smooth = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
   // ---------------------------------------------------------------- building one
+  // where things go in one: your eyes, the wheel, the dash, the floor. seats.js uses it too
+  const fits = {};
+  function fit(type, near) {
+    if (fits[type]) return fits[type]; const c = CABIN[type] || CABIN.sedan, { Car, crv } = CARS, q = (OWN[type] ? (() => { const d = new Car(true); OWN[type](d); return d; })() : near.userData).cab, { sh, g0, g1 } = q;
+    const ws0 = sh.pt(0, g0), ws1 = sh.pt(0, g1), x = c.eye[0], roof = sh.top(ws1[2] + 0.4), E = [x, roof - c.eye[1], ws1[2] + c.eye[2]], HW = sh.pt(1.2, g0)[0] - 0.035, back = Math.min(sh.pt(3, g0)[2] - 0.05, E[2] + (type === "bus" ? 9 : 2.4)), belt = z => { const p = sh.pt(sh.z(z, g0), g0); return [p[0] - 0.03, p[1]]; };
+    const cowl = X => { let a = 0, b = 1.02; for (let i = 0; i < 18; i++) { const h = (a + b) / 2; sh.pt(h, g0)[0] < X ? a = h : b = h; } return sh.pt(a, g0); };
+    const [wr, tilt, wy, wz] = c.wheel, hub = [x, E[1] - wy, E[2] - wz], ax = [0, Math.sin(tilt), Math.cos(tilt)], up = [0, Math.cos(tilt), -Math.sin(tilt)];
+    const yT = Math.min(ws0[1] + 0.02, E[1] - 0.2), zL = hub[2] - 0.17, fl = Math.min(...[ws0[1] - 0.62, E[1] - 0.95]);
+    const prof = X => { const w = cowl(Math.min(Math.abs(X), HW)), y0 = Math.min(w[1], yT), z0 = Math.min(w[2], zL - 0.12); return [crv([[0, z0 - 0.02], [0.12, z0 + 0.04], [0.4, mix(z0, zL, 0.6)], [0.52, zL - 0.05], [0.6, zL - 0.005], [0.68, zL + 0.01], [0.8, zL - 0.02], [1, zL - 0.16]]), crv([[0, y0 - 0.025], [0.12, y0 - 0.005], [0.4, yT], [0.52, yT - 0.003], [0.6, yT - 0.022], [0.68, yT - 0.08], [0.8, yT - 0.2], [1, yT - 0.4]])]; }, dash = (X, v) => { const [z, y] = prof(X); return [X, y(v), z(v)]; };
+    return fits[type] = { q, ws0, ws1, x, roof, E, HW, back, belt, cowl, wr, tilt, wy, wz, hub, ax, up, yT, zL, fl, dash, low: Math.min(ws0[1], belt(E[2])[1]) };
+  }
   function build(type) {
-    const c = CABIN[type] || CABIN.sedan, { Car, crv } = CARS, m = new Car(true), gl = new Car(true), near = R3.carGeo(type), q = (OWN[type] ? (() => { const d = new Car(true); OWN[type](d); return d; })() : near.userData).cab, { sh, cols, lv, g0, g1, F } = q;
+    const c = CABIN[type] || CABIN.sedan, { Car, crv } = CARS, m = new Car(true), gl = new Car(true), near = R3.carGeo(type), f = fit(type, near), { sh, cols, lv, g0, g1, F } = f.q;
     const grid = (f, nu, nv, t, out, uv) => { const G = Array.from({ length: nu + 1 }, (_, i) => Array.from({ length: nv + 1 }, (_, j) => f(i / nu, j / nv))); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const s = uv ? [[i / nu, j / nv], [(i + 1) / nu, j / nv], [(i + 1) / nu, (j + 1) / nv], [i / nu, (j + 1) / nv]] : []; m.q4(G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1], typeof t === "function" ? t(i / nu, j / nv) : t, typeof out === "function" ? out(i / nu, j / nv) : out, ...s); } };
     // a soft lump with any lean you like. x, y, z are its half sizes as vectors
     const lump = (p, x, y, z, t, sq = 0.8) => { const e = v => Math.sign(v) * Math.pow(Math.abs(v), sq); grid((u, v) => { const a = u * TAU, h = (v - 0.5) * Math.PI; return add(p, mul(x, e(Math.cos(a)) * e(Math.cos(h))), mul(y, e(Math.sin(h))), mul(z, e(Math.sin(a)) * e(Math.cos(h)))); }, 14, 10, t, p); };
@@ -58,12 +69,8 @@ const COCKPIT = (() => {
     for (const k of [1, -1]) for (let i = 0; i + 1 < F.length; i++) for (let j = 0; j + 1 < F[0].length; j++) { const f = p => [p[0] * k, p[1] - 0.02, p[2]]; m.q4(f(F[i][j]), f(F[i + 1][j]), f(F[i + 1][j + 1]), f(F[i][j + 1]), T.head, [0, 9, F[i][j][2]]); }
 
     // measure it, then sit down in it
-    const ws0 = sh.pt(0, g0), ws1 = sh.pt(0, g1), x = c.eye[0], roof = sh.top(ws1[2] + 0.4), E = [x, roof - c.eye[1], ws1[2] + c.eye[2]], HW = sh.pt(1.2, g0)[0] - 0.035, back = Math.min(sh.pt(3, g0)[2] - 0.05, E[2] + (type === "bus" ? 9 : 2.4)), belt = z => { const p = sh.pt(sh.z(z, g0), g0); return [p[0] - 0.03, p[1]]; };
-    const cowl = X => { let a = 0, b = 1.02; for (let i = 0; i < 18; i++) { const h = (a + b) / 2; sh.pt(h, g0)[0] < X ? a = h : b = h; } return sh.pt(a, g0); };
-    const [wr, tilt, wy, wz] = c.wheel, hub = [x, E[1] - wy, E[2] - wz], ax = [0, Math.sin(tilt), Math.cos(tilt)], up = [0, Math.cos(tilt), -Math.sin(tilt)], on = (r, a, o = 0) => add(hub, [r * Math.sin(a), 0, 0], mul(up, r * Math.cos(a)), mul(ax, o));
-    const yT = Math.min(ws0[1] + 0.02, E[1] - 0.2), zL = hub[2] - 0.17, fl = Math.min(...[ws0[1] - 0.62, E[1] - 0.95]);
+    const { ws0, ws1, x, roof, E, HW, back, belt, cowl, wr, tilt, wy, wz, hub, ax, up, yT, zL, fl, dash } = f, on = (r, a, o = 0) => add(hub, [r * Math.sin(a), 0, 0], mul(up, r * Math.cos(a)), mul(ax, o));
     // the dash is one sheet from the glass over the top and down to your knees
-    const prof = X => { const w = cowl(Math.min(Math.abs(X), HW)), y0 = Math.min(w[1], yT), z0 = Math.min(w[2], zL - 0.12); return [crv([[0, z0 - 0.02], [0.12, z0 + 0.04], [0.4, mix(z0, zL, 0.6)], [0.52, zL - 0.05], [0.6, zL - 0.005], [0.68, zL + 0.01], [0.8, zL - 0.02], [1, zL - 0.16]]), crv([[0, y0 - 0.025], [0.12, y0 - 0.005], [0.4, yT], [0.52, yT - 0.003], [0.6, yT - 0.022], [0.68, yT - 0.08], [0.8, yT - 0.2], [1, yT - 0.4]])]; }, dash = (X, v) => { const [z, y] = prof(X); return [X, y(v), z(v)]; };
     grid((u, v) => dash(mix(-HW, HW, u), v), 28, 26, (u, v) => v < 0.62 ? T.top : T.face, (u, v) => [mix(-HW, HW, u) * 0.8, yT - 0.35, zL - 0.35]);
     { const st = (a, b, v0, v1, t) => grid((u, v) => { const p = dash(mix(a, b, u), mix(v0, v1, v)); return [p[0], p[1], p[2] + 0.006]; }, 12, 3, t, [0, p_(v0), zL - 0.3]), p_ = v => dash(0, v)[1]; st(x + wr + 0.06, HW - 0.02, 0.685, 0.715, T.accent); st(x + 0.52, HW - 0.12, 0.76, 0.764, T.black); st(x + 0.52, HW - 0.12, 0.86, 0.864, T.black); }
     const vent = (X, y, w = 0.062, h = 0.032) => { const z = zL + 0.012; pad(X, y, z, w, h, 0.018, T.black, 0.25); for (let i = 0; i < 4; i++) m.box(X, y - h * 0.62 + i * h * 0.4, z + 0.014, w * 1.6, 0.004, 0.012, T.metal); m.box(X, y - h * 0.4, z + 0.022, 0.008, h * 0.8, 0.006, T.accent); };
@@ -289,5 +296,5 @@ const COCKPIT = (() => {
     if (!st.on) return; U2.uMirK.value = every ? 1 : 0; if (!every || tick++ % every) return; aimMir(v);
     const au = renderer.shadowMap.autoUpdate; group.visible = false; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(mirT); renderer.autoClear = true; renderer.render(scene, mirCam); renderer.shadowMap.autoUpdate = au; group.visible = true;
   }
-  return { load, init, seat, eye, hold, fov, snap, light, look: look_, mirrors, inCar, get on() { return st.on; }, build, CABIN, st, get cur() { return cur; } };
+  return { load, init, fit, seat, eye, hold, fov, snap, light, look: look_, mirrors, inCar, get on() { return st.on; }, build, CABIN, st, get cur() { return cur; } };
 })();

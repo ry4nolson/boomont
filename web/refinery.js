@@ -144,6 +144,8 @@ const REFINERY = (() => {
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, b = (i + 1) / 10 * TAU; for (const y of [0.52, 1.02]) bit(a, b, y, y + 0.08); bit(a - 0.02, a + 0.02, 0, 1.1); }
     const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); q.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3)); return q;
   }
+  // the same shapes with the corners cut, for when it's more than a couple of blocks off. about a third of the triangles
+  const rough = k => k === "pipe" || k === "cage" ? new THREE.CylinderGeometry(k === "pipe" ? 1 : 0.6, k === "pipe" ? 1 : 0.6, 1, 4, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0) : k === "drum" ? new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0) : k === "tube" ? new THREE.CylinderGeometry(1, 1, 1, 6, 1, true).translate(0, 0.5, 0) : k === "fat" ? new THREE.CylinderGeometry(1, 1, 1, 10, 1).translate(0, 0.5, 0) : k === "dome" ? new THREE.SphereGeometry(1, 10, 2, 0, TAU, 0, TAU / 4) : k === "cone" ? new THREE.CylinderGeometry(0.68, 1, 1, 10, 1, true).translate(0, 0.5, 0) : k === "ball" ? new THREE.SphereGeometry(1, 12, 8) : k === "cap" ? new THREE.SphereGeometry(1, 6, 4) : k === "deck" ? new THREE.CylinderGeometry(1, 1, 0.16, 6, 1) : null;
   const uP = { uLow: { value: 0 }, uFine: { value: 260 } };
   function paint(fine) {
     const m = patch(new THREE.MeshStandardMaterial({ roughness: 0.72, metalness: 0.05, side: fine ? THREE.DoubleSide : THREE.FrontSide }), { fade: 1, plant: fine ? 2 : 1 }), was = m.onBeforeCompile;
@@ -178,16 +180,17 @@ void main() { float fg = 1. - exp(-pow(d / uFogD, 2.2)), x = q.x * 2., t = uT;
     fxM = new THREE.Mesh(g, m); fxM.frustumCulled = false; fxM.renderOrder = 9; R3.scene.add(fxM);
   }
   function make() {
-    made = []; const geos = {}, mats = [paint(0), paint(0), paint(1)]; for (const k of SHAPES) geos[k] = geo(k);
+    made = []; const geos = {}, cut = {}, mats = [paint(0), paint(0), paint(1)]; for (const k of SHAPES) { geos[k] = geo(k); cut[k] = rough(k) || geos[k]; }
+    const size = p => { const l = [0, 4, 8].map(i => Math.hypot(p.m[i], p.m[i + 1], p.m[i + 2])).sort((a, b) => b - a); return l[1]; };
     for (const l of cells.values()) for (const fine of [0, 1, 2]) for (const k of SHAPES) {
-      const q = l.filter(p => p.shape === k && p.fine === fine); if (!q.length) continue; const g = new THREE.BufferGeometry(); for (const n of ["position", "normal"]) g.setAttribute(n, geos[k].attributes[n]); g.setIndex(geos[k].index); g.setAttribute("lit", new THREE.InstancedBufferAttribute(new Float32Array(q.map(p => p.lit)), 1));
-      const m = new THREE.InstancedMesh(g, mats[fine], q.length), c = new THREE.Color(); q.forEach((p, i) => { m.instanceMatrix.array.set(p.m, i * 16); m.setColorAt(i, c.setRGB(...p.c)); }); m.computeBoundingSphere(); m.castShadow = !fine; m.receiveShadow = fine < 2; if (!fine) m.layers.enable(1); m.fine = fine; m.matrixAutoUpdate = false; R3.scene.add(m); made.push(m);
+      const q = l.filter(p => p.shape === k && p.fine === fine); if (!q.length) continue; q.sort((a, b) => size(b) - size(a)); const lit = new THREE.InstancedBufferAttribute(new Float32Array(q.map(p => p.lit)), 1), shape = s => { const g = new THREE.BufferGeometry(); for (const n of ["position", "normal"]) g.setAttribute(n, s.attributes[n]); g.setIndex(s.index); g.setAttribute("lit", lit); return g; }, g = shape(geos[k]);
+      const m = new THREE.InstancedMesh(g, mats[fine], q.length), c = new THREE.Color(); q.forEach((p, i) => { m.instanceMatrix.array.set(p.m, i * 16); m.setColorAt(i, c.setRGB(...p.c)); }); m.computeBoundingSphere(); m.castShadow = !fine; m.receiveShadow = fine < 2; if (!fine) m.layers.enable(1); m.fine = fine; m.near = g; m.off = fine ? g : shape(cut[k]); m.all = q.length; m.big = q.filter(p => size(p) > 0.8).length; m.matrixAutoUpdate = false; R3.scene.add(m); made.push(m);
     }
     cells.clear(); makeFx();
   }
   hooks.frame.push((dt, night, inLM) => {
     if (!made) make(); const cam = R3.camera.position, low = uP.uLow.value = env.cine ? 1 : GLIDE.low;
-    for (const m of made) { const b = m.boundingSphere, d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius; m.visible = d < (m.fine > 1 ? uP.uFine.value : m.fine ? 600 : 2400); m.castShadow = !m.fine && d < 160; }
+    for (const m of made) { const b = m.boundingSphere, d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius; m.visible = d < (m.fine > 1 ? uP.uFine.value : m.fine ? 600 : 2400); m.castShadow = !m.fine && d < 160; if (m.visible) { m.geometry = d > 280 ? m.off : m.near; m.count = d > 600 && !m.fine ? m.big : m.all; if (!m.count) m.visible = false; } }
     fxM.visible = Math.hypot(1300 - cam.x, 1950 - cam.z) < 3200;
     for (const q of fx) if (q[5] && inLM(q[0], q[1], 120)) { const k = (0.35 + night) * (0.8 + 0.2 * Math.sin(U.uT.value * 9 + q[0]) * Math.sin(U.uT.value * 5.3)); R3.light(q[0], q[1], 110, 1.5 * k * (night + 0.02), 0.62 * k * (night + 0.02), 0.16 * k * (night + 0.02), 0, 40); }
   });
