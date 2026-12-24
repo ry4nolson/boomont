@@ -428,7 +428,7 @@ void main() {
   vec2 c = vUv - .5; float r = dot(c, c); vec2 o = c * r * uAb;
   vec3 h = vec3(texture2D(tA, vUv - o).r, texture2D(tA, vUv).g, texture2D(tA, vUv + o).b);
   if (uOcc > 0.) h *= mix(1., texture2D(tO, vUv).r, uOcc);
-  h = h + texture2D(tB, vUv).rgb * uBloom; if (uRay.r > 0.) h += texture2D(tR, vUv).r * uRay;
+  { vec3 a = min(h, vec3(14.)); h += (texture2D(tB, vUv).rgb + a * smoothstep(.95, 2.1, max(a.r, max(a.g, a.b)))) * uBloom; } if (uRay.r > 0.) h += texture2D(tR, vUv).r * uRay;
   h *= uExp * (1. + uFlash); h = aces(h);
   h = pow(h, vec3(1. / 2.2));
   h = mix(vec3(dot(h, vec3(.3, .59, .11))), h, uSat); h = (h - .5) * uCon + .5; h = h * uTint + uLift * (1. - h); { float mx = max(h.r, max(h.g, h.b)), mn = min(h.r, min(h.g, h.b)); h = mix(h, vec3(dot(h, vec3(.3, .59, .11))), .3 * smoothstep(.4, .95, mx - mn)); }      // nothing outside is that red
@@ -441,8 +441,8 @@ void main() {
 }`;
 const DOWN_FRAG = `
 varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx; uniform float uFirst;
-void main() { vec3 c = vec3(0.); for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) c += min(texture2D(tA, vUv + (vec2(x, y) - .5) * 2. * uPx).rgb, vec3(14.)); c *= .25;
-  if (uFirst > .5) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(.95, 2.1, l); } gl_FragColor = vec4(c, 1.); }`;
+void main() { vec3 c = vec3(0.); for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) { vec3 a = min(texture2D(tA, vUv + (vec2(x, y) - .5) * 2. * uPx).rgb, vec3(14.)); if (uFirst > .5) a *= smoothstep(.95, 2.1, max(a.r, max(a.g, a.b))); c += a; }
+  gl_FragColor = vec4(c * .25, 1.); }`;
 const UP_FRAG = `
 varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx;
 // four looks between the pixels blur as wide as nine on top of them
