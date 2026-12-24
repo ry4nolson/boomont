@@ -12,7 +12,7 @@ const GUIDE = (() => {
   // which road runs between two points of the route. d is which way we're going on it
   function between(a, b) {
     const J = NPC.junction, k = b[0] + "," + b[1]; let best = null;
-    for (const { r, i } of J.get(a[0] + "," + a[1]) || []) if (r.c <= 6) for (const d of [1, -1]) if (i + d >= 0 && i + d < r.p.length / 2 && r.p[2 * (i + d)] + "," + r.p[2 * (i + d) + 1] === k && (!best || r.c < best.r.c)) best = { r, i, d, za: r.z ? r.z[i] : 0, zb: r.z ? r.z[i + d] : 0 };
+    for (const { r, i } of J.get(a[0] + "," + a[1]) || []) if (r.c <= 8) for (const d of [1, -1]) if (i + d >= 0 && i + d < r.p.length / 2 && r.p[2 * (i + d)] + "," + r.p[2 * (i + d) + 1] === k && (!best || r.c < best.r.c)) best = { r, i, d, za: r.z ? r.z[i] : 0, zb: r.z ? r.z[i + d] : 0 };
     return best;
   }
   function pieces(route) {
@@ -20,7 +20,7 @@ const GUIDE = (() => {
     // part of one road piece, from t to u
     const part = (s, t, u) => { const p = t => [lerp(s.ax, s.bx, t), lerp(s.ay, s.by, t)], z = t => lerp(s.az, s.bz, t); add(p(t), p(u), { r: s.r, d: u > t ? 1 : -1, i: s.i, za: z(t), zb: z(u) }); }, end = (s, q) => q[0] === s.ax && q[1] === s.ay ? 0 : q[0] === s.bx && q[1] === s.by ? 1 : -1;
     // the route starts at the first corner, so the bit from the car to there is ours. the last point is wherever you tapped, and the line stays on the road next to it
-    const a = nearestRoad(car.x, car.y, 90, false, 6), b = nearestRoad(...route[n], 420, false, 6);
+    const a = nearestRoad(car.x, car.y, 90, false, 6), b = [HUD.lastRoad(...route[n]), nearestRoad(...route[n], 420, false, 6)].find(q => q && n > 0 && end(q.s, route[n - 1]) >= 0);
     if (a) { const e = end(a.s, route[0]), t = segT(car.x, car.y, a.s.ax, a.s.ay, a.s.bx, a.s.by), next = n > 1 ? end(a.s, route[1]) : -1; if (e >= 0 && next < 0) part(a.s, t, e); }
     for (let i = 0; i + 1 < n; i++) { const q = between(route[i], route[i + 1]); if (q) add(route[i], route[i + 1], q); }
     if (b && n > 0) { const e = end(b.s, route[n - 1]); if (e >= 0) part(b.s, e, segT(...route[n], b.s.ax, b.s.ay, b.s.bx, b.s.by)); }
@@ -29,7 +29,7 @@ const GUIDE = (() => {
   const name = r => r.n === undefined ? "" : streetName(MAP.names[r.n]);
   // is the end of this piece somewhere you'd need telling? 1 is right, -1 is left, 0 is just keep going
   function turnAt(L, i) {
-    const a = L[i], b = L[i + 1], x = a.bx, y = a.by, arms = []; for (const { r, i: j } of NPC.junction.get(x + "," + y) || []) if (r.c <= 6) for (const d of [1, -1]) { const u = r.p[2 * (j + d)], v = r.p[2 * (j + d) + 1]; if (u === undefined || j + d < 0) continue; const l = Math.hypot(u - x, v - y) || 1; arms.push([(u - x) / l, (v - y) / l, r, d]); }
+    const a = L[i], b = L[i + 1], x = a.bx, y = a.by, arms = []; for (const { r, i: j } of NPC.junction.get(x + "," + y) || []) if (r.c <= 6 || r === a.r || r === b.r) for (const d of [1, -1]) { const u = r.p[2 * (j + d)], v = r.p[2 * (j + d) + 1]; if (u === undefined || j + d < 0) continue; const l = Math.hypot(u - x, v - y) || 1; arms.push([(u - x) / l, (v - y) / l, r, d]); }
     if (arms.length < 3) return 0; const th = Math.atan2(a.fx * b.fy - a.fy * b.fx, a.fx * b.fx + a.fy * b.fy), t = Math.abs(th), way = Math.sign(th);
     if (t > 0.6) return way; if (a.r.c <= 1 && b.r.c > 1) { const o = arms.find(q => q[2].c <= 1 && q[2] !== a.r && q[0] * a.fx + q[1] * a.fy > 0) || arms.find(q => q[2].c <= 1 && q[0] * a.fx + q[1] * a.fy > 0); return o ? Math.sign(o[0] * b.fy - o[1] * b.fx) || 1 : 1; }      // getting off the freeway hardly bends at all
     return t > 0.25 && arms.some(q => (!q[2].o || q[3] > 0) && q[0] * a.fx + q[1] * a.fy > Math.cos(t) + 0.03) ? way : 0;      // a fork, and we're not taking the straight one
