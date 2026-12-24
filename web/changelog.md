@@ -7,6 +7,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 24, 2026
 
 - road work. seven spots around town, with lanes shut, barrels, a digger and four guys looking at a hole. done in 2030. you can drive through all of it.
+- the 911 radio got recorded again. nobody whispers, the callers don't sound like monica, and she says "unit 4" and not just "four".
+- 11th hour at i-10 got built: famished hamish's, where a clean plate works like tacos, and the whispering overpass apartments. don't swim in the pool.
 - directions take you all the way into the parking lot now. they used to quit on the street.
 - the game tells you when there's an update, and you get it from the pause menu. it puts you back where you were, same car, money and missions and all.
 - this list.
