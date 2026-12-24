@@ -1,4 +1,4 @@
-// the skeleton yard, and the house behind it. two giants, a couple of dogs, a guy in a rocking chair, one on his way up out of the
+// the skeleton yard, and the house behind it. one giant coming out of the roof (colossus.js), two smaller ones, a couple of dogs, a guy in a rocking chair, one on his way up out of the
 // ground, and a lot of lights. december gets canes, a tree and red lights, october gets pumpkins and orange, and the rest of the
 // year they just stand there. the sculpting tools are in bones.js. everything loose is its own prop, so you can run it over
 "use strict";
@@ -212,7 +212,9 @@ const YARD = (() => {
   });
   const v3 = () => vary(0.55, 0.43, 0.3), KINDS = [...Object.keys(BUILD), "porchbits"], NEAR = new Set(KINDS.filter(k => !FAR[k] && !["porch", "xtree", "trailer"].includes(k))), FLAT = new Set(["porchbits", "redrun", "santaflat", "solarlight", "snowflake", "yardsign", "carstuff", "cane", "canegreen", "washtub", "edgestone"]);
   // two of the same thing: the one you get close to and the one you see from across the neighborhood
-  let bits = null; const sculpt = k => { if (k === "porchbits") return bits; const m = new Sculpt(); BUILD[k](m); if (m.lite) bits = m.lite.geometry(); return m.geometry(); };
+  // the giant, his carport and the worm are in colossus.js. until those get made there's a speck standing in for each
+  const big = k => COLOSSUS.KINDS.includes(k.replace("~", "")); for (const k of COLOSSUS.KINDS) { KINDS.push(k); FAR[k] = m => m.box(0, 0, 0, 0.05, 0.05, 0.05, W); }
+  let bits = null; const sculpt = k => { if (big(k)) return COLOSSUS.sculpt(k); if (k === "porchbits") return bits; const m = new Sculpt(); BUILD[k](m); if (m.lite) bits = m.lite.geometry(); return m.geometry(); };
   // ---------------------------------------------------------------- where it all goes. map meters. most things look at the street, which is west
   const AT = { x: -2590, y: 770 }, O = [-2578.2, 768], CP = [-2577.4, 754.9], FACE = -Math.PI / 2;
   // light with no fuzzy ball around it. the bulbs are real now, they do that part
@@ -250,6 +252,7 @@ const YARD = (() => {
     if (xmas) for (const [k, x, y, z, s, col] of [["finial", -2591.2, 762.6, 2.7, 1.3, 0x5a8a22], ["finial", -2590.6, 764.9, 2.1, 0.9, 0xc8a24a], ["bauble", -2588.1, 762.2, 2.2, 1.1, 0x1f4f9a], ["bauble", -2590.4, 770.4, 2.5, 1.2, 0xb07a30], ["bauble", -2588.2, 771.6, 1.9, 1.3, 0x6a2a8a], ["finial", -2592.3, 776.6, 2.5, 1.2, 0xb8bcc4], ["bauble", -2596.6, 777.2, 2.3, 1.3, 0x2a5fb0], ["bauble", -2597, 780.8, 2, 1.2, 0x7a2f98]]) put(k, x, y, 0, s, col).z = z;
     // carport, and the house up front
     put("shed", -2566.4, 755, 0, 0.8, 0xc4ccd4); put("shed", -2547, 749.6, 0, 1.5, 0x9c2c28); put("shed", -2547, 752.9, 0, 1.4, 0xe4e4e2); put("ladder", -2577.9, 758.4, 0.1); put("leandoor", -2577.75, 751.2, 0); put("halfbarrel", -2578.7, 750.7); put("bistro", -2588, 738.4, 0.4); for (const [x, y, z, r, col] of [[-2577.8, 753.4, 2.3, 5, [1.4, 0.35, 0.9]], [-2577.8, 756.6, 2.3, 5, [0.9, 0.35, 1.4]], [-2572.5, 755, 2.2, 7, [0.7, 0.62, 0.5]]]) glow(x, y, z, r, col);
+    COLOSSUS.place(c, prop);
     // the porch is lit all year
     for (const [x, y, r, col] of [[-2, 761.6, 5, WRM], [-2.4, 764.6, 4, PNK], [-1.6, 766, 4.5, PNK], [-2, 767.6, 4.5, PUR], [-1.6, 769.6, 5, TEL], [-2.4, 771.4, 5, BLU], [-3.2, 769, 5, BLU], [-1, 772, 4, PUR]]) glow(O[0] + x, y, 1.6, r, (spooky ? (r > 4.5 ? ORG : PUR) : col).map(v => v * 0.65)); glow(O[0] - 2.2, 779, 2, 8, WHT);
   }
@@ -276,10 +279,7 @@ const YARD = (() => {
         // a skinny old driveway, more dirt than concrete, and a cleaner piece where it got wider
         slab([-2602.3, 755.9, -2589.7, 755, -2577.4, 753.4, -2577.3, 758.2, -2583, 758.3, -2602.3, 758.5], [0.6, 0.5, 0.41]); slab([-2589.7, 755, -2579.4, 750.6, -2577.4, 750.9, -2577.4, 753.4], [0.92, 0.88, 0.8]);
       },
-      carport(b, S) {
-        const h = 2.72, p = b.p, wh = [1.2, 1.19, 1.14]; flat(p, [], h + 0.02, "metal", [1.14, 1.1, 0.95]); for (const [x, y, w, d] of [[-2575.6, 757.7, 1.8, 0.35], [-2572.4, 757.5, 2.6, 0.5], [-2569.6, 757.3, 1.5, 0.7], [-2570.4, 752, 2.2, 0.35], [-2574, 751.95, 1.2, 0.22]]) flat([x - w / 2, y - d / 2, x + w * 0.4, y - d * 0.4, x + w / 2, y + d / 2, x - w * 0.45, y + d * 0.4], [], h + 0.03, "metal", [0.42, 0.24, 0.13]); band(p, h - 0.2, h + 0.06, 0.12, wh); slab(p, [0.9, 0.88, 0.84]); { const a = [0.8, 0.79, 0.76], k = bucket("kit"); k.quad([p[0], h - 0.18, p[1], ...T.plain], [p[2], h - 0.18, p[3], ...T.plain], [p[4], h - 0.18, p[5], ...T.plain], [p[6], h - 0.18, p[7], ...T.plain], [0, -1, 0], a); }
-        for (const [x, y] of [[-2577.2, 751.9], [-2577.1, 758], [-2572.8, 751.8], [-2572.7, 757.9]]) box(x, 0, y, 0.11, h - 0.2, 0.11, 0, "kit", wh); const E = side(S, 1, 0); blk(E, 0.05, E.l - 0.05, 0, h - 0.2, -0.12, 0, [1.1, 1.08, 1.02], "siding"); for (let y = 752.4; y < 758; y += 1.1) box(-2572.6, h - 0.32, y, 9, 0.13, 0.06, -0.03, "kit", [0.86, 0.84, 0.8]);
-      },
+      carport() {},      // it's a skull now, colossus.js
       cornerhouse(b, S) {
         const p = b.p, h = b.h, br = [1.95, 3.15, 2.95], rf = [0.4, 0.56, 0.48], Q = rects(p); walls(p, 0, h, "brick", br, 3.2, 5, false); band(p, 0, 0.12, 0.04, [0.72, 0.68, 0.62], "concrete", false); if (Q) for (const r of Q.R) b.signY = roof(Q, r, h, 0.36, 0, "shingle", rf, "siding", [1.1, 1.08, 1.0], wt, 0.55).top;
         const near = (x, y) => S.Es.reduce((a, e) => { const d = q => Math.hypot(q.x + q.ux * q.l / 2 - x, q.y + q.uy * q.l / 2 - y); return d(e) < d(a) ? e : a; }), G = near(-2592.5, 736), W = near(-2588.1, 741.5);

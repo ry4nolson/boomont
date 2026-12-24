@@ -21,7 +21,7 @@ wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebod
 
 it opens as just driving: you start in a car and the cops, missions, guns and pickups stay off until you turn on "cops and missions" in the pause menu (`SAVE.crime`).
 
-touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. drag anywhere on the right side to slide the view (from up top) or look around (behind the car or in it). two fingers move it over, and pinch to zoom. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
+touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. touch steering is softer than the pad and the keys on purpose, and if you're pointing close to the way the road goes, the car follows the road (`roadAim`). sliding, braking or leaning on somebody turns the softening off. drag anywhere on the right side to slide the view (from up top) or look around (behind the car or in it). two fingers move it over, and pinch to zoom. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
 
 controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn, run on foot. rb shoots from the car, lb switches guns, x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps). hold d-pad down and hit x for close, middle, far and in the car, or use the right stick to zoom. hold d-pad right and the right stick moves the camera over. view is the map, menu pauses. four things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), the right stick sliding the view in the first two, and holding d-pad right to move the camera over. d-pad up tries a mission again right after you blow it. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
 
@@ -93,6 +93,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `homes.js` is the places people asked for by name (the school, NotOK, the houses)
 - `dance.js` is gator dance co: the building, the signs and the show
 - `jungle.js` is big mama's plants: the picture sheet they're cut from and how each one grows
+- `colossus.js` is the giant coming out of the roof behind the skeleton yard, the skull you park under and the sand worm
 - `photo.js` streams the aerial photos, `yard.js` is the skeleton yard and the house behind it (lights and hats change by month), `bones.js` is the sculpting tools it's made with
 - `render3d.js` lights, camera, weather, particles, the frame itself
 - `traffic.js` how traffic drives: routes, lanes, corners, right of way
@@ -100,6 +101,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `game.js` driving, walking, guns, cops, shops
 - `detour.js` the gps that keeps sending you down pinch-my-ass
 - `audio.js`, `hud.js`, `missions.js`
+- `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. colors match the minimap: purple is a spot you picked, yellow is a job
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
@@ -376,6 +378,10 @@ shrink.py can't tell when a hand made freeway link ends up on the wrong side of 
 what stands there is in `web/homes.js`: the buildings, the yards (`YARDS` is one long list of plants and junk), the buses that are always parked and the alarm at the fortress. a building in map.json with `lm` gets drawn by the function with that name. areas with `own` get painted over the aerial photo, `clear` ones only keep fake parking lots off somebody's grass.
 
 the skeleton yard is in `web/yard.js`. everything in it is sculpted in code with `web/bones.js`: bent sheets and tubes with smooth normals, no model files. every loose thing is its own prop, so you can run it over, and its lights go out with it. the bulbs are real little bulbs. a color made with `E()` is plain plastic by day and lights up at night, and one made with `C()` is just a color. it's about 250k triangles, so it gets built a piece at a time behind the title screen, and past 70 meters (50 on a phone, 38 on low) the big ones swap for the old blocky versions in `FAR` and the small ones aren't drawn. the carport has no walls, so you can park in it. `getMonth()` picks the outfit: december, october, or neither. the trees stand where the real ones do (`plans/yard-trees.jpg`), and `pear` in models.js is the round kind that's out front.
+
+the giant, his skull carport and the sand worm are in `web/colossus.js`. each one is one big model, made twice: the second has half the points and takes over when you're down the block (`Rough`). `SOLID` is what a car runs into, `GLOW` is what lights up at night. keep the driveway, the inside of the skull and the ground behind the house open, cars live back there.
+
+to start the game in one spot, put `?at=x,y` on the end of the address, in map meters. good for showing somebody one thing.
 
 big mama's plants are in `web/jungle.js`. the trees all share one gray leaf sheet and get colored in later, but these have their own sheet in color, painted at load, so a banana leaf can have a rib and brown edges. each plant is bent strips of it. they're props, so a car flattens them. the oaks still stop you. the whole yard is about 80,000 triangles. `plans/big-mamas-before-after.jpg` is the difference.
 

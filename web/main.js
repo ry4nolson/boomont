@@ -85,7 +85,7 @@ const MAIN = (() => {
     if (S.state === "title") { titleT += dt; const a = titleT * 0.045 + 2.3, r = 235, [hx, hy] = home; env.cine = { pos: [hx + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, hy + Math.sin(a) * r], look: [hx - 20, 24, hy - 20] }; camX = hx; camY = hy; scale = 4; NPC.step(dt); R3.frame(dt, { x: hx, y: hy, z: 0, vx: 0, vy: 0, len: 4 }); return; }
     if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") { if (pad.ry) $("pause").scrollTop += pad.ry * dt * 900; return; } HUD.mapPad(dt); SFX.update(dt); return; }
     const g = dt * S.slow; for (let i = 0; i < 2; i++) GAME.tick(g / 2); weather(g); moveCamera(dt); if (helpT > 0 && (helpT -= dt) <= 0) $("help").classList.add("gone");
-    R3.frame(g, car); NET.tags(); HUD.update(dt); SFX.update(dt);
+    R3.frame(g, car); NET.tags(); GUIDE.sign(dt); HUD.update(dt); SFX.update(dt);
   }
 
   // ---------------------------------------------------------------- menus
@@ -93,7 +93,9 @@ const MAIN = (() => {
   function padUI() {                                     // tell people what we can see, since phones are weird about controllers
     const k = pad.state + (performance.now() - padSeen < 9e9); if (k === padWas) return; const first = pad.state === "on"; padWas = k; document.body.classList.toggle("pad", pad.on); $("o-pad").textContent = { on: "connected", idle: "found it. press a button", none: "none yet. press a button on it", blocked: "this app won't let the game see it. try chrome" }[pad.state]; if (first && S.state === "play") HUD.toast("controller's working", 2);
   }
-  function play() { if (S.state !== "title") return; SFX.start(); S.state = "play"; AWAKE.check(); env.cine = null; HUD.fade(); show("title", false); show("hud", true); document.body.classList.add("playing"); camX = player.x; camY = player.y; scale = Math.min(innerWidth, innerHeight) / 60; NPC.warm(); if (!SAVE.crime) { const v = cars.find(c => c.keep && c.type === "ratrod" && !c.away); if (v) { GAME.enterNow(v); camX = v.x; camY = v.y; faceCam(v.a); } } if (matchMedia("(pointer: coarse)").matches) fullScreen(true); helpT = 26; setTimeout(() => HUD.toast(TOWNS.note || (SAVE.crime ? "nice car. whose is it?" : "take it easy out there"), TOWNS.note ? 6 : 3.5), 900); $("gl").focus && document.activeElement && document.activeElement.blur(); }
+  // ?at=x,y in the address starts you there, for showing somebody one spot. map meters
+  const START = (/[?&]at=(-?\d+),(-?\d+)/.exec(location.search) || []).slice(1).map(Number), hasStart = START.length === 2;
+  function play() { if (S.state !== "title") return; SFX.start(); S.state = "play"; AWAKE.check(); env.cine = null; HUD.fade(); show("title", false); show("hud", true); document.body.classList.add("playing"); camX = player.x; camY = player.y; scale = Math.min(innerWidth, innerHeight) / 60; NPC.warm(); if (!SAVE.crime) { const v = cars.find(c => c.keep && c.type === "ratrod" && !c.away); if (v) { GAME.enterNow(v); camX = v.x; camY = v.y; faceCam(v.a); } } if (hasStart) warp(...START); if (matchMedia("(pointer: coarse)").matches) fullScreen(true); helpT = 26; setTimeout(() => HUD.toast(TOWNS.note || (SAVE.crime ? "nice car. whose is it?" : "take it easy out there"), TOWNS.note ? 6 : 3.5), 900); $("gl").focus && document.activeElement && document.activeElement.blur(); }
   function pause(p) { if (S.state !== "play" && S.state !== "pause") return; S.state = p ? "pause" : "play"; AWAKE.check(); show("pause", p); SFX.pause(p); if (p && pad.on) $("b-resume").focus(); if (p) { $("done").textContent = `${Object.keys(SAVE.done).length} of ${MISSIONS.list.length} missions`; show("b-again", !!MISSIONS.last); show("b-quit", !!MISSIONS.cur); if (MISSIONS.last) $("b-again").textContent = (MISSIONS.cur ? "start over: " : MISSIONS.saved ? "pick it back up: " : "try again: ") + MISSIONS.last.name; } }
   // picked on the map. you land with your car, even if you'd left it somewhere
   function jump(x, y, k = 6) {
@@ -166,12 +168,22 @@ const MAIN = (() => {
     hold("t-gas", () => { if (car === player) touch.fire = true; else touch.g = 1; }, () => { touch.g = 0; touch.fire = false; }); hold("t-brake", () => { touch.b = 1; }, () => { touch.b = 0; }); hold("t-hb", () => { if (car === player) GAME.jump(); else touch.hb = true; }, () => { touch.hb = false; }); hold("t-door", () => GAME.useDoor()); hold("t-in", () => { touch.z = 1; }, () => { touch.z = 0; }); hold("t-out", () => { touch.z = -1; }, () => { touch.z = 0; }); hold("t-map", () => HUD.openMap(true)); hold("t-pause", () => pause(true)); hold("t-cam", () => nextCam()); hold("t-radio", () => { if (car !== player) SFX.nextStation(); else CREW.swap(); });
     addEventListener("contextmenu", e => e.preventDefault());
   }
+  // thumbs are sloppy, so touch steering gets its own softer feel. the pad and the keys never come through here
+  const ease = (x, DT) => touch.wx = (touch.wx || 0) + clamp(x - (touch.wx || 0), -DT * 5, DT * 5), rough = () => touch.hb || touch.b || touch.out > 0 || car.drift > 0 || car.rub > 0;      // sliding, stopping or shoving somebody: no softening
+  // nearly pointed down the road means "stay on the road". the aim bends that way, looking ahead so curves work, and back in when you're about to run off the edge. point well off it and you're turning, no help
+  function roadAim(a, v) {
+    if (v < 7 || !car.road) return a; const h = groundAt(car.x, car.y, car.z).seg, t = Math.min(40, v * 0.7), g = groundAt(car.x + Math.sin(car.a) * t, car.y - Math.cos(car.a) * t, car.z).seg || h; if (!h || !g) return a;
+    const line = s => { const r = Math.atan2(s.bx - s.ax, s.ay - s.by); return Math.abs(angDiff(car.a, r)) > Math.PI / 2 ? r + Math.PI : r; }, at = line(g), d = angDiff(a, at), here = line(h);
+    const off = (car.x - h.ax) * Math.cos(here) + (car.y - h.ay) * Math.sin(here), edge = Math.max(1, h.r.w / 2 - 2.2), over = clamp(Math.abs(off) - edge, 0, 4) * Math.sign(off);      // how far right of the middle you are, and how far past the edge line
+    return a - (d * 0.62 + over * 0.12) * clamp((v - 7) / 9, 0, 1) * clamp((lerp(0.75, 1, clamp((v - 16) / 14, 0, 1)) - Math.abs(d)) / 0.3, 0, 1);
+  }
   function touchDrive(DT) {                                // turns the thumb into wheel and pedals, every frame
     const foot = car === player, pt = SAVE.touch === "point", x = touch.sx || 0, y = touch.sy || 0; touch.x = x; touch.y = foot ? y : 0; touch.gas = 0;
     if (touch.was !== foot + SAVE.touch) { touch.was = foot + SAVE.touch; touch.g = touch.b = 0; touch.fire = touch.hb = false; $("t-gas").textContent = foot ? "hit" : "gas"; $("t-gas").hidden = foot ? !SAVE.crime : pt; $("t-brake").hidden = foot; $("t-hb").textContent = foot ? "jump" : "slide"; $("t-door").textContent = foot ? "get in" : "get out"; }
-    if (foot) return; const v = car.speedF || 0; if (!pt) { touch.gas = touch.b ? -1 : touch.g || 0; return; } const m = Math.hypot(x, y); touch.x = 0;
-    if (m > 0) { const up = env.camMode >= 2 ? camBase : 0, da = angDiff(Math.atan2(x, -y) + up, car.a), ad = Math.abs(da); touch.back = touch.back ? ad > 1.7 : ad > 2.35 && v < 4;
-      if (touch.back) { touch.gas = -m; touch.x = clamp(-angDiff(Math.atan2(x, -y) + up + Math.PI, car.a) * 2, -1, 1); } else { touch.x = clamp(da * 2.4, -1, 1); const want = ad > 2.35 ? 0 : 7 + 60 * m * m * Math.max(0, 1 - ad * 1.1); touch.gas = v > want + 1.5 ? -clamp((v - want) * 0.12, 0.15, 1) : m > 0.92 || v < want ? Math.min(1, m * 1.15) : 0; } } else touch.back = false;
+    if (foot) return; const v = car.speedF || 0, fast = clamp((v - 12) / 18, 0, 1); if (!pt) { touch.gas = touch.b ? -1 : touch.g || 0; if (!rough()) touch.x = ease(x * lerp(lerp(0.4, 0.75, fast), lerp(0.7, 1, fast), Math.abs(x)), DT); else touch.wx = x; return; } const m = Math.hypot(x, y), soft = !rough(); touch.x = 0;
+    if (m > 0) { const up = env.camMode >= 2 ? camBase : 0, to = Math.atan2(x, -y) + up, da = angDiff(soft ? roadAim(to, v) : to, car.a), ad = Math.abs(da); touch.back = touch.back ? ad > 1.7 : ad > 2.35 && v < 4;
+      if (touch.back) { touch.gas = -m; touch.x = clamp(-angDiff(Math.atan2(x, -y) + up + Math.PI, car.a) * 2, -1, 1); } else { touch.x = soft ? clamp(da * lerp(1.5, 3.4, fast), -lerp(0.7, 1, fast), lerp(0.7, 1, fast)) : clamp(da * 2.4, -1, 1); const want = ad > 2.35 ? 0 : 7 + 60 * m * m * Math.max(0, 1 - ad * 1.1); touch.gas = v > want + 1.5 ? -clamp((v - want) * 0.12, 0.15, 1) : m > 0.92 || v < want ? Math.min(1, m * 1.15) : 0; } } else touch.back = false;
+    if (soft) touch.x = ease(touch.x, DT); else touch.wx = touch.x;
     // nosed into a wall: back out on its own, wheel turned the other way, then carry on
     if (touch.out > 0) { touch.out -= DT; touch.gas = -0.8; touch.x = -Math.sign(touch.x || 1); } else if (m > 0.4 && !touch.back && touch.gas > 0.3 && Math.abs(v) < 0.7) { if ((touch.stuck += DT) > 0.9) { touch.stuck = 0; touch.out = 1.1; } } else touch.stuck = 0; if (!m) touch.out = 0;
     if (touch.hb && m > 0.3 && !touch.back) touch.gas = m;                       // sliding: the car's sideways, so don't let it lift off the gas to straighten up

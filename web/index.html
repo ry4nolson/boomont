@@ -70,6 +70,7 @@
   #pause .opt { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 22px; max-width: 460px; min-height: 48px; } #pause .opt b { font-size: 18px; color: var(--dim); text-align: right; } #pause .opt button { text-align: right; font-size: 24px; color: var(--sodium); } #pause input { accent-color: var(--sodium); width: 180px; height: 32px; } dl { display: grid; grid-template-columns: max-content 1fr; gap: 5px 22px; margin: 22px 0 0; font-size: 20px; } dt { font-weight: 800; } dd { margin: 0; color: var(--dim); }
   #b-full { position: fixed; right: calc(18px + var(--sr)); top: calc(18px + var(--st)); display: flex; align-items: center; gap: 9px; height: 48px; padding: 0 16px 0 12px; border-radius: 24px; background: rgba(10,10,12,.55); box-shadow: inset 0 0 0 2px rgba(255,255,255,.28); font-size: 20px; font-weight: 800; } #b-full svg { width: 24px; height: 24px; } body.playing #b-full { right: auto; left: 50%; top: calc(8px + var(--st)); transform: translateX(-50%); width: 46px; height: 46px; padding: 0; justify-content: center; opacity: .75; } body.playing #b-full span { display: none; } body:has(#pause:not([hidden])) #b-full, body:has(#bigmap:not([hidden])) #b-full, body.cine #b-full { display: none; }
   #tags { position: absolute; inset: 0; overflow: hidden; } #tags span { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 19px; font-weight: 800; will-change: transform; } body.cine #tags { opacity: 0; }
+  #turn { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 7px; white-space: nowrap; padding: 4px 11px 5px 8px; border-radius: 4px; background: rgba(10,10,12,.72); font-size: 21px; line-height: 1.1; will-change: transform; } #turn svg { width: 24px; height: 24px; fill: currentColor; } #turn b { font-weight: 800; color: var(--ink); } #turn i { font-style: normal; } #turn i:empty { display: none; } body.touch #turn { font-size: 18px; } body.touch #turn svg { width: 20px; height: 20px; }
   #with { border-left: 3px solid var(--sodium); padding-left: 16px; margin: 6px 0 10px; } #with p { margin: 0; font-size: 20px; color: var(--dim); max-width: 24em; text-wrap: balance; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; } #pause #with button { font-size: 24px; } #pause #o-name { width: 180px; font: inherit; color: var(--ink); background: rgba(255,255,255,.08); border: 0; border-bottom: 2px solid var(--sodium); border-radius: 3px 3px 0 0; padding: 2px 8px; text-align: right; user-select: text; -webkit-user-select: text; } #o-name:focus { outline: 2px solid var(--sodium); }
   #b-full2:disabled { font-size: 20px; color: var(--dim); max-width: 17em; line-height: 1.2; }
   #bigmap button { background: rgba(10,10,12,.82); border-radius: 6px; font-size: 20px; font-weight: 800; padding: 0 16px; height: 48px; } #mapgo { position: absolute; left: 50%; bottom: calc(18px + var(--sb)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; background: rgba(10,10,12,.82); border-radius: 8px; white-space: nowrap; max-width: 94vw; } #mapgo[hidden], #spots[hidden] { display: none; } #mapwhere { overflow: hidden; text-overflow: ellipsis; padding-right: 8px; } #bigmap #b-jump { background: #ffb03a; color: #15130f; } #bigmap #mapgo:not([hidden]) ~ p { display: none; } #spots { position: absolute; left: calc(18px + var(--sl)); top: calc(14px + var(--st)); display: flex; flex-direction: column; gap: 6px; } #spots div { display: flex; gap: 2px; } #spots .x { width: 44px; padding: 0; color: #b9b2a4; } #b-zin, #b-zout { position: absolute; right: calc(18px + var(--sr)); width: 48px; } #b-zin { bottom: calc(74px + var(--sb)); } #b-zout { bottom: calc(18px + var(--sb)); }
@@ -149,6 +150,7 @@
 <script src="cars.js"></script>
 <script src="ratrod.js"></script><script src="sxs.js"></script><script src="carkinds.js"></script>
 <script src="bones.js"></script>
+<script src="colossus.js"></script>
 <script src="yard.js"></script>
 <script src="places.js"></script>
 <script src="jungle.js"></script>
@@ -179,6 +181,7 @@
 <script src="detour.js"></script>
 <script src="hud.js"></script>
 <script src="missions.js"></script>
+<script src="guide.js"></script>
 <script src="monica.js"></script>
 <script src="crew.js"></script>
 <script src="net.js"></script>
