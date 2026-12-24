@@ -147,11 +147,11 @@ function mergeGeo(list) {
 // a tree is a trunk, a dark lump in the middle, and a couple hundred cards with leaves drawn on them, laid over the limbs so
 // it reads right from straight up. `leaf` is 0 for bark, 1 for the dark middle, 2 to 3 for a card, more light the higher it goes
 function treeGeometry(kind) {
-  const m = new Mesh3(), cards = []; let sd = kind.length * 977 + kind.charCodeAt(kind.length - 1) * 31; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647, unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); };
+  const m = new Mesh3(), cards = [], clumps = []; let sd = kind.length * 977 + kind.charCodeAt(kind.length - 1) * 31; const r = () => (sd = sd * 16807 % 2147483647) / 2147483647, unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); };
   const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   const card = (p, n, size, cell, nor, lit, dir = null, wide = 1) => { const u = unit(cross(dir ? dir : [r() - 0.5, 0.01, r() - 0.5], n)), v = unit(cross(n, u)); cards.push({ p, u: u.map(q => q * size * wide), v: v.map(q => q * size), cell, nor: unit(nor), lit }); };
   // leaves around one limb end. c is the middle of the whole crown, so the light rolls over the tree and not over every clump
-  const clump = (l, c, R, n, size, cell, y0, y1) => { for (let i = 0; i < n; i++) { const a = r() * TAU, up = Math.pow(r(), 0.7), q = Math.sqrt(1 - up * up), d = [Math.cos(a) * q, up, Math.sin(a) * q], k = R * (0.55 + 0.45 * r()), p = [l[0] + d[0] * k, l[1] + d[1] * k * 0.72, l[2] + d[2] * k], o = unit([p[0] - c[0], (p[1] - c[1]) * 1.2, p[2] - c[2]]);
+  const clump = (l, c, R, n, size, cell, y0, y1) => { clumps.push([l, R]); for (let i = 0; i < n; i++) { const a = r() * TAU, up = Math.pow(r(), 0.7), q = Math.sqrt(1 - up * up), d = [Math.cos(a) * q, up, Math.sin(a) * q], k = R * (0.55 + 0.45 * r()), p = [l[0] + d[0] * k, l[1] + d[1] * k * 0.72, l[2] + d[2] * k], o = unit([p[0] - c[0], (p[1] - c[1]) * 1.2, p[2] - c[2]]);
     card(p, unit([d[0] * 0.7 + r() * 0.5 - 0.25, d[1] * 0.6 + 0.75, d[2] * 0.7 + r() * 0.5 - 0.25]), size * (0.75 + r() * 0.5), cell + (r() < 0.5 ? 1 : 0), [d[0] * 0.55 + o[0] * 0.6, d[1] * 0.5 + 0.35, d[2] * 0.55 + o[2] * 0.6], clamp((p[1] - y0) / (y1 - y0), 0, 1) * 0.7 + 0.3 * Math.min(1, k / R)); } };
   const limb = (a, b, w) => { m.quad([a[0] - w, a[1], a[2]], [a[0] + w, a[1], a[2]], [b[0] + w * 0.5, b[1], b[2]], [b[0] - w * 0.5, b[1], b[2]], 0); m.quad([a[0], a[1], a[2] - w], [a[0], a[1], a[2] + w], [b[0], b[1], b[2] + w * 0.5], [b[0], b[1], b[2] - w * 0.5], 0); };
   if (kind.startsWith("oak")) {
@@ -176,7 +176,7 @@ function treeGeometry(kind) {
     const at = (x, y) => c.p.map((q, i) => q + c.u[i] * x + c.v[i] * y), q = [[-1, -1], [1, -1], [1, 1], [-1, 1]], cu = c.cell % 2 * 0.5, cv = c.cell >> 1 ? 0 : 0.5, U3 = cross(c.u, c.v)[1] > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2];
     for (const i of U3) { pos.push(...at(...q[i])); nor.push(...c.nor); lf.push(2 + clamp(c.lit, 0, 0.99)); uv.push(cu + (q[i][0] + 1) * 0.25, cv + (q[i][1] + 1) * 0.25); }
   }
-  const f = new THREE.BufferGeometry(); for (const [n, a, k] of [["position", pos, 3], ["normal", nor, 3], ["leaf", lf, 1], ["uv", uv, 2]]) f.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); return f;
+  const f = new THREE.BufferGeometry(); for (const [n, a, k] of [["position", pos, 3], ["normal", nor, 3], ["leaf", lf, 1], ["uv", uv, 2]]) f.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f.clumps = clumps; return f;      // plants.js hangs the street level tree on the same limbs
 }
 function propGeometry(kind) {
   const m = new Mesh3(), P = PART;
