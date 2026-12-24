@@ -343,7 +343,7 @@ const GAME = (() => {
   function autoAim(a, range, cone) { let b = null, bs = 1e9; for (const p of people) { if (p === player || p.away || p.down || p.hidden) continue; const d = dist(p, car), da = Math.abs(angDiff(Math.atan2(p.x - car.x, -(p.y - car.y)), a)); if (d < range && da < cone) { const s = d * (1 + da * 2) * (p.cop ? 0.5 : 1); if (s < bs) { bs = s; b = p; } } } return b; }
   function attack(dt) {
     if (car === player && (pad.on && pad.brake > 0.3 || mouse.on && look.held && env.camMode >= 2) && !S.enter && !S.carry) { S.aimT = Math.max(S.aimT || 0, 0.15); if (env.camMode >= 2) player.a += angDiff(camYaw, player.a) * Math.min(1, dt * 14); }      // left trigger or the right mouse button aims where the camera looks
-    S.cool -= dt; S.aimT = Math.max(0, (S.aimT || 0) - dt); if (player.pose >= 3) { player.pose += dt * 3; if (player.pose >= 4) player.pose = 0; } else player.pose = S.aimT > 0 && S.gun !== "fist" ? 1 : S.carry ? 1 : 0; player.gun = S.gun !== "fist" && !S.carry ? 1 : 0;
+    S.cool -= dt; S.aimT = Math.max(0, (S.aimT || 0) - dt); if (player.pose >= 3) { player.pose += dt * 3; if (player.pose >= 4) player.pose = 0; } else player.pose = S.aimT > 0 && S.gun !== "fist" ? 1 : S.carry ? 1 : 0; player.gun = S.gun !== "fist" && !S.carry ? S.gun : 0;
     const punch = car === player && (keys.punch || pad.on && pad.punch), key = punch || keys.fire || touch.fire || pad.on && (car === player ? pad.gas > 0.5 : pad.shoot), want = mouse.down || key; if (!want) { S.held = false; return; } if (S.cool > 0 || S.enter || S.carry) return; const fist = S.gun === "fist" || punch, g = GUNS[fist ? "fist" : S.gun]; if (car !== player && fist) return; if (S.held && !g.auto && !fist && !key) return; S.held = true;
     let a; if (mouse.down && !(look.held && env.camMode >= 2)) { const [mx, my] = R3.ground(mouse.x, mouse.y, (car.z || 0) + 1.1); a = Math.atan2(mx - car.x, -(my - car.y)); } else { a = env.camMode >= 2 ? camYaw : car.a; const t = autoAim(a, g.range, fist ? 1.6 : 1.1); if (t) a = Math.atan2(t.x - car.x, -(t.y - car.y)); }
     S.cool = g.rate; S.aimT = 0.7; if (car === player) player.a = a;
@@ -370,7 +370,7 @@ const GAME = (() => {
   // ---------------------------------------------------------------- the law
   function crime(n) { if (S.dead || S.immune || !SAVE.crime) return; const was = S.stars; if (was >= 3) n *= 0.45; else if (was >= 1) n *= 0.75; S.heat = Math.min((S.cap || 5) + 0.95, S.heat + n); S.unseen = 0; S.stars = Math.floor(S.heat); if (S.stars > was) HUD.stars(S.stars); }
   function setStars(n) { S.heat = n ? n + 0.4 : 0; S.stars = n; S.unseen = 0; HUD.stars(n); }
-  function makeCop(p, swat) { Object.assign(p, { cop: 1, walk: 0, hp: swat ? 75 : 45, shirt: swat ? "#15171b" : "#1b2a4a", pants: swat ? "#15171b" : "#141c2e", hair: "#10131c", gun: 1, swat, cool: 1, aimK: 1.6 }); return p; }
+  function makeCop(p, swat) { Object.assign(p, { cop: 1, walk: 0, hp: swat ? 75 : 45, shirt: swat ? "#15171b" : "#1b2a4a", pants: swat ? "#15171b" : "#141c2e", hair: "#10131c", gun: swat ? "smg" : "pistol", swat, cool: 1, aimK: 1.6 }); return p; }
   const COPS = [0, 2, 3, 5, 6, 8]; let copT = 0, blockT = 20, heli = null;
   function spawnCop() {
     for (let i = 0; i < 12; i++) {

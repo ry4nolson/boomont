@@ -1,0 +1,47 @@
+// what's in your hand. a pistol, an smg and a shotgun, and where each person holds one.
+// they used to be two little black boxes baked into everybody's model. ryan's hands are half again as big as everybody else's and he wears black
+// gloves, so his was in there, it just never came out the other side.
+"use strict";
+const HELD = (() => {
+  const P = PART;
+  // a bar that's narrower on top but the same length all the way up. y is the bottom, z the middle
+  const bar = (m, y, z, w, h, l, t, k = 0.8) => m.loft([-1, 1].map(e => [[-w / 2, y, z + e * l / 2], [w / 2, y, z + e * l / 2], [w / 2 * k, y + h, z + e * l / 2], [-w / 2 * k, y + h, z + e * l / 2]]), t);
+  // the grip's at 0, the barrel points down +z, up is +y, in meters
+  const MAKE = {
+    pistol(m) {
+      bar(m, 0.026, 0.055, 0.028, 0.034, 0.205, P.alloy); m.box(0, 0.008, 0.05, 0.025, 0.02, 0.175, P.gun);      // slide, frame
+      m.cyl(0, 0.043, 0.16, 0.0075, 0.012, "z", P.black, 8); for (let i = 0; i < 4; i++) bar(m, 0.031, -0.036 + i * 0.009, 0.0292, 0.022, 0.004, P.gun, 0.86);
+      m.box(0, 0.06, 0.146, 0.004, 0.007, 0.008, P.black); m.box(0, 0.06, -0.038, 0.016, 0.007, 0.007, P.black);      // sights
+      m.loft([[-0.088, -0.062, -0.012], [0.014, -0.038, 0.014]].map(([y, a, b]) => [[-0.014, y, a], [0.014, y, a], [0.014, y, b], [-0.014, y, b]]), P.rubber);
+      m.box(0, -0.018, 0.052, 0.008, 0.004, 0.05, P.gun); m.box(0, -0.018, 0.076, 0.008, 0.028, 0.004, P.gun); m.box(0, -0.01, 0.036, 0.006, 0.02, 0.005, P.black);
+    },
+    smg(m) {
+      bar(m, 0.01, 0.06, 0.046, 0.062, 0.29, P.gun); for (let i = 0; i < 3; i++) bar(m, 0.03, 0.13 + i * 0.022, 0.0465, 0.02, 0.01, P.black, 0.93); m.box(0, 0.072, 0.03, 0.014, 0.01, 0.2, P.black); m.cyl(0, 0.044, 0.245, 0.013, 0.1, "z", P.alloy, 10); m.cyl(0, 0.044, 0.3, 0.017, 0.03, "z", P.black, 10);
+      m.box(0, -0.15, 0.115, 0.024, 0.165, 0.042, P.alloy); m.loft([[-0.09, -0.055, -0.01], [0.012, -0.032, 0.018]].map(([y, a, b]) => [[-0.015, y, a], [0.015, y, a], [0.015, y, b], [-0.015, y, b]]), P.rubber);
+      for (const k of [-1, 1]) m.box(k * 0.014, 0.05, -0.18, 0.007, 0.012, 0.2, P.alloy); m.box(0, -0.02, -0.28, 0.036, 0.09, 0.012, P.gun); m.box(0.024, 0.04, 0.06, 0.012, 0.012, 0.03, P.alloy); m.box(0, -0.018, 0.05, 0.008, 0.004, 0.06, P.gun);
+    },
+    shotgun(m) {
+      m.cyl(0, 0.052, 0.4, 0.0125, 0.56, "z", P.alloy, 10); m.cyl(0, 0.024, 0.36, 0.0115, 0.44, "z", P.gun, 10); bar(m, 0.004, 0.035, 0.038, 0.066, 0.2, P.alloy); m.cyl(0, 0.026, 0.34, 0.024, 0.17, "z", P.wood, 10); m.box(0, 0.064, 0.67, 0.005, 0.009, 0.007, P.chrome);
+      m.loft([[-0.06, 0.066, 0.012, 0.016], [-0.12, 0.034, -0.026, 0.016], [-0.2, 0.026, -0.05, 0.017], [-0.36, 0.022, -0.1, 0.019]].map(([z, t, b, w]) => [[-w, b, z], [w, b, z], [w, t, z], [-w, t, z]]), P.wood); m.box(0, -0.1, -0.368, 0.038, 0.124, 0.016, P.rubber);
+      m.box(0, -0.022, 0.03, 0.008, 0.004, 0.06, P.gun);
+    },
+  };
+  // where the grip goes, from the wrist, once the hand's lined up with the barrel: right, up, ahead, and how big. townspeople all have the same hand,
+  // so theirs goes by its length. the crew's hands are all different, so those are by eye
+  const GRIP = { ryan: [-0.01, 0.04, 0.15, 1.3], adam: [0, 0.03, 0.11, 1.1], madi: [0.02, 0.03, 0.09, 1.05], louis: [0.018, 0.015, 0.045, 0.8], daryl: [0.005, 0, 0.075, 1] };
+  const meshes = {}, M = new THREE.Matrix4(), H = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
+  function init(inst) { const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.5 }), { veh: 1, inst: 1, held: 1 }); for (const k in MAKE) { const m = new Mesh3(); MAKE[k](m); meshes[k] = inst(m.geometry(), mat, 48, [["iCol", 3], ["iSt", 4]]); } }
+  // how the gun sits in somebody's hand before any bones move. aim is which way the hand turns in the aiming move, so that's when it points dead ahead
+  function hold(p, aim) {
+    const J = p.J, A = p.A; Q.set(...aim).multiply(new THREE.Quaternion(A[56], A[57], A[58], A[59])).invert();
+    const len = Math.hypot(J[45] - J[42], J[46] - J[43], J[47] - J[44]), g = GRIP[p.name] || [len * 0.19, len * 0.17, len * 0.72, clamp(len / 0.115, 0.85, 1.1)]; V.set(g[0], g[1], g[2]).applyQuaternion(Q); V.x += J[42]; V.y += J[43]; V.z += J[44];
+    return new THREE.Matrix4().compose(V, Q, S.setScalar(g[3]));
+  }
+  // body: where they stand. buf and o: their bones, and where their row starts
+  function put(kind, p, aim, body, buf, o) {
+    const m = meshes[kind] || meshes.pistol; if (!m || m.count >= m.max) return; const h = p.hold || (p.hold = hold(p, aim)); o += 14 * 12;
+    H.set(buf[o], buf[o + 1], buf[o + 2], buf[o + 3], buf[o + 4], buf[o + 5], buf[o + 6], buf[o + 7], buf[o + 8], buf[o + 9], buf[o + 10], buf[o + 11], 0, 0, 0, 1); m.setMatrixAt(m.count, M.copy(body).multiply(H).multiply(h)); m.A.iCol.setXYZ(m.count, 0.1, 0.1, 0.1); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++;
+  }
+  const KINDS = Object.keys(MAKE);
+  return { init, put, KINDS, GRIP, clear() { for (const k in meshes) meshes[k].count = 0; }, done(f) { for (const k in meshes) f(meshes[k]); } };
+})();

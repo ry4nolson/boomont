@@ -37,7 +37,7 @@ const FOLK = (() => {
 attribute float grp; attribute vec4 skI, skW; attribute vec2 iRow; attribute vec3 iShirt, iPants, iHair, iHat; varying vec3 vTint; uniform sampler2D uBones;
 mat4 bone(float b) { int x = int(b + .5) * 3, y = int(iRow.x + .5); vec4 r = texelFetch(uBones, ivec2(x, y), 0), s = texelFetch(uBones, ivec2(x + 1, y), 0), t = texelFetch(uBones, ivec2(x + 2, y), 0); return mat4(r.x, s.x, t.x, 0., r.y, s.y, t.y, 0., r.z, s.z, t.z, 0., r.w, s.w, t.w, 1.); }
 mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * skW.z + bone(skI.w) * skW.w; }`;
-  const MOVE = `mat4 skM = skin(); transformed = (skM * vec4(position / 12000., 1.)).xyz; if (grp > 4.5 && (iRow.y < .5 || iRow.y > 5.)) transformed = vec3(0., -9., 0.); if (iRow.y > 5.) { vec3 box = floor(mod(vec3(iRow.y, iRow.y / 256., iRow.y / 65536.), 256.)) * .01; transformed = vec3(min(transformed.x, box.y), max(transformed.y, box.x - 1.), min(transformed.z, box.z)); }`;
+  const MOVE = `mat4 skM = skin(); transformed = (skM * vec4(position / 12000., 1.)).xyz; if (grp > 4.5) transformed = vec3(0., -9., 0.); if (iRow.y > 5.) { vec3 box = floor(mod(vec3(iRow.y, iRow.y / 256., iRow.y / 65536.), 256.)) * .01; transformed = vec3(min(transformed.x, box.y), max(transformed.y, box.x - 1.), min(transformed.z, box.z)); }`;
   function dress(sh) { sh.uniforms.uBones = { value: tex }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + VERT).replace("#include <beginnormal_vertex>", "vec3 objectNormal = mat3(skin()) * normal;").replace("#include <begin_vertex>", `vec3 transformed; ${MOVE}\nvTint = grp < .5 || grp > 4.5 ? vec3(1.) : 2. * (grp < 1.5 ? iShirt : grp < 2.5 ? iPants : grp < 3.5 ? iHair : iHat);`); }
   function init(inst) {
     if (!data) return false;
@@ -51,7 +51,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
         const m = inst(g, mat, p.many || (p.one ? 2 : 40), [["iRow", 2], ["iShirt", 3], ["iPants", 3], ["iHair", 3], ["iHat", 3]]); m.customDepthMaterial = depth; return m; });
       p.lod = null; p.img = null; meshes.push(...p.m);
     };
-    data.people.forEach(make);
+    data.people.forEach(make); HELD.init(inst);
     return true;
   }
   // ---------------------------------------------------------------- moving them
@@ -159,7 +159,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   // the middle of somebody's head and how big it is next to the helmet
   function skull(P) { const g = P.m[0].geometry.attributes, p = g.position.array, I = g.skI.array, K = g.skW.array, lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < g.grp.count; i++) { if (g.grp.array[i] > 4.5) continue; let w = 0; for (let k = 0; k < 4; k++) if (I[i * 4 + k] === 5) w += K[i * 4 + k] / 255; if (w > 0.9) for (let e = 0; e < 3; e++) { const v = p[i * 3 + e] / 12000; lo[e] = Math.min(lo[e], v); hi[e] = Math.max(hi[e], v); } } return [(lo[0] + hi[0]) / 2, hi[1] - 0.115, (lo[2] + hi[2]) / 2, clamp((hi[0] - lo[0]) / 0.20, 0.95, 1.25)]; }
   function draw(list, place, hex, done, cam, low) {
-    if (BIKES.lids) BIKES.lids.count = 0;
+    if (BIKES.lids) BIKES.lids.count = 0; HELD.clear();
     tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { const k = (p.z || 0) < 0.5 ? kerbAt(p.x, p.y) : 0; p.body.up = k ? lerp(0.075, 0.105 + CURB, k) : groundAt(p.x, p.y, p.z || 0).road ? 0.105 : p.walk || p.isPlayer ? 0.075 : 0.055; p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick
     for (const p of env.pets || []) if (!p.hidden && (tick & 7) === 0) p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0;
     const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now;
@@ -169,14 +169,14 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
       if (row >= MAX - 4) break; if (p.hidden) continue; const name = who(p), P = data.people.find(q => q.name === name) || data.people[0]; P.leg = P.leg || P.J[1] / data.hips;
       const a = flesh(p, name, P);
       pose(p, a, dt, P); solve(row, P, a.q, a.h); const far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
-      const st = p.perch ? p.seat : 0, on = p.perch ? p.steed || GAME.S.mount : null, sink = deep(p, on ? CREW.size(on) * on.k.back * 0.62 : 1.15 * (p.tall || 1)); place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + on.bob : 0) - sink + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, sink && !on ? -0.4 * (p.amp || 0) * p.sunk : 0, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; A.iRow.setXY(n, row, p.gun ? 1 : 0); tint(A, n, p, a, hex); row++;
+      const st = p.perch ? p.seat : 0, on = p.perch ? p.steed || GAME.S.mount : null, sink = deep(p, on ? CREW.size(on) * on.k.back * 0.62 : 1.15 * (p.tall || 1)); place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + on.bob : 0) - sink + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, sink && !on ? -0.4 * (p.amp || 0) * p.sunk : 0, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; if (p.gun && !p.perch) { m.getMatrixAt(n, CM); HELD.put(p.gun, P, clips.aim.q.subarray(56, 60), CM, buf, row * W * 4); } A.iRow.setXY(n, row, 0); tint(A, n, p, a, hex); row++;
     }
     row = drivers(row, hex, cam);
     for (const p of env.pets || []) {
       const P = find(p.n); if (p.hidden || !P || row >= MAX) continue; bend(row, P, p.rot); const s = CREW.size(p), far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 40 + p.big * 40, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++; m.A.iRow.setXY(n, row++, 0);
       p.lift = (p.lift ?? 0.07) + ((p.up || 0.07) - (p.lift ?? 0.07)) * Math.min(1, dt * 8); place(m, n, p.x, p.y, (p.z || 0) + p.lift + p.bob + (GAME.S.mount === p ? GAME.player.hop || 0 : 0) - P.pet.low * s - deep(p, s * p.k.back * 0.62), p.a + Math.PI, 0, 0, s, 1, 1);
     }
-    for (const m of meshes) done(m); if (BIKES.lids) done(BIKES.lids); tex.needsUpdate = true;
+    for (const m of meshes) done(m); if (BIKES.lids) done(BIKES.lids); HELD.done(done); tex.needsUpdate = true;
   }
   return { load, init, draw, add, get, hips: p => { const P = data && find(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
 })();

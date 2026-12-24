@@ -92,6 +92,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `towns.js` adds the towns around boomont, see "the towns"
 - `core.js` map loading, collision grid, road lookups, input, saves
 - `people.js` the people: loads people.json, works out everybody's bones each frame, draws them
+- `guns.js` the pistol, smg and shotgun, and how each person holds one
 - `textures.js`, `models.js`, `shaders.js` surfaces, meshes, materials
 - `world.js` builds the city in 250 m blocks as you get near
 - `homes.js` is the places people asked for by name (the school, NotOK, the houses)
@@ -168,6 +169,8 @@ lights come in two halves, both in render3d.js. `light` is what lands on the gro
 `light` fills two textures at once. `uLM` is how much light, `uLD` is where it comes from (over to the lamp, and how high up it is), averaged over every lamp that reaches there. so a wall facing the lamp is bright, the back of it isn't, and the light stops a little above the lamp. that's why `z` on a lamp matters. `spill` reads `uLM` blurry, for light bouncing off the road and for what a car reflects at night.
 
 beams stack up in there, three cop cars behind you is ten street lights on one spot. so everything that reads `uLM` goes through `tame` (top of shaders.js), which flattens it out a little over 1. car paint gets tamed first and shaded after. do it the other way and every panel comes out the same brightness.
+
+people, pets and the gun in your hand also get a little moon of their own at night (`o.folk` in shaders.js), so you can find yourself from way up top. it goes by how far away they are. up close it's nearly off, or everybody glows like a ghost.
 
 wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from under the road, small, into `uMir`, and the road shader lays it down. standing water is sharp, wet pavement smears it toward you. to get something in there, put its mesh on layer 4 (`mesh.layers.enable(4)`), and keep it cheap. `wet` in the graphics levels is how much smaller than the screen that picture is. 0 turns it off, and then `shine` fakes it by drawing every light twice. in the driver's seat it takes turns with the mirrors.
 
@@ -386,7 +389,9 @@ all the mirrors share one small picture of what's behind you. `mir` in `Q` (main
 
 18 of them, in `tools/people/cast.py` (body, clothes, hair, hat). `bake.py` shapes the makehuman body, fits the clothes, paints one picture each and carries the quaternius moves over to 24 bones. `pack.mjs` thins them out to about 4,500 triangles close up and 1,500 far away. paths to the source repos are arguments, the repos are in CREDITS.md. run bake.py with a name or two to redo only those, but pack.mjs needs everybody.
 
-parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 gun, 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. if people.json doesn't load, the old drawn ones come back.
+parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 the old gun (never drawn now), 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. if people.json doesn't load, the old drawn ones come back.
+
+guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pistol", "smg", "shotgun") or 0. the crew's hands are all different sizes, so `GRIP` says where the grip goes for each of them. add somebody to the crew and check theirs from both sides, or it ends up inside the hand like ryan's did.
 
 ## tacos and car washes
 
