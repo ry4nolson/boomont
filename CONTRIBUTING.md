@@ -28,6 +28,7 @@ run these on your own machine before you send it. github's copy is only there to
 | --- | --- | --- |
 | roads, a town, core.js | `node tools/drivecheck.js` | 0 bad spots |
 | traffic | `node tools/trafficcheck.js` | nothing spinning, overlapping or stuck |
+| traffic and parked cars | `node tools/blockcheck.js` | nobody drives through a car you left in the road |
 | missions, cops | `node tools/missioncheck.js` | every one of them can be won |
 | getting in and out, dying, cars that come back | `node tools/keptcheck.js` | no line says BAD |
 | places you stop at, perks.js | `node tools/perkcheck.js` | no line says BAD |

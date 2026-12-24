@@ -168,7 +168,7 @@ const BUMP = (() => {
     const v = Math.hypot(was.vx, was.vy), T = (a.heldT || 0) + DT; Object.assign(a, was, { heldT: T, brake: 1 });
     if (by.mode !== "lane" && v > 4) { a.mode = "free"; a.slick = 0.6; a.idle = a.stuck = a.jerk = 0; return; }      // too fast to stop. that's a wreck, let the crash code have it
     a.v = a.vx = a.vy = 0; if (by.mode !== "lane") { if (T > 5) { a.heldT = 0; if (by !== car && unseen(a)) a.gone = 1; else NPC.turnBack(a); } return; }      // it's not going to move, so go around or go home. never through
-    if ((T > 4 && (by.heldT > 1 || by.stuck > 2.5) && a.id > by.id || T > 24)) { a.heldT = 0; if (unseen(a)) a.gone = 1; else { a.ghost = 1.5; stats.ghost++; } }      // locked up for good. one of them has to give
+    if ((T > 4 && (by.heldT > 1 || by.stuck > 2.5) && (a.id > by.id || by.lead && by.lead.who === a) || T > 24)) { a.heldT = 0; if (unseen(a)) a.gone = 1; else { a.ghost = 1.5; stats.ghost++; } }      // locked up for good. one of them has to give
   }
   let DT = 1 / 120; const stats = { ghost: 0, freed: 0 };
 
