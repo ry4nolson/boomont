@@ -10,7 +10,7 @@ const SKINS = ["#e3b592", "#b97f52", "#7d4a22", "#d19a62", "#4f3120", "#f0cdb0"]
 
 function makeVehicle(type, x, y, a, o = {}) {
   const spec = VEH[type], r = Math.random;
-  return Object.assign({ id: ++vehId, type, spec, x, y, z: 0, a, vx: 0, vy: 0, av: 0, len: spec.len, wid: spec.wid, ht: spec.ht, hp: spec.hp, color: spec.paint || pick(PAINTS), mode: "free", driver: 0, steer: 0, brake: 0, roll: 0, pitch: 0, lock: r() < 0.3 }, o);
+  return Object.assign({ id: ++vehId, type, spec, x, y, z: 0, a, vx: 0, vy: 0, av: 0, len: spec.len, wid: spec.wid, ht: spec.ht, hp: spec.hp, color: spec.paint || pick(spec.bike ? BIKE_PAINTS : PAINTS), mode: "free", driver: 0, steer: 0, brake: 0, roll: 0, pitch: 0, lock: r() < 0.3 }, o);
 }
 function makePerson(x, y, o = {}) {
   const cap = Math.random() < 0.28 ? pick(["#a8322a", "#23395c", "#d9d4c4", "#c9b27c", "#2c2f33", "#c56a24"]) : null, big = Math.random();
@@ -121,7 +121,7 @@ const NPC = (() => {
     open.sort((a, b) => a[0] - b[0]);      // closest first, or the lot you're in sits empty while one two blocks over fills up
     for (const [d, s] of open) {
       if (n > (s.t ? lotMax + 14 : lotMax)) continue; if (Math.hypot(s.x - car.x, s.y - car.y) < 6) continue; const hid = warm || hiddenSpot(s.x, s.y, 7); if (!hid && (env.camMode < 2 || d < 150)) continue;
-      const t = s.t || pickType(); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; if (!hid) v.show = 0; cars.push(v); fresh.push(v); n++;
+      const t = s.t || (Math.random() < 0.05 && WORLD.urbanAt(s.x, s.y) < 0.9 ? pick(["dirtbike", "quad"]) : pickType()); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s, lean: 0.17 }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; if (!hid) v.show = 0; cars.push(v); fresh.push(v); n++;
     }
   }
 
@@ -200,7 +200,7 @@ const NPC = (() => {
   let warmT = 0, lx = 0, ly = 0;
   function step(dt) {
     clock += dt; DRIVE.tick(dt); if (Math.hypot(car.x - lx, car.y - ly) > 80) warmT = 0.5; lx = car.x; ly = car.y; const warm = warmT > 0; warmT -= dt;
-    let nl = 0, np = 0; for (const c of cars) if (c.mode === "lane") nl++; for (const p of people) if (p.walk) np++;
+    let nl = 0, np = 0; for (const c of cars) if (c.mode === "lane" && !c.wild) nl++; for (const p of people) if (p.walk) np++;
     const quiet = env.hour < 5 || env.hour > 23 ? 0.5 : 1; rehash();
     for (let k = 0; k < (warm ? 8 : 1); k++) { if (nl++ < trafficMax * quiet * (env.trafficMul ?? 1)) spawnCar(warm); if (np++ < pedMax * busy * quiet * (env.rain > 0.4 ? 0.4 : 1) * (env.trafficMul ?? 1)) spawnPed(warm); }
     if (warm || (parkT -= dt) < 0) { parkT = 0.3; spawnParked(warm); }
@@ -209,9 +209,9 @@ const NPC = (() => {
     const [hw, hh] = viewHalf(), diag = Math.hypot(hw, hh), gone = (a, m) => Math.hypot(a.x - camX, a.y - camY) > diag + m;
     for (let n = cars.length - 1; n >= 0; n--) {
       const a = cars[n]; if (a === car || a.keep || a.cop) continue;
-      if (gone(a, a.parked ? 190 : 160)) { cars.splice(n, 1); continue; }
+      if (gone(a, a.wild ? 330 : a.parked ? 190 : 160)) { cars.splice(n, 1); continue; }
       if (a.mode === "lane") BUMP.hold(a, () => laneCar(a, n, dt));
-      else if (a.driver && !a.dead && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
+      else if (a.driver && !a.dead && !a.trip && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
     }
     for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.job && !a.down) { if (gone(a, 90)) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && gone(a, 90)) people.splice(n, 1); continue; } if (gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3))) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
   }

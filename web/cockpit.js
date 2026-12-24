@@ -268,10 +268,10 @@ const COCKPIT = (() => {
     st.lamp.lerp(L, Math.min(1, dt * 14)); st.lampD.lerp(P.normalize(), Math.min(1, dt * 14));
   }
   let held = null; const hold = h => { held = h; };      // glide.js holds the door open or shut while the camera's on the move
-  const inCar = f => (held ?? env.camMode === 4) && !!f && !f.isPed && !!f.spec && !f.dead && !env.cine;
+  const inCar = f => (held ?? env.camMode === 4) && !!f && !f.isPed && !!f.spec && !f.dead && !env.cine && !f.spec.bike;      // on a bike there's no inside, bikes.js does your eyes
   function bolt(v) { const lift = v.lift ?? 0.118; EE.set((v.pitch || 0) + (v.nose || 0), -v.a, (v.roll || 0) + (v.tip || 0)); QQ.setFromEuler(EE); X4.compose(A.set(v.x, (v.z || 0) + (v.bob || 0) + lift + (v.type === "ratrod" ? 0.03 : 0) - (v.sinking || 0) * 1.1 - (v.squash || 0), v.y), QQ, ONE); }
   // where your eyes would be and which way they'd point, without getting in yet
-  function eye(v, o, dir) { if (v.type !== curType) { use(v.type); st.pop = true; } bolt(v); const y = angDiff(camYaw, v.a); o.set(...cur.eye).applyMatrix4(X4); return local(dir, Math.sin(y) * 0.995, -0.1, -Math.cos(y) * 0.995); }
+  function eye(v, o, dir) { if (v.spec.bike) return BIKES.eye(v, o, dir); if (v.type !== curType) { use(v.type); st.pop = true; } bolt(v); const y = angDiff(camYaw, v.a); o.set(...cur.eye).applyMatrix4(X4); return local(dir, Math.sin(y) * 0.995, -0.1, -Math.cos(y) * 0.995); }
   // puts the camera in the seat. gives back false when you're not in one
   function seat(camera, v, dt, sx, sy) {
     const on = inCar(v); if (on !== st.on) { st.on = on; st.pop = true; group.visible = on; document.body.classList.toggle("cockpit", on); } if (!on) return false; if (v.type !== curType) { use(v.type); st.pop = true; } dress(v);

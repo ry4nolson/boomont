@@ -122,7 +122,7 @@ const SXS = (() => {
   }
 
   return {
-    cab,
+    cab, hex,
     geometry(hi = true) {
       const m = new Car(hi); m.half = VEH.sxs.wid / 2; m.piece("stay", () => { nose(m); guard(m); tub(m); bed(m); under(m); }); m.cuts = [];      // it says itself what comes off, nothing gets sliced
       const st = { n: 6, seg: 24, rim: 0.55, col: P.black, rot: C.steel, fat: 0.03, fat2: 0.022, kind: "twin", knob: 1, deep: 0.03 }; m.wheel(F, r, 0.24, 0.755, st); m.wheel(R, r, 0.27, 0.765, st);
