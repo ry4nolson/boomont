@@ -67,7 +67,7 @@ const BUMP = (() => {
   function index(c) {
     clear(c); const l = c.bumps = [], add = e => { if (e) l.push(e); };
     for (const p of c.props) add(addProp(p)); for (const p of c.fences) add(addProp(p)); for (const t of c.trees) add(addTree(t));
-    for (const b of c.solids || []) add(put({ ...b, solid: 1 })); for (const t of c.things || []) if (!t.hit) { const C = Math.cos(t.turn), N = Math.sin(t.turn); for (const [u, v, hw, hl] of t.legs || [[0, 0, t.hw, t.hl]]) add(put({ x: t.x + u * C - v * N, y: t.y + u * N + v * C, c: C, s: N, hw, hl, z0: 0, z1: t.ht, o: t, k: t.k, thing: 1, keep: t.keep, hard: t.hard, ht: t.ht })); }
+    for (const b of c.solids || []) add(put({ ...b, solid: 1 })); for (const t of c.things || []) if (!t.hit && !t.hung) { const C = Math.cos(t.turn), N = Math.sin(t.turn); for (const [u, v, hw, hl] of t.legs || [[0, 0, t.hw, t.hl]]) add(put({ x: t.x + u * C - v * N, y: t.y + u * N + v * C, c: C, s: N, hw, hl, z0: 0, z1: t.ht, o: t, k: t.k, thing: 1, keep: t.keep, hard: t.hard, ht: t.ht })); }
   }
   function clear(c) { for (const e of c.bumps || []) if (e.at.length) take(e); c.bumps = null; }
   // is there something hard sitting where this box wants to go? cars, trees, props, walls

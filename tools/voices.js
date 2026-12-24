@@ -4,7 +4,7 @@
 //   --only monica                         just one person. add --match "gator" for just some lines
 //   --test folder                         put the takes in a folder to listen to, and leave the game alone
 //   --skip "monica: on "                leave some lines out
-//   --spend 5000                      stop after about this many credits. street names go last
+//   --spend 5000                      stop after about this many credits, going by what elevenlabs reports, which has run low. street names go last
 //   --takes 3                             a few reads of each, for picking. only with --test
 //   --keep folder/name.mp3                use that take in the game
 // node tools/voices.js --find "southern woman"      look through the voice library for ids to put in tools/voices/cast.json

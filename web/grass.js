@@ -56,5 +56,5 @@ diffuseColor.rgb = vTone * mix(vec3(1.), t.rgb * vec3(2.9, 2.6, 5.4), .42);`;
     const n = px >= 1 ? 260 : px > 0.6 ? seat ? 124 : 168 : 96, R = n * G / 2; camera.getWorldDirection(F); const l = Math.hypot(F.x, F.z) || 1; own.uN.value = n; mesh.geometry.instanceCount = n * n;
     const mx = camera.position.x + F.x / l * R * 0.8, my = camera.position.z + F.z / l * R * 0.8; own.uMid.value.set(mx, my); survey(renderer, scene, mx, my);
   }
-  return { init, draw, HARD: m => !/^(lawn|bank|decal|stain|paint|sign|sign2|blade|tarp)$/.test(m), SOFT: m => m === "lawn" || m === "bank", hide(v) { if (mesh) mesh.visible = !v && on; }, get mesh() { return mesh; } };
+  return { init, draw, HARD: m => !/^(lawn|bank|decal|stain|paint|sign|sign2|blade|bladeTop|tarp)$/.test(m), SOFT: m => m === "lawn" || m === "bank", hide(v) { if (mesh) mesh.visible = !v && on; }, get mesh() { return mesh; } };
 })();

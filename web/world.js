@@ -93,6 +93,9 @@ const WORLD = (() => {
     BUMP.pose(p, _m); for (const m of p.mesh) { m.matrix.copy(_m); m.matrixWorldNeedsUpdate = true; m.visible = !p.gone; }
   }
 
+  // a sign hung on something else's pole. it does whatever the pole does. p is the pole, once it's been hit
+  function hang(p) { const x = p.x0 ?? (p.x0 = p.x), y = p.y0 ?? (p.y0 = p.y); for (const c of near(x, y, 4)) for (const t of c.things || []) if (t.hung && Math.hypot(t.x0 - x, t.y0 - y) < 0.2) { t.hit = 1; for (const k of ["x", "y", "z", "fa", "th", "sq", "hop", "up", "gone"]) t[k] = p[k]; t.pose(t); } }
+
   const tri2 = (outer, holes) => {
     const V = r => { const a = []; for (let i = 0; i < r.length; i += 2) a.push(new THREE.Vector2(r[i], r[i + 1])); if (a.length > 3 && a[0].equals(a[a.length - 1])) a.pop(); return a; };
     const c = V(outer), hs = (holes || []).map(V).filter(h => h.length > 2); if (c.length < 3) return [[], []];
@@ -745,7 +748,7 @@ const WORLD = (() => {
     for (const m in out) {
       yield;
       const mesh = new THREE.Mesh(out[m].geometry(), mats[m]); mesh.name = m; mesh.matrixAutoUpdate = false; mesh.castShadow = SHADOW.has(m); mesh.receiveShadow = true;
-      mesh.renderOrder = m.startsWith("paint") ? 2 : m === "decal" ? 3 : m === "stain" ? 1 : 0; if (SHADOW.has(m)) mesh.layers.enable(1); if (WETS.has(m)) mesh.layers.enable(4); if (GRASS.HARD(m.replace("Up", ""))) mesh.layers.enable(2); else if (GRASS.SOFT(m)) mesh.layers.enable(3); if (FLOOD.SEEN(m)) mesh.layers.enable(5); scene.add(mesh); if (list) list.push(mesh);
+      mesh.renderOrder = m.startsWith("paint") ? 2 : m === "decal" ? 3 : m === "stain" ? 1 : m === "bladeTop" ? 6 : 0; if (SHADOW.has(m)) mesh.layers.enable(1); if (WETS.has(m)) mesh.layers.enable(4); if (GRASS.HARD(m.replace("Up", ""))) mesh.layers.enable(2); else if (GRASS.SOFT(m)) mesh.layers.enable(3); if (FLOOD.SEEN(m)) mesh.layers.enable(5); scene.add(mesh); if (list) list.push(mesh);
     }
     if (aoK.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(aoP, 3)); g.setAttribute("k", new THREE.Float32BufferAttribute(aoK, 1)); const mesh = new THREE.Mesh(g, mats.ao); mesh.matrixAutoUpdate = false; mesh.renderOrder = 1; scene.add(mesh); if (list) list.push(mesh); }
     out = {}; aoP = []; aoK = [];
@@ -824,5 +827,5 @@ const WORLD = (() => {
     const o = offsets(p), b = bucket("metal");
     for (const s of [-0.72, 0.72]) for (let i = 0; i + 3 < p.length; i += 2) { const v = (k, d) => { const x = p[2 * k] + o[2 * k] * (s + d), z = p[2 * k + 1] + o[2 * k + 1] * (s + d); return [x, 0.12, z, 0.02, 0]; }, k = i / 2; b.quad(v(k, 0.06), v(k, -0.06), v(k + 1, -0.06), v(k + 1, 0.06), UP, [0.7, 0.6, 0.52]); }
   }
-  return { init, stream, near, treesAt, standing(f) { for (const c of chunks.values()) if (c.built) f(c.i, c.j); }, snip, landmarks, get blades() { return [...chunks.values()].flatMap(c => c.blades || []); }, get posts() { return [...chunks.values()].flatMap(c => c.posts); }, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
+  return { init, stream, near, signs: streets.see, hang, treesAt, standing(f) { for (const c of chunks.values()) if (c.built) f(c.i, c.j); }, snip, landmarks, get blades() { return [...chunks.values()].flatMap(c => c.blades || []); }, get posts() { return [...chunks.values()].flatMap(c => c.posts); }, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
 })();

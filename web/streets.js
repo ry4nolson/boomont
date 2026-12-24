@@ -18,24 +18,70 @@ const STREETS = K => {
   // corners worth slowing down for: bigger signs, and one on each side so you can't miss it. real names, first two words are enough
   const FAMOUS = [["folsom", "odom"], ["pinchback", "wall"]];
   const MED = 1.0;                                 // half the median
-  let cells = new Map(); const corners = []; const CW = 340, CR = 40;
+  const cells = new Map(), corners = [], SHEET = 2048, ROW = 52;      // where each name is on the sheet: x, y, wide, tall
   function init(nodes, NK, chunkAt) {
     for (const r of MAP.roads) if (isMLK(r)) { r.nice = 1; r.med = !r.o && r.w > 20; if (r.med) r.onMed = (i, t) => { if (!r._x) return false; const d = lerp(r._d[i], r._d[i + 1], t); return medianRuns(r, i).some(([u, v]) => d > u && d < v); }; } else if (!r.o && r.w > 16.5 && r.n !== undefined && /major drive/i.test(MAP.names[r.n])) r.five = 1;      // two lanes each way and one in the middle for turning
     // corners: anywhere two streets with different names meet
     const at = new Map(); for (const r of MAP.roads) { if (r.c < 2 || r.c > 6 || r.c === 5 || r.n === undefined) continue; const n = r.p.length / 2; for (let i = 0; i < n; i++) { const x = r.p[2 * i], y = r.p[2 * i + 1], k = NK(x, y), q = nodes.get(k); if (!q || q.n < 3 || r.z && r.z[i] > 0.2) continue; let l = at.get(k); if (!l) at.set(k, l = { x, y, m: new Map() }); const nm = streetName(MAP.names[r.n], "blade"); if (l.m.has(nm)) continue; const j = i + 1 < n ? i + 1 : i - 1, dx = r.p[2 * j] - x, dy = r.p[2 * j + 1] - y, L = Math.hypot(dx, dy) || 1; l.m.set(nm, { nm, real: MAP.names[r.n].toLowerCase(), ux: dx / L, uy: dy / L, w: r.w, nice: r.nice }); } }
-    const used = [], big = m => FAMOUS.some(f => f.every(n => [...m.values()].some(q => q.real.startsWith(n))));
+    const used = [], names = new Set(), big = m => FAMOUS.some(f => f.every(n => [...m.values()].some(q => q.real.startsWith(n))));
     for (const { x, y, m } of [...at.values()].sort((p, q) => big(q.m) - big(p.m))) { if (m.size < 2) continue; const [a, b] = [...m.values()].sort((p, q) => q.w - p.w); if (Math.abs(a.ux * b.uy - a.uy * b.ux) < 0.4 || used.some(q => Math.hypot(q[0] - x, q[1] - y) < 34)) continue; const spots = [], fame = big(m);
-      for (const [s, t] of [[1, 1], [-1, -1], [1, -1], [-1, 1]]) { const da = b.w / 2 + 2, db = a.w / 2 + 2, X = x + a.ux * da * s - a.uy * db * t, Y = y + a.uy * da * s + a.ux * db * t; if (clearOfRoads(X, Y, -1.4) && !buildingAt(X, Y) && !inWater(X, Y)) { spots.push([X, Y]); if (spots.length > (fame ? 1 : 0)) break; } } if (!spots.length) continue;
-      used.push([x, y]); corners.push(...spots); for (const q of [a, b]) if (!cells.has(q.nm) && cells.size < 306) cells.set(q.nm, cells.size); if (cells.has(a.nm) && cells.has(b.nm)) for (const [i, p] of spots.entries()) { const c = chunkAt(...p); (c.blades = c.blades || []).push({ x: p[0], y: p[1], l: [a, b], k: fame ? 1.75 : 1, face: fame ? (i ? a : b) : null }); } }
-    const c = TEX.canvas(2048, 2048, g => { g.textAlign = "center"; g.textBaseline = "middle"; for (const [nm, i] of cells) { const x = i % 6 * CW, y = (i / 6 | 0) * CR, king = /martin luther king/.test(nm); g.fillStyle = "#f1efe6"; g.fillRect(x, y, CW, CR); g.fillStyle = king ? "#14284f" : "#0c5a34"; g.fillRect(x + 3, y + 3, CW - 6, CR - 6); if (king) { g.fillStyle = "#d9b55a"; g.fillRect(x + 7, y + 6, CW - 14, 2); g.fillRect(x + 7, y + CR - 8, CW - 14, 2); } let f = king ? 27 : 33; do g.font = `700 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (g.measureText(nm).width > CW - 24 && --f > 14); g.fillStyle = "#fbfaf4"; g.fillText(nm, x + CW / 2, y + CR / 2 + 1.5); } });
-    const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.blade = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.5 }), { sign: 1 }); tw.blade = [1, 1];
+      const t0 = b.uy * a.ux - b.ux * a.uy < 0 ? -1 : 1;      // first pick is the corner with both streets running away from it
+      for (const [s, t] of [[1, t0], [-1, -t0], [1, -t0], [-1, t0]]) { const da = b.w / 2 + 2, db = a.w / 2 + 2, X = x + a.ux * da * s - a.uy * db * t, Y = y + a.uy * da * s + a.ux * db * t; if (clearOfRoads(X, Y, -1.4) && !buildingAt(X, Y) && !inWater(X, Y)) { const f = Math.sign(-b.ux * a.uy + b.uy * a.ux) * t; spots.push([X, Y, [a.ux * s, a.uy * s], [b.ux * f, b.uy * f]]); if (spots.length > (fame ? 1 : 0)) break; } } if (!spots.length) continue;
+      used.push([x, y]); corners.push(...spots); for (const q of [a, b]) names.add(q.nm); const under = query(x - 9, y - 9, x + 9, y + 9, "segs").some(s => Math.max(s.az, s.bz) > 3);
+      for (const [i, p] of spots.entries()) { const c = chunkAt(p[0], p[1]); (c.blades = c.blades || []).push({ x: p[0], y: p[1], l: [a, b], k: fame ? 1.4 : a.w > 12 ? 1.2 : 1, face: fame ? (i ? a : b) : null, lie: i || under ? null : [p[2], p[3]] }); } }
+    arms(nodes, NK, chunkAt, names); sheet(names);
+    const t = tex(cells.canvas); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; const m = o => new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8, envMapIntensity: 0.45, ...o });
+    mats.blade = patch(m({}), { sign: 0.45 }); mats.bladeTop = patch(m({ transparent: true, depthTest: false, depthWrite: false }), { sign: 0.8 }); tw.blade = tw.bladeTop = [1, 1];
   }
-  // each sign is a little tent, so you can read it from the street and from straight up
+  // a big one on top of the arm at every light, with the name of the street you're about to cross. render3d.js puts the arms in the same spots
+  function arms(nodes, NK, chunkAt, names) {
+    for (const [x, y, c] of MAP.signals) {
+      const q = nodes.get(NK(x, y)), K = MAP.ctrls[c], dirs = [], cross = [];
+      for (const s of query(x, y, x, y, "segs")) { if (s.r.c > 6) continue; for (const [ax, ay, bx, by, z] of [[s.ax, s.ay, s.bx, s.by, s.az], [s.bx, s.by, s.ax, s.ay, s.bz]]) if (ax === x && ay === y) { const l = Math.hypot(bx - ax, by - ay) || 1; dirs.push({ x: (bx - ax) / l, y: (by - ay) / l, w: s.r.w, z: z || 0, n: s.r.n }); } }
+      if (q && q.n >= 3) cross.push(...dirs); else for (const s of query(K.x - 30, K.y - 30, K.x + 30, K.y + 30, "segs")) if (s.r.c >= 2 && s.r.c <= 6 && s.r.c !== 5 && s.r.n !== undefined) { const l = Math.hypot(s.bx - s.ax, s.by - s.ay) || 1; cross.push({ x: (s.bx - s.ax) / l, y: (s.by - s.ay) / l, w: s.r.w, n: s.r.n }); }
+      for (const d of dirs) {
+        const hx = -d.x, hy = -d.y; if (d.z > 0.3) continue; if (q && q.n < 3) { const tx = K.x - x, ty = K.y - y; if (Math.hypot(tx, ty) > 2 && tx * hx + ty * hy < 0) continue; }
+        const fwd = q && q.n >= 3 ? q.w / 2 + 2 : 1, off = d.w / 2 + 0.9, px = x + hx * fwd - hy * off, py = y + hy * fwd + hx * off; if (buildingAt(px, py)) continue;
+        const o = cross.filter(e => e.n !== undefined && e.n !== d.n && Math.abs(e.x * d.y - e.y * d.x) > 0.6).sort((a, b) => b.w - a.w)[0]; if (!o) continue; const nm = streetName(MAP.names[o.n], "blade"); if (d.n !== undefined && nm === streetName(MAP.names[d.n], "blade")) continue;
+        names.add(nm); const k = chunkAt(px, py); (k.arms = k.arms || []).push({ x: px, y: py, hx, hy, nm });
+      }
+    }
+  }
+  // every name once, as wide as it needs to be, the way the real ones are made: white on green, a thin line around it, and a little st or rd up high
+  function sheet(names) {
+    const F = f => `600 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`, TAIL = / (st|ave|blvd|rd|dr|pkwy|ln|cir|pl|fwy)$/, PAD = 15; let x = 0, y = 0;
+    cells.canvas = TEX.canvas(SHEET, SHEET, g => {
+      g.textBaseline = "alphabetic"; g.fillStyle = "#0a5136"; g.fillRect(0, 0, SHEET, SHEET);
+      for (const nm of names) {
+        const king = /martin luther king/.test(nm), t = nm.match(TAIL), a = t ? nm.slice(0, t.index) : nm, b = t ? t[1] : ""; let f = 43; g.font = F(f); let wa = g.measureText(a).width; if (wa > 400) { f *= 400 / wa; g.font = F(f); wa = 400; }
+        const fb = f * 0.56; g.font = F(fb); const wb = b ? g.measureText(b).width + 6 : 0, w = Math.max(96, Math.ceil(wa + wb + PAD * 2)), H = ROW - 2; if (x + w > SHEET) { x = 0; y += ROW; } if (y + ROW > SHEET) { console.warn("out of room for street names, starting at " + nm); break; }
+        g.fillStyle = king ? "#14284f" : "#0a5136"; g.fillRect(x, y, w, H); g.strokeStyle = king ? "#d9b55a" : "#f4f3ea"; g.lineWidth = 2; g.beginPath(); if (g.roundRect) g.roundRect(x + 3, y + 3, w - 6, H - 6, 5); else g.rect(x + 3, y + 3, w - 6, H - 6); g.stroke();
+        const x0 = x + (w - wa - wb) / 2; g.fillStyle = "#fdfcf6"; g.font = F(f); g.fillText(a, x0, y + 37 - (43 - f) * 0.3); if (b) { g.font = F(fb); g.fillText(b, x0 + wa + 6, y + 27); }
+        cells.set(nm, [x, y, w, H]); x += w + 2;
+      }
+    });
+  }
+  const UV = nm => { const [x, y, w, h] = cells.get(nm); return { u0: x / SHEET, u1: (x + w) / SHEET, v1: 1 - y / SHEET, v0: 1 - (y + h) / SHEET, k: w / h }; }, ALU = [0.5, 0.52, 0.53];
+  // a flat plate standing on edge, running along ux, uy. sides is which faces get the name
+  function plate(nm, x, y, z, ux, uy, H, sides) {
+    const { u0, u1, v0, v1, k } = UV(nm), W = H * k, b = bucket("blade"); box(x, z - 0.01, y, W + 0.02, H + 0.02, 0.034, Math.atan2(uy, ux), "kit", ALU);
+    for (const s of sides) { const nx = -uy * s, ny = ux * s, X = ny, Z = -nx, P = (e, h, u, v) => [x + X * e * W / 2 + nx * 0.022, z + h, y + Z * e * W / 2 + ny * 0.022, u, v]; b.quad(P(-1, 0, u0, v0), P(1, 0, u1, v0), P(1, H, u1, v1), P(-1, H, u0, v1), [nx, 0, ny], [1.15, 1.15, 1.15]); } return W;
+  }
+  // one lying face up over the sidewalk, along its own street, for looking straight down. it starts at the post and always reads left to right
+  function label(nm, x, y, [dx, dy], H, gap) {
+    const { u0, u1, v0, v1, k } = UV(nm), W = H * k, f = dx > 0.05 || dx > -0.05 && dy < 0 ? 1 : -1, ex = dx * f, ey = dy * f, cx = x + dx * (gap + W / 2), cy = y + dy * (gap + W / 2), P = (a, b, u, v) => [cx + ex * a * W / 2 + ey * b * H / 2, 3.1, cy + ey * a * W / 2 - ex * b * H / 2, u, v];
+    bucket("bladeTop").quad(P(-1, -1, u0, v0), P(1, -1, u1, v0), P(1, 1, u1, v1), P(-1, 1, u0, v1), [0, 1, 0], [0.7, 0.7, 0.7]);
+  }
   function blades(c) {
-    for (const { x, y, l, k: big, face } of c.blades || []) loose("blade", x, y, 0, 0.09 * big, 0.09 * big, 3.05 + big, () => { const g = [0.62, 0.64, 0.66]; box(x, 0, y, 0.13 * big, 3.05 + big, 0.13 * big, 0, "kit", g);
-      l.forEach((q, i) => { if (face) { const t = i ? 0.2 : -0.2; q = { nm: q.nm, ux: face.ux * Math.cos(t) - face.uy * Math.sin(t), uy: face.uy * Math.cos(t) + face.ux * Math.sin(t) }; }      // a famous corner turns both names at whoever's coming
-        const W = 4.6 * big, H = 0.52 * big, y0 = 3.05 + (1 - i) * 0.62 * big, j = cells.get(q.nm), u0 = (j % 6 * CW + 1) / 2048, u1 = (j % 6 * CW + CW - 1) / 2048, v1 = 1 - ((j / 6 | 0) * CR + 1) / 2048, v0 = 1 - ((j / 6 | 0) * CR + CR - 1) / 2048, b = bucket("blade"); for (const k of [1, -1]) { const nx = -q.uy * k, ny = q.ux * k, X = ny, Z = -nx, P = (e, h, o, u, v) => [x + X * e * W / 2 + nx * o * big, y0 + h, y + Z * e * W / 2 + ny * o * big, u, v]; b.quad(P(-1, 0, 0.3, u0, v0), P(1, 0, 0.3, u1, v0), P(1, H, 0.02, u1, v1), P(-1, H, 0.02, u0, v1), [nx * 0.88, 0.47, ny * 0.88], [1, 1, 1]); } }); }, { keep: 0.93, hard: 1.5 });
+    for (const { x, y, l, k, face, lie } of c.blades || []) { if (!l.every(q => cells.has(q.nm))) continue; const H = 0.56 * k, z0 = 2.7 + 0.25 * k, z1 = z0 + H + 0.07;
+      loose("blade", x, y, 0, 0.09, 0.09, z1 + H, () => {
+        box(x, 0, y, 0.075, z0 - 0.02, 0.075, 0, "kit", ALU); box(x, z0 - 0.09, y, 0.13, 0.09, 0.13, 0, "kit", ALU); box(x, z0 + H, y, 0.1, 0.07, 0.1, 0, "kit", ALU);
+        l.forEach((q, i) => { const d = face || q; plate(q.nm, x, y, i ? z0 : z1, d.ux, d.uy, H, [1, -1]); });      // a famous corner turns both names at whoever's coming
+        if (lie) { const [p, q] = lie, T = face ? 2.6 : l[0].w > 12 ? 2.3 : 1.9, gap = T / 2 / Math.tan(Math.max(0.5, Math.acos(clamp(p[0] * q[0] + p[1] * q[1], -1, 1))) / 2) + 0.15; l.forEach((n, i) => label(n.nm, x, y, lie[i], T, gap)); } }, { keep: 0.93, hard: 1.5 }); }
+    for (const { x, y, hx, hy, nm } of c.arms || []) if (cells.has(nm)) loose("armsign", x, y, 0, 0.1, 0.1, 6.6, () => { const H = Math.min(0.72, 4.2 / UV(nm).k), X = x + hy * 3.2, Y = y - hx * 3.2; for (const e of [-0.6, 0.6]) box(X + hy * e, 5.88, Y - hx * e, 0.05, 0.16, 0.05, 0, "kit", ALU); plate(nm, X, Y, 6.02, hy, -hx, H, [1, -1]); }, { hung: 1 });
   }
+  // from up high you get the flat ones, from down low the ones on the post
+  function see(low) { if (mats.blade) { mats.blade.visible = low > 0.4; mats.bladeTop.visible = low <= 0.4; } }
   // ------------------------------------------------------------ mlk
   // the median, wherever there's room and no cross street
   function medianRuns(r, i) { const d0 = r._d[i], d1 = r._d[i + 1]; let l = [[d0, d1]]; const T = r._d[r._d.length - 1]; for (const [x0, x1] of [...r._x.map(q => [q[0] - 5, q[1] + 5]), ...r._x.length ? [] : [[-1, 2], [T - 2, T + 1]]]) l = l.flatMap(([u, v]) => x1 <= u || x0 >= v ? [[u, v]] : [[u, x0], [x1, v]].filter(q => q[1] - q[0] > 0.2)); return l; }
@@ -57,5 +103,5 @@ const STREETS = K => {
     row(60, 20, t => { for (const e of [-1, 1]) { const [x, y] = spot(t, e * (hw + 1.5)); if (!other(x, y, 1)) prop("bench", x, y, 0, e > 0 ? a : a + Math.PI, 0xffffff); } });
     if (r.med) for (const [u, v] of medianRuns(r, s.i)) row(3, 0, (t, k) => { const d = t + d0; if (d < u + 1 || d > v - 1) return; const [x, y] = spot(t, 0); if (k % 6 === 0) tree("palm", x, y, 0.95 + R() * 0.15, [0.25, 0.35, 0.12], 0.2); else tree("bush", x, y, 0.8 + R() * 0.15, k % 6 === 3 ? [0.2, 0.3, 0.09] : PINK[(k % 6) % 3], 0.24); });
   }
-  return { init, blades, median, walks, plant, MED };
+  return { init, blades, see, median, walks, plant, MED };
 };

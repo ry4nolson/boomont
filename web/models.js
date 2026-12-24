@@ -168,6 +168,12 @@ function treeGeometry(kind) {
   }
   const f = new THREE.BufferGeometry(); for (const [n, a, k] of [["position", pos, 3], ["normal", nor, 3], ["leaf", lf, 1], ["uv", uv, 2]]) f.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); f.clumps = clumps; return f;      // plants.js hangs the street level tree on the same limbs
 }
+// block letters out of flat strips, for the signs that say something. z is which side of the plate they're on, and they read right from that side
+const STROKES = (() => { const T = [0, 1, 1, 1], M = [0, 0.5, 1, 0.5], B = [0, 0, 1, 0], L = [0, 0, 0, 1], R = [1, 0, 1, 1], ul = [0, 0.5, 0, 1], ur = [1, 0.5, 1, 1], lr = [1, 0, 1, 0.5]; return { S: [T, M, B, ul, lr], T: [T, [0.5, 0, 0.5, 1]], O: [T, B, L, R], P: [T, M, L, ur], E: [T, M, B, L], D: [[0, 1, 0.8, 1], [0, 0, 0.8, 0], L, [1, 0.15, 1, 0.85], [0.8, 1, 1, 0.85], [0.8, 0, 1, 0.15]], L: [L, B], I: [[0.5, 0, 0.5, 1]], M: [L, R, [0, 1, 0.5, 0.35], [1, 1, 0.5, 0.35]], 3: [T, M, B, R], 5: [T, M, B, ul, lr] }; })();
+function letters(m, str, cx, y, z, h, t) {
+  const w = h * 0.5, e = h * 0.085, step = w + h * 0.27, k = Math.sign(z), x0 = -(str.length - 1) * step / 2 - w / 2;
+  [...str].forEach((ch, i) => { for (const [ax, ay, bx, by] of STROKES[ch]) { const p = [x0 + i * step + ax * w, y + ay * h], q = [x0 + i * step + bx * w, y + by * h], L = Math.hypot(q[0] - p[0], q[1] - p[1]), u = (q[0] - p[0]) / L * e, v = (q[1] - p[1]) / L * e, V = (r, a, b) => [cx + k * (r[0] + u * a - v * b), r[1] + v * a + u * b, z]; m.quad(V(p, -1, -1), V(q, 1, -1), V(q, 1, 1), V(p, -1, 1), t, [cx, y, 0]); } });
+}
 function propGeometry(kind) {
   const m = new Mesh3(), P = PART;
   if (kind === "finelamp") {                        // the good ones, only on mlk
@@ -207,14 +213,18 @@ function propGeometry(kind) {
   if (kind === "logs") { for (let i = 0; i < 6; i++) for (let j = 0; j < 4 - (i % 2); j++) m.cyl(-0.9 + i * 0.36, 0.14 + j * 0.24, (i * j % 3) * 0.04, 0.13, 0.7, "z", P.wood, 7, 0.13, P.yellow); }
   if (kind === "propane") { m.cyl(0, 0.75, 0, 0.42, 2.1, "z", P.white, 14); for (const z of [-0.6, 0.6]) m.box(0, 0, z, 0.6, 0.4, 0.14, P.trim); m.cyl(0, 1.22, 0, 0.14, 0.2, "y", P.trim, 8); }
   if (kind === "planter") { m.cyl(0, 0.24, 0, 0.5, 0.5, "y", P.white, 12, 0.6); m.cyl(0, 0.49, 0, 0.52, 0.03, "y", P.black, 12); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i * 0.05; m.blob(Math.cos(a) * r, 0.6, Math.sin(a) * r, 0.17, P.paint, 0, 0.8); } }
-  if (kind === "roadsign") { m.box(0, 0, 0, 0.06, 2.5, 0.06, P.chrome); m.box(0, 1.9, -0.04, 0.62, 0.78, 0.02, P.white); m.box(0, 2.16, -0.055, 0.34, 0.26, 0.01, P.black); m.box(0, 2.5, -0.055, 0.44, 0.06, 0.01, P.black); }
+  if (kind === "roadsign") { m.box(0, 0, 0, 0.06, 2.8, 0.06, P.chrome); m.box(0, 1.85, -0.034, 0.72, 0.92, 0.01, P.chrome); m.box(0, 1.85, -0.04, 0.72, 0.92, 0.01, P.black); m.box(0, 1.87, -0.045, 0.68, 0.88, 0.02, P.white); letters(m, "SPEED", 0, 2.57, -0.057, 0.115, P.black); letters(m, "LIMIT", 0, 2.41, -0.057, 0.115, P.black); letters(m, "35", 0, 1.94, -0.057, 0.38, P.black); }
   if (kind === "swing") { for (const x of [-1.6, 1.6]) for (const z of [-0.8, 0.8]) m.quad([x - 0.04, 0, z], [x + 0.04, 0, z], [x + 0.04, 2.2, 0], [x - 0.04, 2.2, 0], P.paint); m.box(0, 2.16, 0, 3.3, 0.09, 0.09, P.paint); for (const x of [-0.8, 0.8]) { m.box(x, 0.5, 0, 0.5, 0.04, 0.2, P.yellow); for (const k of [-0.22, 0.22]) m.box(x + k, 0.5, 0, 0.02, 1.7, 0.02, P.chrome); } }
   if (kind === "toys") { m.cyl(0, 0.13, 0, 0.75, 0.26, "y", P.paint, 16, 0.8); m.cyl(0, 0.27, 0, 0.68, 0.01, "y", P.glass, 16); m.box(1.2, 0.05, 0.3, 0.4, 0.3, 0.7, P.yellow, 0.8); m.cyl(1.2, 0.12, 0.05, 0.12, 0.5, "x", P.black, 8); m.blob(-0.9, 0.16, 0.8, 0.16, P.tail, 1, 1, 0); }
   if (kind === "roofac") { m.box(0, 0, 0, 2.5, 0.22, 1.9, P.trim); m.box(0, 0.22, 0, 2.3, 1.05, 1.7, P.paint); m.box(0, 1.27, 0, 2.36, 0.05, 1.76, P.white); for (const x of [-0.55, 0.55]) { m.cyl(x, 1.36, 0, 0.44, 0.1, "y", P.black, 14, 0.46); for (let i = 0; i < 3; i++) { const c = Math.cos(i * 1.05) * 0.4, q = Math.sin(i * 1.05) * 0.4; m.quad([x - c - q * 0.12, 1.42, -q + c * 0.12], [x + c - q * 0.12, 1.42, q + c * 0.12], [x + c + q * 0.12, 1.42, q - c * 0.12], [x - c + q * 0.12, 1.42, -q - c * 0.12], P.trim); } } m.box(1.5, 0.1, 0, 0.9, 0.5, 0.7, P.chrome); }
   if (kind === "roofvent") { m.cyl(0, 0.3, 0, 0.2, 0.6, "y", P.chrome, 10); m.cyl(0, 0.72, 0, 0.34, 0.26, "y", P.chrome, 12, 0.24); m.cyl(1.1, 0.25, 0.3, 0.06, 0.5, "y", P.white, 7); m.cyl(-0.8, 0.2, -0.7, 0.05, 0.4, "y", P.white, 7); }
   if (kind === "roofhatch") { m.box(0, 0, 0, 1.2, 0.35, 1.5, P.trim); m.box(0, 0.35, 0, 1.12, 0.05, 1.42, P.glass, 0.9); }
   if (kind === "satdish") { m.cyl(0, 0.3, 0, 0.04, 0.6, "y", P.chrome, 6); m.cyl(0.08, 0.72, 0.1, 0.12, 0.12, "z", P.trim, 12, 0.36, P.white); m.box(0.08, 0.6, -0.3, 0.05, 0.05, 0.5, P.trim); }
-  if (kind === "stop") { m.box(0, 0, 0, 0.06, 2, 0.06, P.chrome); m.cyl(0, 2.3, 0, 0.4, 0.05, "z", P.paint, 8); m.cyl(0, 2.3, 0, 0.36, 0.06, "z", P.paint, 8); m.box(0, 2.24, -0.04, 0.5, 0.13, 0.02, P.white); m.box(0, 2.24, 0.04, 0.5, 0.13, 0.02, P.white); }
+  if (kind === "stop") {
+    m.box(0, 0, 0, 0.06, 2.75, 0.06, P.chrome); const at = (r, i, z) => { const a = (i + 0.5) / 8 * TAU; return [Math.cos(a) * r, 2.35 + Math.sin(a) * r, z]; };
+    for (const [r, h, t] of [[0.46, 0.032, P.white], [0.425, 0.037, P.paint]]) for (let i = 0; i < 8; i++) { for (const z of [-h, h]) m.quad([0, 2.35, z], at(r, i, z), at(r, i + 1, z), at(r, i + 1, z), t, [0, 2.35, 0]); m.quad(at(r, i, -h), at(r, i + 1, -h), at(r, i + 1, h), at(r, i, h), t, [0, 2.35, 0]); }
+    for (const z of [-0.042, 0.042]) letters(m, "STOP", 0, 2.225, z, 0.25, P.white);
+  }
   if (kind === "crate") { m.box(0, 0, 0, 0.9, 0.7, 0.7, P.wood); m.box(0, 0.7, 0, 0.94, 0.05, 0.74, P.trim); m.box(0, 0.2, 0, 0.94, 0.08, 0.74, P.trim); }
   if (kind === "spool") { m.cyl(0, 0.5, 0, 0.32, 0.7, "x", P.yellow, 14); for (const k of [-0.36, 0.36]) m.cyl(k, 0.5, 0, 0.5, 0.06, "x", P.wood, 14); }
   if (kind === "tv") { m.box(0, 0.25, 0, 1.5, 0.86, 0.07, P.black); m.box(0, 0.29, -0.04, 1.42, 0.78, 0.01, P.glass); }

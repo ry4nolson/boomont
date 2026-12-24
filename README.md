@@ -21,7 +21,7 @@ wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebod
 
 it opens as just driving: you start in a car and the cops, missions, guns and pickups stay off until you turn on "cops and missions" in the pause menu (`SAVE.crime`).
 
-touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. drag anywhere on the right side to slide the view (from up top) or look around (behind the car or in it). two fingers move it over, and pinch to zoom. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
+touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. touch steering is softer than the pad and the keys on purpose, and if you're pointing close to the way the road goes, the car follows the road (`roadAim`). sliding, braking or leaning on somebody turns the softening off. drag anywhere on the right side to slide the view (from up top) or look around (behind the car or in it). two fingers move it over, and pinch to zoom. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
 
 controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn, run on foot. rb shoots from the car, lb switches guns, x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps). hold d-pad down and hit x for close, middle, far and in the car, or use the right stick to zoom. hold d-pad right and the right stick moves the camera over. view is the map, menu pauses. four things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), the right stick sliding the view in the first two, and holding d-pad right to move the camera over. d-pad up tries a mission again right after you blow it. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
 
@@ -95,6 +95,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `homes.js` is the places people asked for by name (the school, NotOK, the houses)
 - `dance.js` is gator dance co: the building, the signs and the show
 - `jungle.js` is big mama's plants: the picture sheet they're cut from and how each one grows
+- `colossus.js` is the giant coming out of the roof behind the skeleton yard, the skull you park under and the sand worm
 - `photo.js` streams the aerial photos, `yard.js` is the skeleton yard and the house behind it (lights and hats change by month), `bones.js` is the sculpting tools it's made with
 - `render3d.js` lights, camera, weather, particles, the frame itself
 - `traffic.js` how traffic drives: routes, lanes, corners, right of way
@@ -102,6 +103,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `game.js` driving, walking, guns, cops, shops
 - `detour.js` the gps that keeps sending you down pinch-my-ass
 - `audio.js`, `hud.js`, `missions.js`
+- `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. colors match the minimap: purple is a spot you picked, yellow is a job
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
@@ -379,6 +381,10 @@ what stands there is in `web/homes.js`: the buildings, the yards (`YARDS` is one
 
 the skeleton yard is in `web/yard.js`. everything in it is sculpted in code with `web/bones.js`: bent sheets and tubes with smooth normals, no model files. every loose thing is its own prop, so you can run it over, and its lights go out with it. the bulbs are real little bulbs. a color made with `E()` is plain plastic by day and lights up at night, and one made with `C()` is just a color. it's about 250k triangles, so it gets built a piece at a time behind the title screen, and past 70 meters (50 on a phone, 38 on low) the big ones swap for the old blocky versions in `FAR` and the small ones aren't drawn. the carport has no walls, so you can park in it. `getMonth()` picks the outfit: december, october, or neither. the trees stand where the real ones do (`plans/yard-trees.jpg`), and `pear` in models.js is the round kind that's out front.
 
+the giant, his skull carport and the sand worm are in `web/colossus.js`. each one is one big model, made twice: the second has half the points and takes over when you're down the block (`Rough`). `SOLID` is what a car runs into, `GLOW` is what lights up at night. keep the driveway, the inside of the skull and the ground behind the house open, cars live back there.
+
+to start the game in one spot, put `?at=x,y` on the end of the address, in map meters. good for showing somebody one thing.
+
 big mama's plants are in `web/jungle.js`. the trees all share one gray leaf sheet and get colored in later, but these have their own sheet in color, painted at load, so a banana leaf can have a rib and brown edges. each plant is bent strips of it. they're props, so a car flattens them. the oaks still stop you. the whole yard is about 80,000 triangles. `plans/big-mamas-before-after.jpg` is the difference.
 
 gator dance co is in the empty country south of washyursister, on tutu much lane. `tools/gators.py` puts it on the map, it runs after `places.py`. everything else is `web/dance.js`: the gator you walk into, the stage, the pit, the signs (`SAYS` is every joke, they share one picture) and the show. the gators come from `gator.js`. `dress()` stands one up and puts a tutu on it, twice, and the dancers swap between the two on the beat, so nothing bends while the game's running. get in the pit and they bite. the boardwalk's safe. knock down a piece of the fence and they get out, and they go home once you're 190 meters off. hit one with a car and it's on its back for a few seconds. the music's swan lake off a music box, it's in `TUNE`. `plans/gator-dance-co.jpg` is what it looks like.
@@ -455,6 +461,8 @@ poleSigns() in world.js stands a tall two sided sign on the street in front of e
 ## street names and mlk
 
 the names are in the STREET list at the bottom of web/names.js. real name on the left without the north, south, street or drive, ours on the right. anything not in the list keeps its real name. web/streets.js puts them on the hud, the big map, monica's calls and the green signs on the corners. missions still match roads by their real names, so changing a joke can't break one.
+
+every name is drawn once on one sheet (`sheet()`), as wide as it needs to be, and the console says so if they ever stop fitting. there are three kinds of sign and you never see them all at once. from down low it's a real sized one on a post at the corner (`plate`), and a big one on top of the signal arm with the name of the street you're about to cross (`arms`, same math as the arms in render3d.js, so change both). looking down, an upright sign is just a line, so those hide and a flat one lies along each street instead, always reading left to right (`label`). `see()` swaps them. `plans/street-signs-before-after.jpg` is the difference. a sign over a light has no collision of its own, it falls with the pole (`hang` in world.js). stop and speed limit signs get their words from `letters()` in models.js.
 
 mlk keeps its real name and gets the good stuff: median with palms and azaleas where it's wide enough, live oaks, globe lamps ("finelamp"), fresh blacktop, brick in the walks, no poles, litter or cones. that's `r.nice` and `r.med` on the road, and the rest of web/streets.js.
 

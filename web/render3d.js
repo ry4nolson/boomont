@@ -210,7 +210,7 @@ const R3 = (() => {
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
     for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...Object.keys(YARD.FAR).map(k => k + "~"), ...SPOTS.KINDS, ...HOMES.KINDS, ...DANCE.KINDS]) props[k] = known(k, propGeometry(YARD.FAR[k] ? k + "~" : k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     // the yard is a lot of sculpting, so it gets made a piece at a time while you're looking at the title screen. until then it's the rough ones
-    { const todo = [...YARD.KINDS], next = () => { const k = todo.shift(); if (!k) { for (const c of WORLD.near(YARD.AT.x, YARD.AT.y, 60)) if (c.bumps) BUMP.index(c); return; } const m = props[k], g = YARD.sculpt(k), old = m.geometry; for (const n in m.A) g.setAttribute(n, m.A[n]); m.geometry = g; BUMP.learn(k, g); m.castShadow = !YARD.FLAT.has(k); old.dispose(); setTimeout(next, 40); }; setTimeout(next, 600); }
+    { const todo = [...YARD.KINDS, ...COLOSSUS.FAR], next = () => { const k = todo.shift(); if (!k) { for (const c of WORLD.near(YARD.AT.x, YARD.AT.y, 60)) if (c.bumps) BUMP.index(c); return; } const m = props[k], g = YARD.sculpt(k), old = m.geometry; for (const n in m.A) g.setAttribute(n, m.A[n]); m.geometry = g; BUMP.learn(k, g); m.castShadow = !YARD.FLAT.has(k); old.dispose(); setTimeout(next, 40); }; setTimeout(next, 600); }
     // big mama's plants. they're props, so you can run them over, but they get leaves instead of paint
     { const jt = JUNGLE.sheet(), jm = patch(new THREE.MeshStandardMaterial({ map: jt, roughness: 0.9, side: THREE.DoubleSide }), { leaf: 1, lush: 1, fade: 1 }), jd = leafDepth(jt); for (const k of JUNGLE.KINDS) { props[k] = known(k, JUNGLE.geometry(k), jm, 160, [["iCol", 3], ["iSt", 4]]); props[k].customDepthMaterial = jd; } }
     for (const k of ["held", "good"]) props[k === "good" ? "gator" : "gatorheld"] = known("gator", GATOR.geometry(k), GATOR.material(), 2, [["iCol", 3], ["iSt", 4]]);
@@ -245,7 +245,7 @@ const R3 = (() => {
         const hx = -d.x, hy = -d.y; if (q && q.n < 3) { const tx = K.x - x, ty = K.y - y; if (Math.hypot(tx, ty) > 2 && tx * hx + ty * hy < 0) continue; }
         const fwd = q && q.n >= 3 ? q.w / 2 + 2 : 1, off = d.w / 2 + 0.9, px = x + hx * fwd - hy * off, py = y + hy * fwd + hx * off; if (buildingAt(px, py)) continue;
         const dd = Math.abs(((Math.atan2(hy, hx) - K.a) % Math.PI + Math.PI) % Math.PI);
-        sigArms.push({ k: "signal", col: 0x44474a, x: px, y: py, z: d.z || 0, a: Math.atan2(hy, hx), hx: px + hy * 4.3, hy: py - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1 }); BUMP.addProp(sigArms[sigArms.length - 1]);
+        sigArms.push({ k: "signal", pose: WORLD.hang, x0: px, y0: py, col: 0x44474a, x: px, y: py, z: d.z || 0, a: Math.atan2(hy, hx), hx: px + hy * 4.3, hy: py - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1 }); BUMP.addProp(sigArms[sigArms.length - 1]);
       }
     }
   }
@@ -332,7 +332,7 @@ const R3 = (() => {
   function frame(dt, focus) {
     frameDt = dt; ln = pnA = pnB = pnC = 0; U.uT.value = (U.uT.value + dt) % 5000;
     GLIDE.before(camera, focus); setCamera(dt, focus); GLIDE.after(camera, focus, dt, camPos, camLook, FOV);
-    const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low, far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far ? 620 : Math.max(Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60), dip ? 180 : 0);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
+    const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low; WORLD.signs(lo); const far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far ? 620 : Math.max(Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60), dip ? 180 : 0);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
     WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 4); lastX = vx; lastY = vy; R3api.eye.x = vx; R3api.eye.y = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
     // sun, sky, haze
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);

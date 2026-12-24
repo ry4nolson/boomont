@@ -41,6 +41,8 @@ everything in `web/crew/` (ryan, adam, madi, louis, daryl, maloo, moon) is ry4no
 - the hands on the wheel (`web/hands.json`, `web/p/hand.webp`): makehuman's base body and skin, bent by `tools/people/hands.py`.
 - hats, the vest stripes, badge, belt and plate carrier are ours.
 
+the voices on the 911 radio (`web/voices/`): made with elevenlabs.io, stock voices, nobody real. recorded on their free plan, so they can't be used to make money and mit doesn't cover them. anybody selling something with this has to record their own, `tools/voices.js` does it.
+
 the other cars, tree shapes, dogs and props are our own code.
 
 map: openstreetmap contributors, overture maps, microsoft (odbl). aerial photos: usda naip and txgio. laser scan: usgs and txgio.
