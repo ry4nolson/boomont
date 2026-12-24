@@ -181,6 +181,10 @@ every door, window and painted board is one square of one picture (`T.kit` in te
 
 windows are real glass, sort of. the mask picture says what's a window (red), what's clear enough to see through (green) and what's a store (blue). `if (mask)` in shaders.js works out a room behind every one of them by following your line of sight into a box: back wall, floor, ceiling lights, shelves in the stores. the street and sky reflect on top. it's all math, no extra shapes. stores leave the lights on all day.
 
+what kind of place it is comes from `PLACE` in builds.js: shelves, somewhere to eat, clothes, an office, washers, or closed down with paper over the glass. it rides along in the texture coordinate, so it doesn't cost a draw. a strip mall gets a different one every few doors.
+
+a store with a parking lot faces the lot (`lotSide`). the sides nobody comes in are `backs`: painted base, a stripe, pieces that stand out, doors, docks, ladders, meters. ranch houses get an end room or a garage that comes forward under its own gable.
+
 wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
 
 **contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on, only the top two levels have it, and the driver's seat skips it.

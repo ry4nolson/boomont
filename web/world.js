@@ -351,8 +351,9 @@ const WORLD = (() => {
   function building(b) {
     if (b.gas) return shapes.canopy(b, new THREE.Color((SPOTS.PAINT[b.gas] || [])[3] || signCol(b.gas)).toArray());
     const p = b.p, st = b.t || 0, hs = hash(b), R = rng(hs), h = b.h, n = p.length / 2, area = Math.abs(polyArea(p));
-    let wall = WALL[st]; if (st === 0 && hs % 10 < 4) wall = "brick"; if (st === 5 && hs % 3 === 0) wall = "brick"; if (st === 1) wall = ["stucco", "brick", "awning", "stucco", "block", "stucco", "block"][hs % 7]; if (st === 6 && area > 30) wall = "siding"; if (b.m) wall = b.m;
-    const wc = b.mc ? b.mc : st === 0 ? (wall === "brick" ? [[0.92, 0.98, 1.02], [1.12, 1.12, 1.08], [0.68, 0.74, 0.8]][hs % 3] : SIDING[hs % SIDING.length]) : st === 1 ? [[1, 1, 1], [0.92, 0.82, 0.72], [0.84, 0.9, 0.94], [1.02, 0.96, 0.9]][hs % 4] : st === 2 ? [[1, 1, 1], [0.86, 0.8, 0.72], [0.74, 0.8, 0.88]][hs % 3] : WHITE;
+    let wall = WALL[st]; if (st === 0 && hs % 10 < 5) wall = ["brick", "awning", "brick", "apartment", "awning"][hs % 10];      // red, dark red and old whitewashed
+    if (st === 5 && hs % 3 === 0) wall = "brick"; if (st === 1) wall = ["stucco", "brick", "awning", "stucco", "block", "stucco", "block"][hs % 7]; if (st === 6 && area > 30) wall = "siding"; if (b.m) wall = b.m;
+    const wc = b.mc ? b.mc : st === 0 ? (wall !== "siding" ? [[0.8, 0.98, 1.06], [1.02, 1.2, 1.2], [0.62, 0.76, 0.84], [0.95, 1.05, 0.98], [0.74, 0.86, 0.84]][(hs >> 3) % 5] : SIDING[hs % SIDING.length]) : st === 1 ? [[1, 1, 1], [0.92, 0.82, 0.72], [0.84, 0.9, 0.94], [1.02, 0.96, 0.9]][hs % 4] : st === 2 ? [[1, 1, 1], [0.86, 0.8, 0.72], [0.74, 0.8, 0.88]][hs % 3] : WHITE;
     // soft dark edge where the wall meets the ground
     const ring = inset(p, -1.5);
     if (ring) for (let i = 0; i < n; i++) { const j = (i + 1) % n, a = [p[2 * i], 0.145, p[2 * i + 1]], c = [p[2 * j], 0.145, p[2 * j + 1]], d = [ring[2 * j], 0.145, ring[2 * j + 1]], e = [ring[2 * i], 0.145, ring[2 * i + 1]]; aoP.push(...a, ...d, ...c, ...a, ...e, ...d); aoK.push(1, 0, 1, 1, 0, 0); }
