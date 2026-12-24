@@ -145,6 +145,8 @@ what a pixel costs matters most, because every view pays it and `tools/budget.js
 
 `web/awake.js` keeps the phone's screen on while you're playing, and lets it sleep on the pause menu. it uses the browser's wake lock, or a tiny hidden video where that's blocked. `AWAKE.how` in the console says which one is on.
 
+high water is `web/flood.js`. `env.flood` is how many meters deep, and a mission sets `env.floodTo` to bring it up. past 30 cm it's drawn first and solid, so the street under it never gets shaded, and that makes a flooded street cheaper than a wet one. it knows what's under it and what's standing in it from a small map drawn from above (`survey`). road layers get in by name (`SEEN`), and anything with a collision box gets a waterline by itself. the wakes are a small patch of real waves around you (`waves`). to make something push water, call `shove` for it in there.
+
 ## staying fast
 
 two halves. the stress test finds out what a real phone or computer can take, and the budget keeps updates under it.
