@@ -84,12 +84,12 @@ class Mesh3 {
 // ---------------------------------------------------------------- vehicles
 // handling: top (m/s), acc, grip (sideways hold), turn, mass, hp
 const VEH = {
-  compact: { name: "neches hatch", len: 3.9, wid: 1.74, ht: 1.42, top: 50, mu: 0.86, pw: 58, pull: 0.42, rwd: 0, acc: 10, grip: 9, turn: 1.08, mass: 1, hp: 90, w: 12 },
-  sedan:   { name: "orleans", len: 4.8, wid: 1.86, ht: 1.42, top: 55, mu: 0.86, pw: 74, pull: 0.48, rwd: 0, acc: 11, grip: 8.5, turn: 1, mass: 1.2, hp: 100, w: 22 },
-  sports:  { name: "calder gt", len: 4.5, wid: 1.92, ht: 1.16, top: 75, mu: 1.0, pw: 150, pull: 0.74, rwd: 1, acc: 19, grip: 10.5, turn: 1.12, mass: 1.1, hp: 90, w: 5 },
+  compact: { name: "nachos hatch", len: 3.9, wid: 1.74, ht: 1.42, top: 50, mu: 0.86, pw: 58, pull: 0.42, rwd: 0, acc: 10, grip: 9, turn: 1.08, mass: 1, hp: 90, w: 12 },
+  sedan:   { name: "newish orleans", len: 4.8, wid: 1.86, ht: 1.42, top: 55, mu: 0.86, pw: 74, pull: 0.48, rwd: 0, acc: 11, grip: 8.5, turn: 1, mass: 1.2, hp: 100, w: 22 },
+  sports:  { name: "colder gt", len: 4.5, wid: 1.92, ht: 1.16, top: 75, mu: 1.0, pw: 150, pull: 0.74, rwd: 1, acc: 19, grip: 10.5, turn: 1.12, mass: 1.1, hp: 90, w: 5 },
   muscle:  { name: "swindletop v8", len: 4.9, wid: 1.92, ht: 1.3, top: 69, mu: 0.88, pw: 138, pull: 0.74, rwd: 1, acc: 17, grip: 6.6, turn: 1, mass: 1.35, hp: 110, w: 6 },
-  pickup:  { name: "big thicket 1500", len: 5.7, wid: 2.04, ht: 1.86, top: 48, mu: 0.78, pw: 80, pull: 0.5, rwd: 1, acc: 11, grip: 7.4, turn: 0.92, mass: 1.7, hp: 140, w: 28 },
-  suv:     { name: "dowlen", len: 5.0, wid: 2.0, ht: 1.8, top: 51, mu: 0.8, pw: 76, pull: 0.5, rwd: 0, acc: 10.5, grip: 7.6, turn: 0.94, mass: 1.6, hp: 130, w: 18 },
+  pickup:  { name: "big ticket 1500", len: 5.7, wid: 2.04, ht: 1.86, top: 48, mu: 0.78, pw: 80, pull: 0.5, rwd: 1, acc: 11, grip: 7.4, turn: 0.92, mass: 1.7, hp: 140, w: 28 },
+  suv:     { name: "downleaux", len: 5.0, wid: 2.0, ht: 1.8, top: 51, mu: 0.8, pw: 76, pull: 0.5, rwd: 0, acc: 10.5, grip: 7.6, turn: 0.94, mass: 1.6, hp: 130, w: 18 },
   van:     { name: "gulf hauler", len: 5.4, wid: 2.04, ht: 2.2, top: 43, mu: 0.72, pw: 52, pull: 0.42, rwd: 1, acc: 8, grip: 7, turn: 0.88, mass: 1.8, hp: 130, w: 7 },
   truck:   { name: "box truck", len: 7.6, wid: 2.4, ht: 3.2, top: 33, mu: 0.62, pw: 30, pull: 0.36, rwd: 1, acc: 6.5, grip: 6.4, turn: 0.74, mass: 3.2, hp: 200, w: 6 },
   bus:     { name: "the cheese wagon", len: 10.4, wid: 2.44, ht: 3.0, top: 31, mu: 0.62, pw: 28, pull: 0.34, rwd: 1, acc: 6, grip: 6.6, turn: 0.66, mass: 4.2, hp: 260, w: 1.2, paint: 0xe8a010 },
@@ -232,9 +232,17 @@ function propGeometry(kind) {
   if (kind === "heart") { m.box(0, 0.6, 0, 0.8, 0.55, 0.3, P.white); m.box(0, 0.8, -0.16, 0.36, 0.12, 0.03, P.tail); m.box(0, 0.68, -0.16, 0.12, 0.36, 0.03, P.tail); }
   if (kind === "vest") { m.box(0, 0.5, 0, 0.6, 0.7, 0.26, P.paint, 0.85); }
   if (kind === "gator") {                          // about four feet of bad attitude
-    const S = (z, w, y0, y1) => [[-w, y0, z], [-w, (y0 + y1) / 2, z], [-w * 0.5, y1, z], [w * 0.5, y1, z], [w, (y0 + y1) / 2, z], [w, y0, z]];
-    m.loft([S(-0.8, 0.06, 0.05, 0.12), S(-0.62, 0.08, 0.04, 0.15), S(-0.45, 0.12, 0.04, 0.22), S(-0.3, 0.1, 0.05, 0.2), S(-0.1, 0.17, 0.03, 0.25), S(0.2, 0.16, 0.03, 0.25), S(0.45, 0.08, 0.04, 0.17), S(1.0, 0.015, 0.04, 0.08)], P.paint);
-    for (const k of [-1, 1]) { for (const z of [-0.18, 0.22]) m.box(k * 0.2, 0, z, 0.18, 0.09, 0.09, P.paint); m.box(k * 0.06, 0.2, -0.45, 0.04, 0.05, 0.05, P.yellow); }
+    // rings from the nose to the end of the tail: how far back, sideways, half width, bottom, top. flat belly, round back
+    const S = (z, w, y0, y1, x = 0) => Array.from({ length: 12 }, (_, i) => { const a = i / 12 * TAU, c = Math.cos(a), q = Math.sin(a), h = (y1 - y0) / 2; return [x + c * w * (q < 0 ? 1.04 : 1), y0 + h + (q < 0 ? Math.max(q, -0.72) : q) * h, z]; });
+    m.loft([S(-0.98, 0.035, 0.1, 0.13), S(-0.95, 0.062, 0.09, 0.145), S(-0.86, 0.066, 0.09, 0.145), S(-0.74, 0.07, 0.09, 0.155), S(-0.66, 0.088, 0.085, 0.18), S(-0.6, 0.112, 0.08, 0.215), S(-0.52, 0.118, 0.075, 0.21), S(-0.42, 0.105, 0.06, 0.2), S(-0.3, 0.13, 0.04, 0.225), S(-0.12, 0.165, 0.03, 0.25), S(0.06, 0.17, 0.03, 0.25), S(0.22, 0.14, 0.035, 0.225), S(0.36, 0.1, 0.045, 0.2), S(0.55, 0.072, 0.045, 0.175, 0.02), S(0.75, 0.05, 0.045, 0.15, 0.06), S(0.95, 0.032, 0.045, 0.125, 0.12), S(1.12, 0.012, 0.05, 0.085, 0.19)], P.paint);
+    m.loft([S(-0.96, 0.03, 0.045, 0.07), S(-0.93, 0.055, 0.035, 0.078), S(-0.74, 0.062, 0.035, 0.08), S(-0.6, 0.098, 0.04, 0.085), S(-0.48, 0.1, 0.045, 0.09)], P.wood);                              // bottom jaw, open a little
+    for (const k of [-1, 1]) {
+      for (let i = 0; i < 9; i++) { const z = -0.93 + i * 0.038; m.box(k * (0.056 + i * 0.0012), 0.078, z, 0.012, 0.024, 0.014, P.white, 0.2); }
+      m.blob(k * 0.066, 0.215, -0.6, 0.032, P.paint, 1, 1, 0); m.blob(k * 0.084, 0.222, -0.608, 0.017, P.yellow, 1, 1, 0); m.box(k * 0.099, 0.21, -0.608, 0.006, 0.024, 0.006, P.black); m.blob(k * 0.026, 0.145, -0.93, 0.016, P.paint, 1, 0.8, 0);
+      for (const [z, l] of [[-0.26, -1], [0.2, 1]]) { m.cyl(k * 0.2, 0.1, z, 0.046, 0.15, "x", P.paint, 8); m.cyl(k * 0.265, 0.055, z + l * 0.02, 0.034, 0.11, "y", P.paint, 8, 0.042); m.box(k * 0.28, 0, z - 0.03, 0.09, 0.025, 0.12, P.paint, 0.8); for (const q of [-1, 0, 1]) m.box(k * 0.28 + q * 0.03, 0, z - 0.105, 0.014, 0.018, 0.04, P.black, 0.5); }
+      for (let i = 0; i < 9; i++) { const z = -0.32 + i * 0.075, t = i / 8, h = 0.222 + Math.sin(t * Math.PI) * 0.026; m.box(k * 0.035, h - 0.005, z, 0.036, 0.03, 0.05, P.paint, 0.25); if (i > 1 && i < 8) m.box(k * 0.095, h - 0.03, z + 0.03, 0.034, 0.026, 0.046, P.paint, 0.25); }
+    }
+    for (let i = 0; i < 10; i++) { const t = i / 9, z = 0.4 + t * 0.66; m.box(t * t * 0.16, 0.185 - t * 0.095, z, 0.014, 0.05 * (1 - t * 0.45), 0.045, P.paint, 0.3); }      // the saw down the tail
   }
   if (window.YARD_BUILD && YARD_BUILD[kind]) YARD_BUILD[kind](m);
   if (kind === "cash") { m.box(0, 0.25, 0, 0.5, 0.12, 0.28, P.paint); m.box(0, 0.25, 0, 0.12, 0.13, 0.29, P.white); }

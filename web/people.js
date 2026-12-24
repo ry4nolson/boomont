@@ -75,6 +75,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     if (!p.down) {
       if (ps >= 3) { sample("punch", (ps - 3) * clips.punch.dur * 0.8, T, null, false, UP); }
       else if (ps > 1.5) { const s = Math.sin(U.uT.value * 5 + a.seed * 9) * 0.05; for (const [b, k] of [[7, 1], [12, -1]]) { setQ(b, 0, 0, k * (0.5 + s), 0.86); for (const e of [1, 2, 3]) setQ(b + e, -0.1, 0, k * (0.68 + s), 0.72); } }
+      else if (ps > 0.5 && p.isPlayer && GAME.S.carry) for (const [b, k] of [[6, 1], [11, -1]]) { aim(b + 1, k, 1, [0.32, -0.86, 0.36]); aim(b + 2, k, 1, [-0.05, -0.06, 1]); for (const e of [3, 4]) aim(b + e, k, 1, [-0.12, 0.05, 1]); }      // arms full
       else if (ps > 0.5) p.gun ? sample("aim", a.t, T, null, true, UP) : sample("push", a.t, T, null, true, ARMS);
       else if (p.gun) sample("hold", a.t, T, null, true, ARMS, want === "idle" ? 1 : 0.5);
       else if (p.push && !p.push.still) for (const [b, k] of [[6, 1], [11, -1]]) { hang(b + 1, k, 1.46, 0.5); hang(b + 2, k, 1.55, 1.2); hang(b + 3, k, 1.55, 1.3); hang(b + 4, k, 1.7, 0.9); }

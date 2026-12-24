@@ -5,7 +5,7 @@
 const U = {
   uHeat: { value: 0 }, uLit: { value: 1 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
-  uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uHole: { value: new THREE.Vector3() },
+  uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uNear: { value: 0 }, uHole: { value: new THREE.Vector3() },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTopC: { value: new THREE.Color() }, uPhR: { value: new THREE.Vector4() },
   uLD: { value: null }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: new THREE.Vector4() },
 };
@@ -18,7 +18,7 @@ const U = {
 		` + a.slice(j)).replace("uniform sampler2D directionalShadowMap", "uniform highp sampler2DShadow directionalShadowMap").replace("float getShadow( sampler2D shadowMap", "float getShadow( highp sampler2DShadow shadowMap").replace("shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );", "shadow = textureLod(shadowMap, shadowCoord.xyz, 0.);")
     .replace("shadow = VSMShadow( shadowMap, shadowCoord.xy, shadowCoord.z );", ""); }
 const GLSL_COMMON = `
-uniform float uHeat, uLit, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR;
+uniform float uHeat, uLit, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR, uNear;
 uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear, uTar;
 uniform vec3 uLMc, uFog, uFocus, uCam, uHole; uniform vec4 uUrbanB;
 varying vec3 vWP;
@@ -140,7 +140,7 @@ if (vWP.y > uFocus.y + 2.3) {
   float d = length(vWP - uCam - D * t), r = uFadeR * (.35 + .65 * t);
   float b = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   if (d < r && b > smoothstep(r * .45, r, d) * .9 + .06) discard;
-}`);
+}${o.leaf ? "\nif (uNear > 0.) { float d = length(vWP - uCam); if (d < uNear && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(uNear * .45, uNear, d) * .9 + .04) discard; }" : ""}`);
     if (o.up) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${HOLE}`);      // bridges. see under.js
     // ---------------------------------------------------------------- color
     let col = "";

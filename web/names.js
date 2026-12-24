@@ -39,6 +39,9 @@ const ZONES = [
 ];
 // ------------------------------------------------------------ street names. left is the real one without the north, south, street or drive, right is ours. those parts get put back on their own
 // a street that isn't in here keeps its real name. mlk stays mlk on purpose, and so do the others named for people who earned it (jimmy simmons, rolfe christopher, purple heart)
+// the bayous and the river. same deal, the real one on the left
+const WATER = { "hillebrandt": "hellabrat bayou", "willow marsh": "pillow marsh bayou", "neches": "nachos river" };
+const waterName = n => { for (const k in WATER) if ((n || "").toLowerCase().includes(k)) return WATER[k]; return "the water"; };
 const STREET = {
   // ryan's
   "potter": "pothead", "coburn": "cobums", "coburns": "cobums", "dowlen": "downleaux", "phelan": "felon", "college": "college dropout", "washington": "washyursister", "major": "minor",
