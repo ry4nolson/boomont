@@ -274,7 +274,7 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 `curbs()` in game.js is what the car does about it. each wheel finds out how high the ground is, the body rides on top, and hitting one with some speed throws the car up a little. it takes a couple percent of your speed. no damage, and it never turns the wheel. the median on mlk works the same way.
 
-`node tools/curbcheck.js` hits a curb with four cars at every speed and angle and says if one ever acts like a wall. run it after touching drive(), the curbs or the shape of the roads.
+`node tools/curbcheck.js` hits a curb with five cars at every speed and angle and says if one ever acts like a wall. run it after touching drive(), the curbs or the shape of the roads.
 
 ## how traffic drives
 
@@ -311,6 +311,16 @@ it says itself what breaks off: anything made inside `m.piece("front", ...)` lea
 
 `dash` is the inside, ryan's real dash off a photo: a bedliner box, an orange plate with five yellow gauges, the ignition and kill switch panels, five lit switches, his wheel and shifter. cockpit.js calls it instead of its own dash when a car's gauges are `"box"`. the gauges are real (speed, revs, oil goes with revs, water climbs as the car gets beat up, the amber lamp is the blinker or a hurt car). there's no radio in it because he hasn't got one. picture: plans/rat-rod-dash.jpg.
 
+## the side by side
+
+ryan's utv, off two photos of the real one. it lives in `web/sxs.js`, and traffic never spawns it. about 12,500 triangles up close. same idea as the rat rod: meters, z is minus at the nose, `both` mirrors the right side to the left. `hood` is the height of the hood anywhere on it, so the stripes laid on top follow it. `cage` is the bent tube, `cab` is a shape nobody sees that the windshield gets cut from and the seats get measured off of. the bumper and the tailgate break off, nothing else does. no names or badges on it, keep it that way.
+
+it's open, so `open: 1` in its `CABIN` line (cockpit.js) means no doors, no roof lining, no wipers, one bench, and the cabin doesn't get hollowed out. from the driver's seat the cage and roof you see are the outside of the thing. the windshield's scratched: seam numbers past 30 on the glass do that in shaders.js, `uOld` does it from the inside.
+
+`dirt: 1` in `VEH` is what makes it an off road rig. grass and mud don't cost it any grip or speed, standing water barely slows it down, and it throws dirt. it does about 63 on the street and on grass, where the rat rod, the sedan and the lifted truck top out around 56. any car can have it.
+
+it's in `KEPT` right next to the rat rod, so it's always in its spot too.
+
 ## in the driver's seat
 
 `web/cockpit.js`. it's `env.camMode` 4. every car has an inside: dash, wheel, hands, gauges that read right, mirrors that show what's behind you, visors, seats, wipers. each one gets built the first time you sit in it, 21,000 to 35,000 triangles.
@@ -332,6 +342,10 @@ parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 gun, 0 keeps its o
 ## getting the rat rod back
 
 it comes out of the water by itself, you still in it. "bring it here" in the pause menu parks it next to you from anywhere, fixed (`bringRod` in game.js). it says no while cops are after you.
+
+any other time it isn't with you, it's parked in its spot, fixed, ready to take. that goes for after a mission, a wreck, getting busted, or leaving it somewhere. it stays where you parked it until you're 250 meters off (60 for a wreck), and it never moves while you're looking at it or at the spot. there's only ever one.
+
+`KEPT` in game.js is the list of cars that do this: `[type, color, { x, y, a }]`, one line each. color 0 is the car's usual one. `node tools/keptcheck.js` tests both of them.
 
 ## streets that end
 

@@ -14,7 +14,7 @@ if (!road) { console.log("no curbed road to test on"); process.exit(1); }
 const A = Math.atan2(road.fx, -road.fy), G = run("GAME"), at = (f, l) => [road.x + road.fx * f - road.fy * l, road.y + road.fy * f + road.fx * l], side = o => -(o.x - road.x) * road.fy + (o.y - road.y) * road.fx, dt = 1 / 120; let bad = 0;
 console.log(`curb is ${(CURB * 100).toFixed(0)} cm, street is ${road.w} m wide, ${road.l.toFixed(0)} m long`);
 run("var real_ = kerbAt, flat_ = false; kerbAt = (x, y, t) => flat_ ? 0 : real_(x, y, t);");
-for (const type of ["ratrod", "sedan", "lifted", "bus"]) for (const mph of [6, 25, 45, 70]) for (const deg of [5, 30, 90]) for (const dir of ["up", "off"]) {
+for (const type of ["ratrod", "sxs", "sedan", "lifted", "bus"]) for (const mph of [6, 25, 45, 70]) for (const deg of [5, 30, 90]) for (const dir of ["up", "off"]) {
   if (deg === 5 && mph < 45) continue;      // slower than that the steering straightens it out before it gets there
   const v0 = mph / 2.23694, edge = road.w / 2, a = A + (dir === "up" ? deg : -deg) * Math.PI / 180, tan = Math.tan(Math.min(deg, 60) * Math.PI / 180), len = run(`VEH.${type}.len`), pad = len * 0.5 * Math.sin(deg / 57.3) + 1.1, l0 = dir === "up" ? (deg === 5 ? edge - run(`VEH.${type}.wid`) / 2 - 0.25 : edge - pad - 0.2) : edge + 1.1, [x, y] = at(deg === 5 ? 12 : road.l / 2 - 8, l0);
   // the same thing with no curb there first, since the steering straightens itself out along the road
