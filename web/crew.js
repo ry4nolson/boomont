@@ -78,5 +78,5 @@ const CREW = (() => {
   $("o-me").onclick = () => { const l = ["", ...folks.map(f => f.n)]; SAVE.me = l[(l.indexOf(SAVE.me) + 1) % l.length]; save(); ui(); NET.hello(); };
   hooks.step.push(dt => { stepPets(dt); if ((t -= dt) < 0) { t = 0.05; stepFolks(0.05); } if ((uiT -= dt) < 0) { uiT = 0.15; near_ = S.mount || car !== player ? null : pick_(); ui(); } });
   // only nags you about it the first few times
-  return { on, off, swap, say, size, sit, lend, get hint() { return near_ && !S.carry && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, pets };
+  return { on, off, swap, say, size, sit, lend, get hint() { return near_ && !S.carry && !BRAWL.foe && !BRAWL.out && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, pets };
 })();
