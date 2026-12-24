@@ -45,9 +45,11 @@ const LOCKEDUP = (() => {
     let y = face("closed", 0, 3.7, 3.3, 0.2); y = face("docin", 0, y + 0.2, 5, 0.3); face("name", 0, y + 0.22, 7.4, 0.42);
   }
 
+  // out front: grass islands with a curb, [x0, y0, x1, y1], and the old timey lamp posts. the lot has holes cut in it for these (tools/lockedup.py)
+  const ISLANDS = [[-2488, 398, -2483, 404.6], [-2472, 398, -2466, 404.6], [-2455, 397, -2446, 404.6]], LANTERNS = [[-2485.5, 399.4], [-2469, 399.4], [-2453.6, 403.4], [-2445, 388.6]], TREES = [[-2485.5, 402.4, 0.56], [-2469.2, 402.4, 0.62], [-2442.4, 393, 0.55]];
   // arcade, base and side come from dudds.js. it's the same strip, so it's the same walk and the same brick
   function build(T) {
-    const { loose, bump, bucket, kit, plain, deck, backs, box, beam, at, pt, tube, arcade, base, side, CELL: K } = T, wt = [1.16, 1.14, 1.08], br = [1.4, 1.22, 1.12], steel = [0.5, 0.53, 0.57], dark = [0.16, 0.17, 0.19], gray = [0.78, 0.8, 0.8], D = 2.8, TOP = 7;
+    const { loose, bump, bucket, kit, plain, deck, backs, box, beam, at, pt, tube, arcade, base, side, dk, flat, CELL: K } = T, wt = [1.16, 1.14, 1.08], br = [1.4, 1.22, 1.12], steel = [0.5, 0.53, 0.57], dark = [0.16, 0.17, 0.19], gray = [0.78, 0.8, 0.8], D = 2.8, TOP = 7;
     function sign(E, k, u, y0, w, d) { const h = w * tallness(k), [u0, v0, u1, v1] = uv(k), P = (i, j, a, b) => { const q = at(E, u - i * w / 2, d); return [q[0], y0 + j * h, q[1], a, b]; }; bucket(MAT).quad(P(-1, 0, u0, v0), P(1, 0, u1, v0), P(1, 1, u1, v1), P(-1, 1, u0, v1), [E.nx, 0, E.ny], [0.86, 0.86, 0.86]); }
     function cage(E, u0, u1, y0, y1, d, gap = 0.2) { const n = Math.round((u1 - u0) / gap); for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * i / n; bump(E, u - 0.025, u + 0.025, y0, y1, d, d + 0.05, steel); } for (const y of [y0, (y0 + y1) / 2, y1 - 0.07]) bump(E, u0 - 0.05, u1 + 0.05, y, y + 0.07, d - 0.01, d + 0.07, dark); }
     // razor wire. a loop every half a meter (every meter on a phone), leaning one way and then the other. ribbon, so it shows from the street and from straight above
@@ -68,7 +70,12 @@ const LOCKEDUP = (() => {
     }
     return {
       [NAME](b, S) {
-        const long = l => l.sort((x, y) => y.l - x.l)[0], M = long(side(S, 0, 1)), Ea = long(side(S, 1, 0)), l = M.l, L = Ea.l; base(b, S); deck(b, b.p, b.h, 0.3, "brick", br, wt, S.R, { units: 2 }); arcade([[Ea, L - 9, L], [M, 0, l]]); b.signMax = 0.01; b.signY = TOP + 0.4; b.proud = [];
+        const long = l => l.sort((x, y) => y.l - x.l)[0], M = long(side(S, 0, 1)), Ea = long(side(S, 1, 0)), l = M.l, L = Ea.l; base(b, S); deck(b, b.p, b.h, 0.3, "brick", br, dk, S.R, { units: 2 }); arcade([[Ea, L - 9, L], [M, 0, l]]); b.signMax = 0.01; b.signY = TOP + 0.4; b.proud = [];
+        for (const [x0, y0, x1, y1] of ISLANDS) { const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = x1 - x0, h = y1 - y0; for (const [x, y, a, c] of [[cx, y0 + 0.1, w, 0.2], [cx, y1 - 0.1, w, 0.2], [x0 + 0.1, cy, 0.2, h - 0.4], [x1 - 0.1, cy, 0.2, h - 0.4]]) box(x, 0, y, a, 0.15, c, 0, "concrete", [0.95, 0.92, 0.86]); flat([x0 + 0.2, y0 + 0.2, x1 - 0.2, y0 + 0.2, x1 - 0.2, y1 - 0.2, x0 + 0.2, y1 - 0.2], [], 0.12, "lawn", [0.8, 1, 0.62]); }
+        for (const [x, z] of LANTERNS) loose("lantern", x, z, 0, 0.3, 0.3, 5.4, () => {
+          const P = [0.11, 0.14, 0.15], g = [0.24, 0.28, 0.3]; box(x, 0, z, 0.56, 0.95, 0.56, 0, "kit", g); box(x, 0.95, z, 0.42, 0.1, 0.42, 0, "kit", g); box(x, 1.05, z, 0.13, 3.3, 0.13, 0, "kit", P); box(x, 4.25, z, 1.15, 0.08, 0.08, 0, "kit", P);
+          for (const s of [-1, 1]) { const X = x + s * 0.55; box(X, 4.05, z, 0.1, 0.5, 0.1, 0, "kit", P); tube(X, z, 0.13, 4.55, 4.98, [2.6, 2.3, 1.7], "kit", 0.25, 4, 0); tube(X, z, 0.33, 4.98, 5.25, P, "kit", 0.05, 4, 0); box(X, 5.25, z, 0.05, 0.14, 0.05, 0, "kit", P); }
+        }, { keep: 0.72, hard: 2.5, col: [0.15, 0.18, 0.19] });
         // the front. three windows and a door, one between every two posts, and nobody's getting in any of them
         const U = i => (l + 2) / 5 * (i + 1.5) - 2.4, DOOR = 1; for (const i of [0, 2, 3]) { sign(M, "cell", U(i), 0.55, 2.2, 0.05); bump(M, U(i) - 1.2, U(i) + 1.2, 0.42, 0.55, 0, 0.16, wt); cage(M, U(i) - 1.08, U(i) + 1.08, 0.55, 2.75, 0.12); }
         kit(M, U(DOOR) - 1.05, U(DOOR) + 1.05, 0.04, 2.5, 0.06, K.shopdoor, [0.55, 0.56, 0.6]); cage(M, U(DOOR) - 1.05, U(DOOR) + 1.05, 0.06, 2.55, 0.14, 0.26); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const t = i / 6 * 2 - 1, t2 = (i + 1) / 6 * 2 - 1; beam(pt(M, U(DOOR) + t * 0.95, 0.27, 1.25 + t * s * 0.4), pt(M, U(DOOR) + t2 * 0.95, 0.27, 1.25 + t2 * s * 0.4), i % 2 ? 0.09 : 0.055, [0.75, 0.78, 0.82]); } bump(M, U(DOOR) - 0.17, U(DOOR) + 0.17, 0.98, 1.3, 0.25, 0.4, [1, 0.68, 0.14]);
@@ -86,6 +93,10 @@ const LOCKEDUP = (() => {
       },
     };
   }
-  function place(c) { if (c.i === -10 && c.j === 1) for (const [x, y] of [[-2462, 386.2], [-2452, 386.2]]) c.lamps.push({ x, y, z: 2.9, wall: 9, lot: 1, rgb: [1.7, 1.7, 1.6] }); }
+  function place(c) {
+    const mine = x => Math.floor(x / 250) === c.i && c.j === 1; for (const [x, y] of LANTERNS) if (mine(x)) for (const s of [-1, 1]) c.lamps.push({ x: x + s * 0.55, y, z: 4.7, wall: 13, lot: 1, rgb: [1.5, 1.25, 0.8] });
+    for (const [x, y, s] of TREES) if (mine(x)) c.trees.push({ k: "pear", x, y, a: x, s, col: [0.2, 0.3, 0.1] });
+    if (c.i === -10 && c.j === 1) for (const [x, y] of [[-2462, 386.2], [-2452, 386.2]]) c.lamps.push({ x, y, z: 2.9, wall: 9, lot: 1, rgb: [1.7, 1.7, 1.6] });
+  }
   return { NAME, MAT, small, sheet, spare, tall, build, place };
 })();
