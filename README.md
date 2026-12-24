@@ -224,6 +224,10 @@ anything that still can't reach a street straight ahead takes the closest clear 
 
 elevate() in core.js lifts every freeway point to RISE (1.4 m, about four and a half feet) and grades the ramps down from there. anything raised less than BANK gets grass slopes (banks() works out how far each one can run, bank() in world.js draws it), anything higher keeps its walls and rails. groundAt() knows about the slopes, and drive() in game.js keeps whatever climb you had when you run out of slope. 45 mph lands you on the freeway, 65 or so clears the whole thing.
 
+## water
+
+you sink where the water is drawn and nowhere else. inWater() in core.js uses the same corners strip() in world.js draws the canals with, so change them together. sinksAt() is the one to ask if something should go under. it says no on a street, a sidewalk, a footpath or the train tracks. anything under 10 m wide is a ditch and only looks wet.
+
 ## merges, splits and crossings
 
 elevate() decides three things. where two roads cross without a corner, one goes over: the freeway, unless only the street is a real bridge. where pavement overlaps because two roads merge or split, they're glued to the same height. then everything runs downhill from the high spots at GRADE. railsOf() draws a wall only where there's no other pavement at that height, so merges stay open.
