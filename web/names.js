@@ -8,7 +8,7 @@ const CITY = "boomont";
 const BRAND = [
   [/mcdonald gym|pipeline|masonic/i, null],                                              // not what they look like
   [/^debb'?s/i, "dudd's liquor"], [/^thirsty'?s/i, "parched"], [/^the west( bar|$)/i, "the far left"], [/^elena'?s/i, "hyena's"], [/jason'?s deli/i, "johnson's deli"], [/h-e-b car wash/i, "HELL on wheels"], [/market basket/i, "marked casket"], [/\bh-?e-?b\b/i, "HELL"],
-  [/parkdale mall/i, "parkfail"], [/port of beaumont/i, "port of last resort"], [/spindletop/i, "swindletop"], [/^lamar university$/i, "la mirage university"],
+  [/parkdale mall/i, "parkfail"], [/port of beaumont/i, "port of last resort"], [/spindletop/i, "swindletop"], [/^lamar university$/i, "lame degree factory"],
   [/mcdonald'?s/i, null], [/whataburger/i, "whazaburden"], [/wendy'?s/i, null], [/burger king/i, null], [/taco bell/i, "taco smells"], [/\bsonic\b/i, "chronic drive-in"], [/popeye/i, null], [/chick-fil/i, null],
   [/jack in the/i, "clown in a crate"], [/dairy queen/i, "donkey quit"], [/^subway/i, "sub-par"], [/domino'?s/i, "chunkers"], [/pizza hut/i, null], [/little caesar/i, "lil' brutus"], [/raising cane/i, null], [/\bkfc\b/i, null], [/starbucks/i, null],
   [/\bexxon/i, "effoff"], [/^exxpress/i, "effpress mart"], [/^mobil\b/i, "immobile"], [/^shell\b/i, "shill"], [/^chevron/i, "wrong pump"], [/^valero/i, "valhalla"], [/^texaco/i, "last gasp"], [/^conoco/i, "pump 4's broke"], [/^circle k/i, "triangle q"],
@@ -34,7 +34,7 @@ const BY_KIND = {
 const PLACES = { garage: "olson's garage", labs: "olson labs", bar: "the far left" };
 // parts of town. x0, y0, x1, y1 in map meters, and the first one you're inside of wins
 const ZONES = [
-  ["port of last resort", 850, 560, 1560, 1290], ["downturn", 60, 20, 1350, 1100], ["la mirage university", -540, 1230, 560, 2130], ["swindletop", -540, 2130, 560, 2730], ["effoff refinery", 690, 1290, 1710, 2440],
+  ["port of last resort", 850, 560, 1560, 1290], ["downturn", 60, 20, 1350, 1100], ["lame degree factory", -540, 1230, 560, 2130], ["swindletop", -540, 2130, 560, 2730], ["effoff refinery", 690, 1290, 1710, 2440],
   ["parkfail", -2250, -1960, -1310, -1250], ["old town", -950, -250, 60, 1100],
 ];
 // ------------------------------------------------------------ street names. left is the real one without the north, south, street or drive, right is ours. those parts get put back on their own
