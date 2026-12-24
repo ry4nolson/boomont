@@ -212,13 +212,13 @@ const GAME = (() => {
         const N = BUMP.over(BUMP.carBox(a), BUMP.carBox(b)); if (!N) continue; if (a === car || b === car) car.rub = 0.6;      // leaning on somebody: you get all your steering back
         if (a.away || b.away) { friendly(a, b, N); continue; }
         const [nx, ny, best, cx, cy] = N, ma = a.spec.mass, mb = b.spec.mass * (b.dead ? 1.3 : 1), t = ma + mb, give = b.mode === "lane" ? 1 : mb / t; a.x -= nx * best * give; a.y -= ny * best * give; if (give < 1) { b.x += nx * best * ma / t; b.y += ny * best * ma / t; hitWalls(b); }
-        const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (rel <= 0.2) continue; if (b.mode === "lane") { if (rel < 1.2 && a !== car) { a.vx *= 0.8; a.vy *= 0.8; continue; } loosen(b); } if (b.parked) b.parked = null;
+        const av = a.vx * nx + a.vy * ny, bv = b.vx * nx + b.vy * ny, rel = av - bv; if (rel <= 0.2) continue; if (b.mode === "lane") { if (rel < 1.2 && a !== car) { a.vx *= 0.8; a.vy *= 0.8; continue; } loosen(b); } if (b.parked) b.parked = null;
         const J = rel * 1.28 / t; a.vx -= nx * J * mb; a.vy -= ny * J * mb; b.vx += nx * J * ma; b.vy += ny * J * ma; const sa = (cx - a.x) * ny - (cy - a.y) * nx, sb = (cx - b.x) * ny - (cy - b.y) * nx; a.av -= clamp(sa * rel * 0.06 * mb / t, -2.4, 2.4); b.av += clamp(sb * rel * 0.09 * ma / t, -3, 3);
         if (b !== car && !(a.cop && b.cop)) { if (a.vx * nx + a.vy * ny > 0 || a === car) bump(a, b, nx, ny, rel, cx, cy); } if (a !== car && b === car) bump(b, a, -nx, -ny, rel, cx, cy);
         if (rel > 4) a.knock = b.knock = clamp(rel * 0.04, 0.3, 0.6);
         if (rel > 3) {
-          sparks(cx, cy, a.z + 0.6, Math.min(16, rel)); SFX.crash(cx, cy, rel); const mine = a === car || b === car, by_ = mine ? player : null; hurtCar(a, dent((rel - 2.5) * 1.9 * mb / t), b === car ? player : null, cx, cy); hurtCar(b, dent((rel - 2.5) * 2.4 * ma / t), by_, cx, cy); if (a.spec.bike) RIDERS.spill(a, rel); if (b.spec.bike) RIDERS.spill(b, a === car && !a.spec.bike ? rel * 1.6 : rel);
-          if (mine) { const o = a === car ? b : a; shake = Math.max(shake, Math.min(16, rel * 0.7)); fire("crash", rel); if (a === car && o.driver && rel > 5) crime(o.cop ? 0.3 : 0.12); if (o.driver && !o.cop && o.temper < 0.25) o.panic = 5; }
+          sparks(cx, cy, a.z + 0.6, Math.min(16, rel)); SFX.crash(cx, cy, rel); const mine = a === car || b === car, by_ = mine ? player : null; hurtCar(a, dent((rel - 2.5) * 1.9 * mb / t) * (a === car && b.cop ? 0.5 : 1), b === car ? player : null, cx, cy); hurtCar(b, dent((rel - 2.5) * 2.4 * ma / t) * (b === car && a.cop ? 0.5 : 1), by_, cx, cy); if (a.spec.bike) RIDERS.spill(a, rel); if (b.spec.bike) RIDERS.spill(b, a === car && !a.spec.bike ? rel * 1.6 : rel);
+          if (mine) { const o = a === car ? b : a; shake = Math.max(shake, Math.min(16, rel * 0.7)); fire("crash", rel); if (o.driver && rel > 5 && (a === car ? av : -bv) > rel * 0.5) crime(o.cop ? 0.3 : 0.12); if (o.driver && !o.cop && o.temper < 0.25) o.panic = 5; }
         }
       }
     }
@@ -333,7 +333,7 @@ const GAME = (() => {
     for (let i = 0; i < (g.pellets || 1); i++) {
       const b = a + (Math.random() - 0.5) * 2 * g.spread * (who.aimK || 1), [d, hit, hx, hy] = ray(x, y, z, b, g.range, who, inCar), n = Math.min(9, Math.ceil(d / 3)); for (let k = 0; k < n; k++) { const t = (k + Math.random()) / n; R3.puff({ x: lerp(x, hx, t), y: lerp(y, hy, t), z: z + 1.3, vx: (hx - x) * 1.5, vy: (hy - y) * 1.5, vz: 0, life: 0.06, size: 0.1, grow: 0, r: 5, g: 3.6, b: 1.6, a: 1, add: 1 }); }
       if (!hit) continue; if (hit === "wall") { sparks(hx, hy, z + 1.2, 3); continue; } const dm = g.dmg * dmgK * (0.8 + Math.random() * 0.4), bfx = Math.sin(b), bfy = -Math.cos(b);
-      if (hit.isPed) hurt(hit, dm, bfx * 7, bfy * 7, who); else { sparks(hx, hy, z + 0.9, 3); SFX.ping(hx, hy); hurtCar(hit, dm * 0.7, who, null); if (hit === car && who !== player) { if (Math.random() < 0.35) hurt(player, dm * 0.35, 0, 0, who); } else if (who === player) { if (hit.cop) crime(0.2); if (hit.driver && hit !== car && hit.mode === "lane") { hit.panic = 7; if (Math.random() < 0.16) { loosen(hit); eject(hit, true); } } } }
+      if (hit.isPed) hurt(hit, dm, bfx * 7, bfy * 7, who); else { sparks(hx, hy, z + 0.9, 3); SFX.ping(hx, hy); hurtCar(hit, dm * (hit === car ? 0.38 : 0.7), who, null); if (hit === car && who !== player) { if (Math.random() < 0.35) hurt(player, dm * 0.35, 0, 0, who); } else if (who === player) { if (hit.cop) crime(0.2); if (hit.driver && hit !== car && hit.mode === "lane") { hit.panic = 7; if (Math.random() < 0.16) { loosen(hit); eject(hit, true); } } } }
     }
     if (who === player) { NPC.scare(x, y, 32, 5); let w = 0; for (const p of people) if (!p.down && p !== player && dist(p, src) < 45) w++; crime(w ? 0.07 : 0.015); shake = Math.max(shake, gun === "shotgun" ? 5 : 2); }
   }
@@ -397,7 +397,7 @@ const GAME = (() => {
     if (car === player || ps < 2.5) { if (d < 15 && los) { want = 0; if (Math.abs(sp) < 3 && v.crew > 0) { v.outT = (v.outT || 0) + dt; if (v.outT > 0.35) deploy(v); } } }
     if (Math.abs(sp) < 1.2 && want > 5) v.stuckT = (v.stuckT || 0) + dt; else v.stuckT = Math.max(0, (v.stuckT || 0) - dt); if (v.stuckT > 1.1) { v.rev = 1.1; v.stuckT = 0; }
     let gas = clamp((want - sp) * 0.4, -1, 1), st = clamp(da * 2.3, -1, 1), hb = ad > 0.9 && sp > 13; if (v.rev > 0) { v.rev -= dt; gas = -1; st = -st; hb = false; } drive(v, gas, st, hb, dt);
-    if (S.stars >= 3 && los && d < 34 && (v.cool = (v.cool || 1) - dt) < 0) { v.cool = v.type === "swat" ? 0.35 : 0.75; const s = { x: v.x, y: v.y, z: v.z, inCar: v, aimK: 2.2, cop: 1 }; shoot(s, Math.atan2(car.x - v.x, -(car.y - v.y)), "pistol", 0.55); }
+    if (S.stars >= 3 && los && d < 34 && (v.cool = (v.cool || 1) - dt) < 0) { v.cool = (v.type === "swat" ? 0.45 : 1) * (S.stars === 3 ? 1.8 : S.stars === 4 ? 1.2 : 0.8); const s = { x: v.x, y: v.y, z: v.z, inCar: v, aimK: 2.2, cop: 1 }; shoot(s, Math.atan2(car.x - v.x, -(car.y - v.y)), "pistol", 0.55); }
   }
   function deploy(v) { v.outT = 0; const [fx, fy] = fwd(v.a); for (let i = 0; i < v.crew; i++) { const k = i ? 1 : -1, p = makeCop(makePerson(v.x - fy * k * (v.wid / 2 + 0.6), v.y + fx * k * (v.wid / 2 + 0.6), { z: v.z, a: v.a }), v.type === "swat"); p.car = v; people.push(p); } v.crew = 0; v.driver = 0; SFX.door(v.x, v.y); if (S.stars <= 2) SFX.shout(v); }
   function officer(p, dt) {
