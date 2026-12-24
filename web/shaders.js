@@ -443,7 +443,8 @@ void main() { vec3 c = vec3(0.); for (int x = 0; x < 2; x++) for (int y = 0; y <
   if (uFirst > .5) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(.95, 2.1, l); } gl_FragColor = vec4(c, 1.); }`;
 const UP_FRAG = `
 varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx;
-void main() { vec3 c = texture2D(tA, vUv).rgb * 4.; for (int i = -1; i < 2; i += 2) { c += texture2D(tA, vUv + vec2(i, 0) * uPx).rgb * 2. + texture2D(tA, vUv + vec2(0, i) * uPx).rgb * 2. + texture2D(tA, vUv + vec2(i, i) * uPx).rgb + texture2D(tA, vUv + vec2(i, -i) * uPx).rgb; } gl_FragColor = vec4(c / 16., 1.); }`;
+// four looks between the pixels blur as wide as nine on top of them
+void main() { vec2 o = uPx * .707; gl_FragColor = vec4((texture2D(tA, vUv + o).rgb + texture2D(tA, vUv - o).rgb + texture2D(tA, vUv + vec2(o.x, -o.y)).rgb + texture2D(tA, vUv - vec2(o.x, -o.y)).rgb) * .25, 1.); }`;
 // contact shadows: the darkness in corners, under cars, behind trim. for every pixel, look at what's around it and see how much is in the way.
 // half size. r is how open it is, g is how far away it is so the blur doesn't smear across edges
 const OCC_FRAG = `
