@@ -53,7 +53,7 @@ const pack = (from, to) => { const cut = "silenceremove=start_periods=1:start_th
   if (!KEY) die("no ELEVENLABS_API_KEY"); const none = Object.keys(per).filter(n => !CAST.voices[n].id); if (none.length) die("no voice picked in tools/voices/cast.json for " + none.join(", "));
   for (const d of [RAW, OUT, ...test ? [test] : []]) fs.mkdirSync(d, { recursive: true }); let n = 0; const todo = want.flatMap(w => Array.from({ length: takes }, (_, i) => [...w, i + 1])), bad = [];
   const hand = async () => { for (let w; (w = todo.shift());) { const [k, s, take] = w, f = file(s); try { if (test) { const to = path.join(test, f.replace(".mp3", `-${take}.mp3`)); await record(s, to, take); console.log(`${to}  ${k}`); } else { const raw = path.join(RAW, f); if (!fs.existsSync(raw)) await record(s, raw); pack(raw, path.join(OUT, f)); } if (++n % 25 === 0) console.log(n + " done"); } catch (e) { bad.push(k); console.error(`${k}\n  ${e.message}`); if (/said 40[13]/.test(e.message)) todo.length = 0; } } };
-  await Promise.all([1, 2, 3].map(hand)); if (test) return;
+  await Promise.all([1, 2].map(hand)); if (test) return;
   // the list is every line that has a file, and files nobody asks for anymore go away
   const now = {}; for (const [k, s] of [...say].sort((a, b) => a[0] < b[0] ? -1 : 1)) if (there(file(s))) now[k] = file(s); fs.writeFileSync(LIST, JSON.stringify(now, null, 0).replace(/","/g, '",\n"')); const keep = new Set(Object.values(now)); for (const f of fs.readdirSync(OUT)) if (f.endsWith(".mp3") && !keep.has(f)) fs.unlinkSync(path.join(OUT, f));
   console.log(`${keep.size} files in web/voices. ${bad.length} didn't record`); if (bad.length) process.exit(1);
