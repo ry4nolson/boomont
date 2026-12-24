@@ -156,10 +156,21 @@ vec3 coat() {
     cats.length = 0; home = h; if (!h) return; if (!near) init(); const l = h.spots.map(s => spotAt(h, s)).sort((a, b) => a.r_ - b.r_);
     h.coats.forEach((k, i) => { const c = { id: i, coat: COATS[k], seed: Math.random(), size: 1.5 * rand(0.9, 1.08), side: Math.random() < 0.5 ? 1 : -1, nice: Math.random(), x: h.x, y: h.y, z: 0, a: rand(0, TAU), v: 0, v0: 0, ph: Math.random(), look: 0, lookUp: 0, hi: rand(0.95, 1.5), P: new Float32Array(NK) }; const s = l.find(s => free(c, s)) || l[i % l.length]; c.x = s.x; c.y = s.y; cats.push(c); settle(c, s); c.a = c.ta; c.z = s.z || ground(c.x, c.y, s.g); c.t *= Math.random(); c.P.set(POSE[c.pose]); });
   }
-  // the way there: jump down, walk, jump up. nothing with a wall in the way
+  const clear = (x, y, X, Y) => { const n = Math.ceil(Math.hypot(X - x, Y - y) / 0.6) || 1; for (let i = 1; i <= n; i++) if (!fine(lerp(x, X, i / n), lerp(y, Y, i / n))) return false; return true; };
+  // straight there if nothing's in the way. if there is, around it, over a grid of points 4 m apart that gets worked out once per house
+  const G = 4, S = 17, HALF = 8; let grid = null;
+  function way(x, y, X, Y) {
+    if (clear(x, y, X, Y)) return [{ x: X, y: Y }];
+    const at = i => ({ x: home.x + (i % S - HALF) * G, y: home.y + ((i / S | 0) - HALF) * G });
+    if (!grid || grid.home !== home) { grid = { home, next: [] }; for (let i = 0; i < S * S; i++) { const a = at(i), l = grid.next[i] = []; if (fine(a.x, a.y)) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]]) { const c = i % S + u, r = (i / S | 0) + v; if (c < 0 || r < 0 || c >= S || r >= S) continue; const b = at(c + r * S); if (clear(a.x, a.y, b.x, b.y)) l.push(c + r * S); } } }
+    const from = new Int16Array(S * S).fill(-1), q = [], near_ = (i, x, y, d) => { const p = at(i); return Math.hypot(p.x - x, p.y - y) < d && fine(p.x, p.y) && clear(x, y, p.x, p.y); }; for (let i = 0; i < S * S; i++) if (near_(i, x, y, 6)) { from[i] = i; q.push(i); }
+    for (let k = 0; k < q.length; k++) { const i = q[k]; if (near_(i, X, Y, 6)) { const l = [{ x: X, y: Y }]; for (let j = i; ; j = from[j]) { l.unshift(at(j)); if (from[j] === j) break; } const out = []; let a = { x, y }; for (let n = 0; n < l.length;) { let m = l.length - 1; while (m > n && !clear(a.x, a.y, l[m].x, l[m].y)) m--; out.push(a = l[m]); n = m + 1; } return out; } for (const j of grid.next[i]) if (from[j] < 0) { from[j] = i; q.push(j); } }
+    return null;
+  }
+  // the way there: jump down, walk, jump up. around the house if it has to
   function send(c, s, fast) {
     const path = [], here = c.spot, X = home.x, Y = home.y; let x = c.x, y = c.y; if (c.z > 0.25) { const l = here && here.up && c.st === "rest" ? [...here.up].reverse() : [[c.x + 0.8 - X, c.y - Y]]; for (const u of l) path.push({ hop: 1, x: x = X + u[0], y: y = Y + u[1], z: u[2] || 0 }); }
-    const e = s.up ? [X + s.up[0][0], Y + s.up[0][1]] : [s.x, s.y]; for (let i = 1; i <= 12; i++) if (!fine(lerp(x, e[0], i / 12), lerp(y, e[1], i / 12))) return false; path.push({ x: e[0], y: e[1] }); if (s.up) for (const u of [...s.up.slice(1).map(u => [X + u[0], Y + u[1], u[2]]), [s.x, s.y, s.z]]) path.push({ hop: 1, x: u[0], y: u[1], z: u[2] }); c.path = path; c.spot = s; c.fast = fast || 0; c.stuck = 0; c.come = 0; c.rub = 0; start(c); return true;
+    const e = s.up ? [X + s.up[0][0], Y + s.up[0][1]] : [s.x, s.y]; const w = way(x, y, e[0], e[1]); if (!w) return false; path.push(...w); if (s.up) for (const u of [...s.up.slice(1).map(u => [X + u[0], Y + u[1], u[2]]), [s.x, s.y, s.z]]) path.push({ hop: 1, x: u[0], y: u[1], z: u[2] }); c.path = path; c.spot = s; c.fast = fast || 0; c.stuck = 0; c.come = 0; c.rub = 0; start(c); return true;
   }
   function start(c) { const p = c.path && c.path[0]; if (!p) return settle(c, c.spot); if (p.hop) { Object.assign(c, { st: "hop", x0: c.x, y0: c.y, z0: c.z, h: 0, hx: p.x, hy: p.y, hz: p.z || ground(p.x, p.y) }); c.ht = 0.28 + Math.abs(c.hz - c.z0) * 0.12 + Math.hypot(p.x - c.x, p.y - c.y) * 0.06; } else c.st = "walk"; }
   function wander(c) { const l = home.spots.map(s => spotAt(home, s)).filter(s => free(c, s) && s.s !== (c.spot && c.spot.s)); l.sort((a, b) => a.r_ - b.r_); for (let i = 0; i < 5 && l.length; i++) if (send(c, l.shift(), home.busy && Math.random() < 0.5 ? 1 : 0)) return true; return false; }
