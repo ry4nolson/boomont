@@ -459,6 +459,7 @@ const WORLD = (() => {
     mats.sign = patch(new THREE.MeshStandardMaterial({ map: signTex, vertexColors: true, roughness: 0.6 }), { sign: 1 }); tw.sign = [1, 1];
     { const t = tex(DANCE.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.dance = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 1 }); tw.dance = [1, 1]; }
     { const t = tex(BOOKEM.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.bookem = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.85 }); mats.bookemd = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.85 }), { fade: 1 }); tw.bookem = tw.bookemd = [1, 1]; }      // the same picture twice: signs that light up, and wood that doesn't
+    { const t = tex(DUDDS.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.dudds = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.dudds = [1, 1]; }
     poleSigns(all); markLand(all);
   }
   // the tall ones out by the road, for whoever's driving. same name stacked on two or three lines so the letters can be big
@@ -499,9 +500,10 @@ const WORLD = (() => {
       landmarks.push({ n: s.nm, x: s.px, y: s.py, gx: q.x, gy: q.y, k, look: SPOTS.LOOK[s.nm] }); }
   }
   function poleSign(q) {
-    const a = Math.atan2(q.ux, -q.uy), big = q.w > 9, r = big ? 0.25 : 0.17; loose("bigsign", q.x, q.y, a, r, r, q.top, () => poleSign2(q), { keep: big ? 0.55 : 0.68, hard: big ? 7 : 4.5, legs: big ? [-1, 1].map(e => [e * (q.nm === BOOKEM.NAME ? q.w / 2 + 0.42 : 0.3 * q.w), 0, r, r]) : null });
+    const a = Math.atan2(q.ux, -q.uy), big = q.w > 9 && q.nm !== DUDDS.NAME, r = big ? 0.25 : 0.17; loose("bigsign", q.x, q.y, a, r, r, q.top, () => poleSign2(q), { keep: big ? 0.55 : 0.68, hard: big ? 7 : 4.5, legs: big ? [-1, 1].map(e => [e * (q.nm === BOOKEM.NAME ? q.w / 2 + 0.42 : 0.3 * q.w), 0, r, r]) : null });
   }
   function poleSign2(q) {
+    if (q.nm === DUDDS.NAME) return DUDDS.tall(q, { box, bucket });      // one pole
     if (q.nm === BOOKEM.NAME) return BOOKEM.tall(q, { box, bucket });      // it hangs between two poles, and they aren't the same height
     const [cx, cy, cw] = cell2.get(q.nm), h = q.w / 2, y1 = q.top, y0 = y1 - h, u0 = cx / 2048, u1 = (cx + cw) / 2048, v1 = 1 - cy / 2048, v0 = 1 - (cy + cw / 2) / 2048, a = Math.atan2(q.ux, -q.uy), b = bucket("sign2"), T = 0.32;
     for (const k of [1, -1]) { const nx = q.ux * k, nz = q.uy * k, X = nz, Z = -nx, P = (e, y, u, v) => [q.x + X * e * q.w / 2 + nx * T, y, q.y + Z * e * q.w / 2 + nz * T, u, v]; b.quad(P(-1, y0, u0, v0), P(1, y0, u1, v0), P(1, y1, u1, v1), P(-1, y1, u0, v1), [nx, 0, nz], WHITE); }
@@ -559,7 +561,7 @@ const WORLD = (() => {
     const kindAt = (x, y) => { let k = ""; for (const a of areas) if (x > a.bb[0] && x < a.bb[2] && y > a.bb[1] && y < a.bb[3] && inPoly(x, y, a.p)) { k = a.k; if (k === "lot" || k === "pitch") return k; } return k; };
     const wild = c.blds.length < 3;
     // the real ones, each where the laser scan saw it and as tall as it was
-    if (PHOTO.has(x0 + CH / 2, y0 + CH / 2)) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1) || byPost(x, y)) continue; out.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
+    if (PHOTO.has(x0 + CH / 2, y0 + CH / 2)) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1) || byPost(x, y) || DUDDS.under(x, y)) continue; out.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
     else for (let i = 0, n = wild ? 230 : 150; i < n; i++) {
       const x = x0 + R() * CH, y = y0 + R() * CH, t = R(), k = kindAt(x, y), ur = urbanAt(x, y);
       if (k === "lot" || k === "pitch" || k === "farm" || (c.auto && c.auto.some(q => Math.abs(q[0] - x) < 13 && Math.abs(q[1] - y) < 13))) continue;
@@ -604,7 +606,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);
@@ -768,7 +770,7 @@ const WORLD = (() => {
   }
 
   // ---------------------------------------------------------------- building and dropping blocks
-  const WETS = new Set(["siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "sign2", "bookem", "kit", "kit2", "blade"]);      // what shows up in a wet street
+  const WETS = new Set(["siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "sign2", "bookem", "dudds", "kit", "kit2", "blade"]);      // what shows up in a wet street
   const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete", "tarp", "kit", "blade", "concreteUp", "bookemd"]);
   function* flush(list) {
     for (const m in out) {
