@@ -17,6 +17,7 @@ const WORLD = (() => {
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
   }
+  const solidOf = new Map(); window.__solid = on => { for (const m of scene.children) { if (on) { const q = solidOf.get(m.material); if (q) { m.userData.was = m.material; m.material = q; } } else if (m.userData.was) m.material = m.userData.was; } };
   function makeMaterials() {
     const def = (name, src, w, h, opt, extra = {}) => {
       const T = TEX[src]; tw[name] = [w, h];
@@ -24,6 +25,7 @@ const WORLD = (() => {
       if (T.n) { m.normalMap = tex(T.n, false); m.normalScale.set(0.8, 0.8); }
       if (T.m) opt.mask = tex(T.m, false);
       mats[name] = patch(m, opt);
+      if (opt.fade) { const o = Object.assign({}, opt); delete o.fade; solidOf.set(mats[name], patch(m.clone(), o)); }
     };
     U.uNoise.value = tex(TEX.noise.c, false); U.uAsph.value = tex(TEX.asphalt.c); U.uWear.value = tex(TEX.wear.c, false); U.uTar.value = tex(TEX.tar.c, false);
     def("asphalt", "asphalt", 10, 10, { road: 1, lane: 1 }); def("concrete", "concrete", 3, 3, { road: 1, slab: 1 }); def("dirt", "dirt", 8, 8, { road: 1 });
