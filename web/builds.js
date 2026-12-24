@@ -165,7 +165,7 @@ const BUILDS = K => {
   function tower(b, E, u0, u1, h, d, mat, col, cap, gab, rc) { proud(b, E, u0, u1, d); bump(E, u0, u1, 0, h, -0.6, d, col, mat); if (gab) gablet(E, (u0 + u1) / 2, u1 - u0, -1.6, d, h, (u1 - u0) * 0.24, "shingle", rc, mat, col, cap); else { bump(E, u0 - 0.15, u1 + 0.15, h, h + 0.28, -0.75, d + 0.15, cap); bump(E, u0 - 0.07, u1 + 0.07, h - 0.5, h - 0.36, -0.6, d + 0.07, cap); } }
 
   function store(b, S) {
-    const { p, h, hs, R, wall, wc, area, Es } = S, road = frontOf(b, Es, 5, 2), nr = road.nr, F = !b.fuel && !S.big && area > 700 && lotSide(Es) || road.E, col = PAL[(hs >> 3) % PAL.length], cap = TRIM[(hs >> 2) % 4], zone = SPOTS.where(b.cx, b.cy), row = (zone === "old town" || zone === "downturn") && area < 1700 && !S.big; S.pm = wall === "brick" || wall === "awning" ? wall : "kit"; const pc = S.pm === "kit" ? mul(wc, 1.02) : wc;
+    const { p, h, hs, R, wall, wc, area, Es } = S, road = frontOf(b, Es, 5, 2), nr = road.nr, F = !b.fuel && !S.big && area > 700 && lotSide(Es) || road.E, col = PAL[(hs >> 3) % PAL.length], cap = TRIM[(hs >> 2) % 4], zone = SPOTS.where(b.cx, b.cy), row = (zone === "old town" || zone === "downturn") && area < 1700 && (!S.big || b.lm === COLON.CLUB); S.pm = wall === "brick" || wall === "awning" ? wall : "kit"; const pc = S.pm === "kit" ? mul(wc, 1.02) : wc;
     walls(p, 0, h, wall, wc, 3.2, hs % 57, false); if (!F) return deck(b, p, h, 0.6, wall, wc, cap, R); const open = clearOut(F, 2.6), fy = Math.min(3, h - 0.9);
     if (b.fuel) fuel(b, F, nr, col, hs);
     if (row && h > 3.4) {                         // main street: brick, a cornice, awnings, tall windows upstairs

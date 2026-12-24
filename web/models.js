@@ -237,6 +237,8 @@ function propGeometry(kind) {
     for (const z of [-0.042, 0.042]) letters(m, "STOP", 0, 2.225, z, 0.25, P.white);
   }
   if (kind === "crate") { m.box(0, 0, 0, 0.9, 0.7, 0.7, P.wood); m.box(0, 0.7, 0, 0.94, 0.05, 0.74, P.trim); m.box(0, 0.2, 0, 0.94, 0.08, 0.74, P.trim); }
+  // a gallon of something. cap, handle, a label with one word on it
+  if (kind === "jug") { m.box(0, 0, 0, 0.3, 0.3, 0.24, P.paint); m.box(0, 0.3, 0, 0.24, 0.05, 0.19, P.paint); m.cyl(0, 0.37, 0, 0.055, 0.08, "y", P.paint, 10); m.cyl(0, 0.425, 0, 0.065, 0.045, "y", P.tail, 10); m.box(0, 0.07, 0, 0.31, 0.15, 0.25, P.yellow); m.box(0.13, 0.33, 0, 0.05, 0.09, 0.05, P.paint); }
   if (kind === "spool") { m.cyl(0, 0.5, 0, 0.32, 0.7, "x", P.yellow, 14); for (const k of [-0.36, 0.36]) m.cyl(k, 0.5, 0, 0.5, 0.06, "x", P.wood, 14); }
   if (kind === "tv") { m.box(0, 0.25, 0, 1.5, 0.86, 0.07, P.black); m.box(0, 0.29, -0.04, 1.42, 0.78, 0.01, P.glass); }
   if (kind === "gun") { m.box(0, 0.8, 0, 0.12, 0.16, 0.75, P.black); m.box(0, 0.6, 0.2, 0.1, 0.24, 0.16, P.black); }
