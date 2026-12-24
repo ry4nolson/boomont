@@ -107,6 +107,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
+- `perks.js` tacos and car washes
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `under.js` what the camera does when there's a bridge over you
@@ -353,6 +354,16 @@ all the mirrors share one small picture of what's behind you. `mir` in `Q` (main
 18 of them, in `tools/people/cast.py` (body, clothes, hair, hat). `bake.py` shapes the makehuman body, fits the clothes, paints one picture each and carries the quaternius moves over to 24 bones. `pack.mjs` thins them out to about 4,500 triangles close up and 1,500 far away. paths to the source repos are arguments, the repos are in CREDITS.md. run bake.py with a name or two to redo only those, but pack.mjs needs everybody.
 
 parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 gun, 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. if people.json doesn't load, the old drawn ones come back.
+
+## tacos and car washes
+
+`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells), a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
+
+- tacos: full health, and for two minutes you run about half again as fast and hits take 40% less. pull up in the car or walk up.
+- a wash: the car's 18% quicker for two minutes, less if you drive it through the grass. it doesn't fix anything, that's olson's.
+- HELL on wheels is one you drive through. the map had it as a solid building, so `sortOut` in builds.js opens it up. suds & duds you just stop at.
+
+a place with a `go` in `GAME.places` runs that when you're on it, and whatever text it gives back is the hint. `node tools/perkcheck.js` tests all of it in about ten seconds.
 
 ## getting the rat rod back
 
