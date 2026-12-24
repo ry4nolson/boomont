@@ -130,7 +130,8 @@ const MAIN = (() => {
       else if (fingers.has(e.pointerId)) { const [x, y, d] = mid(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!playing()) return; const [u, v, w] = mid(), two = fingers.size > 1, k = two || env.camMode < 2 ? 1 : 1.44; look[two ? "gx" : "dx"] += (u - x) * k; look[two ? "gy" : "dy"] += (v - y) * k; if (two && d > 12 && w > 12) zoomBy(w / d); }
     });
     gl.addEventListener("contextmenu", e => e.preventDefault());
-    gl.addEventListener("wheel", e => { e.preventDefault(); if (playing()) zoomBy(Math.exp(-clamp(e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey ? 6 : 1), -100, 100) * 0.00085)); }, { passive: false });      // a pinch on a trackpad comes in as a scroll with ctrl held $("title").addEventListener("click", play);
+    gl.addEventListener("wheel", e => { e.preventDefault(); if (playing()) zoomBy(Math.exp(-clamp(e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey ? 6 : 1), -100, 100) * 0.00085)); }, { passive: false });      // a pinch on a trackpad comes in as a scroll with ctrl held
+    $("title").addEventListener("click", play);
     // the test blocks: a corner of old town where the look gets pushed first
     const tryOut = wet => { pause(false); if (S.stars) return HUD.toast("lose the cops first"); warp(-650, 60); env.hour = wet ? 21.5 : 15; storm = wet; weatherT = wet ? 240 : 200; Object.assign(env, wet ? { cloudy: 1, rain: 0.9, wet: 1 } : { cloudy: 0, rain: 0, wet: 0 }); };
     $("b-day").onclick = () => tryOut(0); $("b-wet").onclick = () => tryOut(1);
