@@ -94,7 +94,7 @@ const STRESS = (() => {
   const DEF = touch.on ? 1 : 0;
 
   // ---------------------------------------------------------------- the movie
-  const MOV = "movie", JAM = [171, 280];
+  const MOV = "movie", JAM = [171, 280], RUSH = [[24, 24], ...CROWD];      // downtown packs a lot more road into the picture than the lab's corner does, so it starts with fewer cars
   async function show_() {
     const css = document.createElement("style"); css.textContent = `#hud { visibility: hidden; } .mv { position: fixed; z-index: 8; pointer-events: none; } .mvb { left: 0; right: 0; height: 7vh; background: #000; }
       #mvt { left: 5vw; bottom: calc(7vh + 18px); text-shadow: 0 2px 14px rgba(0,0,0,.7); opacity: 0; transition: opacity .8s; } #mvt b { display: block; font-size: clamp(34px, 7vw, 68px); line-height: 1; font-style: italic; font-weight: 800; } #mvt span { font-size: clamp(17px, 2.6vw, 25px); }
@@ -114,9 +114,9 @@ const STRESS = (() => {
     // the jam. nothing's held to 30 in here, it goes as fast as it can, so this is the part that finds the limit
     MOVIE.stop(); pub.paced = false; sd = 409; go(BACK, JAM); Object.assign(env, { hour: 18.9, forced: "clear", cloudy: 0, rain: 0, wet: 0 }); let t = 0, ring = false; const drift = before; before = dt => { drift(dt); if (ring) MOVIE.circle(t += dt, 17 + t * 0.12, 6 + t * 0.1); else env.cine = null; };
     const view = cam => { ring = cam === MOV; env.camMode = ring ? BACK : cam; camYaw = camBase = car.a; camX = car.x; camY = car.y; };
-    view(MOV); await crowd(...CROWD[0]); await wait(1.2); dark(false); let broke = false;
-    for (const [c, p] of CROWD) {
-      card(c === CROWD[0][0] ? "rush hour" : `${c} cars`, `${p} people, and ${c === CROWD[0][0] ? "it's about to get worse" : "nobody's moving"}`); far(9); view(MOV); await crowd(c, p); const see = async cam => { view(cam); topUp(); const r = await measure(2, cam === MOV ? 0.6 : 0.4); out.rows.push(Object.assign({ what: "crowd", cam, c, p }, r)); return r; };
+    view(MOV); await crowd(...RUSH[0]); await wait(1.2); dark(false); let broke = false;
+    for (const [c, p] of RUSH) {
+      card(c === RUSH[0][0] ? "rush hour" : `${c} cars`, `${p} people, and ${c === RUSH[0][0] ? "it's about to get worse" : "nobody's moving"}`); far(9); view(MOV); await crowd(c, p); const see = async cam => { view(cam); topUp(); const r = await measure(2, cam === MOV ? 0.6 : 0.4); out.rows.push(Object.assign({ what: "crowd", cam, c, p }, r)); return r; };
       await see(MOV); card(""); let low = 99; for (const cam of VIEWS.slice().reverse()) low = Math.min(low, (await see(cam)).fps); if (low < BROKE) { broke = true; break; }
     }
     view(MOV); far(6); card(broke ? "that's all it's got" : "never broke", ""); await wait(5); await dark(true); clearInterval(tick); Math.random = rnd; for (const e of [...document.querySelectorAll(".mv")]) e.remove(); finishMovie();
