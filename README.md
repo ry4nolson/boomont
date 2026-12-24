@@ -281,6 +281,8 @@ like a go kart, on purpose. LAT in drive() is how hard the tires hold in a turn,
 
 two things keep it from feeling like a boat, so don't undo them. the car turns around its back axle (`tail`), not its middle. and the body leans to the outside of the turn, two degrees or so. it used to lean into the turn, five degrees, like a speedboat. traffic in npc.js follows the same lean.
 
+steering calms down as you speed up, your car only: full go kart under 30 mph, half as sharp by 80 (`calm`), and the wheel takes longer to wind up (`fast`). let go of the wheel while you're pointed nearly down the road and follow() straightens you out to match it. any real steering, a drift, or being off the road turns that off. leaning on another car gives you all your steering back for a bit (`v.rub`), so you can still run people off the road. it was tuned with a pretend driver who's a quarter to a third of a second late on everything: before, that one spent 15% of the time off the street at 50 to 70, now none.
+
 drifting is your car only (`v.drift`, 0 to 1). a tap of the handbrake, or a stomp on the brake while you're turning, kicks the back out. gas and steering keep it out for about a second after you let go (the 1.1), and holding the handbrake on the gas keeps it out as long as you want, around 40 degrees (the 1.05). hold the handbrake off the gas and after 0.45 s in a turn, 0.08 going straight, it quits drifting and stops you. a brake you keep holding is back to full after 0.25 s. what you lose sideways goes out the front, so a drift doesn't cost you speed. cops still slide the old way.
 
 `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
