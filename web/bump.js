@@ -144,13 +144,19 @@ const BUMP = (() => {
     return true;
   }
   const unseen = a => NPC.hiddenSpot(a.x, a.y, 6) || env.camMode >= 2 && !clearLine(camX, camY, a.x, a.y);
+  // coming back from somebody's yard. it runs over what it can and gives up at what it can't
+  function yard(a, was) {
+    const b = carBox(a), z = a.z || 0; for (const e of near(a.x, a.y, a.len / 2 + 0.3)) { if (e.z1 < z + 0.15 || e.z0 > z + a.ht || !over(b, e)) continue; if (!e.solid) { knock(e, a.vx, a.vy); continue; } return quit(a, was); }
+    for (const [x, y] of corners(b)) if (house(x, y)) return quit(a, was); return false;
+  }
+  function quit(a, was) { Object.assign(a, was, { mode: "free", back: 0, v: 0, vx: 0, vy: 0, av: 0 }); GAME.eject(a); return true; }
   // runs a traffic car's own driving, then takes the step back if it ended up inside somebody
   function hold(a, run) {
-    const was = { ...a }; run(); if (a.dodge > 0 && !(was.dodge > 0) && !room(a)) { a.dodge = 0; a.stuck = 1.5; } if (a.mode !== "lane" || a.gone) return; if (a.ghost > 0) { a.ghost -= DT; return; } const now = carBox(a, a.x, a.y, a.a, -0.04), then = carBox(was, was.x, was.y, was.a, -0.04); let by = null;
+    const was = { ...a }; run(); if (a.back && a.mode === "lane" && !a.gone && yard(a, was)) return; if (a.dodge > 0 && !(was.dodge > 0) && !room(a)) { a.dodge = 0; a.stuck = 1.5; } if (a.mode !== "lane" || a.gone) return; if (a.ghost > 0) { a.ghost -= DT; return; } const now = carBox(a, a.x, a.y, a.a, -0.04), then = carBox(was, was.x, was.y, was.a, -0.04); let by = null;
     for (const o of NPC.near(a.x, a.y, 11)) { if (o === a || o.isPed || o.gone || Math.abs((o.z || 0) - a.z) > 2) continue; const b = carBox(o, o.x, o.y, o.a, -0.04), h = over(now, b); if (!h) continue; const h0 = over(then, b); if (!h0 || h[2] > h0[2] + 0.0005) { by = o; break; } }
     if (!by) { a.heldT = Math.max(0, (a.heldT || 0) - DT * 0.5); return; }
     const v = Math.hypot(was.vx, was.vy), T = (a.heldT || 0) + DT; Object.assign(a, was, { heldT: T, brake: 1 });
-    if (by.mode !== "lane" && v > 4) { a.mode = "free"; a.idle = a.stuck = 0; return; }      // too fast to stop. that's a wreck, let the crash code have it
+    if (by.mode !== "lane" && v > 4) { a.mode = "free"; a.slick = 0.6; a.idle = a.stuck = a.jerk = 0; return; }      // too fast to stop. that's a wreck, let the crash code have it
     a.v = a.vx = a.vy = 0; if (by !== car && (by.mode !== "lane" ? T > 5 : T > 4 && (by.heldT > 1 || by.stuck > 2.5) && a.id > by.id || T > 24)) { a.heldT = 0; if (unseen(a)) a.gone = 1; else { a.ghost = 1.5; stats.ghost++; } }      // locked up for good. one of them has to give
   }
   let DT = 1 / 120; const stats = { ghost: 0, freed: 0 };
