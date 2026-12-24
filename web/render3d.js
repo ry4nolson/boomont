@@ -8,9 +8,9 @@ const env = { hour: 17.1, speed: 1 / 50, wet: 0, rain: 0, cloud: 0.25, target: 0
 const R3 = (() => {
   let FOV = 58;                                  // how hard buildings lean away from the middle of the screen. 45 is mild, 75 is a lot
   let renderer, scene, camera, sun, hemi, sky, skyMat, envs = [], sigArms = [];
-  let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
+  let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matOcc, matOB, matRay, occA, occB, rayT, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
-  const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
+  const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let low = null, peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -19,9 +19,9 @@ const R3 = (() => {
     [0,    [0.42, 0.52, 0.8], 0.55, [0.28, 0.33, 0.46], [0.13, 0.13, 0.15], 1.05, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
     [5.2,  [0.42, 0.52, 0.8], 0.5,  [0.28, 0.33, 0.46], [0.13, 0.13, 0.15], 1.05, [0.01, 0.016, 0.05],   [0.07, 0.06, 0.11], 1.25, [0.97, 1.0, 1.07], 1.02],
     [6.5,  [1.0, 0.56, 0.3],   2.4,  [0.44, 0.49, 0.64], [0.24, 0.2, 0.17], 1.0, [0.09, 0.17, 0.4],     [0.9, 0.46, 0.3],   1.12, [1.03, 1.01, 0.95], 1.05],
-    [8.2,  [1.0, 0.87, 0.68],  4.3,  [0.6, 0.73, 0.95], [0.32, 0.3, 0.2],  0.9,  [0.13, 0.3, 0.7],      [0.6, 0.72, 0.86],  1.38, [1.03, 1.0, 0.96], 1.1],
-    [13,   [1.0, 0.95, 0.85],  4.7,  [0.62, 0.78, 1.0],   [0.36, 0.34, 0.24], 0.92, [0.11, 0.29, 0.74],    [0.58, 0.72, 0.9],  1.34, [1.03, 1.0, 0.95], 1.12],
-    [16.8, [1.0, 0.83, 0.6],  4.7,  [0.58, 0.7, 0.93],   [0.34, 0.3, 0.2],  0.88,  [0.13, 0.27, 0.62],    [0.8, 0.7, 0.62],   1.45, [1.05, 1.0, 0.94], 1.12],
+    [8.2,  [1.0, 0.87, 0.68],  4.3,  [0.6, 0.73, 0.95], [0.32, 0.3, 0.2],  0.9,  [0.12, 0.29, 0.72],     [0.5, 0.66, 0.88],  1.24, [1.02, 1.0, 0.97], 1.1],
+    [13,   [1.0, 0.95, 0.85],  5.2,  [0.62, 0.78, 1.0],   [0.36, 0.34, 0.24], 0.8, [0.09, 0.26, 0.74],    [0.46, 0.64, 0.9],  1.14, [1.02, 1.0, 0.97], 1.12],
+    [16.8, [1.0, 0.83, 0.6],  5.1,  [0.58, 0.7, 0.93],   [0.34, 0.3, 0.2],  0.78,  [0.11, 0.26, 0.66],    [0.6, 0.66, 0.76],   1.24, [1.04, 1.0, 0.95], 1.12],
     [18.7, [1.0, 0.6, 0.31],    4.4,  [0.52, 0.56, 0.72],  [0.34, 0.25, 0.19], 1.0, [0.12, 0.16, 0.4],     [1.0, 0.5, 0.28],  1.6,  [1.05, 1.02, 0.93], 1.08],
     [19.7, [0.8, 0.32, 0.3],   0.7,  [0.3, 0.27, 0.5],   [0.13, 0.1, 0.13], 0.85, [0.045, 0.05, 0.17],   [0.42, 0.18, 0.22], 1.25, [1.02, 0.99, 1.03], 1.05],
     [20.8, [0.42, 0.52, 0.8], 0.5,  [0.28, 0.33, 0.46], [0.13, 0.13, 0.15], 1.05, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
@@ -160,12 +160,12 @@ const R3 = (() => {
     const n = m.n, a = m.src[0], B = m.bufs, G = m.geometry; if (!m.reach) { if (!G.boundingSphere) G.computeBoundingSphere(); m.reach = G.boundingSphere.center.length() + G.boundingSphere.radius + 0.3; }
     let s = 0, v = 0; seen.length = 0; const order = m.order;
     for (let i = 0; i < n; i++) {
-      if (all) { order[s++] = i; continue; } const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], R = m.reach * Math.sqrt(Math.max(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10]));
+      if (all) { order[s++] = i; continue; } if (mir ? m.hide || m.close : m.skip && m.skip[i]) continue; const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], R = m.reach * Math.sqrt(Math.max(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10]));
       if (mir) { if (inside(mirE, x, y, z, R)) order[s++] = i; continue; }
       if (m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) order[s++] = i;
-      else if (inside(eyes, x, y, z, R)) seen[v++] = i;
+      else if (!m.hide && inside(eyes, x, y, z, R)) seen[v++] = i;
     }
-    for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.shown = m.count = s + v; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
+    for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.count = s + v; m.shown = m.hide ? 0 : m.count; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
     B.forEach((b, k) => { const q = b.itemSize, d = b.array, f = m.src[k]; for (let i = 0; i < m.count; i++) { let o = order[i] * q, t = i * q; for (let j = 0; j < q; j++) d[t++] = f[o++]; } b.updateRange.offset = 0; b.updateRange.count = m.count * q; b.needsUpdate = true; });
   }
   // the pile's finished for now. keep a copy, since the sorting shuffles it
@@ -184,7 +184,7 @@ const R3 = (() => {
     const lc = TEX.leaf.c, li = lc.getContext("2d").getImageData(0, 0, lc.width, lc.height), ld = new Uint8Array(li.data.length); for (let y = 0; y < lc.height; y++) for (let x = 0, w = lc.width; x < w; x++) { const i = (y * w + x) * 4, o = ((lc.height - 1 - y) * w + x) * 4, a = li.data[i + 3], v = a > 40 ? li.data[i] : 90; ld[o] = ld[o + 1] = ld[o + 2] = v; ld[o + 3] = a; }
     const lt = new THREE.DataTexture(ld, lc.width, lc.height, THREE.RGBAFormat); lt.generateMipmaps = true; lt.minFilter = THREE.LinearMipmapLinearFilter; lt.magFilter = THREE.LinearFilter; lt.anisotropy = 2; lt.needsUpdate = true;
     const lm = patch(new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 }), { leaf: 1, fade: 1 }), leafDepth = map => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); }; return d; }, ld2 = leafDepth(lt);
-    lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pear", 60], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); }
+    lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pear", 60], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); } low = PLANTS.init(inst, trees); GRASS.init(scene);
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
     for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...Object.keys(YARD.FAR).map(k => k + "~"), ...SPOTS.KINDS, ...HOMES.KINDS]) props[k] = known(k, propGeometry(YARD.FAR[k] ? k + "~" : k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     // the yard is a lot of sculpting, so it gets made a piece at a time while you're looking at the title screen. until then it's the rough ones
@@ -245,15 +245,18 @@ const R3 = (() => {
     // post
     fsScene = new THREE.Scene(); fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsQuad.frustumCulled = false; fsScene.add(fsQuad);
     const sm = (frag, u) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false }), v = x => ({ value: x });
-    matComp = sm(COMPOSITE_FRAG, { tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.34), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
+    matOcc = sm(OCC_FRAG, { tD: v(null), uPx: v(new THREE.Vector2()), uNF: v(new THREE.Vector2()), uPr: v(new THREE.Vector4()), uFar: v(160), uFull: v(new THREE.Vector2()) }); matOB = sm(OBLUR_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()) });
+    matRay = sm(RAY_FRAG, { tD: v(null), uSunP: v(new THREE.Vector2()), uAsp: v(1) });
+    matComp = sm(COMPOSITE_FRAG, { tO: v(null), tR: v(null), uRay: v(new THREE.Vector3()), uGrade: v(0), uOcc: v(0), tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.34), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
     matDown = sm(DOWN_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()), uFirst: v(0) }); matUp = sm(UP_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()) }); matUp.transparent = true; matUp.blending = THREE.CustomBlending; matUp.blendSrc = THREE.OneFactor; matUp.blendDst = THREE.OneFactor;
     resize(); addEventListener("resize", resize);
   }
   function resize() {
     Wd = innerWidth; Hd = innerHeight; pr = Math.min(devicePixelRatio || 1, 2) * quality.px;
     renderer.setPixelRatio(pr); renderer.setSize(Wd, Hd); camera.aspect = Wd / Hd;
-    const w = Math.max(2, Math.round(Wd * pr)), h = Math.max(2, Math.round(Hd * pr)); if (hdr) hdr.dispose(); for (const t of [...bloomA]) t.dispose();
-    hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: pr >= 1.5 ? 2 : 4 }); bloomA = [];
+    const w = Math.max(2, Math.round(Wd * pr)), h = Math.max(2, Math.round(Hd * pr)); if (hdr) { if (hdr.depthTexture) hdr.depthTexture.dispose(); hdr.dispose(); } for (const t of [...bloomA]) t.dispose();
+    hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: pr >= 1.5 ? 2 : 4 }); bloomA = []; for (const t of [occA, occB, rayT]) if (t) t.dispose(); occA = occB = rayT = null;
+    if (quality.occ) { hdr.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); const o = { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false }; occA = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), o); occB = occA.clone(); if (quality.top) rayT = new THREE.WebGLRenderTarget(Math.max(2, w >> 2), Math.max(2, h >> 2), o); }
     for (let i = 1; i <= 6; i++) bloomA.push(new THREE.WebGLRenderTarget(Math.max(2, w >> i), Math.max(2, h >> i), { type: THREE.HalfFloatType, depthBuffer: false }));
   }
   function setQuality(q) { Object.assign(quality, q); if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize(); }
@@ -303,7 +306,7 @@ const R3 = (() => {
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);
     U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = lerp(7, 2.2, lo); if (env.cine || COCKPIT.on) U.uFadeR.value = 0.01;
     sun.color.setRGB(...d[1]); sun.intensity = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) + env.flash * 5; hemi.color.setRGB(...d[3]); hemi.groundColor.setRGB(...d[4]); hemi.intensity = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) + env.flash * 2;
-    setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); { const f = dip ? 230 : lerp(620, 380, Math.max(over * 0.8, night * 0.3)); fogD += (f - fogD) * (lo < 0.05 ? 1 : Math.min(1, dt * 6)); U.uFogD.value = 2600 * Math.pow(fogD / 2600, lo); }      // under a bridge only the next couple of blocks are loaded
+    setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uTopC.value.copy(skyMat.uniforms.uTop.value); { const f = dip ? 230 : lerp(620, 380, Math.max(over * 0.8, night * 0.3)); fogD += (f - fogD) * (lo < 0.05 ? 1 : Math.min(1, dt * 6)); U.uFogD.value = 2600 * Math.pow(fogD / 2600, lo); }      // under a bridge only the next couple of blocks are loaded
     let best = envs[0]; for (const e of envs) if (e[0] < 90 && Math.abs(e[0] - H) < Math.abs(best[0] - H)) best = e; if (H > 20.6) best = envs[0]; if (over > 0.5 && night < 0.5) best = envs[4]; scene.environment = best[1];
     // shadows follow the view, snapped to whole texels so edges don't crawl
     const top = Math.min(260, Math.hypot(Wd, Hd) / 2 / scale + (mode ? 40 : 14)), span = lerp(top, 95, lo), cx = env.cine ? vx : lerp(camX, focus.x + Math.sin(camYaw) * 55, lo), cy = env.cine ? vy : lerp(camY - (mode === 1 ? 22 : 0), focus.y - Math.cos(camYaw) * 55, lo), tx = span * 2 / quality.shadow * 4, sxx = Math.round(cx / tx) * tx, syy = Math.round(cy / tx) * tx;
@@ -316,7 +319,7 @@ const R3 = (() => {
     const inLM = (x, y, r) => Math.abs(x - cx) < lh + r && Math.abs(y - cy) < lh + r;
 
     U.uSunL.value.copy(sun.color).multiplyScalar(sun.intensity * (1 - night)); U.uSunD.value.copy(sd); uTrace.value = quality.trace === false ? 0 : 1;
-    WORLD.mats.wire.opacity = lerp(clamp(scale / 15, 0.2, 0.75), 0.8, lo); WORLD.mats.wire.uLow.value = lo; drawTrees(vx, vy, viewR); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt, viewR); drawSignals(inLM, night);
+    WORLD.mats.wire.opacity = lerp(clamp(scale / 15, 0.2, 0.75), 0.8, lo); WORLD.mats.wire.uLow.value = lo; drawTrees(vx, vy, viewR); GRASS.draw(renderer, scene, camera, lo > 0.2, quality.px); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt, viewR); drawSignals(inLM, night);
     drawVehicles(night, inLM); drawPeds(); COCKPIT.light(focus, dt, d, night, over);
     for (const f of hooks.frame) f(dt, night, inLM);
     stepParticles(dt);
@@ -329,24 +332,30 @@ const R3 = (() => {
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
     heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset(); renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam);
-    if (mirror) for (const m of moving) sift(m, false, true); COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) for (const m of moving) sift(m);      // the mirrors look the other way, so they get their own pile
+    if (mirror) { for (const m of moving) sift(m, false, true); GRASS.hide(true); } COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) { for (const m of moving) sift(m); GRASS.hide(false); }      // the mirrors look the other way, so they get their own pile
     renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
+    // not in the driver's seat. the dash is 40 cm away with its own depth, and that view has the least room to spare
+    const occ = occA && !COCKPIT.on; if (occ) { const e = camera.projectionMatrix.elements, q = matOcc.uniforms; q.tD.value = hdr.depthTexture; q.uPx.value.set(1 / occA.width, 1 / occA.height); q.uFull.value.set(hdr.width, hdr.height); q.uNF.value.set(camera.near, camera.far); q.uPr.value.set(1 / e[0], 1 / e[5], 0, 0); q.uFar.value = lo > 0.5 ? 130 : 900; pass(matOcc, occA); matOB.uniforms.tA.value = occA.texture; matOB.uniforms.uPx.value.set(1 / occA.width, 1 / occA.height); pass(matOB, occB); }
+    // shafts, when the sun is somewhere ahead. it can be off the screen a little and still reach in
+    let ray = 0; if (rayT && !COCKPIT.on && lo > 0.5 && sd.y > 0.02) { V.set(camera.position.x + sd.x * 900, camera.position.y + sd.y * 900, camera.position.z + sd.z * 900).applyMatrix4(camera.matrixWorldInverse); if (V.z < -1) { V.applyMatrix4(camera.projectionMatrix); const q = matRay.uniforms, m = Math.max(Math.abs(V.x), Math.abs(V.y)); ray = clamp((2.6 - m) / 1.4, 0, 1) * (1 - over) * clamp(d[2] / 2.5, 0, 1) * lerp(0.5, 0.16, clamp(sd.y * 1.6, 0, 1)); if (ray > 0.004) { q.tD.value = hdr.depthTexture; q.uSunP.value.set(V.x / 2 + 0.5, V.y / 2 + 0.5); q.uAsp.value = camera.aspect; pass(matRay, rayT); } else ray = 0; } }
     if (quality.bloom) {
       let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set(0.5 / src.width, 0.5 / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
       renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
     }
-    const u = matComp.uniforms; u.tA.value = hdr.texture; u.tB.value = bloomA[0].texture; u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8]; u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uSat.value = d[10] * (1 - over * 0.25);
+    const u = matComp.uniforms; u.tA.value = hdr.texture; u.tO.value = occ ? occB.texture : null; u.uOcc.value = occ ? 0.85 : 0; u.tB.value = bloomA[0].texture; u.tR.value = ray ? rayT.texture : null; u.uRay.value.set(...d[1]).multiplyScalar(ray); u.uGrade.value = (1 - night) * (1 - over * 0.7); u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8]; u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uSat.value = d[10] * (1 - over * 0.25);
     u.uTint.value.set(...d[9]); u.uLift.value.set(0.0, 0.004, 0.012); u.uAb.value = 0.004 + shake * 0.0022; pass(matComp, null);
   }
   function pass(m, t) { fsQuad.material = m; renderer.setRenderTarget(t); renderer.render(fsScene, fsCam); }
 
   function drawTrees(x, y, R) {
-    { const m = trees.oak.material, w = env.cine || GLIDE.low > 0.003 && !dip ? THREE.DoubleSide : THREE.FrontSide; if (m.side !== w) { m.side = w; m.needsUpdate = true; } }      // crowns are open underneath, and only a low camera can tell
-    R = Math.min(R, 330); const k = Math.round(x / 24) + "," + Math.round(y / 24) + "," + WORLD.version + "," + Math.round(R / 40); if (env.treeHit > 0) env.treeHit -= frameDt; else if (k === treeKey) { for (const t in trees) again(trees[t]); return; } treeKey = k;
-    for (const t in trees) trees[t].count = 0;
+    // two sets. from up top it's these, from down low they only throw the shadows and plants.js draws the rest. in each set of those, close ones and far ones
+    const lo = !!low && (env.cine || GLIDE.low > 0.2), det = PLANTS.D.value = quality.px >= 1 ? 1.5 : quality.px > 0.6 ? 1 : 0.7, near = (PLANTS.SWAP * det) ** 2, each = f => { for (const t in trees) { f(trees[t]); if (low) { f(low[t].near); f(low[t].far); } } };
+    R = Math.min(R, 330); const k = Math.round(x / 24) + "," + Math.round(y / 24) + "," + WORLD.version + "," + Math.round(R / 40) + lo + det; if (env.treeHit > 0) env.treeHit -= frameDt; else if (k === treeKey) return each(again); treeKey = k;
+    each(m => { m.count = 0; }); for (const t in trees) trees[t].hide = lo;
     const all = []; for (const c of WORLD.near(x, y, R + 30)) for (const t of c.trees) { const d = (t.x - x) ** 2 + (t.y - y) ** 2; if (d < (R + 30) ** 2) all.push(d, t); }
-    for (let i = 0; i < all.length; i += 2) { const t = all[i + 1], m = trees[t.k === "oak" && t.a > Math.PI ? "oak2" : t.k]; if (m.count >= m.max || t.gone) continue; if (t.hit) m.setMatrixAt(m.count, BUMP.pose(t, M4)); else place(m, m.count, t.x, t.y, t.z || 0, t.a, 0, 0, t.s); m.A.iCol.setXYZ(m.count, ...t.col); m.count++; }
-    for (const t in trees) done(trees[t]);
+    const put = (m, t) => { if (t.hit) m.setMatrixAt(m.count, BUMP.pose(t, M4)); else place(m, m.count, t.x, t.y, t.z || 0, t.a, 0, 0, t.s); m.A.iCol.setXYZ(m.count, ...t.col); m.count++; };
+    for (let i = 0; i < all.length; i += 2) { const t = all[i + 1], k = t.k === "oak" && t.a > Math.PI ? "oak2" : t.k, m = trees[k]; if (m.count >= m.max || t.gone) continue; put(m, t); if (!lo) continue; const { near: n, far: f } = low[k], c = all[i] < near && n.count < n.max; if (c) put(n, t); f.skip[f.count] = c ? 1 : 0; put(f, t); }
+    each(done);
   }
   // there are hundreds of panels, so they only get sorted out when you've moved, or while one's in the air
   let fenceKey = ""; function drawFences(x, y, R, dt) {
@@ -424,6 +433,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, init, frame, project, ground, light, glow, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, get low() { return low; }, trees, init, frame, project, ground, light, glow, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();
