@@ -5,6 +5,7 @@
 //   --test folder                         put the takes in a folder to listen to, and leave the game alone
 //   --skip "monica: on "                leave some lines out
 //   --spend 5000                      stop after about this many credits, going by what elevenlabs reports, which has run low. street names go last
+//   --voice id                            try somebody else for --only, to hear them read the real lines. only with --test
 //   --takes 3                             a few reads of each, for picking. only with --test
 //   --keep folder/name.mp3                use that take in the game
 // node tools/voices.js --find "southern woman"      look through the voice library for ids to put in tools/voices/cast.json
@@ -13,7 +14,7 @@
 const fs = require("fs"), path = require("path"), vm = require("vm"), { createHash } = require("crypto"), { execFileSync } = require("child_process");
 const WEB = path.join(__dirname, "../web"), OUT = path.join(WEB, "voices"), LIST = path.join(OUT, "list.json"), RAW = path.join(__dirname, "../data/raw/voices"), API = "https://api.elevenlabs.io";
 const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : process.argv[i + 1]; }, has = n => process.argv.includes("--" + n), read = f => fs.readFileSync(path.join(WEB, f), "utf8"), die = m => { console.error(m); process.exit(1); };
-const CAST = JSON.parse(fs.readFileSync(path.join(__dirname, "voices/cast.json"), "utf8")), KEY = process.env.ELEVENLABS_API_KEY || "";
+const CAST = JSON.parse(fs.readFileSync(path.join(__dirname, "voices/cast.json"), "utf8")), KEY = process.env.ELEVENLABS_API_KEY || ""; if (arg("voice")) { if (!has("test") || !arg("only")) die("--voice only goes with --test and --only"); Object.assign(CAST.voices[arg("only")], { id: arg("voice"), lead: "" }); }
 
 // ---------------------------------------------------------------- everything that can get said
 const box = vm.createContext({ TOWNS: { streets: {} } }); vm.runInContext(read("lines.js") + read("names.js") + read("streets.js") + ";this.LINES = LINES; this.streetName = streetName;", box); const { LINES, streetName } = box, M = LINES.M;
@@ -31,8 +32,11 @@ for (const [who, line] of LINES.all) for (const piece of line.split("|").map(p =
   const as = who === LINES.C ? CAST.callers[piece] : who; if (!CAST.voices[as]) die(`nobody's cast for ${who}: ${piece}`);
   for (const [p, h] of l) say.set(`${who}: ${p}`, { as, how: `${CAST.voices[as].lead || ""} ${h[0].toUpperCase() + h.slice(1)}`.trim(), piece });
 }
+for (const l of acting.values()) if (/\[[^\]]*(whisper|soft|quiet|hush|gentl|tender|sooth|breath)/i.test(l)) die(`that comes out as whispering, and nobody can hear it over the car:\n  ${l}`);
 for (const [k, l] of acting) if (!used.has(k)) die(`this line in tools/voices/acting.txt doesn't match anything in web/lines.js:\n  ${l}`);
-const file = s => createHash("sha1").update(JSON.stringify([CAST.model, CAST.settings, CAST.voices[s.as].id, s.how])).digest("hex").slice(0, 10) + ".mp3";
+// street and car names keep the settings they were recorded with. everything else gets the steadier ones
+const how = s => /\{(st|car|way)\}/.test(s.piece) ? CAST.settings : CAST.talk;
+const file = s => createHash("sha1").update(JSON.stringify([CAST.model, how(s), CAST.voices[s.as].id, s.how])).digest("hex").slice(0, 10) + ".mp3";
 
 // ---------------------------------------------------------------- elevenlabs
 async function ask(url, body) {
@@ -41,7 +45,7 @@ async function ask(url, body) {
     if ((r.status === 429 || r.status >= 500) && i < 5) { await new Promise(f => setTimeout(f, 1500 * 2 ** i)); continue; } throw new Error(`elevenlabs said ${r.status}: ${(await r.text()).slice(0, 300)}`);
   }
 }
-async function record(s, to, seed) { const r = await ask(`/v1/text-to-speech/${CAST.voices[s.as].id}?output_format=mp3_44100_128`, { text: s.how, model_id: CAST.model, voice_settings: CAST.settings, ...seed ? { seed } : {} }); fs.writeFileSync(to, Buffer.from(await r.arrayBuffer())); return +r.headers.get("character-cost") || 0; }
+async function record(s, to, seed) { const r = await ask(`/v1/text-to-speech/${CAST.voices[s.as].id}?output_format=mp3_44100_128`, { text: s.how, model_id: CAST.model, voice_settings: how(s), ...seed ? { seed } : {} }); fs.writeFileSync(to, Buffer.from(await r.arrayBuffer())); return +r.headers.get("character-cost") || 0; }
 // dead air off both ends, everybody the same loudness, small enough for a phone
 const pack = (from, to) => { const cut = "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.03"; execFileSync("ffmpeg", ["-v", "error", "-y", "-i", from, "-af", `${cut},areverse,${cut},areverse,loudnorm=I=-17:TP=-2:LRA=9`, "-ac", "1", "-ar", "24000", "-b:a", "48k", "-map_metadata", "-1", to]); };
 

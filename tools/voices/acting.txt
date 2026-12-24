@@ -1,205 +1,207 @@
 # how each line gets read. same words as web/lines.js, in the same order. only the voice sees this, never the screen.
-# CAPS lean on a word. commas and ... are breath. [brackets] are how to say it. a line that isn't in here gets read as written.
+# go easy. write it the way somebody would just say it, and let the voice do the rest. ryan heard the first round, where every line had
+# two or three CAPS and a [direction], and the inflection was bad. so: CAPS on one word at most, and only when the line needs it.
+# [directions] only when the words don't already say it. nothing soft, quiet or whispered, it comes out as whispering and you can't hear it
+# over the car. tools/voices.js won't take those. a line that isn't in here gets read as written.
 # get a word wrong and tools/voices.js tells you which line.
 
-[calm] Yes ma'am. Is he INSIDE the screen... or OUTSIDE the screen?
+Yes ma'am. Is he inside the screen, or outside the screen?
 He's ON the screen.
-Okay, hon... go sit in the back room. [brisk] Unit twelve, GATOR on {road}. [softly] Be sweet to him.
-[tired] I'm out at HELL.
-[matter of fact] Ten-four. Unit seven... is in HELL.
-[sighs] It's PACKED, Monica.
-[warmly] I'm PRAYING for you. [quickly] Get me some tortillas.
+Okay hon, go sit in the back room. Unit twelve, gator on {road}. Be sweet to him.
+I'm out at Hell.
+Ten-four. Unit seven is in Hell.
+It's packed, Monica.
+I'm praying for you. Get me some tortillas.
 Where's this call at?
 The Far Left.
-...Of WHAT?
-[flatly] It's a BAR, four. You know good and WELL what it is.
-Unit nine... are you STILL at Parched?
-[sheepish] Yes ma'am. Welfare check.
-It's been an HOUR, hon. Tell him FAREwell.
-[upset] Somebody DIED in the parking lot at Marked Casket.
-[concerned] Oh, NO. ...Who, baby?
-[sniffling] My Suburban.
-[relieved] Well, PRAISE the Lord. I'll send you a TOW.
+Of what?
+It's a bar. You know good and well what it is.
+Unit nine, are you still at Parched?
+Yes ma'am. Welfare check.
+It's been an hour, hon. Tell him farewell.
+Somebody died in the parking lot at Marked Casket.
+Oh no. Who, baby?
+My Suburban.
+Well, praise the Lord. I'll send you a tow.
 Nine one one, this is Monica.
-Yeah, let me get two LARGES.
-Sir... this is NINE ONE ONE.
-How long's the WAIT?
-[sweetly] For YOU? Somebody can be there in FOUR minutes.
-All units... there's a COUCH in the middle of I-10.
-[interested] What KIND of couch?
-A NICE one, three. [warning] Don't you EVEN.
+Yeah, let me get two larges.
+Sir, this is nine one one.
+How long's the wait?
+For you? Somebody can be there in four minutes.
+All units, there's a couch in the middle of I-10.
+What kind of couch?
+A nice one. Don't you even.
 Caller can't find her car at ParkFail.
-SAME lady?
-[fondly] SAME lady. Take her a cold water. She's got three grandbabies and a BAD knee.
-Something smells AWFUL out here.
-Where ARE you, hon?
-Corner of Foul... and Odor.
-[pause] WELL. ...Yes ma'am.
-[panicked] The whole SKY'S on fire!
-[calm] Which way are you LOOKING, hon?
+Same lady?
+Same lady. Take her a cold water. She's got three grandbabies and a bad knee.
+Something smells awful out here.
+Where are you, hon?
+Corner of Foul and Odor.
+Well. Yes ma'am.
+The whole sky's on fire!
+Which way are you looking, hon?
 At the refinery.
-[gently] Yes, sir. It DOES that.
-Unit three, small FIRE... at HELL.
-...Say AGAIN?
-You HEARD me. It's the BAKERY. Bring an extinguisher... and a GOOD attitude.
-[shouting] I need somebody out here RIGHT NOW, you blankety BLANK!
-[firm but kind] SIR. I've got THREE units coming, and my mama's in heaven LISTENING. Now BREATHE. [softly] What's on fire?
-[embarrassed] Monica... I locked my keys in the cruiser.
-[sighs] Dad GUMMIT, twelve.
-It's RUNNING.
-I KNOW it is, hon. I can HEAR it.
-Loose horse on {road}. Brown. Answers to... Biscuit.
-How do we KNOW that?
-He called LAST week.
-[cheerful] Shift change, y'all! There's a casserole in the break room with your names on it. It's ONE casserole. [firmly] SHARE.
-I've got a caller STUCK at a four-way on {road}. Everybody's waving everybody ELSE through. It's been TEN minutes.
-What do you want ME to do?
-[reluctant] Go be RUDE, six. ...Just this ONCE.
-[excited] I think I struck OIL!
-Where ARE you, sir?
-Swindletop. Under my TRUCK.
-[tenderly] Bless your HEART. That's your TRANSMISSION.
-I'm behind the guy with the stolen TV. He's doing EXACTLY the speed limit.
-Then YOU do exactly the speed limit, five.
-[whispers] I'm not supposed to say where I'm at.
-[knowingly] Is it the No-Tell, hon?
-How'd you KNOW?
-Unit nine... the No-Tell.
-Unit six, how's that FOOT?
-BETTER, Monica. Thank you.
-I put you on the PRAYER list. Stay OFF it. [quickly] Also, there's a foot chase on {road}.
-[scared] I heard a GUNSHOT.
-[calm] Okay. Stay INSIDE, and stay LOW for me.
-[out of breath] It was a transformer.
-It's ALWAYS a transformer. [sincerely] Thank you for going to LOOK, two. EVERY time.
-There's a man ASLEEP in the drive-thru at Whazaburden.
-Is he BREATHING okay?
-He's SNORING. There's NINE cars behind him.
-Unit four, wake him up GENTLE. Then get him some COFFEE.
-Monica... COPPER thieves again, on {road}.
-Did they GET it?
-They got the LIGHTS. I can't see ANYTHING.
-[soothing] Well, don't MOVE, baby. I'll send somebody with a FLASHLIGHT.
-My husband's been on the ROOF for two HOURS.
-Is he STUCK... or is he HIDING?
-...I'll call you back.
-[amused] Take your TIME, hon.
-I'm at the Used To Be A Dollar. They've got a RACCOON.
-For SALE?
-...No ma'am.
-Then he needs to GO, eight.
-All units, CHURCH lets out in five minutes. Let those folks pull OUT onto {road}. [knowingly] I'll KNOW if you didn't.
-Guy out here says he's the MAYOR.
-...IS he?
-He's in a BATHROBE.
-That's not a NO. Be respectful.
-Are y'all BUSY?
-[warmly] NEVER too busy for YOU. What's going on, hon?
-[lonely] Nothing. It's just... QUIET over here.
-[gently] Well, TELL me about it. Unit five, somebody's lonely on {road}. Go knock and say HEY.
-Monica... you ever get RATTLED?
-Sure. In the CAR, on the way HOME. [quietly] NOT on the radio.
-There's a man doing DONUTS in the ParkFail parking lot.
-What's he DRIVING, hon?
-I think he built it HIMSELF. He's having the best day of his LIFE.
-[dread] Oh, NO. ...That's my SON.
-Monica, I've got a guy here says his MAMA works dispatch.
-[wary] What'd he DO?
-Nothing YET.
-[sighs] Oh, NO. I think that's my SON. [firmly] STAY with him, five.
-Is this MONICA?
-This is CAROLYN, baby. Monica's at LUNCH.
-I'll call BACK.
-[flatly] SIR. Is something on FIRE?
-[sheepish] ...A LITTLE.
-There's a STRANGE car parked in front of my house.
-What COLOR is it?
-BLUE.
-[dry] Sir... what color's YOURS?
-[embarrassed] ...Have a good night.
-Carolyn, the LIGHTS are out at ParkFail again.
-Then how'd you FIND it?
-[sighs] I HIT it.
-Carolyn, do we have a CODE for this?
-For WHAT?
-There's a GOAT in the bounce house.
-[dry] No, two. You're going to have to use your WORDS.
-[hopeful] Carolyn, can I go home EARLY?
+Yes sir. It does that.
+Unit three, small fire at Hell.
+Say again?
+You heard me. It's the bakery. Bring an extinguisher and a good attitude.
+[angry] I need somebody out here right now, you blankety blank!
+Sir. I've got three units coming, and my mama's in heaven listening. Now breathe. What's on fire?
+Monica. I locked my keys in the cruiser.
+Dad gummit. Again?
+It's running.
+I know it is, hon. I can hear it.
+Loose horse on {road}. Brown. Answers to Biscuit.
+How do we know that?
+He called last week.
+Shift change, y'all. There's a casserole in the break room with your names on it. It's ONE casserole. Share.
+I've got a caller stuck at a four-way on {road}. Everybody's waving everybody else through. It's been ten minutes.
+What do you want me to do?
+Unit six, go be rude. Just this once.
+I think I struck oil!
+Where are you, sir?
+Swindletop. Under my truck.
+Bless your heart. That's your transmission.
+I'm behind the guy with the stolen TV. He's doing exactly the speed limit.
+Then YOU do exactly the speed limit too.
+I'm not supposed to say where I'm at.
+Is it the No-Tell, hon?
+How'd you know?
+Unit nine, the No-Tell.
+Unit six, how's that foot?
+Better, Monica. Thank you.
+I put you on the prayer list. Stay off it. Also, there's a foot chase on {road}.
+I heard a gunshot!
+Okay. Stay inside, and stay low for me.
+It was a transformer.
+It's always a transformer. Thank you for going to look. Every time.
+There's a man asleep in the drive-thru at Whazaburden.
+Is he breathing okay?
+He's snoring. There's nine cars behind him.
+Unit four, wake him up gentle. Then get him some coffee.
+Monica, copper thieves again on {road}.
+Did they get it?
+They got the lights. I can't see anything.
+Well, don't move, baby. I'll send somebody with a flashlight.
+My husband's been on the roof for two hours.
+Is he stuck, or is he hiding?
+I'll call you back.
+Take your time, hon.
+I'm at the Used To Be A Dollar. They've got a raccoon.
+For sale?
+No ma'am.
+Then he needs to go.
+All units, church lets out in five minutes. Let those folks pull out onto {road}. I'll know if you didn't.
+Guy out here says he's the mayor.
+Is he?
+He's in a bathrobe.
+That's not a no. Be respectful.
+Are y'all busy?
+Never too busy for you. What's going on, hon?
+Nothing. It's just quiet over here.
+Well, tell me about it. Unit five, somebody's lonely on {road}. Go knock and say hey.
+Monica, you ever get rattled?
+Sure. In the car, on the way home. Not on the radio.
+There's a man doing donuts in the ParkFail parking lot.
+What's he driving, hon?
+I think he built it himself. He's having the best day of his life.
+Oh no. That's my son.
+Monica, I've got a guy here says his mama works dispatch.
+What'd he do?
+Nothing yet.
+Oh no. I think that's my son. Stay with him for me.
+Is this Monica?
+This is Carolyn, baby. Monica's at lunch.
+I'll call back.
+Sir. Is something on fire?
+A little.
+There's a strange car parked in front of my house.
+What color is it?
+Blue.
+Sir, what color's yours?
+Have a good night.
+Carolyn, the lights are out at ParkFail again.
+Then how'd you find it?
+I hit it.
+Carolyn, do we have a code for this?
+For what?
+There's a goat in the bounce house.
+No. You're going to have to use your words.
+Carolyn, can I go home early?
 Can I?
-[sheepish] No, ma'am.
-Well, THERE you go, nine.
-Carolyn, you want to take THIS one?
-[suspicious] WHO is it?
-The man with the PEACOCK.
-[firmly] NO, ma'am. I had him TUESDAY.
-[concerned] Monica, did you EAT?
-I had a CRACKER.
-[firmly] Unit four, bring Monica a PLATE.
-All units, somebody left a BOAT on {road}.
-On a TRAILER?
-[pause] ...No.
-[curious] Carolyn, who's that on I-10 with his HEAD out the window?
-[gently] Monica. ...That's your SON.
-[dread] Oh, NO.
-[hushed] It's a QUIET one tonight. DON'T anybody say it.
-Say WHAT?
-[warning] FOUR. I said DON'T.
-How late are you ON, Monica?
-[tenderly] Till EVERYBODY'S home.
-It's coming DOWN, y'all. If the road's under WATER, turn AROUND. [softly] I don't want to meet your mama THAT way.
-There's WATER in my yard.
-Is it in the HOUSE, hon?
-It's LOOKING at the house.
-[reassuring] Put your SHOES and your PAPERS up high. Unit eight's coming to SIT with you.
+Well, there you go.
+Carolyn, you want to take this one?
+Who is it?
+The man with the peacock.
+No ma'am. I had him Tuesday.
+Monica, did you eat?
+I had a cracker.
+Unit four, bring Monica a plate.
+All units, somebody left a boat on {road}.
+On a trailer?
+No.
+Carolyn, who's that on I-10 with his head out the window?
+Monica. That's YOUR son.
+Oh no.
+It's a quiet one tonight. Don't anybody say it.
+Say what?
+Unit four. I said don't.
+How late are you on, Monica?
+Till everybody's home.
+It's coming down, y'all. If the road's under water, turn around. I don't want to meet your mama that way.
+There's water in my yard.
+Is it in the house, hon?
+It's looking at the house.
+Put your shoes and your papers up high. Unit eight's coming to sit with you.
 I've got a caller says somebody's doing {mph}.
-If you can HEAR me, hon... slow DOWN. [softly] Somebody LOVES you.
-That's FOUR calls.
-Baby, wherever it is... it'll STILL be there.
-I've got a report of a WRECK.
-[soothing] Sit TIGHT, hon. I've got THREE units coming, and I'm PRAYING till they get there.
-[stunned] Somebody just hit EVERYTHING on this street.
-Is the driver MOVING?
-He's still DRIVING.
-[exasperated] Well, dad GUMMIT.
-Unit TWELVE.
-Go have a WORD.
-Unit four. Somebody's CUTTING up.
-Be NICE first.
-[firmly] NOT stopping.
-[serious] Y'all be CAREFUL. I MEAN it.
-[urgent] Send EVERYBODY.
-Helicopter's UP... [softly] and I'm PRAYING for whoever's driving.
-[serious] SWAT'S rolling. [gently] Hon, if you've got a scanner in there... just pull OVER. Nobody's MAD at you.
-[emotional] That's EVERY unit I have. Y'all come HOME tonight. You HEAR me?
-Monica, we LOST them.
-Dad GUMMIT. ...Well. [softly] I hope they get home SAFE.
-They're GONE.
-[exhales] Okay. Everybody BREATHE. ...Who's HUNGRY?
-We GOT them.
-[relieved] Thank you, LORD. Is everybody okay? Are THEY okay?
-[urgent] I need an AMBULANCE.
-[pleading] HURRY for me... please.
-Hold ON. I think that's my SON. [dread] Oh, NO.
-You want me to pull him OVER?
-[firmly] No. I want you to tell him I SAW it.
-I KNOW that car. [dread] Oh, NO. That's my SON.
-How do you KNOW, Monica?
-[flatly] It was in my driveway for TWO YEARS, six.
-[whispering] Please don't be my son. PLEASE don't be my son.
-He's WAVING at me, Monica.
-[sighs] Oh, NO. That's HIM.
-Wait a minute. I think that's my SON. [dread] Oh, NO.
-You want us to back OFF?
-[firmly] NO. Go GET him. He didn't call me SUNDAY.
-[praying] Lord, PLEASE let that be somebody ELSE'S boy.
-He just used his BLINKER.
-[heartbroken] Oh, NO. I TAUGHT him that.
-[gently] Monica... you might want to sit DOWN.
-WHY?
-I've known that boy THIRTY years. I know how he takes a CORNER.
-[fierce] That's my BABY. NOBODY hurt him. That's MY job.
-[stern] If that was my SON, he's coming to SUPPER... and he's EXPLAINING himself.
-[nervous] Monica... he says you're his MAMA.
-[sighs] Oh, NO. ...Well, buckle him UP. And tell him to sit up STRAIGHT.
-Monica... your SON'S on line two.
-Oh, NO. Tell him I'm WORKING.
+If you can hear me, hon, slow down. Somebody loves you.
+That's four calls.
+Baby, wherever it is, it'll still be there.
+I've got a report of a wreck.
+Sit tight, hon. I've got three units coming, and I'm praying till they get there.
+Somebody just hit everything on this street!
+Is the driver moving?
+He's still driving.
+Well, dad gummit.
+Unit twelve.
+Go have a word.
+Unit four. Somebody's cutting up.
+Be nice first.
+Not stopping.
+Y'all be careful. I mean it.
+Send everybody.
+Helicopter's up, and I'm praying for whoever's driving.
+SWAT's rolling. Hon, if you've got a scanner in there, just pull over. Nobody's mad at you.
+That's every unit I have. Y'all come home tonight. You hear me?
+Monica, we lost them.
+Dad gummit. Well. I hope they get home safe.
+They're gone.
+Okay. Everybody breathe. Who's hungry?
+We got them.
+Thank you, Lord. Is everybody okay? Are THEY okay?
+I need an ambulance.
+Hurry for me, please.
+Hold on. I think that's my son. Oh no.
+You want me to pull him over?
+No. I want you to tell him I saw it.
+I know that car. Oh no. That's my son.
+How do you know, Monica?
+It was in my driveway for two years.
+[worried] Please don't be my son. Please don't be my son.
+He's waving at me, Monica.
+Oh no. That's him.
+Wait a minute. I think that's my son. Oh no.
+You want us to back off?
+No. Go get him. He didn't call me Sunday.
+Lord, please let that be somebody else's boy.
+He just used his blinker.
+Oh no. I taught him that.
+Monica, you might want to sit down.
+Why?
+I've known that boy thirty years. I know how he takes a corner.
+That's my baby. Nobody hurt him. That's MY job.
+If that was my son, he's coming to supper, and he's explaining himself.
+Monica, he says you're his mama.
+Oh no. Well, buckle him up. And tell him to sit up straight.
+Monica, your son's on line two.
+Oh no. Tell him I'm working.
