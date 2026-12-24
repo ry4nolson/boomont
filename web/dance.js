@@ -19,7 +19,6 @@ const DANCE = (() => {
     box: ["#3a0710", "#ffd76a", [1, "box office"], [0.6, "in the mouth. it's fine."]], clap: ["#f4f1e6", "#a81c3c", [0.9, "please clap quietly"], [0.6, "they think it's a splash"]], pose: ["#17301a", "#ffd0e0", [0.9, "photos with the dancers"], [0.6, "one per arm"]] };
   function sheet() {
     const k = 0.75; return TEX.canvas(SHEET[0] * k, SHEET[1] * k, g => {      // as big as the phone's got room for
-
       g.scale(k, k); g.textAlign = "center"; g.textBaseline = "middle";
       for (const c in CELL) {
         const [x, y, w, h] = CELL[c], [bg, ink, ...l] = SAYS[c], F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`, e = Math.round(h / 20) + 1; g.fillStyle = ink; g.fillRect(x, y, w, h); g.fillStyle = bg; g.fillRect(x + e, y + e, w - 2 * e, h - 2 * e); g.fillStyle = ink;
