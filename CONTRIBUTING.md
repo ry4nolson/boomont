@@ -34,6 +34,7 @@ run these on your own machine before you send it. github's copy is only there to
 | the cats, or the yards they live in | `node tools/catcheck.js` | no line says BAD |
 | the big map, tags.js, a new landmark | `node tools/mapcheck.js` | no line says BAD |
 | places you stop at, perks.js | `node tools/perkcheck.js` | no line says BAD |
+| keys and mouse | `node tools/keycheck.js` | no line says BAD |
 | driving, crashes, getting in and out, net.js, server/ | `node tools/friendcheck.js` | all good (two copies of the game in one room) |
 | anything you can see | `node tools/budget.js` | under budget (README "staying fast" has the setup) |
 
