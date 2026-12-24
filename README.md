@@ -345,7 +345,7 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 ## the cars
 
-every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 12 its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
+every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 13 its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
 
 a body is a skin stretched around the car's outline with the wheel arches cut out. lamps, grilles, bumpers and trim are patches laid on that skin, so they wrap the corners. the cab is a second skin on top. to change a car, edit its numbers in carkinds.js. size and how it drives live in `VEH` in models.js, and the wheels sit where they always did.
 
@@ -353,7 +353,9 @@ there are two of each: about 15,000 triangles up close, about 3,500 far off. ren
 
 the up close ones have glass you can see through (`web/seats.js`). it adds about 500 triangles of seats, dash and wheel to the car's own mesh, pulls the real windows out into a second mesh that gets drawn last, and the shader hollows out the cabin, since the body runs right through it. the driver is one of the people, sat down, hands bent to reach that car's wheel. the first time somebody sits in a kind of car it measures the roof over their head (`bend`). if it's tight they lean back, and if that's still not enough they get a little smaller. boots and robes stop at the car's floor, door and front wheel. drag them out and it's the same person. behind the car and in the driver's seat you only get drivers within 30 m. far off cars have plain dark glass.
 
-a new car gets all of it for free if it's made with `cab()` and has a line in `CABIN` (cockpit.js). glass that's just stuck on a wall stays solid.
+a new car gets all of it for free if it's made with `cab()` and has a line in `CABIN` (cockpit.js). glass that's just stuck on a wall stays solid. it also needs its tire size in `WHEEL` (render3d.js), and if it's a hatch, its name in `NOTRUNK` (wreck.js). if a back corner turns black, the cab reaches too far back into where the body curves in.
+
+the tantrum is the little blue hatchback, because somebody asked for one. it's always blue. slow, light, easy to turn. about 1 in 20 cars in traffic. picture: plans/tantrum.jpg.
 
 ## the rat rod
 

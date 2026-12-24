@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 24, 2026
 
 - there's a basketball court on old downleaux, and the hoa runs it. go play them for it, or do the new mission, past due.
+- a little blue hatchback, the tantrum. somebody asked. look for it in traffic.
 - a phone does everything the keyboard and controller do. shoot from the car, punch with a gun out, sprint, horn, headlights, blinkers, look back.
 - "what the buttons do" is in the pause menu, and it says how to change guns (hold lb).
 - the 911 radio got recorded again. nobody whispers, the callers don't sound like monica, and she says "unit 4" and not just "four".
