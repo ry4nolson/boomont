@@ -90,6 +90,7 @@ const STRESS = (() => {
     for (const cam of VIEWS) {
       go(cam); await crowd(...CROWD[0]); await wait(1.5);
       for (let l = 0; l < 5; l++) { tick(`${NAME[cam]}, graphics on ${LEVELS[l]}`, 0.015); MAIN.setLevel(l); topUp(); keep("level", cam, await measure(), { level: l }); }
+      if (cam === BACK) for (const [n, q] of [["contact shadows on", { occ: true }], ["no glow", { bloom: false }], ["half the pixels", { px: 0.566 }]]) { MAIN.setLevel(def); R3.setQuality(q); tick(`${NAME[cam]}, ${n}`, 0.01); topUp(); keep("part", cam, await measure(), { n }); }
       MAIN.setLevel(def); Object.assign(env, { hour: 21.5, forced: "storm", cloudy: 1, rain: 0.9, wet: 1 }); tick(`${NAME[cam]}, wet night`, 0.02); topUp(); keep("wet night", cam, await measure()); Object.assign(env, { hour: 15, forced: "clear", cloudy: 0, rain: 0, wet: 0 });
     }
     // 2. cars and people till it breaks
@@ -109,8 +110,8 @@ const STRESS = (() => {
     const ln = r => `${r.fps} fps, slow ones ${r.slow} ms, code ${r.code}, gpu ${r.gpu ?? "?"}, ${r.calls} calls, ${r.tris}m tris`, of = (w, cam) => R.filter(r => r.what === w && r.cam === cam), T = [];
     const hz = Math.round(1000 / Math.min(...R.map(r => r.mid)));
     const head = [TOP, BACK].map(cam => { const l = of("crowd", cam), ok = l.filter(r => r.fps >= SMOOTH).pop(), bad = l.find(r => r.fps < BROKE), first = l[0]; return `${NAME[cam]}: ${ok ? `smooth up to ${ok.c} cars and ${ok.p} people` : `${Math.round(first.fps)} fps with normal traffic, so never quite smooth`}. ${bad ? `broke at ${bad.c} cars and ${bad.p} people` : "never broke"}.`; });
-    T.push("409 stress test, version 3", `${os}, ${chip}`, `${innerWidth}x${innerHeight}, pixel ratio ${r1(devicePixelRatio)}, screen about ${hz} hz, graphics on ${LEVELS[def]}${typeof AWAKE === "undefined" ? "" : `, keep awake: ${AWAKE.how}`}`, "", ...head);
-    for (const cam of VIEWS) { T.push("", NAME[cam].toUpperCase()); for (const r of of("level", cam)) T.push(`${LEVELS[r.level]}: ${ln(r)}`); for (const r of of("wet night", cam)) T.push(`wet night: ${ln(r)}`); for (const r of of("crowd", cam)) T.push(`${r.c} cars ${r.p} people: ${ln(r)}`); for (const r of of("draw calls", cam)) T.push(`+${r.n} calls: ${ln(r)}`); for (const r of of("million triangles", cam)) T.push(`+${r.n}m tris: ${ln(r)}`); for (const r of of("drive", cam)) T.push(`driving, holding ${r.pace}: ${ln(r)}, ${r.late}% late, worst ${r.worst} ms, ${r.long} hiccups`); for (const r of of("again", cam)) T.push(`same as the start, hot: ${ln(r)}`); }
+    T.push("409 stress test, version 4", `${os}, ${chip}`, `${innerWidth}x${innerHeight}, pixel ratio ${r1(devicePixelRatio)}, screen about ${hz} hz, graphics on ${LEVELS[def]}${typeof AWAKE === "undefined" ? "" : `, keep awake: ${AWAKE.how}`}`, "", ...head);
+    for (const cam of VIEWS) { T.push("", NAME[cam].toUpperCase()); for (const r of of("level", cam)) T.push(`${LEVELS[r.level]}: ${ln(r)}`); for (const r of of("part", cam)) T.push(`${r.n}: ${ln(r)}`); for (const r of of("wet night", cam)) T.push(`wet night: ${ln(r)}`); for (const r of of("crowd", cam)) T.push(`${r.c} cars ${r.p} people: ${ln(r)}`); for (const r of of("draw calls", cam)) T.push(`+${r.n} calls: ${ln(r)}`); for (const r of of("million triangles", cam)) T.push(`+${r.n}m tris: ${ln(r)}`); for (const r of of("drive", cam)) T.push(`driving, holding ${r.pace}: ${ln(r)}, ${r.late}% late, worst ${r.worst} ms, ${r.long} hiccups`); for (const r of of("again", cam)) T.push(`same as the start, hot: ${ln(r)}`); }
     out.text = T.join("\n"); out.done = true; panel(head, out.text);
   }
   const el = (tag, css, text) => { const e = document.createElement(tag); e.style.cssText = css; if (text) e.textContent = text; return e; };
