@@ -148,20 +148,22 @@ const R3 = (() => {
   // these meshes hold everything around you, 360 degrees, and three.js would draw every copy, twice. so each one gets sorted first:
   // copies that can throw a shadow into view, then copies you can only see, and the rest doesn't get drawn or sent to the chip at all.
   // the shadow pass stops after the first bunch
-  const eyes = new THREE.Frustum(), mirE = new THREE.Frustum(), moving = [], sx3 = new THREE.Vector3(), sy3 = new THREE.Vector3(), seen = []; let mirOn = false, castNow = true, sunSpan = 0, sunX = 0, sunY = 0, sightN = 0, sightK = "";
+  const eyes = new THREE.Frustum(), mirE = new THREE.Frustum(), moving = [], sx3 = new THREE.Vector3(), sy3 = new THREE.Vector3(), seen = []; let sunSpan = 0, sunX = 0, sunY = 0, sightN = 0, sightK = "";
   function sight(sd, x, y, span, mirror) {
-    eyes.setFromProjectionMatrix(M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); mirOn = !!mirror; if (mirror) mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse));
-    castNow = !quality.half || tick === 0; sx3.set(0, 1, 0).cross(sd).normalize(); sy3.copy(sd).cross(sx3); sunX = x * sx3.x + y * sx3.z; sunY = x * sy3.x + y * sy3.z; sunSpan = span + 1;
-    const k = camera.matrixWorldInverse.elements.join() + camera.projectionMatrix.elements[0] + "," + camera.projectionMatrix.elements[5] + "," + sunX + "," + sunY + "," + span + castNow + mirOn; if (k !== sightK) { sightK = k; sightN++; }
+    eyes.setFromProjectionMatrix(M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (mirror) mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse));
+    sx3.set(0, 1, 0).cross(sd).normalize(); sy3.copy(sd).cross(sx3); sunX = x * sx3.x + y * sx3.z; sunY = x * sy3.x + y * sy3.z; sunSpan = span + 1;
+    const k = camera.matrixWorldInverse.elements.join() + camera.projectionMatrix.elements[0] + "," + camera.projectionMatrix.elements[5] + "," + sunX + "," + sunY + "," + span; if (k !== sightK) { sightK = k; sightN++; }
   }
   const inside = (f, x, y, z, r) => { for (const p of f.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return true; };
-  function sift(m, all) {
+  // all: everything, for the height map. mir: only what's in the mirrors, for their turn
+  function sift(m, all, mir) {
     const n = m.n, a = m.src[0], B = m.bufs, G = m.geometry; if (!m.reach) { if (!G.boundingSphere) G.computeBoundingSphere(); m.reach = G.boundingSphere.center.length() + G.boundingSphere.radius + 0.3; }
     let s = 0, v = 0; seen.length = 0; const order = m.order;
     for (let i = 0; i < n; i++) {
       if (all) { order[s++] = i; continue; } const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], R = m.reach * Math.sqrt(Math.max(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10]));
-      if (castNow && m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) order[s++] = i;
-      else if (inside(eyes, x, y, z, R) || mirOn && inside(mirE, x, y, z, R)) seen[v++] = i;
+      if (mir) { if (inside(mirE, x, y, z, R)) order[s++] = i; continue; }
+      if (m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) order[s++] = i;
+      else if (inside(eyes, x, y, z, R)) seen[v++] = i;
     }
     for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.shown = m.count = s + v; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
     B.forEach((b, k) => { const q = b.itemSize, d = b.array, f = m.src[k]; for (let i = 0; i < m.count; i++) { let o = order[i] * q, t = i * q; for (let j = 0; j < q; j++) d[t++] = f[o++]; } b.updateRange.offset = 0; b.updateRange.count = m.count * q; b.needsUpdate = true; });
@@ -288,7 +290,7 @@ const R3 = (() => {
     frameDt = dt; ln = pnA = pnB = 0; U.uT.value = (U.uT.value + dt) % 5000;
     GLIDE.before(camera, focus); setCamera(dt, focus); GLIDE.after(camera, focus, dt, camPos, camLook, FOV);
     const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low, far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far ? 620 : Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
-    WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 7); lastX = vx; lastY = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
+    WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 4); lastX = vx; lastY = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
     // sun, sky, haze
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);
     U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = lerp(7, 2.2, lo); if (env.cine || COCKPIT.on) U.uFadeR.value = 0.01;
@@ -299,14 +301,14 @@ const R3 = (() => {
     const top = Math.min(260, Math.hypot(Wd, Hd) / 2 / scale + (mode ? 40 : 14)), span = lerp(top, 95, lo), cx = env.cine ? vx : lerp(camX, focus.x + Math.sin(camYaw) * 55, lo), cy = env.cine ? vy : lerp(camY - (mode === 1 ? 22 : 0), focus.y - Math.cos(camYaw) * 55, lo), tx = span * 2 / quality.shadow * 4, sxx = Math.round(cx / tx) * tx, syy = Math.round(cy / tx) * tx;
     sun.position.set(sxx + sd.x * 300, sd.y * 300, syy + sd.z * 300); sun.target.position.set(sxx, 0, syy); const sc = sun.shadow.camera; if (sc.right !== span) { sc.left = sc.bottom = -span; sc.right = sc.top = span; sc.near = 20; sc.far = 640; sc.updateProjectionMatrix(); }
     U.uHeat.value = far && !env.cine ? lo * (1 - night) * (1 - over) * (1 - env.wet) * clamp(1 - Math.abs(H - 14.5) / 4, 0, 1) : 0;      // only from down low. from up top it just looks broken
-    sight(sd, sxx, syy, span, COCKPIT.look(focus, quality.mir || 0));
+    const mirror = COCKPIT.look(focus, quality.mir || 0); sight(sd, sxx, syy, span, mirror);
     // light map window
     PHOTO.update(cx, cy);
     const lh = lerp(top * 1.02 + 10, 210, lo); U.uLMc.value.set(cx, cy, lh);
     const inLM = (x, y, r) => Math.abs(x - cx) < lh + r && Math.abs(y - cy) < lh + r;
 
     U.uSunL.value.copy(sun.color).multiplyScalar(sun.intensity * (1 - night)); U.uSunD.value.copy(sd); uTrace.value = quality.trace === false ? 0 : 1;
-    WORLD.mats.wire.opacity = lerp(clamp(scale / 15, 0.2, 0.75), 0.8, lo); drawTrees(vx, vy, viewR); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt, viewR); drawSignals(inLM, night);
+    WORLD.mats.wire.opacity = lerp(clamp(scale / 15, 0.2, 0.75), 0.8, lo); WORLD.mats.wire.uLow.value = lo; drawTrees(vx, vy, viewR); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt, viewR); drawSignals(inLM, night);
     drawVehicles(night, inLM); drawPeds(); COCKPIT.light(focus, dt, d, night, over);
     for (const f of hooks.frame) f(dt, night, inLM);
     stepParticles(dt);
@@ -319,7 +321,8 @@ const R3 = (() => {
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
     heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset(); renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam);
-    COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); renderer.autoClear = true; if (quality.half) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (tick ^= 1) === 1; } else renderer.shadowMap.autoUpdate = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
+    if (mirror) for (const m of moving) sift(m, false, true); COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) for (const m of moving) sift(m);      // the mirrors look the other way, so they get their own pile
+    renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
     if (quality.bloom) {
       let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set(0.5 / src.width, 0.5 / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
       renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
@@ -364,7 +367,7 @@ const R3 = (() => {
     for (const s of sigArms) { if (!inLM(s.x, s.y, 5)) continue; addProp(m, s); if (s.hit) continue; const st = window.signalState ? signalState(s.c, s.axis) : "r", c = SIG[st], o = st === "r" ? 0.42 : st === "g" ? -0.42 : 0, lx = Math.sin(s.a), ly = -Math.cos(s.a); for (const e of [0, -2.1]) glow(s.hx + lx * (o + e), s.hy + ly * (o + e), s.z + 5.72, 1.35, c[0] * 1.4, c[1] * 1.4, c[2] * 1.4); shine(s.hx, s.hy, 5.7, 2.4, c[0] * 2, c[1] * 2, c[2] * 2, 0.3 + night * 0.7); light(s.hx, s.hy, 9, c[0] * (0.1 + night * 0.3), c[1] * (0.1 + night * 0.3), c[2] * (0.1 + night * 0.3)); }
     for (const k in props) done(props[k]);
   }
-  let frameDt = 0.016, tick = 0;
+  let frameDt = 0.016;
   let tickV = 0;
   const WHEEL = { compact: 0.315, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, truck: 0.46, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32 };      // how big around the tires are
   function drawVehicles(night, inLM) {

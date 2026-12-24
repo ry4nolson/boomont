@@ -6,6 +6,7 @@ const STRESS = (() => {
   const on = /[?&]stress\b/.test(location.search);
   addEventListener("DOMContentLoaded", () => { $("b-stress").onclick = () => { location.search = "?stress"; }; });
   if (!on) return { on };
+  const pub = { on, paced: false };                       // paced is for the drives. everything else runs flat out, or there'd be nothing to measure
   window.save = () => {};                                // whatever it does to your settings, it doesn't keep
   const S = GAME.S, wait = s => new Promise(r => setTimeout(r, s * 1000)), avg = l => l.reduce((a, b) => a + b, 0) / (l.length || 1), r1 = v => Math.round(v * 10) / 10;
   const TOP = 0, BACK = 2, SEAT = 4, VIEWS = typeof COCKPIT === "undefined" ? [TOP, BACK] : [TOP, BACK, SEAT], NAME = { [TOP]: "straight down", [BACK]: "behind the car", [SEAT]: "driver's seat" }, LEVELS = ["high", "high, fewer pixels", "medium", "medium, fewer pixels", "low"];
@@ -17,20 +18,21 @@ const STRESS = (() => {
 
   // ---------------------------------------------------------------- timing
   // every frame goes through here. code is our javascript, gpu is the graphics chip, if the browser will say
-  let gl, ext, open = []; const raf = window.requestAnimationFrame.bind(window); let was = 0;
+  let gl, ext, open = []; const raf = window.requestAnimationFrame.bind(window); let was = 0, wasAny = 0;
   window.requestAnimationFrame = f => raf(t => {
-    if (before) before(Math.min(0.05, (t - was) / 1000)); const gap = t - was, row = log; was = t; let q = null;
+    if (before) before(Math.min(0.05, (t - wasAny) / 1000)); wasAny = t; const gap = t - was, row = log, drawn = R3.renderer && R3.renderer.info.render.frame; let q = null;
     if (row && ext && open.length < 8) { q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); }
     const a = performance.now(); f(t); const code = performance.now() - a;
     if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); open.push([q, row]); }
-    if (row) { const i = R3.renderer.info.render; row.gap.push(gap); row.code.push(code); row.calls = Math.max(row.calls, i.calls); row.tris = Math.max(row.tris, i.triangles); }
+    const drew = !drawn || R3.renderer.info.render.frame !== drawn; if (drew) was = t;      // when it's holding a steady 30 it sits some of these out
+    if (row && drew) { const i = R3.renderer.info.render; row.gap.push(gap); row.code.push(code); row.calls = Math.max(row.calls, i.calls); row.tris = Math.max(row.tris, i.triangles); }
     while (open.length && gl.getQueryParameter(open[0][0], gl.QUERY_RESULT_AVAILABLE)) { const [o, r] = open.shift(); if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) r.gpu.push(gl.getQueryParameter(o, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(o); }
   });
   async function measure(secs = MEASURE, settle = SETTLE) {
     await wait(settle); const l = { gap: [], code: [], gpu: [], calls: 0, tris: 0 }; log = l; await wait(secs); log = null; await wait(0.1);
     if (S.state !== "play") throw new Error("it got paused or the screen went off, so the numbers are no good. run it again.");
     const g = l.gap.slice(1).sort((a, b) => a - b), at = k => g[Math.min(g.length - 1, g.length * k | 0)] || 0;
-    return { fps: r1(1000 / avg(g)), slow: r1(at(0.95)), worst: r1(at(1)), long: g.filter(v => v > 50).length, code: r1(avg(l.code)), gpu: l.gpu.length ? r1(avg(l.gpu)) : null, calls: l.calls, tris: Math.round(l.tris / 1e4) / 100, cars: cars.length, people: people.length, mid: at(0.5) };
+    return { fps: r1(1000 / avg(g)), slow: r1(at(0.95)), worst: r1(at(1)), long: g.filter(v => v > 50).length, code: r1(avg(l.code)), gpu: l.gpu.length ? r1(avg(l.gpu)) : null, calls: l.calls, tris: Math.round(l.tris / 1e4) / 100, cars: cars.length, people: people.length, mid: at(0.5), late: Math.round(g.filter(v => v > (MAIN.pace === 30 ? 38 : 21)).length / g.length * 100) };
   }
 
   // ---------------------------------------------------------------- setting up a scene
@@ -96,7 +98,7 @@ const STRESS = (() => {
     go(BACK); await crowd(...CROWD[0]);
     for (const [what, l, add] of [["draw calls", CALLS, addCalls], ["million triangles", TRIS, addTris]]) { for (const n of l) { tick(`${n} more ${what}`, 0.02); add(n); topUp(); const r = keep(what, BACK, await measure(), { n }); if (r.fps < BROKE) break; } clear(); await wait(0.5); }
     // 4. a drive, for the hiccups when new blocks load
-    for (const cam of VIEWS) { tick(`driving, ${NAME[cam]}`, 0.03); go(cam); const q = snapToRoad(...SPOT[cam], 300, 3); drive = { r: q.r, i: 0, d: 1, s: 0 }; env.trafficMul = 1; keep("drive", cam, await measure(9, 1.5)); }
+    for (const cam of VIEWS) { tick(`driving, ${NAME[cam]}`, 0.03); go(cam); const q = snapToRoad(...SPOT[cam], 300, 3); drive = { r: q.r, i: 0, d: 1, s: 0 }; env.trafficMul = 1; pub.paced = true; keep("drive", cam, await measure(9, 9), { pace: MAIN.pace }); pub.paced = false; }
     // 5. the same thing as the start of 2. if it's slower now, that's heat
     tick("one more look, to see if it got hot", 0.02); go(BACK); await crowd(...CROWD[0]); keep("again", BACK, await measure(MEASURE, 2)); say("done", 1); finish(def);
   }
@@ -107,8 +109,8 @@ const STRESS = (() => {
     const ln = r => `${r.fps} fps, slow ones ${r.slow} ms, code ${r.code}, gpu ${r.gpu ?? "?"}, ${r.calls} calls, ${r.tris}m tris`, of = (w, cam) => R.filter(r => r.what === w && r.cam === cam), T = [];
     const hz = Math.round(1000 / Math.min(...R.map(r => r.mid)));
     const head = [TOP, BACK].map(cam => { const l = of("crowd", cam), ok = l.filter(r => r.fps >= SMOOTH).pop(), bad = l.find(r => r.fps < BROKE), first = l[0]; return `${NAME[cam]}: ${ok ? `smooth up to ${ok.c} cars and ${ok.p} people` : `${Math.round(first.fps)} fps with normal traffic, so never quite smooth`}. ${bad ? `broke at ${bad.c} cars and ${bad.p} people` : "never broke"}.`; });
-    T.push("409 stress test, version 2", `${os}, ${chip}`, `${innerWidth}x${innerHeight}, pixel ratio ${r1(devicePixelRatio)}, screen about ${hz} hz, graphics on ${LEVELS[def]}${typeof AWAKE === "undefined" ? "" : `, keep awake: ${AWAKE.how}`}`, "", ...head);
-    for (const cam of VIEWS) { T.push("", NAME[cam].toUpperCase()); for (const r of of("level", cam)) T.push(`${LEVELS[r.level]}: ${ln(r)}`); for (const r of of("wet night", cam)) T.push(`wet night: ${ln(r)}`); for (const r of of("crowd", cam)) T.push(`${r.c} cars ${r.p} people: ${ln(r)}`); for (const r of of("draw calls", cam)) T.push(`+${r.n} calls: ${ln(r)}`); for (const r of of("million triangles", cam)) T.push(`+${r.n}m tris: ${ln(r)}`); for (const r of of("drive", cam)) T.push(`driving: ${ln(r)}, worst ${r.worst} ms, ${r.long} hiccups`); for (const r of of("again", cam)) T.push(`same as the start, hot: ${ln(r)}`); }
+    T.push("409 stress test, version 3", `${os}, ${chip}`, `${innerWidth}x${innerHeight}, pixel ratio ${r1(devicePixelRatio)}, screen about ${hz} hz, graphics on ${LEVELS[def]}${typeof AWAKE === "undefined" ? "" : `, keep awake: ${AWAKE.how}`}`, "", ...head);
+    for (const cam of VIEWS) { T.push("", NAME[cam].toUpperCase()); for (const r of of("level", cam)) T.push(`${LEVELS[r.level]}: ${ln(r)}`); for (const r of of("wet night", cam)) T.push(`wet night: ${ln(r)}`); for (const r of of("crowd", cam)) T.push(`${r.c} cars ${r.p} people: ${ln(r)}`); for (const r of of("draw calls", cam)) T.push(`+${r.n} calls: ${ln(r)}`); for (const r of of("million triangles", cam)) T.push(`+${r.n}m tris: ${ln(r)}`); for (const r of of("drive", cam)) T.push(`driving, holding ${r.pace}: ${ln(r)}, ${r.late}% late, worst ${r.worst} ms, ${r.long} hiccups`); for (const r of of("again", cam)) T.push(`same as the start, hot: ${ln(r)}`); }
     out.text = T.join("\n"); out.done = true; panel(head, out.text);
   }
   const el = (tag, css, text) => { const e = document.createElement(tag); e.style.cssText = css; if (text) e.textContent = text; return e; };
@@ -125,5 +127,5 @@ const STRESS = (() => {
     const start = () => { if (start.did) return; start.did = 1; MAIN.play(); p.remove(); document.body.append(bar); say("getting ready", 0); run().catch(e => { console.error(e); out.error = e.message; out.done = true; hold = null; before = null; const w = el("div", COVER); const again = el("button", BTN, "run it again"); again.onclick = () => location.reload(); w.append(el("div", "font-size:30px;max-width:26em;", e.message), again); document.body.append(w); }); };
     b.onclick = start; const t = setInterval(() => { if (S.state === "play") { clearInterval(t); start(); } }, 200);      // a key or a controller button starts the game underneath, so go with it
   });
-  return { on, out };
+  return Object.assign(pub, { out });
 })();
