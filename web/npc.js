@@ -121,7 +121,7 @@ const NPC = (() => {
     open.sort((a, b) => a[0] - b[0]);      // closest first, or the lot you're in sits empty while one two blocks over fills up
     for (const [d, s] of open) {
       if (n > (s.t ? lotMax + 14 : lotMax)) continue; if (Math.hypot(s.x - car.x, s.y - car.y) < 6) continue; const hid = warm || hiddenSpot(s.x, s.y, 7); if (!hid && (env.camMode < 2 || d < 150)) continue;
-      const t = s.t || pickType(); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; if (!hid) v.show = 0; cars.push(v); fresh.push(v); n++;
+      const t = s.t || pickType(); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s, ...s.as }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; if (!hid) v.show = 0; cars.push(v); fresh.push(v); n++;
     }
   }
 
@@ -177,7 +177,7 @@ const NPC = (() => {
     const day = env.hour > 7.5 && env.hour < 19, open = env.hour > 6 && env.hour < 22.5, dry = env.rain < 0.2, hide = (x, y) => warm || hiddenSpot(x, y, 3), n = people.reduce((s, p) => s + (p.job ? 1 : 0), 0); if (n > 16) return;
     const add = (x, y, o) => { const p = makePerson(x, y, o); people.push(p); return p; };
     if (open && Math.random() < 0.7) {
-      const l = cars.filter(c => c.parked && Math.hypot(c.x - camX, c.y - camY) < 130); if (!l.length) return; const v = pick(l), b = query(v.x - 45, v.y - 45, v.x + 45, v.y + 45, "buildings").filter(q => q.t === 1).sort((p, q) => Math.hypot(p.cx - v.x, p.cy - v.y) - Math.hypot(q.cx - v.x, q.cy - v.y))[0]; if (!b) return;
+      const l = cars.filter(c => c.parked && !c.parked.own && Math.hypot(c.x - camX, c.y - camY) < 130); if (!l.length) return; const v = pick(l), b = query(v.x - 45, v.y - 45, v.x + 45, v.y + 45, "buildings").filter(q => q.t === 1).sort((p, q) => Math.hypot(p.cx - v.x, p.cy - v.y) - Math.hypot(q.cx - v.x, q.cy - v.y))[0]; if (!b) return;
       const side = [v.x + Math.cos(v.a) * 1.4, v.y + Math.sin(v.a) * 1.4], d = door(b, v.x, v.y); if (!d || !clearLine(side, d)) return; const out = Math.random() < 0.5, from = out ? d : side, to = out ? side : d; if (!warm && inView(from[0], from[1], 0) && !out) return;      // coming out a door is fine to see. appearing next to a truck isn't
       const p = add(from[0], from[1], { job: "shop", to, from }); if (warm) { const t = Math.random(); p.x = lerp(from[0], to[0], t); p.y = lerp(from[1], to[1], t); } if (out && Math.random() < 0.4) p.push = { k: "cart", x: p.x, y: p.y, a: 0, col: 0xc02a1e, z: 0 };
     } else if (day && dry) {
