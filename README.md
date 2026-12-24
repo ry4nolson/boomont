@@ -64,6 +64,8 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 plain scripts, loaded in this order, all in `web/`:
 
 - `names.js` every parody name, all in one place, plus the parts of town. it's ryan's list, word for word. null means no sign
+- `refinery.js` the effoff refinery: racks, towers, tanks, flares
+- `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
 - `monica.js` the 911 dispatcher: scanner station lines and chase calls. calm, kind, never cusses. never the butt of the joke
 - `towns.js` adds the towns around boomont, see "the towns"
@@ -203,6 +205,23 @@ wall dirt is in the same file: it runs down from the top of the wall for a coupl
 **contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on. only the top level has it. phones start one level down, and reading the depth back costs them a lot, so there the dark patch under each car (`under` in render3d.js) gets bigger instead. the driver's seat skips it.
 
 blocks get built in small bites now (`buildChunk` is a generator), so driving into a new one hitches less than it used to.
+
+## the refinery
+
+`web/refinery.js`. it's made out of twelve little shapes (box, pipe, drum, tank, dome, handrail and so on), stretched and stacked a few thousand times and drawn in one go per shape. `plan()` is the layout and it's just a list: racks along the streets, then the units, spheres, flares, tank farm. to add something write a function next to `column` or `heater` and call it from `plan()`. `open()` tells you if a spot is clear of streets and buildings, use it.
+
+- big pieces draw from anywhere and get swapped for ones with the corners cut past 280 m. small ones stop at 600 m, handrails and ladders at 260.
+- anything standing on the ground is solid. drums, pallets and pipe piles are props, so they break.
+- at night the light comes out from under every deck. the bulbs you see from across town are in `lights`, and `far.js` draws them.
+- straight down, the tall stuff stops short of the camera so you can still see the road.
+
+## the far view
+
+the city gets built in 250 m blocks and only the ones within 620 m are standing. past that it's `web/far.js`: a cheap copy of every building with painted on windows, a flat picture of every tree, one dot for every light, and a treeline that stays 2 km off no matter how far you drive. a cheap building hides itself when the real one goes up. cheap trees take over at 330 m, right where `drawTrees` quits.
+
+the tree pictures get taken of the real trees when the game starts, so if you change the trees the far ones change too. the haze is `uFogD` in render3d.js. friends' towns show up in it without doing anything.
+
+before and after: `plans/refinery-before-after.jpg`
 
 ## bad roads
 
