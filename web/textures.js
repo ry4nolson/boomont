@@ -307,5 +307,8 @@ const TEX = (() => {
     r(E, Y, s, h); r(E + s - 1, Y, w - s + 1, t); r(E + s - 1, Y + (h - t) / 2, w * 0.9 - s + 1, t); r(E + s - 1, Y + h - t, w - s + 1, t);
     for (const [y, k] of [[Y, 0.93], [Y + h - l, 1]]) { r(L, y, s, l); r(L + s - 1, y + l - f, w * k - s + 1, f); }
   };
+  // a name in whatever font is set, f px tall and centered like fillText. if it starts with HELL that word gets the stacked Ls, so the car wash matches the store
+  const HL = /^HELL\b/; T.nameWide = (g, n, f) => HL.test(n) ? T.hellWide(f * 0.5, f * 0.1) + g.measureText(n.slice(4)).width : g.measureText(n).width;
+  T.name = (g, n, x, y, f) => { if (!HL.test(n)) return g.fillText(n, x, y); const w = T.hellWide(f * 0.5, f * 0.1), W = T.nameWide(g, n, f), was = g.textAlign; T.hell(g, x - W / 2 + w / 2, y - f * 0.01, f * 0.71, f * 0.5, f * 0.1, g.fillStyle); g.textAlign = "left"; g.fillText(n.slice(4), x - W / 2 + w, y); g.textAlign = was; };
   return T;
 })();

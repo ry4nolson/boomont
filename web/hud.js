@@ -39,8 +39,8 @@ const HUD = (() => {
     g.textAlign = "center"; g.textBaseline = "middle"; "NESW".slice(0, all ? 4 : 1).split("").forEach((ch, i) => { const a = i * Math.PI / 2; g.save(); g.translate(Math.sin(a) * r * 0.68, -Math.cos(a) * r * 0.68); g.rotate(-rot); g.font = `800 ${r * (all ? 0.48 : 0.72)}px "Barlow Condensed", sans-serif`; g.fillStyle = i ? "#f6f0e2" : "#ff5a3c"; g.fillText(ch, 0, r * 0.04); g.restore(); }); g.restore();
   }
   // a landmark's name in its own sign colors
-  const nameWide = (g, n, f) => { g.font = `800 ${f}px "Barlow Condensed", sans-serif`; return n === "HELL" ? TEX.hellWide(f * 0.62, f * 0.14) : g.measureText(n).width; };
-  function tag(g, l, x, y, f) { const w = nameWide(g, l.n, f) + f * 0.8, h = f * 1.3; g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(x - w / 2 - f * 0.14, y - h / 2 - f * 0.14, w + f * 0.28, h + f * 0.28); g.fillStyle = l.look[0]; g.fillRect(x - w / 2, y - h / 2, w, h); if (l.n === "HELL") return TEX.hell(g, x, y, f * 0.86, f * 0.62, f * 0.14, l.look[1]); g.fillStyle = l.look[1]; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(l.n, x, y + f * 0.05); }
+  const nameWide = (g, n, f) => { g.font = `800 ${f}px "Barlow Condensed", sans-serif`; return n === "HELL" ? TEX.hellWide(f * 0.62, f * 0.14) : TEX.nameWide(g, n, f); };
+  function tag(g, l, x, y, f) { const w = nameWide(g, l.n, f) + f * 0.8, h = f * 1.3; g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(x - w / 2 - f * 0.14, y - h / 2 - f * 0.14, w + f * 0.28, h + f * 0.28); g.fillStyle = l.look[0]; g.fillRect(x - w / 2, y - h / 2, w, h); if (l.n === "HELL") return TEX.hell(g, x, y, f * 0.86, f * 0.62, f * 0.14, l.look[1]); g.fillStyle = l.look[1]; g.textAlign = "center"; g.textBaseline = "middle"; TEX.name(g, l.n, x, y + f * 0.05, f); }
   // names don't sit on top of each other. each one tries around its dot, and HELL gets first pick
   let tags = [];
   function landmarks(g, d, X, Y, W, H) {

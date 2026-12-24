@@ -482,7 +482,7 @@ crashes take health off (`hurtCar`), but `dent` in game.js lets little ones go f
 
 poleSigns() in world.js stands a tall two sided sign on the street in front of every named place, and sign() puts one flat on the walls as well as the old one on the roof (that one is for the straight down view). anything in SPOTS.LOOK (places.js) counts as a landmark: bigger sign, its own colors, and a label on the big map and the radar. the map label's jump lands you on the street its tall sign is on, a little short of it. to add a landmark, give it a LOOK. never add a home.
 
-HELL is the one name that isn't type. its two Ls sit one on top of the other, and `TEX.hell` at the bottom of textures.js draws it for the wall sign, the tall sign and the map label. anywhere new that shows the store's sign should use that too.
+HELL is the one name that isn't type. its two Ls sit one on top of the other, and `TEX.hell` at the bottom of textures.js draws it for the wall sign, the tall sign and the map label. a longer name that starts with HELL, like the car wash, gets the same thing from `TEX.name`. anywhere new that shows a business name should draw it with that.
 
 ## street names and mlk
 
