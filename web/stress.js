@@ -88,6 +88,8 @@ const STRESS = (() => {
   function warmUp() {
     const c = R3.renderer.getContext(); gl = c; ext = c.getExtension("EXT_disjoint_timer_query_webgl2"); SAVE.quality = "fixed"; SAVE.crime = false; R3.allCars(); $("help").hidden = true; MAIN.setLevel(DEF);
   }
+  // how often the screen refreshes. timed before the game's drawing anything heavy, or a slow frame looks like a slow screen
+  let hz_ = 99; const framed = window.top !== window; (function clock() { const l = []; let a = 0; const f = t => { if (a) l.push(t - a); a = t; if (l.length < 90) return raf(f); l.sort((x, y) => x - y); if (l[9] < hz_) hz_ = l[9]; }; raf(f); })();
   async function models() { for (let n = -1, same = 0, i = 0; i < 20 && same < 3; i++) { const m = CREW.folks.length + CREW.pets.length; same = m === n && m ? same + 1 : 0; n = m; await wait(1); } }
   const DEF = touch.on ? 1 : 0;
 
@@ -152,8 +154,9 @@ const STRESS = (() => {
 
   // ---------------------------------------------------------------- what to send back
   function about() {
-    const dbg = gl.getExtension("WEBGL_debug_renderer_info"), chip = gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER), ua = navigator.userAgent, os = /Android/.test(ua) ? "android" : /iPhone|iPad/.test(ua) ? "ios" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : "something else", hz = Math.round(1000 / Math.min(...out.rows.map(r => r.mid)));
-    return [`${os}, ${chip}`, `${innerWidth}x${innerHeight}, pixel ratio ${r1(devicePixelRatio)}, screen about ${hz} hz, graphics on ${LEVELS[DEF]}${typeof AWAKE === "undefined" ? "" : `, keep awake: ${AWAKE.how}`}`];
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info"), chip = gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER), ua = navigator.userAgent, os = /Android/.test(ua) ? "android" : /iPhone|iPad/.test(ua) ? "ios" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : "something else", name = /; wv\)|Version\/4\.0 Chrome/.test(ua) ? "the browser inside another app, chrome " + (ua.match(/Chrome\/(\d+)/) || [])[1] : /Firefox\/(\d+)/.test(ua) ? "firefox " + RegExp.$1 : /Edg\w*\/(\d+)/.test(ua) ? "edge " + RegExp.$1 : /SamsungBrowser\/(\d+)/.test(ua) ? "samsung's browser " + RegExp.$1 : /Chrome\/(\d+)/.test(ua) ? "chrome " + RegExp.$1 : /Safari/.test(ua) ? "safari" : "no idea which browser";
+    const hz = hz_ < 99 ? Math.round(1000 / hz_) : 0;
+    return [`${os}, ${name}${framed ? ", inside a page" : ""}`, chip, `${innerWidth}x${innerHeight}, pixel ratio ${r1(devicePixelRatio)}, ${hz ? `screen about ${hz} hz` : "couldn't tell how fast the screen is"}, graphics on ${LEVELS[DEF]}${typeof AWAKE === "undefined" ? "" : `, keep awake: ${AWAKE.how}`}`];
   }
   function finish() {
     const R = out.rows, ln = r => `${r.fps} fps, slow ones ${r.slow} ms, code ${r.code}, gpu ${r.gpu ?? "?"}, ${r.calls} calls, ${r.tris}m tris`, of = (w, cam) => R.filter(r => r.what === w && r.cam === cam), T = [];
