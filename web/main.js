@@ -1,7 +1,7 @@
 // boot, the clock, the camera, weather, menus, and the loop that runs it all.
 "use strict";
 const MAIN = (() => {
-  const S = GAME.S; let last = 0, titleT = 0, weatherT = 150, storm = 0, slowFrames = [], qLevel = 0, helpT = 0;
+  const S = GAME.S; let last = 0, titleT = 0, weatherT = 150, storm = 0, qLevel = 0, helpT = 0;
   const show = (id, on) => { $(id).hidden = !on; };
 
   // ---------------------------------------------------------------- camera
@@ -50,10 +50,23 @@ const MAIN = (() => {
     const w = env.forced === "storm" || storm ? 1 : 0, go = (k, to, r) => { env[k] = (env[k] || 0) + clamp(to - (env[k] || 0), -dt * r, dt * r); }; go("cloudy", w, 0.09); go("rain", env.cloudy > 0.7 && w ? 0.9 : 0, 0.12); go("wet", env.rain > 0.1 ? 1 : 0, env.rain > 0.1 ? 0.07 : 0.016); go("flood", env.floodTo || 0, 0.06); env.flash = Math.max(0, env.flash - dt * 4);
   }
 
-  // drop resolution first, then shadows, if the frame rate can't hold. climbs back once if there's room
+  // graphics levels. it only goes down one when it can't hold a steady 30, never to go faster than that
   const Q = [{ px: 1, mir: 2, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.8, mir: 2, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.72, mir: 3, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.55, mir: 6, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.5, mir: 0, shadow: 512, bloom: false, trace: false, sky: false, half: true }];
   function setLevel(n) { qLevel = n; R3.setQuality(Q[n]); NPC.density = n > 3 ? 0.6 : 1; }
-  function autoQuality(ms) { if (SAVE.quality !== "auto" || S.state !== "play" || document.hidden) return; slowFrames.push(ms); if (slowFrames.length < (qLevel < 2 ? 70 : 110)) return; const a = slowFrames.sort((x, y) => x - y)[slowFrames.length * 0.64 | 0]; slowFrames = []; if (a > 21 && qLevel < Q.length - 1) setLevel(Math.min(Q.length - 1, qLevel + (a > 42 ? 2 : 1))); }      // really slow skips a step
+  // an even 30 looks smoother than something that wanders between 30 and 50. so each camera gets a try at 60, and if too many frames
+  // show up late it locks to 30. it gets another try later on, and waits twice as long every time that doesn't work out.
+  // a phone that can go over 60 gets held to 60 for the same reason. a computer that isn't struggling runs as fast as its screen
+  const PACE = {}; let win = { n: 0, late: 0 }, badRun = 0;
+  const pace = () => PACE[env.camMode] || (PACE[env.camMode] = { fps: 60, again: 0, wait: 90 });
+  const early = ms => { const p = pace(); if (STRESS.on && !STRESS.paced || S.state !== "play") return false; return p.fps === 30 ? ms < 26 : touch.on && ms < 12.5; };      // a little slack, because screens don't tick at exactly 60
+  function watchPace(ms, now) {
+    if (S.state !== "play" || document.hidden || ms > 250 || STRESS.on && !STRESS.paced) { win = { n: 0, late: 0 }; return; }
+    const p = pace(), locked = p.fps === 30; if (win.cam !== env.camMode) { win = { n: 0, late: 0, cam: env.camMode }; badRun = 0; }
+    win.n++; if (ms > (locked ? 38 : 21)) win.late++; if (win.n < 90) return; const late = win.late / win.n; win = { n: 0, late: 0, cam: env.camMode };
+    if (!locked) { badRun = late > 0.12 ? badRun + 1 : 0; if (badRun > 1) { p.fps = 30; p.again = now + p.wait * 1000; p.wait *= 2; badRun = 0; } return; }      // two in a row, so one hiccup doesn't decide it
+    badRun = late > 0.3 ? badRun + 1 : 0; if (badRun > 1) { badRun = 0; if (SAVE.quality === "auto" && qLevel < Q.length - 1) setLevel(qLevel + 1); }
+    else if (late < 0.03 && now > p.again) p.fps = 60;
+  }
   // frames actually shown, counted over half a second. a long gap is a pause or a hidden tab, so the count starts over
   let fpsN = 0, fpsT = 0;
   function countFps(raw) { if (!SAVE.fps) return; if (raw >= 1) { fpsN = fpsT = 0; return; } fpsN++; if ((fpsT += raw) < 0.5) return; $("fps").textContent = Math.round(fpsN / fpsT) + " fps"; fpsN = fpsT = 0; }
@@ -63,7 +76,7 @@ const MAIN = (() => {
   // ---------------------------------------------------------------- the loop
   let dotWas = false; const playing = () => S.state === "play" && !HUD.mapOpen, looking = () => env.camMode >= 2 && playing();
   function frame(t) {
-    requestAnimationFrame(frame); const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); if (raw < 0.25) autoQuality(raw * 1000); countFps(raw); pollPad(); padUI(); if (touch.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (pad.down && Math.abs(pad.ry) > 0.3 ? -pad.ry : 0) + (touch.z || 0); if (z && S.state === "play") zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
+    requestAnimationFrame(frame); if (early(t - last)) return; const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); watchPace(raw * 1000, t); countFps(raw); pollPad(); padUI(); if (touch.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (pad.down && Math.abs(pad.ry) > 0.3 ? -pad.ry : 0) + (touch.z || 0); if (z && S.state === "play") zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
     if (!playing()) look.held = false; const dot = SAVE.crime && looking() && (mouse.on && look.held || pad.on && car === player && pad.brake > 0.3); if (dot !== dotWas) show("dot", dotWas = dot);
     if (S.state === "title") { titleT += dt; const a = titleT * 0.045 + 2.3, r = 235; env.cine = { pos: [60 + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, 190 + Math.sin(a) * r], look: [40, 24, 170] }; camX = 60; camY = 190; scale = 4; NPC.step(dt); R3.frame(dt, { x: 60, y: 190, z: 0, vx: 0, vy: 0, len: 4 }); return; }
     if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") { if (pad.ry) $("pause").scrollTop += pad.ry * dt * 900; return; } HUD.mapPad(dt); SFX.update(dt); return; }
@@ -173,5 +186,5 @@ const MAIN = (() => {
     } catch (e) { console.error(e); $("loadt").textContent = "couldn't start: " + e.message; }
   }
   addEventListener("DOMContentLoaded", boot);
-  return { warp, jump, setCam, setLevel, pause, play, get level() { return qLevel; } };
+  return { warp, jump, setCam, setLevel, get pace() { return pace().fps; }, pause, play, get level() { return qLevel; } };
 })();
