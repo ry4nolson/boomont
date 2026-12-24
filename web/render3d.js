@@ -8,7 +8,7 @@ const env = { hour: 17.1, speed: 1 / 50, wet: 0, rain: 0, cloud: 0.25, target: 0
 const R3 = (() => {
   let FOV = 58;                                  // how hard buildings lean away from the middle of the screen. 45 is mild, 75 is a lot
   let renderer, scene, camera, sun, hemi, sky, skyMat, envs = [], sigArms = [];
-  let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matOcc, matOB, occA, occB, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
+  let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matOcc, matOB, matRay, occA, occB, rayT, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
@@ -246,7 +246,8 @@ const R3 = (() => {
     fsScene = new THREE.Scene(); fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsQuad.frustumCulled = false; fsScene.add(fsQuad);
     const sm = (frag, u) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false }), v = x => ({ value: x });
     matOcc = sm(OCC_FRAG, { tD: v(null), uPx: v(new THREE.Vector2()), uNF: v(new THREE.Vector2()), uPr: v(new THREE.Vector4()), uFar: v(160), uFull: v(new THREE.Vector2()) }); matOB = sm(OBLUR_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()) });
-    matComp = sm(COMPOSITE_FRAG, { tO: v(null), uOcc: v(0), tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.34), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
+    matRay = sm(RAY_FRAG, { tD: v(null), uSunP: v(new THREE.Vector2()), uAsp: v(1) });
+    matComp = sm(COMPOSITE_FRAG, { tO: v(null), tR: v(null), uRay: v(new THREE.Vector3()), uGrade: v(0), uOcc: v(0), tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.34), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
     matDown = sm(DOWN_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()), uFirst: v(0) }); matUp = sm(UP_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()) }); matUp.transparent = true; matUp.blending = THREE.CustomBlending; matUp.blendSrc = THREE.OneFactor; matUp.blendDst = THREE.OneFactor;
     resize(); addEventListener("resize", resize);
   }
@@ -254,8 +255,8 @@ const R3 = (() => {
     Wd = innerWidth; Hd = innerHeight; pr = Math.min(devicePixelRatio || 1, 2) * quality.px;
     renderer.setPixelRatio(pr); renderer.setSize(Wd, Hd); camera.aspect = Wd / Hd;
     const w = Math.max(2, Math.round(Wd * pr)), h = Math.max(2, Math.round(Hd * pr)); if (hdr) { if (hdr.depthTexture) hdr.depthTexture.dispose(); hdr.dispose(); } for (const t of [...bloomA]) t.dispose();
-    hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: pr >= 1.5 ? 2 : 4 }); bloomA = []; for (const t of [occA, occB]) if (t) t.dispose(); occA = occB = null;
-    if (quality.occ) { hdr.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); const o = { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false }; occA = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), o); occB = occA.clone(); }
+    hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: pr >= 1.5 ? 2 : 4 }); bloomA = []; for (const t of [occA, occB, rayT]) if (t) t.dispose(); occA = occB = rayT = null;
+    if (quality.occ) { hdr.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); const o = { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false }; occA = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), o); occB = occA.clone(); if (quality.top) rayT = new THREE.WebGLRenderTarget(Math.max(2, w >> 2), Math.max(2, h >> 2), o); }
     for (let i = 1; i <= 6; i++) bloomA.push(new THREE.WebGLRenderTarget(Math.max(2, w >> i), Math.max(2, h >> i), { type: THREE.HalfFloatType, depthBuffer: false }));
   }
   function setQuality(q) { Object.assign(quality, q); if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize(); }
@@ -335,11 +336,13 @@ const R3 = (() => {
     renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
     // not in the driver's seat. the dash is 40 cm away with its own depth, and that view has the least room to spare
     const occ = occA && !COCKPIT.on; if (occ) { const e = camera.projectionMatrix.elements, q = matOcc.uniforms; q.tD.value = hdr.depthTexture; q.uPx.value.set(1 / occA.width, 1 / occA.height); q.uFull.value.set(hdr.width, hdr.height); q.uNF.value.set(camera.near, camera.far); q.uPr.value.set(1 / e[0], 1 / e[5], 0, 0); q.uFar.value = lo > 0.5 ? 130 : 900; pass(matOcc, occA); matOB.uniforms.tA.value = occA.texture; matOB.uniforms.uPx.value.set(1 / occA.width, 1 / occA.height); pass(matOB, occB); }
+    // shafts, when the sun is somewhere ahead. it can be off the screen a little and still reach in
+    let ray = 0; if (rayT && !COCKPIT.on && lo > 0.5 && sd.y > 0.02) { V.set(camera.position.x + sd.x * 900, camera.position.y + sd.y * 900, camera.position.z + sd.z * 900).applyMatrix4(camera.matrixWorldInverse); if (V.z < -1) { V.applyMatrix4(camera.projectionMatrix); const q = matRay.uniforms, m = Math.max(Math.abs(V.x), Math.abs(V.y)); ray = clamp((2.6 - m) / 1.4, 0, 1) * (1 - over) * clamp(d[2] / 2.5, 0, 1) * lerp(0.5, 0.16, clamp(sd.y * 1.6, 0, 1)); if (ray > 0.004) { q.tD.value = hdr.depthTexture; q.uSunP.value.set(V.x / 2 + 0.5, V.y / 2 + 0.5); q.uAsp.value = camera.aspect; pass(matRay, rayT); } else ray = 0; } }
     if (quality.bloom) {
       let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set(0.5 / src.width, 0.5 / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
       renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
     }
-    const u = matComp.uniforms; u.tA.value = hdr.texture; u.tO.value = occ ? occB.texture : null; u.uOcc.value = occ ? 0.85 : 0; u.tB.value = bloomA[0].texture; u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8]; u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uSat.value = d[10] * (1 - over * 0.25);
+    const u = matComp.uniforms; u.tA.value = hdr.texture; u.tO.value = occ ? occB.texture : null; u.uOcc.value = occ ? 0.85 : 0; u.tB.value = bloomA[0].texture; u.tR.value = ray ? rayT.texture : null; u.uRay.value.set(...d[1]).multiplyScalar(ray); u.uGrade.value = (1 - night) * (1 - over * 0.7); u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8]; u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uSat.value = d[10] * (1 - over * 0.25);
     u.uTint.value.set(...d[9]); u.uLift.value.set(0.0, 0.004, 0.012); u.uAb.value = 0.004 + shake * 0.0022; pass(matComp, null);
   }
   function pass(m, t) { fsQuad.material = m; renderer.setRenderTarget(t); renderer.render(fsScene, fsCam); }
