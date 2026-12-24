@@ -38,6 +38,16 @@ const LANDMARKS = T => {
       for (const u of [1.1, 1.95, l - 1.2]) { const [x, z] = at(F, u, 0.7); tube(x, z, 0.36, 0.32, 1.2, [0.5, 0.31, 0.18], "kit", 0.36, 10, 0); for (const y of [0.5, 0.95]) tube(x, z, 0.385, y, y + 0.07, [0.2, 0.2, 0.2], "kit", 0.385, 10, false); }
       { const [x, z] = at(F, l * 0.2, -9); for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) beam([x + i * 1.9, h, z + j * 1.9], [x + i * 1.5, h + 5, z + j * 1.5], 0.22, dk); for (const y of [1.6, 3.4]) for (const [i, j, k, m] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) beam([x + i * 1.75, h + y, z + j * 1.75], [x + k * 1.7, h + y + 1, z + m * 1.7], 0.12, dk); tube(x, z, 2.4, h + 5, h + 8.6, [0.66, 0.46, 0.3], "kit", 2.3, 18, 0); for (const y of [5.4, 6.8, 8.1]) tube(x, z, 2.44, h + y, h + y + 0.12, [0.25, 0.22, 0.2], "kit", 2.42, 18, false); tube(x, z, 2.7, h + 8.6, h + 10.2, [0.42, 0.3, 0.22], "kit", 0.06, 18, 0); }
     },
+    // the car wash. no roof, so you can see yourself in there from straight above
+    "HELL on wheels"(b, S) {
+      const dk = [0.3, 0.25, 0.24], bk = [0.1, 0.09, 0.09], h = 3.6, L = [...S.Es].sort((x, y) => y.l - x.l).slice(0, 2);
+      for (const E of L) {
+        blk(E, 0, E.l, 0, h, -0.35, 0, dk, "brick"); blk(E, -0.1, E.l + 0.1, h, h + 0.2, -0.45, 0.1, bk); bump(E, 0.2, E.l - 0.2, h - 0.5, h - 0.35, 0, 0.1, NEON.red); { const [x, z] = at(E, E.l / 2, -0.18); T.K.solid(x, z, E.l / 2, 0.18, E.a, 0, h); }
+        const n = 9; for (let i = 0; i < n; i++) { const u = (i + 0.5) * E.l / n, k = E.l / n / 2, t = 0.7 + (i * 7 % 4) * 0.22; slab(E, [[u - k, h + 0.2], [u + k, h + 0.2], [u + k * 0.3, h + 0.2 + t]], -0.3, -0.05, i % 2 ? NEON.orange : NEON.red); }      // fire along the top
+        for (let i = 0; i < 4; i++) { const [x, z] = at(E, (i + 0.5) * E.l / 4, -0.95); for (let j = 0; j < 5; j++) tube(x, z, j % 2 ? 0.44 : 0.56, 0.15 + j * 0.55, 0.7 + j * 0.55, i % 2 ? [0.15, 0.3, 0.75] : [0.8, 0.12, 0.08], "kit", j % 2 ? 0.56 : 0.44, 12, 0); }      // brushes
+      }
+      const [A, B] = L; if (!B) return; for (let i = 0; i < 5; i++) { const u = 0.3 + i * (A.l - 0.6) / 4, [x, z] = at(A, u, 0), v = (x - B.x) * B.ux + (z - B.y) * B.uy; beam(pt(A, u, -0.2, h + 0.1), pt(B, v, -0.2, h + 0.1), i % 4 ? 0.14 : 0.4, i % 4 ? [0.6, 0.62, 0.64] : NEON.orange); }
+    },
     // dark, low, and lit up pink. the arrow points left
     "the far left"(b, S) {
       const h = b.h, dk = [0.1, 0.1, 0.12], { E: F } = start(b, S, "siding", b.h < 4 ? [0.3, 0.19, 0.18] : [0.36, 0.22, 0.2]), l = F.l; deck(b, b.p, h, 0.8, "siding", [0.24, 0.16, 0.16], dk, S.R, { units: b.h < 4 ? 1 : 2 }); band(b.p, 0, 0.9, 0.12, [0.5, 0.42, 0.4], "brick", false); band(b.p, h + 0.35, h + 0.5, 0.12, NEON.pink); band(b.p, h + 0.08, h + 0.2, 0.12, NEON.cyan);
