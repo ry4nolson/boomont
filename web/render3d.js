@@ -110,6 +110,7 @@ const R3 = (() => {
   // ---------------------------------------------------------------- particles: smoke, sparks, fire, water, and glow sprites
   const PMAX = 1400, parts = []; let pnA = 0, pnB = 0, pnC = 0, pA, pB, pC, wetOn = false, wetY = 0;
   // o: {x,y,z, vx,vy,vz, life, size, grow, r,g,b, a, drag, grav, add}
+  // the shader fades these when they're right up on the camera, or one gun going off next to it whites out the screen
   function puff(o) { if (parts.length > 1100) parts.shift(); o.t = 0; o.rot = Math.random() * 7; parts.push(o); }
   // a light you can look at: a small hot lens and a faint halo around it. size is how far the halo gets, the lens is about a seventh of that
   function glow(x, y, z, size, r, g, b) { pushP(pB, pnB, x, z, y, size, r, g, b, 1, 2); pnB++; if (wetOn) upside(x, y, z, size, r, g, b); }
@@ -127,7 +128,7 @@ const R3 = (() => {
       const at = (n, s) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(PMAX * s), s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; };
       const P = { p: at("iP", 4), c: at("iC", 4), k: at("iK", 1), g };
       const m = new THREE.ShaderMaterial({ uniforms: { uNoise: U.uNoise, uAmb: { value: new THREE.Color(1, 1, 1) }, uPxH: { value: 500 } }, transparent: true, depthWrite: false, blending: add ? THREE.AdditiveBlending : THREE.NormalBlending,
-        vertexShader: `uniform float uPxH; attribute vec4 iP, iC; attribute float iK; varying vec2 q; varying vec4 c; varying float k; void main() { q = position.xy; c = iC; k = iK; vec4 v = modelViewMatrix * vec4(iP.xyz, 1.); float s = iP.w; if (iK > 1.5 && iK < 2.5) { float m = 7. * max(1., -v.z) / uPxH; if (s < m) { c.rgb *= pow(s / m, 1.2); s = m; } } v.xy += q * s; if (iK > 1.5) v.xyz += normalize(-v.xyz) * .8; gl_Position = projectionMatrix * v; }`,
+        vertexShader: `uniform float uPxH; attribute vec4 iP, iC; attribute float iK; varying vec2 q; varying vec4 c; varying float k; void main() { q = position.xy; c = iC; k = iK; vec4 v = modelViewMatrix * vec4(iP.xyz, 1.); float s = iP.w; if (iK > 1.5 && iK < 2.5) { float m = 7. * max(1., -v.z) / uPxH; if (s < m) { c.rgb *= pow(s / m, 1.2); s = m; } } if (iK < 1.5) c.a *= smoothstep(.5, 2. + s * 2., -v.z); v.xy += q * s; if (iK > 1.5) v.xyz += normalize(-v.xyz) * .8; gl_Position = projectionMatrix * v; }`,
         fragmentShader: `uniform sampler2D uNoise; uniform vec3 uAmb; varying vec2 q; varying vec4 c; varying float k; void main() { float d = dot(q, q); if (d > 1.) discard; float a = 1. - d;
           ${add ? "a = k > 2.5 ? a * a * a : k > 1.5 ? smoothstep(.17, .09, sqrt(d)) + .13 * a * a / (1. + d * 70.) : a * a * (.5 + texture2D(uNoise, q * .3 + c.xy).r); gl_FragColor = vec4(c.rgb * a * c.a, 1.);" : "a *= smoothstep(.25, .75, texture2D(uNoise, q * .22 + vec2(c.a, k)).r + a * .45); gl_FragColor = vec4(c.rgb * uAmb, a * c.a);"} }` });
       const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = add ? 11 : 10; scene.add(mesh); P.m = m; P.mesh = mesh; return P;
