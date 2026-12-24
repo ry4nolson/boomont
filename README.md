@@ -153,7 +153,7 @@ node tools/budget.js
 
 **an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time.
 
-**hitches and flicker.** new blocks load in bites of about 4 ms a frame. if you add something slow to `buildChunk`, make it a generator and `yield` inside it. flat things at the same height flicker (streets are handled, see `lay` further down). don't skip redrawing shadows on some frames to save time either. your own car's shadow jumps back and forth.
+**hitches and flicker.** new blocks load in bites of about 4 ms a frame. if you add something slow to `buildChunk`, make it a generator and `yield` inside it. flat things at the same height flicker (streets are handled, see `lay` further down). lines are always a full pixel wide, so far off power wires thin out (`mats.wire`) or they'd shimmer on the horizon. don't skip redrawing shadows on some frames to save time either. your own car's shadow jumps back and forth.
 
 it only counts. it can't tell you if the javascript got slow or a shader got heavier, there's no graphics chip on those machines. that's what the stress test is for, so run it again after anything big.
 
