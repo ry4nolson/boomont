@@ -7,23 +7,24 @@ const FOLK = (() => {
   const HATS = ["#7a2620", "#23395c", "#c9c2ae", "#8a7a52", "#2c2f33", "#b05a20", "#33472f"], HER = ["#7d2f4a", "#2f6b6a", "#c9a23f", "#5a4a86", "#d8d2c6", "#a8433a", "#36557f", "#1f2022"];
   const DENIM = ["tee", "gym", "dad", "long", "stripes", "plant", "jeans", "shorts"];
   const un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
-  // a smaller copy of a picture, for phones. it stays in regular memory, because a phone that's short on graphics memory can throw the other
-  // kind away, and somebody with a blank picture is invisible with a shadow. if the copy comes out blank anyway, keep the big one
-  function shrink(img, w, h) {
-    const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d", { willReadFrequently: true }); if (!g) return img; g.imageSmoothingQuality = "high"; g.drawImage(img, 0, 0, w, h);
-    const d = g.getImageData(0, h >> 1, w, 1).data; for (let i = 3; i < d.length; i += 4) if (d[i]) return c; return img;
+  // a file, tried a few times. one bad download used to turn the whole town blocky
+  async function get(u) { for (let i = 0; ; i++) try { const r = await fetch(u); if (!r.ok) throw r.status; return r; } catch (e) { if (i > 2) throw e; await new Promise(f => setTimeout(f, 300 * 3 ** i)); } }
+  // a picture, k times its size. it has to come through fetch and not new Image(). if the host sends you somewhere else for the file (the try it
+  // links do), the browser won't let a plain image into webgl and everybody goes invisible
+  async function pic(u, k = 1) {
+    const b = await createImageBitmap(await (await get(u)).blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" }); if (k === 1) return b;
+    const c = document.createElement("canvas"); c.width = b.width * k; c.height = b.height * k; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(b, 0, 0, c.width, c.height); b.close(); return c;
   }
   async function load() {
-    try { const r = await fetch("people.json"); if (!r.ok) throw r.status; const d = await r.json(); clips = d.clips; for (const k in clips) { const c = clips[k], q = new Int16Array(un(c.q)); c.q = Float32Array.from(q, v => v / 32767); c.h = new Float32Array(un(c.h)); }
+    try { const d = await (await get("people.json")).json(); clips = d.clips; for (const k in clips) { const c = clips[k], q = new Int16Array(un(c.q)); c.q = Float32Array.from(q, v => v / 32767); c.h = new Float32Array(un(c.h)); }
       const small = matchMedia("(pointer: coarse)").matches;      // a phone gets quarter size pictures, 25 MB instead of 100
-      await Promise.all(d.people.map(async p => { const i = new Image(); i.src = `p/people-${p.name}.webp`; await i.decode(); p.img = small ? shrink(i, 512, 512) : i; })); data = d; } catch (e) { console.warn("no people, using the old ones", e); data = null; }
+      await Promise.all(d.people.map(async p => { try { p.img = await pic(`p/people-${p.name}.webp`, small ? 0.5 : 1); } catch (e) { console.warn("couldn't load " + p.name, e); } })); d.people = d.people.filter(p => p.img); if (!d.people.length) throw "no pictures"; data = d; } catch (e) { console.warn("no people, using the old ones", e); data = null; }
   }
   // one more, after everybody else is in. the crew and the pets come this way (crew.js), a file and a picture each
   async function add(n) {
     if (!data || !make) return false; if (find(n)) return true;
     try {
-      const [p, img] = await Promise.all([fetch(`crew/${n}.json`).then(r => { if (!r.ok) throw r.status; return r.json(); }), (async () => { const i = new Image(); i.src = `crew/${n}.webp`; await i.decode(); return i; })()]); p.img = img;
-      if (matchMedia("(pointer: coarse)").matches) p.img = shrink(img, img.width / 2, img.height / 2); p.one = 1; make(p); data.people.push(p); return true;
+      const [p, img] = await Promise.all([get(`crew/${n}.json`).then(r => r.json()), pic(`crew/${n}.webp`, matchMedia("(pointer: coarse)").matches ? 0.5 : 1)]); p.img = img; p.one = 1; make(p); data.people.push(p); return true;
     } catch (e) { console.warn("couldn't load " + n, e); return false; }
   }
   const find = n => data.people.find(q => q.name === n);
@@ -158,5 +159,5 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     }
     for (const m of meshes) done(m); tex.needsUpdate = true;
   }
-  return { load, init, draw, add, hips: p => { const P = data && find(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
+  return { load, init, draw, add, get, hips: p => { const P = data && find(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
 })();
