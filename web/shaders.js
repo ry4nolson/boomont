@@ -3,14 +3,22 @@
 // and fading out whatever is between the camera and you.
 "use strict";
 const U = {
-  uHeat: { value: 0 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
+  uHeat: { value: 0 }, uLit: { value: 1 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uHole: { value: new THREE.Vector3() },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTopC: { value: new THREE.Color() }, uPhR: { value: new THREE.Vector4() },
   uLD: { value: null }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: new THREE.Vector4() },
 };
+// shadows. three.js reads the shadow map 16 times for every pixel to blur the edge. the chip can compare and blend four at once by itself,
+// so four reads in the right spots come out the same. render3d.js makes the map that works with this (shadowRoom)
+{ const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.indexOf("#elif defined( SHADOWMAP_TYPE_PCF_SOFT )"), j = a.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )", i);
+  C.shadowmap_pars_fragment = (a.slice(0, i) + `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+			vec2 px = 1. / shadowMapSize, f = fract(shadowCoord.xy * shadowMapSize + .5), b = shadowCoord.xy - f * px, w0 = 2. - f, w1 = 1. + f, u0 = b + (1. / w0 - 1.) * px, u1 = b + (f / w1 + 1.) * px;
+			shadow = (w0.x * w0.y * textureLod(shadowMap, vec3(u0, shadowCoord.z), 0.) + w1.x * w0.y * textureLod(shadowMap, vec3(u1.x, u0.y, shadowCoord.z), 0.) + w0.x * w1.y * textureLod(shadowMap, vec3(u0.x, u1.y, shadowCoord.z), 0.) + w1.x * w1.y * textureLod(shadowMap, vec3(u1, shadowCoord.z), 0.)) / 9.;
+		` + a.slice(j)).replace("uniform sampler2D directionalShadowMap", "uniform highp sampler2DShadow directionalShadowMap").replace("float getShadow( sampler2D shadowMap", "float getShadow( highp sampler2DShadow shadowMap").replace("shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );", "shadow = textureLod(shadowMap, shadowCoord.xyz, 0.);")
+    .replace("shadow = VSMShadow( shadowMap, shadowCoord.xy, shadowCoord.z );", ""); }
 const GLSL_COMMON = `
-uniform float uHeat, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR;
+uniform float uHeat, uLit, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR;
 uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear, uTar;
 uniform vec3 uLMc, uFog, uFocus, uCam, uHole; uniform vec4 uUrbanB;
 varying vec3 vWP;
@@ -299,12 +307,14 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
   float m = texture2D(uNoise, p / 210.).r; diffuseColor.rgb = mix(vec3(.034, .05, .036), vec3(.085, .075, .042), m) ; }`);
     // ---------------------------------------------------------------- light map, windows, lamps
     let glow = `
-{ vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float sk = skyAt(vWP + wn * 1.2); sk *= mix(.72, 1., uNight); reflectedLight.indirectDiffuse *= sk; reflectedLight.indirectSpecular *= sk; reflectedLight.directDiffuse *= .82 + .18 * sk;${o.ground ? " { float g = uNight * (1. - vegW) * .45; reflectedLight.indirectDiffuse *= 1. - g; reflectedLight.directDiffuse *= 1. - g; }" : ""}
+float sky0; { vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float sk = sky0 = skyAt(vWP + wn * 1.2); sk *= mix(.72, 1., uNight); reflectedLight.indirectDiffuse *= sk; reflectedLight.indirectSpecular *= sk; reflectedLight.directDiffuse *= .82 + .18 * sk;${o.ground ? " { float g = uNight * (1. - vegW) * .45; reflectedLight.indirectDiffuse *= 1. - g; reflectedLight.directDiffuse *= 1. - g; }" : ""}
   float side = 1. - smoothstep(.2, .7, abs(wn.y)); reflectedLight.indirectDiffuse += diffuseColor.rgb * uSunL * vec3(1., .93, .8) * side * exp(-max(0., vWP.y) * .16) * .055;      // sun off the ground, up the walls
   vec2 uv = (vWP.xz + wn.xz * .9 - uLMc.xy) / (2. * uLMc.z) + .5;
-  if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
+  // most of the day there's nothing in the light map. one look at it says whether any of this is worth doing
+  vec3 L = uLit > .5 && uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1. ? textureLod(uLM, uv, 0.).rgb : vec3(-1.);
+  if (L.r >= 0. && (uNight > .001 || L.r + L.g + L.b > .004)) {
     // uLD says where the light at this spot comes from: how far over to the lamp and how high it is, averaged over every lamp that reaches here
-    vec4 D = texture2D(uLD, uv); vec3 L = texture2D(uLM, uv).rgb, to = vec3(D.xyz / max(D.w, 1e-4)).xzy, wp = inverseTransformDirection(normal, viewMatrix); float y = max(0., vWP.y - uFocus.y);
+    vec4 D = textureLod(uLD, uv, 0.); vec3 to = vec3(D.xyz / max(D.w, 1e-4)).xzy, wp = inverseTransformDirection(normal, viewMatrix); float y = max(0., vWP.y - uFocus.y);
     vec3 tl = to + vec3(wn.x * .9, .02 - y, wn.z * .9); float g2 = dot(to, to), r2 = dot(tl, tl), tu = max(to.y * inversesqrt(g2 + 1e-4), .45); vec3 l = tl * inversesqrt(r2 + 1e-4);
     ${o.road || o.ground ? `L *= exp(-max(0., vWP.y - uFocus.y - 1.5) * .4); L /= 1. + max(L.r, max(L.g, L.b)) * .28; float wt = clamp(1. + dot(wp - wn, l) / max(l.y, .3) * .8, .35, 1.9);
     totalEmissiveRadiance += (diffuseColor.rgb + .012) * L * mix(wt, 1., uWet * .7) * (1. - .2 * uWet * uMirK.x);
@@ -320,7 +330,7 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
       vec3 near_ = spill(vWP.xz + rw.xz * 6., 22.) + uFog * uNight * 2.5, gnd = spill(vWP.xz + rw.xz * min(10., y / max(-rw.y, .08)), mix(7., 2.5, sh)) * .3;
       vec2 st = rw.xz / (abs(rw.y) + .3); float n = texture2D(uNoise, st * .23 + vWP.xz * .011).r, m = texture2D(uNoise, st.yx * .61 - vWP.zx * .017).g, band = exp(-pow((rw.y - .1) / mix(.4, .16, sh), 2.)), dots = smoothstep(.6, .72, n * .55 + m * .45) * smoothstep(.0, .15, rw.y) * smoothstep(.95, .5, rw.y);
       vec3 sky_ = near_ * (band * .5 + .05 + dots * sh * 1.6); vec3 hv = normalize(l + v); float hl = max(dot(wp, hv), 0.) * step(0., nl), sp = sh > .5 ? pow(hl, 160.) * 1.6 : pow(hl, 9.) * .045;
-      vec3 raw = texture2D(uLM, uv).rgb; totalEmissiveRadiance += (mix(gnd, sky_, smoothstep(-.06, .06, rw.y)) * F * 1.4 + raw / (1. + raw * .3) * sp) * (1. - burnt * .8) * (1. - .5 * kD); totalEmissiveRadiance += vec3(.034, .037, .046) * uNight * (.1 + .3 * max(wp.y, 0.) + .9 * fr) * (sh > .5 ? 1. : .7);      // a little glow off the sky, so a dark car on a dark street still has a shape
+      vec3 raw = textureLod(uLM, uv, 0.).rgb; totalEmissiveRadiance += (mix(gnd, sky_, smoothstep(-.06, .06, rw.y)) * F * 1.4 + raw / (1. + raw * .3) * sp) * (1. - burnt * .8) * (1. - .5 * kD); totalEmissiveRadiance += vec3(.034, .037, .046) * uNight * (.1 + .3 * max(wp.y, 0.) + .9 * fr) * (sh > .5 ? 1. : .7);      // a little glow off the sky, so a dark car on a dark street still has a shape
       }` : ""}
     ${o.road || o.ground ? "totalEmissiveRadiance += L * L * .05 * (uWet * .45 + pud * 1.7) * (.75 + .5 * texture2D(uNoise, vWP.xz / 2.7).b) * (1. - uMirK.x);" : ""}
   } ${o.road || o.ground ? `
@@ -335,7 +345,7 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
     // then the street reflects in the glass on top of it, more the flatter you look at it
     if (mask) glow += `
 if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id + 9.1); ${o.kit ? "vec2 kc = floor(fract(vMapUv) * 4.); r = max(r, step(2.5, kc.x) * step(2.5, kc.y) * step(.25, r)); id += kc; " : ""}
-  vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float sk = skyAt(vWP + wn * 1.2); vec3 N = normalize(floor(vec3(wn.x, 0., wn.z) * 128. + .5) + 1e-3), V = normalize(vWP - uCam); vec2 T = vec2(-N.z, N.x); vec3 d = vec3(dot(V.xz, T), V.y, max(.04, -dot(V, N)));
+  vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float sk = sky0; vec3 N = normalize(floor(vec3(wn.x, 0., wn.z) * 128. + .5) + 1e-3), V = normalize(vWP - uCam); vec2 T = vec2(-N.z, N.x); vec3 d = vec3(dot(V.xz, T), V.y, max(.04, -dot(V, N)));
   float shop = step(.5, wm.b), kind = floor(vMapUv.x / 16. + .001) * shop, W = mix(3.6, 14.2, shop), D = mix(3.4, 7., shop), F = 3.2, al = dot(vWP.xz, T), y = vWP.y + .02; vec2 rm = vec2(floor(al / W), floor(y / F)); vec3 o_ = vec3(al - rm.x * W, y - rm.y * F, 0.);
   float sd = floor(T.x * 9. + .5) + floor(T.y * 5. + .5) * 3.; rm = mod(rm + vec2(sd, 0.), 97.); float q1 = h21(rm + .31), q2 = h21(rm + 31.7), on = max(step(mix(.6, .3, shop), q1) * smoothstep(.2, .7, uNight), shop * step(.2, q1) * .24);      // stores leave the lights on all day
  
@@ -435,7 +445,8 @@ void main() { vec3 c = vec3(0.); for (int x = 0; x < 2; x++) for (int y = 0; y <
   if (uFirst > .5) { float l = max(c.r, max(c.g, c.b)); c *= smoothstep(.95, 2.1, l); } gl_FragColor = vec4(c, 1.); }`;
 const UP_FRAG = `
 varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx;
-void main() { vec3 c = texture2D(tA, vUv).rgb * 4.; for (int i = -1; i < 2; i += 2) { c += texture2D(tA, vUv + vec2(i, 0) * uPx).rgb * 2. + texture2D(tA, vUv + vec2(0, i) * uPx).rgb * 2. + texture2D(tA, vUv + vec2(i, i) * uPx).rgb + texture2D(tA, vUv + vec2(i, -i) * uPx).rgb; } gl_FragColor = vec4(c / 16., 1.); }`;
+// four looks between the pixels blur as wide as nine on top of them
+void main() { vec2 o = uPx * .707; gl_FragColor = vec4((texture2D(tA, vUv + o).rgb + texture2D(tA, vUv - o).rgb + texture2D(tA, vUv + vec2(o.x, -o.y)).rgb + texture2D(tA, vUv - vec2(o.x, -o.y)).rgb) * .25, 1.); }`;
 // contact shadows: the darkness in corners, under cars, behind trim. for every pixel, look at what's around it and see how much is in the way.
 // half size. r is how open it is, g is how far away it is so the blur doesn't smear across edges
 const OCC_FRAG = `
