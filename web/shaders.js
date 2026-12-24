@@ -25,8 +25,11 @@ varying vec3 vWP;
 uniform sampler2D uPh, uFar; uniform float uPhS, uPhOn; uniform vec4 uFarB, uPhR;
 uniform sampler2D uHt; uniform vec4 uHtB; uniform vec3 uSunL, uSunD, uTopC;
 uniform sampler2D uLD, uMir; uniform mat4 uMirM; uniform vec4 uMirK;
+// beams stack up. three cop cars behind you put ten times a street light on one spot, so the more there is the less each one adds.
+// it tops out a little over 1. let it go higher and concrete and white paint both come out as a white blob
+vec3 tame(vec3 L) { return L / (1. + max(L.r, max(L.g, L.b)) * .9); }
 // the light map read soft, w meters wide. it's what the lit up ground throws back at everything around it
-vec3 spill(vec2 p, float w) { vec2 u = (p - uLMc.xy) / (2. * uLMc.z) + .5, e = min(u, 1. - u); vec3 c = textureLod(uLM, u, log2(w * 384. / uLMc.z)).rgb * smoothstep(0., .04, min(e.x, e.y)); return c / (1. + max(c.r, max(c.g, c.b)) * .3); }
+vec3 spill(vec2 p, float w) { vec2 u = (p - uLMc.xy) / (2. * uLMc.z) + .5, e = min(u, 1. - u); vec3 c = textureLod(uLM, u, log2(w * 384. / uLMc.z)).rgb * smoothstep(0., .04, min(e.x, e.y)); return tame(c); }
 // how much sky a spot can see. uHt is the height of everything around you, drawn from above, and its blurry copies say how
 // crowded it is at 2, 7 and 20 meters. red is buildings and trees, green is only buildings
 float skyAt(vec3 p) {
@@ -318,21 +321,22 @@ float sky0; { vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix
     // uLD says where the light at this spot comes from: how far over to the lamp and how high it is, averaged over every lamp that reaches here
     vec4 D = textureLod(uLD, uv, 0.); vec3 to = vec3(D.xyz / max(D.w, 1e-4)).xzy, wp = inverseTransformDirection(normal, viewMatrix); float y = max(0., vWP.y - uFocus.y);
     vec3 tl = to + vec3(wn.x * .9, .02 - y, wn.z * .9); float g2 = dot(to, to), r2 = dot(tl, tl), tu = max(to.y * inversesqrt(g2 + 1e-4), .45); vec3 l = tl * inversesqrt(r2 + 1e-4);
-    ${o.road || o.ground ? `L *= exp(-max(0., vWP.y - uFocus.y - 1.5) * .4); L /= 1. + max(L.r, max(L.g, L.b)) * .28; float wt = clamp(1. + dot(wp - wn, l) / max(l.y, .3) * .8, .35, 1.9);
+    ${o.road || o.ground ? `L = tame(L * exp(-max(0., vWP.y - uFocus.y - 1.5) * .4)) * .85; float wt = clamp(1. + dot(wp - wn, l) / max(l.y, .3) * .8, .35, 1.9);
     totalEmissiveRadiance += (diffuseColor.rgb + .012 + .045 * uWet) * L * mix(wt, 1., uWet * .7) * (1. + .6 * uWet);      // wet or not, you still have to see the road
     if (uWet > .01) { vec3 v = normalize(uCam - vWP), hv = normalize(l + v), n = normalize(mix(wp, wn, .3)); float hl = max(dot(n, hv), 0.); totalEmissiveRadiance += L * uWet * uMirK.x * pow(hl, 12.) * (.12 + .1 * pud) * smoothstep(1.5, 5., to.y) * (.35 + .65 * smoothstep(.6, .1, v.y)); }      // wet pavement shines toward you under a lamp` : `
     L *= exp(-max(0., y - to.y) / (.5 + .13 * length(to.xz))) * clamp((g2 + 2.) / (r2 + 2.), .3, 2.2);      // nothing much goes up past the lamp, and closer to it is brighter
-    float nl = dot(wp, l), wt = ${o.leaf ? ".3 + .5 * abs(nl)" : "max(nl, 0.)"}; L *= min(wt / tu, 1.7) + .06; L /= 1. + max(L.r, max(L.g, L.b)) * .28;
+    float nl = dot(wp, l), wt = ${o.leaf ? ".3 + .5 * abs(nl)" : "max(nl, 0.)"}; ${o.car ? "L = tame(L) * (min(wt / max(tu, .7), 1.25) * .7 + .03);      // tame it first, then shade it. the other way around every panel comes out the same and the car goes flat" : "L = tame(L * (min(wt / tu, 1.7) + .06));"}
     vec3 B = spill(vWP.xz + wn.xz * 5., 9.) * (.5 - .5 * wn.y) * exp(-y * .12) * .3;
-    ${o.car ? "vec3 E = (diffuseColor.rgb * (P == 7. ? .35 : 1.) + .012) * (L + B); totalEmissiveRadiance += E / (1. + 1.3 * max(E.r, max(E.g, E.b)));      // white paint and chrome under a street light, not a light of their own" : "totalEmissiveRadiance += (diffuseColor.rgb + .008) * (L + B);"}`}
+    ${o.car ? "vec3 E = (diffuseColor.rgb * (P == 7. ? .35 : 1.) + .012) * (L + B); totalEmissiveRadiance += E / (1. + .9 * max(E.r, max(E.g, E.b)));      // white paint and chrome under a street light, not a light of their own" : "totalEmissiveRadiance += (diffuseColor.rgb + .008) * (L + B);"}`}
     ${o.car ? `
     // a car at night is mostly what it reflects: lit up road down low, a glowing strip at the horizon with the lights in it, lamps overhead, dark sky. they slide as you move
     // paint, glass and chrome are sharp. bedliner, rubber and trim get the same thing smeared into a sheen
     if (vOff < .5 && P < 99.) { vec3 v = normalize(uCam - vWP), rw = reflect(-v, wp); float sh = P < 1.5 || P == 7. || P == 9. || P == 11. || P == 12. || P == 16. || P == 18. ? 1. : 0., fr = pow(1. - clamp(dot(v, wp), 0., 1.), 4.), F = (P == 7. ? .55 : P == 16. || P == 18. ? .4 : sh > .5 ? .06 : .035) + (sh > .5 ? .75 : .22) * fr;
       vec3 near_ = spill(vWP.xz + rw.xz * 6., 22.) + uFog * uNight * 2.5, gnd = spill(vWP.xz + rw.xz * min(10., y / max(-rw.y, .08)), mix(7., 2.5, sh)) * .3;
       vec2 st = rw.xz / (abs(rw.y) + .3); float n = texture2D(uNoise, st * .23 + vWP.xz * .011).r, m = texture2D(uNoise, st.yx * .61 - vWP.zx * .017).g, band = exp(-pow((rw.y - .1) / mix(.4, .16, sh), 2.)), dots = smoothstep(.6, .72, n * .55 + m * .45) * smoothstep(.0, .15, rw.y) * smoothstep(.95, .5, rw.y);
-      vec3 sky_ = near_ * (band * .5 + .05 + dots * sh * 1.6); vec3 hv = normalize(l + v); float hl = max(dot(wp, hv), 0.) * step(0., nl), sp = sh > .5 ? pow(hl, 160.) * 1.6 : pow(hl, 9.) * .045;
-      vec3 raw = textureLod(uLM, uv, 0.).rgb; totalEmissiveRadiance += (mix(gnd, sky_, smoothstep(-.06, .06, rw.y)) * F * 1.4 + raw / (1. + raw * .3) * sp) * (1. - burnt * .8) * (1. - .5 * kD); totalEmissiveRadiance += vec3(.034, .037, .046) * uNight * (.1 + .3 * max(wp.y, 0.) + .9 * fr) * (sh > .5 ? 1. : .7);      // a little glow off the sky, so a dark car on a dark street still has a shape
+      vec3 sky_ = near_ * (band * .5 + .05 + dots * sh * 1.6); vec3 hv = normalize(l + v); float hl = max(dot(wp, hv), 0.) * step(0., nl), sp = sh > .5 ? pow(hl, 160.) * .55 : pow(hl, 9.) * .045;
+      vec3 rf = mix(gnd, sky_, smoothstep(-.06, .06, rw.y)) * F; rf /= 1. + 2.5 * max(rf.r, max(rf.g, rf.b));      // a black car has to stay black with somebody's brights on it
+      totalEmissiveRadiance += (rf + tame(textureLod(uLM, uv, 0.).rgb) * sp) * (1. - burnt * .8) * (1. - .5 * kD); totalEmissiveRadiance += vec3(.034, .037, .046) * uNight * (.1 + .3 * max(wp.y, 0.) + .9 * fr) * (sh > .5 ? 1. : .7);      // a little glow off the sky, so a dark car on a dark street still has a shape
       }` : ""}
     ${o.road || o.ground ? "totalEmissiveRadiance += L * L * .05 * (uWet * .45 + pud * 1.7) * (.75 + .5 * texture2D(uNoise, vWP.xz / 2.7).b) * (1. - uMirK.x);" : ""}
   } ${o.road || o.ground ? `
