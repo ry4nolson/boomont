@@ -130,7 +130,7 @@ lights come in two halves, both in render3d.js. `light` is what lands on the gro
 
 `uHt` is a height map of whatever's near the camera, drawn from above every frame. it darkens ground next to tall things and stops street lights at walls. `TEX.litter` is one sheet of 16 flat things (manholes, leaves, weeds, patches). `litter()` in world.js lays them down, `clutter()` and `extras()` do the things that stand up. cars and people get `iMo` (steer, wheel spin, driver) per instance.
 
-`Q` in main.js is the list of graphics levels. auto walks down it when frames get slow. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
+`Q` in main.js is the list of graphics levels. auto goes down one when it can't hold 30, never to go faster than that. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
 
 `web/awake.js` keeps the phone's screen on while you're playing, and lets it sleep on the pause menu. it uses the browser's wake lock, or a tiny hidden video where that's blocked. `AWAKE.how` in the console says which one is on.
 
@@ -138,7 +138,7 @@ lights come in two halves, both in render3d.js. `light` is what lands on the gro
 
 two halves. the stress test finds out what a real phone or computer can take, and the budget keeps updates under it.
 
-**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about three minutes: every graphics level, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. it does every camera and ends with something you can copy and send. it doesn't change your settings.
+**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about three minutes: every graphics level, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. the drives run the way the game does, held to an even 30 or 60, and say how many frames were late. it does every camera and ends with something you can copy and send. it doesn't change your settings.
 
 **the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. it runs by itself on every pull request (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. it unloads far off blocks between spots, so where it was before doesn't change the numbers. in the real game they hang around a while.
 
@@ -148,7 +148,11 @@ npx playwright install chromium
 node tools/budget.js
 ```
 
-**only drawing what you can see.** trees, fences, cars, people and signs are each one big pile that covers every direction around you, and the graphics chip used to draw all of it twice, even the stuff behind the camera. now `sift` in `render3d.js` sorts each pile every frame: things that can throw a shadow into view, then things you can only see, and the rest gets skipped. the mirrors count as looking. if you add a new pile, make it with `inst` and finish it with `done` and it gets this for free. don't change `count` after that. if a shader moves something way outside its own shape, set `reach` on the mesh bigger or it'll blink out at the edge of the screen.
+**only drawing what you can see.** trees, fences, cars, people and signs are each one big pile that covers every direction around you, and the graphics chip used to draw all of it twice, even the stuff behind the camera. now `sift` in `render3d.js` sorts each pile every frame: things that can throw a shadow into view, then things you can only see, and the rest gets skipped. the mirrors look the other way, so on their turn they get their own sort. if you add a new pile, make it with `inst` and finish it with `done` and it gets this for free. don't change `count` after that. if a shader moves something way outside its own shape, set `reach` on the mesh bigger or it'll blink out at the edge of the screen.
+
+**an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time.
+
+**hitches and flicker.** new blocks load in bites of about 4 ms a frame. if you add something slow to `buildChunk`, make it a generator and `yield` inside it. streets overlap at every corner, a millimeter apart, and a graphics chip can't always tell which is on top. so asphalt doesn't write depth, it gets painted in order (`tar` in world.js). don't skip redrawing shadows on some frames to save time either. your own car's shadow jumps back and forth.
 
 it only counts. it can't tell you if the javascript got slow or a shader got heavier, there's no graphics chip on those machines. that's what the stress test is for, so run it again after anything big.
 

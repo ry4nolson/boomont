@@ -6,7 +6,7 @@
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), zlib = require("zlib"), { chromium } = require("playwright");
 const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : process.argv[i + 1]; };
-const { limits: LIMITS, goals: GOALS } = JSON.parse(fs.readFileSync(path.join(__dirname, "budget.json"), "utf8")), JOBS = +arg("jobs", 3);
+const { limits: LIMITS } = JSON.parse(fs.readFileSync(path.join(__dirname, "budget.json"), "utf8")), JOBS = +arg("jobs", 3);
 const THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js");
 const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp", ".css": "text/css" };
 
@@ -65,8 +65,8 @@ async function measure(web) {
 const LABEL = { calls_down: "draw calls, straight down", calls_behind: "draw calls, behind the car", calls_seat: "draw calls, driver's seat", tris_down: "million triangles, straight down", tris_behind: "million triangles, behind the car", tris_seat: "million triangles, driver's seat", sent: "mb sent to the chip every frame", textures: "pictures in memory, mb", shapes: "shapes in memory, mb", download: "download before you can play, mb" };
 (async () => {
   const base = arg("base"), now = await measure(path.resolve(arg("web", path.join(__dirname, "../web")))), was = base ? await measure(path.resolve(base)) : null, f = v => v < 10 ? v.toFixed(2) : String(Math.round(v)), over = [];
-  const T = [`| what | ${was ? "main | " : ""}this one | limit | room left | goal for 60 fps | worst spot |`, `|---|${was ? "---|" : ""}---|---|---|---|---|`];
-  for (const k in LABEL) { if (!now.m[k]) continue; const [v, spot] = now.m[k], lim = LIMITS[k]; if (v > lim) over.push(`${LABEL[k]}: ${f(v)}, the limit is ${f(lim)}${spot ? `, at ${spot}` : ""}`); T.push(`| ${LABEL[k]} | ${was ? (was.m[k] ? f(was.m[k][0]) : "") + " | " : ""}${f(v)} | ${f(lim)} | ${v > lim ? "over" : Math.round((1 - v / lim) * 100) + "%"} | ${GOALS[k] ? f(GOALS[k]) : ""} | ${spot || ""} |`); }
+  const T = [`| what | ${was ? "main | " : ""}this one | limit | room left | worst spot |`, `|---|${was ? "---|" : ""}---|---|---|---|`];
+  for (const k in LABEL) { if (!now.m[k]) continue; const [v, spot] = now.m[k], lim = LIMITS[k]; if (v > lim) over.push(`${LABEL[k]}: ${f(v)}, the limit is ${f(lim)}${spot ? `, at ${spot}` : ""}`); T.push(`| ${LABEL[k]} | ${was ? (was.m[k] ? f(was.m[k][0]) : "") + " | " : ""}${f(v)} | ${f(lim)} | ${v > lim ? "over" : Math.round((1 - v / lim) * 100) + "%"} | ${spot || ""} |`); }
   const text = (over.length ? "over budget.\n\n" + over.map(o => "- " + o).join("\n") : "under budget.") + "\n\n" + T.join("\n"); console.log(text);
   if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, "## what this asks of a phone\n\n" + text + "\n"); if (arg("json")) fs.writeFileSync(arg("json"), JSON.stringify(now, null, 1));
   if (over.length) { if (process.env.GITHUB_ACTIONS) for (const o of over) console.log("::error::" + o); process.exit(1); }
