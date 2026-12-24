@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>409</title>
-<meta name="claude:search" content="A small, drivable parody of Beaumont, Texas in the browser, built from its real streets and houses, traffic, day and night, storms, radio stations and a gps map. Seen from above like the early GTA games, with touch controls and controller support. Cops and seven missions if you turn them on.">
+<meta name="claude:search" content="A small, drivable parody of Beaumont, Texas in the browser, built from its real streets and houses, traffic, day and night, storms, radio stations and a gps map. Seen from above like the early GTA games, with touch controls and controller support. Cops and nine missions if you turn them on.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&display=swap">
 <style>
@@ -46,6 +46,8 @@
   #preview { position: absolute; left: 50%; bottom: var(--sb); transform: translateX(-50%); white-space: nowrap; font-size: 13px; line-height: 14px; padding: 0 8px; background: rgba(10,10,12,.72); border-radius: 4px 4px 0 0; color: var(--sodium); } #title #tnote { margin-top: 12px; color: var(--sodium); }
   #top { position: absolute; left: 50%; top: calc(20px + var(--st)); transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; }
   #timer { font-size: 42px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } #timer.low { color: var(--bad); }
+  #score { font-size: 25px; font-weight: 800; line-height: 1.1; white-space: pre; padding: 4px 14px 5px; border-radius: 4px; background: rgba(10,10,12,.72); } body.touch #score { font-size: 19px; } @media (max-width: 639px) and (orientation: portrait) { body.touch #score { margin-top: 205px; } }
+  #shot { position: absolute; left: 0; top: 0; width: 16px; height: 92px; border-radius: 4px; overflow: hidden; background: rgba(10,10,12,.72); box-shadow: 0 0 0 2px rgba(246,240,226,.85); will-change: transform; } #shot i { position: absolute; left: 0; right: 0; background: #5fd06a; } #shot b { position: absolute; left: 0; right: 0; bottom: 0; border-top: 4px solid #fff; background: rgba(255,176,58,.55); }      /* hoops: hold it, let go in the green */
   #meter { display: flex; align-items: center; gap: 10px; } #meter i { display: block; width: 170px; height: 10px; background: rgba(0,0,0,.55); box-shadow: 0 0 0 1px rgba(255,255,255,.2); } #mb { display: block; height: 100%; }
   #low { position: absolute; left: 50%; bottom: calc(34px + var(--sb)); transform: translateX(-50%); width: max(300px, min(620px, calc(100vw - 800px))); display: grid; justify-items: center; gap: 10px; text-align: center; }
   #obj { font-size: 24px; line-height: 1.15; text-wrap: balance; background: rgba(10,10,12,.6); padding: 7px 16px 8px; border-radius: 4px; }
@@ -120,6 +122,8 @@
     body.touch #tc :is(#t-map, #t-pause) { top: calc(var(--r) + var(--st)); } body.touch #tc :is(#t-pause, #t-cam) { right: calc(92px + var(--sr)); } body.touch #tc :is(#t-cam, #t-in) { top: calc(var(--r) + 56px + var(--st)); } body.touch #tc :is(#t-radio, #t-out) { top: calc(var(--r) + 112px + var(--st)); }
     body.touch.playing #b-full { left: auto; right: calc(18px + var(--sr)); top: calc(var(--r) + 168px + var(--st)); }
     body.touch #tc #t-more { right: calc(92px + var(--sr)); top: calc(var(--r) + 168px + var(--st)); } #tc #t-fire { width: 60px; height: 60px; font-size: 15px; right: calc(126px + var(--sr)); bottom: calc(184px + var(--sb)); } }
+  /* upright, the meter and the clock go under the street name. in the middle they were behind the buttons */
+  @media (orientation: portrait) and (max-width: 639px) { body.touch #top { left: calc(14px + var(--sl)); top: calc(172px + var(--st)); transform: none; justify-items: start; } body.touch #meter { flex-wrap: wrap; gap: 4px; width: 172px; line-height: 1.1; } body.touch #meter i { width: 150px; } }
   @media (orientation: portrait) and (max-width: 383px) { #tc #stick { left: calc(82px + var(--sl)); } }
   @media (orientation: landscape) and (max-height: 340px) { #tc #stick { top: calc(100% - 86px - var(--sb)); } }
   @media (orientation: landscape) and (max-height: 450px) { body.touch #tc :is(#t-in, #t-out, #t-radio, #t-more) { top: calc(var(--r) + 54px + var(--st)); } body.touch #tc #t-more { right: calc(200px + var(--sr)); } body.touch #tc #t-out { right: calc(72px + var(--sr)); } body.touch #tc #t-radio { right: calc(126px + var(--sr)); } body.touch #tc #t-door { right: calc(244px + var(--sr)); bottom: calc(28px + var(--sb)); }
@@ -140,7 +144,7 @@
 <div id="hud" hidden>
   <div id="tags"></div>
   <div id="help"><b>wasd</b> move or drive<br><b>e</b> get in, get out<br><b>space</b> handbrake, or jump<br><b>mouse</b> drag to look<br><b>- and +</b> zoom<br><b>v</b> camera<br><b>m</b> map<br><b>r</b> radio<br><b>p</b> everything else</div>
-  <div id="top"><div id="timer" hidden></div><div id="meter" hidden><span id="ml"></span><i><b id="mb"></b></i></div></div>
+  <div id="top"><div id="score" hidden></div><div id="timer" hidden></div><div id="meter" hidden><span id="ml"></span><i><b id="mb"></b></i></div></div>
   <div id="tr"><div id="stars"></div><div id="cash">$0</div><div id="cashd"></div><div id="gun"></div><div id="clock"></div><div id="fps" hidden></div></div>
   <div id="bl"><canvas id="radar"></canvas><div id="vitals"><i><b id="hp"></b></i><i><b id="ap"></b></i></div><div id="street"></div></div>
   <div id="preview" hidden></div>
@@ -149,7 +153,7 @@
   <div id="low"><div id="scan" hidden><b></b> <span id="said"></span></div><div id="toast" role="status"></div><div id="hint" hidden></div><div id="shop" hidden></div><div id="obj" hidden></div><button id="again" hidden></button></div>
   <div class="bars" id="b1"></div><div class="bars" id="b2"></div>
   <div id="big"><div id="bigt"></div><div id="bigs"></div></div>
-  <div id="dot" hidden></div><div id="tc"><div id="tzone"></div><div id="stick"><div id="nub"></div></div><button id="t-gas">gas</button><button id="t-brake">brake</button><button id="t-hb">slide</button><button id="t-door">get in</button><button id="t-fire" hidden>shoot</button><button id="t-more" hidden>more</button><button id="t-out">&minus;</button><button id="t-in">+</button><button id="t-map">map</button><button id="t-cam">view</button><button id="t-radio">radio</button><button id="t-pause">menu</button></div>
+  <div id="shot" hidden><i></i><b></b></div><div id="dot" hidden></div><div id="tc"><div id="tzone"></div><div id="stick"><div id="nub"></div></div><button id="t-gas">gas</button><button id="t-brake">brake</button><button id="t-hb">slide</button><button id="t-door">get in</button><button id="t-fire" hidden>shoot</button><button id="t-more" hidden>more</button><button id="t-out">&minus;</button><button id="t-in">+</button><button id="t-map">map</button><button id="t-cam">view</button><button id="t-radio">radio</button><button id="t-pause">menu</button></div>
 </div>
 <div id="demo" hidden><div id="dk"></div><div id="dsay"></div><div id="dradio" hidden><b></b> <span></span></div><div id="dstars" hidden></div></div>
 <div id="title" hidden>
@@ -192,11 +196,14 @@
 <script src="brutus.js"></script>
 <script src="eleventh.js"></script>
 <script src="booth.js"></script>
+<script src="hoops.js"></script>
+<script src="brawl.js"></script>
 <script src="colon.js"></script>
 <script src="places.js"></script>
 <script src="jungle.js"></script>
 <script src="homes.js"></script>
 <script src="dance.js"></script>
+<script src="works.js"></script>
 <script src="shaders.js"></script>
 <script src="gator.js"></script>
 <script src="plants.js"></script>

@@ -90,7 +90,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - paint shops clear your stars. pawn shops sell guns. both sit where osm says those businesses are.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
-- nine missions. seven come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels. action shots and clean getaway are made up. how they work is under "the missions".
+- ten missions. seven come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels. action shots, past due and clean getaway are made up. how they work is under "the missions".
 - three radio stations, engines, sirens and rain, all synthesized.
 
 ## the code
@@ -118,6 +118,8 @@ plain scripts, loaded in this order, all in `web/`:
 - `eleventh.js` is the corner of 11th hour and i-10: famished hamish's and the whispering overpass apartments
 - `booth.js` is all your bad sides, the 360 photo booth, and the camera move that goes with it
 - `colon.js` is the colonoscopy, the strip mall with the columns, and aspartame's downtown, where the boss eats
+- `hoops.js` is wilco park: the court, the ball, the hoa and the game you play against them
+- `brawl.js` is the two bars, lil' woozy's and poor decisions, and the fights in their parking lots
 - `dance.js` is gator dance co: the building, the signs and the show
 - `jungle.js` is big mama's plants: the picture sheet they're cut from and how each one grows
 - `colossus.js` is the giant coming out of the roof behind the skeleton yard, the skull you park under and the sand worm
@@ -343,9 +345,23 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 `node tools/popcheck.js` drives around town in every view, plus the stress test movie, and counts anything that pops in or out in plain sight. it was over 600 before this and a handful of far off specks after. it takes about two minutes, or name a view to do just that one. `--max 5` makes it fail past five.
 
+## road work
+
+seven spots are torn up, all of them open sometime around 2030: i-10 by 11th, the eastex, cardinal, the i-10 feeder, north 11th, and north and south major. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
+
+![road work](plans/road-work.jpg)
+
+- `ZONES` at the top is the list. a new one is two spots on the road, which side is shut, how many lanes, and how long. barrels, signs, machines, dirt and the crew lay themselves out from that. keep it between two junctions with 60 meters to spare in front, and never shut every lane.
+- nothing on mlk, ever, and nothing by anybody's house.
+- traffic gets over when there's room. if there isn't, they wait at the barrels till somebody in the open lane lets one in. the gps line stays in the open lane too.
+- all of it falls over. barrels don't cost you anything, a digger does. the water filled walls are full of water. the trucks parked in there are real, so you can take one.
+- one guy digs and the rest look at the hole. they run if you come through the barrels, then walk back when it's quiet.
+- the signs are letters made out of flat strips (`STROKES` in models.js), so they don't use any picture memory.
+- after touching it run `node tools/workcheck.js`. it drives traffic through every zone and says who got stuck, who hit a barrel and whether the gps line goes over one.
+
 ## the cars
 
-every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 12 its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
+every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 13 its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
 
 a body is a skin stretched around the car's outline with the wheel arches cut out. lamps, grilles, bumpers and trim are patches laid on that skin, so they wrap the corners. the cab is a second skin on top. to change a car, edit its numbers in carkinds.js. size and how it drives live in `VEH` in models.js, and the wheels sit where they always did.
 
@@ -353,7 +369,9 @@ there are two of each: about 15,000 triangles up close, about 3,500 far off. ren
 
 the up close ones have glass you can see through (`web/seats.js`). it adds about 500 triangles of seats, dash and wheel to the car's own mesh, pulls the real windows out into a second mesh that gets drawn last, and the shader hollows out the cabin, since the body runs right through it. the driver is one of the people, sat down, hands bent to reach that car's wheel. the first time somebody sits in a kind of car it measures the roof over their head (`bend`). if it's tight they lean back, and if that's still not enough they get a little smaller. boots and robes stop at the car's floor, door and front wheel. drag them out and it's the same person. behind the car and in the driver's seat you only get drivers within 30 m. far off cars have plain dark glass.
 
-a new car gets all of it for free if it's made with `cab()` and has a line in `CABIN` (cockpit.js). glass that's just stuck on a wall stays solid.
+a new car gets all of it for free if it's made with `cab()` and has a line in `CABIN` (cockpit.js). glass that's just stuck on a wall stays solid. it also needs its tire size in `WHEEL` (render3d.js), and if it's a hatch, its name in `NOTRUNK` (wreck.js). if a back corner turns black, the cab reaches too far back into where the body curves in.
+
+the tantrum is the little blue hatchback, because somebody asked for one. it's always blue. slow, light, easy to turn. about 1 in 20 cars in traffic. picture: plans/tantrum.jpg.
 
 ## the rat rod
 
@@ -475,6 +493,10 @@ dr. lockedup is the other end of that same strip, the store on the east corner a
 
 big brutus is the pizza place in the corner between them. somebody drove a car through the front of the real one in december 2026 and it made the news, so ours has a hole you can drive into. `tools/brutus.py` cuts the hole in the map, it runs after `lockedup.py`, and `HOLE` in there and in `web/brutus.js` have to say the same thing. people went to the hospital over the real one, so the jokes are on the store and the hole, never on a driver, and nobody's hurt in ours. the car in there is a parked car like any other (`CAR`), beat up on purpose with `as`, and you can have it. on a phone its signs go in its own spot in the big picture of tall signs, so it doesn't cost any picture memory. the pizza's on the roof so you can find it from straight above. `plans/brutus.jpg` is what it looks like.
 
+lil' woozy's is on the end of a strip on felon, and poor decisions is a two story bar in a lot on mullet creek. after 8:45 at night there's a circle in the lot with 13 people around it and two of them fighting. stand there and watch, or walk in the circle (or hit somebody in it) and you're in. it's fists only, five of them in a row, each one tougher, and it pays $25 up to $250. they swing with a windup, so back up when you see it. hit them two or three times quick and they cover up, and hitting that just makes the next one hurt. lose and you wake up by the curb with 55 health and up to $20 lighter. it works with cops and missions off, and it's never a crime. a gunshot, a car in the circle or cops on you and everybody runs for about a minute. they go home at 3.
+
+all of it's `web/brawl.js`. who you fight and how hard they hit is `FOES`, the spots are `BARS`. anybody in the lot has `p.brawl`, and `hurt` in game.js turns them back into a regular person first, so guns and cars work like always. it's only on your screen, friends don't see your fight. `node tools/brawlcheck.js` watches one at both bars, wins five, loses one on purpose and scares everybody off, in under a minute. picture: `plans/bar-fights.jpg`.
+
 the corner of 11th hour and i-10 has famished hamish's, a bar and grill, and whispering overpass, the apartments behind it. people asked for that corner. both places are made up, and so are the names. `tools/eleventh.py` puts them on the map, it runs after `brutus.py`. two plain stores and a little loop road made room. everything else is `web/eleventh.js`: `hamish` is the bar, `wing` is one apartment building (doors off a walk, stairs in the middle, and `bad` is the one door that doesn't match) and `pool` is the pool. nobody cleans it. the buildings are 1, 2 and 4. on a phone the signs go in the bar's own spot in the big picture of tall signs, same as big brutus. the clean plate on the roof is how you find the bar from straight above, and eating there works like the tacos do. jokes are on the pool, the landlord and the trucks, not on whoever lives there. `plans/eleventh.jpg` is what it looks like.
 
 all your bad sides is a 360 photo booth on laurel by the interstate. it's made up, and so's the name. stop on the round platform, in a car or on foot, and time slows down, the camera goes around you twice and the arm shoots fake money at you. it works with missions off. there's no map tool to run, `web/booth.js` builds all of it, and its signs use their own spot in the big picture of tall signs. the arm always stays on the far side from you so you can't run into it. `plans/booth.jpg` is what it looks like.
@@ -484,6 +506,10 @@ the camera part works anywhere: `BOOTH.shoot({ secs, turns, slow, r, up, done })
 the colonoscopy is the l shaped strip on felon at downleaux with hyena's in it, and aspartame's is the old three story place downtown at boobie and no parkin'. both buildings were already on the map, so there's no tool to run. `web/colon.js` puts up the columns and the walk roof, the table out front, the big sax and the signs. the columns come down if you hit them. clean getaway goes to both. on the big map their names wait till you zoom in a little (`late` in world.js), there's no room for them all the way out. `plans/clean-getaway.jpg` is what it looks like.
 
 a place like that has two halves. `place(c)` runs once and does the lights, strings and parking. `raise(c, { loose, box, bucket })` runs every time the block gets built and does anything with a shape. put a `loose` in `place` and it's too late: it won't fall over, and it gets built into some other block.
+
+wilco park is a basketball court on old downleaux, and the hoa thinks it's theirs. park and hoa are both made up. walk onto the ball and you can shoot around. stand still in the middle and you play them one at a time, the treasurer to 3, the secretary to 4, the president to 5. inside is 1, past the arc is 2. any action button shoots: hold it, let go in the green. close to the rim it's a dunk. on defense the same buttons steal, and jump blocks. new ball means taking it back out past the line first. walk off and that's a forfeit. it works with missions off, and past due is the same three games plus getting out of there after.
+
+all of it is `web/hoops.js`, no map tool to run. how good each one is lives in `CREW` and what they say is in `SAID`. whether a shot goes in gets decided when you let go, and the ball just flies there. everything falls over, hoops too, and nobody plays till the block comes back if you run over the north one. `raise` builds what can fall over every time the block gets built, `place` only does the lights. `plans/hoops.jpg` is what it looks like.
 
 pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
@@ -525,6 +551,7 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 
 - **the line under the name:** `story` if it really happened, and it says "true story" in front of it. `tale` if we made it up.
 - **places:** never type in a spot and hope. `street`, `tail`, `house`, `flats` and `poi` find real ones, `road` puts it on the street, and cars and things slide over by themselves if there's a building in the way.
+- **on foot:** a mission doesn't need a `m.vital`. without one, checkpoints put you back on foot where you were standing. past due does that till you take the president's car.
 - **clocks:** `drivetime(from, to, speed)` is how long the real route takes. add slack to that.
 - **checkpoints:** wrap a step in `save(...)`. coming back runs the mission's setup again, then moves `m.vital`, reloads it, and restores every number on `m`. so keep the mission's numbers on `m`, not in a `let`, and don't pick random places in the setup. the second argument goes easy on the numbers, so nobody comes back with 2 seconds on the clock.
 - **things that hop in the truck:** give an item `fly = { t: 0, x, y, z, into: v }` and it lands in the next slot in the bed, even if the truck's moving. `gone: 1` and it disappears at the other end. set `m.draw` for anything a mission has to light up every frame. not my barrels uses all of it.
@@ -532,7 +559,7 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 - **what it says on screen:** on a phone the clock and the meter share a line up top, and the radio, the job and little messages stack under them. the radio is one line at a time there, like subtitles, in step with the recording (`oneLine` in hud.js). a computer gets the whole call at once. a job over 45 letters goes away after ten seconds of driving (`objFade` in hud.js). stop, or open the menu, and it's back.
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
 
-`node tools/missioncheck.js` has a robot play all nine start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+`node tools/missioncheck.js` has a robot play all ten start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
 
 ## what's solid and what breaks
 
