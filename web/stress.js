@@ -107,7 +107,7 @@ const STRESS = (() => {
     const rnd = Math.random; let sd = 409; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;      // the same dice every time, so two runs are the same drive
     pub.paced = true;
     for (const [i, q] of L.entries()) {
-      const rows = new Map(); sd = 409 + i * 1000; MOVIE.set(q, () => {}); await wait(1.2);
+      const rows = new Map(); sd = 409 + i * 1000; try { MOVIE.set(q, () => {}); } catch (e) { console.warn(e.message); (out.lost = out.lost || []).push(q.name); far(secs[i]); continue; } await wait(1.2);
       reel = sh => { const k = VIEWS.find(v => v === { down: TOP, behind: BACK, seat: SEAT }[sh.name]) ?? MOV; if (!rows.has(k)) rows.set(k, blank()); return rows.get(k); };
       const end = MOVIE.roll(); far(secs[i]); dark(false); card(q.name, q.say); setTimeout(() => card(""), 4200); await end; reel = null; log = null; for (const [cam, l] of rows) out.rows.push(Object.assign({ what: "drive", cam, scene: q.name, pace: MAIN.pace }, tally(l))); await dark(true);
     }
@@ -125,7 +125,7 @@ const STRESS = (() => {
     const R = out.rows, dr = R.filter(r => r.what === "drive"), cr = R.filter(r => r.what === "crowd"), T = [], nm = c => c === MOV ? "movie camera" : NAME[c];
     const head = [...VIEWS].map(cam => { const l = cr.filter(r => r.cam === cam), ok = l.filter(r => r.fps >= 30).pop(), bad = l.find(r => r.fps < BROKE), d = dr.filter(r => r.cam === cam), late = Math.round(d.reduce((a, r) => a + r.late, 0) / (d.length || 1)); return `${nm(cam)}: ${late}% of frames late on the drive. ${bad ? `dropped under ${BROKE} at ${bad.c} cars` : ok ? `still over 30 with ${ok.c} cars` : "right around 30 in traffic"}.`; });
     const ln = r => `${r.fps} fps, slow ones ${r.slow} ms, code ${r.code}, gpu ${r.gpu ?? "?"}, ${r.calls} calls, ${r.tris}m tris`;
-    T.push("409 stress test, version 4", ...about(), "", ...head, "", "THE DRIVE, held to an even 30 or 60"); let was = ""; for (const r of dr) { if (r.scene !== was) T.push("", was = r.scene); T.push(`${nm(r.cam)}: ${ln(r)}, ${r.late}% late, worst ${r.worst} ms, ${r.long} hiccups`); }
+    T.push("409 stress test, version 5", ...about(), "", ...head, "", "THE DRIVE, held to an even 30 or 60"); if (out.lost) T.push(`skipped, couldn't find the way: ${out.lost.join(", ")}`); let was = ""; for (const r of dr) { if (r.scene !== was) T.push("", was = r.scene); T.push(`${nm(r.cam)}: ${ln(r)}, ${r.late}% late, worst ${r.worst} ms, ${r.long} hiccups`); }
     T.push("", "THE JAM, as fast as it'll go"); for (const cam of [...VIEWS, MOV]) { T.push("", nm(cam)); for (const r of cr.filter(q => q.cam === cam)) T.push(`${r.c} cars ${r.p} people: ${ln(r)}`); }
     out.text = T.join("\n"); out.done = true; panel(head, out.text);
   }
