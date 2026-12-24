@@ -39,10 +39,10 @@ const BUMP = (() => {
   }
   // plants you drive right through. they lie down and that's it
   const SOFT = new Set(["bush", "fern", "bigleaf", "bamboo", "banana", "creeper", "vinewall", "flamingo", "roundbush", "yucca"]);
-  const FOLDS = new Set(["pool", "tramp", "shed", "toys", "umbrella"]);                       // comes apart where it stands
+  const FOLDS = new Set(["pool", "tramp", "shed", "toys", "umbrella", "wdirt", "wwall"]);                       // comes apart where it stands
   // how much of your speed is left, and how fast you have to be going. slower than that and you have to lean on it a second
-  const KEEP = { lamp: 0.72, finelamp: 0.75, lotlamp: 0.6, signal: 0.72, powerpole: 0.5, dumpster: 0.55, hydrant: 0.85, shed: 0.5, pool: 0.5, boat: 0.5, xfmr: 0.5, propane: 0.65, ac: 0.8, tramp: 0.8, swing: 0.85, logs: 0.7, spool: 0.8, orangetree: 0.7, carcover: 0.5, giant: 0.8, pirate: 0.8, windmill: 0.85, trailer: 0.45, xtree: 0.7, planterbox: 0.8, birdbox: 0.85, stick: 0.99 };
-  const HARD = { lamp: 2.5, finelamp: 2.5, lotlamp: 3, signal: 3, powerpole: 4, dumpster: 2.5, shed: 3, pool: 2.5, boat: 3, xfmr: 3, propane: 2, logs: 2, carcover: 4, trailer: 4, xtree: 2 };
+  const KEEP = { lamp: 0.72, finelamp: 0.75, lotlamp: 0.6, signal: 0.72, powerpole: 0.5, dumpster: 0.55, hydrant: 0.85, shed: 0.5, pool: 0.5, boat: 0.5, xfmr: 0.5, propane: 0.65, ac: 0.8, tramp: 0.8, swing: 0.85, logs: 0.7, spool: 0.8, orangetree: 0.7, carcover: 0.5, giant: 0.8, pirate: 0.8, windmill: 0.85, trailer: 0.45, xtree: 0.7, planterbox: 0.8, birdbox: 0.85, stick: 0.99, cone: 0.99, wbarrel: 0.985, wgate: 0.95, wwall: 0.85, wjohn: 0.8, wpipes: 0.6, wrebar: 0.97, wdirt: 0.72, wtower: 0.7, warrowl: 0.75, warrowr: 0.75, wboard: 0.75, wdigger: 0.4, wroller: 0.42, wcrane: 0.35 };
+  const HARD = { lamp: 2.5, finelamp: 2.5, lotlamp: 3, signal: 3, powerpole: 4, dumpster: 2.5, shed: 3, pool: 2.5, boat: 3, xfmr: 3, propane: 2, logs: 2, carcover: 4, trailer: 4, xtree: 2, wwall: 1.5, wjohn: 1.5, wpipes: 3, wtower: 2.5, wdigger: 6, wroller: 6, wcrane: 7 };
   const TREE = { oak: [0.66, 6, 0.28, 7.4, 1.25], pear: [0.72, 4, 0.18, 7.6, 1.3], pine: [0.66, 5, 0.26, 12.2, 1.45], palm: [0.7, 4, 0.22, 7, 1.4] };          // keep, hard, trunk, how tall, how far over it goes
 
   // ---------------------------------------------------------------- where everything is
@@ -58,7 +58,7 @@ const BUMP = (() => {
     return out;
   }
   const propBox = (p, d, s = p.s || 1) => { const c = Math.cos(p.a), n = Math.sin(p.a); return { x: p.x + (d.x * c - d.z * n) * s, y: p.y + (d.x * n + d.z * c) * s, c, s: n, hw: d.hw * s, hl: d.hl * s, z0: p.z || 0, z1: (p.z || 0) + d.ht * s }; };
-  function addProp(p) { const d = DIM[p.k]; if (!d || p.fix || p.hit || p.px || (p.z || 0) > 1 && p.k !== "lamp" && p.k !== "signal") return null; const e = propBox(p, d); return put(Object.assign(e, { o: p, k: p.k, soft: SOFT.has(p.k), keep: KEEP[p.k] || 0.95, hard: HARD[p.k] || 0.6, ht: d.ht * (p.s || 1) })); }
+  function addProp(p) { const d = DIM[p.k]; if (!d || p.fix || p.hit || p.px || (p.z || 0) > 1 && !p.wk && p.k !== "lamp" && p.k !== "signal") return null; const e = propBox(p, d); return put(Object.assign(e, { o: p, k: p.k, soft: SOFT.has(p.k), keep: KEEP[p.k] || 0.95, hard: HARD[p.k] || 0.6, ht: d.ht * (p.s || 1) })); }
   function addTree(t) {
     if (t.hit) return null; const T = TREE[t.k], z0 = t.z || 0; if (!T) return put({ x: t.x, y: t.y, c: 1, s: 0, hw: 0.5 * t.s, hl: 0.5 * t.s, z0, z1: z0 + t.s, o: t, k: "bush", soft: 1, tree: 1, keep: 1, hard: 0, ht: t.s });
     return put({ x: t.x, y: t.y, c: 1, s: 0, hw: T[2] * t.s, hl: T[2] * t.s, z0, z1: z0 + T[3] * t.s, o: t, k: t.k, tree: 1, keep: clamp(T[0] + (1 - t.s) * 0.3, 0.45, 0.9), hard: T[1] * clamp(t.s, 0.4, 1.3), ht: T[3] * t.s });
@@ -105,7 +105,7 @@ const BUMP = (() => {
     const D = Math.abs(Math.sin(p.fa) * e.c - Math.cos(p.fa) * e.s) * e.hw + Math.abs(-Math.sin(p.fa) * e.s - Math.cos(p.fa) * e.c) * e.hl; p.D = D;
     if (e.tree) { env.treeHit = 1; p.lie = e.soft ? 0 : TREE[e.k][4]; p.D = 0; p.vx = p.vy = 0; p.w = 0.35 + v * 0.03; if (e.soft) p.fold = 0.3; leaves(p.x, p.y, e.soft ? 0.3 : e.ht * 0.55, e.soft ? 6 : 26, e.soft ? 0.5 : 2, p.col); }
     else if (e.soft) { p.fold = 0.25; p.vx = p.vy = 0; p.w = 0; }
-    else if (FOLDS.has(e.k)) { p.fold = e.k === "umbrella" ? 0.3 : 0.14; p.vx = vx * 0.12; p.vy = vy * 0.12; p.w = 0; bits(p.x, p.y, 0.6, 14, tint(p)); if (e.k === "pool") for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, s = rand(2, 7); R3.puff({ x: p.x + Math.cos(a) * 2, y: p.y + Math.sin(a) * 2, z: 0.6, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rand(1, 5), life: 0.9, size: 0.35, grow: 1, r: 0.7, g: 0.8, b: 0.86, a: 0.6, grav: 12 }); } }
+    else if (FOLDS.has(e.k)) { p.fold = e.k === "umbrella" ? 0.3 : 0.14; p.vx = vx * 0.12; p.vy = vy * 0.12; p.w = 0; bits(p.x, p.y, (p.z || 0) + 0.6, 14, e.k === "wdirt" ? [0.4, 0.28, 0.18] : tint(p)); if (e.k === "pool" || e.k === "wwall") for (let i = 0; i < (e.k === "pool" ? 40 : 14); i++) { const a = Math.random() * TAU, s = rand(2, 7), q = e.k === "pool" ? 2 : 0.4; R3.puff({ x: p.x + Math.cos(a) * q, y: p.y + Math.sin(a) * q, z: (p.z || 0) + 0.6, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rand(1, 5), life: 0.9, size: 0.35, grow: 1, r: 0.7, g: 0.8, b: 0.86, a: 0.6, grav: 12 }); } }
     else if (e.k === "stick" && Math.random() < 0.4) { p.vx = p.vy = 0; p.w = 3 + v * 0.4; }      // this one's bolted down good. it slaps the street and stays there
     else if (e.ht > 2.4 || e.hw * e.hl > 1) { const k = e.ht > 2.4 && D < 0.6 ? 0.04 : 0.22; p.vx = vx * k; p.vy = vy * k; p.w = 0.5 + v * 0.05; }      // tall or heavy: goes over from the bottom
     else { p.vx = vx * 0.72 + rand(-1, 1); p.vy = vy * 0.72 + rand(-1, 1); p.vz = 1 + Math.min(4.5, v * 0.13); p.w = 2 + v * 0.22; p.spin = e.hw > 1 ? 0 : rand(-3, 3); }      // light enough to fly
@@ -117,6 +117,7 @@ const BUMP = (() => {
       if (p.vz || p.hop) { p.hop = (p.hop || 0) + p.vz * dt; p.vz -= 12 * dt; if (p.hop <= 0) { p.hop = 0; p.vz = p.vz < -3 ? -p.vz * 0.3 : 0; p.vx *= 0.6; p.vy *= 0.6; } p.air = p.hop > 0.02; busy = true; if (p.spin) p.a += p.spin * dt; }
       if (p.fold) { p.sq += (p.fold - p.sq) * Math.min(1, dt * 11); if (p.sq - p.fold > 0.01) busy = true; }
       else if (p.th < p.lie) { p.w += 7 * Math.sin(p.th + 0.06) / Math.sqrt(Math.max(0.5, p.ht * 0.3)) * dt; p.th += p.w * dt; busy = true; if (p.th >= p.lie) { p.th = p.lie; if (p.ht > 2.4) land(p); } }
+      if (p.wk && p.z > 0.3 && !p.fold) { const g = groundAt(p.x, p.y, p.z).z + 0.1; if (g < p.z - 0.02) { p.z = Math.max(g, p.z - dt * 7); busy = true; } }      // off the side of the interstate
       if (p.z > 0 && p.z < 0.3) p.z += (Math.max(p.low || 0, kerbAt(p.x, p.y) * CURB) - p.z) * Math.min(1, dt * 8);      // slid off the curb
       p.up = p.D * Math.sin(p.th); if (p.pose) p.pose(p); if (!busy && p.t > 0.3) moving.splice(i, 1);
     }
@@ -166,7 +167,7 @@ const BUMP = (() => {
   function quit(a, was) { Object.assign(a, was, { mode: "free", back: 0, v: 0, vx: 0, vy: 0, av: 0 }); GAME.eject(a); return true; }
   // runs a traffic car's own driving, then takes the step back if it ended up inside somebody
   function hold(a, run) {
-    const was = { ...a }; run(); if ((a.posts = (a.posts || 0) + 1) % 8 === 0) for (const e of near(a.x, a.y, a.len / 2)) if (e.k === "stick" && over(carBox(a), e)) knock(e, a.vx, a.vy);      // cut the corner too close
+    const was = { ...a }; run(); if ((a.posts = (a.posts || 0) + 1) % 8 === 0) for (const e of near(a.x, a.y, a.len / 2)) if ((e.k === "stick" || e.o && e.o.wk && e.keep > 0.9) && over(carBox(a), e)) knock(e, a.vx, a.vy);      // cut the corner too close
     if (a.back && a.mode === "lane" && !a.gone && yard(a, was)) return; if (a.dodge > 0 && !(was.dodge > 0) && !room(a)) { a.dodge = 0; a.stuck = 1.5; } if (a.mode !== "lane" || a.gone) return; if (a.ghost > 0) a.ghost -= DT; const now = carBox(a, a.x, a.y, a.a, -0.04), then = carBox(was, was.x, was.y, was.a, -0.04); let by = null;
     for (const o of NPC.near(a.x, a.y, 11)) { if (o === a || o.isPed || o.gone || a.ghost > 0 && o.mode === "lane" || Math.abs((o.z || 0) - a.z) > 2) continue; const b = carBox(o, o.x, o.y, o.a, -0.04), h = over(now, b); if (!h) continue; const h0 = over(then, b); if (!h0 || h[2] > h0[2] + 0.0005) { by = o; break; } }
     if (!by) { a.heldT = Math.max(0, (a.heldT || 0) - DT * 0.5); return; }

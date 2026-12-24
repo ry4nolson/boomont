@@ -35,12 +35,18 @@ const GUIDE = (() => {
     return t > 0.25 && arms.some(q => (!q[2].o || q[3] > 0) && q[0] * a.fx + q[1] * a.fy > Math.cos(t) + 0.03) ? way : 0;      // a fork, and we're not taking the straight one
   }
 
+  // a piece with road work on it gets cut where the work starts and stops, so the line can move over
+  function split(q) {
+    if (!q.r._wk) return [q]; const u = WORKS.along(q.r, q.d, q.ax, q.ay), at = [0, ...WORKS.cuts(q.r, q.d).map(c => c - u).filter(t => t > 1 && t < q.l - 1).sort((a, b) => a - b), q.l];
+    return at.slice(1).map((t, i) => { const p = t => [q.ax + q.fx * t, q.ay + q.fy * t, lerp(q.za, q.zb, t / q.l)], [ax, ay, za] = p(at[i]), [bx, by, zb] = p(t); return { ...q, ax, ay, bx, by, za, zb, l: t - at[i] }; });
+  }
+
   // ---------------------------------------------------------------- one smooth line down the right lane
   function build(route) {
-    const L = pieces(route); if (!L.length) return null; const turns = [], n = L.length;
+    const L = pieces(route).flatMap(split); if (!L.length) return null; const turns = [], n = L.length;
     for (let i = 0; i + 1 < n; i++) L[i].turn = turnAt(L, i);
     // the lane: whichever one the next turn wants, the right one if there isn't one coming
-    let want = 0; for (let i = n - 1; i >= 0; i--) { const q = L[i], l = NPC.lanes(q.r); if (q.turn) want = q.turn; q.o = q.r.o && q.d < 0 ? 0 : want < 0 ? l[0] : l[l.length - 1]; }
+    let want = 0; for (let i = n - 1; i >= 0; i--) { const q = L[i], l = NPC.lanes(q.r); if (q.turn) want = q.turn; q.o = q.r.o && q.d < 0 ? 0 : want < 0 ? l[0] : l[l.length - 1]; if (q.r._wk) q.o = WORKS.open(q.r, q.d, (q.ax + q.bx) / 2, (q.ay + q.by) / 2, q.o); }      // not through the barrels
     // on the inside of a corner the lanes cross before the street does, so points on either side of it can end up behind each other. those get dropped, or the line doubles back on itself
     const X = [], Y = [], Z = [], hold = [], mark = [], put = (x, y, z, f, corner) => {
       const ahead = k => (x - X[k]) * f.fx + (y - Y[k]) * f.fy > 0.5; if (corner) while (X.length > 1 && !hold[X.length - 1] && !ahead(X.length - 1)) { X.pop(); Y.pop(); Z.pop(); hold.pop(); } else if (X.length && !ahead(X.length - 1)) return; X.push(x); Y.push(y); Z.push(z); hold.push(corner);

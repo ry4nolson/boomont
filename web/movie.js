@@ -30,7 +30,7 @@ const MOVIE = (() => {
   // that, as one smooth line down a real lane, with how fast you can take every bit of it
   function line(spots, fast) {
     const legs = route(spots); if (!legs || !legs.length) return null; const raw = [];
-    for (const l of legs) { const N = NPC.lanes(l.r), off = N[N.length > 1 ? 1 : 0], a = l.i, b = l.i + l.d, p = l.r.p, z = l.r.z, n = Math.max(1, Math.round(l.L / STEP)); for (let k = 0; k < n; k++) { const t = k / n; raw.push([avg(p[2 * a], p[2 * b], t) - l.fy * off, avg(p[2 * a + 1], p[2 * b + 1], t) + l.fx * off, z ? avg(z[a], z[b], t) : 0]); } }
+    for (const l of legs) { const N = NPC.lanes(l.r), off = N[N.length > 1 ? 1 : 0], a = l.i, b = l.i + l.d, p = l.r.p, z = l.r.z, n = Math.max(1, Math.round(l.L / STEP)); for (let k = 0; k < n; k++) { const t = k / n, x = avg(p[2 * a], p[2 * b], t), y = avg(p[2 * a + 1], p[2 * b + 1], t), o = WORKS.open(l.r, l.d, x, y, off, 45); raw.push([x - l.fy * o, y + l.fx * o, z ? avg(z[a], z[b], t) : 0]); } }
     return smooth(raw, fast);
   }
   // same thing, but straight across whatever's there. no roads needed
