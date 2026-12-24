@@ -33,6 +33,7 @@ const SEATS = (() => {
   }
   // cut the glass out of a close up car and put the seats in. gives back the glass
   function open(type, g) {
+    if (VEH[type].bike) { at[type] = { box: { value: new THREE.Vector4() }, under: { value: new THREE.Vector2() } }; const none = new THREE.BufferGeometry(); none.setIndex([0, 0, 0]); for (const q in g.attributes) none.setAttribute(q, g.attributes[q]); return none; }      // nothing to sit inside of. bikes.js puts the rider on
     const f = COCKPIT.fit(type, g), n = g.attributes.position.count, ix = g.index.array, p = g.attributes.position.array, part = g.attributes.part.array, seam = g.attributes.seam.array, clear = [], rest = []; at[type] = f; f.sit = Math.max(f.E[1] - 0.76, f.fl + 0.1);
     { const w = f.cowl(f.HW * 0.9), z = f.ws0[2]; f.box = { value: new THREE.Vector4(z + 0.02, (w[2] - z) / (f.HW * f.HW * 0.81), f.back + 0.03, f.HW + 0.028) }; f.under = { value: new THREE.Vector2(f.fl, f.low + 0.05) }; if (type === "bus") { f.box.value.set(-3.64, 0, f.back, 1.08); f.under.value.set(1.6, 2.36); } if (COCKPIT.CABIN[type].open) f.under.value.set(0, 0); }      // the side by side is already hollow
     for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2], x = Math.abs(p[a * 3] + p[b * 3] + p[c * 3]) / 3; (Math.round(part[a]) === PART.glass && (type === "bus" ? x < 1 && p[a * 3 + 2] < -3.3 && p[a * 3 + 2] > -3.8 : seam[a * 2] > 9.5) ? clear : rest).push(a, b, c); }      // only real windows. mirrors and glass that's stuck on a wall stay solid
@@ -47,7 +48,7 @@ const SEATS = (() => {
   // who's in there. they stay the same person if you pull them out
   const sat = [];
   function rider(v) { if (v === window.GAME?.car || v === car) return GAME.player; if (!v.who) { v.who = makePerson(0, 0); if (v.cop || v.type === "cop" || v.type === "swat") { v.who.cop = 1; v.who.swat = v.type === "swat" ? 1 : 0; } } return v.who; }
-  function ride(v, m, i) { if (sat.length < 30 && at[v.type]) sat.push({ v, p: rider(v), M: m.instanceMatrix.array.slice(i * 16, i * 16 + 16) }); }
+  function ride(v, m, i) { if (sat.length < 30 && (at[v.type] || v.spec.bike)) sat.push({ v, p: rider(v), M: m.instanceMatrix.array.slice(i * 16, i * 16 + 16) }); }
   // fits one person in one car. if their head's in the roof they lean back some, and if that's not enough they get a little smaller.
   // gap says how much room is left over their head (people.js)
   function bend(type, P, B, gap) {

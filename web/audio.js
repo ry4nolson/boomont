@@ -13,6 +13,7 @@ const SFX = (() => {
     loops = { skid: loop("bandpass", 1500, 3.5), dirt: loop("lowpass", 380, 0.5), wind: loop("bandpass", 500, 0.4), rain: loop("highpass", 1700, 0.3), city: loop("lowpass", 170, 0.6), heli: loop("lowpass", 260, 1.2), fire: loop("bandpass", 700, 0.5) };
     const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.type = "square"; lfo.frequency.value = 13; lg.gain.value = 0; lfo.connect(lg).connect(loops.heli.g.gain); lfo.start(); loops.heliL = lg;
     for (let i = 0; i < 2; i++) { const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner(); o.type = "sawtooth"; o2.type = "square"; f.type = "bandpass"; f.frequency.value = 1100; f.Q.value = 0.8; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(p).connect(fx); o.start(); o2.start(); sirens.push({ o, o2, g, p }); }
+    bikes();
 // night bugs. band limited noise that swells, because a pure tone up here is just a beep that never stops
     const bugs = [[3600, 5, 0.23], [5200, 4, 0.37]].map(([f, q, r]) => { const l = loop("bandpass", f, q), o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = r; a.gain.value = 0; o.connect(a).connect(l.g.gain); o.start(); return { g: l.g, a }; }); loops.bugs = bugs;
     if (car !== player) engineOn(car);
@@ -76,7 +77,27 @@ const SFX = (() => {
     if (!ac) return; if (eng) { for (const o of eng.o) o.stop(); eng = null; }
     const g = ac.createGain(), lp = ac.createBiquadFilter(), sh = ac.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 2.6); } sh.curve = c; lp.type = "lowpass"; lp.frequency.value = 500; g.gain.value = 0;
     const o = [["sawtooth", 1, 0.5], ["sawtooth", 0.5, 0.55], ["square", 0.252, 0.4], ["triangle", 2.01, 0.16]].map(([t, k, a]) => { const q = ac.createOscillator(), h = ac.createGain(); q.type = t; h.gain.value = a; q.connect(h).connect(sh); q.start(); q.k = k; return q; }); sh.connect(lp).connect(g).connect(fx); eng = { o, g, lp, v, gear: 0, rpm: 0.2 };
-    if (cur < STATIONS.length) { api.radio(cur); if (typeof HUD !== "undefined") HUD.station(STATIONS[cur].name); }
+    if (v.spec.bike) api.radio(-1); else if (cur < STATIONS.length) { api.radio(cur); if (typeof HUD !== "undefined") HUD.station(STATIONS[cur].name); }
+  }
+  // dirt bikes and quads, the four loudest. you hear these from a quarter mile off, way before you see one. close up it's all the high end, far away it's just the note
+  let buzz = []; const HEAR = 460;
+  function bikes() {
+    const c = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 3.4 + 0.5) - 0.46; }
+    for (let i = 0; i < 4; i++) { const sh = ac.createWaveShaper(), body = ac.createBiquadFilter(), far = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner(), n = ac.createBufferSource(), ng = ac.createGain(); sh.curve = c; body.type = "peaking"; body.gain.value = 11; body.Q.value = 1.1; far.type = "lowpass"; g.gain.value = 0; n.buffer = noiseBuf; n.loop = true; ng.gain.value = 0.12; n.connect(ng).connect(sh);
+      const o = [["sawtooth", 1, 0.6], ["square", 0.5, 0.34], ["sawtooth", 2.01, 0.16]].map(([w, k, a]) => { const q = ac.createOscillator(), h = ac.createGain(); q.type = w; h.gain.value = a; q.connect(h).connect(sh); q.start(); q.k = k; return q; }); n.start(0, Math.random()); sh.connect(body).connect(far).connect(g).connect(p).connect(fx); buzz.push({ o, body, far, g, p, v: null, r: 0.2, gear: 0 }); }
+  }
+  // who gets a voice. whoever has one keeps it till they're gone or a lot quieter than somebody waiting, so it doesn't skip around
+  function hear(dt, t, set) {
+    const l = []; for (const c of cars) if (c.spec.bike && c !== car && c.driver && !c.dead && !c.sinking) { const d = Math.hypot(c.x - car.x, c.y - car.y); if (d < HEAR) l.push([d - (buzz.some(b => b.v === c) ? 15 : 0), c]); } l.sort((a, b) => a[0] - b[0]); const top = l.slice(0, buzz.length).map(q => q[1]);
+    for (const b of buzz) if (b.v && !top.includes(b.v)) { b.v = null; set(b.g.gain, 0, 0.15); b.off = t + 0.4; }
+    for (const c of top) if (!buzz.some(b => b.v === c)) { const b = buzz.find(b => !b.v && !(b.off > t)); if (b) { b.v = c; b.r = 0.2; b.gear = 0; } }
+    for (const b of buzz) {
+      const c = b.v; if (!c) continue; const two = c.type === "dirtbike", d = Math.hypot(c.x - car.x, c.y - car.y), s = Math.hypot(c.vx, c.vy), G = [0, 6, 10, 15, 21, 29, 60]; if (s > G[b.gear + 1] * 0.96 && b.gear < 5) { b.gear++; b.cut = 0.13; } else if (b.gear > 0 && s < G[b.gear] * 0.72) b.gear--; b.cut = Math.max(0, (b.cut || 0) - dt);
+      const acc = c.accS || 0, gas = clamp(0.45 + acc * 0.2 + (c.pop > 0 ? 0.3 : 0), 0.08, 1), on = b.cut > 0 ? 0.15 : gas, want = s < 1.5 ? 0.13 + (c.rev > 0 ? 0.65 : 0) : 0.18 + 0.72 * clamp(s / G[b.gear + 1], 0, 1) + gas * 0.1; b.r += (want - b.r) * Math.min(1, dt * (want > b.r ? 8 : 6)); const flut = 1 + 0.025 * Math.sin(t * 31 + c.id) * (1 - gas) + 0.012 * Math.sin(t * 7.3 + c.id * 2);
+      // coming at you it's higher, going away it's lower
+      const dop = d > 3 ? clamp(1 - ((c.vx - (car.vx || 0)) * (c.x - car.x) + (c.vy - (car.vy || 0)) * (c.y - car.y)) / d / 343, 0.88, 1.14) : 1, f = (two ? 62 + b.r * 250 : 38 + b.r * 128) * flut * dop, q = at(c.x, c.y), k = 1 / (1 + (d / 60) ** 1.1) * clamp((HEAR - d) / 90, 0, 1), night = 1 + 0.9 * U.uNight.value;
+      for (const o of b.o) set(o.frequency, f * o.k, 0.025); set(b.body.frequency, two ? 620 + b.r * 1500 : 240 + b.r * 620, 0.04); set(b.far.frequency, (340 + 5200 / (1 + (d / 85) ** 1.25)) * (0.55 + on * 0.45), 0.05); set(b.g.gain, k * (0.35 + 0.65 * on) * (two ? 0.075 : 0.085) * night, 0.05); set(b.p.pan, q.p, 0.08);
+    }
   }
   let thunderT = 8;
   function update(dt) {
@@ -84,7 +105,7 @@ const SFX = (() => {
     let skid = 0, dirt = 0, wind = 0;
     if (eng) {
       const v = eng.v, gas = Math.abs(S.gas || 0), f = v.rpm || 0.16;
-      const want = 0.04 + clamp(f, 0, 1.1) * 0.74 + gas * 0.14 + (v.slide > 0.3 && gas ? 0.2 : 0); eng.rpm += (want - eng.rpm) * Math.min(1, dt * 7); const big = v.spec.mass > 1.5 ? 0.72 : v.type === "sports" ? 1.4 : v.type === "muscle" ? 0.82 : v.type === "ratrod" ? 0.76 : v.type === "sxs" ? 1.12 : 1; for (const o of eng.o) set(o.frequency, (48 + eng.rpm * 190) * o.k * big, 0.03); set(eng.lp.frequency, 260 + eng.rpm * 1500 + gas * 900); set(eng.g.gain, v.sinking ? 0 : 0.045 + eng.rpm * 0.06 + gas * 0.04);
+      const want = 0.04 + clamp(f, 0, 1.1) * 0.74 + gas * 0.14 + (v.slide > 0.3 && gas ? 0.2 : 0); eng.rpm += (want - eng.rpm) * Math.min(1, dt * 7); const big = v.spec.mass > 1.5 ? 0.72 : v.type === "sports" ? 1.4 : v.type === "muscle" ? 0.82 : v.type === "ratrod" ? 0.76 : v.type === "sxs" ? 1.12 : v.type === "dirtbike" ? 2.3 : v.type === "quad" ? 1.3 : 1; for (const o of eng.o) set(o.frequency, (48 + eng.rpm * 190) * o.k * big, 0.03); set(eng.lp.frequency, 260 + eng.rpm * 1500 + gas * 900); set(eng.g.gain, v.sinking ? 0 : 0.045 + eng.rpm * 0.06 + gas * 0.04);
       const spd = Math.hypot(v.vx, v.vy); skid = v.slide && v.road ? v.slide * Math.min(1, spd / 9) * (1 - env.wet * 0.6) : 0; dirt = !v.road && spd > 2 ? Math.min(1, spd / 14) : 0; wind = clamp((spd - 14) / 40, 0, 1);
     }
     for (const c of cars) if (c !== car && c.slide > 0.4 && (c.cop || c.away)) { const q = at(c.x, c.y, 16); skid = Math.max(skid, q.v * 0.6); }
@@ -93,6 +114,7 @@ const SFX = (() => {
     const h = GAME.heli, hv = h ? at(h.x, h.y, 40).v : 0; set(loops.heli.g.gain, hv * 0.55); set(loops.heliL.gain, hv * 0.5);
     const near = cars.filter(c => c.siren && !c.dead).map(c => [Math.hypot(c.x - car.x, c.y - car.y), c]).sort((a, b) => a[0] - b[0]);
     sirens.forEach((s, i) => { const c = near[i] && near[i][1]; if (!c) return set(s.g.gain, 0, 0.2); const q = at(c.x, c.y, 34), yelp = near[i][0] < 45, w = yelp ? (Math.sin(t * 19 + i) + 1) / 2 : (Math.sin(t * 1.5 + i * 2) + 1) / 2, f = 620 + w * 780; s.o.frequency.setTargetAtTime(f, t, 0.02); s.o2.frequency.setTargetAtTime(f * 1.005, t, 0.02); set(s.g.gain, Math.min(q.v, 0.75) * 0.085); set(s.p.pan, q.p); });
+    hear(dt, t, set);
     if (env.rain > 0.6 && (thunderT -= dt) < 0) { thunderT = 7 + Math.random() * 16; env.flash = 1; setTimeout(() => { env.flash = 0.6; }, 110); api.thunder(0.4 + Math.random() * 1.6); }
     band();
   }
@@ -117,6 +139,6 @@ const SFX = (() => {
     { name: "boomont 911 scanner  ·  monica's shift", bpm: 60, scan: 1, play(s, t, q) { if (s % 8 === 0) burst(music, t, q * 8, "bandpass", 1900, 1700, 0.006, 0.7); } },
   ]; cur = clamp(SAVE.radio ?? 3, 0, STATIONS.length);
   function band() { if (play_ < 0) return; const s = STATIONS[play_], q = 60 / s.bpm / 4; if (nextT < now()) nextT = now() + 0.05; while (nextT < now() + 0.22) { s.play(step, nextT + (step % 2 ? q * 0.08 : 0), q); step++; nextT += q; } }
-  function nextStation() { cur = (cur + 1) % (STATIONS.length + 1); SAVE.radio = cur; save(); step = 0; songSeed = Math.random() * 90 | 0; const off = cur === STATIONS.length; api.radio(off || !eng ? -1 : cur); api.tick(); if (touch.on) HUD.toast(off ? "radio off" : STATIONS[cur].name, 1.8); HUD.station(off ? "radio off" : STATIONS[cur].name); }
+  function nextStation() { cur = (cur + 1) % (STATIONS.length + 1); SAVE.radio = cur; save(); step = 0; songSeed = Math.random() * 90 | 0; const off = cur === STATIONS.length; api.radio(off || !eng || eng.v.spec.bike ? -1 : cur); api.tick(); if (touch.on) HUD.toast(off ? "radio off" : STATIONS[cur].name, 1.8); HUD.station(off ? "radio off" : STATIONS[cur].name); }
   return api;
 })();
