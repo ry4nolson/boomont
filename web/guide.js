@@ -102,7 +102,7 @@ const GUIDE = (() => {
   const TURN = { 1: "M4 22V12a4 4 0 0 1 4-4h7V2l8 8-8 8v-6H9v10z", "-1": "M20 22V12a4 4 0 0 0-4-4H9V2l-8 8 8 8v-6h6v10z", 0: "M18 22V9A6 6 0 0 0 6 9v4H1l7 8 7-8h-5V9a2 2 0 0 1 4 0v13z" };
   function say(way, a, b) { const k = way + a + "|" + b; if (k === said) return; said = k; arrow.setAttribute("d", TURN[way]); words[0].textContent = a; words[1].textContent = b; }
   // monica, the map, the clock and the touch buttons share the screen with it. where they are right now, checked a few times a second
-  let boxes = [], boxT = 0, slid = 0; const crowd = dt => { if ((boxT -= dt) > 0) return; boxT = 0.15; boxes = [...$("low").children].filter(e => e.id !== "toast" || e.classList.contains("on")).concat($("tr"), $("radar"), $("speedo"), touch.on ? [...$("tc").querySelectorAll("button")] : []).map(e => e.getBoundingClientRect()).filter(b => b.width && b.height); };
+  let boxes = [], boxT = 0, slid = 0; const crowd = dt => { if ((boxT -= dt) > 0) return; boxT = 0.15; boxes = [...$("low").children].filter(e => e.id !== "toast" || e.classList.contains("on")).concat($("tr"), $("radar"), $("street"), $("gun"), $("speedo"), touch.on ? [...$("tc").querySelectorAll("button")] : []).map(e => e.getBoundingClientRect()).filter(b => b.width && b.height); };
   // the closest spot straight up or down from y that nothing else is using
   function room(x, y, w, h) {
     const near = boxes.filter(b => x + w > b.left && x - w < b.right), free = y => y > h + 4 && y < innerHeight - 4 && !near.some(b => y > b.top - 3 && y - h < b.bottom + 3); if (free(y)) return y;
