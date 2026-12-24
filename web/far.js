@@ -62,7 +62,7 @@ void main() { float k = floor(iC.a * 255. + .5); vec2 z = k < .5 ? vec2(${size[0
 uniform sampler2D uLeaf; varying vec2 q; varying vec3 vC, vW; varying float see;
 void main() { vec4 t = texture2D(uLeaf, q); float b = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (t.a < .35 || b > see) discard; vec3 a = t.rgb / max(t.a, .35) * vC * 2.7; gl_FragColor = vec4(haze(a * .318 * (uSunL * (.18 + .5 * q.y) + mix(uGnd, uSky, .35 + .5 * q.y)), vW), 1.); }`, { side: THREE.DoubleSide });
     for (const [k, l] of by) { const [i, j] = k.split(",").map(Number), g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(l.length * 3), c = new Uint8Array(l.length * 4); l.forEach((t, n) => { a.set([t.x, t.y, t.s], n * 3); c.set([...t.col.map(v => Math.min(255, v * 255)), KINDS.indexOf(t.k === "oak" && t.a > Math.PI ? "oak2" : t.k)], n * 4); }); g.setAttribute("iP", new THREE.InstancedBufferAttribute(a, 3)); g.setAttribute("iC", new THREE.InstancedBufferAttribute(c, 4, true)); g.instanceCount = l.length;
-      g.boundingSphere = new THREE.Sphere(new THREE.Vector3((i + 0.5) * WOOD, 8, (j + 0.5) * WOOD), WOOD * 0.72); const m = new THREE.Mesh(g, treesM); m.matrixAutoUpdate = false; scene.add(m); made.push(m); yield; }
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3((i + 0.5) * WOOD, 8, (j + 0.5) * WOOD), WOOD * 0.72); const m = new THREE.Mesh(g, treesM); m.layers.set(5); m.matrixAutoUpdate = false; scene.add(m); made.push(m); yield; }
   }
 
   // ---------------------------------------------------------------- the edge of the world

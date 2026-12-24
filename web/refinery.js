@@ -191,7 +191,8 @@ void main() { float fg = 1. - exp(-pow(d / uFogD, 2.2)), x = q.x * 2., t = uT;
   }
   hooks.frame.push((dt, night, inLM) => {
     if (!made) make(); const cam = R3.camera.position, low = uP.uLow.value = env.cine ? 1 : GLIDE.low;
-    for (const m of made) { const b = m.boundingSphere, d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius; m.visible = d < (m.fine > 1 ? uP.uFine.value : m.fine ? 600 : 2400); m.castShadow = !m.fine && d < 160; if (m.visible) { m.geometry = d > 280 ? m.off : m.near; m.count = d > 600 && !m.fine ? m.huge : d > 400 && !m.fine ? m.big : m.all; if (!m.count) m.visible = false; } }
+    for (const m of made) { const b = m.boundingSphere, d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius; m.visible = d < (m.fine > 1 ? uP.uFine.value : m.fine ? 600 : 2400); m.castShadow = !m.fine && d < 160; m.layers.enable(5); if (d < 250) m.layers.enable(0); else m.layers.disable(0);      // the car mirrors only see the close ones
+      if (m.visible) { m.geometry = d > 280 ? m.off : m.near; m.count = d > 600 && !m.fine ? m.huge : d > 400 && !m.fine ? m.big : m.all; if (!m.count) m.visible = false; } }
     fxM.visible = Math.hypot(1300 - cam.x, 1950 - cam.z) < 3200;
     for (const q of fx) if (q[5] && inLM(q[0], q[1], 120)) { const k = (0.35 + night) * (0.8 + 0.2 * Math.sin(U.uT.value * 9 + q[0]) * Math.sin(U.uT.value * 5.3)); R3.light(q[0], q[1], 110, 1.5 * k * (night + 0.02), 0.62 * k * (night + 0.02), 0.16 * k * (night + 0.02), 0, 40); }
   });

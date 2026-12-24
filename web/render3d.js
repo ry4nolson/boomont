@@ -65,7 +65,7 @@ const R3 = (() => {
     half = Math.ceil(half / 40) * 40; const st = half * 0.2, k = Math.round(cx / st) + "," + Math.round(cy / st) + "," + half, t = U.uT.value; if (k + "," + WORLD.version === htKey || (k === htKey.slice(0, k.length) && Math.abs(t - htT0) < 0.4)) return; htKey = k + "," + WORLD.version; htT0 = t;
     U.uHtB.value.set(Math.round(cx / st) * st, Math.round(cy / st) * st, half, 1);
     camera.layers.set(1); const bg = scene.environment; scene.environment = null; scene.overrideMaterial = htM; const sh = renderer.shadowMap.enabled; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(htT); renderer.setClearColor(0, 1); renderer.autoClear = true; U.uHt.value = null; for (const t in trees) if (trees[t].src) sift(trees[t], true); renderer.render(scene, camera); for (const t in trees) if (trees[t].src) sift(trees[t]);      // this one looks down on all of them
-    U.uHt.value = htT.texture; scene.overrideMaterial = null; scene.environment = bg; renderer.shadowMap.autoUpdate = true; camera.layers.set(0);
+    U.uHt.value = htT.texture; scene.overrideMaterial = null; scene.environment = bg; renderer.shadowMap.autoUpdate = true; camera.layers.set(0); camera.layers.enable(5);      // 5 is far off stuff the car mirrors skip
   }
   // ---------------------------------------------------------------- the wet street
   // everything on layer 4 (walls, signs, cars, lamps, sky) drawn again from under the road, small, into one picture. the road shader lays it down.
