@@ -25,7 +25,7 @@ every texture scan is from poly haven (https://polyhaven.com), license cc0. that
 
 ryan's car. since 2026-12-24 it's built in code like the rest of them (`web/ratrod.js`), measured off his own photos, so there's no credit owed for it in the game.
 
-before that the body shell, top and glass were based on "Honda S2000" (https://sketchfab.com/3d-models/honda-s2000-da3ed72a753f45df908a1e67492fc091) by Waqas Alam (https://sketchfab.com/WaqasAlam), licensed cc by 4.0 (http://creativecommons.org/licenses/by/4.0/). changed: front end and bumpers cut off, badge removed, shrunk, recolored. that one's still in the older pictures in `site/img/` and `plans/`, and in this repo's history. keep the credit in the website's footer until those pictures are redone.
+before that the body shell, top and glass were based on "Honda S2000" (https://sketchfab.com/3d-models/honda-s2000-da3ed72a753f45df908a1e67492fc091) by Waqas Alam (https://sketchfab.com/WaqasAlam), licensed cc by 4.0 (http://creativecommons.org/licenses/by/4.0/). changed: front end and bumpers cut off, badge removed, shrunk, recolored. that one's still in the older pictures in `plans/` and in this repo's history, so this credit stays here. the website's pictures and video were redone with the new one.
 
 ## the crew and the pets
 
