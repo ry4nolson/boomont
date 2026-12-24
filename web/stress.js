@@ -167,7 +167,7 @@ const STRESS = (() => {
     out.text = T.join("\n"); out.done = true; panel(head, out.text);
   }
   const el = (tag, css, text) => { const e = document.createElement(tag); e.style.cssText = css; if (text) e.textContent = text; return e; };
-  const COVER = "position:fixed;inset:0;z-index:9;overflow:auto;background:rgba(9,9,12,.93);padding:24px 6vw;user-select:text;-webkit-user-select:text;", BTN = "display:inline-block;background:var(--sodium);color:#15130f;border-radius:8px;font-size:24px;font-weight:800;padding:10px 22px;margin:16px 12px 16px 0;";
+  const COVER = "position:fixed;inset:0;z-index:9;overflow:auto;background:#09090c;padding:24px 6vw;user-select:text;-webkit-user-select:text;", BTN = "display:inline-block;background:var(--sodium);color:#15130f;border-radius:8px;font-size:24px;font-weight:800;padding:10px 22px;margin:16px 12px 16px 0;";
   function panel(head, text) {
     const p = el("div", COVER), pre = el("pre", "font:14px/1.45 monospace;white-space:pre-wrap;color:var(--dim);margin:0;", text), big = el("div", ""); for (const h of head) big.append(el("div", "font-size:26px;line-height:1.2;margin:6px 0;", h));
     const copy = el("button", BTN, "copy it"), share = el("button", BTN, "share it"), back = el("button", BTN + "background:none;color:var(--ink);", "back to the game");
