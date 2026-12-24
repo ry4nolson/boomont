@@ -2,12 +2,18 @@
 name: drive
 on:
   pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
     paths: ["web/map.json", "web/core.js", "web/names.js", "web/towns.js", "web/towns/**", "tools/drivecheck.js", "tools/towns.js", ".github/workflows/drive.yml"]
 permissions:
   contents: read
 jobs:
   drive:
     name: 0 bad spots
+    # test on your own machine first. ryan's pull requests get checked once, when they're opened as ready.
+    # a draft waits until it's marked ready. everybody else's get checked on every push.
+    if: >-
+      !github.event.pull_request.draft &&
+      (github.event.action != 'synchronize' || github.event.pull_request.user.login != github.repository_owner)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
