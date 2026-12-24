@@ -21,7 +21,7 @@ const WRECK = (() => {
     if (!NOHOOD.has(type) && g0 - z0 > 0.6) R.push([Z.hood, -hw, hw, lid, y0 + 0.25, z0 + 0.2, g0 - 0.05]); if (!NOTRUNK.has(type) && z1 - g1 > 0.4) R.push([Z.trunk, -hw, hw, lid, y0 + 0.25, g1 + 0.06, z1 - 0.13]);
     for (const e of [-1, 1]) R.push([e < 0 ? Z.left : Z.right, e < 0 ? -far : W * 0.36, e < 0 ? -W * 0.36 : far, 0.3, y0 - 0.02, g0 + 0.14, g0 + 1.2]);
     // only paint gets sliced, trim goes with whichever side most of it's on. slicing everything cost 2,000 triangles a car
-    const ix = geo.index.array, fine = ix.length > 27000, skin = new Set([PART.paint, PART.white, PART.yellow, PART.black]); let T = []; for (let t = 0; t < ix.length; t += 3) T.push([ix[t], ix[t + 1], ix[t + 2]]);
+    const ix = geo.index.array, fine = ix.length > 27000, skin = new Set([PART.paint, PART.white, PART.yellow, PART.black, 13]); let T = []; for (let t = 0; t < ix.length; t += 3) T.push([ix[t], ix[t + 1], ix[t + 2]]);
     const mids = new Map(), split = (a, b, e, at) => { const key = Math.min(a, b) + "," + Math.max(a, b) + "," + e + "," + at; let j = mids.get(key); if (j !== undefined) return j; const k = (at - p[a * 3 + e]) / (p[b * 3 + e] - p[a * 3 + e]); j = p.length / 3; V.forEach((A, q) => { const s = size[q], hard = names[q] === "part" || names[q] === "whl"; for (let i = 0; i < s; i++) A.push(hard ? A[a * s + i] : A[a * s + i] + (A[b * s + i] - A[a * s + i]) * k); }); mids.set(key, j); return j; };
     const span = (t, e) => { const a = p[t[0] * 3 + e], b = p[t[1] * 3 + e], c = p[t[2] * 3 + e]; return [Math.min(a, b, c), Math.max(a, b, c)]; };
     for (const r of R) for (const e of [0, 1, 2]) for (const at of [r[1 + e * 2], r[2 + e * 2]]) {
