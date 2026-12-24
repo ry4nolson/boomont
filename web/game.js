@@ -61,7 +61,7 @@ const GAME = (() => {
     // drifting, your car only. a tap of the handbrake, or a stomp on the brake while you're turning, kicks the back out. gas and steering keep it out for a second after you let go.
     // keep holding it off the gas and it quits drifting and stops you. going straight there's nothing to drift, so that comes right away
     const mine = v === car, turning = Math.abs(steer) > 0.35; v.hbT = hb ? (v.hbT || 0) + dt : 0; v.brT = mine && v.stomp && !hb ? (v.brT || 0) + dt : 0;
-    const kick = v.brT > 0 && v.brT < 0.25 && turning && s > 9 && grip, loose = (hb || kick) && s > 5, hard = mine && gas <= 0 ? clamp((v.hbT - (turning || Math.abs(vr) > 3 ? 0.45 : 0.08)) * 4, 0, 1) : 0;
+    const kick = v.brT > 0 && v.brT < 0.25 && turning && s > 9 && grip, slick = !mine && v.slick > 0 && grip, loose = (hb || kick) && s > 5 && !slick, hard = mine && gas <= 0 ? clamp((v.hbT - (turning || Math.abs(vr) > 3 ? 0.45 : 0.08)) * 4, 0, 1) : 0;
     v.drift = loose ? 1 : mine && grip && s > 5 ? Math.max(0, (v.drift || 0) - dt / (gas > 0 && turning && !v.brT ? 1.1 : 0.2)) : 0; const D = v.drift;
     let af = 0; if (v.shift > 0) v.shift -= dt;
     if (gas > 0) { if (vf < -0.3) af = BR * gas; else { af = Math.min(sp.pull * MG, P / Math.max(3, vf)) * gas * (v.shift > 0 ? 0.7 : 1); if (vf > top) af = 0; } }
@@ -71,9 +71,10 @@ const GAME = (() => {
     // full lock when parking, less as you speed up, never more than the tires can hold
     const lock = Math.min(0.6, Math.atan(base * LAT / Math.max(4, vf * vf))), yaw = vf * Math.tan(steer * lock) / base * lerp(1, mine ? 1.8 * clamp(1.05 - Math.abs(vr) / Math.max(5, s), 0, 1) : 1.25 * clamp(1.5 - Math.abs(vr) / Math.max(5, s), 0, 1), D);
     // it turns around the back axle, so the nose goes where you point it and the tail follows. turning around the middle swings the tail out like a boat
-    const tail = grip ? v.av * sp.len * 0.27 * (1 - D) : 0, slip = Math.abs(vr - tail);
-    v.av += ((grip ? yaw : v.av * 0.9) - v.av) * Math.min(1, dt * (v.knock > 0 ? 3 : D > 0 || slip > 2.6 ? 12 : 24)); if (v.knock > 0) v.knock -= dt; v.a += v.av * dt;
-    const hold = LAT * 1.6 * (MG * (mine && gas > 0 ? 1.1 : lerp(0.55, 1.4, hard)) / (LAT * 1.6)) ** D, side = vr; vr -= clamp((vr - tail) * Math.min(40, 0.9 / dt), -hold, hold) * dt; vf -= tail * v.av * dt;      // that last bit keeps turning from adding speed
+    const tail = grip && !slick ? v.av * sp.len * 0.27 * (1 - D) : 0, slip = Math.abs(vr - tail);
+    v.av += ((grip ? yaw : v.av * 0.9) - v.av) * Math.min(1, dt * (slick ? lerp(6, 0.8, Math.min(1, (s + Math.abs(vr)) / 9)) : v.knock > 0 ? 3 : D > 0 || slip > 2.6 ? 12 : 24)); if (v.knock > 0) v.knock -= dt; v.a += v.av * dt;
+    if (v.slick > 0) { v.slick -= dt; if (slick && slip > 2) v.slick = Math.max(v.slick, 0.1); }      // somebody hit them and the tires let go. they don't grab again till it's done sliding
+    const hold = slick ? MG * 0.6 : LAT * 1.6 * (MG * (mine && gas > 0 ? 1.1 : lerp(0.55, 1.4, hard)) / (LAT * 1.6)) ** D, side = vr; vr -= clamp((vr - tail) * Math.min(40, 0.9 / dt), -hold, hold) * dt; vf -= tail * v.av * dt;      // that last bit keeps turning from adding speed
     if (mine && gas > 0 && D > 0 && vf > 0) vf = Math.sqrt(vf * vf + 0.8 * Math.max(0, side * side - vr * vr));      // on the gas, the speed you scrub off sideways goes out the front
     const slide = grip && slip > 2.6 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (grip && gas < -0.95 && s > 13); v.slide = slide ? Math.min(1, slip / 7 + 0.3) : 0; v.speedF = vf;
     const GR = [0, 7.5, 13, 20, 28, 37, 80]; let ge = v.gear || 0; if (gas >= 0 && s > GR[ge + 1] * (0.62 + 0.38 * Math.max(0, gas)) && ge < 5) { ge++; if (gas > 0.5) { v.shift = 0.16; if (v.type === "ratrod" && s > 8) for (const k of [-1, 1]) for (let i = 0; i < 5; i++) R3.puff({ x: v.x - fx * 2 + rx * k * 0.5, y: v.y - fy * 2 + ry * k * 0.5, z: v.z + 0.35, vx: v.vx * 0.8 - fx * rand(1, 4), vy: v.vy * 0.8 - fy * rand(1, 4), vz: rand(0, 0.6), life: rand(0.07, 0.2), size: 0.13, grow: 1.4, r: 6, g: rand(1.6, 3), b: 0.4, a: 0.8 }); } } else if (ge > 0 && s < GR[ge] * (0.5 + 0.38 * Math.max(0, gas)) - 0.8) ge--; v.gear = ge; v.rpm = 0.16 + 0.84 * clamp(s / GR[ge + 1], 0, 1);
@@ -142,7 +143,20 @@ const GAME = (() => {
     if (wedge < 1.6 && !box) return; wedge = 0; if (!box && !BUMP.hits(car, car.x, car.y, car.a, -0.12)) return; const q = BUMP.open(car, box ? 5 : 1); if (!q) return;
     boxed = ways = 0; car.x = q[0]; car.y = q[1]; car.vx = car.vy = car.av = 0; BUMP.stats.freed++; HUD.toast("popped you loose");
   }
-  function loosen(a) { if (a.mode !== "lane") return; a.mode = "free"; a.idle = 0; a.stuck = 0; }
+  function loosen(a, t = 0.6) { if (a.mode !== "lane") return; a.mode = "free"; a.idle = 0; a.stuck = 0; a.slick = Math.max(a.slick || 0, t); a.jerk = 0; }
+  // b just got hit, and it's not you. the tires let go for a bit, so a shove keeps shoving and a tap on the back corner brings the tail around.
+  // k is how much a counts against b, so a hatchback doesn't do much to a bus
+  function bump(a, b, nx, ny, rel, cx, cy) {
+    const [fx, fy] = fwd(b.a), k = clamp(1.3 * a.spec.mass / b.spec.mass, 0, 1), across = nx * -fy + ny * fx, along = ((cx - b.x) * fx + (cy - b.y) * fy) / (b.len / 2), sp = Math.hypot(b.vx, b.vy); if (rel < 0.4) return;
+    b.slick = Math.max(b.slick || 0, (0.6 + Math.min(rel, 8) * 0.14) * k); if (Math.abs(across) < 0.6 || k < 0.5) return;
+    if (along < -0.35 && sp > 6) { const w = -Math.sign(across), want = Math.min(3.4, 2 + rel * 0.3) * k; if (b.av * w < want) b.av = w * want; b.slick = Math.max(b.slick, 1.5 * k); b.jerk = 0; }      // pit
+    else if (b.driver) { const j = Math.min(0.38, 0.08 + rel * 0.08) * k; if (j > Math.abs(b.jerk || 0)) b.jerk = Math.sign(across) * j; }                               // they yank the wheel away from you
+  }
+  // a traffic car that's been hit. once it quits sliding it goes back to its lane if it's still pointed down the road, and stops if it isn't
+  function shaken(v, dt) {
+    if (!v.driver || v.dead || v.mission || v.burn || v.sinking || v.air || S.enter && S.enter.v === v) return drive(v, 0, 0, v.dead || !v.driver, dt); if (v.slick > 0) return drive(v, v.jerk ? 0.15 : 0, v.jerk || 0, false, dt);
+    v.jerk = 0; const sp = v.speedF || 0; if (sp > 3 && v.road && v.hp > v.spec.hp * 0.45 && NPC.rejoin(v, true)) return; drive(v, sp > 0.5 ? -0.35 : 0, 0, false, dt);
+  }
   // the whole box, corners included
   function carsCollide(dt) {
     for (const a of cars) {
@@ -153,6 +167,7 @@ const GAME = (() => {
         const [nx, ny, best, cx, cy] = N, ma = a.spec.mass, mb = b.spec.mass * (b.dead ? 1.3 : 1), t = ma + mb, give = b.mode === "lane" ? 1 : mb / t; a.x -= nx * best * give; a.y -= ny * best * give; if (give < 1) { b.x += nx * best * ma / t; b.y += ny * best * ma / t; hitWalls(b); }
         const rel = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; if (rel <= 0.2) continue; if (b.mode === "lane") { if (rel < 1.2 && a !== car) { a.vx *= 0.8; a.vy *= 0.8; continue; } loosen(b); } if (b.parked) b.parked = null;
         const J = rel * 1.28 / t; a.vx -= nx * J * mb; a.vy -= ny * J * mb; b.vx += nx * J * ma; b.vy += ny * J * ma; const sa = (cx - a.x) * ny - (cy - a.y) * nx, sb = (cx - b.x) * ny - (cy - b.y) * nx; a.av -= clamp(sa * rel * 0.06 * mb / t, -2.4, 2.4); b.av += clamp(sb * rel * 0.09 * ma / t, -3, 3);
+        if (b !== car && !(a.cop && b.cop)) { if (a.vx * nx + a.vy * ny > 0 || a === car) bump(a, b, nx, ny, rel, cx, cy); } if (a !== car && b === car) bump(b, a, -nx, -ny, rel, cx, cy);
         if (rel > 4) a.knock = b.knock = clamp(rel * 0.04, 0.3, 0.6);
         if (rel > 3) {
           sparks(cx, cy, a.z + 0.6, Math.min(16, rel)); SFX.crash(cx, cy, rel); const mine = a === car || b === car, by_ = mine ? player : null; hurtCar(a, dent((rel - 2.5) * 1.9 * mb / t), b === car ? player : null, cx, cy); hurtCar(b, dent((rel - 2.5) * 2.4 * ma / t), by_, cx, cy);
@@ -211,7 +226,7 @@ const GAME = (() => {
     if (S.dead || S.enter) return;
     if (car !== player) { if (car.noExit) return HUD.toast(car.noExit); const v = car, sp = Math.hypot(v.vx, v.vy); leave(); if (sp > 7) { hurt(player, (sp - 5) * 1.6, 0, 0, null); player.vx = v.vx * 0.5; player.vy = v.vy * 0.5; } return; }
     if (S.mount) return CREW.off(); const v = nearestCar(); if (!v) return CREW.on(); if (v.noEnter) return HUD.toast(v.noEnter);
-    if (v.driver && Math.hypot(v.vx, v.vy) > 9) return; S.enter = { v, t: v.driver ? 0.55 : 0.3 }; if (v.mode === "lane") { loosen(v); v.vx *= 0.3; v.vy *= 0.3; } SFX.door(v.x, v.y);
+    if (v.driver && Math.hypot(v.vx, v.vy) > 9) return; S.enter = { v, t: v.driver ? 0.55 : 0.3 }; if (v.mode === "lane") { loosen(v, 0); v.vx *= 0.3; v.vy *= 0.3; } SFX.door(v.x, v.y);
   }
   function finishEnter() {
     const v = S.enter.v; S.enter = null; if (v.dead || dist(v, player) > 7) return;
@@ -388,7 +403,7 @@ const GAME = (() => {
     clockT += dt; NPC.step(dt);
     if (car === player) walk(dt); else { const v = car, turn = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), st = turn * (0.6 + 0.4 * Math.abs(turn)), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const slow = 9 - Math.min(3, Math.abs(v.speedF || 0) * 0.08); S.st = (S.st || 0) + clamp((stop ? 0 : st) - (S.st || 0), -dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5), dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5)); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 14, dt * 10); if (S.pedal * gas < 0) S.pedal = 0; v.stomp = !!(keys.down || pad.brake > 0.6 || touch.b); drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
     if (car.sig && Math.abs(angDiff(car.a, S.sigA)) > 1 && Math.abs(S.st) < 0.2) car.sig = 0;      // the blinker shuts off after the turn
-    for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.vx || v.vy || v.vz || v.av)) { drive(v, 0, 0, v.dead || !v.driver, dt); if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
+    for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.vx || v.vy || v.vz || v.av)) { shaken(v, dt); if (v.mode === "lane") continue; if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
     carsCollide(dt); unstick(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && SAVE.crime) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
     for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; carUpkeep(v, dt); if (v.gone && v !== car) cars.splice(i, 1); }
     if (S.dead > 0 && (S.dead -= dt / S.slow) <= 0.01) { S.dead = 0.01; restart(); } else if (S.busted > 0 && (S.busted -= dt / S.slow) <= 0.01) { S.busted = 0.01; restart(); }
