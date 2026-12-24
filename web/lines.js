@@ -1,12 +1,13 @@
-// everything said over the 911 radio. monica, the callers and the units. web/monica.js decides when, tools/voices.js records it.
+// everything said over the 911 radio. monica, carolyn, the callers and the units. web/monica.js decides when, tools/voices.js records it.
 // monica is calm because the people calling won't be. she's kind, she's heard it all, she prays for you while she sends three units
 // after you, and "dad gummit" is as strong as it gets. the joke is never her and never her faith.
+// carolyn's the other dispatcher. quick, dry, known everybody forever. same rules, the joke is never her. she doesn't get {st} lines, every street would need recording again.
 // {st} is the street you're on, {road} is one of ROADS, {car} and {way} are what you're driving and which way, {mph} is how fast.
 // a | is where she takes a breath. each side is its own recording, so a street name can drop in without wrecking the sentence. a street nobody's recorded gets skipped.
 // change a line and it goes quiet (captions still work) until somebody records it again: node tools/voices.js
 "use strict";
 const LINES = (() => {
-  const M = "monica", C = "caller";
+  const M = "monica", C = "caller", K = "carolyn";
   const CALLS = [
     [[C, "there's a gator on my porch."], [M, "yes ma'am. is he inside the screen or outside the screen?"], [C, "he's ON the screen."], [M, "okay hon, go sit in the back room. unit 12, gator on {road}. be sweet to him."]],
     [["unit 7", "i'm out at HELL."], [M, "10-4. unit 7 is in HELL."], ["unit 7", "it's packed, monica."], [M, "i'm praying for you. get me some tortillas."]],
@@ -39,6 +40,15 @@ const LINES = (() => {
     [["unit 3", "monica, you ever get rattled?"], [M, "sure. in the car, on the way home. not on the radio."]],
     [[C, "there's a man doing donuts in the parkfail parking lot."], [M, "what's he driving, hon?"], [C, "i think he built it himself. he's having the best day of his life."], [M, "oh no. that's my son."]],
     [["unit 5", "monica, i've got a guy here says his mama works dispatch."], [M, "what'd he do?"], ["unit 5", "nothing yet."], [M, "oh no. i think that's my son. stay with him, five."]],
+    [[C, "is this monica?"], [K, "this is carolyn, baby. monica's at lunch."], [C, "i'll call back."], [K, "sir. is something on fire?"], [C, "a little."]],
+    [[C, "there's a strange car parked in front of my house."], [K, "what color is it?"], [C, "blue."], [K, "sir, what color's yours?"], [C, "...have a good night."]],
+    [["unit 7", "carolyn, the lights are out at parkfail again."], [K, "then how'd you find it?"], ["unit 7", "i hit it."]],
+    [["unit 2", "carolyn, do we have a code for this?"], [K, "for what?"], ["unit 2", "there's a goat in the bounce house."], [K, "no, two. you're going to have to use your words."]],
+    [["unit 9", "carolyn, can i go home early?"], [K, "can i?"], ["unit 9", "no ma'am."], [K, "well there you go, nine."]],
+    [[M, "carolyn, you want to take this one?"], [K, "who is it?"], [M, "the man with the peacock."], [K, "no ma'am. i had him tuesday."]],
+    [[K, "monica, did you eat?"], [M, "i had a cracker."], [K, "unit 4, bring monica a plate."]],
+    [[K, "all units, somebody left a boat on {road}."], ["unit 3", "on a trailer?"], [K, "no."]],
+    [[M, "carolyn, who's that on i-10 with his head out the window?"], [K, "monica. that's your son."], [M, "oh no."]],
   ];
   const NIGHT = [[[M, "it's a quiet one tonight. don't anybody say it."], ["unit 4", "say what?"], [M, "four. i said don't."]], [["unit 9", "how late are you on, monica?"], [M, "till everybody's home."]]];
   const RAIN = [[[M, "it's coming down, y'all. if the road's under water, turn around. i don't want to meet your mama that way."]], [[C, "there's water in my yard."], [M, "is it in the house, hon?"], [C, "it's looking at the house."], [M, "put your shoes and your papers up high. unit 8's coming to sit with you."]]];
@@ -52,10 +62,11 @@ const LINES = (() => {
     fast: [[[M, "hold on. i think that's my son. oh no."], ["unit 4", "you want me to pull him over?"], [M, "no. i want you to tell him i saw it."]]],
     car: [[[M, "i know that car. oh no. that's my son."], ["unit 6", "how do you know, monica?"], [M, "it was in my driveway for two years, six."]]],
     wreck: [[[M, "please don't be my son. please don't be my son."], ["unit 8", "he's waving at me, monica."], [M, "oh no. that's him."]]],
-    chase: [[[M, "wait a minute. i think that's my son. oh no."], ["unit 12", "you want us to back off?"], [M, "no. go get him. he didn't call me sunday."]], [[M, "lord, please let that be somebody else's boy."], ["unit 3", "he just used his blinker."], [M, "oh no. i taught him that."]]],
+    chase: [[[M, "wait a minute. i think that's my son. oh no."], ["unit 12", "you want us to back off?"], [M, "no. go get him. he didn't call me sunday."]], [[M, "lord, please let that be somebody else's boy."], ["unit 3", "he just used his blinker."], [M, "oh no. i taught him that."]],
+      [[K, "monica, you might want to sit down."], [M, "why?"], [K, "i've known that boy thirty years. i know how he takes a corner."], [M, "oh no."]]],
     hot: [[[M, "that's my baby. nobody hurt him. that's my job."]]],
     lost: [[[M, "if that was my son, he's coming to supper and he's explaining himself."]]],
-    got: [[["unit 12", "monica, he says you're his mama."], [M, "oh no. well, buckle him up. and tell him to sit up straight."]]],
+    got: [[["unit 12", "monica, he says you're his mama."], [M, "oh no. well, buckle him up. and tell him to sit up straight."]], [[K, "monica, your son's on line two."], [M, "oh no. tell him i'm working."]]],
   };
   // {road} calls are recorded whole, two streets each, so nothing gets stitched
   const ROADS = ["felon", "colder", "washyursister", "libre", "croakland", "crockpot", "verge of tears", "pearl clutcher", "mangolia", "fat chance", "two grand", "downleaux"];
