@@ -8,32 +8,40 @@ const MAIN = (() => {
   function moveCamera(dt) {
     const sp = Math.hypot(car.vx, car.vy), foot = car === player, short = Math.min(innerWidth, innerHeight * 1.25), span = foot ? (S.mount ? 52 + Math.min(26, sp * 1.3) : 44) : 74 + Math.min(58, sp * 1.75), target = short / span * zoomMul * (env.camMode === 1 ? 1.12 : 1);
     scale += (target - scale) * Math.min(1, dt * (foot ? 2.2 : 1.5)); let ax = 0, ay = 0; if (foot && mouse.down && env.camMode < 2) { const [mx, my] = R3.ground(mouse.x, mouse.y, player.z); ax = clamp((mx - player.x) * 0.2, -6, 6); ay = clamp((my - player.y) * 0.2, -6, 6); }
-    const lead = foot && !S.mount ? 0.3 : 0.62, k = Math.min(1, dt * 4.5); camX += (car.x + car.vx * lead + ax - camX) * k + car.vx * dt * (1 - k) * 0.9; camY += (car.y + car.vy * lead + ay - camY) * k + car.vy * dt * (1 - k) * 0.9;
+    const lead = foot && !S.mount ? 0.3 : 0.62, k = Math.min(1, dt * 4.5); camX -= look.px; camY -= look.py; camX += (car.x + car.vx * lead + ax - camX) * k + car.vx * dt * (1 - k) * 0.9; camY += (car.y + car.vy * lead + ay - camY) * k + car.vy * dt * (1 - k) * 0.9;
     if (Math.hypot(camX - car.x, camY - car.y) > 90) { camX = car.x; camY = car.y; }
-    if (env.camMode >= 2) lookAround(dt, foot, sp); else camYaw = camBase = car.a;
+    if (env.camMode >= 2) lookAround(dt, foot, sp); else { camYaw = camBase = car.a; slideAround(dt, sp); } camX += look.px; camY += look.py;
     shake *= Math.exp(-7 * dt); if (shake < 0.2) shake = 0;
+  }
+  // from up top, the right stick or a drag slides the view off the car, up to 150 meters. get moving and it slides back. so does c, or clicking the right stick in
+  function slideAround(dt, sp) {
+    const far = innerHeight / scale * 1.1 * dt, on = pad.down ? 0 : 1, dx = pad.rx * far * on - (look.dx + look.gx) / scale, dy = pad.ry * far * on - (look.dy + look.gy) / scale; look.dx = look.dy = look.gx = look.gy = 0;
+    if (dx || dy || look.held) { look.t = 0; look.wait = pad.rx || pad.ry ? 0.9 : 1.6; } else look.t += dt;
+    look.px += dx; look.py += dy; const d = Math.hypot(look.px, look.py); if (d > 150) { look.px *= 150 / d; look.py *= 150 / d; }
+    if (d && (look.t > look.wait && sp > 2 || pad.behind || keys.behind)) { const k = d < 0.05 ? 1 : Math.min(1, dt * 3.2); look.px -= look.px * k; look.py -= look.py * k; }
   }
   // the right stick, the mouse or a thumb swings the camera around you. let go in a moving car and it drifts back behind
   function lookAround(dt, foot, sp) {
-    const curve = v => v * (0.4 + 0.6 * Math.abs(v)), stick = !pad.down, dx = (stick ? curve(pad.rx) * 3.4 * dt : 0) + look.dx, dy = (stick ? curve(pad.ry) * 1.9 * dt : 0) + look.dy; look.dx = look.dy = 0;
+    const curve = v => v * (0.4 + 0.6 * Math.abs(v)), stick = !pad.down && !pad.right, slow = env.camMode === 4 ? 1 / look.z : 1, dx = ((stick ? curve(pad.rx) * 3.4 * dt : 0) + look.dx * 0.0045) * slow, dy = ((stick ? curve(pad.ry) * 1.9 * dt : 0) + look.dy * 0.0032) * slow, slide = pad.right ? 1.6 * dt : 0;
+    if (slide && (pad.rx || pad.ry)) armed = ""; look.mx = clamp(look.mx + look.gx * 0.004 + pad.rx * slide, -1, 1); look.my = clamp(look.my - look.gy * 0.004 - pad.ry * slide, -1, 1); if (look.gx || look.gy) look.t = 0; look.dx = look.dy = look.gx = look.gy = 0;
     if (dx || dy || look.held) { look.t = 0; if (pad.rx || pad.ry) look.wait = 0.9; else look.wait = 1.6; } else look.t += dt; look.p = clamp(look.p + dy, -0.7, 0.95);
     if (foot) {
       camBase += look.yaw + dx; look.yaw = 0; if (look.t > 0.6) { camBase += ((keys.right ? 0.9 : 0) - (keys.left ? 0.9 : 0) + pad.x * 0.9 + touch.x * 1.1) * dt; if (S.mount && sp > 3) { const d = angDiff(player.a, camBase); if (Math.abs(d) < 2.2) camBase += d * dt * 1.3; } }
     } else {
       if (env.camMode === 4) { camBase = car.a; look.yaw = clamp(look.yaw, -2.75, 2.75); } else if (car.speedF >= -1.5) camBase += angDiff(car.a + clamp(car.av * 0.1, -0.2, 0.2), camBase) * Math.min(1, dt * 8.5); look.yaw = env.camMode === 4 ? clamp(look.yaw + dx, -2.75, 2.75) : angDiff(look.yaw + dx, 0);
-      if (look.t > look.wait && sp > 2) { const k = Math.min(1, dt * 2.8); look.yaw -= look.yaw * k; look.p -= look.p * k; }
+      if (look.t > look.wait && sp > 2) { const k = Math.min(1, dt * 2.8); look.yaw -= look.yaw * k; look.p -= look.p * k; look.mx -= look.mx * k; look.my -= look.my * k; }
     }
     camYaw = camBase + look.yaw + (pad.behind || keys.behind ? Math.PI : 0);
   }
-  look.dx = look.dy = 0; const faceCam = a => { camYaw = camBase = a; look.yaw = look.p = 0; look.t = 9; };
+  look.dx = look.dy = look.gx = look.gy = 0; const faceCam = a => { camYaw = camBase = a; look.yaw = look.p = look.px = look.py = look.mx = look.my = 0; look.z = 1; look.t = 9; };
   // near, middle and far, like holding down on the d-pad and hitting x. behind the car there's one more stop: the driver's seat
-  const DIST = [[1.35, "close"], [1, "middle"], [0.6, "far"]]; function nextDist() { const inside = env.camMode === 4 && car !== player; if (inside || env.camMode === 2 && car !== player && Math.abs(zoomMul - 0.6) < 0.02) { setCam(inside ? 2 : 4); if (inside) zoomBy(DIST[0][0] / zoomMul); HUD.toast(inside ? "close" : CAMN[4], 1); return; } const i = DIST.findIndex(([z]) => Math.abs(z - zoomMul) < 0.02), [z, n] = DIST[(i + 1 || 1) % 3]; zoomBy(z / zoomMul); HUD.toast(n, 1); }
+  const DIST = [[1.35, "close"], [1, "middle"], [0.6, "far"]]; function nextDist() { if (env.camMode >= 2) GLIDE.go(); const inside = env.camMode === 4 && car !== player; if (inside || env.camMode === 2 && car !== player && Math.abs(zoomMul - 0.6) < 0.02) { setCam(inside ? 2 : 4); if (inside) zoomBy(DIST[0][0] / zoomMul); HUD.toast(inside ? "close" : CAMN[4], 1); return; } const i = DIST.findIndex(([z]) => Math.abs(z - zoomMul) < 0.02), [z, n] = DIST[(i + 1 || 1) % 3]; zoomBy(z / zoomMul); HUD.toast(n, 1); }
   // your zoom sets the height. speed pulls up from there
-  function zoomBy(k) { if (COCKPIT.on && env.camMode === 4) return; zoomMul = clamp(zoomMul * k, 0.35, 2.6); SAVE.zoom = zoomMul; clearTimeout(zoomBy.t); zoomBy.t = setTimeout(save, 600); }
+  function zoomBy(k) { if (env.camMode === 4 && car !== player) { look.z = clamp(look.z * k, 0.85, 3.5); return; } zoomMul = clamp(zoomMul * k, 0.35, 2.6); SAVE.zoom = zoomMul; clearTimeout(zoomBy.t); zoomBy.t = setTimeout(save, 600); }
   // straight down is the game. the view button goes through VIEWS in this order, and skips the driver's seat when you're on foot. 3 (hood) only works from the console
   const CAMN = { 0: "straight down", 1: "tilted", 2: "behind the car", 4: "in the car" }, VIEWS = [0, 1, 2, 4];
   function setCam(m) { env.camMode = m; SAVE.view = m; faceCam(car.a); document.body.classList.toggle("chase", m >= 2); $("o-cam").textContent = CAMN[m] || m; save(); }
-  const nextCam = () => { const l = VIEWS.filter(m => m !== 4 || car !== player); setCam(l[(l.indexOf(env.camMode) + 1) % l.length]); HUD.toast(CAMN[env.camMode], 1.4); };
+  const nextCam = () => { const l = VIEWS.filter(m => m !== 4 || car !== player); GLIDE.go(); setCam(l[(l.indexOf(env.camMode) + 1) % l.length]); HUD.toast(CAMN[env.camMode], 1.4); };
   function setCrime(on) { SAVE.crime = on; save(); $("o-crime").textContent = on ? "on" : "off"; document.body.classList.toggle("calm", !on); if (!on) { GAME.setStars(0); GAME.clearHeli(); if (MISSIONS.cur) MISSIONS.fail(""); } touch.was = null; HUD.dirty(); }
 
   // ---------------------------------------------------------------- weather and time
@@ -53,10 +61,10 @@ const MAIN = (() => {
   function setQual(v) { SAVE.quality = v; save(); $("o-qual").textContent = v; setLevel({ auto: touch.on ? 1 : 0, high: 0, medium: 2, low: 4 }[v]); }
 
   // ---------------------------------------------------------------- the loop
-  let dotWas = false; const looking = () => env.camMode >= 2 && S.state === "play" && !HUD.mapOpen;
+  let dotWas = false; const playing = () => S.state === "play" && !HUD.mapOpen, looking = () => env.camMode >= 2 && playing();
   function frame(t) {
-    requestAnimationFrame(frame); const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); if (raw < 0.25) autoQuality(raw * 1000); countFps(raw); pollPad(); padUI(); if (touch.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (env.camMode < 2 || pad.down ? pad.zoom : 0) + (touch.z || 0); if (z && S.state === "play") zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
-    if (!looking()) look.held = false; const dot = SAVE.crime && looking() && (mouse.on && look.held || pad.on && car === player && pad.brake > 0.3); if (dot !== dotWas) show("dot", dotWas = dot);
+    requestAnimationFrame(frame); const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); if (raw < 0.25) autoQuality(raw * 1000); countFps(raw); pollPad(); padUI(); if (touch.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (pad.down && Math.abs(pad.ry) > 0.3 ? -pad.ry : 0) + (touch.z || 0); if (z && S.state === "play") zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
+    if (!playing()) look.held = false; const dot = SAVE.crime && looking() && (mouse.on && look.held || pad.on && car === player && pad.brake > 0.3); if (dot !== dotWas) show("dot", dotWas = dot);
     if (S.state === "title") { titleT += dt; const a = titleT * 0.045 + 2.3, r = 235; env.cine = { pos: [60 + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, 190 + Math.sin(a) * r], look: [40, 24, 170] }; camX = 60; camY = 190; scale = 4; NPC.step(dt); R3.frame(dt, { x: 60, y: 190, z: 0, vx: 0, vy: 0, len: 4 }); return; }
     if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") { if (pad.ry) $("pause").scrollTop += pad.ry * dt * 900; return; } HUD.mapPad(dt); SFX.update(dt); return; }
     const g = dt * S.slow; for (let i = 0; i < 2; i++) GAME.tick(g / 2); weather(g); moveCamera(dt); if (helpT > 0 && (helpT -= dt) <= 0) $("help").classList.add("gone");
@@ -104,23 +112,26 @@ const MAIN = (() => {
     const d = document, e = d.documentElement; try { if (isFull()) { await (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; } if (!canFull()) return; await (e.requestFullscreen || e.webkitRequestFullscreen).call(e, { navigationUI: "hide" }); }
     catch (x) { if (!quiet) { fullNo = true; if (S.state === "play") HUD.toast("this app won't let the game go full screen. try chrome", 4); else $("go").textContent = "this app won't do full screen. try chrome. press anything"; } } fullUI();
   }
-  // the cursor is always yours, the game never locks it. behind the car or in it, hold a button and drag to look around.
-  // with cops and missions on, left shoots at the cursor and right looks and aims, both at once if you want
-  let finger = null, fx = 0, fy = 0;
-  function mouseButtons(e) { const l = !!(e.buttons & 1), r = !!(e.buttons & 2); if (!l && !r) mouse.on = false; const go = mouse.on, see = looking(); mouse.down = go && l && (!see || SAVE.crime); look.held = go && see && (r || l && !SAVE.crime); document.body.classList.toggle("drag", look.held); }
+  // the cursor is always yours, the game never locks it. hold a button and drag. from up top that slides the view, behind the car or in it, it looks around.
+  // the right button (or shift) moves the camera over instead of turning it. with cops and missions on, left shoots at the cursor and right looks and aims, both at once if you want.
+  // two fingers move and pinch. look.dx is turning, look.gx is moving, both in pixels
+  const fingers = new Map(), mid = () => { let x = 0, y = 0; for (const f of fingers.values()) { x += f.x; y += f.y; } const n = fingers.size || 1; x /= n; y /= n; let d = 0; for (const f of fingers.values()) d += Math.hypot(f.x - x, f.y - y) / n; return [x, y, d]; };
+  let slideB = false;
+  function mouseButtons(e) { const l = !!(e.buttons & 1), r = !!(e.buttons & 2); if (!l && !r) mouse.on = false; const go = mouse.on && playing(); mouse.down = go && l && SAVE.crime; look.held = go && (r || l && !SAVE.crime); slideB = e.shiftKey || r && !SAVE.crime; document.body.classList.toggle("drag", look.held); }
   function wire() {
     for (const n of ["b-full", "b-full2"]) $(n).onclick = e => { e.stopPropagation(); fullScreen(false); }; for (const n of ["fullscreenchange", "webkitfullscreenchange"]) document.addEventListener(n, fullUI); fullUI();
     const gl = $("gl"); gl.addEventListener("pointerdown", e => {
-      if (e.pointerType !== "mouse") { if (finger === null && looking()) { finger = e.pointerId; fx = e.clientX; fy = e.clientY; look.held = true; } return; }
+      if (e.pointerType !== "mouse") { if (playing() && fingers.size < 2) { fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); look.held = true; } return; }
       mouse.x = e.clientX; mouse.y = e.clientY; mouse.on = true; try { gl.setPointerCapture(e.pointerId); } catch (x) {} mouseButtons(e);      // keeps the drag going past the edge of the window
     });
-    for (const k of ["pointerup", "pointercancel"]) addEventListener(k, e => { if (e.pointerType === "mouse") mouseButtons(e); else if (e.pointerId === finger) { finger = null; look.held = false; } });
+    for (const k of ["pointerup", "pointercancel"]) addEventListener(k, e => { if (e.pointerType === "mouse") mouseButtons(e); else if (fingers.delete(e.pointerId)) look.held = fingers.size > 0; });
     addEventListener("pointermove", e => {
-      if (e.pointerType === "mouse") { const mx = e.clientX - mouse.x, my = e.clientY - mouse.y; mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = 2.5; if (mouse.on) { mouseButtons(e); if (look.held) { look.dx += mx * 0.0045; look.dy += my * 0.0032; } } }
-      else if (e.pointerId === finger) { if (looking()) { look.dx += (e.clientX - fx) * 0.0065; look.dy += (e.clientY - fy) * 0.0045; } fx = e.clientX; fy = e.clientY; }
+      if (e.pointerType === "mouse") { const mx = e.clientX - mouse.x, my = e.clientY - mouse.y; mouse.x = e.clientX; mouse.y = e.clientY; mouse.moved = 2.5; if (mouse.on) { mouseButtons(e); if (look.held) { look[slideB ? "gx" : "dx"] += mx; look[slideB ? "gy" : "dy"] += my; } } }
+      else if (fingers.has(e.pointerId)) { const [x, y, d] = mid(); fingers.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!playing()) return; const [u, v, w] = mid(), two = fingers.size > 1, k = two || env.camMode < 2 ? 1 : 1.44; look[two ? "gx" : "dx"] += (u - x) * k; look[two ? "gy" : "dy"] += (v - y) * k; if (two && d > 12 && w > 12) zoomBy(w / d); }
     });
     gl.addEventListener("contextmenu", e => e.preventDefault());
-    gl.addEventListener("wheel", e => { zoomBy(e.deltaY > 0 ? 0.92 : 1.09); }, { passive: true }); $("title").addEventListener("click", play);
+    gl.addEventListener("wheel", e => { e.preventDefault(); if (playing()) zoomBy(Math.exp(-clamp(e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey ? 6 : 1), -100, 100) * 0.00085)); }, { passive: false });      // a pinch on a trackpad comes in as a scroll with ctrl held
+    $("title").addEventListener("click", play);
     // the test blocks: a corner of old town where the look gets pushed first
     const tryOut = wet => { pause(false); if (S.stars) return HUD.toast("lose the cops first"); warp(-650, 60); env.hour = wet ? 21.5 : 15; storm = wet; weatherT = wet ? 240 : 200; Object.assign(env, wet ? { cloudy: 1, rain: 0.9, wet: 1 } : { cloudy: 0, rain: 0, wet: 0 }); };
     $("b-day").onclick = () => tryOut(0); $("b-wet").onclick = () => tryOut(1);

@@ -30,8 +30,10 @@ const UNDER = (() => {
   const behind = (f, z) => env.camMode === 1 && !!over(f.x, f.y + 3.5, z);
   let lx = 0, ly = 0;
   function step(dt, f) {
-    if (Math.hypot(f.x - lx, f.y - ly) > 60) reset(); lx = f.x; ly = f.y; const away = Math.hypot(look.px || 0, look.py || 0) > 3;      // dragged the view off somewhere. leave it alone
-    const z = f.z || 0, sp = Math.hypot(f.vx || 0, f.vy || 0), a = sp > 1.5 ? Math.atan2(f.vx, -f.vy) : f.a, fx = Math.sin(a), fy = -Math.cos(a);
+    if (Math.hypot(f.x - lx, f.y - ly) > 60) reset(); lx = f.x; ly = f.y;
+    const z = f.z || 0, sp = Math.hypot(f.vx || 0, f.vy || 0);
+    // the view's slid off somewhere. leave it alone while you're dragging it or parked, but if you're driving under a bridge the car wins
+    const away = env.camMode < 2 && Math.hypot(look.px, look.py) > 3 && (sp < 2 || !st.on && (look.held || look.t < 0.3)), a = sp > 1.5 ? Math.atan2(f.vx, -f.vy) : f.a, fx = Math.sin(a), fy = -Math.cos(a);
     if (!st.on) {
       const s = shotAt(f.x, f.y, f.isPed); let t = s.off || away ? -1 : along(f.x, f.y, z, fx, fy, f.isPed ? 1 : 3 + sp * (s.lead + 0.4)); if (t < 0 && !s.off && !away && behind(f, z)) t = 0;
       if (t >= 0) { const y = aim(f.x + fx * t, f.y + fy * t, z, a); if (f.isPed || t <= 3 + sp * (s.lead + 0.4 * Math.abs(y) / Math.PI)) { st.on = true; st.shot = s; st.want = st.yaw + angDiff(y, st.yaw); if (st.k < 0.03) st.yaw = st.want = y; } }      // coming down the screen it has to turn all the way around, so it gets a head start

@@ -166,9 +166,64 @@ const WORLD = (() => {
         const n = Math.max(1, Math.ceil(L / 0.5)); let k = 1; while (k <= n && inside(...pt(e ? 1 - k / n : k / n))) k++; let a = (k - 1) / n, b = Math.min(1, k / n); if (k <= n) for (let j = 0; j < 6; j++) { const m = (a + b) / 2; if (inside(...pt(e ? 1 - m : m))) a = m; else b = m; } out[s][e] = e ? 1 - b : b; } }
     if (!cut) return undefined; for (const q of out) if (q[0] > q[1]) q[0] = q[1] = (q[0] + q[1]) / 2; return out[0][1] - out[0][0] < 1e-3 && out[1][1] - out[1][0] < 1e-3 ? null : out;
   }
+  // ---- who's on top. two streets that cross are at the same height, so if both get drawn the graphics chip flips a coin for every pixel, every frame,
+  // and the corner flickers. so only one gets drawn. the bigger street keeps its pavement and the other one gets cut out around it
+  let niceEnds = null; const LIFT = r => (8 - Math.min(8, r.c)) * 0.0016, TUCK = 0.02;      // the one that got cut still slides this far under, so there's no gap
+  const nice = r => r.nice ? 1 : 0;      // mlk beats everybody
+  const beats = (a, i, b, j) => (a === b ? i - j : nice(b) - nice(a) || a.c - b.c || b.wide - a.wide || (a.n ?? 1e9) - (b.n ?? 1e9) || a.id - b.id) < 0;
+  // the outline of one piece of street, the same corners it gets drawn with
+  function outline(r, i) {
+    const l = r._q || (r._q = []); if (l[i] !== undefined) return l[i]; prepRoad(r); const h = r.w / 2, T = trim(r, i, h), p = r.p, o = r._o; if (T === null) return l[i] = null;
+    const q = [[0, h], [0, -h], [1, -h], [1, h]].map(([e, a]) => { const u = T ? T[a > 0 ? 0 : 1][e] : e; return [lerp(p[2 * i] + o[2 * i] * a, p[2 * i + 2] + o[2 * i + 2] * a, u), lerp(p[2 * i + 1] + o[2 * i + 1] * a, p[2 * i + 3] + o[2 * i + 3] * a, u)]; });
+    const za = r.z ? r.z[i] : 0, zb = r.z ? r.z[i + 1] : 0, z = (x, y) => za === zb ? za : lerp(za, zb, segT(x, y, p[2 * i], p[2 * i + 1], p[2 * i + 2], p[2 * i + 3]));
+    const cut = blade(q, z), two = cut ? [cut] : [blade([q[0], q[1], q[2]], z), blade([q[0], q[2], q[3]], z)].filter(Boolean);      // a really tight bend folds over itself. that one goes in halves
+    // where this piece runs into the next one, cut a hair past the line instead of short of it. otherwise a sliver of the other street shows between them
+    if (cut) for (const [k, end] of [[i, 0], [i + 1, 1]]) { const x = p[2 * k], y = p[2 * k + 1], nd = nodes.get(NK(x, y)), last = k === 0 || k === p.length / 2 - 1; if (last && !(r.nice && nd && nd.n > 1)) continue; const ux = p[2 * i + 2] - p[2 * i], uy = p[2 * i + 3] - p[2 * i + 1], L = Math.hypot(ux, uy) || 1, s = end ? -1 : 1;
+      let best = null, bd = 0.9; for (const e of cut.e) { const d = (e[0] * ux + e[1] * uy) / L * s; if (d > bd && Math.abs(e[0] * x + e[1] * y - e[2]) < 0.3) { bd = d; best = e; } } if (best) best[3] = -TUCK; }
+    if (cut) cut.r = r; return l[i] = { T, cuts: two };
+  }
+  // a shape to cut with: every side as a line, and what's inside is on the plus side of all of them. null if it's dented
+  function blade(q, z) {
+    let A = 0; const n = q.length, e = [], bb = [1e9, 1e9, -1e9, -1e9]; for (let k = 0; k < n; k++) { const a = q[k], b = q[(k + 1) % n]; A += a[0] * b[1] - a[1] * b[0]; bb[0] = Math.min(bb[0], a[0]); bb[1] = Math.min(bb[1], a[1]); bb[2] = Math.max(bb[2], a[0]); bb[3] = Math.max(bb[3], a[1]); } if (Math.abs(A) < 0.02) return null; const s = Math.sign(A);
+    for (let k = 0; k < n; k++) { const a = q[k], b = q[(k + 1) % n], dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); if (l < 1e-3) continue; const nx = -dy / l * s, ny = dx / l * s; e.push([nx, ny, nx * a[0] + ny * a[1]]); }
+    for (const [nx, ny, d] of e) for (const a of q) if (a[0] * nx + a[1] * ny < d - 1e-3) return null;
+    return { e, z, bb };
+  }
+  // the round end of a street, or null if it doesn't get one
+  function roundEnd(r, k) {
+    const m = r._r || (r._r = {}); if (m[k] !== undefined) return m[k];
+    const x = r.p[2 * k], z = r.p[2 * k + 1], h = r.z ? r.z[k] : 0, ww = walkW(r), q = nodes.get(NK(x, z));
+    const wide = r.c === 6 && q && q.n === 1 && h < 0.5 ? [8.6, 7.2, 6].find(R => ![0, 1, 2, 3, 4, 5, 6, 7].some(i => { const X = x + Math.cos(i * 0.785) * (R + ww + 0.6), Z = z + Math.sin(i * 0.785) * (R + ww + 0.6); return buildingAt(X, Z) || inWater(X, Z); })) || 0 : 0, rad = Math.max(wide, r.w / 2);      // a street that ends gets a round to turn around in
+    let gx = 0, gz = 0; if (r.z) { const j = k ? k - 1 : 1, dx = r.p[2 * j] - x, dz = r.p[2 * j + 1] - z, g = (r.z[j] - h) / (dx * dx + dz * dz || 1); gx = dx * g; gz = dz * g; }      // on a ramp it leans with the street
+    const drawn = wide || !(r.stop && r.stop[k ? 1 : 0]), cut = drawn && blade(Array.from({ length: 20 }, (_, i) => [x + Math.cos(i / 20 * TAU) * rad, z + Math.sin(i / 20 * TAU) * rad]), (X, Z) => h + (X - x) * gx + (Z - z) * gz);
+    if (cut) cut.round = 1;
+    return m[k] = { x, z, h, ww, q, wide, rad, gx, gz, drawn, cut };
+  }
+  // lay down pavement: flat shapes with bent out corners, minus whatever's under somebody else. i is which piece of the street, or null for the round end at point k
+  function lay(r, i, k, shapes, mat, col) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (const f of shapes) for (const v of f) { x0 = Math.min(x0, v[0]); x1 = Math.max(x1, v[0]); y0 = Math.min(y0, v[2]); y1 = Math.max(y1, v[2]); }
+    const by = [], seen = new Set(), base = Y.road + LIFT(r), add = c => { if (c && c.bb[0] < x1 && c.bb[2] > x0 && c.bb[1] < y1 && c.bb[3] > y0) by.push(c); };
+    for (const s of query(x0, y0, x1, y1, "segs")) { const q = s.r; if (q.c > 8) continue; if (i === null ? nice(q) >= nice(r) : beats(q, s.i, r, i)) { const l = outline(q, s.i); if (l) l.cuts.forEach(add); }
+      if (i === null && !seen.has(q)) { seen.add(q); for (const e of [0, q.p.length / 2 - 1]) if (q === r ? e < k : beats(q, 0, r, 0)) add(roundEnd(q, e).cut); } }
+    if (i !== null && !r.nice) { if (!niceEnds) niceEnds = MAP.roads.filter(q => q.nice).flatMap(q => [roundEnd(q, 0).cut, roundEnd(q, q.p.length / 2 - 1).cut]); niceEnds.forEach(add); }      // and so do its round ends, or a tan street runs through the middle of them
+    const b = bucket(mat), tuck = new Set(), hid = (x, y) => { for (const c of tuck) if (c.e.every(([nx, ny, d]) => x * nx + y * ny > d - 0.004)) return true; return false; };
+    for (const f of shapes) { let left = [f];
+      for (const c of by) { const next = []; for (const g of left) { const out = []; let g_ = g; for (const [nx, ny, d, t = TUCK] of c.e) { const [a, o] = split(g_, nx, ny, d + (c.r === r || r.nice ? TUCK : t));      // a street never does that to itself
+            if (o) out.push(o); g_ = a; if (!a) break; }
+          if (!g_) { next.push(g); continue; } let dz = 0, top = -1; for (const v of g_) { const h = v[1] - base - c.z(v[0], v[2]); dz += h / g_.length; top = Math.max(top, h); } if (Math.abs(dz) > 0.06 || c.round && top > 0.02) { next.push(g); continue; } tuck.add(c); next.push(...out); } if (!(left = next).length) break; }      // one's over the other, like a bridge, or it's a round end that tips down into the ground. leave it alone
+      const under = (v, c, d0) => c.e.every(([nx, ny, d]) => v[0] * nx + v[2] * ny > d + d0);
+      for (const g of left) { if (i !== null && tuck.size && g.every((v, j) => { const w = g[(j + 1) % g.length]; return hid(v[0], v[2]) && hid((v[0] + w[0]) / 2, (v[2] + w[2]) / 2); }) && hid(g.reduce((t, v) => t + v[0], 0) / g.length, g.reduce((t, v) => t + v[2], 0) / g.length)) continue;      // a crumb, all of it tucked under. sometimes under two, along the line where they meet. round ends keep theirs, it fills the crack where two pieces of a street meet
+        const l = g.map(v => { for (const c of tuck) if (under(v, c, 0.001)) { v = v.slice(); v[1] -= 0.003; break; } return v; }); for (let j = 1; j + 1 < l.length; j++) b.tri(l[0], l[j], l[j + 1], UP, col); } }
+  }
+  // cut a shape along a line. [the plus side, the other side], null for nothing
+  function split(f, nx, ny, d) {
+    const n = f.length, s = f.map(v => v[0] * nx + v[2] * ny - d); if (s.every(v => v <= 1e-4)) return [null, f]; if (s.every(v => v >= -1e-4)) return [f, null]; const a = [], b = [];
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, u = s[i], w = s[j]; if (u >= 0) a.push(f[i]); if (u <= 0) b.push(f[i]); if (u > 0 && w < 0 || u < 0 && w > 0) { const t = u / (u - w), m = f[i].map((v, k) => lerp(v, f[j][k], t)); a.push(m); b.push(m); } }
+    return [a.length > 2 ? a : null, b.length > 2 ? b : null];
+  }
   function segGeom(s) {
     const r = s.r, i = s.i, p = r.p; prepRoad(r);
-    const half = r.w / 2, o = r._o, up = r.z && (r.z[i] > 0.05 || r.z[i + 1] > 0.05), za = r.z ? r.z[i] : 0, zb = r.z ? r.z[i + 1] : 0, lift = (8 - Math.min(8, r.c)) * 0.0016;
+    const half = r.w / 2, o = r._o, up = r.z && (r.z[i] > 0.05 || r.z[i + 1] > 0.05), za = r.z ? r.z[i] : 0, zb = r.z ? r.z[i + 1] : 0, lift = LIFT(r);
     const P = (e, off, y, w, h) => { const k = i + e, x = p[2 * k] + o[2 * k] * off, z = p[2 * k + 1] + o[2 * k + 1] * off; return [x, y + (e ? zb : za), z, x / w, -z / h]; };
     const rib = (a, b, y, mat, col) => { const [w, h] = tw[mat]; bucket(mat).quad(P(0, a, y, w, h), P(0, b, y, w, h), P(1, b, y, w, h), P(1, a, y, w, h), UP, col); };
     if (r.c >= 9) return rib(1, -1, Y.walk - 0.004, "concrete", WHITE);
@@ -176,9 +231,9 @@ const WORLD = (() => {
     if (ww) rib(half + ww, -half - ww, Y.walk, "concrete", r.nice ? [1.16, 1.14, 1.08] : WHITE); if (r.nice && ww && !up) { streets.walks(s, P, half); if (r.med) streets.median(s); }
     if (r.c <= 7) rib(half + 0.26, -half - 0.26, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66]);
     const lanes = Math.max(1, Math.round((r.o ? r.w : r.w / 2) / 3.5)), lane = r.five ? r.w / 5 : r.o ? r.w / lanes : half / lanes, info = [half, made(r)]; if (r.c >= 2 && r.c <= 6 && r.c !== 5 && !r.nice && !up) kerb(s, Y.road + lift);
-    const T = trim(r, i, half); if (T === null) return;
-    const road = (y, col) => { const [w, h] = tw.asphalt, q = (e, a) => { const g = k => [...P(k, a, y, w, h), a, r._d[i + k], ...info], u = T ? T[a > 0 ? 0 : 1][e] : e; if (u === e) return g(e); const A = g(0), B = g(1); return A.map((v, n) => lerp(v, B[n], u)); }; bucket("asphalt").quad(q(0, half), q(0, -half), q(1, -half), q(1, half), UP, col); };
-    (dirt ? (y, col) => rib(half, -half, y, "dirt", col) : road)(Y.road + lift, r.k ? toned(r.k, dirt ? "dirt" : "asphalt", dirt ? 1 : 0.8) : dirt ? [1.1, 1, 0.85] : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE);
+    const line_ = outline(r, i); if (!line_) return; const T = line_.T, mat = dirt ? "dirt" : "asphalt";
+    { const [w, h] = tw[mat], q = (e, a) => { const g = k => [...P(k, a, Y.road + lift, w, h), a, r._d[i + k], ...info], u = T ? T[a > 0 ? 0 : 1][e] : e; if (u === e) return g(e); const A = g(0), B = g(1); return A.map((v, n) => lerp(v, B[n], u)); }, v = [q(0, half), q(0, -half), q(1, -half), q(1, half)];
+      lay(r, i, 0, [[v[0], v[1], v[2]], [v[0], v[2], v[3]]], mat, r.k ? toned(r.k, mat, dirt ? 1 : 0.8) : dirt ? [1.1, 1, 0.85] : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE); }
     if (up) { if (Math.max(za, zb) <= BANK) bank(r, i, za, zb); else deck(s, half + ww, za, zb, P); }
     const mall = made(r) >= 6000 && r.w > 8; if (r.c > 5 && !mall) return;
     // paint, skipping junctions
@@ -250,9 +305,9 @@ const WORLD = (() => {
     for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4], n = [(A[0] + B[0]) / 2 - x, 0, (A[1] + B[1]) / 2 - z], len = Math.hypot(B[0] - A[0], B[1] - A[1]) / tx, d = Math.hypot(n[0], n[2]) || 1; n[0] /= d; n[2] /= d; b.quad([A[0], y, A[1], U(0), V(0)], [B[0], y, B[1], U(len), V(0)], [B[0], y + h, B[1], U(len), V(h / ty)], [A[0], y + h, A[1], U(0), V(h / ty)], n, col); }
     solid(x, z, w / 2, l / 2, a, y, y + h); const [ux, uy] = tw[top], T = q.map(v => [v[0], y + h, v[1], U(v[0] / ux), V(-v[1] / uy)]); bucket(top).quad(T[0], T[1], T[2], T[3], UP, col);
   }
-  function disc(x, z, r, y, h, mat, col = WHITE, gx = 0, gz = 0, rd = null) {
+  function disc(x, z, r, y, h, mat, col = WHITE, gx = 0, gz = 0) {
     const [w, t] = tw[mat], b = bucket(mat), N = 20;
-    for (let i = 0; i < N; i++) { const v = [[x, z], [x + Math.cos(i / N * TAU) * r, z + Math.sin(i / N * TAU) * r], [x + Math.cos((i + 1) / N * TAU) * r, z + Math.sin((i + 1) / N * TAU) * r]].map(([a, c]) => [a, y + h + (a - x) * gx + (c - z) * gz, c, a / w, -c / t, ...rd ? [(c - z) * rd[0] - (a - x) * rd[1], (a - x) * rd[0] + (c - z) * rd[1], 1000 + r, rd[2]] : []]); b.tri(v[0], v[1], v[2], UP, col); }
+    for (let i = 0; i < N; i++) { const v = [[x, z], [x + Math.cos(i / N * TAU) * r, z + Math.sin(i / N * TAU) * r], [x + Math.cos((i + 1) / N * TAU) * r, z + Math.sin((i + 1) / N * TAU) * r]].map(([a, c]) => [a, y + h + (a - x) * gx + (c - z) * gz, c, a / w, -c / t]); b.tri(v[0], v[1], v[2], UP, col); }
   }
 
   // ---------------------------------------------------------------- buildings
@@ -635,13 +690,12 @@ const WORLD = (() => {
     cur = c; c.solids = []; c.things = []; c.broke = c.broke || new Set(); let k0 = 0; for (const s of c.segs) { segGeom(s); if (++k0 % 12 === 0) yield; }
     yield;
     for (const [r, k] of c.ends) {
-      const x = r.p[2 * k], z = r.p[2 * k + 1], h = r.z ? r.z[k] : 0, ww = walkW(r), lift = (8 - Math.min(8, r.c)) * 0.0016;
-      const q = nodes.get(NK(x, z)), wide = r.c === 6 && q && q.n === 1 && h < 0.5 ? [8.6, 7.2, 6].find(R => ![0, 1, 2, 3, 4, 5, 6, 7].some(i => { const X = x + Math.cos(i * 0.785) * (R + ww + 0.6), Z = z + Math.sin(i * 0.785) * (R + ww + 0.6); return buildingAt(X, Z) || inWater(X, Z); })) || 0 : 0, rad = Math.max(wide, r.w / 2);      // a street that ends gets a round to turn around in
+      const { x, z, h, ww, q, wide, rad, gx, gz, drawn } = roundEnd(r, k), lift = LIFT(r);
       const e_ = k ? k - 1 : 1, ex = r.p[2 * e_] - x, ez = r.p[2 * e_ + 1] - z, el = Math.hypot(ex, ez) || 1;
-      let gx = 0, gz = 0; if (r.z) { const j = k ? k - 1 : 1, dx = r.p[2 * j] - x, dz = r.p[2 * j + 1] - z, g = (r.z[j] - h) / (dx * dx + dz * dz || 1); gx = dx * g; gz = dz * g; }      // on a ramp it leans with the street
       if (h < 0.05 || !q || q.n < 2) { if (ww) disc(x, z, rad + ww, h, Y.walk, "concrete", WHITE, gx, gz); disc(x, z, rad + 0.26, h, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66], gx, gz); }
-      if (!wide && r.stop && r.stop[k ? 1 : 0]) continue;
-      disc(x, z, rad, h, Y.road + lift - 0.0012, r.c === 8 ? "dirt" : "asphalt", r.k ? toned(r.k, r.c === 8 ? "dirt" : "asphalt", r.c === 8 ? 1 : 0.8) : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE, gx, gz, [ex / el, ez / el, made(r)]);
+      if (!drawn) continue;
+      { const mat = r.c === 8 ? "dirt" : "asphalt", [w, t] = tw[mat], ux = ex / el, uz = ez / el, rim = Array.from({ length: 20 }, (_, i) => { const a = Math.cos(i / 20 * TAU) * rad, c = Math.sin(i / 20 * TAU) * rad; return [x + a, Y.road + lift - 0.0012 + h + a * gx + c * gz, z + c, (x + a) / w, -(z + c) / t, c * ux - a * uz, a * ux + c * uz, 1000 + rad, made(r)]; });
+        lay(r, null, k, [rim], mat, r.k ? toned(r.k, mat, r.c === 8 ? 1 : 0.8) : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE); }
       if (wide && !r.nice) for (let i = 0; i < 22; i++) { const a0 = i / 22 * TAU, a1 = (i + 0.98) / 22 * TAU, m = (a0 + a1) / 2, k = k3(x + i, z), hy = k % 11 === 0 ? 0.03 : 0.1; if (Math.cos(m) * ex / el + Math.sin(m) * ez / el > Math.cos(Math.asin(Math.min(1, (r.w / 2 + 0.3) / rad)) + 0.14) || k % 23 === 0) continue; const V = (t, q, y) => [x + Math.cos(t) * q, y, z + Math.sin(t) * q, t * rad / 3, 0.1 + (q - rad) * 0.3], y0 = Y.road + lift, n = [-Math.cos(m), 0.3, -Math.sin(m)], b = bucket("concrete"), D = CURB.map(v => v * 0.62); b.quad(V(a0, rad, y0 - 0.02), V(a1, rad, y0 - 0.02), V(a1, rad + 0.05, y0 + hy), V(a0, rad + 0.05, y0 + hy), n, D); b.quad(V(a0, rad + 0.05, y0 + hy), V(a1, rad + 0.05, y0 + hy), V(a1, rad + 0.25, y0 + hy), V(a0, rad + 0.25, y0 + hy), UP, CURB); b.quad(V(a0, rad + 0.25, y0 + hy), V(a1, rad + 0.25, y0 + hy), V(a1, rad + 0.25, 0.02), V(a0, rad + 0.25, 0.02), [-n[0], 0, -n[2]], D); }
     }
     for (const b of c.blds) { yield; building(b); }
@@ -691,8 +745,9 @@ const WORLD = (() => {
     for (const r of MAP.roads) if (r.c <= 6) for (let i = 0; i < r.p.length; i += 2) { const k = NK(r.p[i], r.p[i + 1]); let q = nodes.get(k); if (!q) nodes.set(k, q = { n: 0, w: 0 }); q.n += i === 0 || i === r.p.length - 2 ? 1 : 2; q.w = Math.max(q.w, r.w); }
     for (const [x, y] of MAP.signals) { const q = nodes.get(NK(x, y)); if (q) q.sig = 1; }
     stops();
-    for (const r of MAP.roads) {
-      const n = r.p.length / 2;
+    const wide = new Map(), wk = r => r.c + "," + r.n; for (const r of MAP.roads) wide.set(wk(r), Math.max(wide.get(wk(r)) || 0, r.w)); for (const r of MAP.roads) r.wide = r.n === undefined ? r.w : wide.get(wk(r));      // the same street wins its whole length, even where it's skinny
+    for (const [id, r] of MAP.roads.entries()) {
+      const n = r.p.length / 2; r.id = id;
       for (let i = 0; i + 1 < n; i++) chunkAt((r.p[2 * i] + r.p[2 * i + 2]) / 2, (r.p[2 * i + 1] + r.p[2 * i + 3]) / 2).segs.push({ r, i, ax: r.p[2 * i], ay: r.p[2 * i + 1], bx: r.p[2 * i + 2], by: r.p[2 * i + 3], az: r.z ? r.z[i] : 0, bz: r.z ? r.z[i + 1] : 0 });
       if (r.c <= 8) for (const k of [0, n - 1]) chunkAt(r.p[2 * k], r.p[2 * k + 1]).ends.push([r, k]);
     }
