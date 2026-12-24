@@ -298,7 +298,7 @@ const GAME = (() => {
     let ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x, iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + pad.y + touch.y; ix += touch.x; const m = Math.hypot(ix, iy);
     if (S.enter) { S.enter.t -= dt; const v = S.enter.v, dx = v.x - player.x, dy = v.y - player.y; player.a = Math.atan2(dx, -dy); player.vx = player.vy = 0; player.amp *= 0.8; if (m > 0.3 && S.enter.t > 0.35) S.enter = null; else if (S.enter.t <= 0) finishEnter(); return; }
     if (m > 1) { ix /= m; iy /= m; } { const up = env.camMode >= 2 ? camBase : 0, c = Math.cos(up), s = Math.sin(up); [ix, iy] = [ix * c - iy * s, ix * s + iy * c]; }
-    const wet = sinksAt(player.x, player.y, player.z), M = S.mount, run = keys.run || S.run || touch.on || M && pad.gas > 0.3, sp = wet ? (M ? 4 : 1.7) : (M ? (run ? 20 : 9) : (run ? 6.4 : 3.6) * (S.fed > 0 ? 1.45 : 1)) * ((env.flood || 0) > 0.05 ? 0.7 : 1) * (S.carry ? 0.78 : 1), k = Math.min(1, dt * (M ? (m > 0.1 ? 3.4 : 6) : 11)), pad_ = M ? 0.9 : 0.3;
+    const wet = sinksAt(player.x, player.y, player.z), M = S.mount, run = keys.run || S.run || Math.hypot(touch.x, touch.y) > 0.1 || M && pad.gas > 0.3, sp = wet ? (M ? 4 : run ? 2.6 : 1.7) : (M ? (run ? 20 : 9) : (S.run > 1 ? 8 : run ? 6.4 : 3.6) * (S.fed > 0 ? 1.45 : 1)) * ((env.flood || 0) > 0.05 ? 0.7 : 1) * (S.carry ? 0.78 : 1), k = Math.min(1, dt * (M ? (m > 0.1 ? 3.4 : 6) : 11)), pad_ = M ? 0.9 : 0.3;
     player.vx += (ix * sp - player.vx) * k; player.vy += (iy * sp - player.vy) * k; const v = Math.hypot(player.vx, player.vy); let x = player.x + player.vx * dt, y = player.y + player.vy * dt;
     if (M && player.z < 3) for (const [ox, oy] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) { const b = buildingAt(x + ox, y + oy); if (b) { const [nx, ny, pen] = pushOut(x + ox, y + oy, b.p); if (pen < 2) { x += nx * pen; y += ny * pen; } } }
     for (let i = 0; i < 2; i++) { const b = buildingAt(x, y); if (b && player.z < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3); y += ny * (pen + 0.3); } }
@@ -306,7 +306,7 @@ const GAME = (() => {
     { const ox = player.x, oy = player.y; player.x = x; player.y = y; BUMP.around(player, x, y, 0, 0, pad_); x = player.x; y = player.y; player.x = ox; player.y = oy; }
     const g = groundAt(x, y, player.z); if (g.z < player.z - 1.2) { x = player.x; y = player.y; } else player.z += (g.z - player.z) * Math.min(1, dt * 12); player.x = x; player.y = y;
     if (v > 0.5) { const da = angDiff(Math.atan2(player.vx, -player.vy), player.a); if (!(S.aimT > 0)) player.a += da * Math.min(1, dt * 12); player.phase += dt * v * 2.5; const st = Math.floor(player.phase / Math.PI); if (st !== S.stepN) { S.stepN = st; SFX.step(wet); } } player.amp += ((v > 5 ? 1 : v > 0.5 ? 0.6 : 0) - player.amp) * Math.min(1, dt * 10);
-    if (S.run && !(Math.hypot(pad.x, pad.y) > 0.2)) S.run = 0; if (player.hop || S.hopV) { S.hopV -= 15 * dt; player.hop = Math.max(0, (player.hop || 0) + S.hopV * dt); if (!player.hop) { S.hopV = 0; SFX.step(wet); } }
+    if (S.run && (S.runT = Math.hypot(pad.x, pad.y) > 0.2 ? 0 : (S.runT || 0) + dt) > 0.4) S.run = 0; if (player.hop || S.hopV) { S.hopV -= 15 * dt; player.hop = Math.max(0, (player.hop || 0) + S.hopV * dt); if (!player.hop) { S.hopV = 0; SFX.step(wet); } }
     if (wet) { S.swim = (S.swim || 0) + dt; if (Math.random() < dt * 9) R3.puff({ x: player.x, y: player.y, z: 0.1, vx: rand(-1, 1), vy: rand(-1, 1), vz: 2, life: 0.5, size: 0.2, grow: 0.6, r: 0.7, g: 0.78, b: 0.8, a: 0.5, grav: 9 }); if (S.swim > 4) { hurt(player, 22 * dt, 0, 0, null); } } else { S.swim = 0; if (g.road) S.lastSafe = [player.x, player.y, player.z]; }
   }
 
@@ -339,6 +339,7 @@ const GAME = (() => {
     shoot(player, a, S.gun); if (--S.guns[S.gun] <= 0) { delete S.guns[S.gun]; S.gun = "fist"; HUD.toast("out of ammo"); }
   }
   function giveGun(g, n) { S.guns[g] = Math.min(400, (S.guns[g] || 0) + (n || GUNS[g].ammo)); S.gun = g; HUD.toast(GUNS[g].name); SFX.pickup(); }
+  function holster() { const g = S.gun; S.gun = g !== "fist" ? "fist" : S.guns[S.drawn] ? S.drawn : Object.keys(GUNS).find(k => k !== "fist" && S.guns[k]) || "fist"; if (g !== "fist") S.drawn = g; SFX.tick(); }
   function cycleGun(d = 1) { const l = Object.keys(GUNS).filter(g => S.guns[g]); S.gun = l[(l.indexOf(S.gun) + d + l.length) % l.length]; SFX.tick(); }
 
   // ---------------------------------------------------------------- things to pick up
@@ -469,6 +470,6 @@ const GAME = (() => {
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
     for (const f of hooks.step) f(dt);
   }
-  return { S, player, on, tick, drive, lights, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringRod, KEPT, trail, plow, knockBack, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+  return { S, player, on, tick, drive, lights, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringRod, KEPT, trail, plow, knockBack, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
 })();
 const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };
