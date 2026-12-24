@@ -113,6 +113,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `dudds.js` is dudd's, the liquor store on felon, and its signs
 - `lockedup.js` is dr. lockedup, the closed clinic on the other end of dudd's strip
 - `brutus.js` is big brutus, the pizza place between them with the hole in the front
+- `eleventh.js` is the corner of 11th hour and i-10: famished hamish's and the whispering overpass apartments
 - `booth.js` is all your bad sides, the 360 photo booth, and the camera move that goes with it
 - `dance.js` is gator dance co: the building, the signs and the show
 - `jungle.js` is big mama's plants: the picture sheet they're cut from and how each one grows
@@ -411,7 +412,7 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 ## tacos and car washes
 
-`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells), a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
+`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells) or famished hamish's, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
 
 - tacos: full health, and for two minutes you run about half again as fast and hits take 40% less. pull up in the car or walk up.
 - a wash: the car's 18% quicker for two minutes, less if you drive it through the grass. it doesn't fix anything, that's olson's.
@@ -472,6 +473,8 @@ dudd's is on felon a little west of downleaux, in the same strip the real liquor
 dr. lockedup is the other end of that same strip, the store on the east corner and the long wing behind it. `tools/lockedup.py` cuts it loose, it runs after `dudds.py`. everything else is `web/lockedup.js`, and it borrows the walk and the brick from `dudds.js`. it was a walk in clinic, now it's closed and he's the one inside. every joke's on the doctor and none are on a patient, so keep it that way. the padlock on the roof is how you find it from straight above. phones have no room left for pictures, so there its signs go in the big picture of tall signs, in three spots nothing was using: its own, dudd's and book 'em stan's (`spare`). a computer gets its own sheet, 3072 across. the whole strip's colors, the lamp posts and the trees in the grass islands come from a photo ryan sent of the real place. the islands are holes in the parking lot, so `lockedup.py` and `ISLANDS` have to say the same thing. `plans/lockedup.jpg` is what it looks like.
 
 big brutus is the pizza place in the corner between them. somebody drove a car through the front of the real one in december 2026 and it made the news, so ours has a hole you can drive into. `tools/brutus.py` cuts the hole in the map, it runs after `lockedup.py`, and `HOLE` in there and in `web/brutus.js` have to say the same thing. people went to the hospital over the real one, so the jokes are on the store and the hole, never on a driver, and nobody's hurt in ours. the car in there is a parked car like any other (`CAR`), beat up on purpose with `as`, and you can have it. on a phone its signs go in its own spot in the big picture of tall signs, so it doesn't cost any picture memory. the pizza's on the roof so you can find it from straight above. `plans/brutus.jpg` is what it looks like.
+
+the corner of 11th hour and i-10 has famished hamish's, a bar and grill, and whispering overpass, the apartments behind it. people asked for that corner. both places are made up, and so are the names. `tools/eleventh.py` puts them on the map, it runs after `brutus.py`. two plain stores and a little loop road made room. everything else is `web/eleventh.js`: `hamish` is the bar, `wing` is one apartment building (doors off a walk, stairs in the middle, and `bad` is the one door that doesn't match) and `pool` is the pool. nobody cleans it. the buildings are 1, 2 and 4. on a phone the signs go in the bar's own spot in the big picture of tall signs, same as big brutus. the clean plate on the roof is how you find the bar from straight above, and eating there works like the tacos do. jokes are on the pool, the landlord and the trucks, not on whoever lives there. `plans/eleventh.jpg` is what it looks like.
 
 all your bad sides is a 360 photo booth on laurel by the interstate. it's made up, and so's the name. stop on the round platform, in a car or on foot, and time slows down, the camera goes around you twice and the arm shoots fake money at you. it works with missions off. there's no map tool to run, `web/booth.js` builds all of it, and its signs use their own spot in the big picture of tall signs. the arm always stays on the far side from you so you can't run into it. `plans/booth.jpg` is what it looks like.
 
