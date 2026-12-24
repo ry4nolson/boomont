@@ -54,17 +54,43 @@ vec3 pose(vec3 p, bool dir) {
   if (iA.z < 1.5) { if (limb < 2.5) { float w = s * .22, c = cos(w), n = sin(w); p.xz = vec2(p.x * c + p.z * n, -p.x * n + p.z * c); } if (!dir) { p.y += (abs(co) - .5) * .05 * iA.y; p.x += co * .025 * iA.y; } }
   return p;
 }`;
-function patch(mat, o = {}) {
+// bent metal. d is how hard the front, back, left and right got hit, 0 to 1. everything moves by where it is and nothing else, so trim stays on the body
+const CAR_VERT = `uniform vec4 uCar, uBay, uBoot; varying vec3 vOP, vCO, vAx; varying vec4 vBent;
+vec3 crush(vec3 p, vec4 d, bool open) {
+  vec3 q = p; float f = clamp(1. - (p.z - uCar.x) / 1.05, 0., 1.), r = clamp(1. - (uCar.y - p.z) / .95, 0., 1.), top = smoothstep(uCar.w * .72, uCar.w * .8, p.y), mid = 1. - min(1., p.x * p.x / (uCar.z * uCar.z));
+  q.z += d.x * f * f * .5 * (.8 + .4 * sin(p.x * 2.3 + d.x * 9.)); q.z -= d.y * r * r * .4 * (.82 + .3 * sin(p.x * 2.1 + d.y * 7.)); q.y -= .06 * (d.x * f * f + d.y * r * r);
+  if (!open) { float a = clamp((p.z - uBay.x) / (uBay.y - uBay.x), 0., 1.), b = clamp((p.z - uBoot.x) / (uBoot.y - uBoot.x), 0., 1.); q.y += top * mid * (d.x * .2 * (1. - abs(a - .5) * 2.) * step(p.z, uBay.y) + d.y * .13 * (1. - abs(b - .5) * 2.) * step(uBoot.x, p.z)); }      // the lids fold up in the middle
+  float s = p.x < 0. ? d.z : d.w, z = (p.z - uBay.y - .7) / .75, y = (p.y - .6) / .36; q.x -= sign(p.x) * s * .17 * exp(-z * z - y * y);
+  return q;
+}`;
+// what's under a missing panel. it's drawn with real depth, by following your line of sight down into a height map made of a few shapes
+const CAR_FRAG = `uniform vec4 uCar, uBay, uBoot; varying vec3 vOP, vCO, vAx; varying vec4 vBent;
+float bx(vec2 p, vec2 c, vec2 h) { p = abs(p - c) - h; return max(p.x, p.y); }
+// x is how far down from the lid, y is what it's made of
+vec2 under(vec2 p, bool boot, float len) {
+  vec2 o = vec2(.5, 0.); float w = uCar.z;
+  if (boot) { o = vec2(.36, 6.); float r = length(p - vec2(0., len * .52)); if (r < .29) o = vec2(r < .16 ? .33 : .27, r < .16 ? 3. : 1.); if (bx(p, vec2(w * .78, len * .5), vec2(.09, len * .3)) < 0.) o = vec2(.24, 5.); return o; }
+  if (abs(p.x) > w - .1) o = vec2(.16, 6.);                                                                   // inner fenders
+  if (p.y < .15) o = vec2(.07, p.y < .035 ? 2. : 1.); if (length(p - vec2(-.2, .16)) < .13 || length(p - vec2(.2, .16)) < .13) o = vec2(.12, 1.);      // radiator, fans
+  float c = len * .56; if (bx(p, vec2(0., c), vec2(.27, .3)) < 0.) o = vec2(.24, 2.);                      // the engine
+  float v = abs(abs(p.x) - .2); if (v < .075 && abs(p.y - c) < .27) o = vec2(.15 + v * .5, 4.); if (abs(p.x) < .1 && abs(p.y - c) < .24) o = vec2(.17 + .015 * step(.5, fract(p.y * 14.)), 2.);
+  float r = length(p - vec2(0., c - .02)); if (r < .155) o = vec2(r < .03 ? .055 : r < .13 ? .075 : .09, r < .13 ? 3. : 1.);      // air cleaner
+  if (bx(p, vec2(w - .24, len - .2), vec2(.11, .085)) < 0.) o = vec2(.12, 1.); if (length(p - vec2(w - .3, len - .2)) < .018 || length(p - vec2(w - .18, len - .2)) < .018) o = vec2(.1, 5.);      // battery
+  if (bx(p, vec2(.22 - w, len - .17), vec2(.1, .1)) < 0.) o = vec2(.13, 7.);                                  // washer jug
+  if (abs(p.x - .33 - .05 * sin(p.y * 9.)) < .024 && p.y > .1 && p.y < c) o = vec2(.13, 1.); if (abs(p.x + .37 + .04 * sin(p.y * 11.)) < .012 && p.y > .12) o = vec2(.15, 1.);      // hoses
+  return o;
+}`;
+function patch(mat, o = {}, own = null) {
   mat.customProgramCacheKey = () => JSON.stringify(o);
   const mask = o.mask || null; if (o.mask) o = Object.assign({}, o, { mask: 1 });
   mat.onBeforeCompile = sh => {
-    Object.assign(sh.uniforms, U); if (mask) sh.uniforms.uMask = { value: mask };
+    Object.assign(sh.uniforms, U, own); if (mask) sh.uniforms.uMask = { value: mask };
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = v.replace("#include <common>", `#include <common>
 uniform float uT; varying vec3 vWP; ${o.lane ? "attribute vec4 rd; varying vec2 vRd; flat varying vec2 vRi;" : ""} ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
 ${o.veh ? "attribute float part; attribute vec2 seam; varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt; attribute vec4 whl; attribute vec4 iMo; attribute float zone; varying float vDr; varying float vOff;" : "") : ""}
 ${o.leaf ? "attribute float leaf; varying float vLeaf; varying vec3 vLN; varying vec2 vLU; varying float vTr; attribute vec3 iCol; varying vec3 vCol;" : ""}
-${o.ped ? PED_VERT : ""}`);
+${o.ped ? PED_VERT : ""}${o.car ? "\n" + CAR_VERT.replace("uniform vec4", "uniform vec3 uCam; uniform vec4") : ""}`);
     if (o.ped) v = v.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nobjectNormal = pose(objectNormal, true);")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 if (tint > 4.5 && iA.w < .5) transformed = vec3(0., -5., 0.); else transformed = pose(transformed, false);
@@ -74,9 +100,14 @@ vLeaf = leaf; vLN = normal; vLU = uv; vTr = fract(instanceMatrix[3].x * .137 + i
 ${o.lush ? "" : `vec2 fq = (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw; if (uPhOn > .5 && min(fq.x, fq.y) > 0. && max(fq.x, fq.y) < 1.) { vec3 f = textureLod(uFar, fq, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }`}
 { vec2 gp = instanceMatrix[3].xz; float gust = .35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.); float ph = uT * 1.3 + gp.x * .3 + gp.y * .2; float k = transformed.y * transformed.y * .0024 * gust; transformed.x += k * .5; transformed.x += sin(ph) * k + step(1.5, leaf) * sin(uT * (3.7 + gust) + position.z * 3. + ph) * (.03 + .045 * gust); transformed.z += cos(ph * .8) * k; }`);
     if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; vSm = seam; ${o.inst ? "vCol = iCol; vSt = iSt; vDr = iMo.z; if (whl.y > .01) { vec3 q = transformed - whl.xyz; float c = cos(iMo.y), s = sin(iMo.y); q.yz = vec2(q.y * c + q.z * s, -q.y * s + q.z * c); float a = -iMo.x * whl.w, d = cos(a), e = sin(a); q.xz = vec2(q.x * d + q.z * e, -q.x * e + q.z * d); transformed = q + whl.xyz; }" : "vCol = vec3(1.); vSt = vec4(0.);"}
-${o.inst ? `vOff = 0.; if (iMo.w < -.5) { if (abs(zone + iMo.w) > .5) transformed = vec3(0.); }      // a loose piece: only that part of the car. see wreck.js
-else if (zone > .5 && mod(floor(iMo.w / exp2(zone - 1.) + .001), 2.) > .5) { vOff = 1.; transformed = zone > 6.5 ? vec3(0.) : transformed - normal * (zone > 2.5 ? .1 : .16); }` : ""}
-${o.inst ? "if (iSt.w > .02) { float d = sin(position.x * 9. + iSt.z) * cos(position.z * 5. + iSt.w * 9.) * iSt.w; transformed += normal * d * .11; }" : ""}`);
+${o.inst && !o.car ? "vOff = 0.;" : ""}${o.car ? `vOff = 0.; vOP = position; vAx = instanceMatrix[0].xyz; vCO = transpose(mat3(instanceMatrix)) * (uCam - instanceMatrix[3].xyz); vBent = vec4(0.);
+if (iMo.w < -.5) { if (abs(zone + iMo.w) > .5) transformed = vec3(0.); else { vBent = vec4(-1.); if (zone < 4.5 && zone > 2.5) { vec4 b = zone < 3.5 ? uBay : uBoot; transformed.y += abs(position.z - (b.x + b.y) * .5) * -.3; } } }      // a loose piece: only that part of the car. see wreck.js
+else {
+  float k = floor((iMo.w + .5) / 512.), m = iMo.w - k * 512.; vBent = floor(mod(vec4(k, k / 8., k / 64., k / 512.) + .01, 8.)) / 7.; bool open = false;
+  if (zone > .5 && mod(floor(m / exp2(zone - 1.) + .001), 2.) > .5) { open = true; vOff = zone; vec4 b = zone < 3.5 ? uBay : uBoot;
+    if (zone > 6.5) transformed = vec3(0.); else if (zone > 4.5) transformed.x -= sign(position.x) * .09; else if (zone > 2.5) transformed.y = min(transformed.y, mix(b.z, b.w, clamp((position.z - b.x) / (b.y - b.x), 0., 1.)) + .05); else { transformed.z += zone < 1.5 ? .11 : -.11; transformed.x *= .95; } }
+  if (whl.y < .01) transformed = crush(transformed, vBent, open);
+}` : ""}`);
     v = v.replace("#include <project_vertex>", `#include <project_vertex>
 { vec4 wp_ = vec4(transformed, 1.);
 #ifdef USE_INSTANCING
@@ -85,7 +116,7 @@ wp_ = instanceMatrix * wp_;
 vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd.xy; vRi = rd.zw;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") +
-      (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : ""));
+      (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : ""));
     if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
@@ -179,7 +210,7 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
 { vec4 t = texture2D(map, vLU); float lod = log2(max(length(dFdx(vLU)) * 1536., length(dFdy(vLU)) * 1024.) + 1e-4), ao = fract(vLeaf); if (vLeaf > 1.5 && t.a * (1. + max(0., lod) * .16) < .5) discard;
   diffuseColor.rgb = t.rgb * t.rgb * vCol * (.22 + .95 * ao * ao) * (.86 + .28 * vTr); }`;      // these come with their own colors
     if (o.veh) col = `
-vec3 lit = vec3(0.); float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
+vec3 lit = vec3(0.); ${o.car ? "float kD = 0., hD = 0., mD = 0., body = 0.; vec3 nD = vec3(0.); " : ""}float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
 ${o.inst ? "if (vDr > 2. && (P == 1. || P == 22.)) discard;      // you're sitting in this one, cockpit.js draws its own glass and wipers\n" : ""}{ vec3 c = vCol;
   if (P == 0. || P == 9. || P == 11. || P == 12.) { c = min(c, vec3(.62)); if (P == 9.) c = vec3(.6, .6, .585); if (P == 11.) c = vec3(.62, .36, .025); if (P == 12.) c = vec3(.02, .021, .025);
     { float ny = clamp(inverseTransformDirection(normalize(vNormal), viewMatrix).y, 0., 1.); c *= mix(.42, 1.05, smoothstep(.15, .97, ny)); }
@@ -201,14 +232,39 @@ ${o.inst ? "if (vDr > 2. && (P == 1. || P == 22.)) discard;      // you're sitti
   else if (P == 20.) c = vec3(.045, .046, .05);
   else if (P == 22.) c = vec3(.02);
   else if (P > 99.) { float k = P > 79999. ? P - 80000. : P > 39999. ? P - 40000. : P - 100.; c = vec3(floor(k / 1024.), floor(mod(k, 1024.) / 32.), mod(k, 32.)) / 31.; c *= c; lit = P > 39999. ? c : vec3(0.); if (P > 79999.) c = vec3(.05, .055, .06); }
-  ${o.inst ? `if (vOff > .5) { vec4 q = texture2D(uNoise, vWP.xz / 1.3 + vWP.y); c = mix(vec3(.012), q.r > .6 ? vec3(.12, .06, .03) : vec3(.075, .078, .08), step(.47, q.g)); }      // what's behind it: dark, greasy, some rust` : ""}
+  ${o.car ? `
+  bool loose = vBent.x < -.5; body = P == 0. || P == 9. || P == 11. || P == 12. ? 1. : 0.;
+  { float f = clamp(1. - (vOP.z - uCar.x) / 1.5, 0., 1.), r = clamp(1. - (uCar.y - vOP.z) / 1.3, 0., 1.), z = (vOP.z - uBay.y - .7) / .95, y = (vOP.y - .6) / .42; kD = loose ? .55 : max(max(vBent.x * f, vBent.y * r), (vOP.x < 0. ? vBent.z : vBent.w) * exp(-z * z - y * y) * smoothstep(.3, .6, abs(vOP.x))); }
+  if (kD > .02 && vOff < .5) { vec2 u = vec2(vOP.x + vOP.y * .6, vOP.z + vOP.y * .8); float n1 = texture2D(uNoise, u * .13).r, n2 = texture2D(uNoise, u * .17 + .4).g, a = abs(fract(u.y * 1.7 + u.x * .5 + n1 * 2.2) * 2. - 1.), b = abs(fract(u.x * 1.9 - u.y * .9 + n2 * 2.4) * 2. - 1.), n3 = texture2D(uNoise, u * .8).b; hD = (a * .05 + b * .03 + n3 * .004) * kD * (P == 1. ? 0. : body > .5 ? 1. : .5);
+    // paint goes where the metal folded and where something dragged down it. gray primer first, then steel
+    float rub = texture2D(uNoise, vec2(vOP.y * 1.9 + vOP.x * .5, vOP.z * .16 + vOP.x * .3)).b, bare = max(smoothstep(.95, .99, a), smoothstep(.96, .995, b)) * smoothstep(.5, .58, n3) * smoothstep(.25, .6, kD) + smoothstep(.64, .74, rub) * smoothstep(.3, .8, kD); bare = min(1., bare) * body;
+    c = mix(c, vec3(.17, .17, .165), bare * .85); c = mix(c, vec3(.3, .3, .31), smoothstep(.75, 1., bare) * .5); c *= 1. - .3 * smoothstep(.1, .7, kD) * texture2D(uNoise, u * .9).r * body; }
+  if (P == 1. && vSm.x > 9.5 && vSm.x < 19.5 && !loose && vBent.x > .5) { vec2 q = vec2(vSm.y - .22, (vSm.x - 10.5) * .8); float r = length(q), a = atan(q.y, q.x), n = texture2D(uNoise, q * .7).r - .5, w = fwidth(r) + .0015, k = a * 2.07 + n * .7, l = abs(fract(k) - .5) / 2.07 * r, g = abs(fract(r * 7. + n * 2. + floor(k + .5) * .37) - .5) / 7.;      // a star in the windshield
+    c = mix(c, vec3(.42, .45, .46), max(smoothstep(w, w * .2, l), smoothstep(w, w * .2, g) * step(r, .3) * .6) * smoothstep(.25 + .45 * vBent.x, .05, r) * .6); }
+  if (vOff > .5) {
+    vec3 D = normalize(vOP - vCO); nD = vec3(0., 1., 0.); mD = 0.; vec3 h = vOP; float sh = 1.;
+    if (vOff > 2.5 && vOff < 4.5) {                                   // looking down in the hood or the trunk
+      bool boot = vOff > 3.5; vec4 B = boot ? uBoot : uBay; float len = B.y - B.x, dn = max(.12, -D.y), at = 0.; vec2 dir = D.xz / dn, q0 = vec2(vOP.x, vOP.z - B.x), q = q0, m = vec2(0.); float wall = 0., go = min(.027, .04 / max(length(dir), .01));
+      for (int i = 0; i < 40; i++) { at += go; q = q0 + dir * at; if (abs(q.x) > uCar.z || q.y < 0. || q.y > len) { wall = 1.; break; } m = under(q, boot, len); if (at >= m.x) { float lo = at - go, hi = at; for (int j = 0; j < 5; j++) { float md = (lo + hi) * .5; vec2 t = under(q0 + dir * md, boot, len); if (md >= t.x) { hi = md; m = t; } else lo = md; } at = hi; q = q0 + dir * at; break; } }
+      if (wall > .5) { m = vec2(at, 6.); nD = abs(q.x) > uCar.z ? vec3(-sign(q.x), .3, 0.) : vec3(0., .3, q.y < 0. ? 1. : -1.); }
+      else { float e = .012; vec2 g = vec2(under(q + vec2(e, 0.), boot, len).x - under(q - vec2(e, 0.), boot, len).x, under(q + vec2(0., e), boot, len).x - under(q - vec2(0., e), boot, len).x); g = clamp(g / (2. * e), -1.5, 1.5); nD = vec3(g.x, 1., g.y); }
+      float k = m.y; c = k < .5 ? vec3(.012) : k < 1.5 ? vec3(.022) : k < 2.5 ? vec3(.17, .165, .155) : k < 3.5 ? vec3(.3) : k < 4.5 ? vec3(.055, .057, .06) : k < 5.5 ? vec3(.3, .03, .02) : k < 6.5 ? vCol * .22 + .008 : vec3(.36, .37, .33); mD = k > 1.5 && k < 3.5 ? .6 : 0.;
+      if (k > 1.5 && k < 2.5 && q.y < .04) c *= .6 + .4 * step(.5, fract(q.x * 60.)); sh = mix(1., .22, clamp(at / .45, 0., 1.)); vec2 ed = vec2(uCar.z - abs(vOP.x), min(vOP.z - B.x, B.y - vOP.z)); sh *= .45 + .55 * smoothstep(0., .16, min(ed.x, ed.y)); if (min(ed.x, ed.y) < .022) { c = vec3(.012); sh = 1.; nD = vec3(0., 1., 0.); mD = 0.; }      // the rubber around the edge
+      c *= .75 + .5 * texture2D(uNoise, q * 1.7).g;                   // grease
+    } else if (vOff > 4.5) {                                          // no door: a seat, a sill, the dark
+      float z = vOP.z - uBay.y - .14, y = vOP.y; c = vec3(.012); float seat = max(smoothstep(.02, -.02, bx(vec2(z, y), vec2(.6, .47), vec2(.24, .07)) - .03), smoothstep(.02, -.02, bx(vec2(z - (y - .5) * .25, y), vec2(.86, .72), vec2(.06, .22)) - .03)); c = mix(c, vec3(.07, .064, .056), seat); c = mix(c, vec3(.03), smoothstep(.02, -.02, bx(vec2(z, y), vec2(.1, .72), vec2(.13, .07)) - .02)); if (y < .37) c = vCol * .3; nD = vec3(sign(vOP.x), .3, 0.);
+    } else {                                                          // no bumper: a crash bar on two brackets with the radiator behind it
+      float y = vOP.y / uCar.w; c = vec3(.014); if (y < .53 && y > .2 && abs(vOP.x) < uCar.z * .8) c = vec3(.03) * (.5 + step(.5, fract(vOP.x * 45.))); if (vOff > 1.5 && y < .53) c = vCol * .2 + .01; if (y > .36 && y < .47) { c = vec3(.2, .2, .205); mD = .6; } if (abs(abs(vOP.x) - uCar.z * .72) < .045 && y < .5) c = vec3(.09, .06, .045); if (y > .53) c = vCol * .3; nD = vec3(0., .35, vOff < 1.5 ? -1. : 1.); nD.y += y > .36 && y < .47 ? (y - .415) * 14. : 0.;
+      c *= .7 + .6 * texture2D(uNoise, vOP.xy * 1.3).g; }
+    c *= sh;
+  }` : ""}
   diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
     if (o.kit) col += "\nif (max(vColor.r, max(vColor.g, vColor.b)) > 3.) diffuseColor.rgb *= .3;";      // neon. paint in the day, light at night
     if (o.lush) f = f.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;");      // light comes through a leaf, so both sides get it
     if (col) f = f.replace("#include <color_fragment>", "#include <color_fragment>" + col);
     // ---------------------------------------------------------------- roughness and metal
     let rough = "";
-    if (o.veh) rough = "\nroughnessFactor = P == 1. ? .06 : P == 0. || P == 9. || P == 11. || P == 12. ? .3 : P == 7. ? .2 : P == 2. || P == 13. ? .9 : P == 14. ? .7 : P == 16. || P == 20. ? .34 : P > 16.5 && P < 19.5 || P == 3. || P == 4. ? .12 : P > 99. ? .74 : .5; roughnessFactor = mix(roughnessFactor, .95, " + (o.inst ? "max(burnt, vOff)" : "burnt") + ");";
+    if (o.veh) rough = "\nroughnessFactor = P == 1. ? .06 : P == 0. || P == 9. || P == 11. || P == 12. ? .3 : P == 7. ? .2 : P == 2. || P == 13. ? .9 : P == 14. ? .7 : P == 16. || P == 20. ? .34 : P > 16.5 && P < 19.5 || P == 3. || P == 4. ? .12 : P > 99. ? .74 : .5; roughnessFactor = mix(roughnessFactor, .95, " + "burnt);" + (o.car ? " if (vOff > .5) roughnessFactor = mD > 0. ? .42 : .8; else roughnessFactor = mix(roughnessFactor, .62, smoothstep(.1, .8, kD) * body);" : "");
     if (mask) rough = "\nfloat win = texture2D(uMask, vMapUv).r; roughnessFactor = mix(roughnessFactor, .12, win);";
     if (o.road || o.ground) rough = `
 float pud = 0.;${o.lane ? " diffuseColor.rgb *= 1. - .5 * wat; roughnessFactor = mix(mix(roughnessFactor, .6, tarW), .06, wat);" : ""}
@@ -216,7 +272,10 @@ if (uWet > .01) { float n = texture2D(uNoise, vWP.xz / 37.).r * .65 + texture2D(
   ${o.lane ? "n += rut * .035 + gut * .1 + wat * .3;" : ""} pud = smoothstep(.60 - .16 * uWet, .66 - .1 * uWet, n) * uWet ${o.ground ? "* mix(.95, .15, vegW)" : ""};
   diffuseColor.rgb *= 1. - .42 * uWet - .2 * pud; roughnessFactor = mix(mix(roughnessFactor, ${o.ground ? "mix(.38, .8, vegW)" : ".34"}, uWet), .05 + .25 * uNight, pud); }`;
     if (rough) f = f.replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>" + rough);
-    if (o.veh) f = f.replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = P == 7. ? .95 : P == 16. ? .7 : P == 20. || P == 18. ? .5 : P == 0. || P == 12. ? .35 : .0;");
+    if (o.veh) f = f.replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor = P == 7. ? .95 : P == 16. ? .7 : P == 20. || P == 18. ? .5 : P == 0. || P == 12. ? .35 : .0;" + (o.car ? " if (vOff > .5) metalnessFactor = mD;" : ""));
+    if (o.car) f = f.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
+if (vOff > .5) { vec3 ax = normalize(vAx), up = vec3(0., 1., 0.); normal = normalize(mat3(viewMatrix) * (ax * nD.x + up * nD.y + cross(ax, up) * nD.z)); }
+else if (hD > 0.) { vec3 px = dFdx(-vViewPosition), py = dFdy(-vViewPosition), r1 = cross(py, normal), r2 = cross(normal, px); float dt = dot(px, r1); vec3 g = sign(dt) * (dFdx(hD) * r1 + dFdy(hD) * r2); float l = length(g) / max(abs(dt), 1e-9); g *= min(1., .55 / max(l, 1e-4)); normal = normalize(abs(dt) * normal - g); }`);
     // puddles sit flat, and rain rings run across them
     if (o.road || o.ground) f = f.replace("#include <normal_fragment_maps>", `#include <normal_fragment_maps>
 if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); vec2 rr = vec2(0.);
@@ -233,7 +292,7 @@ if (uWet > .01) { vec3 up = normalize((viewMatrix * vec4(0., 1., 0., 0.)).xyz); 
   vec2 uv = (vWP.xz + wn.xz * .9 - uLMc.xy) / (2. * uLMc.z) + .5;
   if (uv.x > 0. && uv.x < 1. && uv.y > 0. && uv.y < 1.) {
     vec3 L = texture2D(uLM, uv).rgb * exp(-max(0., vWP.y - uFocus.y - 1.5) * .4); L /= 1. + max(L.r, max(L.g, L.b)) * .28;
-    totalEmissiveRadiance += (diffuseColor.rgb + .012) * L;
+    ${o.car ? "vec3 E = (diffuseColor.rgb * (P == 7. ? .35 : 1.) + .012) * L; totalEmissiveRadiance += E / (1. + 1.3 * max(E.r, max(E.g, E.b)));      // white paint and chrome under a street light, not a light of their own" : "totalEmissiveRadiance += (diffuseColor.rgb + .012) * L;"}
     ${o.road || o.ground ? "totalEmissiveRadiance += L * L * .05 * (uWet * .45 + pud * 1.7) * (.75 + .5 * texture2D(uNoise, vWP.xz / 2.7).b);" : ""}
   } }`;
     if (mask) glow += `

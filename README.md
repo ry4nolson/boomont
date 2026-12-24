@@ -272,7 +272,9 @@ people walk around cars and things. traffic won't take a step that puts it insid
 
 `web/wreck.js`. bumpers, hood, trunk and front doors come off when you hit something hard enough, and wheels go too when a car blows up. pieces bounce, slide, and get kicked down the road if somebody drives into them. a car stays stripped until it's fixed (paint shop, or "bring it here" for the rat rod).
 
-`cut` splits every car by its shape when it loads and gives each corner a `zone` number, so a new car in carkinds.js gets this without any work. a loose piece is the same model drawn again with everything but that zone folded away, so there are no new models. `hit` is how hard is hard enough. 48 pieces at most (`MOST`), oldest goes first.
+`cut` splits every car by its shape when it loads and gives each corner a `zone` number, so a new car in carkinds.js gets this without any work. each piece is a box, and paint that crosses the edge of the box gets sliced there so the hole has straight edges. a loose piece is the same model drawn again with everything but that zone folded away, so there are no new models. `hit` is how hard is hard enough. 48 pieces at most (`MOST`), oldest goes first.
+
+`v.bent` is how hard the front, back, left and right got hit, 0 to 1. `pack` squeezes that and the missing pieces into one number, and `crush` in shaders.js bends the metal: ends get shorter, lids fold up, doors cave in. it only goes by where a point is, never which way it faces, so trim stays on the body. folds and scraped paint are shading. the engine, the trunk, the seat and the radiator behind the bumper are drawn in the shader too (`under`), so they cost no triangles. picture: plans/car-damage.jpg.
 
 crashes take health off (`hurtCar`), but `dent` in game.js lets little ones go for free, and stuff that breaks barely counts. with cops and missions off your own car never drops under 30%.
 
