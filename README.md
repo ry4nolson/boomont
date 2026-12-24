@@ -109,6 +109,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
+- `perks.js` tacos and car washes
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `under.js` what the camera does when there's a bridge over you
@@ -356,6 +357,16 @@ all the mirrors share one small picture of what's behind you. `mir` in `Q` (main
 
 parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 gun, 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. if people.json doesn't load, the old drawn ones come back.
 
+## tacos and car washes
+
+`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells), a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
+
+- tacos: full health, and for two minutes you run about half again as fast and hits take 40% less. pull up in the car or walk up.
+- a wash: the car's 18% quicker for two minutes, less if you drive it through the grass. it doesn't fix anything, that's olson's.
+- HELL on wheels is one you drive through. the map had it as a solid building, so `sortOut` in builds.js opens it up. suds & duds you just stop at.
+
+a place with a `go` in `GAME.places` runs that when you're on it, and whatever text it gives back is the hint. `node tools/perkcheck.js` tests all of it in about ten seconds.
+
 ## getting the rat rod back
 
 it comes out of the water by itself, you still in it. "bring it here" in the pause menu parks it next to you from anywhere, fixed (`bringRod` in game.js). it says no while cops are after you.
@@ -454,6 +465,8 @@ it's in bump.js. everything is a box that can be turned, and cars check their wh
 - new prop kind: give it a size in `DIM` and it's solid and breakable.
 - new thing in a hand made place: draw it inside `loose(kind, x, y, angle, half width, half length, height, draw, options)` and it falls over in one piece.
 - something that never moves: `solid(x, y, half width, half length, angle, bottom, top)`. save that for buildings.
+
+the yellow posts down the middle of the wide roads are `sticks` in world.js. any two way road 13 m or wider gets them (not mlk), in rows running back from the corners, `STICK` says how many. on a road with a turn lane they stand between it and the cars coming at you. about one in five is already flat or gone when you get there. they cost you 1% of your speed each and never hurt the car. some snap off and fly, some stay bolted down and lie flat. traffic that cuts a corner too close takes them out too.
 
 people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed cars get let through so the road doesn't lock up, so you'll still catch one now and then. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
 

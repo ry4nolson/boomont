@@ -137,7 +137,7 @@ const GAME = (() => {
   function impact(v, n) { hurtCar(v, dent(Math.max(0, n - 4) * 1.9 / Math.sqrt(v.spec.mass)), null); if ((v.hitT || 0) < performance.now()) { v.hitT = performance.now() + 250; SFX.crash(v.x, v.y, n); if (v === car) { shake = Math.max(shake, Math.min(16, n * 0.6)); fire("crash", n); } } }
   // it's coming down. e is what got hit, bump.js handles how it falls
   function smash(e, vx, vy) {
-    const p = e.o, sp = Math.hypot(vx, vy); BUMP.knock(e, vx, vy); if (e.soft) return; sparks(e.x, e.y, (e.z0 || 0) + 0.6, e.tree || e.k === "fence" ? 0 : e.ht > 3 ? 12 : 4); if (e.k === "fence" || e.tree) BUMP.bits(e.x, e.y, 0.5, e.tree ? 8 : 6, e.tree ? [0.3, 0.2, 0.12] : BUMP.tint(p));
+    const p = e.o, sp = Math.hypot(vx, vy); BUMP.knock(e, vx, vy); if (e.soft) return; if (e.k === "stick") { BUMP.bits(e.x, e.y, 0.3, 3, BUMP.tint(p), 3); return sp; } sparks(e.x, e.y, (e.z0 || 0) + 0.6, e.tree || e.k === "fence" ? 0 : e.ht > 3 ? 12 : 4); if (e.k === "fence" || e.tree) BUMP.bits(e.x, e.y, 0.5, e.tree ? 8 : 6, e.tree ? [0.3, 0.2, 0.12] : BUMP.tint(p));
     if (e.k === "hydrant" || e.k === "bighydrant") for (let i = e.k === "hydrant" ? 1 : 4; i--;) fountains.push({ x: e.x, y: e.y, t: 40 });
     if (e.k === "lamp" || e.k === "finelamp" || e.k === "lotlamp") for (const c of WORLD.near(e.x, e.y, 4)) for (const l of c.lamps) if (!l.off && (l.lot || !l.wall) && Math.hypot(l.x - e.x, l.y - e.y) < 2.6) { l.off = 1; flashes.push({ x: l.x, y: l.y, t: 0.15, r: 12, c: [3, 3, 4] }); }
     return sp;
@@ -150,7 +150,7 @@ const GAME = (() => {
       if (e.soft) { if (sp > 1) smash(e, v.vx, v.vy); continue; }
       const vn = (v.vx - v.av * (cy - v.y)) * nx + (v.vy + v.av * (cx - v.x)) * ny, m = Math.sqrt(v.spec.mass || 1), gas = v === car && Math.abs(S.pedal || 0) > 0.3; let go = !e.solid && vn > e.hard / m;
       if (!e.solid && !go && gas) { lean = true; v.leanT = (v.leanT || 0) + dt; if (v.leanT > 0.45) { go = true; v.leanT = 0; } }      // too slow to snap it off, so you push till it gives
-      if (go) { const k = clamp(1 - (1 - e.keep) / m, 0.25, 1), lost = sp * (1 - k); smash(e, v.vx + nx * 0.5, v.vy + ny * 0.5); v.vx *= k; v.vy *= k; hurtCar(v, dent(lost * 0.55), null, cx, cy); SFX.crash(cx, cy, 3 + lost); if (e.keep < 0.8 && sp > 8) v.av += clamp(((cx - v.x) * ny - (cy - v.y) * nx) * -lost * 0.06, -1.2, 1.2); if (v === car) { shake = Math.max(shake, Math.min(14, lost * 0.8)); fire("crash", lost); } continue; }
+      if (go) { const k = clamp(1 - (1 - e.keep) / m, 0.25, 1), lost = sp * (1 - k); smash(e, v.vx + nx * 0.5, v.vy + ny * 0.5); v.vx *= k; v.vy *= k; hurtCar(v, dent(lost * 0.55), null, cx, cy); if (e.k === "stick") SFX.slap(cx, cy, sp); else SFX.crash(cx, cy, 3 + lost); if (e.keep < 0.8 && sp > 8) v.av += clamp(((cx - v.x) * ny - (cy - v.y) * nx) * -lost * 0.06, -1.2, 1.2); if (v === car) { shake = Math.max(shake, Math.min(14, lost * 0.8)); fire("crash", lost); } continue; }
       v.x -= nx * pen; v.y -= ny * pen; const n = v.vx * nx + v.vy * ny; if (n > 0) { v.vx -= nx * n * 1.25; v.vy -= ny * n * 1.25; if (n > 3) { impact(v, n); sparks(cx, cy, v.z + 0.7, 4); } if (n > 6) v.knock = 0.3; }
     }
     if (!lean) v.leanT = Math.max(0, (v.leanT || 0) - dt * 0.5); BUMP.trample(v);
@@ -232,7 +232,7 @@ const GAME = (() => {
   // ---------------------------------------------------------------- people getting hurt
   function hurt(p, n, dx = 0, dy = 0, by = null) {
     if (p.down || p.away || S.dead && p === player) return;
-    if (p === player) { if (S.god) return; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
+    if (p === player) { if (S.god) return; if (S.fed > 0) n *= 0.6; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
     p.hp -= n; blood(p.x, p.y, p.z, Math.min(9, 3 + n / 10), dx, dy); if (p.cop && by === player) crime(0.5);
     if (p.hp <= 0) { p.down = 1; p.downT = 0; const l = Math.hypot(dx, dy); if (l > 0.5) p.a = Math.atan2(-dx, dy); p.x += dx * 0.07; p.y += dy * 0.07; R3.splat(p.x, p.y, rand(0.7, 1.2), p.z, 0.13, 0.006, 0.006, 0.8); fire("killed", p, by); if (by === player) { S.stats.hit++; crime(p.cop ? 1 : 0.55); if (Math.random() < 0.45) drop("cash", p.x + rand(-1, 1), p.y + rand(-1, 1), p.z, { n: 5 + Math.random() * 60 | 0 }); if (p.cop && Math.random() < 0.6) drop("gun", p.x + 0.8, p.y, p.z, { gun: "pistol" }); } }
     else if (p.walk) { p.flee = 6; const l = Math.hypot(dx, dy) || 1; p.fx = dx / l || 1; p.fy = dy / l; SFX.scream(p); }
@@ -298,7 +298,7 @@ const GAME = (() => {
     let ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x, iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + pad.y + touch.y; ix += touch.x; const m = Math.hypot(ix, iy);
     if (S.enter) { S.enter.t -= dt; const v = S.enter.v, dx = v.x - player.x, dy = v.y - player.y; player.a = Math.atan2(dx, -dy); player.vx = player.vy = 0; player.amp *= 0.8; if (m > 0.3 && S.enter.t > 0.35) S.enter = null; else if (S.enter.t <= 0) finishEnter(); return; }
     if (m > 1) { ix /= m; iy /= m; } { const up = env.camMode >= 2 ? camBase : 0, c = Math.cos(up), s = Math.sin(up); [ix, iy] = [ix * c - iy * s, ix * s + iy * c]; }
-    const wet = sinksAt(player.x, player.y, player.z), M = S.mount, run = keys.run || S.run || touch.on || M && pad.gas > 0.3, sp = wet ? (M ? 4 : 1.7) : (M ? (run ? 20 : 9) : run ? 6.4 : 3.6) * ((env.flood || 0) > 0.05 ? 0.7 : 1) * (S.carry ? 0.78 : 1), k = Math.min(1, dt * (M ? (m > 0.1 ? 3.4 : 6) : 11)), pad_ = M ? 0.9 : 0.3;
+    const wet = sinksAt(player.x, player.y, player.z), M = S.mount, run = keys.run || S.run || touch.on || M && pad.gas > 0.3, sp = wet ? (M ? 4 : 1.7) : (M ? (run ? 20 : 9) : (run ? 6.4 : 3.6) * (S.fed > 0 ? 1.45 : 1)) * ((env.flood || 0) > 0.05 ? 0.7 : 1) * (S.carry ? 0.78 : 1), k = Math.min(1, dt * (M ? (m > 0.1 ? 3.4 : 6) : 11)), pad_ = M ? 0.9 : 0.3;
     player.vx += (ix * sp - player.vx) * k; player.vy += (iy * sp - player.vy) * k; const v = Math.hypot(player.vx, player.vy); let x = player.x + player.vx * dt, y = player.y + player.vy * dt;
     if (M && player.z < 3) for (const [ox, oy] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) { const b = buildingAt(x + ox, y + oy); if (b) { const [nx, ny, pen] = pushOut(x + ox, y + oy, b.p); if (pen < 2) { x += nx * pen; y += ny * pen; } } }
     for (let i = 0; i < 2; i++) { const b = buildingAt(x, y); if (b && player.z < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3); y += ny * (pen + 0.3); } }
@@ -442,7 +442,8 @@ const GAME = (() => {
   });
   const WARES = [["pistol", 200], ["shotgun", 600], ["smg", 900], ["vest", 300]]; let atPlace = null;
   function stepPlaces() {
-    atPlace = null; for (const p of places) { if (!SAVE.crime && !p.n) continue; const d = dist(p, car); if (d > 5) continue;
+    atPlace = null; for (const p of places) { if (!SAVE.crime && !p.n) continue; const d = dist(p, car); if (d > (p.r || 5)) continue;
+      if (p.go) { atPlace = p.go(p, clockT) || atPlace; continue; }      // tacos and car washes, perks.js
       if (p.kind === "spray" && car !== player && d < 4.2 && Math.hypot(car.vx, car.vy) < 2.5) { if (p.used > clockT) continue; const free = !SAVE.crime, nm = p.n || "spray & pray", need = car.hp < car.spec.hp * 0.98 || S.stars || p.n; if (!need) { atPlace = "spray & pray. come back when it's worse."; continue; } if (!free && SAVE.cash < 100) { atPlace = nm + " is $100. you don't have $100."; continue; } if (S.lockSpray) { atPlace = S.lockSpray; continue; } p.used = clockT + (p.n ? 25 : 6); if (!free) pay(-100); car.hp = car.spec.hp; car.burn = 0; if (car.type !== "cop" && car.type !== "swat" && car.type !== "taxi") car.color = pick(PAINTS); setStars(0); fire("exit", { spray: 1 }); HUD.fade(); SFX.spray(); HUD.toast(p.n ? p.n + ". fixed it. painted it. don't ask." : "new paint. new you."); car.painted = 1; }
       if (p.kind === "pawn" && car === player && d < 2.6) atPlace = "cash landslide pawn: " + WARES.map(([n, c], i) => `[${i + 1}] ${n} $${c}`).join("  "); }
   }
