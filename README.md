@@ -31,7 +31,24 @@ going under a bridge, straight down and tilted both bring the camera down on a s
 
 ## the live site
 
-cloudflare serves the `web/` folder as is. it watches this repo, so whatever gets merged to main goes live by itself. settings are in `wrangler.jsonc`. to try it the way cloudflare serves it, run `npx wrangler dev` from the top folder.
+cloudflare serves the `web/` folder as is, plus one small server for playing with friends (`server/room.js`). it watches this repo, so whatever gets merged to main goes live by itself. settings are in `wrangler.jsonc`. to try it the way cloudflare serves it, run `npx wrangler dev` from the top folder.
+
+## playing with friends
+
+pause menu, "play with a friend". that makes a link like `/?with=kq7mzt4wpa`. anybody who opens it lands next to you, up to 8 people. you see each other drive, walk around and ride maloo or moon, and your cars can hit each other. everybody's name floats over them, and "name friends see" in the pause menu is yours. "go to" in the same menu puts you next to somebody. everybody gets the same weather and the same clock.
+
+traffic, people on the street, cops and missions are still each person's own, so your friend might swerve around a car you can't see. you can't shoot each other or ride in the same car yet.
+
+`server/room.js` is one small room per link, on cloudflare. it passes messages along and keeps nothing. `web/net.js` is the rest:
+
+- your phone runs your car and nobody else's. it sends where you are 15 times a second (twice a second parked), and everybody else draws a stand in, moved up to where you ought to be by now.
+- the stand ins sit in `cars` and `people` like anything else, with `away: 1`. our traffic goes around them. nothing on this end gets to drive, hurt, steal or delete one. if you add something that changes a car or a person, skip the `away` ones.
+- when two cars hit, each phone works out its own car, so it feels instant on both ends. if only one of them saw it, it tells the other.
+- what comes in is from somebody else's phone. `where` and `words` check all of it before using it.
+- if you change what gets sent, bump `V` in net.js. an old copy gets told to reload.
+- no server, no friends, no signal: the game doesn't care. it keeps trying in the background and you keep driving.
+
+to run it at home: `npx wrangler dev` from the top folder, then open the link in two windows. plain `python3 -m http.server` still runs the game, just without the server. `node tools/friendcheck.js` does the two windows for you: it puts two copies in one room, makes them crash into each other, get out, lose the connection and come back, with and without lag.
 
 ## the website
 
@@ -64,6 +81,8 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 plain scripts, loaded in this order, all in `web/`:
 
 - `names.js` every parody name, all in one place, plus the parts of town. it's ryan's list, word for word. null means no sign
+- `refinery.js` the effoff refinery: racks, towers, tanks, flares
+- `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
 - `monica.js` the 911 dispatcher: scanner station lines and chase calls. calm, kind, never cusses. never the butt of the joke
 - `towns.js` adds the towns around boomont, see "the towns"
@@ -82,12 +101,14 @@ plain scripts, loaded in this order, all in `web/`:
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
+- `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `under.js` what the camera does when there's a bridge over you
 - `cockpit.js` the view from the driver's seat
 - `seats.js` what you see through the windows of everybody else's car: seats, a wheel, a driver
 - `glide.js` the ride from one view to the next when you hit v. `setCamera` in render3d.js says where a view wants the camera, this eases there. `W` is how fast (8.5 is about half a second)
 - `stress.js` the stress test, does nothing unless you ask for it
+- `movie.js` the drive around town you watch during the stress test. the scenes are a list at the bottom
 - `main.js` boot, clock, camera moves, menus
 
 ## rebuild the map
@@ -149,7 +170,11 @@ what a pixel costs matters most, because every view pays it and `tools/budget.js
 
 two halves. the stress test finds out what a real phone or computer can take, and the budget keeps updates under it.
 
-**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about three minutes: every graphics level, behind the car again with contact shadows on, no glow and half the pixels, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. the drives run the way the game does, held to an even 30 or 60, and say how many frames were late. it does every camera and ends with something you can copy and send. it doesn't change your settings.
+**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it's a movie. the car drives itself around town from sunrise to a rainy night while the camera cuts between movie shots and the views you play in, held to an even 30 or 60 like the game does. then it's rush hour, and more cars and people show up till it drops under 28 frames a second. it takes about four and a half minutes and ends with numbers you can copy and send. same dice every time, so two runs are the same drive. it doesn't change your settings.
+
+the scenes are a list at the bottom of `web/movie.js`: a few spots to drive through, how fast, what time, and which shots. it finds the streets itself, so the map can change. if it can't get through, it skips that scene and the results say so. to add one, copy a line. keep it away from anybody's house.
+
+`?stress=lab` is the old one with no movie, for finding out what costs what. every graphics level, behind the car again with contact shadows on, no glow, half the pixels and no grass, a wet night, then cars and people, draw calls and triangles till it breaks, then a drive.
 
 **the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. it unloads far off blocks between spots, so where it was before doesn't change the numbers. in the real game they hang around a while.
 
@@ -198,6 +223,23 @@ wall dirt is in the same file: it runs down from the top of the wall for a coupl
 **contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on. only the top level has it. phones start one level down, and reading the depth back costs them a lot, so there the dark patch under each car (`under` in render3d.js) gets bigger instead. the driver's seat skips it.
 
 blocks get built in small bites now (`buildChunk` is a generator), so driving into a new one hitches less than it used to.
+
+## the refinery
+
+`web/refinery.js`. it's made out of twelve little shapes (box, pipe, drum, tank, dome, handrail and so on), stretched and stacked a few thousand times and drawn in one go per shape. `plan()` is the layout and it's just a list: racks along the streets, then the units, spheres, flares, tank farm. to add something write a function next to `column` or `heater` and call it from `plan()`. `open()` tells you if a spot is clear of streets and buildings, use it.
+
+- big pieces draw from anywhere and get swapped for ones with the corners cut past 280 m. small ones stop at 600 m, handrails and ladders at 260.
+- anything standing on the ground is solid. drums, pallets and pipe piles are props, so they break.
+- at night the light comes out from under every deck. the bulbs you see from across town are in `lights`, and `far.js` draws them.
+- straight down, the tall stuff stops short of the camera so you can still see the road.
+
+## the far view
+
+the city gets built in 250 m blocks and only the ones within 620 m are standing. past that it's `web/far.js`: a cheap copy of every building with painted on windows, a flat picture of every tree, one dot for every light, and a treeline that stays 2 km off no matter how far you drive. a cheap building hides itself when the real one goes up. cheap trees take over at 330 m, right where `drawTrees` quits.
+
+the tree pictures get taken of the real trees when the game starts, so if you change the trees the far ones change too. the haze is `uFogD` in render3d.js. friends' towns show up in it without doing anything.
+
+before and after: `plans/refinery-before-after.jpg`
 
 ## bad roads
 

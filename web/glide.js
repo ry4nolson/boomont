@@ -40,7 +40,7 @@ const GLIDE = (() => {
     const e = Math.exp(-W * dt); for (let i = 0; i < N; i++) { const k = (vel[i] + W * gap[i]) * dt; vel[i] = (vel[i] - W * k) * e; gap[i] = (gap[i] + k) * e; cur[i] = to[i] + gap[i]; }      // a spring that never overshoots. hit the button again partway and it keeps its speed
     if ((t += dt) > 1.3) live = false;
     const D = Math.exp(cur[3]), yaw = cur[4], c = Math.cos(cur[5]); d.set(Math.sin(yaw) * c, Math.sin(cur[5]), -Math.cos(yaw) * c); upOf(yaw, cur[5]); r.crossVectors(d, b); camera.up.copy(b).multiplyScalar(Math.cos(cur[6])).addScaledVector(r, Math.sin(cur[6]));
-    camera.position.set(cur[0], cur[1], cur[2]).add(at).addScaledVector(d, -D); camera.lookAt(p.copy(camera.position).add(d)); camera.fov = cur[7]; camera.near = COCKPIT.on ? 0.25 : clamp(D * 0.05, 0.3, 4); camera.far = 1900; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    camera.position.set(cur[0], cur[1], cur[2]).add(at).addScaledVector(d, -D); camera.lookAt(p.copy(camera.position).add(d)); camera.fov = cur[7]; camera.near = COCKPIT.on ? 0.25 : clamp(D * 0.05, 0.3, 4); camera.far = 2600; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
   return { go() { want = true; }, before, after, get on() { return live; }, get low() { return live ? clamp(cur[8], 0, 1) : lowest(); } };
 })();

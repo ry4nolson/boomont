@@ -19,7 +19,7 @@ const CREW = (() => {
   function spot(f) { const p = SPOTS.AT[f.at] ? { x: SPOTS.AT[f.at][0], y: SPOTS.AT[f.at][1] } : { x: f.at[0], y: f.at[1] }; for (const o of [1.6, 1.1, 2.4]) { const q = GAME.curb(p, o); if (!buildingAt(q.x, q.y)) { const r = snapToRoad(q.x, q.y, 60, 6); return { x: q.x, y: q.y, z: q.z || 0, a: Math.atan2(r.x - q.x, -(r.y - q.y)) }; } } return Object.assign({ z: 0, a: 0 }, p); }
   function stepFolks(dt) {
     for (const f of folks) {
-      const d = dist(f, car), me = SAVE.me === f.n; let p = f.p; if (p && !people.includes(p)) p = f.p = null;
+      const d = dist(f, car), me = SAVE.me === f.n || NET.is(f.n); let p = f.p; if (p && !people.includes(p)) p = f.p = null;
       if (p && (me || d > 170 || p.down && p.downT > 25 && !NPC.inView(p.x, p.y, 4))) { people.splice(people.indexOf(p), 1); f.p = null; f.near = 0; continue; }
       if (!p) { if (!me && d < 150 && (d > 60 || !f.back || !NPC.inView(f.x, f.y, 3))) { f.back = 1; p = f.p = makePerson(f.x, f.y, { z: f.z, a: f.a, who: f.n, tall: 1, wide: 1, crew: 1, hp: 60 }); people.push(p); } continue; }
       if (p.down) { p.downT = (p.downT || 0) + dt; continue; } const close = d < (car === player ? 7 : 11) && Math.hypot(car.vx, car.vy) < 9, look = close ? Math.atan2(car.x - p.x, -(car.y - p.y)) : f.a; p.a += angDiff(look, p.a) * Math.min(1, dt * 4); p.amp = 0; p.chat = close;
@@ -39,6 +39,7 @@ const CREW = (() => {
   function stepPets(dt) {
     const foot = car === player && !player.hidden; if (S.mount && (!foot || S.dead || S.busted || S.enter)) off(true);
     for (const p of pets) {
+      if (p.away) { gait(p, dt); continue; }      // a friend's on this one
       if (!foot) { p.hidden = 1; continue; } if (p.hidden) { p.hidden = 0; put(p); }      // they ride along when you drive
       const on = S.mount === p; p.big += ((on ? 1 : 0) - p.big) * Math.min(1, dt * 7);
       if (on) { p.x = player.x; p.y = player.y; p.z = player.z; p.a = player.a; p.v = Math.hypot(player.vx, player.vy); player.perch = lerp(0, sit(p), clamp(p.big * 1.05, 0, 1)); player.seat = p.k.seat * size(p); } else { follow(p, dt); const g = groundAt(p.x, p.y, p.z); p.z += (g.z - p.z) * Math.min(1, dt * 12); }
@@ -47,6 +48,8 @@ const CREW = (() => {
     if (!S.mount) player.perch = player.seat = 0;
     else if (player.vx || player.vy) { const v = Math.hypot(player.vx, player.vy); if (v > 5) for (const q of NPC.near(player.x, player.y, 6)) if (q.walk && !q.down && !(q.flee > 0)) { const dx = q.x - player.x, dy = q.y - player.y, d = Math.hypot(dx, dy); if (d < 5 && dx * player.vx + dy * player.vy > 0) { const k = Math.sign(dx * -player.vy + dy * player.vx) || 1; q.flee = 0.8; q.fx = -player.vy / v * k; q.fy = player.vx / v * k; } } }
   }
+  // the pet a friend's riding. net.js moves it, and calls this with nothing when they get off
+  function lend(n) { const k = KIND[n], i = pets.findIndex(p => p.n === n); return k && i >= 0 ? { n, k, away: 1, x: 0, y: 0, z: 0, a: 0, v: 0, ph: 0, big: 1, up: 0.105, rot: new Float32Array(72), seed: Math.random() * 9, bob: 0 } : null; }
   const size = p => lerp(p.k.s, p.k.big, p.big * p.big * (3 - 2 * p.big)), sit = p => p.k.back * size(p) - FOLK.hips(player) + 0.05;
   // legs, back and tail, all from how fast they're going. bones: 0 body, 1 chest, 2 neck, 3 head, 4 to 6 tail, 7 up are legs, three each, front left, front right, back left, back right
   const TROT = [0, Math.PI, Math.PI, 0], RUN = [0, 0.7, 2.9, 3.6];
@@ -59,21 +62,21 @@ const CREW = (() => {
     for (let l = 0; l < 4; l++) { const a = p.ph + lerp(TROT[l], RUN[l], fast), up = Math.max(0, Math.cos(a)), b = 7 + l * 3, x = Math.sin(a) * -sw, front = l < 2; set(b, x - rock); set(b + 1, (front ? -0.35 : 0.75) * up * go * (0.8 + fast * 0.5)); set(b + 2, (front ? 1.35 : -0.85) * up * go * (0.8 + fast * 0.4)); }
   }
   // the closest one, if they're right there
-  function pick_() { let b = null, bd = 4; for (const p of pets) if (!p.hidden) { const d = dist(p, player); if (d < bd) { bd = d; b = p; } } return b; }
+  function pick_() { let b = null, bd = 4; for (const p of pets) if (!p.hidden && !p.away) { const d = dist(p, player); if (d < bd) { bd = d; b = p; } } return b; }
   function on(p = pick_()) {
     if (!p || S.dead || S.busted || S.enter || S.carry || car !== player) return false; S.mount = p; p.big = 0; player.x = p.x; player.y = p.y; player.a = p.a; player.vx = player.vy = 0; player.pose = 0; S.aimT = 0; p.k.say(p); near_ = null;
-    SAVE.rode = (SAVE.rode || 0) + 1; save(); const o = pets.find(q => q !== p); if (SAVE.rode < 4 && o) HUD.toast(`${p.n}. ${touch.on ? "tap swap" : pad.on ? "d-pad left" : "r"} for ${o.n}`, 3); else HUD.toast(p.n, 1.4); ui(); return true;
+    SAVE.rode = (SAVE.rode || 0) + 1; save(); const o = pets.find(q => q !== p && !q.away); if (SAVE.rode < 4 && o) HUD.toast(`${p.n}. ${touch.on ? "tap swap" : pad.on ? "d-pad left" : "r"} for ${o.n}`, 3); else HUD.toast(p.n, 1.4); ui(); return true;
   }
   function off(quiet) { const p = S.mount; if (!p) return; S.mount = null; player.perch = player.seat = 0; if (!quiet) { const [fx, fy] = fwd(player.a), side = [1, -1].find(k => !buildingAt(player.x - fy * k * 1.3, player.y + fx * k * 1.3)); if (side) { player.x -= fy * side * 1.3; player.y += fx * side * 1.3; } } player.vx = player.vy = 0; ui(); }
-  function swap() { const p = S.mount, o = pets.find(q => q !== p); if (!p || !o) return; const x = player.x, y = player.y, vx = player.vx, vy = player.vy; S.mount = null; Object.assign(o, { x, y, z: player.z, a: player.a }); on(o); player.vx = vx; player.vy = vy; put(p); }
+  function swap() { const p = S.mount, o = pets.find(q => q !== p && !q.away); if (!p || !o) return; const x = player.x, y = player.y, vx = player.vx, vy = player.vy; S.mount = null; Object.assign(o, { x, y, z: player.z, a: player.a }); on(o); player.vx = vx; player.vy = vy; put(p); }
   const say = () => S.mount && S.mount.k.say(S.mount);
   // words on the buttons that already exist
   function ui() {
     if (touch.on && car === player) { $("t-door").textContent = S.mount ? "hop off" : near_ && !GAME.nearestCar() ? "ride" : "get in"; } $("t-radio").textContent = S.mount && pets.length > 1 ? "swap" : "radio";
     const l = ["nobody special", ...folks.map(f => f.n)]; $("o-me").textContent = l.includes(SAVE.me) ? SAVE.me : l[0];
   }
-  $("o-me").onclick = () => { const l = ["", ...folks.map(f => f.n)]; SAVE.me = l[(l.indexOf(SAVE.me) + 1) % l.length]; save(); ui(); };
+  $("o-me").onclick = () => { const l = ["", ...folks.map(f => f.n)]; SAVE.me = l[(l.indexOf(SAVE.me) + 1) % l.length]; save(); ui(); NET.hello(); };
   hooks.step.push(dt => { stepPets(dt); if ((t -= dt) < 0) { t = 0.05; stepFolks(0.05); } if ((uiT -= dt) < 0) { uiT = 0.15; near_ = S.mount || car !== player ? null : pick_(); ui(); } });
   // only nags you about it the first few times
-  return { on, off, swap, say, size, get hint() { return near_ && !S.carry && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, pets };
+  return { on, off, swap, say, size, sit, lend, get hint() { return near_ && !S.carry && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, pets };
 })();
