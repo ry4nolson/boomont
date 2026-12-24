@@ -1,7 +1,7 @@
 // everything on the glass: title, minimap with gps, stars, health, money, objectives, the pause menu.
 "use strict";
 const HUD = (() => {
-  const el = {}, id = n => el[n] || (el[n] = $(n)); let ctx, mc, bigOpen = false, mini, miniS = 0.17, toastT = 0, bigT = 0, waypoint = null, route = null, routeT = 0, cashShown = SAVE.cash;
+  const el = {}, id = n => el[n] || (el[n] = $(n)); let ctx, mc, bigOpen = false, mini, miniS = 0.17, toastT = 0, bigT = 0, objT = 0, waypoint = null, route = null, routeT = 0, cashShown = SAVE.cash;
   const hide = (n, h) => { const e = id(n); if (e.hidden !== h) e.hidden = h; }, text = (n, t) => { const e = id(n); if (e._t !== t) { e._t = t; e.textContent = t; } };
 
   const roadName = n => streetName(n);
@@ -127,7 +127,10 @@ const HUD = (() => {
   }
   // a controller button while you're in one. true if the shop used it
   function shopPad(c) { const s = GAME.shop, d = { PadLeft: -1, PadUp: -2, PadRight: 1, PadDown: 2 }[c]; if (!s) return false; if (c === "PadA") GAME.buy(at); else if (d) { at = (at + d + s.wares.length) % s.wares.length; SFX.tick(); } else return false; counter(); return true; }
+  // on a phone a long objective covers the road, so it goes away once you've had time to read it. it's back when you stop, or in the pause menu. short ones stay
+  function objFade(dt) { const t = id("obj").textContent; if (!t || !touch.on || bigT > 0) return; objT = Math.hypot(car.vx, car.vy) < 1 ? Math.max(0, objT - dt * 8) : objT + dt; hide("obj", t.length > 45 && objT > 10); }
   function update(dt) {
+    objFade(dt);
     const S = GAME.S; if (toastT > 0 && (toastT -= dt) <= 0) id("toast").classList.remove("on"); if (bigT > 0 && (bigT -= dt) <= 0) { id("big").classList.remove("on"); document.body.classList.remove("cine"); }
     if ((radarT -= dt) <= 0) { radarT = 1 / 30; radar(); } gps(dt); if (bigOpen) return; const inCar = car !== player; hide("speedo", !inCar); if (inCar) text("mph", String(Math.round(Math.hypot(car.vx, car.vy) * MPS2MPH)));
     if (cashShown !== SAVE.cash) { const d = SAVE.cash - cashShown; cashShown += Math.abs(d) < 3 ? d : Math.round(d * Math.min(1, dt * 7)) || Math.sign(d); text("cash", "$" + cashShown.toLocaleString("en-US")); }
@@ -150,7 +153,7 @@ const HUD = (() => {
     stars(n) { id("stars").innerHTML = [0, 1, 2, 3, 4].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? "on" : ""}"><path d="M12 1.8l3.1 6.7 7.3.8-5.4 5 1.5 7.2L12 17.9l-6.5 3.6L7 14.3l-5.4-5 7.3-.8z"/></svg>`).join(""); },
     cash(n) { if (!n) return; const e = id("cashd"); e.textContent = (n > 0 ? "+$" : "-$") + Math.abs(n).toLocaleString("en-US"); e.className = n > 0 ? "up go" : "dn go"; clearTimeout(e._h); e._h = setTimeout(() => { e.className = ""; }, 1500); },
     carName(n) { text("carname", n); const e = id("carname"); e.classList.remove("in"); void e.offsetWidth; e.classList.add("in"); }, station(n) { text("station", n); const e = id("station"); e.classList.remove("in"); void e.offsetWidth; e.classList.add("in"); },
-    objective(t) { text("obj", t || ""); hide("obj", !t); }, meter(label, v, bad) { hide("meter", v === null); if (v === null) return; text("ml", label); const b = id("mb"); b.style.width = clamp(v, 0, 100) + "%"; b.style.background = bad ? (v > 70 ? "#ff5a3c" : v > 40 ? "#ffb03a" : "#8fd672") : (v < 30 ? "#ff5a3c" : v < 60 ? "#ffb03a" : "#8fd672"); }, timer(t) { hide("timer", t === null); if (t !== null) { const s = Math.max(0, Math.ceil(t)); text("timer", `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`); id("timer").classList.toggle("low", s <= 10); } },
+    objective(t) { if (id("obj").textContent !== (t || "")) objT = 0; text("obj", t || ""); hide("obj", !t); }, meter(label, v, bad) { hide("meter", v === null); if (v === null) return; text("ml", label); const b = id("mb"); b.style.width = clamp(v, 0, 100) + "%"; b.style.background = bad ? (v > 70 ? "#ff5a3c" : v > 40 ? "#ffb03a" : "#8fd672") : (v < 30 ? "#ff5a3c" : v < 60 ? "#ffb03a" : "#8fd672"); }, timer(t) { hide("timer", t === null); if (t !== null) { const s = Math.max(0, Math.ceil(t)); text("timer", `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`); id("timer").classList.toggle("low", s <= 10); } },
     scan(who, t) { hide("scan", !who); if (!who) return; const e = id("scan"); e.classList.toggle("other", who !== "monica"); e.children[0].textContent = who; e.children[1].textContent = t; },
     fade() { const e = id("fade"); e.classList.add("on"); setTimeout(() => e.classList.remove("on"), 380); }, clearWay() { waypoint = null; route = null; }, dirty() { route = null; routeT = 0; },
   };
