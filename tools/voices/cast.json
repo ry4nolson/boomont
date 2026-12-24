@@ -1,10 +1,10 @@
 {
-  "about": "who reads what for tools/voices.js. id is an elevenlabs voice. stock or library voices only, never a copy of a real person. monica and carolyn most of all. ryan picked jessica for monica. lead goes in front of everything they say.",
+  "about": "who reads what for tools/voices.js. id is an elevenlabs voice. stock or library voices only, never a copy of a real person. monica and carolyn most of all. ryan picked jessica for monica and kesa for carolyn. kesa's accent is kesa's own, don't tell it to do one. lead goes in front of everything they say.",
   "model": "eleven_v4",
   "settings": { "stability": 0.5, "similarity_boost": 0.75 },
   "voices": {
     "monica": { "want": "warm southern woman, 50s, unhurried, church lady, tired but kind", "name": "Jessica", "id": "cgSgspJ2msm6clMCkdW9", "lead": "[strong southern accent]" },
-    "carolyn": { "want": "southern woman, 50s, quick, dry, warm underneath", "name": "", "id": "", "lead": "[southern accent]" },
+    "carolyn": { "want": "southern woman, 50s, quick, dry, warm underneath", "name": "Kesa", "id": "A2YXU4WQdM14YT3hVcji" },
     "unit 2": { "want": "young man, eager", "name": "Liam", "id": "TX3LPaxmHKxFdv7VOQHJ", "lead": "[southern accent]" },
     "unit 3": { "want": "man, easygoing, texas", "name": "Chris", "id": "iP95p4xoKVk53GoZ742B", "lead": "[southern accent]" },
     "unit 4": { "want": "man, dry, slow", "name": "Brian", "id": "nPczCjzI2devNBz1zQrb", "lead": "[southern accent]" },
