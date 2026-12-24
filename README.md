@@ -157,6 +157,18 @@ node tools/budget.js
 
 it only counts. it can't tell you if the javascript got slow or a shader got heavier, there's no graphics chip on those machines. that's what the stress test is for, so run it again after anything big.
 
+## trees and grass
+
+there are two sets of trees. `treeGeometry` in `models.js` is the one made to be looked at from straight above. `web/plants.js` is for every low camera: real bark, real limbs, and bunches of scanned leaves that turn to face you. from down low the first set is still there, but it only throws the shadows. both hang their leaves on the same limbs, so if you change one the other follows.
+
+each street level tree has a close one and a far one. the close one sheds leaves between 24 and 46 m and the ones it keeps grow, so by the time drawTrees trades it for the far one (74 m) they're the same tree and nothing pops. a better graphics level stretches all three numbers. if you change them, keep SWAP at least 24 m past SAME, because the sorting only happens every 24 m.
+
+leaves stack up, so the leaf shader is kept cheap on purpose: one picture and one look at the shadows. everything else gets worked out at the corners. don't add picture lookups to the pixel half.
+
+`web/grass.js` is one patch of tufts that stays out in front of the camera. nothing gets sent to the chip for it while you drive. the aerial photo says where there's grass and what color, and a small map drawn from above keeps it off anything paved or built. if you add a new kind of flat ground that grass should grow on, put its material name in `HARD` and `SOFT` at the bottom of that file. mlk's grass is kept short and even, everybody else's isn't.
+
+`python3 tools/plants/sheet.py <folder>` makes the leaf, bark and grass pictures out of poly haven scans.
+
 ## the buildings
 
 `web/builds.js` decides what stands on each footprint: houses, stores, offices, warehouses, churches, apartments and the refinery each have their own function. `web/landmarks.js` holds the 12 built by hand, keyed by the name on the sign. footprints and heights still come from the map, nothing moved.

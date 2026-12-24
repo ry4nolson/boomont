@@ -15,6 +15,9 @@ every texture scan is from poly haven (https://polyhaven.com), license cc0. that
 | clad.webp | exterior_wall_cladding | https://polyhaven.com/a/exterior_wall_cladding |
 | plaster.webp | painted_plaster_wall | https://polyhaven.com/a/painted_plaster_wall |
 | iron.webp | corrugated_iron_02 | https://polyhaven.com/a/corrugated_iron_02 |
+| leaves.webp | island_tree_01 (leaves), pine_tree_01 (twigs). the palm frond and the long pine needles are ours | https://polyhaven.com/a/island_tree_01, https://polyhaven.com/a/pine_tree_01 |
+| bark.webp | bark_brown_02 | https://polyhaven.com/a/bark_brown_02 |
+| turf.webp | grass_medium_02, grass_bermuda_01 | https://polyhaven.com/a/grass_medium_02, https://polyhaven.com/a/grass_bermuda_01 |
 
 ## the rat rod
 
@@ -34,7 +37,7 @@ everything in `web/crew/` (ryan, adam, madi, louis, daryl, maloo, moon) is ry4no
 - the hands on the wheel (`web/hands.json`, `web/p/hand.webp`): makehuman's base body and skin, bent by `tools/people/hands.py`.
 - hats, the vest stripes, badge, belt and plate carrier are ours.
 
-the other cars, trees, dogs and props are our own code.
+the other cars, tree shapes, dogs and props are our own code.
 
 map: openstreetmap contributors, overture maps, microsoft (odbl). aerial photos: usda naip and txgio. laser scan: usgs and txgio.
 

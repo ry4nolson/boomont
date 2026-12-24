@@ -10,7 +10,7 @@ const R3 = (() => {
   let renderer, scene, camera, sun, hemi, sky, skyMat, envs = [], sigArms = [];
   let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
-  const veh = {}, vehNear = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
+  const veh = {}, vehNear = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let low = null, peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -160,12 +160,12 @@ const R3 = (() => {
     const n = m.n, a = m.src[0], B = m.bufs, G = m.geometry; if (!m.reach) { if (!G.boundingSphere) G.computeBoundingSphere(); m.reach = G.boundingSphere.center.length() + G.boundingSphere.radius + 0.3; }
     let s = 0, v = 0; seen.length = 0; const order = m.order;
     for (let i = 0; i < n; i++) {
-      if (all) { order[s++] = i; continue; } const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], R = m.reach * Math.sqrt(Math.max(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10]));
+      if (all) { order[s++] = i; continue; } if (mir ? m.hide || m.close : m.skip && m.skip[i]) continue; const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], R = m.reach * Math.sqrt(Math.max(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10]));
       if (mir) { if (inside(mirE, x, y, z, R)) order[s++] = i; continue; }
       if (m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) order[s++] = i;
-      else if (inside(eyes, x, y, z, R)) seen[v++] = i;
+      else if (!m.hide && inside(eyes, x, y, z, R)) seen[v++] = i;
     }
-    for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.shown = m.count = s + v; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
+    for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.count = s + v; m.shown = m.hide ? 0 : m.count; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
     B.forEach((b, k) => { const q = b.itemSize, d = b.array, f = m.src[k]; for (let i = 0; i < m.count; i++) { let o = order[i] * q, t = i * q; for (let j = 0; j < q; j++) d[t++] = f[o++]; } b.updateRange.offset = 0; b.updateRange.count = m.count * q; b.needsUpdate = true; });
   }
   // the pile's finished for now. keep a copy, since the sorting shuffles it
@@ -182,7 +182,7 @@ const R3 = (() => {
     const lc = TEX.leaf.c, li = lc.getContext("2d").getImageData(0, 0, lc.width, lc.height), ld = new Uint8Array(li.data.length); for (let y = 0; y < lc.height; y++) for (let x = 0, w = lc.width; x < w; x++) { const i = (y * w + x) * 4, o = ((lc.height - 1 - y) * w + x) * 4, a = li.data[i + 3], v = a > 40 ? li.data[i] : 90; ld[o] = ld[o + 1] = ld[o + 2] = v; ld[o + 3] = a; }
     const lt = new THREE.DataTexture(ld, lc.width, lc.height, THREE.RGBAFormat); lt.generateMipmaps = true; lt.minFilter = THREE.LinearMipmapLinearFilter; lt.magFilter = THREE.LinearFilter; lt.anisotropy = 2; lt.needsUpdate = true;
     const lm = patch(new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 }), { leaf: 1, fade: 1 }), leafDepth = map => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); }; return d; }, ld2 = leafDepth(lt);
-    lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pear", 60], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); }
+    lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pear", 60], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); } low = PLANTS.init(inst, trees); GRASS.init(scene);
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
     for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...Object.keys(YARD.FAR).map(k => k + "~"), ...SPOTS.KINDS, ...HOMES.KINDS]) props[k] = known(k, propGeometry(YARD.FAR[k] ? k + "~" : k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     // the yard is a lot of sculpting, so it gets made a piece at a time while you're looking at the title screen. until then it's the rough ones
@@ -308,7 +308,7 @@ const R3 = (() => {
     const inLM = (x, y, r) => Math.abs(x - cx) < lh + r && Math.abs(y - cy) < lh + r;
 
     U.uSunL.value.copy(sun.color).multiplyScalar(sun.intensity * (1 - night)); U.uSunD.value.copy(sd); uTrace.value = quality.trace === false ? 0 : 1;
-    WORLD.mats.wire.opacity = lerp(clamp(scale / 15, 0.2, 0.75), 0.8, lo); WORLD.mats.wire.uLow.value = lo; drawTrees(vx, vy, viewR); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt, viewR); drawSignals(inLM, night);
+    WORLD.mats.wire.opacity = lerp(clamp(scale / 15, 0.2, 0.75), 0.8, lo); WORLD.mats.wire.uLow.value = lo; drawTrees(vx, vy, viewR); GRASS.draw(renderer, scene, camera, lo > 0.2, quality.px); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt, viewR); drawSignals(inLM, night);
     drawVehicles(night, inLM); drawPeds(); COCKPIT.light(focus, dt, d, night, over);
     for (const f of hooks.frame) f(dt, night, inLM);
     stepParticles(dt);
@@ -321,7 +321,7 @@ const R3 = (() => {
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
     heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset(); renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam);
-    if (mirror) for (const m of moving) sift(m, false, true); COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) for (const m of moving) sift(m);      // the mirrors look the other way, so they get their own pile
+    if (mirror) { for (const m of moving) sift(m, false, true); GRASS.hide(true); } COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) { for (const m of moving) sift(m); GRASS.hide(false); }      // the mirrors look the other way, so they get their own pile
     renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
     if (quality.bloom) {
       let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set(0.5 / src.width, 0.5 / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
@@ -333,12 +333,14 @@ const R3 = (() => {
   function pass(m, t) { fsQuad.material = m; renderer.setRenderTarget(t); renderer.render(fsScene, fsCam); }
 
   function drawTrees(x, y, R) {
-    { const m = trees.oak.material, w = env.cine || GLIDE.low > 0.003 ? THREE.DoubleSide : THREE.FrontSide; if (m.side !== w) { m.side = w; m.needsUpdate = true; } }      // crowns are open underneath, and only a low camera can tell
-    R = Math.min(R, 330); const k = Math.round(x / 24) + "," + Math.round(y / 24) + "," + WORLD.version + "," + Math.round(R / 40); if (env.treeHit > 0) env.treeHit -= frameDt; else if (k === treeKey) { for (const t in trees) again(trees[t]); return; } treeKey = k;
-    for (const t in trees) trees[t].count = 0;
+    // two sets. from up top it's these, from down low they only throw the shadows and plants.js draws the rest. in each set of those, close ones and far ones
+    const lo = !!low && (env.cine || GLIDE.low > 0.2), det = PLANTS.D.value = quality.px >= 1 ? 1.5 : quality.px > 0.6 ? 1 : 0.7, near = (PLANTS.SWAP * det) ** 2, each = f => { for (const t in trees) { f(trees[t]); if (low) { f(low[t].near); f(low[t].far); } } };
+    R = Math.min(R, 330); const k = Math.round(x / 24) + "," + Math.round(y / 24) + "," + WORLD.version + "," + Math.round(R / 40) + lo + det; if (env.treeHit > 0) env.treeHit -= frameDt; else if (k === treeKey) return each(again); treeKey = k;
+    each(m => { m.count = 0; }); for (const t in trees) trees[t].hide = lo;
     const all = []; for (const c of WORLD.near(x, y, R + 30)) for (const t of c.trees) { const d = (t.x - x) ** 2 + (t.y - y) ** 2; if (d < (R + 30) ** 2) all.push(d, t); }
-    for (let i = 0; i < all.length; i += 2) { const t = all[i + 1], m = trees[t.k === "oak" && t.a > Math.PI ? "oak2" : t.k]; if (m.count >= m.max || t.gone) continue; if (t.hit) m.setMatrixAt(m.count, BUMP.pose(t, M4)); else place(m, m.count, t.x, t.y, t.z || 0, t.a, 0, 0, t.s); m.A.iCol.setXYZ(m.count, ...t.col); m.count++; }
-    for (const t in trees) done(trees[t]);
+    const put = (m, t) => { if (t.hit) m.setMatrixAt(m.count, BUMP.pose(t, M4)); else place(m, m.count, t.x, t.y, t.z || 0, t.a, 0, 0, t.s); m.A.iCol.setXYZ(m.count, ...t.col); m.count++; };
+    for (let i = 0; i < all.length; i += 2) { const t = all[i + 1], k = t.k === "oak" && t.a > Math.PI ? "oak2" : t.k, m = trees[k]; if (m.count >= m.max || t.gone) continue; put(m, t); if (!lo) continue; const { near: n, far: f } = low[k], c = all[i] < near && n.count < n.max; if (c) put(n, t); f.skip[f.count] = c ? 1 : 0; put(f, t); }
+    each(done);
   }
   // there are hundreds of panels, so they only get sorted out when you've moved, or while one's in the air
   let fenceKey = ""; function drawFences(x, y, R, dt) {
@@ -415,6 +417,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, init, frame, project, ground, light, glow, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, get low() { return low; }, trees, init, frame, project, ground, light, glow, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();
