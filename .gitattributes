@@ -3,3 +3,5 @@
 # path/to/it.js linguist-vendored
 *.js linguist-generated=false
 *.mjs linguist-generated=false
+# everybody adds to the top of this one. when two people do at once, keep both lines instead of calling it a conflict
+web/changelog.md merge=union

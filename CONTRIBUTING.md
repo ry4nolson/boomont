@@ -16,7 +16,8 @@ open http://localhost:8000. nothing to install, no build step. change a file in 
 1. fork the repo on github, then make a branch: `git checkout -b my-thing`
 2. one thing per pull request. small ones go in faster.
 3. if you can see it in the game, put a screenshot in the pull request. there's also a "try it" line down by the checks that opens your version, so anybody can play it.
-4. going to spend more than an evening on it? open an issue first, so two people don't build the same thing.
+4. if somebody playing would notice it, add a line to the top of today's list in `web/changelog.md`. that's what shows up in the game under "what's new", and it's how people find out there's an update.
+5. going to spend more than an evening on it? open an issue first, so two people don't build the same thing.
 
 nothing you send can change the live game until it gets merged, so don't worry about breaking it.
 
@@ -34,6 +35,7 @@ run these on your own machine before you send it. github's copy is only there to
 | the cats, or the yards they live in | `node tools/catcheck.js` | no line says BAD |
 | the big map, tags.js, a new landmark | `node tools/mapcheck.js` | no line says BAD |
 | places you stop at, perks.js | `node tools/perkcheck.js` | no line says BAD |
+| what gets saved, update.js, checkpoints | `node tools/updatecheck.js` | no line says BAD |
 | keys and mouse | `node tools/keycheck.js` | no line says BAD |
 | driving, crashes, getting in and out, net.js, server/ | `node tools/friendcheck.js` | all good (two copies of the game in one room) |
 | anything you can see | `node tools/budget.js` | under budget (README "staying fast" has the setup) |

@@ -58,6 +58,19 @@ the video at the top is bits of the demo. the calls in `site/sound/` are recordi
 
 to look at it: `cd site && python3 -m http.server 8001`.
 
+## updates
+
+`web/changelog.md` is the whole thing: the changelog, the "what's new" list in the game, and the version number. update 57 is a list with 57 lines on it. every change somebody would notice gets a line at the top of today's list, in the same pull request.
+
+`web/update.js` looks at the live copy when you start, every five minutes, and when you open the menu or come back to the tab. more lines than the one you're playing means there's an update. it says so once, puts a button in the pause menu, and never reloads by itself.
+
+- money, missions, spots and settings are always saved (`SAVE` in core.js, `gtb-save` in localStorage). an update doesn't touch it. **don't rename what's in there or change what it means**, or somebody loses their money. new things are fine, give them a default.
+- hitting the button packs up where you are too: spot, car, dents, pet, health, guns, time of day, and the last mission's checkpoint (`gtb-back`, good for half an hour). it goes back when you press start. a car or a mission that isn't in the game anymore gets skipped, and if there's a building where you were you're on the closest street.
+- it won't go in the middle of a job or with cops on you, same as jumping on the map. no signal and it doesn't reload.
+- traffic, weather that's halfway through and what you broke start over.
+
+`node tools/updatecheck.js` plays the game, puts out a new version, takes the update and checks all of that came back. a bit over a minute. run it after touching update.js, `SAVE`, or what a mission's checkpoint keeps.
+
 ## how to help
 
 found something broken? open an issue. say where you were (the street name on the screen is enough) and add a screenshot.
@@ -120,6 +133,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `cats.js` the cats that live at three of the houses
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
+- `update.js` updates and the what's new list, `changelog.md` is the list
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `under.js` what the camera does when there's a bridge over you

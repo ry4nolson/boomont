@@ -1,0 +1,104 @@
+# changelog
+
+everything that's changed in the game, newest on top. the game reads this file: it's the "what's new" list, and how it knows there's an update.
+
+adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
+
+## december 24, 2026
+
+- the game tells you when there's an update, and you get it from the pause menu. it puts you back where you were, same car, money and missions and all.
+- this list.
+- people don't glow at night anymore, and your gun's in your hand and not next to it.
+- a 360 photo booth, and a new mission that uses it: action shots.
+- the arrows on the road point the right way, and the line's orange.
+- the keyboard does everything the controller does.
+- on a phone the radio goes one line at a time, like subtitles.
+- aliens. there's a button in the pause menu if you can't wait.
+- monica worries it's her son, and carolyn's working dispatch too.
+- the university is lame degree factory now.
+- new mission: not my barrels. four of them, buried around town, and the state's coming to look.
+- cars aren't blown out white at night.
+- walking into the inside corner of a building doesn't throw you.
+- you swim in the river now. for about 38 seconds.
+- 3 stars is still bad, but the car lasts longer, and a cop ramming you isn't your crime.
+- pop the wheel doesn't end with a four minute drive.
+- getting busted looks right, and the radio knows about it.
+- dry town: little taps don't cost you water.
+- small phones and tablets: nothing sits on top of anything else.
+- good boy isn't two minutes of nothing if you lose the cops early.
+- "i'm stuck" is where you can see it.
+- dirt bikes and quads ride around town in packs. you can take one.
+- on foot on a phone you can see your ammo and switch guns.
+- big brutus, a pizza place with a hole in it you can drive into.
+- names on the big map don't sit on each other.
+- dr. lockedup, next to dudd's. he's closed.
+- cars sit on the overpasses and don't sink in, and the ride's smoother.
+- dudd's liquor on felon.
+- behind the car on a phone, the stick is a steering wheel.
+- traffic never drives through your car. they honk, then go around or turn around. they keep right too.
+- the pawn shop and the pause menu work on a controller.
+- cats. thirty of them, at three houses.
+- book 'em stan on felon.
+- click the left stick to run, click it again to sprint.
+- the trees quit shaking.
+- tacos make you faster and harder to hurt. car washes make the car faster.
+- yellow posts down the middle of the wide roads. go ahead.
+- leave the title screen alone and the game plays itself.
+- monica knows every street.
+
+## december 23, 2026
+
+- real voices on the 911 radio.
+- you can see the road on rainy nights, and the pavement's dirtier.
+- street signs you can read from every view.
+- directions drawn on the road.
+- a giant skeleton coming out of a roof, a skull you can park under and a sand worm.
+- softer steering on a phone.
+- pinch-my-ass road, and a gps that won't let it go.
+- a side by side, parked next to the rat rod.
+- the rat rod always comes back to its spot.
+- cars don't pop in and out while you're looking at them.
+- gator dance co, with gators that look like gators.
+- the rat rod has its real dash.
+- the flood looks like a flooded street.
+- dry town is a water run you drive through now, and porch gator's a lot shorter.
+- windows are lit up at night.
+- play with a friend. send them the link and you're both in the same town.
+- the refinery's filled in, and there's a skyline.
+- checkpoints in the missions.
+- all six missions work.
+- night light comes from actual lights, and wet streets reflect.
+- real curbs on the big roads. cars bump over them.
+- cars in the parking lots.
+- different kinds of stores, and houses with a front.
+- phone buttons don't sit on each other.
+- real trees and grass from the street.
+- windows with rooms behind them.
+- steering's calmer when you're going fast.
+- the camera goes under the bridge with you.
+- there's people driving the cars, behind glass you can see through.
+- the drift's back.
+- a steady 30 on a phone.
+- you can run traffic off the road. tap a back corner and it spins.
+- pan, move and zoom in every view, and the camera glides between them.
+- cars don't sink on dry ground by the canals.
+- brakes that stop you.
+- wrecks look like bent metal.
+- streets don't flicker where they cross.
+- drag to look. the game doesn't take your mouse anymore.
+- a view from the driver's seat, with hands on the wheel.
+- your phone's screen stays on while you play.
+- cars come apart when you wreck them, and there's a tilted camera.
+- a stress test in the pause menu.
+- a compass on the maps.
+- the skeleton yard.
+- traffic drives like people, more or less.
+- things are solid, and everything that isn't a building breaks.
+- lights look like lights and not glowing balls.
+- louis and daryl are in town.
+- cars drive like go karts.
+- look around the car, and gta 6's controller buttons.
+- big mama's jungle.
+- fps counter in the pause menu.
+- ryan, adam and madi are around town. maloo and moon too, and you can ride them.
+- streets as bad as the real ones.

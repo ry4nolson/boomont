@@ -7,7 +7,7 @@ const NET = (() => {
   const LIVE = "boomont.beard.workers.dev", V = 1, S = GAME.S, now = () => performance.now(), local = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
   const COLS = ["#7fd4ff", "#ff9ad5", "#a6f07a", "#ffd257", "#c9a6ff", "#ff9d6b", "#6ff0d0", "#f3eee0"], TYPES = Object.keys(VEH), MOUNTS = ["", "maloo", "moon"];
   const host = () => new URLSearchParams(location.search).get("server") && local ? new URLSearchParams(location.search).get("server") : local ? location.host : LIVE, all = new Map(), uid = code(16);
-  let room = "", ws = null, me = 0, up = false, heard = 0, pinged = 0, rtt = 0.08, tries = 0, again = 0, sendT = 0, skyT = 0, last = null, trips = [], asked = false, still = 0, meet = false, told = 0, wait = "";
+  let room = "", ws = null, me = 0, up = false, heard = 0, pinged = 0, rtt = 0.08, tries = 0, again = 0, sendT = 0, skyT = 0, last = null, trips = [], asked = false, still = 0, meet = false, told = 0, wait = "", here = false;
   function code(n) { const a = "abcdefghjkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(n)); return [...r].map(v => a[v % a.length]).join(""); }
   const good = c => /^[a-z0-9]{6,16}$/.test(c || ""), clean = s => String(s || "").replace(/[^\p{L}\p{N} '.-]/gu, "").trim().slice(0, 12), num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
   const link = () => (local ? location.origin + location.pathname : `https://${LIVE}/`) + "?with=" + room;
@@ -47,7 +47,7 @@ const NET = (() => {
   function greet(q, old) {
     let f = all.get(q.id); if (f && f.u !== q.u) { drop(f); f = null; } for (const o of [...all.values()]) if (o.u === q.u && o.id !== q.id) drop(o);
     if (!f) { const id = num(q.id, 1, 8) | 0; f = { id, u: String(q.u).slice(0, 24), col: COLS[id - 1], x: 0, y: 0, n: 0, off: null, v: null, left: null, body: null, pet: null, tag: document.createElement("span") }; f.tag.style.color = f.col; f.tag.hidden = true; $("tags").append(f.tag); all.set(id, f); if (!old) f.fresh = true; }
-    if (q.v !== V && !told) { told = 1; HUD.toast(q.v > V ? "you've got an old copy of the game. reload the page" : "they've got an old copy of the game. tell them to reload", 6); }
+    if (q.v !== V && !told) { told = 1; if (q.v > V) UPDATE.look(); HUD.toast(q.v > V ? "you've got an old copy of the game. get the update in the menu" : "they've got an old copy of the game. tell them to get the update in the menu", 6); }
     f.v_ = q.v; f.name = clean(q.name) || (all.size > 1 ? "friend " + f.id : "your friend"); f.me = String(q.me); f.tag.textContent = f.name; if (f.fresh) { f.fresh = false; HUD.toast(f.name + " showed up", 3); } ui();
   }
   const boss = () => Math.min(me, ...all.keys());      // whoever's been here longest, more or less. their weather and their clock
@@ -111,7 +111,7 @@ const NET = (() => {
   // ---------------------------------------------------------------- every frame
   let lx = 0, ly = 0, la = 0;
   function frame(dt) {
-    if (!room) { if (wait && S.state === "play" && !DEMO.on) { const c = wait; wait = ""; join(c); } return; } const t = now(); dt = Math.min(dt, 0.1);
+    if (!room) { if (wait && S.state === "play" && !DEMO.on) { const c = wait; wait = ""; join(c); if (here) meet = false; } return; } const t = now(); dt = Math.min(dt, 0.1);
     beat(t); if (!all.size && !up) return;
     for (const f of all.values()) {
       if (f.n && t - f.seen > 8000) { away(f); ui(); } if (!f.n) continue; const e = f.on && f.v || f.body || f.v;
@@ -149,5 +149,5 @@ const NET = (() => {
   { const i = $("o-name"); i.value = SAVE.name || ""; i.onchange = () => { i.value = SAVE.name = clean(i.value); save(); say(hello()); }; i.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") i.blur(); }; }
   hooks.ready.push(() => { const c = new URLSearchParams(location.search).get("with"); if (!good(c)) return; wait = c; $("tnote").previousElementSibling.textContent = "a friend's waiting on you in boomont. go find them."; });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && room && !ws) { tries = 0; open(); } }); addEventListener("pagehide", () => { if (ws) ws.close(1000); });
-  return { frame, tags, join, leave, hit, fresh, honk: () => say({ t: "honk" }), is: n => [...all.values()].some(f => f.me === n && n !== SAVE.me), hello: () => say(hello()), get friends() { return [...all.values()].filter(f => f.n > 0); }, get room() { return room; }, get up() { return up; }, get rtt() { return rtt; }, get id() { return me; }, link };
+  return { stay() { here = true; }, frame, tags, join, leave, hit, fresh, honk: () => say({ t: "honk" }), is: n => [...all.values()].some(f => f.me === n && n !== SAVE.me), hello: () => say(hello()), get friends() { return [...all.values()].filter(f => f.n > 0); }, get room() { return room; }, get up() { return up; }, get rtt() { return rtt; }, get id() { return me; }, link };
 })();
