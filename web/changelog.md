@@ -8,6 +8,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 - a phone does everything the keyboard and controller do. shoot from the car, punch with a gun out, sprint, horn, headlights, blinkers, look back.
 - "what the buttons do" is in the pause menu, and it says how to change guns (hold lb).
+- the 911 radio got recorded again. nobody whispers, the callers don't sound like monica, and she says "unit 4" and not just "four".
 - 11th hour at i-10 got built: famished hamish's, where a clean plate works like tacos, and the whispering overpass apartments. don't swim in the pool.
 - directions take you all the way into the parking lot now. they used to quit on the street.
 - the game tells you when there's an update, and you get it from the pause menu. it puts you back where you were, same car, money and missions and all.
