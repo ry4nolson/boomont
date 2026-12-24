@@ -163,6 +163,12 @@ it only counts. it can't tell you if the javascript got slow or a shader got hea
 
 every door, window and painted board is one square of one picture (`T.kit` in textures.js), so a whole block of them is one draw. walls have no windows painted on them anymore. a color over 3 is neon: paint in the day, light at night. thin stuff (sills, rails) goes in `kit2`, which has no shadow and turns off past 230 m. a small unsigned store on a street of houses gets treated as a house, because the scan got a lot of those wrong.
 
+windows are real glass, sort of. the mask picture says what's a window (red), what's clear enough to see through (green) and what's a store (blue). `if (mask)` in shaders.js works out a room behind every one of them by following your line of sight into a box: back wall, floor, ceiling lights, shelves in the stores. the street and sky reflect on top. it's all math, no extra shapes. stores leave the lights on all day.
+
+wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
+
+**contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on, only the top two levels have it, and the driver's seat skips it.
+
 blocks get built in small bites now (`buildChunk` is a generator), so driving into a new one hitches less than it used to.
 
 ## bad roads
