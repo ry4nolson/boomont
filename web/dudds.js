@@ -71,6 +71,7 @@ const DUDDS = (() => {
     function fronts(E, u0, u1, n, door) { const w = (u1 - u0) / n; for (let i = 0; i < n; i++) { const u = u0 + (i + 0.5) * w; if (door.includes(i)) { kit(E, u - 1.05, u + 1.05, 0.04, 2.5, 0.06, K.shopdoor, [1, 1, 1], i); bump(E, u - 1.2, u + 1.2, 2.5, 2.66, 0, 0.14, wt); for (const s of [-1.13, 1.13]) bump(E, u + s - 0.07, u + s + 0.07, 0, 2.5, 0, 0.14, wt); } else windw(E, u, Math.min(2.5, w - 1), 0.5, 2.4, K.arch, i * 3 + 1, { trim: wt }); } E.res.push([u0, u1]); }
     const side = (S, x, y) => S.Es.filter(e => e.nx * x + e.ny * y > 0.9), base = (b, S) => { S.wall = "brick"; S.pm = "brick"; walls(b.p, 0, b.h, "brick", br, 3.2, 3, false); };
     return {
+      ...LOCKEDUP.build({ ...T, arcade, base, side }),      // the other end of the strip
       [NAME](b, S) {
         const long = l => l.sort((x, y) => y.l - x.l)[0], M = long(side(S, 0, 1)), W = long(side(S, -1, 0)), Ea = long(side(S, 1, 0)), l = M.l; base(b, S); deck(b, b.p, b.h, 0.3, "brick", br, wt, S.R, { units: 2 });
         arcade([[Ea, Ea.l - 3.5, Ea.l], [M, 0, l], [W, 0, W.l]]); b.signMax = 0.01; b.signY = TOP + 0.9;
@@ -84,10 +85,10 @@ const DUDDS = (() => {
         for (const E of S.Es) if (E !== M && E !== W && E !== Ea) backs(b, S, E, 3, { pier: br });
         bottle(M, l * 0.5, -8.5);
       },
-      // the rest of them. every one's been about to open since march
+      // the one in the middle. it's been about to open since march
       "dudds strip"(b, S) {
-        base(b, S); deck(b, b.p, b.h, 0.3, "brick", br, wt, S.R, { units: 4 }); const [B1, B2] = side(S, 0, 1).filter(e => e.l > 15).sort((p, q) => q.x - p.x), step = side(S, 1, 0).filter(e => e.l < 6 && Math.abs(e.x - B2.x) < 1)[0], Ea = side(S, 1, 0).sort((p, q) => q.l - p.l)[0];
-        arcade([[Ea, Ea.l - 9, Ea.l], [B1, 0, B1.l], [step, 0, step.l], [B2, 0, B2.l]]); fronts(B1, 0.5, B1.l - 3, 4, [1]); fronts(B2, 0.5, B2.l - 0.5, 5, [0, 3]); for (const E of S.Es) if (E !== B1 && E !== B2 && E !== step) backs(b, S, E, 3, { pier: br, dock: 1 }); b.proud = [];
+        base(b, S); deck(b, b.p, b.h, 0.3, "brick", br, wt, S.R, { units: 2 }); const M = side(S, 0, 1).sort((p, q) => q.l - p.l)[0], step = side(S, 1, 0).filter(e => e.l < 6)[0];
+        arcade([[step, 0, step.l], [M, 0, M.l]]); fronts(M, 0.5, M.l - 0.5, 5, [0, 3]); for (const E of S.Es) if (E !== M && E !== step) backs(b, S, E, 3, { pier: br, dock: 1 }); b.proud = [];
       },
     };
     // on the roof, on its side, empty. same green one that's been in their window forever
