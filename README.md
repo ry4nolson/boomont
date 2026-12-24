@@ -27,6 +27,8 @@ controller: the gta 6 default layout, xbox names. right stick looks around, clic
 
 the free look is `lookAround` in main.js. `camBase` is the way you're headed and `camYaw` is where the camera points, so steering and walking use the first one and drawing uses the second. let go in a moving car and it drifts back after about a second. parked, it stays put.
 
+going under a bridge, straight down and tilted both swing the camera down behind the car, stay there till you're out the other side, and climb back up. behind the car just ducks. it's all in `web/under.js`. the bridges come from the road heights, so a new overpass works by itself. a spot that needs its own shot gets a line in `PLACES`, like `{ x: -1341, y: 55, r: 40, back: 14 }`: where, how far around it, and whichever numbers from `SHOT` are different. `off: true` turns it off there. if you're holding a direction on foot or on touch while it swings, it keeps meaning the same way until you let go. if the view's slid off the car, it comes back for the bridge once you let go. parked, or still dragging, it stays where you put it.
+
 ## the live site
 
 cloudflare serves the `web/` folder as is. it watches this repo, so whatever gets merged to main goes live by itself. settings are in `wrangler.jsonc`. to try it the way cloudflare serves it, run `npx wrangler dev` from the top folder.
@@ -81,6 +83,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
+- `under.js` what the camera does when there's a bridge over you
 - `cockpit.js` the view from the driver's seat
 - `glide.js` the ride from one view to the next when you hit v. `setCamera` in render3d.js says where a view wants the camera, this eases there. `W` is how fast (8.5 is about half a second)
 - `stress.js` the stress test, does nothing unless you ask for it
