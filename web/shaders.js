@@ -336,9 +336,11 @@ float sky0; { vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix
   } ${o.road || o.ground ? `
   // a wet street shows you everything standing on it, upside down. render3d.js draws that picture, this lays it on the road. standing water is a mirror, wet pavement smears it toward you
   if (uMirK.x > .0 && uWet > .01) { vec4 q = uMirM * vec4(vWP.x, uMirK.w, vWP.z, 1.); vec2 mu = q.xy / q.w; vec3 up = inverseTransformDirection(normal, viewMatrix), v = normalize(uCam - vWP); float c = clamp(v.y, 0., 1.), rf = 1. - pud * .85;
-    vec2 ax = mix(normalize(mu - .5 + 1e-4) * .02, vec2(0., .1 + .3 * c), uMirK.y) * rf; mu += vec2(up.x, up.z) * .05 * (1. - uMirK.y * .4); float ld = uMirK.z + rf * (2. + 1.2 * c * uMirK.y), j = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .3; vec3 R = vec3(0.);
-    for (int i = 0; i < 6; i++) { float k = (float(i) + .5 + j) / 3. - 1.; vec3 t = textureLod(uMir, mu + ax * k, ld).rgb; R += t * (1. - k * k * .8) * .23; }
-    float F = (.07 + .93 * pow(1. - c, 4.)) * mix(uWet * ${o.ground ? "mix(.4, .06, vegW)" : ".5"}, 1., pud) * uMirK.x * smoothstep(1.2, .3, abs(vWP.y - uMirK.w)); reflectedLight.indirectSpecular *= 1. - uMirK.x * uWet; totalEmissiveRadiance = totalEmissiveRadiance * (1. - F * .6) + R * F; }` : ""} }`;
+    float F = (.07 + .93 * pow(1. - c, 4.)) * mix(uWet * ${o.ground ? "mix(.4, .06, vegW)" : ".5"}, 1., pud) * uMirK.x * smoothstep(1.2, .3, abs(vWP.y - uMirK.w)); vec3 R = vec3(0.);
+    if (F > .012) {      // grass and dry spots barely shine, so they don't pay for it
+    vec2 ax = mix(normalize(mu - .5 + 1e-4) * .02, vec2(0., .1 + .3 * c), uMirK.y) * rf; mu += vec2(up.x, up.z) * .05 * (1. - uMirK.y * .4); float ld = uMirK.z + rf * (2. + 1.2 * c * uMirK.y), j = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .3, tn = uMirK.z < 1. ? 4. : 6.;      // four looks on a phone, six on a computer
+    for (float i = 0.; i < tn; i++) { float k = (i + .5 + j) / tn * 2. - 1.; vec3 t = textureLod(uMir, mu + ax * k, ld).rgb; R += t * (1. - k * k * .8) * 1.38 / tn; } }
+    reflectedLight.indirectSpecular *= 1. - uMirK.x * uWet; totalEmissiveRadiance = totalEmissiveRadiance * (1. - F * .6) + R * F; }` : ""} }`;
     // windows. there's a room behind the glass: a box in the wall, and we work out which side of it your line of sight hits.
     // then the street reflects in the glass on top of it, more the flatter you look at it
     if (mask) glow += `

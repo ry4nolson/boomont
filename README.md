@@ -106,6 +106,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `seats.js` what you see through the windows of everybody else's car: seats, a wheel, a driver
 - `glide.js` the ride from one view to the next when you hit v. `setCamera` in render3d.js says where a view wants the camera, this eases there. `W` is how fast (8.5 is about half a second)
 - `stress.js` the stress test, does nothing unless you ask for it
+- `movie.js` the drive around town you watch during the stress test. the scenes are a list at the bottom
 - `main.js` boot, clock, camera moves, menus
 
 ## rebuild the map
@@ -167,7 +168,11 @@ what a pixel costs matters most, because every view pays it and `tools/budget.js
 
 two halves. the stress test finds out what a real phone or computer can take, and the budget keeps updates under it.
 
-**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about three minutes: every graphics level, behind the car again with contact shadows on, no glow and half the pixels, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. the drives run the way the game does, held to an even 30 or 60, and say how many frames were late. it does every camera and ends with something you can copy and send. it doesn't change your settings.
+**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it's a movie. the car drives itself around town from sunrise to a rainy night while the camera cuts between movie shots and the views you play in, held to an even 30 or 60 like the game does. then it's rush hour, and more cars and people show up till it drops under 28 frames a second. it takes about four and a half minutes and ends with numbers you can copy and send. same dice every time, so two runs are the same drive. it doesn't change your settings.
+
+the scenes are a list at the bottom of `web/movie.js`: a few spots to drive through, how fast, what time, and which shots. it finds the streets itself, so the map can change. if it can't get through, it skips that scene and the results say so. to add one, copy a line. keep it away from anybody's house.
+
+`?stress=lab` is the old one with no movie, for finding out what costs what. every graphics level, behind the car again with contact shadows on, no glow, half the pixels and no grass, a wet night, then cars and people, draw calls and triangles till it breaks, then a drive.
 
 **the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. it unloads far off blocks between spots, so where it was before doesn't change the numbers. in the real game they hang around a while.
 
