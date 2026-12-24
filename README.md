@@ -17,13 +17,13 @@ cd boomont/web && python3 -m http.server 8000
 
 open http://localhost:8000. press anything to start.
 
-wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and jump on foot. mouse aims and shoots, ctrl too. l is headlights, comma and period are blinkers. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (tap a spot, then jump there. a saves/jumps on a pad), p pause. v goes from straight down to tilted to behind the car to in the car. hold a mouse button and drag (the game never locks the cursor): in the first two it slides the view off the car, up to 150 meters, in the last two it looks around. the right button, or shift, moves the camera over instead of turning it. in the car that's you leaning. let go and drive and it all comes back. with cops and missions on, left shoots at the cursor, right drags and aims, and shift with right moves over. c looks behind you. - and + or the wheel zooms in every view. speed pulls the camera up from wherever you left it.
+wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and jump on foot. mouse aims and shoots, ctrl too. l is headlights, comma and period are blinkers. q or 1 to 4 switch guns. t tries a mission again right after you blow it. r radio, h horn or siren, m map and gps (tap a spot, then jump there. a saves/jumps on a pad), p pause. v goes from straight down to tilted to behind the car to in the car. hold a mouse button and drag (the game never locks the cursor): in the first two it slides the view off the car, up to 150 meters, in the last two it looks around. the right button, or shift, moves the camera over instead of turning it. in the car that's you leaning. let go and drive and it all comes back. with cops and missions on, left shoots at the cursor, right drags and aims, and shift with right moves over. c looks behind you. - and + or the wheel zooms in every view. speed pulls the camera up from wherever you left it.
 
 it opens as just driving: you start in a car and the cops, missions, guns and pickups stay off until you turn on "cops and missions" in the pause menu (`SAVE.crime`).
 
 touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. drag anywhere on the right side to slide the view (from up top) or look around (behind the car or in it). two fingers move it over, and pinch to zoom. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
 
-controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn, run on foot. rb shoots from the car, lb switches guns, x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps). hold d-pad down and hit x for close, middle, far and in the car, or use the right stick to zoom. hold d-pad right and the right stick moves the camera over. view is the map, menu pauses. four things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), the right stick sliding the view in the first two, and holding d-pad right to move the camera over. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
+controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn, run on foot. rb shoots from the car, lb switches guns, x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps). hold d-pad down and hit x for close, middle, far and in the car, or use the right stick to zoom. hold d-pad right and the right stick moves the camera over. view is the map, menu pauses. four things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), the right stick sliding the view in the first two, and holding d-pad right to move the camera over. d-pad up tries a mission again right after you blow it. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
 
 the free look is `lookAround` in main.js. `camBase` is the way you're headed and `camYaw` is where the camera points, so steering and walking use the first one and drawing uses the second. let go in a moving car and it drifts back after about a second. parked, it stays put.
 
@@ -56,7 +56,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - paint shops clear your stars. pawn shops sell guns. both sit where osm says those businesses are.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
-- six missions from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town.
+- six missions from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town. how they work is under "the missions".
 - three radio stations, engines, sirens and rain, all synthesized.
 
 ## the code
@@ -119,11 +119,15 @@ map data © openstreetmap contributors, overture maps, microsoft, odbl. aerial p
 
 ## the look
 
-roads carry a second set of coordinates (`rd`) so the shader knows where tires run, see "bad roads". `TEX.wear` is the stains. trees are cards with leaves on them (`treeGeometry`), cars are one skin (`shell` in models.js) with panel gaps drawn by the shader. poles, wires, fences, parking rows, yard junk and store lights are planned in world.js from the map, nothing is placed by hand. on wet nights `shine` in render3d.js draws every light twice.
+roads carry a second set of coordinates (`rd`) so the shader knows where tires run, see "bad roads". `TEX.wear` is the stains. trees are cards with leaves on them (`treeGeometry`), cars are one skin (`shell` in models.js) with panel gaps drawn by the shader. poles, wires, fences, parking rows, yard junk and store lights are planned in world.js from the map, nothing is placed by hand.
 
 on hot dry afternoons the far end of the road picks up the sky (`uHeat`, road material only, low cameras only). nothing on screen moves, that read as a bug.
 
 lights come in two halves, both in render3d.js. `light` is what lands on the ground, drawn from above into one texture: pools under lamps, low beams (hot stripe, dim spill, longer on the right), tail lights. `glow` is the lamp itself: a small hot lens with a faint halo. use `aim` for anything that points somewhere, so you don't see it from behind or from on top. `haze` is for lit up air. a bare `glow` with a big size turns back into a ball, so don't.
+
+`light` fills two textures at once. `uLM` is how much light, `uLD` is where it comes from (over to the lamp, and how high up it is), averaged over every lamp that reaches there. so a wall facing the lamp is bright, the back of it isn't, and the light stops a little above the lamp. that's why `z` on a lamp matters. `spill` reads `uLM` blurry, for light bouncing off the road and for what a car reflects at night.
+
+wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from under the road, small, into `uMir`, and the road shader lays it down. standing water is sharp, wet pavement smears it toward you. to get something in there, put its mesh on layer 4 (`mesh.layers.enable(4)`), and keep it cheap. `wet` in the graphics levels is how much smaller than the screen that picture is. 0 turns it off, and then `shine` fakes it by drawing every light twice. in the driver's seat it takes turns with the mirrors.
 
 ## scans
 
@@ -331,6 +335,18 @@ everybody else's tires hold as well as yours until you touch them. a hit sets `v
 a slick car doesn't get its grip back till it's done sliding. then `shaken` puts it back in its lane if it's on the road and pointed the right way. if not, it brakes, sits a couple seconds and drives back slow. if there's a building in the way or the car's too beat up, the driver gets out and leaves it there. chasing cops spin the same way.
 
 `node tools/shovecheck.js` shoves, taps and rear ends one of each on a straight street and says what broke. `--all` does every kind of car.
+
+## the missions
+
+turn on "cops and missions" in the pause menu and the orange letters on the map are jobs. drive up to one and stop, or tap it on the map and jump there. blow it and you get 25 seconds of "try again" (t, d-pad up, or tap it), and it stays in the pause menu after that.
+
+they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list of steps, and `getIn`, `goTo`, `grab` and `putIn` make most of the steps.
+
+- **places:** never type in a spot and hope. `street`, `tail`, `house`, `flats`, `bank` and `poi` find real ones, `road` puts it on the street, and cars and things slide over by themselves if there's a building in the way.
+- **clocks:** `drivetime(from, to, speed)` is how long the real route takes. add slack to that.
+- **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
+
+`node tools/missioncheck.js` has a robot play all six start to finish in about a minute. `--with pad,keys,touch` tries every kind of control, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
 
 ## what's solid and what breaks
 

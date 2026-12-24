@@ -15,7 +15,7 @@ open http://localhost:8000. nothing to install, no build step. change a file in 
 
 1. fork the repo on github, then make a branch: `git checkout -b my-thing`
 2. one thing per pull request. small ones go in faster.
-3. if you can see it in the game, put a screenshot in the pull request.
+3. if you can see it in the game, put a screenshot in the pull request. there's also a "try it" line down by the checks that opens your version, so anybody can play it.
 4. going to spend more than an evening on it? open an issue first, so two people don't build the same thing.
 
 nothing you send can change the live game until it gets merged, so don't worry about breaking it.
@@ -28,9 +28,10 @@ run these on your own machine before you send it. github's copy is only there to
 | --- | --- | --- |
 | roads, a town, core.js | `node tools/drivecheck.js` | 0 bad spots |
 | traffic | `node tools/trafficcheck.js` | nothing spinning, overlapping or stuck |
+| missions, cops | `node tools/missioncheck.js` | every one of them can be won |
 | anything you can see | `node tools/budget.js` | under budget (README "staying fast" has the setup) |
 
-the first and last also run by themselves on your pull request, every time you push. (ryan's own only run once, when it's opened. if that one goes red: fix it, run it at home, push, then flip it to draft and back to ready to run it again.) if it's your first one, they might sit there until ryan clicks ok. a red one means it doesn't go in yet. don't raise a limit in `tools/budget.json` to get past it.
+the drive and budget ones also run by themselves on your pull request, every time you push. (ryan's own only run once, when it's opened. if that one goes red: fix it, run it at home, push, then flip it to draft and back to ready to run it again.) if it's your first one, they might sit there until ryan clicks ok. a red one means it doesn't go in yet. don't raise a limit in `tools/budget.json` to get past it.
 
 ## the rules
 
