@@ -182,21 +182,31 @@ const MAIN = (() => {
     addEventListener("contextmenu", e => e.preventDefault());
   }
   // thumbs are sloppy, so touch steering gets its own softer feel. the pad and the keys never come through here
-  const ease = (x, DT) => touch.wx = (touch.wx || 0) + clamp(x - (touch.wx || 0), -DT * 5, DT * 5), rough = () => touch.hb || touch.b || touch.out > 0 || car.drift > 0 || car.rub > 0;      // sliding, stopping or shoving somebody: no softening
+  const ease = (x, DT, r = 5) => touch.wx = (touch.wx || 0) + clamp(x - (touch.wx || 0), -DT * r, DT * r), rough = () => touch.hb || touch.b || touch.out > 0 || car.drift > 0 || car.rub > 0;      // sliding, stopping or shoving somebody: no softening
   // nearly pointed down the road means "stay on the road". the aim bends that way, looking ahead so curves work, and back in when you're about to run off the edge. point well off it and you're turning, no help
-  function roadAim(a, v) {
+  function roadAim(a, v, all = 0.62) {
     if (v < 7 || !car.road) return a; const h = groundAt(car.x, car.y, car.z).seg, t = Math.min(40, v * 0.7), g = groundAt(car.x + Math.sin(car.a) * t, car.y - Math.cos(car.a) * t, car.z).seg || h; if (!h || !g) return a;
     const line = s => { const r = Math.atan2(s.bx - s.ax, s.ay - s.by); return Math.abs(angDiff(car.a, r)) > Math.PI / 2 ? r + Math.PI : r; }, at = line(g), d = angDiff(a, at), here = line(h);
     const off = (car.x - h.ax) * Math.cos(here) + (car.y - h.ay) * Math.sin(here), edge = Math.max(1, h.r.w / 2 - 2.2), over = clamp(Math.abs(off) - edge, 0, 4) * Math.sign(off);      // how far right of the middle you are, and how far past the edge line
-    return a - (d * 0.62 + over * 0.12) * clamp((v - 7) / 9, 0, 1) * clamp((lerp(0.75, 1, clamp((v - 16) / 14, 0, 1)) - Math.abs(d)) / 0.3, 0, 1);
+    return a - (d * all + over * 0.12) * clamp((v - 7) / 9, 0, 1) * clamp((lerp(0.75, 1, clamp((v - 16) / 14, 0, 1)) - Math.abs(d)) / 0.3, 0, 1);
+  }
+  // the stick as a steering wheel. that's how it works behind the car and in it, where the camera turns with the car: a thumb held off center there is a turn that never ends, so it can't aim the car like it does from up top
+  // the middle of the stick does very little, all the way over is a normal corner and not a spin, and it takes half a second to get there. near the middle the car keeps itself on the road
+  function wheel(x, v, fast, DT) {
+    if (touch.hb || car.drift > 0) { touch.wx = clamp(x * 1.3, -1, 1); return touch.wx; }
+    const n = Math.abs(x), want = v < 7 ? 0 : clamp(angDiff(roadAim(car.a, v, 1), car.a) * lerp(1.2, 4, fast), -lerp(0.5, 1, fast), lerp(0.5, 1, fast)), help = want * (want * x > 0 ? lerp(clamp(1 - n / 0.5, 0, 1), 1, fast) : clamp(1 - n / 0.5, 0, 1));      // steering with the curve at speed keeps the help, steering against it lets go
+    return ease(clamp(Math.sign(x) * n ** lerp(1.6, 1.3, fast) * lerp(0.42, 1, fast) + help, -1, 1), DT, n < 0.15 ? 5 : lerp(1.6, 4, fast));
   }
   function touchDrive(DT) {                                // turns the thumb into wheel and pedals, every frame
     const foot = car === player, pt = SAVE.touch === "point", x = touch.sx || 0, y = touch.sy || 0; touch.x = x; touch.y = foot ? y : 0; touch.gas = 0;
     if (touch.was !== foot + SAVE.touch) { touch.was = foot + SAVE.touch; touch.g = touch.b = 0; touch.fire = touch.hb = false; $("t-gas").textContent = foot ? "hit" : "gas"; $("t-gas").hidden = foot ? !SAVE.crime : pt; $("t-brake").hidden = foot; $("t-hb").textContent = foot ? "jump" : "slide"; $("t-door").textContent = foot ? "get in" : "get out"; }
-    if (foot) return; const v = car.speedF || 0, fast = clamp((v - 12) / 18, 0, 1); if (!pt) { touch.gas = touch.b ? -1 : touch.g || 0; if (!rough()) touch.x = ease(x * lerp(lerp(0.4, 0.75, fast), lerp(0.7, 1, fast), Math.abs(x)), DT); else touch.wx = x; return; } const m = Math.hypot(x, y), soft = !rough(); touch.x = 0;
-    if (m > 0) { const up = env.camMode >= 2 ? camBase : 0, to = Math.atan2(x, -y) + up, da = angDiff(soft ? roadAim(to, v) : to, car.a), ad = Math.abs(da); touch.back = touch.back ? ad > 1.7 : ad > 2.35 && v < 4;
-      if (touch.back) { touch.gas = -m; touch.x = clamp(-angDiff(Math.atan2(x, -y) + up + Math.PI, car.a) * 2, -1, 1); } else { touch.x = soft ? clamp(da * lerp(1.5, 3.4, fast), -lerp(0.7, 1, fast), lerp(0.7, 1, fast)) : clamp(da * 2.4, -1, 1); const want = ad > 2.35 ? 0 : 7 + 60 * m * m * Math.max(0, 1 - ad * 1.1); touch.gas = v > want + 1.5 ? -clamp((v - want) * 0.12, 0.15, 1) : m > 0.92 || v < want ? Math.min(1, m * 1.15) : 0; } } else touch.back = false;
-    if (soft) touch.x = ease(touch.x, DT); else touch.wx = touch.x;
+    if (foot) return; const v = car.speedF || 0, fast = clamp((v - 12) / 18, 0, 1); if (!pt) { touch.gas = touch.b ? -1 : touch.g || 0; touch.x = wheel(x, v, fast, DT); return; } const m = Math.hypot(x, y), chase = env.camMode >= 2, soft = !rough(); touch.x = 0;
+    if (chase) {                                           // up is gas, down is brake and then reverse, sideways steers. a corner slows you some, it doesn't slam the brakes
+      touch.back = y > 0.3 && y > Math.abs(x) * 0.8; const want = 7 + 60 * m * m * clamp(-y / (m || 1) * 1.3, 0, 1);
+      touch.gas = !m ? 0 : touch.back ? -m : v > want + 1.5 ? -clamp((v - want) * 0.03, 0, 0.3) : v < want ? Math.min(1, m * 1.15) : 0; touch.x = wheel(x, v, fast, DT);
+    } else if (m > 0) { const to = Math.atan2(x, -y), da = angDiff(soft ? roadAim(to, v) : to, car.a), ad = Math.abs(da); touch.back = touch.back ? ad > 1.7 : ad > 2.35 && v < 4;
+      if (touch.back) { touch.gas = -m; touch.x = clamp(-angDiff(to + Math.PI, car.a) * 2, -1, 1); } else { touch.x = soft ? clamp(da * lerp(1.5, 3.4, fast), -lerp(0.7, 1, fast), lerp(0.7, 1, fast)) : clamp(da * 2.4, -1, 1); const want = ad > 2.35 ? 0 : 7 + 60 * m * m * Math.max(0, 1 - ad * 1.1); touch.gas = v > want + 1.5 ? -clamp((v - want) * 0.12, 0.15, 1) : m > 0.92 || v < want ? Math.min(1, m * 1.15) : 0; } } else touch.back = false;
+    if (chase) { } else if (soft) touch.x = ease(touch.x, DT); else touch.wx = touch.x;
     // nosed into a wall: back out on its own, wheel turned the other way, then carry on
     if (touch.out > 0) { touch.out -= DT; touch.gas = -0.8; touch.x = -Math.sign(touch.x || 1); } else if (m > 0.4 && !touch.back && touch.gas > 0.3 && Math.abs(v) < 0.7) { if ((touch.stuck += DT) > 0.9) { touch.stuck = 0; touch.out = 1.1; } } else touch.stuck = 0; if (!m) touch.out = 0;
     if (touch.hb && m > 0.3 && !touch.back) touch.gas = m;                       // sliding: the car's sideways, so don't let it lift off the gas to straighten up
