@@ -146,7 +146,7 @@ const R3 = (() => {
   }
 
   // ---------------------------------------------------------------- tire marks, scorch and blood: a ring of flat quads
-  const DMAX = 2600; let dg, dp, dc, di = 0, dDirty = false;
+  const DMAX = 2600; let dg, dp, dc, di = 0, dLo = DMAX, dHi = 0;
   function initDecals() {
     dg = new THREE.BufferGeometry(); dp = new THREE.BufferAttribute(new Float32Array(DMAX * 18), 3); dc = new THREE.BufferAttribute(new Float32Array(DMAX * 24), 4); const uv = new Float32Array(DMAX * 12);
     for (let i = 0; i < DMAX; i++) uv.set([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], i * 12);
@@ -156,7 +156,7 @@ const R3 = (() => {
       fragmentShader: "uniform sampler2D uNoise; varying vec4 c; varying vec2 u, w; void main() { float a = abs(c.a); if (c.a < 0.) { vec2 q = u * 2. - 1.; float n = texture2D(uNoise, w * .09).g; a *= smoothstep(1., .5, length(q) + (n - .5) * .9); } else a *= smoothstep(0., .25, u.y) * smoothstep(1., .75, u.y) * (.6 + .6 * texture2D(uNoise, w * .6).r); if (a < .01) discard; gl_FragColor = vec4(c.rgb, a); }", side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(dg, m); mesh.frustumCulled = false; mesh.renderOrder = 3; scene.add(mesh);
   }
-  function quadDecal(q, z, r, g, b, a) { const o = di * 18, P = dp.array, D = dc.array; [0, 1, 2, 0, 2, 3].forEach((k, i) => { P[o + i * 3] = q[k][0]; P[o + i * 3 + 1] = z + 0.155; P[o + i * 3 + 2] = q[k][1]; D.set([r, g, b, a], di * 24 + i * 4); }); di = (di + 1) % DMAX; dDirty = true; }
+  function quadDecal(q, z, r, g, b, a) { const o = di * 18, P = dp.array, D = dc.array; [0, 1, 2, 0, 2, 3].forEach((k, i) => { P[o + i * 3] = q[k][0]; P[o + i * 3 + 1] = z + 0.155; P[o + i * 3 + 2] = q[k][1]; D.set([r, g, b, a], di * 24 + i * 4); }); dLo = Math.min(dLo, di); dHi = Math.max(dHi, ++di); di %= DMAX; }
   function skid(x0, y0, x1, y1, w, z, a) { const dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy); if (L < 0.05 || L > 4) return; const nx = -dy / L * w / 2, ny = dx / L * w / 2; quadDecal([[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]], z, 0.012, 0.012, 0.013, a); }
   function splat(x, y, r, z, cr, cg, cb, a) { const t = Math.random() * 7, c = Math.cos(t) * r, s = Math.sin(t) * r; quadDecal([[x + c - s, y + s + c], [x - c - s, y - s + c], [x - c + s, y - s - c], [x + c + s, y + s - c]], z, cr, cg, cb, -a); }
 
@@ -208,11 +208,13 @@ const R3 = (() => {
     const lm = patch(new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 }), { leaf: 1, fade: 1 }), leafDepth = map => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); }; return d; }, ld2 = leafDepth(lt);
     lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pear", 60], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); } low = PLANTS.init(inst, trees); GRASS.init(scene);
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
-    for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "gator", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...Object.keys(YARD.FAR).map(k => k + "~"), ...SPOTS.KINDS, ...HOMES.KINDS]) props[k] = known(k, propGeometry(YARD.FAR[k] ? k + "~" : k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
+    for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "spool", "tv", "gun", "heart", "vest", "cash", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...Object.keys(YARD.FAR).map(k => k + "~"), ...SPOTS.KINDS, ...HOMES.KINDS, ...DANCE.KINDS]) props[k] = known(k, propGeometry(YARD.FAR[k] ? k + "~" : k), pm, k === "lamp" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     // the yard is a lot of sculpting, so it gets made a piece at a time while you're looking at the title screen. until then it's the rough ones
     { const todo = [...YARD.KINDS], next = () => { const k = todo.shift(); if (!k) { for (const c of WORLD.near(YARD.AT.x, YARD.AT.y, 60)) if (c.bumps) BUMP.index(c); return; } const m = props[k], g = YARD.sculpt(k), old = m.geometry; for (const n in m.A) g.setAttribute(n, m.A[n]); m.geometry = g; BUMP.learn(k, g); m.castShadow = !YARD.FLAT.has(k); old.dispose(); setTimeout(next, 40); }; setTimeout(next, 600); }
     // big mama's plants. they're props, so you can run them over, but they get leaves instead of paint
     { const jt = JUNGLE.sheet(), jm = patch(new THREE.MeshStandardMaterial({ map: jt, roughness: 0.9, side: THREE.DoubleSide }), { leaf: 1, lush: 1, fade: 1 }), jd = leafDepth(jt); for (const k of JUNGLE.KINDS) { props[k] = known(k, JUNGLE.geometry(k), jm, 160, [["iCol", 3], ["iSt", 4]]); props[k].customDepthMaterial = jd; } }
+    for (const k of ["held", "good"]) props[k === "good" ? "gator" : "gatorheld"] = known("gator", GATOR.geometry(k), GATOR.material(), 2, [["iCol", 3], ["iSt", 4]]);
+    DANCE.models((k, g, m, n) => { props[k] = inst(g, m, n, [["iCol", 3], ["iSt", 4]]); });
     fence = known("fence", propGeometry("fence"), pm, 1600, [["iCol", 3], ["iSt", 4]]);
     const hm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1, heli: 1 });
     under = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { uSoft: uUnder }, transparent: true, depthWrite: false, vertexShader: "varying vec2 u; void main() { u = uv * 2. - 1.; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }", fragmentShader: "uniform float uSoft; varying vec2 u; void main() { vec2 q = smoothstep(vec2(1.), vec2(mix(.45, .3, uSoft)), abs(u)); gl_FragColor = vec4(0., 0., 0., q.x * q.y * mix(.62, .8, uSoft)); }" }), 160, [], false); under.renderOrder = 3;
@@ -356,7 +358,8 @@ const R3 = (() => {
     stepParticles(dt);
     for (const [P, n] of [[pA, pnA], [pB, pnB], [pC, pnC]]) { P.g.instanceCount = Math.min(PMAX, n); P.p.needsUpdate = P.c.needsUpdate = P.k.needsUpdate = true; }
     pB.m.uniforms.uPxH.value = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; pA.m.uniforms.uAmb.value.setRGB(...d[3]).multiplyScalar(0.5 + d[2] * 0.12);
-    if (dDirty) { dp.needsUpdate = dc.needsUpdate = true; dDirty = false; }
+    // only send the new skid marks, not all 2600. if the last batch never went out, send that too
+    if (dHi) { for (const [b, n] of [[dp, 18], [dc, 24]]) { const u = b.updateRange, w = u.count > 0, lo = w ? Math.min(u.offset, dLo * n) : dLo * n, hi = Math.max(w ? u.offset + u.count : 0, dHi * n); u.offset = lo; u.count = hi - lo; b.needsUpdate = true; } dLo = DMAX; dHi = 0; }
     lmMesh.geometry.instanceCount = ln; lPos.needsUpdate = lCol.needsUpdate = lDir.needsUpdate = lCut.needsUpdate = true;
     rainMesh.visible = env.rain > 0.02; rainMesh.material.uniforms.uA.value = env.rain * (far ? 0.5 : 0.75); rainMesh.material.uniforms.uF.value.set(far ? camera.position.x : cx, 0, far ? camera.position.z : cy, far ? 60 : span * 1.8);
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
@@ -409,7 +412,8 @@ const R3 = (() => {
       if (night > 0.02) for (const l of c.lamps) if (!l.off && inLM(l.x, l.y, 20)) { if (l.wall) { const q = l.rgb; light(l.x, l.y, l.wall, q[0] * night * 0.62, q[1] * night * 0.62, q[2] * night * 0.62, 0, l.z); if (l.lot) aim(l.x, l.y, l.z - 0.02, 1.5, q[0] * 5 * night, q[1] * 5 * night, q[2] * 5 * night, 0, 0, -1, 0.02); else if (l.n) aim(l.x - l.n[0] * 0.86, l.y - l.n[1] * 0.86, l.z, 0.8, q[0] * 3 * night, q[1] * 3 * night, q[2] * 3 * night, l.n[0] * 0.85, l.n[1] * 0.85, -0.5); else if (!l.sign) haze(l.x, l.y, l.z, 1.5, q[0] * 0.05 * night, q[1] * 0.05 * night, q[2] * 0.05 * night); shine(l.x, l.y, l.z, l.sign ? 2.6 : 2.2, q[0] * 1.3, q[1] * 1.3, q[2] * 1.3, night); continue; } const k = night, w = l.col; light(l.x, l.y, 27, (w ? 1.55 : 2.1) * k, (w ? 1.45 : 1.02) * k, (w ? 1.25 : 0.3) * k, 0, l.z); shine(l.x, l.y, l.z, 3.2, w ? 5 : 6, w ? 4.4 : 3.6, w ? 3.4 : 1.5, k); aim(l.x, l.y, l.z - 0.02, 1.7, 7 * k, (w ? 6.2 : 4.2) * k, (w ? 5 : 1.7) * k, 0, 0, -1, 0.02); }
     }
     for (const p of env.loose || []) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);
-    if (SAVE.crime) for (const p of env.items || []) if (!p.hide && Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);
+    for (const p of DANCE.show()) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);
+    if (SAVE.crime) for (const p of env.items || []) if (!p.hide && Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p === GAME.S.carry && p.k === "gator" ? "gatorheld" : p.k], p);
   }
   const SIG = { g: [0.1, 2.6, 0.7], y: [3, 1.7, 0.1], r: [3.2, 0.12, 0.08] };
   function drawSignals(inLM, night) {
