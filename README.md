@@ -228,6 +228,15 @@ the potholes and cracks don't change how anything drives. the curbs on the big r
 
 where two streets cross, only one gets drawn. two at the same height makes the graphics chip flip between them every frame, and the corner flickers. `beats` in world.js picks who's on top (bigger road first, then the wider street), and `lay` cuts everybody else out around it. bridges are left alone. anything new that's flat and sits at road height should go through `lay` too.
 
+## bends
+
+the map file draws a curve as a few straight pieces. `smooth()` in core.js rounds them off once at load, before heights, curbs, paint, traffic or the big map look at a road, so they all get the same curve. the file itself doesn't change.
+
+- ends, corners, signals and stop signs never move, because roads only connect where they share the exact same point. a street that carries on through a corner bends through that point.
+- little jogs of a foot or two get dropped first. a hard corner gets a corner you can drive, not a sweep through somebody's yard.
+- it only adds points where there's a bend. the numbers are in `BEND`. parking lots and driveways get fewer.
+- after touching it run `node tools/drivecheck.js`, `node tools/curbcheck.js` and `node tools/trafficcheck.js`.
+
 ## curbs
 
 the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown and so on) have real sidewalks, 18 cm up, that you bump over. neighborhood streets keep the flat ones. so do feeders and a couple of country roads (`NO_WALK` in core.js), they've got ditches.
