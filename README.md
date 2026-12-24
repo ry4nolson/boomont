@@ -87,7 +87,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
 - `lines.js` everything said on the 911 radio, monica, the callers and the units. calm, kind, never cusses. never the butt of the joke
-- `monica.js` when it gets said, on the scanner station and in chases
+- `monica.js` when it gets said, on the scanner station and in chases. now and then she thinks it's her son. that's `SON` in lines.js, it goes on the end of a regular call, five minutes apart at least, and only when you're playing as ryan or nobody special
 - `voices/` the recordings. made by `tools/voices.js`, which only redoes the lines that changed. how each line is read is in `tools/voices/acting.txt`, who reads it is in `tools/voices/cast.json`
 - `towns.js` adds the towns around boomont, see "the towns"
 - `core.js` map loading, collision grid, road lookups, input, saves

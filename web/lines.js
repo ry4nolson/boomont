@@ -37,6 +37,8 @@ const LINES = (() => {
     [["unit 2", "guy out here says he's the mayor."], [M, "is he?"], ["unit 2", "he's in a bathrobe."], [M, "that's not a no. be respectful."]],
     [[C, "are y'all busy?"], [M, "never too busy for you. what's going on, hon?"], [C, "nothing. it's just quiet over here."], [M, "well tell me about it. unit 5, somebody's lonely on {road}. go knock and say hey."]],
     [["unit 3", "monica, you ever get rattled?"], [M, "sure. in the car, on the way home. not on the radio."]],
+    [[C, "there's a man doing donuts in the parkfail parking lot."], [M, "what's he driving, hon?"], [C, "i think he built it himself. he's having the best day of his life."], [M, "oh no. that's my son."]],
+    [["unit 5", "monica, i've got a guy here says his mama works dispatch."], [M, "what'd he do?"], ["unit 5", "nothing yet."], [M, "oh no. i think that's my son. stay with him, five."]],
   ];
   const NIGHT = [[[M, "it's a quiet one tonight. don't anybody say it."], ["unit 4", "say what?"], [M, "four. i said don't."]], [["unit 9", "how late are you on, monica?"], [M, "till everybody's home."]]];
   const RAIN = [[[M, "it's coming down, y'all. if the road's under water, turn around. i don't want to meet your mama that way."]], [[C, "there's water in my yard."], [M, "is it in the house, hon?"], [C, "it's looking at the house."], [M, "put your shoes and your papers up high. unit 8's coming to sit with you."]]];
@@ -45,10 +47,20 @@ const LINES = (() => {
   const CHASE = { 1: [[[M, "unit 12.| it's {car}.| on {st}.| headed {way}.| go have a word."]], [[M, "unit 4. somebody's cutting up.| on {st}.| it's {car}.| be nice first."]]], 2: [[[M, "it's {car}.| not stopping.| on {st}.| headed {way}.| y'all be careful. i mean it."]]],
     3: [[[M, "send everybody.| it's {car}.| on {st}.| headed {way}.| helicopter's up, and i'm praying for whoever's driving."]]], 4: [[[M, "swat's rolling. hon, if you've got a scanner in there, just pull over. nobody's mad at you."]]], 5: [[[M, "that's every unit i have. y'all come home tonight. you hear me?"]]] };
   const LOST = [[["unit 12", "monica, we lost them."], [M, "dad gummit. well. i hope they get home safe."]], [["unit 5", "they're gone."], [M, "okay. everybody breathe. who's hungry?"]]], GOT = [[["unit 12", "we got them."], [M, "thank you, lord. is everybody okay? are THEY okay?"]]], DOWN = [[[M, "i need an ambulance.| on {st}.| hurry for me, please."]]];
+  // when it might be her son. one of these goes on the end of the regular call, and not often (monica.js). car is for when it's the rat rod and there's no maybe about it
+  const SON = {
+    fast: [[[M, "hold on. i think that's my son. oh no."], ["unit 4", "you want me to pull him over?"], [M, "no. i want you to tell him i saw it."]]],
+    car: [[[M, "i know that car. oh no. that's my son."], ["unit 6", "how do you know, monica?"], [M, "it was in my driveway for two years, six."]]],
+    wreck: [[[M, "please don't be my son. please don't be my son."], ["unit 8", "he's waving at me, monica."], [M, "oh no. that's him."]]],
+    chase: [[[M, "wait a minute. i think that's my son. oh no."], ["unit 12", "you want us to back off?"], [M, "no. go get him. he didn't call me sunday."]], [[M, "lord, please let that be somebody else's boy."], ["unit 3", "he just used his blinker."], [M, "oh no. i taught him that."]]],
+    hot: [[[M, "that's my baby. nobody hurt him. that's my job."]]],
+    lost: [[[M, "if that was my son, he's coming to supper and he's explaining himself."]]],
+    got: [[["unit 12", "monica, he says you're his mama."], [M, "oh no. well, buckle him up. and tell him to sit up straight."]]],
+  };
   // {road} calls are recorded whole, two streets each, so nothing gets stitched
   const ROADS = ["felon", "colder", "washyursister", "libre", "croakland", "crockpot", "verge of tears", "pearl clutcher", "mangolia", "fat chance", "two grand", "downleaux"];
-  const all = [CALLS, NIGHT, RAIN, FAST, WRECK, ...Object.values(CHASE), LOST, GOT, DOWN].flat(2), roads = new Map(); for (const [, t] of all) if (t.includes("{road}")) { const i = roads.size * 2; roads.set(t, [0, 1].map(k => ROADS[(i + k) % ROADS.length])); }
+  const all = [CALLS, NIGHT, RAIN, FAST, WRECK, ...Object.values(CHASE), LOST, GOT, DOWN, ...Object.values(SON)].flat(2), roads = new Map(); for (const [, t] of all) if (t.includes("{road}")) { const i = roads.size * 2; roads.set(t, [0, 1].map(k => ROADS[(i + k) % ROADS.length])); }
   const MPH = [90, 170], WAYS = ["north", "east", "south", "west"], LOSTST = "the back forty";      // LOSTST is anywhere there's no street
   const a = n => /^(the|somebody) /.test(n) ? n : (/^[aeiou]/.test(n) ? "an " : "a ") + n;
-  return { M, C, CALLS, NIGHT, RAIN, FAST, WRECK, CHASE, LOST, GOT, DOWN, MPH, WAYS, LOSTST, all, roads, a, foot: "somebody on foot" };
+  return { M, C, CALLS, NIGHT, RAIN, FAST, WRECK, CHASE, LOST, GOT, DOWN, SON, MPH, WAYS, LOSTST, all, roads, a, foot: "somebody on foot" };
 })();
