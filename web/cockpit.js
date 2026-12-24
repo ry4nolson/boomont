@@ -252,19 +252,24 @@ const COCKPIT = (() => {
     st.shade += (shTo - st.shade) * Math.min(1, dt * 16); const L = A.set(0, 0, 0), P = B.set(0, 0.01, 0); let s = 0; if (night > 0.02) for (const c of WORLD.near(v.x, v.y, 22)) for (const l of c.lamps) { if (l.off) continue; const dx = l.x - v.x, dy = l.y - v.y, h = Math.max(2.5, (l.z || 7) - (v.z || 0) - 1), r2 = dx * dx + dy * dy, w = night * (l.wall ? 5 : 26) * Math.pow(h * h / (r2 + h * h), 1.5) / (h * h); if (w < 0.004) continue; const q = l.rgb || (l.col ? [1.5, 1.4, 1.2] : [1.9, 0.95, 0.3]); L.x += q[0] * w; L.y += q[1] * w; L.z += q[2] * w; P.x += dx * w; P.y += h * w; P.z += dy * w; s += w; }
     st.lamp.lerp(L, Math.min(1, dt * 14)); st.lampD.lerp(P.normalize(), Math.min(1, dt * 14));
   }
-  const inCar = f => env.camMode === 4 && !!f && !f.isPed && !!f.spec && !f.dead && !env.cine;
+  let held = null; const hold = h => { held = h; };      // glide.js holds the door open or shut while the camera's on the move
+  const inCar = f => (held ?? env.camMode === 4) && !!f && !f.isPed && !!f.spec && !f.dead && !env.cine;
+  function bolt(v) { const lift = v.lift ?? 0.118; EE.set((v.pitch || 0) + (v.nose || 0), -v.a, (v.roll || 0) + (v.tip || 0)); QQ.setFromEuler(EE); X4.compose(A.set(v.x, (v.z || 0) + (v.bob || 0) + lift + (v.type === "ratrod" ? 0.03 : 0) - (v.sinking || 0) * 1.1 - (v.squash || 0), v.y), QQ, ONE); }
+  // where your eyes would be and which way they'd point, without getting in yet
+  function eye(v, o, dir) { if (v.type !== curType) { use(v.type); st.pop = true; } bolt(v); const y = angDiff(camYaw, v.a); o.set(...cur.eye).applyMatrix4(X4); return local(dir, Math.sin(y) * 0.995, -0.1, -Math.cos(y) * 0.995); }
   // puts the camera in the seat. gives back false when you're not in one
   function seat(camera, v, dt, sx, sy) {
     const on = inCar(v); if (on !== st.on) { st.on = on; st.pop = true; group.visible = on; document.body.classList.toggle("cockpit", on); } if (!on) return false; if (v.type !== curType) { use(v.type); st.pop = true; } dress(v);
-    const lift = v.lift ?? 0.118; EE.set((v.pitch || 0) + (v.nose || 0), -v.a, (v.roll || 0) + (v.tip || 0)); QQ.setFromEuler(EE); X4.compose(A.set(v.x, (v.z || 0) + (v.bob || 0) + lift + (v.type === "ratrod" ? 0.03 : 0) - (v.sinking || 0) * 1.1 - (v.squash || 0), v.y), QQ, ONE); group.matrix.copy(X4); group.matrixWorldNeedsUpdate = true;
+    bolt(v); group.matrix.copy(X4); group.matrixWorldNeedsUpdate = true;
     // you get pushed around in the seat, a little
     const vf = v.speedF || 0, ac = dt > 0 ? clamp((vf - st.pv) / dt, -16, 12) : 0, la = clamp((v.av || 0) * vf, -40, 40); st.pv = vf; const e = Math.min(1, dt * 6); st.lean += (clamp(-la * 0.0011, -0.035, 0.035) - st.lean) * e; st.dive += (clamp(ac * 0.0028, -0.04, 0.028) - st.dive) * e; st.sv += (la * -0.09 - st.swing * 60 - st.sv * 2.2) * dt; st.swing = clamp(st.swing + st.sv * dt, -0.9, 0.9);
-    st.steer += (clamp((v.wheel || 0) / 0.6, -1, 1) * 1.5 - st.steer) * Math.min(1, dt * 16); const yaw = angDiff(camYaw, v.a), back = clamp((Math.abs(yaw) - 1.2) / 1.6, 0, 1), side = clamp(yaw / 1.4, -1, 1), E = cur.eye, ey = E[1] + (v.bob || 0) * 0.4 + sy * 0.02;
-    camera.near = 0.25; camera.far = 1900; const px = E[0] + st.lean + sx * 0.02 + back * -E[0] * 0.45 - side * (1 - back) * -0.03, pz = E[2] + st.dive - back * 0.12; U2.uEye.value.set(px, ey, pz); camera.position.set(px, ey, pz).applyMatrix4(X4);
+    st.steer += (clamp((v.wheel || 0) / 0.6, -1, 1) * 1.5 - st.steer) * Math.min(1, dt * 16); const yaw = angDiff(camYaw, v.a), back = clamp((Math.abs(yaw) - 1.2) / 1.6, 0, 1), side = clamp(yaw / 1.4, -1, 1), E = cur.eye, ey = E[1] + (v.bob || 0) * 0.4 + sy * 0.02 + look.my * (look.my > 0 ? 0.05 : 0.14);
+    camera.near = 0.25; camera.far = 1900; const px = E[0] + st.lean + sx * 0.02 + back * -E[0] * 0.45 - side * (1 - back) * -0.03 + look.mx * (look.mx > 0 ? 0.42 : 0.13), pz = E[2] + st.dive - back * 0.12; U2.uEye.value.set(px, ey, pz); camera.position.set(px, ey, pz).applyMatrix4(X4);
     const y = yaw + clamp(st.steer * 0.05, -0.1, 0.1) * (1 - Math.min(1, Math.abs(look.yaw) * 3)), p = clamp(-0.1 - look.p * 0.9, -0.95, 0.6) * (back > 0.5 ? 0.6 : 1), cp = Math.cos(p); local(D, Math.sin(y) * cp, Math.sin(p), -Math.cos(y) * cp).add(camera.position); camera.up.copy(local(B, 0, 1, 0)).lerp(A.set(0, 1, 0), 0.35).normalize(); camera.lookAt(D); return true;
   }
   // tall screens need a wider lens or you'd only see the wheel
-  const fov = (camera, v) => { const w = 63 + Math.min(9, Math.hypot(v.vx, v.vy) * 0.2), as = camera.aspect; return as < 1.3 ? clamp(2 * Math.atan(Math.tan(w * Math.PI / 360) * 1.3 / as) * 180 / Math.PI, w, 88) : as > 1.9 ? w - 3 : w; };
+  const lens = (camera, v) => { const w = 63 + Math.min(9, Math.hypot(v.vx, v.vy) * 0.2), as = camera.aspect; return as < 1.3 ? clamp(2 * Math.atan(Math.tan(w * Math.PI / 360) * 1.3 / as) * 180 / Math.PI, w, 88) : as > 1.9 ? w - 3 : w; };
+  const fov = (camera, v) => { const w = lens(camera, v); return look.z === 1 ? w : 2 * Math.atan(Math.tan(w * Math.PI / 360) / look.z) * 180 / Math.PI; };      // zooming in here is squinting. the camera stays in the seat
   const snap = () => { const p = st.pop; st.pop = false; return p; };
   function light(v, dt, d, night, over) {
     if (!st.on) return; outside(v, dt, d, night); const q = QQ.clone().invert(), k = 1 / Math.PI, S = R3.sunDir(env.hour), day = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) * st.shade * k; U2.uSunC.value.set(...d[1]).multiplyScalar(day).addScalar(env.flash * 1.2); U2.uSunD.value.copy(S).applyQuaternion(q);
@@ -284,5 +289,5 @@ const COCKPIT = (() => {
     if (!st.on) return; U2.uMirK.value = every ? 1 : 0; if (!every || tick++ % every) return; aimMir(v);
     const au = renderer.shadowMap.autoUpdate; group.visible = false; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(mirT); renderer.autoClear = true; renderer.render(scene, mirCam); renderer.shadowMap.autoUpdate = au; group.visible = true;
   }
-  return { load, init, seat, fov, snap, light, look: look_, mirrors, inCar, get on() { return st.on; }, build, CABIN, st, get cur() { return cur; } };
+  return { load, init, seat, eye, hold, fov, snap, light, look: look_, mirrors, inCar, get on() { return st.on; }, build, CABIN, st, get cur() { return cur; } };
 })();

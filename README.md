@@ -17,13 +17,13 @@ cd boomont/web && python3 -m http.server 8000
 
 open http://localhost:8000. press anything to start.
 
-wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and jump on foot. mouse aims and shoots, ctrl too. l is headlights, comma and period are blinkers. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (tap a spot, then jump there. a saves/jumps on a pad), p pause. v goes from straight down to tilted to behind the car to in the car. in the last two, hold a mouse button and drag to look around (the game never locks the cursor). with cops and missions on, left shoots at the cursor and right is look and aim, and c looks behind you. - and + or the wheel zooms. speed pulls the camera up from wherever you left it.
+wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and jump on foot. mouse aims and shoots, ctrl too. l is headlights, comma and period are blinkers. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (tap a spot, then jump there. a saves/jumps on a pad), p pause. v goes from straight down to tilted to behind the car to in the car. hold a mouse button and drag (the game never locks the cursor): in the first two it slides the view off the car, up to 150 meters, in the last two it looks around. the right button, or shift, moves the camera over instead of turning it. in the car that's you leaning. let go and drive and it all comes back. with cops and missions on, left shoots at the cursor, right drags and aims, and shift with right moves over. c looks behind you. - and + or the wheel zooms in every view. speed pulls the camera up from wherever you left it.
 
 it opens as just driving: you start in a car and the cops, missions, guns and pickups stay off until you turn on "cops and missions" in the pause menu (`SAVE.crime`).
 
-touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. behind the car or in it, drag anywhere on the right side to look around. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
+touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. drag anywhere on the right side to slide the view (from up top) or look around (behind the car or in it). two fingers move it over, and pinch to zoom. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
 
-controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn, run on foot. rb shoots from the car, lb switches guns, x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps). hold d-pad down and hit x for close, middle, far and in the car. view is the map, menu pauses. three things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), and the right stick zooming in the first two. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
+controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn, run on foot. rb shoots from the car, lb switches guns, x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps). hold d-pad down and hit x for close, middle, far and in the car, or use the right stick to zoom. hold d-pad right and the right stick moves the camera over. view is the map, menu pauses. four things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), the right stick sliding the view in the first two, and holding d-pad right to move the camera over. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
 
 the free look is `lookAround` in main.js. `camBase` is the way you're headed and `camYaw` is where the camera points, so steering and walking use the first one and drawing uses the second. let go in a moving car and it drifts back after about a second. parked, it stays put.
 
@@ -82,6 +82,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crew.js` the one of a kind people, and maloo and moon
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `cockpit.js` the view from the driver's seat
+- `glide.js` the ride from one view to the next when you hit v. `setCamera` in render3d.js says where a view wants the camera, this eases there. `W` is how fast (8.5 is about half a second)
 - `stress.js` the stress test, does nothing unless you ask for it
 - `main.js` boot, clock, camera moves, menus
 
@@ -152,7 +153,7 @@ node tools/budget.js
 
 **an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time.
 
-**hitches and flicker.** new blocks load in bites of about 4 ms a frame. if you add something slow to `buildChunk`, make it a generator and `yield` inside it. streets overlap at every corner, a millimeter apart, and a graphics chip can't always tell which is on top. so asphalt doesn't write depth, it gets painted in order (`tar` in world.js). don't skip redrawing shadows on some frames to save time either. your own car's shadow jumps back and forth.
+**hitches and flicker.** new blocks load in bites of about 4 ms a frame. if you add something slow to `buildChunk`, make it a generator and `yield` inside it. flat things at the same height flicker (streets are handled, see `lay` further down). don't skip redrawing shadows on some frames to save time either. your own car's shadow jumps back and forth.
 
 it only counts. it can't tell you if the javascript got slow or a shader got heavier, there's no graphics chip on those machines. that's what the stress test is for, so run it again after anything big.
 
@@ -173,6 +174,8 @@ none of it changes how anything drives. potholes and curbs are only looks.
 `kerb()` in world.js pours the curbs in short pieces. some are chipped, sunk or missing, and they drop at driveways. mlk skips all of this.
 
 `r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`lanes` in traffic.js). signals lie on their side, red on the left.
+
+where two streets cross, only one gets drawn. two at the same height makes the graphics chip flip between them every frame, and the corner flickers. `beats` in world.js picks who's on top (bigger road first, then the wider street), and `lay` cuts everybody else out around it. bridges are left alone. anything new that's flat and sits at road height should go through `lay` too.
 
 ## how traffic drives
 
@@ -228,6 +231,10 @@ anything that still can't reach a street straight ahead takes the closest clear 
 
 elevate() in core.js lifts every freeway point to RISE (1.4 m, about four and a half feet) and grades the ramps down from there. anything raised less than BANK gets grass slopes (banks() works out how far each one can run, bank() in world.js draws it), anything higher keeps its walls and rails. groundAt() knows about the slopes, and drive() in game.js keeps whatever climb you had when you run out of slope. 45 mph lands you on the freeway, 65 or so clears the whole thing.
 
+## water
+
+you sink where the water is drawn and nowhere else. inWater() in core.js uses the same corners strip() in world.js draws the canals with, so change them together. sinksAt() is the one to ask if something should go under. it says no on a street, a sidewalk, a footpath or the train tracks. anything under 10 m wide is a ditch and only looks wet.
+
 ## merges, splits and crossings
 
 elevate() decides three things. where two roads cross without a corner, one goes over: the freeway, unless only the street is a real bridge. where pavement overlaps because two roads merge or split, they're glued to the same height. then everything runs downhill from the high spots at GRADE. railsOf() draws a wall only where there's no other pavement at that height, so merges stay open.
@@ -252,11 +259,11 @@ big mama's plants are in `web/jungle.js`. the trees all share one gray leaf shee
 
 ## how it drives
 
-like a go kart, on purpose. LAT in drive() is how hard the tires hold in a turn, about 3.7 g, and gas or brakes don't take any of it away. raise it for tighter turns. the steering bites right away (the 24 on the v.av line), lifting off the gas slows you down (the 2.6), and the brakes are strong.
+like a go kart, on purpose. LAT in drive() is how hard the tires hold in a turn, about 3.7 g, and gas or brakes don't take any of it away. raise it for tighter turns. the steering bites right away (the 24 on the v.av line), lifting off the gas slows you down (the 2.6), and the brakes (BR) stop you from 60 in about 13 m, a little more on grass or in the rain.
 
 two things keep it from feeling like a boat, so don't undo them. the car turns around its back axle (`tail`), not its middle. and the body leans to the outside of the turn, two degrees or so. it used to lean into the turn, five degrees, like a speedboat. traffic in npc.js follows the same lean.
 
-the handbrake is the only thing that breaks the back loose. stay on the gas to keep the slide going, lower MG * 0.55 for longer slides. `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
+the handbrake is the only thing that breaks the back loose. stay on the gas to keep the slide going, lower MG * 0.55 for longer slides. let off the gas and the handbrake stops you too (the two 1.4s, your car only, so wrecks still slide). `v.knock` is seconds where the tires let go of the spin, for after a hard hit.
 
 ## what's solid and what breaks
 
@@ -274,7 +281,9 @@ people walk around cars and things. traffic won't take a step that puts it insid
 
 `web/wreck.js`. bumpers, hood, trunk and front doors come off when you hit something hard enough, and wheels go too when a car blows up. pieces bounce, slide, and get kicked down the road if somebody drives into them. a car stays stripped until it's fixed (paint shop, or "bring it here" for the rat rod).
 
-`cut` splits every car by its shape when it loads and gives each corner a `zone` number, so a new car in carkinds.js gets this without any work. a loose piece is the same model drawn again with everything but that zone folded away, so there are no new models. `hit` is how hard is hard enough. 48 pieces at most (`MOST`), oldest goes first.
+`cut` splits every car by its shape when it loads and gives each corner a `zone` number, so a new car in carkinds.js gets this without any work. each piece is a box, and paint that crosses the edge of the box gets sliced there so the hole has straight edges. a loose piece is the same model drawn again with everything but that zone folded away, so there are no new models. `hit` is how hard is hard enough. 48 pieces at most (`MOST`), oldest goes first.
+
+`v.bent` is how hard the front, back, left and right got hit, 0 to 1. `pack` squeezes that and the missing pieces into one number, and `crush` in shaders.js bends the metal: ends get shorter, lids fold up, doors cave in. it only goes by where a point is, never which way it faces, so trim stays on the body. folds and scraped paint are shading. the engine, the trunk, the seat and the radiator behind the bumper are drawn in the shader too (`under`), so they cost no triangles. picture: plans/car-damage.jpg.
 
 crashes take health off (`hurtCar`), but `dent` in game.js lets little ones go for free, and stuff that breaks barely counts. with cops and missions off your own car never drops under 30%.
 
