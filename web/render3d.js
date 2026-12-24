@@ -10,7 +10,7 @@ const R3 = (() => {
   let renderer, scene, camera, sun, hemi, sky, skyMat, envs = [], sigArms = [];
   let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
-  const veh = {}, vehNear = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
+  const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -148,9 +148,9 @@ const R3 = (() => {
   // these meshes hold everything around you, 360 degrees, and three.js would draw every copy, twice. so each one gets sorted first:
   // copies that can throw a shadow into view, then copies you can only see, and the rest doesn't get drawn or sent to the chip at all.
   // the shadow pass stops after the first bunch
-  const eyes = new THREE.Frustum(), mirE = new THREE.Frustum(), moving = [], sx3 = new THREE.Vector3(), sy3 = new THREE.Vector3(), seen = []; let sunSpan = 0, sunX = 0, sunY = 0, sightN = 0, sightK = "";
+  const eyes = new THREE.Frustum(), mirE = new THREE.Frustum(), moving = [], sx3 = new THREE.Vector3(), sy3 = new THREE.Vector3(), seen = []; let mirOn = false, sunSpan = 0, sunX = 0, sunY = 0, sightN = 0, sightK = "";
   function sight(sd, x, y, span, mirror) {
-    eyes.setFromProjectionMatrix(M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (mirror) mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse));
+    eyes.setFromProjectionMatrix(M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); mirOn = !!mirror; if (mirror) mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse));
     sx3.set(0, 1, 0).cross(sd).normalize(); sy3.copy(sd).cross(sx3); sunX = x * sx3.x + y * sx3.z; sunY = x * sy3.x + y * sy3.z; sunSpan = span + 1;
     const k = camera.matrixWorldInverse.elements.join() + camera.projectionMatrix.elements[0] + "," + camera.projectionMatrix.elements[5] + "," + sunX + "," + sunY + "," + span; if (k !== sightK) { sightK = k; sightN++; }
   }
@@ -174,9 +174,11 @@ const R3 = (() => {
   const again = m => { if (m.src && m.sightN !== sightN) sift(m); };
   const known = (k, geo, ...a) => { BUMP.learn(k, geo); return inst(geo, ...a); };      // the collisions go by the size of the model
   function initThings() {
-    const cm = (t, o) => patch(new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.4 }, o)), { veh: 1, inst: 1, car: 1 }, WRECK.BOX[t]), VM = {}, vm = t => VM[t] || (VM[t] = cm(t));      // one each, because the shader wants to know where that car's hood is
+    const cm = (t, o, k) => patch(new THREE.MeshStandardMaterial(Object.assign({ roughness: 0.4 }, o)), Object.assign({ veh: 1, inst: 1, car: 1 }, k), k ? Object.assign({ uCab: SEATS.at[t].box, uFl: SEATS.at[t].under }, WRECK.BOX[t]) : WRECK.BOX[t]), VM = {}, vm = t => VM[t] || (VM[t] = cm(t)),      // one each, because the shader wants to know where that car's hood is
+    // the close up ones are hollow, with seats (seats.js) and glass you can see through. the glass gets drawn after everything solid
+      full = (t, g, n) => { split(t, g); const w = vehGlass[t] = inst(SEATS.open(t, g), cm(t, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, { clear: 1 }), n, va, false); w.renderOrder = 4; return inst(g, cm(t, { side: THREE.DoubleSide, shadowSide: THREE.BackSide }, { open: 1 }), n, va); };
     // two of each car, a plain one for far off and the full one for up close. the full ones get made one at a time while the title is up
-    const va = [["iCol", 3], ["iSt", 4], ["iMo", 4]], split = (t, g) => { WRECK.cut(g, t); if (!vehLoose[t]) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(WRECK.only(g)); vehLoose[t] = inst(q, cm(t, { side: THREE.DoubleSide }), 24, va, false); } return g; }; for (const t in VEH) { if (t === "ratrod" && RATROD.data) { veh[t] = vehNear[t] = inst(split(t, RATROD.geometry()), vm(t), 12, va); continue; } const k = t === "ratrod" ? "sports" : t; veh[t] = inst(split(t, carGeometry(k, false)), vm(t), 60, va); vehTodo.push(Object.assign(() => vehNear[t] = inst(split(t, carGeometry(k)), vm(t), 24, va), { t })); }
+    const va = [["iCol", 3], ["iSt", 4], ["iMo", 4]], split = (t, g) => { WRECK.cut(g, t); if (!vehLoose[t]) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(WRECK.only(g)); vehLoose[t] = inst(q, cm(t, { side: THREE.DoubleSide }), 24, va, false); } return g; }; for (const t in VEH) { if (t === "ratrod" && RATROD.data) { veh[t] = vehNear[t] = full(t, RATROD.geometry(), 12); continue; } const k = t === "ratrod" ? "sports" : t; veh[t] = inst(split(t, carGeometry(k, false)), vm(t), 60, va); vehTodo.push(Object.assign(() => vehNear[t] = full(t, carGeometry(k), 24), { t })); }
     folk = FOLK.init(inst); if (!folk) peds = inst(pedGeometry(), patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { ped: 1 }), 160, [["iA", 4], ["iShirt", 3], ["iPants", 3], ["iSkin", 3], ["iHair", 3]]); if (peds) peds.customDepthMaterial = pedDepth();
     // the canvas leaves the clear parts black, which would put a dark edge on every leaf once it's shrunk. so they get a middle gray
     const lc = TEX.leaf.c, li = lc.getContext("2d").getImageData(0, 0, lc.width, lc.height), ld = new Uint8Array(li.data.length); for (let y = 0; y < lc.height; y++) for (let x = 0, w = lc.width; x < w; x++) { const i = (y * w + x) * 4, o = ((lc.height - 1 - y) * w + x) * 4, a = li.data[i + 3], v = a > 40 ? li.data[i] : 90; ld[o] = ld[o + 1] = ld[o + 2] = v; ld[o + 3] = a; }
@@ -379,13 +381,14 @@ const R3 = (() => {
   function drawVehicles(night, inLM) {
     tickV++;
     if (vehTodo.length && tickV % 3 === 0) vehTodo.shift()();
-    for (const t in veh) { veh[t].count = 0; if (vehNear[t]) vehNear[t].count = 0; } under.count = 0; const pxm = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2;
+    for (const t in veh) { veh[t].count = 0; if (vehNear[t]) vehNear[t].count = vehGlass[t].count = 0; } under.count = 0; SEATS.sat.length = 0; const pxm = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2;
     const on = night > 0.25 || env.rain > 0.3 ? 1 : 0, inMine = COCKPIT.on ? car : null;
     for (const a of window.cars || cars) {
       if (!inLM(a.x, a.y, 12)) continue; const near = vehNear[a.type], big = pxm / Math.max(1, Math.hypot(a.x - camera.position.x, (a.z || 0) - camera.position.y, a.y - camera.position.z)); a.fine = big > (a.fine ? 21 : 24); const m = near && a.fine && near.count < near.max ? near : veh[a.type], i = m.count; if (i >= m.max) continue;
       const lit = a.driver && (a.lamp ?? on) ? 1 : 0, siren = a.siren ? 1 : 0, wreck = (a.lit = lit, a.dead) ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
       if (a.up === undefined || ((tickV + a.id) & 7) === 0) { const g = groundAt(a.x, a.y, a.z || 0).road ? 0.118 : 0.062; if (a.up === undefined) a.lift = g; a.up = g; } a.lift += (a.up - a.lift) * Math.min(1, frameDt * 9);      // the pavement has a thickness. tires go on top of it, not in it
       place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0), (a.roll || 0) + (a.tip || 0)); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / (WHEEL[a.type] || 0.34)) % (Math.PI * 2); m.A.iMo.setXYZW(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 + (a === inMine ? 2 : 0) : 0, WRECK.pack(a)); } m.count++;
+      if (m === near && a !== inMine) { const w = vehGlass[a.type], j = w.count++; for (const [q, b] of [[m.instanceMatrix, w.instanceMatrix], [m.A.iCol, w.A.iCol], [m.A.iSt, w.A.iSt], [m.A.iMo, w.A.iMo]]) { const s = q.itemSize; for (let e = 0; e < s; e++) b.array[j * s + e] = q.array[i * s + e]; } if (a.driver && !a.dead && folk && ((env.camMode || 0) < 2 || Math.hypot(a.x - camera.position.x, a.y - camera.position.z) < 30)) { const y = (a.z || 0) + 1; if (inside(eyes, a.x, y, a.y, 1.5) || mirOn && inside(mirE, a.x, y, a.y, 1.5)) SEATS.ride(a, m, i); } }
       const fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2;
       if (under.count < under.max) { Eu.set(0, -a.a, 0); Q.setFromEuler(Eu); M4.compose(V.set(a.x, (a.z || 0) + 0.15, a.y), Q, S.set(a.wid * 1.45, 1, a.len * 1.2)); under.setMatrixAt(under.count++, M4); }
       if (a.sig && a.driver && (U.uT.value * 1.4 + a.id * 0.37) % 1 < 0.5) for (const e of [L * 0.94, -L * 0.96]) aim(a.x + fx * e - fy * a.sig * a.wid * 0.44, a.y + fy * e + fx * a.sig * a.wid * 0.44, (a.z || 0) + 0.75, 0.6, 5, 1.9, 0.1, e > 0 ? fx : -fx, e > 0 ? fy : -fy, 0, 0.35);
@@ -394,7 +397,7 @@ const R3 = (() => {
       if (siren) { const f = Math.sin(U.uT.value * 17) > 0, z = (a.z || 0) + a.spec.ht + 0.2, k = 0.5 + night * 0.7; light(a.x - fy * (f ? -4 : 4), a.y + fx * (f ? -4 : 4), 24, f ? 1.7 * k : 0.05, 0.05, f ? 0.04 : 2.4 * k); glow(a.x - fy * (f ? -0.4 : 0.4), a.y + fx * (f ? -0.4 : 0.4), z, 1.6, f ? 5 : 0.2, 0.3, f ? 0.2 : 6); }
       if (a.type === "taxi" && lit) glow(a.x, a.y, 1.8, 0.7, 1, 0.8, 0.2);
     }
-    drawLoose(inLM); for (const t in veh) { done(veh[t]); if (vehNear[t]) done(vehNear[t]); if (vehLoose[t].count || vehLoose[t].visible) done(vehLoose[t]); } done(under);
+    drawLoose(inLM); for (const t in veh) { done(veh[t]); if (vehNear[t]) { done(vehNear[t]); done(vehGlass[t]); } if (vehLoose[t].count || vehLoose[t].visible) done(vehLoose[t]); } done(under);
   }
   // pieces that came off, wreck.js moves them. the very first frame draws a speck of one so the first real crash doesn't stutter
   const QL = new THREE.Quaternion(), QC = new THREE.Vector3(); let warmed = false;
