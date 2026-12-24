@@ -42,7 +42,7 @@ const CREW = (() => {
       if (!foot) { p.hidden = 1; continue; } if (p.hidden) { p.hidden = 0; put(p); }      // they ride along when you drive
       const on = S.mount === p; p.big += ((on ? 1 : 0) - p.big) * Math.min(1, dt * 7);
       if (on) { p.x = player.x; p.y = player.y; p.z = player.z; p.a = player.a; p.v = Math.hypot(player.vx, player.vy); player.perch = lerp(0, sit(p), clamp(p.big * 1.05, 0, 1)); player.seat = p.k.seat * size(p); } else { follow(p, dt); const g = groundAt(p.x, p.y, p.z); p.z += (g.z - p.z) * Math.min(1, dt * 12); }
-      if ((p.upT = (p.upT || 0) - dt) < 0) { p.upT = 0.2; p.up = groundAt(p.x, p.y, p.z).road ? 0.105 : 0.06; } gait(p, dt);
+      if ((p.upT = (p.upT || 0) - dt) < 0) { p.upT = 0.2; const k = p.z < 0.5 ? kerbAt(p.x, p.y) : 0; p.up = k ? 0.105 + CURB * k : groundAt(p.x, p.y, p.z).road ? 0.105 : 0.06; } gait(p, dt);
     }
     if (!S.mount) player.perch = player.seat = 0;
     else if (player.vx || player.vy) { const v = Math.hypot(player.vx, player.vy); if (v > 5) for (const q of NPC.near(player.x, player.y, 6)) if (q.walk && !q.down && !(q.flee > 0)) { const dx = q.x - player.x, dy = q.y - player.y, d = Math.hypot(dx, dy); if (d < 5 && dx * player.vx + dy * player.vy > 0) { const k = Math.sign(dx * -player.vy + dy * player.vx) || 1; q.flee = 0.8; q.fx = -player.vy / v * k; q.fy = player.vx / v * k; } } }

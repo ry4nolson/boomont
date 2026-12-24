@@ -197,13 +197,23 @@ blocks get built in small bites now (`buildChunk` is a generator), so driving in
 
 on purpose. real boomont streets are tan concrete slabs held together with tar. `made()` in world.js picks what a road is made of and how old it is, and packs that in one number: neighborhood concrete (the worst), big road, asphalt, interstate (the best of the bunch, you still have to drive on it), mlk, and the dark ring road at the mall. the `o.lane` part of shaders.js draws it: slabs, joints, sealed cracks, shattered slabs, broken corners, patches, potholes and puddles. `bad` in there is the one number to turn up or down. `TEX.tar` is the crack picture: red is tar, green is shattered, blue is pebbles.
 
-none of it changes how anything drives. potholes and curbs are only looks.
+the potholes and cracks don't change how anything drives. the curbs on the big roads do, see "curbs".
 
-`kerb()` in world.js pours the curbs in short pieces. some are chipped, sunk or missing, and they drop at driveways. mlk skips all of this.
+`kerb()` in world.js pours the curbs in short pieces. some are chipped, sunk or missing, and they drop at driveways. mlk's are perfect.
 
 `r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`lanes` in traffic.js). signals lie on their side, red on the left.
 
 where two streets cross, only one gets drawn. two at the same height makes the graphics chip flip between them every frame, and the corner flickers. `beats` in world.js picks who's on top (bigger road first, then the wider street), and `lay` cuts everybody else out around it. bridges are left alone. anything new that's flat and sits at road height should go through `lay` too.
+
+## curbs
+
+the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown and so on) have real sidewalks, 18 cm up, that you bump over. neighborhood streets keep the flat ones. so do feeders and a couple of country roads (`NO_WALK` in core.js), they've got ditches.
+
+`kerbAt(x, y)` in core.js is the whole thing: 0 is the street or the grass, 1 is up on the walk. world.js draws from it (`lip` is the curb, `walkway` is the walk and the grass behind it) and everything else asks it, so what you see is what you hit. it ramps down at driveways, side streets, lots, train tracks and corners. `groundAt().z` doesn't include it, so add `kerbAt(x, y) * CURB` if you're standing something on the ground. props do that by themselves.
+
+`curbs()` in game.js is what the car does about it. each wheel finds out how high the ground is, the body rides on top, and hitting one with some speed throws the car up a little. it takes a couple percent of your speed. no damage, and it never turns the wheel. the median on mlk works the same way.
+
+`node tools/curbcheck.js` hits a curb with four cars at every speed and angle and says if one ever acts like a wall. run it after touching drive(), the curbs or the shape of the roads.
 
 ## how traffic drives
 

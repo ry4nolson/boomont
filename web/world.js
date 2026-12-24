@@ -120,6 +120,8 @@ const WORLD = (() => {
   }
   function prepRoad(r) {
     if (r._o) return; r._o = offsets(r.p);
+    // where a big road changes names and bends at the same spot, both sides get cut to the same line. otherwise there's a wedge missing out of the walk
+    if (curbed(r)) for (const at of [0, 1]) { const m = r.p.length - 2, k = at ? m : 0, q = (ends.get(r.p[k] + "," + r.p[k + 1]) || []).filter(q => q !== r && curbed(q) && Math.abs(q.w - r.w) < 0.3).map(q => onward(r, at, q)).find(Boolean); if (!q) continue; const j = at ? m - 2 : 2, near = [r.p[j], r.p[j + 1]], me = [r.p[k], r.p[k + 1]], o = offsets(at ? [...near, ...me, ...q] : [...q, ...me, ...near]); r._o[k] = o[2]; r._o[k + 1] = o[3]; }
     const n = r.p.length / 2, d = r._d = new Float32Array(n); for (let i = 1; i < n; i++) d[i] = d[i - 1] + Math.hypot(r.p[2 * i] - r.p[2 * i - 2], r.p[2 * i + 1] - r.p[2 * i - 1]);
     r._x = [];                                   // stretches with no paint: anywhere another street meets this one
     for (let i = 0; i < n; i++) { const q = nodes.get(NK(r.p[2 * i], r.p[2 * i + 1])); if (q && q.n >= 3) { const k = q.w / 2 + 2.6; r._x.push([d[i] - k, d[i] + k, i]); } }
@@ -134,19 +136,61 @@ const WORLD = (() => {
     const lane = r.five ? r.w / 5 : kind === 6 && r.w > 8 ? half : r.c >= 7 ? r.w : r.o ? r.w / lanes : half / lanes; return r._m = kind * 1000 + Math.floor(lane * 10) + (1 + h % 97) / 100;
   }
   // curbs that stick up, poured in pieces. some got hit, some sank, some are just gone. they drop for driveways and stop where another street comes in
-  const CURB = [1.12, 1.02, 0.86];
+  const TAN = [1.12, 1.02, 0.86], walkY = f => lerp(Y.walk, Y.road + CURB, f);      // how high the top of the walk gets drawn. f is what kerbAt says
   function kerb(s, y0) {
-    const r = s.r, hw = r.w / 2, ww = walkW(r), L = Math.hypot(s.bx - s.ax, s.by - s.ay), o = r._o, i = s.i, p = r.p, b = bucket("concrete"), R = rng(Math.round(s.ax * 11 + s.ay * 17)); if (L < 0.5) return;
+    if (curbed(s.r)) return lip(s, y0); const r = s.r, hw = r.w / 2, ww = walkW(r), L = Math.hypot(s.bx - s.ax, s.by - s.ay), o = r._o, i = s.i, p = r.p, b = bucket("concrete"), R = rng(Math.round(s.ax * 11 + s.ay * 17)); if (L < 0.5) return;
     const by = query(Math.min(s.ax, s.bx) - hw - 2, Math.min(s.ay, s.by) - hw - 2, Math.max(s.ax, s.bx) + hw + 2, Math.max(s.ay, s.by) + hw + 2, "segs").filter(q => q.r !== r && q.r.c <= 8 && Math.min(q.az, q.bz) < 1), bad = r.c === 6 ? 1 : 0.45;
     for (const k of [1, -1]) {
       const at = (t, off) => [lerp(p[2 * i] + o[2 * i] * off * k, p[2 * i + 2] + o[2 * i + 2] * off * k, t), lerp(p[2 * i + 1] + o[2 * i + 1] * off * k, p[2 * i + 3] + o[2 * i + 3] * off * k, t)];
       const runs = []; for (let d = 0; d < L;) { const e = Math.min(L, d + 1.1 + R() * 1.5), t = (d + e) / 2 / L, [x, y] = at(t, hw + 0.13), z = R(); let st = "ok";
         if (by.some(q => segDist2(x, y, q.ax, q.ay, q.bx, q.by) < (q.r.w / 2 + 0.05) ** 2)) st = ""; else if (PHOTO.on && PHOTO.paved(...at(t, hw + ww + 1.4)) > 0.5 && urbanAt(...at(t, hw + ww + 5)) > 0.5) st = "low"; else if (z < 0.05 * bad) st = ""; else if (z < 0.17 * bad) st = "hit";
         const l = runs[runs.length - 1]; if (l && l.st === st && st !== "hit") l.e = e; else runs.push({ st, d, e }); d = e; }
-      for (const q of runs) { if (!q.st) continue; const hit = q.st === "hit", h = q.st === "low" ? 0.025 : hit ? 0.03 + R() * 0.05 : 0.1, h2 = hit ? 0.02 + R() * 0.08 : h, lean = hit ? (R() - 0.3) * 0.14 : 0, g = hit ? 0.72 + R() * 0.2 : 0.94 + R() * 0.12, C = CURB.map(v => v * g), D = C.map(v => v * 0.62), A = at(q.d / L, 0), B = at(q.e / L, 0), nl = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, n = [(B[1] - A[1]) / nl * k, 0, -(B[0] - A[0]) / nl * k];
+      for (const q of runs) { if (!q.st) continue; const hit = q.st === "hit", h = q.st === "low" ? 0.025 : hit ? 0.03 + R() * 0.05 : 0.1, h2 = hit ? 0.02 + R() * 0.08 : h, lean = hit ? (R() - 0.3) * 0.14 : 0, g = hit ? 0.72 + R() * 0.2 : 0.94 + R() * 0.12, C = TAN.map(v => v * g), D = C.map(v => v * 0.62), A = at(q.d / L, 0), B = at(q.e / L, 0), nl = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, n = [(B[1] - A[1]) / nl * k, 0, -(B[0] - A[0]) / nl * k];
         const V = (e, off, y, v) => { const c = at((e ? q.e - 0.012 : q.d) / L, off + lean); return [c[0], y, c[1], (e ? q.e : q.d) / 3, v]; }, f0 = [V(0, hw, y0 - 0.02, 0.1), V(1, hw, y0 - 0.02, 0.1)], t0 = [V(0, hw + 0.05, y0 + h, 0.14), V(1, hw + 0.05, y0 + h2, 0.14)], t1 = [V(0, hw + 0.25, y0 + h, 0.2), V(1, hw + 0.25, y0 + h2, 0.2)], b1 = [V(0, hw + 0.25, 0.02, 0.26), V(1, hw + 0.25, 0.02, 0.26)];
         b.quad(f0[0], f0[1], t0[1], t0[0], [n[0], 0.3, n[2]], D); b.quad(t0[0], t0[1], t1[1], t1[0], UP, C); b.quad(t1[0], t1[1], b1[1], b1[0], [-n[0], 0, -n[2]], D);
         for (const e of [0, 1]) { const m = e ? 1 : -1; b.quad(f0[e], t0[e], t1[e], b1[e], [(B[0] - A[0]) / nl * m, 0, (B[1] - A[1]) / nl * m], D); } }
+    }
+  }
+  // ---- the real curbs, on the big roads. you can hit these, so every height comes from kerbAt in core.js
+  // a spot beside the road, t of the way along this piece and off meters out
+  const beside = (r, i, k) => (t, off) => { const o = r._o, p = r.p, f = off * k; return [lerp(p[2 * i] + o[2 * i] * f, p[2 * i + 2] + o[2 * i + 2] * f, t), lerp(p[2 * i + 1] + o[2 * i + 1] * f, p[2 * i + 3] + o[2 * i + 3] * f, t)]; };
+  // the lip itself, still poured in pieces and still beat up. mlk's is perfect
+  function lip(s, y0) {
+    const r = s.r, hw = r.w / 2, L = Math.hypot(s.bx - s.ax, s.by - s.ay), b = bucket("concrete"), R = rng(Math.round(s.ax * 11 + s.ay * 17)); if (L < 0.05) return;
+    const by = query(Math.min(s.ax, s.bx) - hw - 2, Math.min(s.ay, s.by) - hw - 2, Math.max(s.ax, s.bx) + hw + 2, Math.max(s.ay, s.by) + hw + 2, "segs").filter(q => q.r !== r && q.r.c <= 8 && Math.min(q.az, q.bz) < 1);
+    for (const k of [1, -1]) {
+      const at = beside(r, s.i, k), runs = [], up = d => kerbAt(...at(d / L, hw + 0.3), true); let f0 = up(0);
+      for (let d = 0; d < L;) { const e = Math.min(L, d + 1.1 + R() * 1.5), z = R(), f1 = up(e), [x, y] = at((d + e) / 2 / L, hw + 0.13), flat = f0 === f1 && (f0 === 0 || f0 === 1); let st = "ok";
+        if (by.some(q => segDist2(x, y, q.ax, q.ay, q.bx, q.by) < (q.r.w / 2 + 0.05) ** 2)) st = ""; else if (!r.nice && f0 && z < 0.02) st = "gone"; else if (!r.nice && z < 0.085) st = "hit"; else if (!flat) st = "ramp";
+        const l = runs[runs.length - 1]; if (l && l.st === st && st === "ok" && l.f1 === f0) { l.e = e; l.f1 = f1; } else runs.push({ st, d, e, f0, f1 }); d = e; f0 = f1; }
+      for (const q of runs) { if (!q.st) continue; const hit = q.st === "hit", g = r.nice ? 1.2 : hit ? 0.72 + R() * 0.2 : 0.94 + R() * 0.12, C = r.nice ? [1.3, 1.28, 1.2] : TAN.map(v => v * g), D = C.map(v => v * 0.6), low = y0 + 0.025, h0 = Math.max(low, walkY(q.f0) + 0.006 - (hit ? R() * 0.08 : 0)), h1 = Math.max(low, walkY(q.f1) + 0.006 - (hit ? R() * 0.08 : 0)), lean = hit ? (R() - 0.7) * 0.12 : 0;
+        const A = at(q.d / L, 0), B = at(q.e / L, 0), nl = Math.hypot(B[0] - A[0], B[1] - A[1]) || 1, n = [(B[1] - A[1]) / nl * k, 0.3, -(B[0] - A[0]) / nl * k], gap = r.nice ? 0 : 0.012, V = (e, off, y, v) => { const c = at((e ? q.e - gap : q.d) / L, off); return [c[0], y, c[1], (e ? q.e : q.d) / 3, v]; };
+        if (hit || q.st === "gone") b.quad(V(0, hw + 0.25, y0 - 0.02, 0.1), V(1, hw + 0.25, y0 - 0.02, 0.1), V(1, hw + 0.25, h1 + 0.08, 0.2), V(0, hw + 0.25, h0 + 0.08, 0.2), n, [0.42, 0.36, 0.28]);      // the dirty edge of the walk, where the curb's gone
+        if (q.st === "gone") continue;
+        b.quad(V(0, hw + lean, y0 - 0.02, 0.1), V(1, hw + lean, y0 - 0.02, 0.1), V(1, hw + 0.05 + lean, h1, 0.16), V(0, hw + 0.05 + lean, h0, 0.16), n, D); b.quad(V(0, hw + 0.05 + lean, h0, 0.16), V(1, hw + 0.05 + lean, h1, 0.16), V(1, hw + 0.25, h1, 0.22), V(0, hw + 0.25, h0, 0.22), UP, C);
+        if (q.f0 > 0.5 && q.f1 > 0.5) { const G = (e, off) => { const c = at((e ? q.e : q.d) / L, off); return [c[0], Y.road + 0.022, c[1]]; }, g0 = G(0, hw), g1 = G(1, hw), g2 = G(1, hw - 0.5), g3 = G(0, hw - 0.5); aoP.push(...g0, ...g2, ...g1, ...g0, ...g3, ...g2); aoK.push(0.8, 0, 0.8, 0.8, 0, 0); }      // the dark line where dirt sits in the gutter
+      }
+    }
+  }
+  // everything out to the back edge of the walk, as a shape to cut with
+  function band(r, i) {
+    const l = r._w || (r._w = []); if (l[i] !== undefined) return l[i]; prepRoad(r); const h = r.w / 2 + walkW(r), a = beside(r, i, 1); return l[i] = blade([a(0, h), a(0, -h), a(1, -h), a(1, h)], () => 0);
+  }
+  // the walk, and the grass running back down behind it. big flat stretches are one piece, ramps get cut up small. whatever's under another street or another walk gets cut out, so nothing flickers
+  function walkway(s) {
+    const r = s.r, i = s.i, hw = r.w / 2, ww = walkW(r), L = Math.hypot(s.bx - s.ax, s.by - s.ay), pad = hw + ww + SKIRT; if (L < 0.05) return;
+    const road = [], tops = [], walks = [], hit = c => c.bb[0] < Math.max(s.ax, s.bx) + pad && c.bb[2] > Math.min(s.ax, s.bx) - pad && c.bb[1] < Math.max(s.ay, s.by) + pad && c.bb[3] > Math.min(s.ay, s.by) - pad;
+    for (const q of query(Math.min(s.ax, s.bx) - pad, Math.min(s.ay, s.by) - pad, Math.max(s.ax, s.bx) + pad, Math.max(s.ay, s.by) + pad, "segs")) { if (!curbed(q.r) || !flatSeg(q) || q.r === r && Math.abs(q.i - i) < 2) continue; const l = outline(q.r, q.i); if (l) road.push(...l.cuts.filter(hit)); if (q.r !== r) for (const e of [0, q.r.p.length / 2 - 1]) if (q.i === (e ? e - 1 : 0)) { const c = roundEnd(q.r, e).cut; if (c && hit(c)) road.push(c); } const w = band(q.r, q.i); if (w && hit(w)) { walks.push(w); if (beats(q.r, q.i, r, i)) tops.push(w); } }
+    const carve = (f, by) => { let left = [f]; for (const c of by) { const next = []; for (const g of left) { const out = []; let a = g, o; for (const [nx, ny, d] of c.e) { [a, o] = split(a, nx, ny, d); if (o) out.push(o); if (!a) break; } if (a) next.push(...out); else next.push(g); } if (!(left = next).length) break; } return left; };
+    const put = (f, by, mat, n, col) => { const b = bucket(mat); for (const g of carve(f, by)) for (let j = 1; j + 1 < g.length; j++) b.tri(g[0], g[j], g[j + 1], n, col); }, cutTop = [...road, ...tops], cutGrass = [...road, ...walks];
+    const W = r.nice ? [1.16, 1.14, 1.08] : WHITE, bands = r.nice ? [[0.25, 0.75, "concrete", W], [0.75, 1.95, "brick", [1.15, 1.02, 0.95]], [1.95, ww, "concrete", W]] : [[0.25, ww, "concrete", W]], d0 = r._d[i];
+    for (const k of [1, -1]) {
+      const at = beside(r, i, k), n = Math.max(1, Math.ceil(L / 1.2)), F = Array.from({ length: n + 1 }, (_, j) => [0.3, ww - 0.02, ww + SKIRT].map(o => kerbAt(...at(j / n, hw + o), true))), same = (a, b) => (a[0] === 1 && a[1] === 1 || a[0] === 0 && a[1] === 0) && a[0] === b[0] && b[1] === a[1] && a[2] === 0 && b[2] === 0;
+      for (let j = 0; j < n;) { let e = j + 1; while (e < n && same(F[j], F[e]) && same(F[e], F[e + 1])) e++; if (e > j + 1 && !same(F[j], F[j + 1])) e = j + 1;
+        const a = F[j], b = F[e], t0 = j / n, t1 = e / n, y = (f, o) => walkY(lerp(f[0], f[1], clamp((o - 0.3) / (ww - 0.32), 0, 1)));
+        for (const [o0, o1, mat, col] of bands) { const [w, h] = tw[mat], V = (t, f, o) => { const [x, z] = at(t, hw + o); return mat === "brick" ? [x, y(f, o), z, (d0 + t * L) / w, o / h] : [x, y(f, o), z, x / w, -z / h]; }; put([V(t0, a, o0), V(t1, b, o0), V(t1, b, o1), V(t0, a, o1)], cutTop, mat, UP, col); }
+        if (a[1] + b[1] > 0.04) { const G = (t, f, o) => { const [x, z] = at(t, hw + ww + o * SKIRT); return [x, lerp(-0.04, Y.road + CURB, f[1 + o]), z, x / 14, -z / 14]; }, [x0, z0] = at(0.5, 0), [x1, z1] = at(0.5, 1), m = 0.17; put([G(t0, a, 0), G(t1, b, 0), G(t1, b, 1), G(t0, a, 1)], cutGrass, "bank", [(x1 - x0) * m, 0.985, (z1 - z0) * m], WHITE); }
+        j = e; }
     }
   }
   // a street that ends at another one stops at its edge, instead of laying a square corner across it. r.stop is who it runs into, at the start and at the end
@@ -230,9 +274,9 @@ const WORLD = (() => {
     const rib = (a, b, y, mat, col) => { const [w, h] = tw[mat]; bucket(mat).quad(P(0, a, y, w, h), P(0, b, y, w, h), P(1, b, y, w, h), P(1, a, y, w, h), UP, col); };
     if (r.c >= 9) return rib(1, -1, Y.walk - 0.004, "concrete", WHITE);
     const ww = walkW(r), dirt = r.c === 8;
-    if (ww) rib(half + ww, -half - ww, Y.walk, "concrete", r.nice ? [1.16, 1.14, 1.08] : WHITE); if (r.nice && ww && !up) { streets.walks(s, P, half); if (r.med) streets.median(s); }
+    const real = ww && curbed(r) && flatSeg(s); if (real) walkway(s); else if (ww) rib(half + ww, -half - ww, Y.walk, "concrete", r.nice ? [1.16, 1.14, 1.08] : WHITE); if (r.nice && ww && !up) { if (!real) streets.walks(s, P, half); if (r.med) streets.median(s); }
     if (r.c <= 7) rib(half + 0.26, -half - 0.26, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66]);
-    const lanes = Math.max(1, Math.round((r.o ? r.w : r.w / 2) / 3.5)), lane = r.five ? r.w / 5 : r.o ? r.w / lanes : half / lanes, info = [half, made(r)]; if (r.c >= 2 && r.c <= 6 && r.c !== 5 && !r.nice && !up) kerb(s, Y.road + lift);
+    const lanes = Math.max(1, Math.round((r.o ? r.w : r.w / 2) / 3.5)), lane = r.five ? r.w / 5 : r.o ? r.w / lanes : half / lanes, info = [half, made(r)]; if (r.c >= 2 && r.c <= 6 && r.c !== 5 && (real || !r.nice && !up)) kerb(s, Y.road + lift);
     const line_ = outline(r, i); if (!line_) return; const T = line_.T, mat = dirt ? "dirt" : "asphalt";
     { const [w, h] = tw[mat], q = (e, a) => { const g = k => [...P(k, a, Y.road + lift, w, h), a, r._d[i + k], ...info], u = T ? T[a > 0 ? 0 : 1][e] : e; if (u === e) return g(e); const A = g(0), B = g(1); return A.map((v, n) => lerp(v, B[n], u)); }, v = [q(0, half), q(0, -half), q(1, -half), q(1, half)];
       lay(r, i, 0, [[v[0], v[1], v[2]], [v[0], v[2], v[3]]], mat, r.k ? toned(r.k, mat, dirt ? 1 : 0.8) : dirt ? [1.1, 1, 0.85] : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE); }
@@ -517,7 +561,7 @@ const WORLD = (() => {
     yield;
     for (const b of c.blds) if (b.t === 0) for (let i = 0; i < 4; i++) { const n = b.p.length / 2, e = R() * n | 0, f = (e + 1) % n, t = R(), dx = b.p[2 * f] - b.p[2 * e], dy = b.p[2 * f + 1] - b.p[2 * e + 1], l = Math.hypot(dx, dy) || 1, x = lerp(b.p[2 * e], b.p[2 * f], t) + dy / l * 1.1, y = lerp(b.p[2 * e + 1], b.p[2 * f + 1], t) - dx / l * 1.1; if (clearOfRoads(x, y, 0.8) && !buildingAt(x, y)) c.trees.push({ k: "bush", x, y, a: R() * TAU, s: 0.7 + R() * 0.6, col: GREENS.bush[R() * 10 < 8 ? R() * 2 | 0 : 2] }); }
     yield;
-    const prop = (k, x, y, z, a, col) => c.props.push({ k, x, y, z, a, col, hit: 0 });
+    const prop = (k, x, y, z, a, col) => { const f = z ? 0 : kerbAt(x, y); c.props.push({ k, x, y, z: f ? f * (Y.road + CURB) - 0.01 : z, a, col, hit: 0 }); };      // whatever's on the walk stands on top of it
     for (const s of c.segs) {
       const r = s.r; if (r.c > 6 || r.c === 5) continue; prepRoad(r); if (r.nice) { streets.plant(c, s, prop); continue; }
       const L = Math.hypot(s.bx - s.ax, s.by - s.ay), ux = (s.bx - s.ax) / L, uy = (s.by - s.ay) / L, d0 = r._d[s.i], gap = r.c === 6 ? 60 : r.c <= 1 ? 46 : 34;
@@ -647,16 +691,17 @@ const WORLD = (() => {
   // ---------------------------------------------------------------- the small stuff
   // flat pictures on the ground: manholes, leaves, weeds along the curb, somebody's cup. a few hundred a block, one draw
   const K = { hole: 0, grate: 1, leaves: 2, trash: 3, box: 4, weeds: 5, weedline: 6, patch: 7, tires: 8, spill: 9, arrow: 10, turn: 11, roofpatch: 12, drain: 13, wash: 14, marks: 15 };
-  function dec(x, y, a, w, l, k, col = WHITE, h = Y.paint + 0.006) { const c = Math.cos(a), s = Math.sin(a), u0 = k % 4 / 4 + 0.004, v0 = 1 - ((k >> 2) + 1) / 4 + 0.004, e = 0.242, P = (u, v, tu, tv) => [x + u * c - v * s, h, y + u * s + v * c, u0 + tu * e, v0 + tv * e]; bucket("decal").quad(P(-w / 2, -l / 2, 0, 1), P(w / 2, -l / 2, 1, 1), P(w / 2, l / 2, 1, 0), P(-w / 2, l / 2, 0, 0), UP, col); }
+  const flatDec = dec; function dec(x, y, a, w, l, k, col = WHITE, h = Y.paint + 0.006) { const c = Math.cos(a), s = Math.sin(a), u0 = k % 4 / 4 + 0.004, v0 = 1 - ((k >> 2) + 1) / 4 + 0.004, e = 0.242, P = (u, v, tu, tv) => [x + u * c - v * s, h, y + u * s + v * c, u0 + tu * e, v0 + tv * e]; bucket("decal").quad(P(-w / 2, -l / 2, 0, 1), P(w / 2, -l / 2, 1, 1), P(w / 2, l / 2, 1, 0), P(-w / 2, l / 2, 0, 0), UP, col); }
   function litter(c) {
     const R = rng(c.i * 3571 + c.j * 677 + 9), LEAF = [[1, 1, 1], [1.15, 1, 0.8], [0.8, 0.72, 0.66]], lf = () => LEAF[R() * 3 | 0], free = (x, y) => !buildingAt(x, y);
-    for (const s of c.segs) { const r = s.r; if (r.c > 6 || (r.z && (s.az > 0.3 || s.bz > 0.3)) || s.r.c <= 1 || r.nice) continue; prepRoad(r); const L = Math.hypot(s.bx - s.ax, s.by - s.ay), ux = (s.bx - s.ax) / L, uy = (s.by - s.ay) / L, a = Math.atan2(uy, ux), d0 = r._d[s.i], hw = r.w / 2, ww = walkW(r), H = Y.paint + 0.004;
+    for (const s of c.segs) { const r = s.r; if (r.c > 6 || (r.z && (s.az > 0.3 || s.bz > 0.3)) || s.r.c <= 1 || r.nice) continue; prepRoad(r); const L = Math.hypot(s.bx - s.ax, s.by - s.ay), ux = (s.bx - s.ax) / L, uy = (s.by - s.ay) / L, a = Math.atan2(uy, ux), d0 = r._d[s.i], hw = r.w / 2, ww = walkW(r), H = Y.paint + 0.004, tall = curbed(r) && flatSeg(s);
+      const dec = (x, y, a, w, l, k, col, h) => { const f = tall ? kerbAt(x, y) : 0; if (!f || f === 1) flatDec(x, y, a, w, l, k, col, f ? walkY(1) + 0.006 : h); };      // up on the walk or down in the street, never halfway
       const each = (step, ph, f) => { for (let k = Math.ceil((d0 - ph) / step); k * step + ph < d0 + L; k++) { const t = k * step + ph - d0; if (t < 0) continue; const o = off => [s.ax + ux * t - uy * off, s.ay + uy * t + ux * off]; f(o, k); } }, ok = q => !nearSegOther(q[0], q[1], r);
       each(47, 13, (o, k) => { const q = o(hw * 0.5 * (k & 1 ? 1 : -1)); if (R() < 0.75 && ok(q)) dec(...q, R() * 7, 0.95, 0.95, K.hole, WHITE, H); });
       each(58, 31, (o, k) => { for (const e of [-1, 1]) { const q = o(e * (hw - 0.38)); if (ok(q)) dec(...q, a, 1.25, 0.72, K.grate, WHITE, H); } });
-      each(4.6, 1, o => { for (const e of [-1, 1]) { if (R() < 0.3) { const q = o(e * (hw + (R() < 0.45 ? -0.12 : 0.42))); if (ok(q)) dec(...q, a + (R() - 0.5) * 0.04, 3 + R() * 3, 0.7 + R() * 0.7, R() < 0.55 ? K.weedline : K.wash, R() < 0.5 ? WHITE : [0.9, 0.82, 0.6], H); } if (ww && R() < 0.26) { const q = o(e * (hw + ww + 0.05)); if (ok(q) && free(...q)) dec(...q, a, 4 + R() * 2, 0.8 + R() * 0.9, K.weedline, WHITE, H); }
-        if (R() < 0.16) { const q = o(e * (hw - 0.3 - R() * 0.5)); if (ok(q)) dec(...q, R() * 7, 1.2 + R() * 1.8, 0.9 + R(), K.leaves, lf(), H); } if (R() < 0.05) { const q = o(e * (hw - 0.4 + R() * (ww + 1))); dec(...q, R() * 7, 1.6, 1.6, K.trash, WHITE, H); } } });
-      each(71, 40, (o, k) => { if (R() < 0.12) { const q = o((R() - 0.5) * hw); if (ok(q)) dec(...q, a + (R() < 0.5 ? 0 : Math.PI) - Math.PI / 2, 4 + R() * 4, 7 + R() * 5, K.tires, WHITE, H); } if (R() < 0.18 && ww) { const q = o(hw + 1); dec(...q, a, 2.6, 2.6, K.marks, WHITE, H); } if (R() < 0.2) { const q = o((R() - 0.5) * hw); if (ok(q)) dec(...q, a, 1.6 + R() * 3, 1.2 + R() * 1.6, K.patch, WHITE, H - 0.002); } });
+      each(4.6, 1, o => { for (const e of [-1, 1]) { if (R() < 0.3) { const q = o(e * (hw + (R() < 0.45 ? (tall ? -0.6 : -0.12) : tall ? 1 : 0.42))); if (ok(q)) dec(...q, a + (R() - 0.5) * 0.04, 3 + R() * 3, 0.7 + R() * 0.7, R() < 0.55 ? K.weedline : K.wash, R() < 0.5 ? WHITE : [0.9, 0.82, 0.6], H); } if (ww && R() < 0.26) { const q = o(e * (hw + ww + (tall ? -0.75 : 0.05))); if (ok(q) && free(...q)) dec(...q, a, 4 + R() * 2, 0.8 + R() * 0.9, K.weedline, WHITE, H); }
+        if (R() < 0.16) { const q = o(e * (hw - 0.3 - R() * 0.5)); if (ok(q)) dec(...q, R() * 7, 1.2 + R() * 1.8, 0.9 + R(), K.leaves, lf(), H); } if (R() < 0.05) { const off = R() * (ww + 1) - 0.4, q = o(e * (hw + off)); if (!tall || off > 0.9 && off < ww - 0.7) dec(...q, R() * 7, 1.6, 1.6, K.trash, WHITE, H); } } });
+      each(71, 40, (o, k) => { if (R() < 0.12) { const q = o((R() - 0.5) * hw); if (ok(q)) dec(...q, a + (R() < 0.5 ? 0 : Math.PI) - Math.PI / 2, 4 + R() * 4, 7 + R() * 5, K.tires, WHITE, H); } if (R() < 0.18 && ww && !tall) { const q = o(hw + 1); dec(...q, a, 2.6, 2.6, K.marks, WHITE, H); } if (R() < 0.2) { const q = o((R() - 0.5) * hw); if (ok(q)) dec(...q, a, 1.6 + R() * 3, 1.2 + R() * 1.6, K.patch, WHITE, H - 0.002); } });
     }
     // leaves under the trees they fell off of
     if (PHOTO.on) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (!clearOfRoads(x, y, 0.1) || !free(x, y)) continue; const q = kind === "pine" ? 1.6 : h * 0.5, n = kind === "pine" ? 1 : 3; for (let i = 0; i < n; i++) { const a = R() * 7, d = R() * q * 0.6; dec(x + Math.cos(a) * d, y + Math.sin(a) * d, R() * 7, q * (0.9 + R() * 0.5), q * (0.8 + R() * 0.5), K.leaves, kind === "pine" ? [1.1, 0.72, 0.5] : lf(), Y.lot - 0.02 + i * 0.002); } }
@@ -705,7 +750,7 @@ const WORLD = (() => {
       if (!drawn) continue;
       { const mat = r.c === 8 ? "dirt" : "asphalt", [w, t] = tw[mat], ux = ex / el, uz = ez / el, rim = Array.from({ length: 20 }, (_, i) => { const a = Math.cos(i / 20 * TAU) * rad, c = Math.sin(i / 20 * TAU) * rad; return [x + a, Y.road + lift - 0.0012 + h + a * gx + c * gz, z + c, (x + a) / w, -(z + c) / t, c * ux - a * uz, a * ux + c * uz, 1000 + rad, made(r)]; });
         lay(r, null, k, [rim], mat, r.k ? toned(r.k, mat, r.c === 8 ? 1 : 0.8) : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE); }
-      if (wide && !r.nice) for (let i = 0; i < 22; i++) { const a0 = i / 22 * TAU, a1 = (i + 0.98) / 22 * TAU, m = (a0 + a1) / 2, k = k3(x + i, z), hy = k % 11 === 0 ? 0.03 : 0.1; if (Math.cos(m) * ex / el + Math.sin(m) * ez / el > Math.cos(Math.asin(Math.min(1, (r.w / 2 + 0.3) / rad)) + 0.14) || k % 23 === 0) continue; const V = (t, q, y) => [x + Math.cos(t) * q, y, z + Math.sin(t) * q, t * rad / 3, 0.1 + (q - rad) * 0.3], y0 = Y.road + lift, n = [-Math.cos(m), 0.3, -Math.sin(m)], b = bucket("concrete"), D = CURB.map(v => v * 0.62); b.quad(V(a0, rad, y0 - 0.02), V(a1, rad, y0 - 0.02), V(a1, rad + 0.05, y0 + hy), V(a0, rad + 0.05, y0 + hy), n, D); b.quad(V(a0, rad + 0.05, y0 + hy), V(a1, rad + 0.05, y0 + hy), V(a1, rad + 0.25, y0 + hy), V(a0, rad + 0.25, y0 + hy), UP, CURB); b.quad(V(a0, rad + 0.25, y0 + hy), V(a1, rad + 0.25, y0 + hy), V(a1, rad + 0.25, 0.02), V(a0, rad + 0.25, 0.02), [-n[0], 0, -n[2]], D); }
+      if (wide && !r.nice) for (let i = 0; i < 22; i++) { const a0 = i / 22 * TAU, a1 = (i + 0.98) / 22 * TAU, m = (a0 + a1) / 2, k = k3(x + i, z), hy = k % 11 === 0 ? 0.03 : 0.1; if (Math.cos(m) * ex / el + Math.sin(m) * ez / el > Math.cos(Math.asin(Math.min(1, (r.w / 2 + 0.3) / rad)) + 0.14) || k % 23 === 0) continue; const V = (t, q, y) => [x + Math.cos(t) * q, y, z + Math.sin(t) * q, t * rad / 3, 0.1 + (q - rad) * 0.3], y0 = Y.road + lift, n = [-Math.cos(m), 0.3, -Math.sin(m)], b = bucket("concrete"), D = TAN.map(v => v * 0.62); b.quad(V(a0, rad, y0 - 0.02), V(a1, rad, y0 - 0.02), V(a1, rad + 0.05, y0 + hy), V(a0, rad + 0.05, y0 + hy), n, D); b.quad(V(a0, rad + 0.05, y0 + hy), V(a1, rad + 0.05, y0 + hy), V(a1, rad + 0.25, y0 + hy), V(a0, rad + 0.25, y0 + hy), UP, TAN); b.quad(V(a0, rad + 0.25, y0 + hy), V(a1, rad + 0.25, y0 + hy), V(a1, rad + 0.25, 0.02), V(a0, rad + 0.25, 0.02), [-n[0], 0, -n[2]], D); }
     }
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);

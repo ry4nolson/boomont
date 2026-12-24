@@ -127,13 +127,13 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     return row;
   }
   function draw(list, place, hex, done, cam, low) {
-    if ((tick++ & 15) === 0) for (const p of list) if (p.body && !p.hidden) p.body.up = groundAt(p.x, p.y, p.z || 0).road ? 0.105 : p.walk || p.isPlayer ? 0.075 : 0.055;      // the pavement is a few cm thick
+    tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { const k = (p.z || 0) < 0.5 ? kerbAt(p.x, p.y) : 0; p.body.up = k ? lerp(0.075, 0.105 + CURB, k) : groundAt(p.x, p.y, p.z || 0).road ? 0.105 : p.walk || p.isPlayer ? 0.075 : 0.055; }      // the pavement is a few cm thick
     const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now; for (const m of meshes) m.count = 0; let row = 0;
     for (const p of list) {
       if (row >= MAX - 4) break; if (p.hidden) continue; const name = who(p), P = data.people.find(q => q.name === name) || data.people[0]; P.leg = P.leg || P.J[1] / data.hips;
       const a = flesh(p, name, P);
       pose(p, a, dt, P); solve(row, P, a.q, a.h); const far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
-      const st = p.perch ? p.seat : 0; place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + GAME.S.mount.bob : 0) + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 8)), p.a + Math.PI, 0, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; A.iRow.setXY(n, row, p.gun ? 1 : 0); tint(A, n, p, a, hex); row++;
+      const st = p.perch ? p.seat : 0; place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + GAME.S.mount.bob : 0) + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, 0, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; A.iRow.setXY(n, row, p.gun ? 1 : 0); tint(A, n, p, a, hex); row++;
     }
     row = drivers(row, hex, cam);
     for (const p of env.pets || []) {
