@@ -48,27 +48,35 @@ const GAME = (() => {
     if (v.air) { b += (m - b) * Math.min(1, dt * 10); u = 0; }
     else {
       if (up) { u = Math.max(u, Math.min(2.7, 0.7 + s * 0.065)); }
-      if (b > m + 0.012) { u -= 15 * dt; b += u * dt; if (b <= m) { if (u < -0.8) { v.squash = Math.max(v.squash || 0, Math.min(0.07, -u * 0.03)); if (v === car) { shake = Math.max(shake, Math.min(3.5, -u * 1.4)); SFX.bump(v.x, v.y, -u); } } b = m; u = 0; } }
+      if (b > m + 0.012) { u -= 15 * dt; b += u * dt; if (b <= m) { if (u < -0.8) { v.squash = Math.max(v.squash || 0, Math.min(0.07, -u * 0.03)); if (v === car) { shake = Math.max(shake, Math.min(1.5, -u * 0.8)); SFX.bump(v.x, v.y, -u); } } b = m; u = 0; } }
       else { b += Math.max(u, (m - b) * 16) * dt; if (b > m && u < 0.3) { b = m; u = 0; } else u -= 15 * dt; if (u < 0) u = 0; }
-      if (up && v === car && s > 1.5) { shake = Math.max(shake, Math.min(3, 0.8 + s * 0.09)); SFX.bump(v.x, v.y, 0.8 + s * 0.09); }
+      if (up && v === car && s > 1.5) { shake = Math.max(shake, Math.min(1.4, 0.4 + s * 0.04)); SFX.bump(v.x, v.y, 0.8 + s * 0.09); }
     }
     if (!(m || b > 1e-4)) b = u = 0; v.hop = b; v.hv = Math.abs(b - m) > 0.004 || u ? u || 0.01 : 0;
     const fly = clamp(1 - (b - m) * 5, 0.25, 1); v.kn = v.air ? 0 : Math.atan((w[0] + w[1] - w[2] - w[3]) / 2 / (0.64 * v.len)) * fly; v.kt = v.air ? 0 : Math.atan((w[0] + w[2] - w[1] - w[3]) / 2 / (0.84 * v.wid)) * fly;
     v.ks = up && s > 2 && !v.air ? 0.985 ** up : 1; return m > CURB * 0.4;
+  }
+  // how high the road is under the middle of the two axles, and which way that points the nose. where two roads overlap one can sit a foot higher, so an axle only counts another road if it lines up with this one
+  function axles(v, z0, rise) {
+    const [fx, fy] = fwd(v.a), e = v.len * 0.32, at = k => { const z = z0 + rise * e * k, q = groundAt(v.x + fx * e * k, v.y + fy * e * k, z); return q.bank || Math.abs(q.z - z) > 0.12 ? z : q.z; }, a = at(1), b = at(-1);
+    return [(a + b) / 2, (a - b) / (2 * e)];
   }
   function drive(v, gas, steer, hb, dt) {
     const sp = v.spec, [fx, fy] = fwd(v.a), rx = -fy, ry = fx, g = groundAt(v.x, v.y, v.z); let vf = v.vx * fx + v.vy * fy, vr = v.vx * rx + v.vy * ry;
     const walkUp = curbs(v, vf, dt); vf *= v.ks; const road = g.road, seg = g.seg, off = !road && !walkUp && WORLD.urbanAt(v.x, v.y) < 0.5, mud = off && sp !== VEH.lifted && sp !== VEH.pickup && !sp.dirt ? 1 : 0, wet = env.wet * 0.24, flood = (env.flood || 0) > 0.05 && v.z < 0.5 ? (v.type === "lifted" || sp.dirt ? 0.9 : 0.42) : 1;
     v.road = road; v.sinking = v.sinking || 0;
     // up a bank and off the top: whatever climb you had, you keep
-    const climb = v.vx * g.gx + v.vy * g.gy, bank = g.bank; let grip = 1;
+    const climb = v.vx * g.gx + v.vy * g.gy, bank = g.bank, tipG = Math.atan(g.gx * rx + g.gy * ry), noseG = Math.atan(g.gx * fx + g.gy * fy); let grip = 1, lift = null;
     if (!v.air && !v.sinking && ((v.climb || 0) > 1.1 && climb < v.climb - 0.8 || v.z > g.z + 0.2)) { v.air = 0.001; v.vz = Math.min(8.5, v.climb || 0); if (v.vz > 1) v.z = Math.max(v.z, g.z); }
     if (v.air) {
       v.air += dt; v.vz -= 9.81 * dt; v.z += v.vz * dt; grip = 0;
       if (v.z <= g.z && v.vz > climb) v.z = g.z; else if (v.z <= g.z) { const hit = climb - v.vz; v.z = g.z; v.air = v.vz = 0; grip = 1; if (hit > 2.5) { v.squash = Math.min(0.16, hit * 0.018); if (v === car) { shake = Math.max(shake, Math.min(11, hit)); SFX.crash(v.x, v.y, Math.min(5, hit * 0.45)); } for (let i = 0; i < 8; i++) smoke(v.x + rand(-1, 1), v.y + rand(-1, 1), v.z + 0.1, 0.25, 0.5, 0.5); if (hit > 6) sparks(v.x, v.y, v.z + 0.15, 10); } if (hit > 9) hurtCar(v, (hit - 9) * 4, null); }
-    } else { v.z += (g.z - v.z) * (bank ? 1 : Math.min(1, dt * 14)); v.vz = 0; }
+    } else {
+      // it rides on both axles, so going up or down an overpass, or over the top of one, the tires stay on the road. the slope it's already on gets added first, or it trails behind and sinks in on the way up
+      if (!bank && (g.z > 0.02 || v.z > 0.02 || g.road && g.road.z)) { const f = axles(v, g.z, Math.tan(noseG)); v.z += clamp(climb, -6, 6) * dt; v.z += (f[0] - v.z) * Math.min(1, dt * 14); lift = Math.atan(f[1]); } else v.z += (g.z - v.z) * (bank ? 1 : Math.min(1, dt * 14)); v.vz = 0;
+    }
     v.climb = v.air || !bank ? 0 : climb; v.squash = (v.squash || 0) * Math.exp(-dt * 7);
-    { const up = v.air ? Math.atan2(v.vz, Math.max(8, Math.abs(vf))) * 0.7 : Math.atan(g.gx * fx + g.gy * fy), tip = v.air ? 0 : Math.atan(g.gx * rx + g.gy * ry), k = Math.min(1, dt * (v.air ? 3 : 14)); v.nose = (v.nose || 0) + (up + v.kn - (v.nose || 0)) * k; v.tip = (v.tip || 0) + (tip + v.kt - (v.tip || 0)) * k; }
+    { const up = v.air ? Math.atan2(v.vz, Math.max(8, Math.abs(vf))) * 0.7 : lift === null ? noseG : lift, tip = v.air ? 0 : tipG, k = Math.min(1, dt * (v.air ? 3 : 14)); v.nose = (v.nose || 0) + (up + v.kn - (v.nose || 0)) * k; v.tip = (v.tip || 0) + (tip + v.kt - (v.tip || 0)) * k; }
     if (!grip) { gas = 0; hb = false; }
     if (!v.sinking && !v.air && sinksAt(v.x, v.y, v.z)) { v.sinking = 0.01; SFX.splash(v.x, v.y); for (let i = 0; i < 14; i++) R3.puff({ x: v.x, y: v.y, z: 0.2, vx: rand(-4, 4), vy: rand(-4, 4), vz: rand(2, 7), life: 0.9, size: 0.4, grow: 1, r: 0.7, g: 0.78, b: 0.82, a: 0.6, grav: 12 }); }
     const top = (mud ? 25 : off ? 34 : road && road.c <= 1 ? sp.top * 1.08 : sp.top) * flood * (v.boost || 1);
@@ -106,7 +114,8 @@ const GAME = (() => {
     const ax = clamp((vf - (v.pf || 0)) / Math.max(dt, 0.001), -14, 9); v.pf = vf; v.pitch += (clamp(ax * 0.0024, -0.026, 0.018) - v.pitch) * Math.min(1, dt * 14);
     // the body leans a little to the outside of the turn, two degrees at most. plus is right side up
     v.roll += (clamp(v.av * vf * 0.001, -0.035, 0.035) * (sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 14);
-    v.wheel = (v.wheel || 0) + (steer * Math.max(0.26, lock) - (v.wheel || 0)) * Math.min(1, dt * 20); v.bob = off && s > 3 ? Math.sin(v.x * 1.3 + v.y) * 0.03 : s > 2 ? Math.sin((v.x + v.y) * 1.9) * Math.sin((v.x - v.y) * 0.31) * 0.007 : 0; v.bob += v.hop; v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
+    v.wheel = (v.wheel || 0) + (steer * Math.max(0.26, lock) - (v.wheel || 0)) * Math.min(1, dt * 20); v.bob = (off && s > 3 ? Math.sin(v.x * 0.5 + v.y * 0.35) * 0.012 : 0) + v.hop;      // grass rolls a little. a road's smooth, any faster wiggle than this reads as the car shaking
+    v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
   }
   // tire marks and smoke, dirt off the road. on its own because a friend's car leaves them too, and nobody drives that one here
   function trail(v, dt, fx, fy, s, vr, off, mud) {
