@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- road work. seven spots around town, with lanes shut, barrels, a digger and four guys looking at a hole. done in 2030. you can drive through all of it.
 - directions take you all the way into the parking lot now. they used to quit on the street.
 - the game tells you when there's an update, and you get it from the pause menu. it puts you back where you were, same car, money and missions and all.
 - this list.

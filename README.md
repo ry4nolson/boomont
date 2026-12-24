@@ -339,6 +339,20 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 `node tools/popcheck.js` drives around town in every view, plus the stress test movie, and counts anything that pops in or out in plain sight. it was over 600 before this and a handful of far off specks after. it takes about two minutes, or name a view to do just that one. `--max 5` makes it fail past five.
 
+## road work
+
+seven spots are torn up, all of them open sometime around 2030: i-10 by 11th, the eastex, cardinal, the i-10 feeder, north 11th, and north and south major. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
+
+![road work](plans/road-work.jpg)
+
+- `ZONES` at the top is the list. a new one is two spots on the road, which side is shut, how many lanes, and how long. barrels, signs, machines, dirt and the crew lay themselves out from that. keep it between two junctions with 60 meters to spare in front, and never shut every lane.
+- nothing on mlk, ever, and nothing by anybody's house.
+- traffic gets over when there's room. if there isn't, they wait at the barrels till somebody in the open lane lets one in. the gps line stays in the open lane too.
+- all of it falls over. barrels don't cost you anything, a digger does. the water filled walls are full of water. the trucks parked in there are real, so you can take one.
+- one guy digs and the rest look at the hole. they run if you come through the barrels, then walk back when it's quiet.
+- the signs are letters made out of flat strips (`STROKES` in models.js), so they don't use any picture memory.
+- after touching it run `node tools/workcheck.js`. it drives traffic through every zone and says who got stuck, who hit a barrel and whether the gps line goes over one.
+
 ## the cars
 
 every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 12 its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
