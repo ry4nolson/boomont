@@ -1,9 +1,9 @@
 // can the missions be won? a robot plays the real game start to finish and says what happened, using a controller, the keyboard or touch.
-// node tools/missioncheck.js [gator,k9,tv] [--with pad,keys,touch] [--seeds 1,2] [--jobs 4] [--talk]
-// all six once on a controller takes about a minute. --talk prints everything it was told to do. fails if a mission can't be won on any try.
+// node tools/missioncheck.js [gator,k9,tv] [--with pad,keys,touch] [--seeds 1,2] [--jobs 4] [--talk] [--flop]
+// all six once on a controller takes about a minute. --talk prints everything it was told to do. --flop blows it on purpose at every checkpoint and picks it back up. fails if a mission can't be won on any try.
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright");
-const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : process.argv[i + 1]; }, talk = process.argv.includes("--talk"), WEB = path.join(__dirname, "../web");
+const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : process.argv[i + 1]; }, talk = process.argv.includes("--talk"), flop = process.argv.includes("--flop"), WEB = path.join(__dirname, "../web");
 const THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js"), TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp" };
 // before the game loads: same dice every time, frames stepped by hand, nothing drawn, cops and missions on
 function setup(seed) {
@@ -18,7 +18,7 @@ function setup(seed) {
   const ids = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2].split(",") : all, jobs = arg("with", "pad").split(",").flatMap(how => arg("seeds", "1").split(",").flatMap(seed => ids.map(id => ({ id, how, seed: +seed })))), won = {}; for (const id of ids) if (!all.includes(id)) { console.log(`no mission called ${id}. there's ${all.join(", ")}`); process.exit(1); }
   await Promise.all(Array.from({ length: +arg("jobs", 4) }, async () => {
     for (let j; (j = jobs.shift());) {
-      const p = await open(j.seed), r = await p.evaluate(([id, how]) => { R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; HUD.update = () => {}; MAIN.play(); __k.step(5); return BOT.play(id, { how: how === "pad" ? "" : how }); }, [j.id, j.how]); await p.context().close();
+      const p = await open(j.seed), r = await p.evaluate(([id, how, flop]) => { R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; HUD.update = () => {}; MAIN.play(); __k.step(5); return BOT.play(id, { how: how === "pad" ? "" : how, flop }); }, [j.id, j.how, flop]); await p.context().close();
       won[j.id] = (won[j.id] || 0) + r.won; console.log(`${r.won ? "won " : "lost"}  ${j.id.padEnd(7)} ${j.how.padEnd(5)} seed ${j.seed}  ${r.t.toFixed(0)} s  ${r.won ? "" : r.log.filter(l => /BIG|broke|never/.test(l)).pop() || ""}`); if (talk) console.log(r.log.map(l => "    " + l).join("\n"));
     }
   }));

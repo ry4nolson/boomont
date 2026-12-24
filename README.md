@@ -157,6 +157,8 @@ wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from 
 
 `uHt` is a height map of whatever's near the camera, drawn from above every frame. it darkens ground next to tall things and stops street lights at walls. `TEX.litter` is one sheet of 16 flat things (manholes, leaves, weeds, patches). `litter()` in world.js lays them down, `clutter()` and `extras()` do the things that stand up. cars and people get `iMo` (steer, wheel spin, driver) per instance.
 
+what a pixel costs matters most, because every view pays it and `tools/budget.js` can't see it. shadows get read four times a pixel, not three.js's 16 (top of shaders.js, `shadowRoom` in render3d.js), and it's the same picture. `uLit` is 0 when no lamp is on, so nobody works out street lights at noon. keep new shader work behind a check like that when it's only for night, rain or up close.
+
 `Q` in main.js is the list of graphics levels. auto goes down one when it can't hold 30, never to go faster than that. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
 
 `web/awake.js` keeps the phone's screen on while you're playing, and lets it sleep on the pause menu. it uses the browser's wake lock, or a tiny hidden video where that's blocked. `AWAKE.how` in the console says which one is on.
@@ -165,7 +167,7 @@ wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from 
 
 two halves. the stress test finds out what a real phone or computer can take, and the budget keeps updates under it.
 
-**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about three minutes: every graphics level, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. the drives run the way the game does, held to an even 30 or 60, and say how many frames were late. it does every camera and ends with something you can copy and send. it doesn't change your settings.
+**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about three minutes: every graphics level, behind the car again with contact shadows on, no glow and half the pixels, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. the drives run the way the game does, held to an even 30 or 60, and say how many frames were late. it does every camera and ends with something you can copy and send. it doesn't change your settings.
 
 **the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. it unloads far off blocks between spots, so where it was before doesn't change the numbers. in the real game they hang around a while.
 
@@ -211,7 +213,7 @@ wall dirt is in the same file: it runs down from the top of the wall for a coupl
 
 **the top level.** `top` in `Q` (main.js) is for computers with room to spare. it gets shadows twice as sharp and sun shafts (`RAY_FRAG`, a quarter size pass that walks from every pixel toward the sun and counts open sky). phones start one level down and don't pay for any of it. the daytime color grade is in `COMPOSITE_FRAG` and everybody gets that one, it's about free.
 
-**contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on, only the top two levels have it, and the driver's seat skips it.
+**contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on. only the top level has it. phones start one level down, and reading the depth back costs them a lot, so there the dark patch under each car (`under` in render3d.js) gets bigger instead. the driver's seat skips it.
 
 blocks get built in small bites now (`buildChunk` is a generator), so driving into a new one hitches less than it used to.
 
@@ -356,15 +358,16 @@ a slick car doesn't get its grip back till it's done sliding. then `shaken` puts
 
 ## the missions
 
-turn on "cops and missions" in the pause menu and the orange letters on the map are jobs. drive up to one and stop, or tap it on the map and jump there. blow it and you get 25 seconds of "try again" (t, d-pad up, or tap it), and it stays in the pause menu after that.
+turn on "cops and missions" in the pause menu and the orange letters on the map are jobs. drive up to one and stop, or tap it on the map and jump there. blow it and you get 25 seconds of "try again" (t, d-pad up, or tap it), and it stays in the pause menu after that. get past a checkpoint and it says "pick it back up" and puts you there instead, in the car with your stuff loaded. "start over" in the pause menu, while you're on one, goes from the top. checkpoints don't survive closing the game.
 
 they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list of steps, and `getIn`, `goTo`, `grab` and `putIn` make most of the steps.
 
 - **places:** never type in a spot and hope. `street`, `tail`, `house`, `flats`, `bank` and `poi` find real ones, `road` puts it on the street, and cars and things slide over by themselves if there's a building in the way.
 - **clocks:** `drivetime(from, to, speed)` is how long the real route takes. add slack to that.
+- **checkpoints:** wrap a step in `save(...)`. coming back runs the mission's setup again, then moves `m.vital`, reloads it, and restores every number on `m`. so keep the mission's numbers on `m`, not in a `let`, and don't pick random places in the setup. the second argument goes easy on the numbers, so nobody comes back with 2 seconds on the clock.
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
 
-`node tools/missioncheck.js` has a robot play all six start to finish in about a minute. `--with pad,keys,touch` tries every kind of control, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+`node tools/missioncheck.js` has a robot play all six start to finish in about a minute. `--with pad,keys,touch` tries every kind of control, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
 
 ## what's solid and what breaks
 
