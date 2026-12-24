@@ -24,8 +24,8 @@ const REFINERY = (() => {
   const pipe = (a, b, r, col, o) => run("pipe", a, b, r, col, o);
   const bar = (a, b, w, col, o) => { D.set(b[0] - a[0], b[2] - a[2], b[1] - a[1]); const l = D.length(); if (l < 0.05) return; put("cage", a[0], a[1], a[2], l, w, w, col, { ...o, dir: D.normalize() }); };
   const lamp = (x, y, z, k = 1, warm = R() < 0.62) => lights.push([x, y, z, (warm ? 1 : 0.9) * k, (warm ? 0.52 : 0.92) * k, (warm ? 0.17 : 0.9) * k, 0.34, 0]), beacon = (x, y, z) => lights.push([x, y, z, 1.5, 0.06, 0.03, 0.6, 1 + R()]);
-  // light on the ground, for the light map. same list the store lights are in
-  const pool = (x, y, z, r, warm) => into(lamps, x, y, { x, y, z, wall: r, lot: 1, rgb: warm ? [1.15, 0.78, 0.4] : [0.95, 0.95, 0.88] });
+  // light on the ground, for the light map. same list the store lights are in. no bulb, the little ones on the decks are the bulbs
+  const pool = (x, y, z, r, warm) => into(lamps, x, y, { x, y, z, wall: r, rgb: warm ? [1.15, 0.78, 0.4] : [0.95, 0.95, 0.88] });
   const prop = (k, x, y, a, col, s = 1) => into(props, x, y, { k, x, y, a, col, s });
   // a frame to work in: u runs along a, v runs across it
   const frame = (x, y, a) => { const c = Math.cos(a), s = Math.sin(a), f = (u, v) => [x + u * c - v * s, y + u * s + v * c]; f.a = a; return f; };
@@ -139,7 +139,7 @@ const REFINERY = (() => {
 
   // ---------------------------------------------------------------- shapes and paint
   function geo(k) {
-    const g = k === "box" ? new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0) : k === "cage" ? new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0, 0) : k === "pipe" ? new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0) : k === "drum" ? new THREE.CylinderGeometry(1, 1, 1, 16, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0) : k === "tube" ? new THREE.CylinderGeometry(1, 1, 1, 10, 1).translate(0, 0.5, 0) : k === "fat" ? new THREE.CylinderGeometry(1, 1, 1, 20, 1).translate(0, 0.5, 0) : k === "dome" ? new THREE.SphereGeometry(1, 16, 4, 0, TAU, 0, TAU / 4) : k === "cone" ? new THREE.CylinderGeometry(0.68, 1, 1, 16, 1, true).translate(0, 0.5, 0) : k === "ball" ? new THREE.SphereGeometry(1, 18, 12) : k === "cap" ? new THREE.SphereGeometry(1, 12, 4) : k === "deck" ? new THREE.CylinderGeometry(1, 1, 0.16, 12, 1) : null;
+    const g = k === "box" ? new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0) : k === "cage" ? new THREE.BoxGeometry(1, 1, 1).translate(0.5, 0, 0) : k === "pipe" ? new THREE.CylinderGeometry(1, 1, 1, 8, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0) : k === "drum" ? new THREE.CylinderGeometry(1, 1, 1, 16, 1, true).rotateZ(-Math.PI / 2).translate(0.5, 0, 0) : k === "tube" ? new THREE.CylinderGeometry(1, 1, 1, 10, 1).translate(0, 0.5, 0) : k === "fat" ? new THREE.CylinderGeometry(1, 1, 1, 20, 1).translate(0, 0.5, 0) : k === "dome" ? new THREE.SphereGeometry(1, 16, 4, 0, TAU, 0, TAU / 4) : k === "cone" ? new THREE.CylinderGeometry(0.68, 1, 1, 16, 1, true).translate(0, 0.5, 0) : k === "ball" ? new THREE.SphereGeometry(1, 18, 12) : k === "cap" ? new THREE.SphereGeometry(1, 16, 4) : k === "deck" ? new THREE.CylinderGeometry(1, 1, 0.16, 12, 1) : null;
     if (g) return g; const p = [], n = [], bit = (a0, a1, y0, y1) => { const c = Math.cos((a0 + a1) / 2), d = Math.sin((a0 + a1) / 2), v = (a, y) => [Math.cos(a), y, Math.sin(a)]; p.push(...v(a0, y0), ...v(a1, y0), ...v(a1, y1), ...v(a0, y0), ...v(a1, y1), ...v(a0, y1)); for (let i = 0; i < 6; i++) n.push(c, 0, d); };      // the handrail
     for (let i = 0; i < 10; i++) { const a = i / 10 * TAU, b = (i + 1) / 10 * TAU; for (const y of [0.52, 1.02]) bit(a, b, y, y + 0.08); bit(a - 0.02, a + 0.02, 0, 1.1); }
     const q = new THREE.BufferGeometry(); q.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); q.setAttribute("normal", new THREE.Float32BufferAttribute(n, 3)); return q;
@@ -177,20 +177,20 @@ void main() { float fg = 1. - exp(-pow(d / uFogD, 2.2)), x = q.x * 2., t = uT;
     vec3 c = mix(vec3(2.6, .5, .06), vec3(4.6, 2.2, .55), smoothstep(.25, .9, a)) * (.62 + .5 * uNight); gl_FragColor = vec4(mix(c, uFog, fg * .4) * a, a * .75); return; }
   float n = texture2D(uNoise, vec2(q.x * .3 + sd, q.y * .42 - t * .035)).r * .6 + texture2D(uNoise, vec2(q.x * .8 - sd, q.y * 1.1 - t * .08)).g * .4, w = .3 + .62 * sqrt(q.y), a = smoothstep(w, w * .15, abs(x) + (n - .5) * .5) * smoothstep(.34, .62, n + .16 - q.y * .1) * smoothstep(1., .25, q.y) * smoothstep(0., .04, q.y) * .75;
   vec3 c = uFog * .55 + uSunL * .16 + vec3(.075, .052, .03) * uNight * (1. - q.y * .7); gl_FragColor = vec4(mix(c, uFog, fg) * a, a); }` });
-    fxM = new THREE.Mesh(g, m); fxM.frustumCulled = false; fxM.renderOrder = 9; R3.scene.add(fxM);
+    fxM = new THREE.Mesh(g, m); fxM.frustumCulled = false; fxM.layers.enable(4); fxM.renderOrder = 9; R3.scene.add(fxM);
   }
   function make() {
     made = []; const geos = {}, cut = {}, mats = [paint(0), paint(0), paint(1)]; for (const k of SHAPES) { geos[k] = geo(k); cut[k] = rough(k) || geos[k]; }
     const size = p => { const l = [0, 4, 8].map(i => Math.hypot(p.m[i], p.m[i + 1], p.m[i + 2])).sort((a, b) => b - a); return l[1]; };
     for (const l of cells.values()) for (const fine of [0, 1, 2]) for (const k of SHAPES) {
       const q = l.filter(p => p.shape === k && p.fine === fine); if (!q.length) continue; q.sort((a, b) => size(b) - size(a)); const lit = new THREE.InstancedBufferAttribute(new Float32Array(q.map(p => p.lit)), 1), shape = s => { const g = new THREE.BufferGeometry(); for (const n of ["position", "normal"]) g.setAttribute(n, s.attributes[n]); g.setIndex(s.index); g.setAttribute("lit", lit); return g; }, g = shape(geos[k]);
-      const m = new THREE.InstancedMesh(g, mats[fine], q.length), c = new THREE.Color(); q.forEach((p, i) => { m.instanceMatrix.array.set(p.m, i * 16); m.setColorAt(i, c.setRGB(...p.c)); }); m.computeBoundingSphere(); m.castShadow = !fine; m.receiveShadow = fine < 2; if (!fine) m.layers.enable(1); m.fine = fine; m.near = g; m.off = fine ? g : shape(cut[k]); m.all = q.length; m.big = q.filter(p => size(p) > 0.8).length; m.matrixAutoUpdate = false; R3.scene.add(m); made.push(m);
+      const m = new THREE.InstancedMesh(g, mats[fine], q.length), c = new THREE.Color(); q.forEach((p, i) => { m.instanceMatrix.array.set(p.m, i * 16); m.setColorAt(i, c.setRGB(...p.c)); }); m.computeBoundingSphere(); m.castShadow = !fine; m.receiveShadow = fine < 2; if (!fine) m.layers.enable(1); m.fine = fine; m.near = g; m.off = fine ? g : shape(cut[k]); m.all = q.length; m.big = q.filter(p => size(p) > 0.8).length; m.huge = q.filter(p => size(p) > 1.4).length; m.matrixAutoUpdate = false; R3.scene.add(m); made.push(m);
     }
     cells.clear(); makeFx();
   }
   hooks.frame.push((dt, night, inLM) => {
     if (!made) make(); const cam = R3.camera.position, low = uP.uLow.value = env.cine ? 1 : GLIDE.low;
-    for (const m of made) { const b = m.boundingSphere, d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius; m.visible = d < (m.fine > 1 ? uP.uFine.value : m.fine ? 600 : 2400); m.castShadow = !m.fine && d < 160; if (m.visible) { m.geometry = d > 280 ? m.off : m.near; m.count = d > 600 && !m.fine ? m.big : m.all; if (!m.count) m.visible = false; } }
+    for (const m of made) { const b = m.boundingSphere, d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius; m.visible = d < (m.fine > 1 ? uP.uFine.value : m.fine ? 600 : 2400); m.castShadow = !m.fine && d < 160; if (m.visible) { m.geometry = d > 280 ? m.off : m.near; m.count = d > 800 && !m.fine ? m.huge : d > 600 && !m.fine ? m.big : m.all; if (!m.count) m.visible = false; } }
     fxM.visible = Math.hypot(1300 - cam.x, 1950 - cam.z) < 3200;
     for (const q of fx) if (q[5] && inLM(q[0], q[1], 120)) { const k = (0.35 + night) * (0.8 + 0.2 * Math.sin(U.uT.value * 9 + q[0]) * Math.sin(U.uT.value * 5.3)); R3.light(q[0], q[1], 110, 1.5 * k * (night + 0.02), 0.62 * k * (night + 0.02), 0.16 * k * (night + 0.02), 0, 40); }
   });

@@ -64,6 +64,8 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 plain scripts, loaded in this order, all in `web/`:
 
 - `names.js` every parody name, all in one place, plus the parts of town. it's ryan's list, word for word. null means no sign
+- `refinery.js` the effoff refinery: racks, towers, tanks, flares
+- `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
 - `monica.js` the 911 dispatcher: scanner station lines and chase calls. calm, kind, never cusses. never the butt of the joke
 - `towns.js` adds the towns around boomont, see "the towns"
@@ -161,6 +163,18 @@ node tools/budget.js
 
 it only counts. it can't tell you if the javascript got slow or a shader got heavier, there's no graphics chip on those machines. that's what the stress test is for, so run it again after anything big.
 
+## trees and grass
+
+there are two sets of trees. `treeGeometry` in `models.js` is the one made to be looked at from straight above. `web/plants.js` is for every low camera: real bark, real limbs, and bunches of scanned leaves that turn to face you. from down low the first set is still there, but it only throws the shadows. both hang their leaves on the same limbs, so if you change one the other follows.
+
+each street level tree has a close one and a far one. the close one sheds leaves between 24 and 46 m and the ones it keeps grow, so by the time drawTrees trades it for the far one (74 m) they're the same tree and nothing pops. a better graphics level stretches all three numbers. if you change them, keep SWAP at least 24 m past SAME, because the sorting only happens every 24 m.
+
+leaves stack up, so the leaf shader is kept cheap on purpose: one picture and one look at the shadows. everything else gets worked out at the corners. don't add picture lookups to the pixel half.
+
+`web/grass.js` is one patch of tufts that stays out in front of the camera. nothing gets sent to the chip for it while you drive. the aerial photo says where there's grass and what color, and a small map drawn from above keeps it off anything paved or built. if you add a new kind of flat ground that grass should grow on, put its material name in `HARD` and `SOFT` at the bottom of that file. mlk's grass is kept short and even, everybody else's isn't.
+
+`python3 tools/plants/sheet.py <folder>` makes the leaf, bark and grass pictures out of poly haven scans.
+
 ## the buildings
 
 `web/builds.js` decides what stands on each footprint: houses, stores, offices, warehouses, churches, apartments and the refinery each have their own function. `web/landmarks.js` holds the 12 built by hand, keyed by the name on the sign. footprints and heights still come from the map, nothing moved.
@@ -169,11 +183,32 @@ every door, window and painted board is one square of one picture (`T.kit` in te
 
 windows are real glass, sort of. the mask picture says what's a window (red), what's clear enough to see through (green) and what's a store (blue). `if (mask)` in shaders.js works out a room behind every one of them by following your line of sight into a box: back wall, floor, ceiling lights, shelves in the stores. the street and sky reflect on top. it's all math, no extra shapes. stores leave the lights on all day.
 
+what kind of place it is comes from `PLACE` in builds.js: shelves, somewhere to eat, clothes, an office, washers, or closed down with paper over the glass. it rides along in the texture coordinate, so it doesn't cost a draw. a strip mall gets a different one every few doors.
+
+a store with a parking lot faces the lot (`lotSide`). the sides nobody comes in are `backs`: painted base, a stripe, pieces that stand out, doors, docks, ladders, meters. ranch houses get an end room or a garage that comes forward under its own gable.
+
 wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
 
 **contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on, only the top two levels have it, and the driver's seat skips it.
 
 blocks get built in small bites now (`buildChunk` is a generator), so driving into a new one hitches less than it used to.
+
+## the refinery
+
+`web/refinery.js`. it's made out of twelve little shapes (box, pipe, drum, tank, dome, handrail and so on), stretched and stacked a few thousand times and drawn in one go per shape. `plan()` is the layout and it's just a list: racks along the streets, then the units, spheres, flares, tank farm. to add something write a function next to `column` or `heater` and call it from `plan()`. `open()` tells you if a spot is clear of streets and buildings, use it.
+
+- big pieces draw from anywhere and get swapped for ones with the corners cut past 280 m. small ones stop at 600 m, handrails and ladders at 260.
+- anything standing on the ground is solid. drums, pallets and pipe piles are props, so they break.
+- at night the light comes out from under every deck. the bulbs you see from across town are in `lights`, and `far.js` draws them.
+- straight down, the tall stuff stops short of the camera so you can still see the road.
+
+## the far view
+
+the city gets built in 250 m blocks and only the ones within 620 m are standing. past that it's `web/far.js`: a cheap copy of every building with painted on windows, a flat picture of every tree, one dot for every light, and a treeline that stays 2 km off no matter how far you drive. a cheap building hides itself when the real one goes up. cheap trees take over at 330 m, right where `drawTrees` quits.
+
+the tree pictures get taken of the real trees when the game starts, so if you change the trees the far ones change too. the haze is `uFogD` in render3d.js. friends' towns show up in it without doing anything.
+
+before and after: `plans/refinery-before-after.jpg`
 
 ## bad roads
 
