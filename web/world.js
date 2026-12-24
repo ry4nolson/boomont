@@ -745,7 +745,7 @@ const WORLD = (() => {
     for (const m in out) {
       yield;
       const mesh = new THREE.Mesh(out[m].geometry(), mats[m]); mesh.name = m; mesh.matrixAutoUpdate = false; mesh.castShadow = SHADOW.has(m); mesh.receiveShadow = true;
-      mesh.renderOrder = m.startsWith("paint") ? 2 : m === "decal" ? 3 : m === "stain" ? 1 : 0; if (SHADOW.has(m)) mesh.layers.enable(1); if (WETS.has(m)) mesh.layers.enable(4); if (GRASS.HARD(m.replace("Up", ""))) mesh.layers.enable(2); else if (GRASS.SOFT(m)) mesh.layers.enable(3); scene.add(mesh); if (list) list.push(mesh);
+      mesh.renderOrder = m.startsWith("paint") ? 2 : m === "decal" ? 3 : m === "stain" ? 1 : 0; if (SHADOW.has(m)) mesh.layers.enable(1); if (WETS.has(m)) mesh.layers.enable(4); if (GRASS.HARD(m.replace("Up", ""))) mesh.layers.enable(2); else if (GRASS.SOFT(m)) mesh.layers.enable(3); if (FLOOD.SEEN(m)) mesh.layers.enable(5); scene.add(mesh); if (list) list.push(mesh);
     }
     if (aoK.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(aoP, 3)); g.setAttribute("k", new THREE.Float32BufferAttribute(aoK, 1)); const mesh = new THREE.Mesh(g, mats.ao); mesh.matrixAutoUpdate = false; mesh.renderOrder = 1; scene.add(mesh); if (list) list.push(mesh); }
     out = {}; aoP = []; aoK = [];
