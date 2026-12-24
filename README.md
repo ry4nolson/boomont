@@ -340,15 +340,16 @@ a slick car doesn't get its grip back till it's done sliding. then `shaken` puts
 
 ## the missions
 
-turn on "cops and missions" in the pause menu and the orange letters on the map are jobs. drive up to one and stop, or tap it on the map and jump there. blow it and you get 25 seconds of "try again" (t, d-pad up, or tap it), and it stays in the pause menu after that.
+turn on "cops and missions" in the pause menu and the orange letters on the map are jobs. drive up to one and stop, or tap it on the map and jump there. blow it and you get 25 seconds of "try again" (t, d-pad up, or tap it), and it stays in the pause menu after that. get past a checkpoint and it says "pick it back up" and puts you there instead, in the car with your stuff loaded. "start over" in the pause menu, while you're on one, goes from the top. checkpoints don't survive closing the game.
 
 they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list of steps, and `getIn`, `goTo`, `grab` and `putIn` make most of the steps.
 
 - **places:** never type in a spot and hope. `street`, `tail`, `house`, `flats`, `bank` and `poi` find real ones, `road` puts it on the street, and cars and things slide over by themselves if there's a building in the way.
 - **clocks:** `drivetime(from, to, speed)` is how long the real route takes. add slack to that.
+- **checkpoints:** wrap a step in `save(...)`. coming back runs the mission's setup again, then moves `m.vital`, reloads it, and restores every number on `m`. so keep the mission's numbers on `m`, not in a `let`, and don't pick random places in the setup. the second argument goes easy on the numbers, so nobody comes back with 2 seconds on the clock.
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
 
-`node tools/missioncheck.js` has a robot play all six start to finish in about a minute. `--with pad,keys,touch` tries every kind of control, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+`node tools/missioncheck.js` has a robot play all six start to finish in about a minute. `--with pad,keys,touch` tries every kind of control, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
 
 ## what's solid and what breaks
 
