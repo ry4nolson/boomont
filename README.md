@@ -188,7 +188,7 @@ node tools/budget.js
 
 **only drawing what you can see.** trees, fences, cars, people and signs are each one big pile that covers every direction around you, and the graphics chip used to draw all of it twice, even the stuff behind the camera. now `sift` in `render3d.js` sorts each pile every frame: things that can throw a shadow into view, then things you can only see, and the rest gets skipped. the mirrors look the other way, so on their turn they get their own sort. if you add a new pile, make it with `inst` and finish it with `done` and it gets this for free. don't change `count` after that. if a shader moves something way outside its own shape, set `reach` on the mesh bigger or it'll blink out at the edge of the screen.
 
-**an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time.
+**an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time. if a camera can't hold 30 either, it draws a tenth fewer pixels each way for a minute or so, and only goes down a graphics level if that isn't enough.
 
 **hitches and flicker.** new blocks load in bites of about 4 ms a frame. if you add something slow to `buildChunk`, make it a generator and `yield` inside it. flat things at the same height flicker (streets are handled, see `lay` further down). lines are always a full pixel wide, so far off power wires thin out (`mats.wire`) or they'd shimmer on the horizon. don't skip redrawing shadows on some frames to save time either. your own car's shadow jumps back and forth.
 
@@ -307,9 +307,11 @@ it's the car you start in, there's one of it, and traffic never spawns it. it's 
 
 it says itself what breaks off: anything made inside `m.piece("front", ...)` leaves with the front, `"stay"` never leaves, and `m.cuts` is where the doors and the trunk lid get sliced. no plate number and no badges on it, keep it that way. picture: plans/rat-rod-before-after.jpg.
 
+`dash` is the inside, ryan's real dash off a photo: a bedliner box, an orange plate with five yellow gauges, the ignition and kill switch panels, five lit switches, his wheel and shifter. cockpit.js calls it instead of its own dash when a car's gauges are `"box"`. the gauges are real (speed, revs, oil goes with revs, water climbs as the car gets beat up, the amber lamp is the blinker or a hurt car). there's no radio in it because he hasn't got one. picture: plans/rat-rod-dash.jpg.
+
 ## in the driver's seat
 
-`web/cockpit.js`. it's `env.camMode` 4. every car has an inside: dash, wheel, hands, gauges that read right, mirrors that show what's behind you, visors, seats, wipers. each one gets built the first time you sit in it, 24,000 to 35,000 triangles.
+`web/cockpit.js`. it's `env.camMode` 4. every car has an inside: dash, wheel, hands, gauges that read right, mirrors that show what's behind you, visors, seats, wipers. each one gets built the first time you sit in it, 21,000 to 35,000 triangles.
 
 the pillars, roof and window openings come from the same `cab()` numbers as the outside, so they line up on their own. the rest is one line a car in `CABIN`: where your eyes are, the wheel, which gauges, colors, and the junk hanging off the mirror. a new car without a line gets the sedan's.
 
