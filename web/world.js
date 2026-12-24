@@ -41,6 +41,8 @@ const WORLD = (() => {
     mats.stain = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uNoise: U.uNoise }, vertexShader: "attribute vec3 color; varying vec2 u, w; varying float a; void main() { u = uv * 2. - 1.; a = color.r; w = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "uniform sampler2D uNoise; varying vec2 u, w; varying float a; void main() { float n = texture2D(uNoise, w / 6.).b * .6 + texture2D(uNoise, w / 17.).g * .4; float k = smoothstep(1., .1, length(u) + (n - .5) * 1.3); gl_FragColor = vec4(vec3(.008), k * a); }" });
     { const t = tex(TEX.litter.c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.decal = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.9, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { road: 1, flatjunk: 1 }); tw.decal = [1, 1]; }
     mats.wire = new THREE.LineBasicMaterial({ color: 0x0c0d0f, transparent: true, opacity: 0.7 });
+    // a line is always a whole pixel wide, so a wire half a mile off came out as a solid black dash that shimmers. far ones thin out instead. uLow is 0 looking straight down, where they're all about as far away
+    mats.wire.uLow = { value: 0 }; mats.wire.onBeforeCompile = s => { s.uniforms.uLow = mats.wire.uLow; s.vertexShader = s.vertexShader.replace("void main() {", "varying float vFar; void main() {").replace("#include <project_vertex>", "#include <project_vertex>\n vFar = length(mvPosition.xyz);"); s.fragmentShader = s.fragmentShader.replace("void main() {", "uniform float uLow; varying float vFar; void main() {").replace("#include <alphatest_fragment>", "diffuseColor.a *= mix(1., min(1., 45. / vFar) * exp(-vFar * vFar / 90000.), uLow);\n#include <alphatest_fragment>"); };
     mats.ground = patch(new THREE.MeshStandardMaterial({ map: mats.lawn.map, normalMap: mats.lawn.normalMap, roughness: 0.95 }), { ground: 1 }); mats.bank = patch(new THREE.MeshStandardMaterial({ map: mats.lawn.map, normalMap: mats.lawn.normalMap, roughness: 0.95 }), { ground: 1, bank: 1 }); tw.bank = [14, 14];
   }
 
@@ -495,7 +497,7 @@ const WORLD = (() => {
     urban = { x: B[0], y: B[1], w, h, n, d: c.getContext("2d").getImageData(0, 0, n, n).data };
     const t = new THREE.CanvasTexture(c); t.flipY = false; U.uUrban.value = t; U.uUrbanB.value.set(B[0], B[1], w, h);
   }
-  function scatter(c) {
+  function* scatter(c) {
     const R = rng(c.i * 7349 + c.j * 1931 + 5), x0 = c.i * CH, y0 = c.j * CH; c.trees = []; c.props = []; c.lamps = []; c.fences = [];
     const byPost = (x, y) => near(x, y, 50, 1).some(q => q.posts.some(p => Math.abs((p.x - x) * p.ux + (p.y - y) * p.uy) < (p.w > 9 ? 48 : 9) && Math.abs((p.x - x) * p.uy - (p.y - y) * p.ux) < p.w * 0.6 + 2));      // nobody plants a tree in front of their own sign
     const areas = query(x0, y0, x0 + CH, y0 + CH, "areas").filter(a => a.k === "wood" || a.k === "park" || a.k === "pitch" || a.k === "lot" || a.k === "farm" || a.k === "ind");
@@ -511,7 +513,9 @@ const WORLD = (() => {
       const kind = ur > 0.42 ? (t < 0.6 ? "palm" : "oak") : wild || k === "wood" ? (t < 0.62 ? "pine" : "oak") : t < 0.24 ? "pine" : t < 0.31 ? "palm" : "oak";
       c.trees.push({ k: kind, x, y, a: R() * TAU, s: 0.72 + R() * (kind === "pine" ? 0.75 : 0.62), col: GREENS[kind][R() * GREENS[kind].length | 0] });
     }
+    yield;
     for (const b of c.blds) if (b.t === 0) for (let i = 0; i < 4; i++) { const n = b.p.length / 2, e = R() * n | 0, f = (e + 1) % n, t = R(), dx = b.p[2 * f] - b.p[2 * e], dy = b.p[2 * f + 1] - b.p[2 * e + 1], l = Math.hypot(dx, dy) || 1, x = lerp(b.p[2 * e], b.p[2 * f], t) + dy / l * 1.1, y = lerp(b.p[2 * e + 1], b.p[2 * f + 1], t) - dx / l * 1.1; if (clearOfRoads(x, y, 0.8) && !buildingAt(x, y)) c.trees.push({ k: "bush", x, y, a: R() * TAU, s: 0.7 + R() * 0.6, col: GREENS.bush[R() * 10 < 8 ? R() * 2 | 0 : 2] }); }
+    yield;
     const prop = (k, x, y, z, a, col) => c.props.push({ k, x, y, z, a, col, hit: 0 });
     for (const s of c.segs) {
       const r = s.r; if (r.c > 6 || r.c === 5) continue; prepRoad(r); if (r.nice) { streets.plant(c, s, prop); continue; }
@@ -528,6 +532,7 @@ const WORLD = (() => {
       if (b.drive && k3(b.cx, b.cy) % 2) { const nr = nearestRoad(b.drive.x, b.drive.y, 30, false, 6); if (nr) { const t = segT(b.drive.x, b.drive.y, nr.s.ax, nr.s.ay, nr.s.bx, nr.s.by), x = lerp(nr.s.ax, nr.s.bx, t), y = lerp(nr.s.ay, nr.s.by, t), d = Math.hypot(b.drive.x - x, b.drive.y - y) || 1, q = nr.s.r.w / 2 + 1.1; prop("mailbox", x + (b.drive.x - x) / d * q - (b.drive.y - y) / d * 2.4, y + (b.drive.y - y) / d * q + (b.drive.x - x) / d * 2.4, 0, b.drive.a, [0x26292c, 0xd8d6cf, 0x7c1417][k3(b.cx, b.cy) % 3]); } }
       if (b.t === 1 && R() < 0.5) { const x = b.bb[0] - 1.6, y = lerp(b.bb[1], b.bb[3], R()); if (clearOfRoads(x, y, 1) && !buildingAt(x, y)) prop("dumpster", x, y, 0, Math.PI / 2, [0x1f5136, 0x27466e, 0x4a4d50][R() * 3 | 0]); }
     }
+    yield;
     // light off the buildings: shop fronts, a porch light on most houses, one over the back door everywhere else, and whatever color the sign is
     for (const b of c.blds) { const p = b.p, n = p.length / 2, st = b.t || 0; let left = st === 0 ? 1 : 7; for (let e = R() * n | 0, i = 0; i < n && left; i++, e = (e + 1) % n) { const f = (e + 1) % n, dx = p[2 * f] - p[2 * e], dy = p[2 * f + 1] - p[2 * e + 1], l = Math.hypot(dx, dy); if (l < (st === 0 ? 2.5 : 5) || R() < 0.25) continue; const m = Math.min(left, st === 0 ? 1 : Math.max(1, Math.round(l / (st === 1 ? 8 : 20))));
       for (let k = 0; k < m; k++) { const t = (k + 0.5) / m, x = p[2 * e] + dx * t + dy / l * 1.1, y = p[2 * e + 1] + dy * t - dx / l * 1.1; if (buildingAt(x, y)) continue; left--; const cool = R() < 0.35; prop("wallpack", x - dy / l * 1.02, y + dx / l * 1.02, 2.7, Math.atan2(dy, dx), 0x3a3c3e); c.lamps.push({ x, y, z: 2.7, n: [dy / l, -dx / l], wall: st === 1 ? 15 : 9, rgb: st === 1 ? (cool ? [1.0, 1.15, 1.25] : [1.5, 1.05, 0.55]) : cool ? [0.75, 0.85, 0.95] : [1.0, 0.68, 0.32] }); } } }
@@ -535,7 +540,9 @@ const WORLD = (() => {
     for (const q of c.poles || []) prop("powerpole", q.x, q.y, 0, q.a, 0xffffff);
     for (const [x, y, a] of c.lotLamps || []) { prop("lotlamp", x, y, 0, a, 0x55585c); for (const k of [-1, 1]) c.lamps.push({ x: x - Math.sin(a) * 1.2 * k, y: y + Math.cos(a) * 1.2 * k, z: 8.6, wall: 24, lot: 1, rgb: [0.95, 0.86, 0.68] }); }
     for (const [x, y, a] of c.carts || []) prop("cart", x, y, 0, a, 0xc02a1e);
+    yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
+    yield;
     if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); clutter(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
@@ -551,16 +558,16 @@ const WORLD = (() => {
   function nearSegOther(x, y, r) { for (const s of query(x, y, x, y, "segs")) if (s.r !== r && s.r.c <= 7 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 1.2) ** 2) return true; return false; }
 
   // rows of stalls in the lots the map does know about. tries a few layouts and keeps whichever fits the most cars
-  function layout(a) {
+  function* layout(a) {
     const p = a.p, n = p.length / 2; let best = [], bl = 0, ang = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(p[2 * j] - p[2 * i], p[2 * j + 1] - p[2 * i + 1]); if (l > bl) { bl = l; ang = Math.atan2(p[2 * j + 1] - p[2 * i + 1], p[2 * j] - p[2 * i]); } }
     const cx = (a.bb[0] + a.bb[2]) / 2, cy = (a.bb[1] + a.bb[3]) / 2, H = Math.hypot(a.bb[2] - a.bb[0], a.bb[3] - a.bb[1]) / 2, big = H > 160;
-    for (const an of [ang, ang + Math.PI / 2]) { const c = Math.cos(an), s = Math.sin(an); for (let o = 0; o < 18; o += big ? 4.25 : 2.1) { const l = []; for (let g = Math.floor(-H / 18); g * 18 < H; g++) for (const [dv, f] of [[2.5, 0], [14.5, Math.PI]]) { const v = g * 18 + o + dv; for (let k = Math.floor(-H / 2.75); k * 2.75 < H; k++) { const u = k * 2.75, x = cx + u * c - v * s, y = cy + u * s + v * c, fx = -s * 2, fy = c * 2; if (!inPoly(x + fx, y + fy, p) || !inPoly(x - fx, y - fy, p) || buildingAt(x, y) || !clearOfRoads(x, y, 1.9) || inWater(x, y)) continue; l.push({ x, y, a: an + f, g: g + "," + f, k, row: dv }); } } if (l.length > best.length * 1.04) best = l; } }
-    return best.filter(q => !buildingAt(q.x + 1.6, q.y) && !buildingAt(q.x - 1.6, q.y) && !buildingAt(q.x, q.y + 1.6) && !buildingAt(q.x, q.y - 1.6) && clearOfRoads(q.x - Math.sin(q.a) * 2.2, q.y + Math.cos(q.a) * 2.2, 0.2) && clearOfRoads(q.x + Math.sin(q.a) * 2.2, q.y - Math.cos(q.a) * 2.2, 0.2));
+    for (const an of [ang, ang + Math.PI / 2]) { const c = Math.cos(an), s = Math.sin(an); for (let o = 0; o < 18; o += big ? 4.25 : 2.1) { const l = []; for (let g = Math.floor(-H / 18); g * 18 < H; g++) { yield; for (const [dv, f] of [[2.5, 0], [14.5, Math.PI]]) { const v = g * 18 + o + dv; for (let k = Math.floor(-H / 2.75); k * 2.75 < H; k++) { const u = k * 2.75, x = cx + u * c - v * s, y = cy + u * s + v * c, fx = -s * 2, fy = c * 2; if (!inPoly(x + fx, y + fy, p) || !inPoly(x - fx, y - fy, p) || buildingAt(x, y) || !clearOfRoads(x, y, 1.9) || inWater(x, y)) continue; l.push({ x, y, a: an + f, g: g + "," + f, k, row: dv }); } } } if (l.length > best.length * 1.04) best = l; } }
+    yield; return best.filter(q => !buildingAt(q.x + 1.6, q.y) && !buildingAt(q.x - 1.6, q.y) && !buildingAt(q.x, q.y + 1.6) && !buildingAt(q.x, q.y - 1.6) && clearOfRoads(q.x - Math.sin(q.a) * 2.2, q.y + Math.cos(q.a) * 2.2, 0.2) && clearOfRoads(q.x + Math.sin(q.a) * 2.2, q.y - Math.cos(q.a) * 2.2, 0.2));
   }
   const line2 = (x, y, a, w, l, col, mat = "paint", h = Y.paint - 0.06) => { const c = Math.cos(a), s = Math.sin(a), P = (u, v, tu, tv) => [x + u * c - v * s, h, y + u * s + v * c, tu, tv]; bucket(mat).quad(P(-w / 2, -l / 2, 0, 0), P(w / 2, -l / 2, 1, 0), P(w / 2, l / 2, 1, 1), P(-w / 2, l / 2, 0, 1), UP, col); };
-  function lots(c) {
+  function* lots(c) {
     const X0 = c.i * CH, Y0 = c.j * CH, first = !c.lotSpots, R = rng(c.i * 517 + c.j * 77 + 1); if (first) { c.lotSpots = []; c.lotLamps = c.lotLamps0 || []; }
-    for (const a of query(X0, Y0, X0 + CH, Y0 + CH, "areas")) { if (a.k !== "lot") continue; if (!a.st) { a.st = layout(a); a.has = new Set(a.st.map(q => q.g + "," + q.k)); }
+    for (const a of query(X0, Y0, X0 + CH, Y0 + CH, "areas")) { if (a.k !== "lot") continue; if (!a.st) { a.st = yield* layout(a); a.has = new Set(a.st.map(q => q.g + "," + q.k)); }
       for (const q of a.st) { if (q.x < X0 || q.x >= X0 + CH || q.y < Y0 || q.y >= Y0 + CH) continue; const ca = Math.cos(q.a), sa = Math.sin(q.a), t = R(), W = [0.6, 0.6, 0.56];
         line2(q.x - ca * 1.375, q.y - sa * 1.375, q.a, 0.1, 4.9, W); if (!a.has.has(q.g + "," + (q.k + (q.row < 9 ? 1 : -1)))) line2(q.x + ca * 1.375, q.y + sa * 1.375, q.a, 0.1, 4.9, W);
         if (t < 0.75) line2(q.x + (R() - 0.5) * 0.7 + sa * 0.8, q.y - ca * 0.8 + (R() - 0.5) * 0.7, q.a, 1 + R(), 1.6 + R() * 1.4, [0.25 + R() * 0.45, 0, 0], "stain", Y.paint - 0.07);
@@ -677,8 +684,9 @@ const WORLD = (() => {
 
   // ---------------------------------------------------------------- building and dropping blocks
   const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete", "tarp", "kit", "blade"]);
-  function flush(list) {
+  function* flush(list) {
     for (const m in out) {
+      yield;
       const mesh = new THREE.Mesh(out[m].geometry(), mats[m]); mesh.name = m; mesh.matrixAutoUpdate = false; mesh.castShadow = SHADOW.has(m); mesh.receiveShadow = true;
       mesh.renderOrder = m === "paint" ? 2 : m === "decal" ? 3 : m === "stain" ? 1 : 0; if (SHADOW.has(m)) mesh.layers.enable(1); scene.add(mesh); if (list) list.push(mesh);
     }
@@ -700,9 +708,9 @@ const WORLD = (() => {
     }
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
-    cur = null; yield; pave(c); yield; lots(c); yield; litter(c); yield;
-    c.meshes = []; flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
-    if (!c.trees) { yield; scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); }
+    cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); yield;
+    c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
+    if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
     c.built = true; BUMP.index(c);
   }
   function dropChunk(c) { BUMP.clear(c); c.wire = null; for (const m of c.meshes) { scene.remove(m); m.geometry.dispose(); } c.meshes = c.fine = null; c.built = false; }
@@ -723,7 +731,7 @@ const WORLD = (() => {
     return want.length - n;
   }
   function near(x, y, radius, any) {
-    const l = []; for (let i = Math.floor((x - radius) / CH); i <= Math.floor((x + radius) / CH); i++) for (let j = Math.floor((y - radius) / CH); j <= Math.floor((y + radius) / CH); j++) { const c = chunks.get(i + "," + j); if (c && (any || c.trees)) l.push(c); }
+    const l = []; for (let i = Math.floor((x - radius) / CH); i <= Math.floor((x + radius) / CH); i++) for (let j = Math.floor((y - radius) / CH); j <= Math.floor((y + radius) / CH); j++) { const c = chunks.get(i + "," + j); if (c && (any || c.grown)) l.push(c); }
     return l;
   }
 
@@ -740,7 +748,7 @@ const WORLD = (() => {
     for (const w of MAP.water) for (const o of w.o) put(o[0], o[1], () => w.k === "wet" ? PHOTO.has(o[0], o[1]) || flat(o, [], Y.wet, "lawn", [0.5, 0.6, 0.5]) : flat(o, w.i, Y.water, "water"));
     for (const r of MAP.rivers) put(r.p[0], r.p[1], () => { strip(r.p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(r.p, r.w / 2, Y.water, "water"); });
     for (const p of MAP.rails) put(p[0], p[1], () => { strip(p, 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); rails(p); });
-    for (const l of big.values()) { for (const f of l) f(); flush(null); }
+    for (const l of big.values()) { for (const f of l) f(); for (const _ of flush(null)); }
 
     for (const r of MAP.roads) if (r.c <= 6) for (let i = 0; i < r.p.length; i += 2) { const k = NK(r.p[i], r.p[i + 1]); let q = nodes.get(k); if (!q) nodes.set(k, q = { n: 0, w: 0 }); q.n += i === 0 || i === r.p.length - 2 ? 1 : 2; q.w = Math.max(q.w, r.w); }
     for (const [x, y] of MAP.signals) { const q = nodes.get(NK(x, y)); if (q) q.sig = 1; }
