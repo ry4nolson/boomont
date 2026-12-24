@@ -133,7 +133,7 @@ const HOOPS = (() => {
   function over() { const s = g, won = s.me > s.it ? 1 : -1; stop(true); if (s.done) s.done(won); }
 
   // ---------------------------------------------------------------- your half of it
-  const Btn = () => { const S = SAVE.crime && mouse.down; return { act: !!(keys.fire || keys.punch || S || touch.fire || pad.punch || pad.gas > 0.5), hop: !!(keys.hb || touch.jp || pad.hb) }; };
+  const Btn = () => { const S = SAVE.crime && mouse.down; return { act: !!(keys.fire || keys.punch || S || touch.fire || touch.punch || pad.punch || pad.gas > 0.5), hop: !!(keys.hb || touch.jp || pad.hb) }; };
   // how good it was when you let go. the green part's wider up close
   const green = d => ({ at: 0.74, w: clamp(0.17 - d * 0.0095, 0.07, 0.15) });
   function crowd(h, o) { if (!g || !g.on || o.down) return 0; const d = D(player, o); return clamp(1 - (d - 0.8) / 1.5, 0, 1) * (o.hop > 0.2 ? 1 : 0.55); }
