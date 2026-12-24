@@ -397,7 +397,7 @@ const R3 = (() => {
       if (siren) { const f = Math.sin(U.uT.value * 17) > 0, z = (a.z || 0) + a.spec.ht + 0.2, k = 0.5 + night * 0.7; light(a.x - fy * (f ? -4 : 4), a.y + fx * (f ? -4 : 4), 24, f ? 1.7 * k : 0.05, 0.05, f ? 0.04 : 2.4 * k); glow(a.x - fy * (f ? -0.4 : 0.4), a.y + fx * (f ? -0.4 : 0.4), z, 1.6, f ? 5 : 0.2, 0.3, f ? 0.2 : 6); }
       if (a.type === "taxi" && lit) glow(a.x, a.y, 1.8, 0.7, 1, 0.8, 0.2);
     }
-    { const k = U.uHole.value.z ? UNDER.k * 0.3 : 0; if (k > 0.01) light(U.uHole.value.x, U.uHole.value.y, U.uHole.value.z * 1.5, k, k * 0.98, k * 0.94); }      // it's dark under there, and so is half the cars
+    { const k = U.uHole.value.z ? UNDER.k * lerp(0.3, 0.7, night) : 0; if (k > 0.01) light(U.uHole.value.x, U.uHole.value.y, U.uHole.value.z * 1.5, k, k * 0.98, k * 0.94); }      // it's dark under there, and so is half the cars
     drawLoose(inLM); for (const t in veh) { done(veh[t]); if (vehNear[t]) { done(vehNear[t]); done(vehGlass[t]); } if (vehLoose[t].count || vehLoose[t].visible) done(vehLoose[t]); } done(under);
   }
   // pieces that came off, wreck.js moves them. the very first frame draws a speck of one so the first real crash doesn't stutter
