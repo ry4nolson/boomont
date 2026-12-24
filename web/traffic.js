@@ -69,8 +69,19 @@ const TRAFFIC = K => {
     const on = (l, t) => { const o = off(l); return [l.ax + l.fx * t - l.fy * o, l.ay + l.fy * t + l.fx * o, lerp(l.za, l.zb, clamp(t / l.L, 0, 1))]; }, curve = (p, q, l, m, h, g) => { const n = Math.max(3, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 0.9)); for (let i = 0; i <= n; i++) { const t = i / n, u = 1 - t, b0 = u * u * u, b1 = 3 * u * u * t, b2 = 3 * u * t * t, b3 = t * t * t; if (i === n >> 1) start.push((P.S[P.S.length - 1] || 0)); add(b0 * p[0] + b1 * (p[0] + l.fx * h) + b2 * (q[0] - m.fx * g) + b3 * q[0], b0 * p[1] + b1 * (p[1] + l.fy * h) + b2 * (q[1] - m.fy * g) + b3 * q[1], lerp(p[2], q[2], t)); } };
     // a stretch gets split between the corners at its two ends. the sharper one gets more of it
     const share = (p, l) => { const u = p ? Math.abs(p.th) : 0, w = Math.abs(l.th || 0); return u > 0.6 && w < 0.3 ? 0.15 : w > 0.6 && u < 0.3 ? 0.85 : 0.5; };
+    // where a road bends its way into a corner the last few pieces are too short to turn in. then the turn starts further back and ends further on, right over them
+    const wide = new Map(), soft = e => !L[e].turn && !L[e].uturn && Math.abs(L[e].th || 0) < 0.35 && L[e].r === L[e + 1].r && L[e].lane === L[e + 1].lane;
+    for (let j = 0, from = 0; j + 1 < L.length; j++) {
+      const l = L[j]; if (!l.turn || l.uturn) continue; const at = Math.abs(l.th), s = Math.sin(l.th), c = Math.cos(l.th), oa = off(l), ob = off(L[j + 1]), R = Math.min(16, (l.turn > 0 ? 7 : 11) * Math.tan(Math.min(at, 2.2) / 2)), need = [R - (oa * c - ob) / s, R + (oa - ob * c) / s].map(v => Math.abs(s) < 0.3 ? 8 : clamp(v, 2, 20));
+      let e = j, g = j, [ta, tb] = need; while (ta > L[e].L * 0.5 && e > from && soft(e - 1)) ta -= L[e--].L; while (tb > L[g + 1].L * 0.5 && g + 2 < L.length && soft(g + 1)) tb -= L[++g].L;
+      if (e === j && g === j) { from = j + 1; continue; } wide.set(e, { j, g, ta: clamp(ta, 0.3, L[e].L * (e > from ? 0.6 : 0.5)), tb: clamp(tb, 0.3, L[g + 1].L * 0.5) }); j = g; from = g + 1;
+    }
     add(...on(L[0], 0)); const cut = [];                 // cut: where the corner starts, and how far short of the junction that is
     for (let j = 0; j + 1 < L.length; j++) {
+      const w = wide.get(j); if (w) {
+        const l = L[j], m = L[w.g + 1], p = on(l, l.L - w.ta), q = on(m, w.tb), D = Math.hypot(q[0] - p[0], q[1] - p[1]), f = Math.min(2.6, Math.abs(Math.atan2(l.fx * m.fy - l.fy * m.fx, l.fx * m.fx + l.fy * m.fy))), h = D * (f > 0.1 ? 4 / 3 * Math.tan(f / 4) / (2 * Math.sin(f / 2)) : 0.35); add(...p); const s0 = P.S[X.length - 1], at = [w.ta]; for (let e = j + 1; e <= w.g; e++) at.push(at[at.length - 1] + L[e].L);
+        const n0 = start.length; curve(p, q, l, m, h, h); start.length = n0; const s1 = P.S[X.length - 1], all = at[at.length - 1] + w.tb; for (const t of at) { start.push(s0 + (s1 - s0) * t / all); cut.push([s0, t]); } j = w.g; continue;
+      }
       const l = L[j], m = L[j + 1], A = l.L * share(j && L[j - 1], l), B = m.L * (1 - share(l, m)), th = l.th, oa = off(l), ob = off(m), at = Math.abs(th);
       if (l.uturn) {                                     // end of the road. swing wide and come back
         const k = Math.min(1, l.L / 31), R = 4.6, pt = (f, s) => [l.x + l.fx * f * k - l.fy * s, l.y + l.fy * f * k + l.fx * s, l.zb], q = [pt(-15, oa), pt(-9, oa + 0.8), pt(-5.5, R - 0.4)]; for (let i = 0; i <= 12; i++) { const g = i / 12 * Math.PI; q.push(pt(-3.2 + Math.sin(g) * R, Math.cos(g) * R)); } q.push(pt(-5.5, 0.4 - R), pt(-9, -ob - 0.8), pt(-15, -ob));

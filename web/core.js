@@ -164,6 +164,70 @@ function offsets(p) {
   return o;
 }
 const walkW = r => r.s === 0 ? 0 : r.c >= 2 && r.c <= 6 && r.c !== 5 ? 2.2 : 0;
+// ------------------------------------------------------------ curbs
+// the walks on the big roads sit CURB meters up, with a lip you bump over. everything that cares asks kerbAt(x, y), which says how far up that spot is, 0 to 1.
+// world.js draws it from the same numbers, so what you see is what you hit. it comes down to nothing at driveways, side streets, lots, tracks and corners.
+const CURB = 0.18, SKIRT = 1.6;                  // SKIRT is how far the grass behind the walk takes to get back down
+const NO_WALK = /interstate|frontage|freeway|cardinal|frint road|tyrrell park/i;      // feeders and country roads. they've got ditches
+const curbed = r => r.c >= 2 && r.c <= 4 && r.s !== 0;
+const flatSeg = s => s.az <= 0.05 && s.bz <= 0.05;
+// does the other road carry on the same way from this end, or is it a corner?
+function straight(r, at, o) {
+  return !!onward(r, at, o);
+}
+// the next point on the other road, if it does
+function onward(r, at, o) {
+  const n = r.p.length, x = r.p[at ? n - 2 : 0], y = r.p[at ? n - 1 : 1], dir = (p, i, j) => { const a = p[j] - p[i], b = p[j + 1] - p[i + 1], l = Math.hypot(a, b) || 1; return [a / l, b / l]; }, A = at ? dir(r.p, n - 2, n - 4) : dir(r.p, 0, 2);
+  for (let i = 0; i < o.p.length; i += 2) if (o.p[i] === x && o.p[i + 1] === y) for (const j of [i - 2, i + 2]) if (o.p[j] !== undefined) { const B = dir(o.p, i, j); if (A[0] * B[0] + A[1] * B[1] < -0.9) return [o.p[j], o.p[j + 1]]; }
+  return null;
+}
+let ends = new Map();                            // "x,y" -> every road with a point there
+// how much curb there is along each side, every half meter: [left, right]. worked out once, the first time somebody gets close
+function lips(r) {
+  if (r.lip) return r.lip; const p = r.p, n = p.length / 2, D = [0], ready = typeof PHOTO !== "undefined" && PHOTO.on; for (let i = 1; i < n; i++) D.push(D[i - 1] + Math.hypot(p[2 * i] - p[2 * i - 2], p[2 * i + 1] - p[2 * i - 1]));
+  const T = D[n - 1], M = Math.ceil(T * 2) + 1, out = [new Float32Array(M + 1).fill(1), new Float32Array(M + 1).fill(1)], half = r.w / 2, ww = walkW(r), rails = query(r.bb[0] - 9, r.bb[1] - 9, r.bb[2] + 9, r.bb[3] + 9, "rails");
+  for (const [e, k] of [[0, 1], [1, -1]]) {
+    const cuts = []; let open = null, i = 0;
+    for (let d = 0; d <= T; d += 1.5) {
+      while (i < n - 2 && D[i + 1] < d) i++; const L = D[i + 1] - D[i] || 1, t = (d - D[i]) / L, nx = -(p[2 * i + 3] - p[2 * i + 1]) / L * k, ny = (p[2 * i + 2] - p[2 * i]) / L * k, x = lerp(p[2 * i], p[2 * i + 2], t), y = lerp(p[2 * i + 1], p[2 * i + 3], t), at = o => [x + nx * o, y + ny * o];
+      if (ready && PHOTO.paved(...at(half + ww + 1.4)) > 0.5 && WORLD.urbanAt(...at(half + ww + 5)) > 0.5) { if (open && d - open[1] < 4) open[1] = d; else cuts.push(open = [d, d]); }
+      const [wx, wy] = at(half + 1); for (const q of rails) for (let j = 0; j + 3 < q.p.length; j += 2) if (segDist2(wx, wy, q.p[j], q.p[j + 1], q.p[j + 2], q.p[j + 3]) < 9) cuts.push([d, d, 1]);
+    }
+    // a lot that runs the whole block gets a way in every so often. the rest of it is curb
+    const l = cuts.flatMap(([a, b, rail]) => rail ? [[a - 1, b + 1]] : b - a < 13 ? [[a - 1.5, b + 1.5]] : Array.from({ length: Math.max(1, Math.round((b - a) / 38)) }, (_, j, N = Math.max(1, Math.round((b - a) / 38))) => { const m = a + (b - a) * (j + 0.5) / N; return [m - 3.5, m + 3.5]; }));
+    // and where the walk just stops, or the street gets wider or skinnier, it ramps down
+    for (const at of [0, 1]) { const o = (ends.get(p[at ? 2 * n - 2 : 0] + "," + p[at ? 2 * n - 1 : 1]) || []).filter(q => q !== r); if (!o.length || o.length === 1 && curbed(o[0]) && (Math.abs(o[0].w - r.w) > 0.3 || !straight(r, at, o[0]))) l.push(at ? [T, T] : [0, 0]); }
+    const f = out[e]; for (const [a, b] of l) for (let m = Math.max(0, Math.floor((a - 1.3) * 2)); m <= Math.min(M, Math.ceil((b + 1.3) * 2)); m++) f[m] = Math.min(f[m], clamp(Math.max(a - m / 2, m / 2 - b, 0) / 1.2, 0, 1));
+  }
+  r.lipD = D; const done = ready || typeof PHOTO === "undefined"; if (done) r.lip = out; return out;
+}
+// 0 is street level or plain ground, 1 is up on the walk. thru skips the part where pavement wins, for drawing: world.js cuts that out itself
+const goesOn = (r, z) => { const l = r.goes || (r.goes = []); if (l[z] === undefined) { const m = z ? r.p.length - 2 : 0; l[z] = (ends.get(r.p[m] + "," + r.p[m + 1]) || []).some(q => q !== r && curbed(q) && Math.abs(q.w - r.w) < 0.3 && straight(r, z, q)); } return l[z]; };
+const _near = []; let nearCurb = new Map();      // 32 m squares with a curb in them -> every street that has a say
+function curbGrid(segs) {
+  const g = new Map(), has = new Set(); for (const s of segs) { const pad = s.r.w / 2 + 4; for (let i = Math.floor((Math.min(s.ax, s.bx) - pad) / 32); i <= Math.floor((Math.max(s.ax, s.bx) + pad) / 32); i++) for (let j = Math.floor((Math.min(s.ay, s.by) - pad) / 32); j <= Math.floor((Math.max(s.ay, s.by) + pad) / 32); j++) { const k = cellKey(i, j), l = g.get(k); if (l) l.push(s); else g.set(k, [s]); if (curbed(s.r) && flatSeg(s)) has.add(k); } }
+  for (const k of g.keys()) if (!has.has(k)) g.delete(k); nearCurb = g;
+}
+function kerbAt(x, y, thru = false) {
+  const here = nearCurb.get(cellKey(Math.floor(x / 32), Math.floor(y / 32))); if (!here) return 0; let best = 0, cut = 1, n = 0;
+  for (const s of here) {
+    const r = s.r; if (r.c > 8) continue; const reach = r.w / 2 + 2.2 + SKIRT; if (x < Math.min(s.ax, s.bx) - reach || x > Math.max(s.ax, s.bx) + reach || y < Math.min(s.ay, s.by) - reach || y > Math.max(s.ay, s.by) + reach) continue;
+    const dx = s.bx - s.ax, dy = s.by - s.ay, L = Math.hypot(dx, dy); if (L < 0.01) continue; const raw = ((x - s.ax) * dx + (y - s.ay) * dy) / (L * L), t = clamp(raw, 0, 1); if (lerp(s.az, s.bz, t) > 0.8) continue;
+    const e = Math.hypot(s.ax + dx * t - x, s.ay + dy * t - y) - r.w / 2, past = Math.abs(raw - t) * L, z = raw < 0 ? 0 : 1;
+    if (past > 0.1 && (z ? s.i === r.p.length / 2 - 2 : s.i === 0)) {      // off the end of it. the pavement's rounded there unless it runs into another street, and the walk only goes on if the street does
+      if (e < 0 ? past > 1.7 && r.stop && r.stop[z] : past > 1.7 || curbed(r) && !goesOn(r, z)) continue;
+    }
+    if (!curbed(r) || !flatSeg(s)) { cut = Math.min(cut, clamp((e - (flatSeg(s) ? 0.35 : walkW(r))) / 1.5, 0, 1)); if (cut <= 0) return 0; continue; }
+    if (r.med && r.onMed && !thru && e + r.w / 2 < 1 && r.onMed(s.i, t)) return 1;      // the one down the middle of mlk
+    if (e < 0 && !thru) return 0; if (e < 4) { let q = _near[n] || (_near[n] = {}); n++; q.r = r; q.e = Math.max(0, e); q.x = dx / L; q.y = dy / L; }
+    const ww = walkW(r); if (e > ww + SKIRT) continue; const l = lips(r), f = l[(dx * (y - s.ay) - dy * (x - s.ax)) > 0 ? 0 : 1], at = clamp(r.lipD[s.i] + t * L, 0, r.lipD[r.lipD.length - 1]) * 2, m = Math.floor(at);
+    best = Math.max(best, lerp(f[m], f[m + 1], at - m) * (e > ww ? 1 - (e - ww) / SKIRT : 1));
+  }
+  if (!best) return 0;
+  // the corner itself is ramped, for the crosswalks and anybody who turns too tight
+  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = _near[i], b = _near[j]; if (a.r !== b.r && Math.abs(a.x * b.y - a.y * b.x) > 0.45) cut = Math.min(cut, clamp((Math.hypot(a.e, b.e) - 1) / 1.8, 0, 1)); }
+  return best * cut;
+}
 // how far out each slope runs. shorter where a street, a ramp or a building is in the way
 function banks(roads) {
   for (const r of roads) {
@@ -330,18 +394,18 @@ function smooth(m) {
   }
 }
 function prepare(m) {
-  MAP = m; smooth(m);
-  for (const r of m.roads) r.bb = bbox(r.p);
+  MAP = m; smooth(m); const segs = [];
+  for (const r of m.roads) { r.bb = bbox(r.p); if (r.s === 0 && r.c >= 2 && r.c <= 4 && !NO_WALK.test(m.names[r.n] || "")) delete r.s; }      // the map says no sidewalk on half of these. ryan wants one on every big road
   for (const w of m.water) { w.bb = bbox(w.o.flat()); insert(w, "water", w.bb); }
   for (const r of m.rivers) { r.bb = bbox(r.p); insert(r, "rivers", [r.bb[0] - r.w, r.bb[1] - r.w, r.bb[2] + r.w, r.bb[3] + r.w]); }
   for (const p of m.rails) insert({ p }, "rails", bbox(p));
-  m.under = elevate(m.roads).map(c => ({ x: c.x, y: c.y })); const raised = [];
+  elevate(m.roads); const raised = [];
   for (const r of m.roads) {
     insert(r, "roads", r.bb); const pad = r.z ? Math.max(r.w, r.w / 2 + 3 + BANK / SLOPE) : r.w;
     for (let i = 0; i + 3 < r.p.length; i += 2) {
       const s = { r, i: i / 2, ax: r.p[i], ay: r.p[i + 1], bx: r.p[i + 2], by: r.p[i + 3], az: r.z ? r.z[i / 2] : 0, bz: r.z ? r.z[i / 2 + 1] : 0 };
       insert(s, "segs", [Math.min(s.ax, s.bx) - pad, Math.min(s.ay, s.by) - pad, Math.max(s.ax, s.bx) + pad, Math.max(s.ay, s.by) + pad]);
-      if (r.z && r.c <= 7) raised.push(s);
+      if (r.z && r.c <= 7) raised.push(s); if (r.c <= 8) segs.push(s);
     }
   }
   for (const b of m.buildings) {
@@ -349,6 +413,7 @@ function prepare(m) {
     b.cx = (b.bb[0] + b.bb[2]) / 2; b.cy = (b.bb[1] + b.bb[3]) / 2;
     insert(b, "buildings", b.bb);
   }
+  curbGrid(segs); ends = new Map(); for (const r of m.roads) if (r.c <= 8) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + "," + r.p[i + 1], l = ends.get(k); if (!l) ends.set(k, [r]); else if (!l.includes(r)) l.push(r); }
   banks(m.roads);
   for (const s of raised) {
     const hi = Math.max(s.az, s.bz), lo = Math.min(s.az, s.bz); s.bank = hi > 0.05 && hi <= BANK;
