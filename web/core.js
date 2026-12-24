@@ -251,7 +251,7 @@ function banks(roads) {
 // 3. heights start at the crossings and the interstate and run downhill from there at a normal grade, through every road that's hooked on.
 const GAP = 5.9;
 function elevate(roads) {
-  const K = (x, y) => x + "," + y, drive = roads.filter(r => r.c <= 7), R1 = v => Math.round(v * 10) / 10, C = 40;
+  const K = (x, y) => x + "," + y, drive = roads.filter(r => r.c <= 7), R1 = v => Math.round(v * 100) / 100, C = 40;
   const plen = p => { let L = 0; for (let i = 0; i + 3 < p.length; i += 2) L += Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1]); return L; };
   const box = (x0, y0, x1, y1, f) => { for (let i = Math.floor(Math.min(x0, x1) / C); i <= Math.floor(Math.max(x0, x1) / C); i++) for (let j = Math.floor(Math.min(y0, y1) / C); j <= Math.floor(Math.max(y0, y1) / C); j++) f(i * 4096 + j); };
   const gridOf = (list, pad) => { const g = new Map(); for (const r of list) for (let i = 0; i + 3 < r.p.length; i += 2) { const s = [r, i]; box(Math.min(r.p[i], r.p[i + 2]) - pad, Math.min(r.p[i + 1], r.p[i + 3]) - pad, Math.max(r.p[i], r.p[i + 2]) + pad, Math.max(r.p[i + 1], r.p[i + 3]) + pad, k => { let l = g.get(k); if (!l) g.set(k, l = []); l.push(s); }); } return g; };
@@ -268,8 +268,8 @@ function elevate(roads) {
       const [o, j] = s; if (o === r || done.has(s)) continue; done.add(s);
       const ex = o.p[j + 2] - o.p[j], ey = o.p[j + 3] - o.p[j + 1], D = dx * ey - dy * ex; if (Math.abs(D) < 1e-9) continue;
       const t = ((o.p[j] - ax) * ey - (o.p[j + 1] - ay) * ex) / D, u = ((o.p[j] - ax) * dy - (o.p[j + 1] - ay) * dx) / D; if (t < 0 || t > 1 || u < 0 || u > 1) continue;
-      const x = ax + dx * t, y = ay + dy * t, near = (q, x, y) => { for (let m = 0; m < q.length; m += 2) if (Math.abs(q[m] - x) < 0.3 && Math.abs(q[m + 1] - y) < 0.3) return true; return false; };
-      if (near(r.p, x, y) && near(o.p, x, y)) continue;             // they meet here, it's a corner
+      const x = ax + dx * t, y = ay + dy * t, near = q => { const l = new Set(); for (let m = 0; m < q.length; m += 2) if (Math.abs(q[m] - x) < 0.3 && Math.abs(q[m + 1] - y) < 0.3) l.add(K(q[m], q[m + 1])); return l; }, here = near(o.p);
+      if (here.size && [...near(r.p)].some(k => here.has(k))) continue;             // they meet here, it's a corner
       const id = K(Math.round(x), Math.round(y)); if (seen.has(id)) continue; seen.add(id);
       let same = false; for (let m = 0; m < r.p.length && !same; m += 2) if (Math.hypot(r.p[m] - x, r.p[m + 1] - y) < 45) for (let n = 0; n < o.p.length; n += 2) if (r.p[m] === o.p[n] && r.p[m + 1] === o.p[n + 1]) { same = true; break; } if (same) continue;      // one's a ramp for the other
       const sin = Math.max(0.12, Math.abs(D) / (Math.hypot(dx, dy) * Math.hypot(ex, ey))), up = over(r, o), lo = up === r ? o : r;
@@ -299,7 +299,7 @@ function elevate(roads) {
   for (const r of fast) for (let i = 0; i < r.p.length; i += 2) {
     const x = r.p[i], y = r.p[i + 1], best = new Map();
     box(x - 15, y - 15, x + 15, y + 15, k => { for (const s of g1.get(k) || []) { const [o, j] = s; if (o === r) continue; const d = segDist2(x, y, o.p[j], o.p[j + 1], o.p[j + 2], o.p[j + 3]), w = (r.w + o.w) / 2 + (r.c > 1 && o.c > 1 ? 2.5 : -0.5); if (d < w * w && d < (best.get(o) || [1e9])[0]) best.set(o, [d, j]); } });
-    for (const [o, [d, j]] of best) { if (clear(r, o, x, y)) continue; const t = segT(x, y, o.p[j], o.p[j + 1], o.p[j + 2], o.p[j + 3]); if (t <= 0.02 || t >= 0.98) { const m = t < 0.5 ? j : j + 2; G.push([K(x, y), K(o.p[m], o.p[m + 1])]); } else { const px = R1(lerp(o.p[j], o.p[j + 2], t)), py = R1(lerp(o.p[j + 1], o.p[j + 3], t)); cut(o, j, t, px, py); G.push([K(x, y), K(px, py)]); } }
+    for (const [o, [d, j]] of best) { if (clear(r, o, x, y)) continue; const t = segT(x, y, o.p[j], o.p[j + 1], o.p[j + 2], o.p[j + 3]); const e = Math.max(0.02, 0.6 / (Math.hypot(o.p[j + 2] - o.p[j], o.p[j + 3] - o.p[j + 1]) || 1)); if (t <= e || t >= 1 - e) { const m = t < 0.5 ? j : j + 2; G.push([K(x, y), K(o.p[m], o.p[m + 1])]); } else { const px = R1(lerp(o.p[j], o.p[j + 2], t)), py = R1(lerp(o.p[j + 1], o.p[j + 3], t)); cut(o, j, t, px, py); G.push([K(x, y), K(px, py)]); } }
   }
   splice();
 
@@ -337,8 +337,64 @@ function railsOf(r, i, k) {
 }
 const offsets2 = r => r._o || (r._o2 && r._o2.length === r.p.length ? r._o2 : r._o2 = offsets(r.p));
 
+// ---------------------------------------------------------------- bends
+// the map draws a curve as a handful of straight pieces. this rounds them off once, before anything else looks at the roads,
+// so the pavement, paint, curbs, traffic and the big map all get the same curve.
+// roads only connect where they share the exact same point, so ends, corners, signals and stop signs never move. the street bends through them instead.
+const BEND = { most: 1.05, long: 45, off: 0.04, turn: 0.14, least: 1 };       // sharpest bend a corner gets bent through, longest run up to a bend, how far off the true curve, sharpest leftover kink, shortest piece
+function smooth(m) {
+  const K = (x, y) => x + "," + y, use = new Map(), hold = new Set(), R2 = v => Math.round(v * 100) / 100;
+  for (const l of [m.signals, m.stops, m.crossings, m.ctrls]) for (const q of l || []) hold.add(q.x === undefined ? K(q[0], q[1]) : K(q.x, q.y));
+  for (const r of m.roads) for (let i = 0, n = r.p.length / 2; i < n; i++) { const k = K(r.p[2 * i], r.p[2 * i + 1]); let l = use.get(k); if (!l) use.set(k, l = []); l.push([r, i, n]); }
+  const dir = (r, i, j) => { const x = r.p[2 * j] - r.p[2 * i], y = r.p[2 * j + 1] - r.p[2 * i + 1], L = Math.hypot(x, y) || 1; return [x / L, y / L, L]; };
+  // the map has little jogs of a meter or two in it. drop any point the street doesn't need, or they come out as wiggles
+  const solid = (r, i, n) => { const k = K(r.p[2 * i], r.p[2 * i + 1]); return i === 0 || i === n - 1 || use.get(k).length > 1 || hold.has(k); };
+  for (const r of m.roads) {
+    const p = r.p, n = p.length / 2, keep = new Uint8Array(n), tol = r.c <= 1 ? 0.1 : r.c > 6 ? 0.5 : 0.35;
+    const thin = (a, b) => { let w = tol * tol, at = -1; for (let i = a + 1; i < b; i++) { const d = segDist2(p[2 * i], p[2 * i + 1], p[2 * a], p[2 * a + 1], p[2 * b], p[2 * b + 1]); if (d > w) { w = d; at = i; } } if (at > 0) { keep[at] = 1; thin(a, at); thin(at, b); } };
+    let a = 0; keep[0] = 1; for (let i = 1; i < n; i++) if (solid(r, i, n)) { keep[i] = 1; if (i > a + 1) thin(a, i); a = i; }
+    r.p = p.filter((v, i) => keep[i >> 1]);
+  }
+  use.clear(); for (const r of m.roads) for (let i = 0, n = r.p.length / 2; i < n; i++) { const k = K(r.p[2 * i], r.p[2 * i + 1]); let l = use.get(k); if (!l) use.set(k, l = []); l.push([r, i, n]); }
+  // where a street carries on through a shared point, both sides agree on one heading there. at.get(k) says which way road r leaves point i going d
+  const lean = new Map(), id = new Map(m.roads.map((r, i) => [r, i])), tag = (r, i, d) => id.get(r) * 8192 + i * 2 + (d > 0 ? 1 : 0);
+  for (const [k, l] of use) {
+    const arms = []; for (const [r, i, n] of l) { if (r.c > 8) continue; for (const d of [1, -1]) if (i + d >= 0 && i + d < n) arms.push({ r, i, d, v: dir(r, i, i + d) }); }
+    if (arms.length < 2 || l.length < 2 && !hold.has(k)) continue;
+    const pairs = []; for (let a = 0; a < arms.length; a++) for (let b = a + 1; b < arms.length; b++) {
+      const A = arms[a], B = arms[b], own = A.r === B.r; if (!own && (A.r.c !== B.r.c || A.r.o !== B.r.o || A.r.o && A.d === B.d)) continue;
+      const t = Math.acos(clamp(-(A.v[0] * B.v[0] + A.v[1] * B.v[1]), -1, 1)); if (t < (own && Math.abs(A.i - B.i) > 1 ? 1.4 : BEND.most)) pairs.push([t - (own ? 0.35 : 0) - (A.r.n === B.r.n ? 0.2 : 0), A, B, t]);
+    }
+    pairs.sort((a, b) => a[0] - b[0]);
+    for (const [, A, B, t] of pairs) { if (A.done || B.done) continue; A.done = B.done = 1; if (t < 0.01) continue; let x = A.v[0] - B.v[0], y = A.v[1] - B.v[1]; const L = Math.hypot(x, y); x /= L; y /= L; lean.set(tag(A.r, A.i, A.d), [x, y]); lean.set(tag(B.r, B.i, B.d), [-x, -y]); }
+  }
+  for (const r of m.roads) {
+    const p = r.p, n = p.length / 2; if (n < 2) continue; const q = [p[0], p[1]];
+    // a bend from a to b, both ends already known: the curve with the corner at c, or (through a shared point) one that leaves along u and lands along v
+    const rough = r.c > 6 ? 2.2 : 1, curve = (f, bend, L) => { const N = Math.min(24, Math.max(1, Math.ceil(bend / BEND.turn / rough), Math.ceil(Math.sqrt(L * bend / 8 / BEND.off / rough / rough))), Math.max(1, Math.floor(L / BEND.least))); for (let k = 1; k < N; k++) { const [x, y] = f(k / N); q.push(R2(x), R2(y)); } };
+    const put = (x, y) => { const e = q.length; if (Math.hypot(q[e - 2] - x, q[e - 1] - y) > 0.3) q.push(R2(x), R2(y)); };
+    for (let i = 0; i < n; i++) {
+      const x = p[2 * i], y = p[2 * i + 1], k = K(x, y), fixed = i === 0 || i === n - 1 || use.get(k).length > 1 || hold.has(k), back = i ? dir(r, i, i - 1) : null, on = i < n - 1 ? dir(r, i, i + 1) : null, far = L => Math.min(L / 2, BEND.long);
+      const herm = (ax, ay, ux, uy, bx, by, vx, vy) => { const D = Math.hypot(bx - ax, by - ay); return t => { const s = 1 - t, c = D / 3, a = s * s * s, b = 3 * s * s * t, d = 3 * s * t * t, e = t * t * t; return [a * ax + b * (ax + ux * c) + d * (bx - vx * c) + e * bx, a * ay + b * (ay + uy * c) + d * (by - vy * c) + e * by]; }; };
+      if (fixed) {
+        const u = back && lean.get(tag(r, i, -1)), v = on && lean.get(tag(r, i, 1));
+        if (u) { const T = far(back[2]), a = Math.acos(clamp(u[0] * back[0] + u[1] * back[1], -1, 1)), ax = x + back[0] * T, ay = y + back[1] * T; put(ax, ay); curve(herm(ax, ay, -back[0], -back[1], x, y, -u[0], -u[1]), a * 2.4, T); }
+        if (i) q.push(x, y);
+        if (v) { const T = far(on[2]), a = Math.acos(clamp(v[0] * on[0] + v[1] * on[1], -1, 1)), bx = x + on[0] * T, by = y + on[1] * T; curve(herm(x, y, v[0], v[1], bx, by, on[0], on[1]), a * 2.4, T); if (T < on[2] - 0.5) put(bx, by); }
+        continue;
+      }
+      const a = Math.acos(clamp(-(back[0] * on[0] + back[1] * on[1]), -1, 1)); if (a < 0.02 || a > 2.6) { put(x, y); continue; }
+      // a street that turns a hard corner gets a corner you can drive, not a sweeping bend through somebody's yard
+      const most = Math.min(BEND.long, (r.c <= 1 ? 6 : r.c === 5 ? 4 : r.w * 0.45) / Math.max(0.05, Math.sin(a / 2) / 2)), T0 = Math.min(far(back[2]), most), T1 = Math.min(far(on[2]), most), ax = x + back[0] * T0, ay = y + back[1] * T0, bx = x + on[0] * T1, by = y + on[1] * T1;
+      put(ax, ay); curve(t => { const s = 1 - t; return [s * s * ax + 2 * s * t * x + t * t * bx, s * s * ay + 2 * s * t * y + t * t * by]; }, a, T0 + T1); put(bx, by);
+    }
+    const e = q.length; if (e > 4 && Math.hypot(q[e - 4] - q[e - 2], q[e - 3] - q[e - 1]) < 0.3) q.splice(e - 4, 2);
+    // a straight piece much over 200 meters goes missing when you stand at one end of it, so none are
+    r.p = [q[0], q[1]]; for (let i = 0; i + 3 < q.length; i += 2) { const N = Math.ceil(Math.hypot(q[i + 2] - q[i], q[i + 3] - q[i + 1]) / 110); for (let k = 1; k < N; k++) r.p.push(R2(lerp(q[i], q[i + 2], k / N)), R2(lerp(q[i + 1], q[i + 3], k / N))); r.p.push(q[i + 2], q[i + 3]); }
+  }
+}
 function prepare(m) {
-  MAP = m; const segs = [];
+  MAP = m; smooth(m); const segs = [];
   for (const r of m.roads) { r.bb = bbox(r.p); if (r.s === 0 && r.c >= 2 && r.c <= 4 && !NO_WALK.test(m.names[r.n] || "")) delete r.s; }      // the map says no sidewalk on half of these. ryan wants one on every big road
   for (const w of m.water) { w.bb = bbox(w.o.flat()); insert(w, "water", w.bb); }
   for (const r of m.rivers) { r.bb = bbox(r.p); insert(r, "rivers", [r.bb[0] - r.w, r.bb[1] - r.w, r.bb[2] + r.w, r.bb[3] + r.w]); }

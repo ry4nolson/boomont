@@ -52,7 +52,7 @@ diffuseColor.rgb = vTone * mix(vec3(1.), t.rgb * vec3(2.9, 2.6, 5.4), .42);`;
   }
   const F = new THREE.Vector3();
   function draw(renderer, scene, camera, low, px) {
-    if (!mesh) return; mesh.visible = on = low; if (!low) return; const seat = env.camMode === 4;
+    if (!mesh) return; mesh.visible = on = low && !this.off; if (!on) return; const seat = env.camMode === 4;
     const n = px >= 1 ? 260 : px > 0.6 ? seat ? 124 : 168 : 96, R = n * G / 2; camera.getWorldDirection(F); const l = Math.hypot(F.x, F.z) || 1; own.uN.value = n; mesh.geometry.instanceCount = n * n;
     const mx = camera.position.x + F.x / l * R * 0.8, my = camera.position.z + F.z / l * R * 0.8; own.uMid.value.set(mx, my); survey(renderer, scene, mx, my);
   }

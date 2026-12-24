@@ -56,7 +56,7 @@ const R3 = (() => {
   // the ground and the walls use it to know how much sky they can see, and street lights use it to stop at buildings
   const uTrace = { value: 1 }; let htT, htM, htKey = "", htT0 = -9;
   function initHeights() {
-    htT = new THREE.WebGLRenderTarget(768, 768, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); U.uHt.value = htT.texture;
+    htT = new THREE.WebGLRenderTarget(768, 768, { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); U.uHt.value = htT.texture;
     htM = new THREE.ShaderMaterial({ uniforms: { uHtB: U.uHtB }, side: THREE.DoubleSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor,
       vertexShader: "uniform vec4 uHtB; varying vec2 h; void main() { vec4 w = vec4(position, 1.); float tree = 0.;\n#ifdef USE_INSTANCING\nw = instanceMatrix * w; tree = 1.;\n#endif\nw = modelMatrix * w; h = vec2(w.y * (tree > .5 ? .82 : 1.), tree > .5 ? 0. : w.y); gl_Position = vec4((w.xz - uHtB.xy) / uHtB.z, 0., 1.); }", fragmentShader: "varying vec2 h; void main() { gl_FragColor = vec4(max(h, 0.), 0., 1.); }" });
   }
@@ -215,7 +215,7 @@ const R3 = (() => {
     { const jt = JUNGLE.sheet(), jm = patch(new THREE.MeshStandardMaterial({ map: jt, roughness: 0.9, side: THREE.DoubleSide }), { leaf: 1, lush: 1, fade: 1 }), jd = leafDepth(jt); for (const k of JUNGLE.KINDS) { props[k] = known(k, JUNGLE.geometry(k), jm, 160, [["iCol", 3], ["iSt", 4]]); props[k].customDepthMaterial = jd; } }
     fence = known("fence", propGeometry("fence"), pm, 1600, [["iCol", 3], ["iSt", 4]]);
     const hm = patch(new THREE.MeshStandardMaterial({ roughness: 0.4 }), { veh: 1, inst: 1, heli: 1 });
-    under = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "varying vec2 u; void main() { u = uv * 2. - 1.; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }", fragmentShader: "varying vec2 u; void main() { vec2 q = smoothstep(vec2(1.), vec2(.45), abs(u)); gl_FragColor = vec4(0., 0., 0., q.x * q.y * .62); }" }), 160, [], false); under.renderOrder = 3;
+    under = inst(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { uSoft: uUnder }, transparent: true, depthWrite: false, vertexShader: "varying vec2 u; void main() { u = uv * 2. - 1.; gl_Position = projectionMatrix * viewMatrix * instanceMatrix * vec4(position, 1.); }", fragmentShader: "uniform float uSoft; varying vec2 u; void main() { vec2 q = smoothstep(vec2(1.), vec2(mix(.45, .3, uSoft)), abs(u)); gl_FragColor = vec4(0., 0., 0., q.x * q.y * mix(.62, .8, uSoft)); }" }), 160, [], false); under.renderOrder = 3;
     heli = inst(heliGeometry(), hm, 1, [["iCol", 3], ["iSt", 4]]); rotor = new THREE.Mesh(rotorGeometry(), new THREE.MeshBasicMaterial({ color: 0x101112, transparent: true, opacity: 0.45, side: THREE.DoubleSide })); rotor.visible = false; scene.add(rotor);
     marker = []; for (let i = 0; i < 8; i++) {
       const g = new THREE.Group(), ring = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false })), tube = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 40, 1, true), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { c: { value: new THREE.Color() } }, vertexShader: "varying float h; void main() { h = position.y + .5; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "uniform vec3 c; varying float h; void main() { gl_FragColor = vec4(c * pow(1. - h, 2.) * .9, 1.); }" }));
@@ -256,7 +256,7 @@ const R3 = (() => {
     renderer.shadowMap.enabled = true; { const f = renderer.shadowMap.render; renderer.shadowMap.render = (...a) => { for (const m of moving) m.count = m.casts; f.apply(renderer.shadowMap, a); for (const m of moving) m.count = m.shown; }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
     $("gl").appendChild(renderer.domElement);
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 3000);
-    hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target); for (const l of [hemi, sun]) l.layers.enable(4);
+    hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target); for (const l of [hemi, sun]) l.layers.enable(4); shadowRoom();
     WORLD.init(scene, renderer); PHOTO.init(renderer);
     skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uStars: { value: 0 }, uOver: { value: 0 }, uTime: U.uT, uN: U.uNoise }, vertexShader: "varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }", fragmentShader: SKY_FRAG });
     sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; sky.layers.enable(4); scene.add(sky);
@@ -278,11 +278,17 @@ const R3 = (() => {
     Wd = innerWidth; Hd = innerHeight; pr = Math.min(devicePixelRatio || 1, 2) * quality.px;
     renderer.setPixelRatio(pr); renderer.setSize(Wd, Hd); camera.aspect = Wd / Hd;
     const w = Math.max(2, Math.round(Wd * pr)), h = Math.max(2, Math.round(Hd * pr)); if (hdr) { if (hdr.depthTexture) hdr.depthTexture.dispose(); hdr.dispose(); } for (const t of [...bloomA]) t.dispose();
-    hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: pr >= 1.5 ? 2 : 4 }); bloomA = []; for (const t of [occA, occB, rayT]) if (t) t.dispose(); occA = occB = rayT = null;
+    hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: pr >= 1.5 || quality.px < 1 ? 2 : 4 }); bloomA = []; for (const t of [occA, occB, rayT]) if (t) t.dispose(); occA = occB = rayT = null;
     if (quality.occ) { hdr.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); const o = { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false }; occA = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), o); occB = occA.clone(); if (quality.top) rayT = new THREE.WebGLRenderTarget(Math.max(2, w >> 2), Math.max(2, h >> 2), o); }
     for (let i = 1; i <= 6; i++) bloomA.push(new THREE.WebGLRenderTarget(Math.max(2, w >> i), Math.max(2, h >> i), { type: THREE.HalfFloatType, depthBuffer: false }));
   }
-  function setQuality(q) { Object.assign(quality, q); if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } } resize(); }
+  // the shadow map, as a depth picture the chip can compare against by itself. shaders.js reads it four times where three.js would take 16
+  let shadowOld = null; const uUnder = { value: 0 };      // uUnder: no contact shadows on this level, so the dark patch under a car does more of it
+  function shadowRoom() {
+    if (shadowOld) shadowOld(); const n = sun.shadow.mapSize.x, m = new THREE.WebGLRenderTarget(n, n, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), d = m.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType), color = m.texture;
+    d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; renderer.setRenderTarget(m); renderer.setRenderTarget(null); m.texture = d; sun.shadow.map = m; shadowOld = () => { m.texture = color; d.dispose(); m.dispose(); };      // three.js hands the shaders whatever .texture is
+  }
+  function setQuality(q) { Object.assign(quality, q); uUnder.value = quality.occ ? 0 : 1; if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) shadowRoom(); } resize(); }
   function setSky(u, d, h, over) { const g = over * 0.75, lum = (d[7][0] + d[7][1] + d[7][2]) / 3; u.uTop.value.setRGB(...d[6].map(v => lerp(v, lum * 0.36, g))); u.uHor.value.setRGB(...d[7].map(v => lerp(v, lum * 0.55, g))); u.uSun.value.copy(sunDir(h)); u.uSunC.value.setRGB(...d[1]).multiplyScalar(d[2] / 3.2); u.uStars.value = clamp((0.75 - d[2]) * 3, 0, 1) * (1 - over); u.uOver.value = over; }
 
   // ---------------------------------------------------------------- per frame
@@ -354,7 +360,8 @@ const R3 = (() => {
     floodMesh.visible = (env.flood || 0) > 0.01; if (floodMesh.visible) floodMesh.position.set(vx, 0.1 + env.flood, vy);
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
-    heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset(); renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam);
+    heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset();
+    if (ln || U.uLit.value) { renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam); } U.uLit.value = ln ? 1 : 0;      // no lights on, no light map. shaders.js skips it too
     wetDraw(mirror); if (mirror) { mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)); for (const m of moving) sift(m, false, true); GRASS.hide(true); } COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) { for (const m of moving) sift(m); GRASS.hide(false); }      // the mirrors look the other way, so they get their own pile
     renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
     // not in the driver's seat. the dash is 40 cm away with its own depth, and that view has the least room to spare
@@ -404,7 +411,7 @@ const R3 = (() => {
   const SIG = { g: [0.1, 2.6, 0.7], y: [3, 1.7, 0.1], r: [3.2, 0.12, 0.08] };
   function drawSignals(inLM, night) {
     const m = props.signal;
-    for (const s of sigArms) { if (!inLM(s.x, s.y, 5)) continue; addProp(m, s); if (s.hit) continue; const st = window.signalState ? signalState(s.c, s.axis) : "r", c = SIG[st], o = st === "r" ? 0.42 : st === "g" ? -0.42 : 0, lx = Math.sin(s.a), ly = -Math.cos(s.a); for (const e of [0, -2.1]) glow(s.hx + lx * (o + e), s.hy + ly * (o + e), s.z + 5.72, 1.35, c[0] * 1.4, c[1] * 1.4, c[2] * 1.4); shine(s.hx, s.hy, 5.7, 2.4, c[0] * 2, c[1] * 2, c[2] * 2, 0.3 + night * 0.7); light(s.hx, s.hy, 9, c[0] * (0.1 + night * 0.3), c[1] * (0.1 + night * 0.3), c[2] * (0.1 + night * 0.3)); }
+    for (const s of sigArms) { if (!inLM(s.x, s.y, 5)) continue; addProp(m, s); if (s.hit) continue; const st = window.signalState ? signalState(s.c, s.axis) : "r", c = SIG[st], o = st === "r" ? 0.42 : st === "g" ? -0.42 : 0, lx = Math.sin(s.a), ly = -Math.cos(s.a); for (const e of [0, -2.1]) glow(s.hx + lx * (o + e), s.hy + ly * (o + e), s.z + 5.72, 1.35, c[0] * 1.4, c[1] * 1.4, c[2] * 1.4); shine(s.hx, s.hy, 5.7, 2.4, c[0] * 2, c[1] * 2, c[2] * 2, 0.3 + night * 0.7); if (night > 0) light(s.hx, s.hy, 9, c[0] * (0.1 + night * 0.3), c[1] * (0.1 + night * 0.3), c[2] * (0.1 + night * 0.3)); }
     for (const k in props) done(props[k]);
   }
   let frameDt = 0.016;
@@ -422,7 +429,7 @@ const R3 = (() => {
       place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0), (a.roll || 0) + (a.tip || 0)); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / (WHEEL[a.type] || 0.34)) % (Math.PI * 2); m.A.iMo.setXYZW(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 + (a === inMine ? 2 : 0) : 0, WRECK.pack(a)); } m.count++;
       if (m === near && a !== inMine) { const w = vehGlass[a.type], j = w.count++; for (const [q, b] of [[m.instanceMatrix, w.instanceMatrix], [m.A.iCol, w.A.iCol], [m.A.iSt, w.A.iSt], [m.A.iMo, w.A.iMo]]) { const s = q.itemSize; for (let e = 0; e < s; e++) b.array[j * s + e] = q.array[i * s + e]; } if (a.driver && !a.dead && folk && ((env.camMode || 0) < 2 || Math.hypot(a.x - camera.position.x, a.y - camera.position.z) < 30)) { const y = (a.z || 0) + 1; if (inside(eyes, a.x, y, a.y, 1.5) || mirOn && inside(mirE, a.x, y, a.y, 1.5)) SEATS.ride(a, m, i); } }
       const fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2;
-      if (under.count < under.max) { Eu.set(0, -a.a, 0); Q.setFromEuler(Eu); M4.compose(V.set(a.x, (a.z || 0) + 0.15 + (a.on || 0), a.y), Q, S.set(a.wid * 1.45, 1, a.len * 1.2)); under.setMatrixAt(under.count++, M4); }
+      if (under.count < under.max) { Eu.set(0, -a.a, 0); Q.setFromEuler(Eu); M4.compose(V.set(a.x, (a.z || 0) + 0.15 + (a.on || 0), a.y), Q, S.set(a.wid * (quality.occ ? 1.45 : 1.75), 1, a.len * (quality.occ ? 1.2 : 1.32))); under.setMatrixAt(under.count++, M4); }
       if (a.sig && a.driver && (U.uT.value * 1.4 + a.id * 0.37) % 1 < 0.5) for (const e of [L * 0.94, -L * 0.96]) aim(a.x + fx * e - fy * a.sig * a.wid * 0.44, a.y + fy * e + fx * a.sig * a.wid * 0.44, (a.z || 0) + 0.75, 0.6, 5, 1.9, 0.1, e > 0 ? fx : -fx, e > 0 ? fy : -fy, 0, 0.35);
       if (lit && !a.dead) for (const k of [-0.62, 0.62]) { light(a.x + fx * L - fy * k, a.y + fy * L + fx * k, 34, 1.5, 1.38, 1.12, 1, a.a, beamCut(a)); aim(a.x + fx * L - fy * k, a.y + fy * L + fx * k, (a.z || 0) + (a.type === "lifted" ? 1.34 : a.spec.ht > 1.7 ? 0.98 : 0.7), 0.6, 4.5, 4.2, 3.5, fx, fy, -0.05); }
       if (a.driver && !a.dead && (a.brake || lit)) for (const k of [-0.6, 0.6]) shine(a.x - fx * L - fy * k, a.y - fy * L + fx * k, 0.8, 1.5, a.brake ? 3 : 1.6, 0.08, 0.05, 0.4 + night * 0.6); if (a.driver && !a.dead && (a.brake || lit)) light(a.x - fx * L * 0.96, a.y - fy * L * 0.96, a.brake ? 8 : 5, a.brake ? 1.5 : 0.4, a.brake ? 0.05 : 0.015, 0.02, 2, a.a + Math.PI);

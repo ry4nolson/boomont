@@ -17,13 +17,13 @@ cd boomont/web && python3 -m http.server 8000
 
 open http://localhost:8000. press anything to start.
 
-wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and jump on foot. mouse aims and shoots, ctrl too. l is headlights, comma and period are blinkers. q or 1 to 4 switch guns. r radio, h horn or siren, m map and gps (tap a spot, then jump there. a saves/jumps on a pad), p pause. v goes from straight down to tilted to behind the car to in the car. hold a mouse button and drag (the game never locks the cursor): in the first two it slides the view off the car, up to 150 meters, in the last two it looks around. the right button, or shift, moves the camera over instead of turning it. in the car that's you leaning. let go and drive and it all comes back. with cops and missions on, left shoots at the cursor, right drags and aims, and shift with right moves over. c looks behind you. - and + or the wheel zooms in every view. speed pulls the camera up from wherever you left it.
+wasd or arrows move and drive. shift runs. e gets in, gets out, or takes somebody's car. space is handbrake in a car and jump on foot. mouse aims and shoots, ctrl too. l is headlights, comma and period are blinkers. q or 1 to 4 switch guns. t tries a mission again right after you blow it. r radio, h horn or siren, m map and gps (tap a spot, then jump there. a saves/jumps on a pad), p pause. v goes from straight down to tilted to behind the car to in the car. hold a mouse button and drag (the game never locks the cursor): in the first two it slides the view off the car, up to 150 meters, in the last two it looks around. the right button, or shift, moves the camera over instead of turning it. in the car that's you leaning. let go and drive and it all comes back. with cops and missions on, left shoots at the cursor, right drags and aims, and shift with right moves over. c looks behind you. - and + or the wheel zooms in every view. speed pulls the camera up from wherever you left it.
 
 it opens as just driving: you start in a car and the cops, missions, guns and pickups stay off until you turn on "cops and missions" in the pause menu (`SAVE.crime`).
 
 touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. drag anywhere on the right side to slide the view (from up top) or look around (behind the car or in it). two fingers move it over, and pinch to zoom. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
 
-controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn, run on foot. rb shoots from the car, lb switches guns, x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps). hold d-pad down and hit x for close, middle, far and in the car, or use the right stick to zoom. hold d-pad right and the right stick moves the camera over. view is the map, menu pauses. four things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), the right stick sliding the view in the first two, and holding d-pad right to move the camera over. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
+controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn, run on foot. rb shoots from the car, lb switches guns, x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps). hold d-pad down and hit x for close, middle, far and in the car, or use the right stick to zoom. hold d-pad right and the right stick moves the camera over. view is the map, menu pauses. four things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), the right stick sliding the view in the first two, and holding d-pad right to move the camera over. d-pad up tries a mission again right after you blow it. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
 
 the free look is `lookAround` in main.js. `camBase` is the way you're headed and `camYaw` is where the camera points, so steering and walking use the first one and drawing uses the second. let go in a moving car and it drifts back after about a second. parked, it stays put.
 
@@ -56,7 +56,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - paint shops clear your stars. pawn shops sell guns. both sit where osm says those businesses are.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
-- six missions from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town.
+- six missions from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town. how they work is under "the missions".
 - three radio stations, engines, sirens and rain, all synthesized.
 
 ## the code
@@ -139,6 +139,8 @@ wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from 
 
 `uHt` is a height map of whatever's near the camera, drawn from above every frame. it darkens ground next to tall things and stops street lights at walls. `TEX.litter` is one sheet of 16 flat things (manholes, leaves, weeds, patches). `litter()` in world.js lays them down, `clutter()` and `extras()` do the things that stand up. cars and people get `iMo` (steer, wheel spin, driver) per instance.
 
+what a pixel costs matters most, because every view pays it and `tools/budget.js` can't see it. shadows get read four times a pixel, not three.js's 16 (top of shaders.js, `shadowRoom` in render3d.js), and it's the same picture. `uLit` is 0 when no lamp is on, so nobody works out street lights at noon. keep new shader work behind a check like that when it's only for night, rain or up close.
+
 `Q` in main.js is the list of graphics levels. auto goes down one when it can't hold 30, never to go faster than that. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
 
 `web/awake.js` keeps the phone's screen on while you're playing, and lets it sleep on the pause menu. it uses the browser's wake lock, or a tiny hidden video where that's blocked. `AWAKE.how` in the console says which one is on.
@@ -147,7 +149,7 @@ wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from 
 
 two halves. the stress test finds out what a real phone or computer can take, and the budget keeps updates under it.
 
-**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about three minutes: every graphics level, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. the drives run the way the game does, held to an even 30 or 60, and say how many frames were late. it does every camera and ends with something you can copy and send. it doesn't change your settings.
+**the stress test** is `web/stress.js`. add `?stress` to the game's address or hit "stress test" in the pause menu. it takes about three minutes: every graphics level, behind the car again with contact shadows on, no glow and half the pixels, a wet night, then more and more cars and people till it drops under 28 frames a second, then the same with draw calls and with triangles, then a drive. the drives run the way the game does, held to an even 30 or 60, and say how many frames were late. it does every camera and ends with something you can copy and send. it doesn't change your settings.
 
 **the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. it unloads far off blocks between spots, so where it was before doesn't change the numbers. in the real game they hang around a while.
 
@@ -193,7 +195,7 @@ wall dirt is in the same file: it runs down from the top of the wall for a coupl
 
 **the top level.** `top` in `Q` (main.js) is for computers with room to spare. it gets shadows twice as sharp and sun shafts (`RAY_FRAG`, a quarter size pass that walks from every pixel toward the sun and counts open sky). phones start one level down and don't pay for any of it. the daytime color grade is in `COMPOSITE_FRAG` and everybody gets that one, it's about free.
 
-**contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on, only the top two levels have it, and the driver's seat skips it.
+**contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on. only the top level has it. phones start one level down, and reading the depth back costs them a lot, so there the dark patch under each car (`under` in render3d.js) gets bigger instead. the driver's seat skips it.
 
 blocks get built in small bites now (`buildChunk` is a generator), so driving into a new one hitches less than it used to.
 
@@ -208,6 +210,15 @@ the potholes and cracks don't change how anything drives. the curbs on the big r
 `r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`lanes` in traffic.js). signals lie on their side, red on the left.
 
 where two streets cross, only one gets drawn. two at the same height makes the graphics chip flip between them every frame, and the corner flickers. `beats` in world.js picks who's on top (bigger road first, then the wider street), and `lay` cuts everybody else out around it. bridges are left alone. anything new that's flat and sits at road height should go through `lay` too.
+
+## bends
+
+the map file draws a curve as a few straight pieces. `smooth()` in core.js rounds them off once at load, before heights, curbs, paint, traffic or the big map look at a road, so they all get the same curve. the file itself doesn't change.
+
+- ends, corners, signals and stop signs never move, because roads only connect where they share the exact same point. a street that carries on through a corner bends through that point.
+- little jogs of a foot or two get dropped first. a hard corner gets a corner you can drive, not a sweep through somebody's yard.
+- it only adds points where there's a bend. the numbers are in `BEND`. parking lots and driveways get fewer.
+- after touching it run `node tools/drivecheck.js`, `node tools/curbcheck.js` and `node tools/trafficcheck.js`.
 
 ## curbs
 
@@ -326,6 +337,18 @@ everybody else's tires hold as well as yours until you touch them. a hit sets `v
 a slick car doesn't get its grip back till it's done sliding. then `shaken` puts it back in its lane if it's on the road and pointed the right way. if not, it brakes, sits a couple seconds and drives back slow. if there's a building in the way or the car's too beat up, the driver gets out and leaves it there. chasing cops spin the same way.
 
 `node tools/shovecheck.js` shoves, taps and rear ends one of each on a straight street and says what broke. `--all` does every kind of car.
+
+## the missions
+
+turn on "cops and missions" in the pause menu and the orange letters on the map are jobs. drive up to one and stop, or tap it on the map and jump there. blow it and you get 25 seconds of "try again" (t, d-pad up, or tap it), and it stays in the pause menu after that.
+
+they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list of steps, and `getIn`, `goTo`, `grab` and `putIn` make most of the steps.
+
+- **places:** never type in a spot and hope. `street`, `tail`, `house`, `flats`, `bank` and `poi` find real ones, `road` puts it on the street, and cars and things slide over by themselves if there's a building in the way.
+- **clocks:** `drivetime(from, to, speed)` is how long the real route takes. add slack to that.
+- **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
+
+`node tools/missioncheck.js` has a robot play all six start to finish in about a minute. `--with pad,keys,touch` tries every kind of control, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
 
 ## what's solid and what breaks
 
