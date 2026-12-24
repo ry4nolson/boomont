@@ -17,14 +17,14 @@ const SEATS = (() => {
     if (type === "bus") for (let i = 1; i < 8; i++) for (const e of [-1, 1]) pad(e * 0.62, f.sit + 0.1, E[2] + 0.2 + i * 0.88, 0.42, 0.38, 0.07, seat, 0.1); else if (!["van", "truck", "swat"].includes(type) && back - E[2] > 1.2) { const z = E[2] + 0.88; pad(0, f.sit - 0.1, z - 0.1, HW * 0.86, 0.09, 0.27, seat); pad(0, f.sit + 0.2, Math.min(z + 0.2, back - 0.12), HW * 0.86, 0.3, 0.07, seat, 0.22); }
     grid((u, v) => f.dash(mix(-HW, HW, u), v), 4, 7, (0, top), (u, v) => [0, f.yT - 0.45, f.zL - 0.45]);
     m.q4([-HW, fl, f.zL - 0.3], [HW, fl, f.zL - 0.3], [HW, fl, back], [-HW, fl, back], floor, [0, -9, 0]);
-    const on = (r, a, o = 0) => [0, 1, 2].map(i => hub[i] + (i === 0 ? r * Math.sin(a) : up[i] * r * Math.cos(a)) + ax[i] * o); grid((u, v) => on(wr + Math.cos(v * TAU) * 0.017, u * TAU, Math.sin(v * TAU) * 0.017), 16, 4, dark, u => on(wr, (u + 0.03) * TAU));
+    const on = (r, a, o = 0) => [0, 1, 2].map(i => hub[i] + (i === 0 ? r * Math.sin(a) : up[i] * r * Math.cos(a)) + ax[i] * o); grid((u, v) => on(wr + Math.cos(v * TAU) * 0.017, u * TAU, Math.sin(v * TAU) * 0.017), 14, 3, dark, u => on(wr, (u + 0.03) * TAU));
     for (const a of [-1.45, 1.45, Math.PI]) m.q4(on(0.03, a - 0.7), on(0.03, a + 0.7), on(wr, a + 0.08), on(wr, a - 0.08), dark, on(0.1, a, -1)); pad(...on(0, 0, -0.01), 0.06, 0.045, 0.03, face, -f.tilt); m.tube([on(0, 0, -0.02), on(0, 0, -0.24)], 0.035, dark, 5);
     return m.done(0.4);
   }
   // cut the glass out of a close up car and put the seats in. gives back the glass
   function open(type, g) {
     const f = COCKPIT.fit(type, g), n = g.attributes.position.count, ix = g.index.array, p = g.attributes.position.array, part = g.attributes.part.array, seam = g.attributes.seam.array, clear = [], rest = []; at[type] = f; f.sit = Math.max(f.E[1] - 0.76, f.fl + 0.1);
-    { const w = f.cowl(f.HW * 0.9), z = f.ws0[2]; f.box = { value: new THREE.Vector4(z + 0.02, (w[2] - z) / (f.HW * f.HW * 0.81), f.back + 0.03, f.HW + 0.01) }; f.under = { value: new THREE.Vector2(f.fl, f.low + 0.05) }; if (type === "bus") { f.box.value.set(-3.64, 0, f.back, 1.08); f.under.value.set(1.6, 2.36); } }
+    { const w = f.cowl(f.HW * 0.9), z = f.ws0[2]; f.box = { value: new THREE.Vector4(z + 0.02, (w[2] - z) / (f.HW * f.HW * 0.81), f.back + 0.03, f.HW + 0.028) }; f.under = { value: new THREE.Vector2(f.fl, f.low + 0.05) }; if (type === "bus") { f.box.value.set(-3.64, 0, f.back, 1.08); f.under.value.set(1.6, 2.36); } }
     for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2], x = Math.abs(p[a * 3] + p[b * 3] + p[c * 3]) / 3, y = (p[a * 3 + 1] + p[b * 3 + 1] + p[c * 3 + 1]) / 3; (Math.round(part[a]) === PART.glass && (type === "ratrod" ? x < f.HW + 0.12 && y > f.low - 0.08 : type === "bus" ? x < 1 && p[a * 3 + 2] < -3.3 && p[a * 3 + 2] > -3.8 : seam[a * 2] > 9.5) ? clear : rest).push(a, b, c); }      // only real windows. mirrors and glass that's stuck on a wall stay solid
     const glass = new THREE.BufferGeometry(); glass.setIndex(clear);
     const s = furnish(type, f), k = s.attributes.position.count; s.attributes.seam.array.fill(IN); for (const i of s.index.array) rest.push(i + n);
