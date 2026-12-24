@@ -316,7 +316,7 @@ const GAME = (() => {
     const g = groundAt(x, y, player.z); if (g.z < player.z - 1.2) { x = player.x; y = player.y; } else player.z += (g.z - player.z) * Math.min(1, dt * 12); player.x = x; player.y = y;
     if (v > 0.5) { const da = angDiff(Math.atan2(player.vx, -player.vy), player.a); if (!(S.aimT > 0)) player.a += da * Math.min(1, dt * 12); player.phase += dt * v * 2.5; const st = Math.floor(player.phase / Math.PI); if (st !== S.stepN) { S.stepN = st; SFX.step(wet); } } player.amp += ((v > 5 ? 1 : v > 0.5 ? 0.6 : 0) - player.amp) * Math.min(1, dt * 10);
     if (S.run && (S.runT = Math.hypot(pad.x, pad.y) > 0.2 ? 0 : (S.runT || 0) + dt) > 0.4) S.run = 0; if (player.hop || S.hopV) { S.hopV -= 15 * dt; player.hop = Math.max(0, (player.hop || 0) + S.hopV * dt); if (!player.hop) { S.hopV = 0; SFX.step(wet); } }
-    if (wet) { S.swim = (S.swim || 0) + dt; if (Math.random() < dt * 9) R3.puff({ x: player.x, y: player.y, z: 0.1, vx: rand(-1, 1), vy: rand(-1, 1), vz: 2, life: 0.5, size: 0.2, grow: 0.6, r: 0.7, g: 0.78, b: 0.8, a: 0.5, grav: 9 }); if (S.swim > 4) { hurt(player, 22 * dt, 0, 0, null); } } else { S.swim = 0; if (g.road) S.lastSafe = [player.x, player.y, player.z]; }
+    if (wet) { const t0 = S.swim || 0; S.swim = M ? 0.01 : t0 + dt; if (t0 < 25 && S.swim >= 25) HUD.toast("you're wore out. get to the bank.", 3); if (Math.random() < dt * 9) R3.puff({ x: player.x, y: player.y, z: 0.1, vx: rand(-1, 1), vy: rand(-1, 1), vz: 2, life: 0.5, size: 0.2, grow: 0.6, r: 0.7, g: 0.78, b: 0.8, a: 0.5, grav: 9 }); if (S.swim > 30) hurt(player, 12 * dt, 0, 0, null); } else { S.swim = 0; if (g.road) S.lastSafe = [player.x, player.y, player.z]; }
   }
 
   // ---------------------------------------------------------------- guns
