@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- road work. seven spots around town, with lanes shut, barrels, a digger and four guys looking at a hole. done in 2030. you can drive through all of it.
 - a little blue hatchback, the tantrum. somebody asked. look for it in traffic.
 - a phone does everything the keyboard and controller do. shoot from the car, punch with a gun out, sprint, horn, headlights, blinkers, look back.
 - "what the buttons do" is in the pause menu, and it says how to change guns (hold lb).
