@@ -23,14 +23,14 @@ const HUD = (() => {
   }
 
   // ---------------------------------------------------------------- maps
-  const ROAD_COL = ["#ffb35c", "#f0a65a", "#cfc7b4", "#bdb6a6", "#a9a498", "#c08c56", "#807d76"], ICON = { mission: "#ffb03a", target: "#ffd23f", spray: "#5fd08a", pawn: "#7db7ff", food: "#ff8f4a", wash: "#5fd4ec", cop: "#ff4a4a", way: "#d58bff" };
+  const ROAD_COL = ["#ffb35c", "#f0a65a", "#cfc7b4", "#bdb6a6", "#a9a498", "#c08c56", "#807d76"], ICON = { mission: "#ffb03a", target: "#ffd23f", spray: "#5fd08a", pawn: "#7db7ff", food: "#ff8f4a", wash: "#5fd4ec", booth: "#ff6fae", cop: "#ff4a4a", way: "#d58bff" };
   function buildMini() {
     const B = MAP.bounds, w = Math.ceil((B[2] - B[0]) * miniS), h = Math.ceil((B[3] - B[1]) * miniS); mini = document.createElement("canvas"); mini.width = w; mini.height = h; const m = mini.getContext("2d"), path = p => { m.moveTo((p[0] - B[0]) * miniS, (p[1] - B[1]) * miniS); for (let i = 2; i < p.length; i += 2) m.lineTo((p[i] - B[0]) * miniS, (p[i + 1] - B[1]) * miniS); };
     m.fillStyle = "#24271f"; m.fillRect(0, 0, w, h); m.fillStyle = "#2f3a26"; for (const a of MAP.areas) if (/park|pitch|wood|cem/.test(a.k)) { m.beginPath(); path(a.p); m.fill(); } m.fillStyle = "#1e4a5c"; for (const wt of MAP.water) { if (wt.k === "wet") continue; m.beginPath(); for (const r of wt.o) path(r); for (const r of wt.i) path(r); m.fill("evenodd"); }
     m.strokeStyle = "#1e4a5c"; m.lineCap = "round"; for (const r of MAP.rivers) { if (r.w < 10) continue; m.lineWidth = Math.max(1, r.w * miniS); m.beginPath(); path(r.p); m.stroke(); } m.fillStyle = "#44443f"; m.beginPath(); for (const b of MAP.buildings) path(b.p); m.fill();
     for (const [c, lw] of [[6, 0.9], [5, 1.4], [4, 1.6], [3, 1.9], [2, 2.3], [1, 2.8], [0, 3.2]]) { m.strokeStyle = ROAD_COL[c]; m.lineWidth = lw; m.beginPath(); for (const r of MAP.roads) if (r.c === c) path(r.p); m.stroke(); }
   }
-  const letterOf = p => p.kind === "food" ? "t" : p.kind === "wash" ? "w" : p.n ? "o" : p.kind === "spray" ? "s" : "$";
+  const letterOf = p => p.kind === "food" ? "t" : p.kind === "wash" ? "w" : p.kind === "booth" ? "f" : p.n ? "o" : p.kind === "spray" ? "s" : "$";
   const icons = () => { const l = []; for (const p of GAME.places) if (SAVE.crime || p.n) l.push([p.x, p.y, ICON[p.kind], letterOf(p), 1]); for (const m of MISSIONS.open()) l.push([m.at.x, m.at.y, ICON.mission, m.letter, 0]); if (MISSIONS.target) l.push([MISSIONS.target.x, MISSIONS.target.y, ICON.target, "", 0]); else if (waypoint) l.push([waypoint.x, waypoint.y, ICON.way, "", 0]); for (const f of NET.friends) l.push([f.x, f.y, f.col, f.name[0], 0]); return l; };
   function dot(g, x, y, col, ch, r) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 2; g.strokeStyle = "rgba(0,0,0,.75)"; g.stroke(); if (ch) { g.fillStyle = "#15130f"; g.font = `800 ${r * 1.55}px "Barlow Condensed", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(ch, x, y + 0.5); } }
   // the compass. rot is how far the map is turned, and red points at real north. the letters stay right side up. all four only when there's room to read them
@@ -50,7 +50,7 @@ const HUD = (() => {
     const shops = GAME.places.filter(p => SAVE.crime || p.n), same = l => shops.find(p => p.n === l.n && Math.hypot(p.x - l.x, p.y - l.y) < 150);      // a landmark that's also a shop only gets the one marker
     for (const l of WORLD.landmarks) if (!same(l)) add(l.x, l.y, 5, l.look[1] === "#ffffff" ? l.look[0] : l.look[1], "", placeOf(l), { pin: true, name: l });
     const R = H < 500 ? 8 : 10;
-    for (const p of shops) { const l = WORLD.landmarks.find(l => same(l) === p); add(p.x, p.y, R, ICON[p.kind], letterOf(p), { x: p.x, y: p.y, n: p.n || HAVE[p.kind], k: 7 }, l && { name: l }); }
+    for (const p of shops) { if (p.kind === "booth" && MISSIONS.open().some(m => Math.hypot(m.at.x - p.x, m.at.y - p.y) * view.s < 27)) continue; const l = WORLD.landmarks.find(l => same(l) === p); add(p.x, p.y, R, ICON[p.kind], letterOf(p), { x: p.x, y: p.y, n: p.n || HAVE[p.kind], k: 7 }, l && { name: l }); }      // the booth's job starts across the street from it, so zoomed out you just get the job
     for (const m of MISSIONS.open()) add(m.at.x, m.at.y, R, ICON.mission, m.letter, { x: m.at.x, y: m.at.y, n: m.name, k: 7 }, { name: { n: m.name }, job: true });
     for (const q of SAVE.spots) add(q.x, q.y, R - 2, "#7fd4ff", "", q);
     const aim = MISSIONS.target || waypoint; if (aim) add(aim.x, aim.y, 10, MISSIONS.target ? ICON.target : ICON.way, "", null, { top: true }); for (const f of NET.friends) add(f.x, f.y, 10, f.col, f.name[0], null, { top: true }); add(car.x, car.y, 11, "", "", null, { top: true, me: true });
