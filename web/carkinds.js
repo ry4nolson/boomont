@@ -1,6 +1,7 @@
 // what makes each car itself. sizes come from VEH so nothing about how they drive changes. z is minus at the nose. the toolbox is in cars.js
 "use strict";
 function carGeometry(type, hi = true) {
+  if (type === "ratrod") return RATROD.geometry(hi);
   const { Car, body, cab, crv, lin, sm, mix, mirror, handles, rearC, frontC, slats, ribs, signRear, lightbar, tips, fin, around } = CARS;
   const s = VEH[type], m = new Car(hi), L = s.len, W = s.wid / 2, H = s.ht, P = PART, ZF = -L / 2, ZR = L / 2, arch = (z, r, R) => ({ z, r, R: R || r + 0.055 });
   m.half = W;
