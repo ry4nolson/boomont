@@ -120,6 +120,8 @@
     body.touch #tc :is(#t-map, #t-pause) { top: calc(var(--r) + var(--st)); } body.touch #tc :is(#t-pause, #t-cam) { right: calc(92px + var(--sr)); } body.touch #tc :is(#t-cam, #t-in) { top: calc(var(--r) + 56px + var(--st)); } body.touch #tc :is(#t-radio, #t-out) { top: calc(var(--r) + 112px + var(--st)); }
     body.touch.playing #b-full { left: auto; right: calc(18px + var(--sr)); top: calc(var(--r) + 168px + var(--st)); }
     body.touch #tc #t-more { right: calc(92px + var(--sr)); top: calc(var(--r) + 168px + var(--st)); } #tc #t-fire { width: 60px; height: 60px; font-size: 15px; right: calc(126px + var(--sr)); bottom: calc(184px + var(--sb)); } }
+  /* upright, the meter and the clock go under the street name. in the middle they were behind the buttons */
+  @media (orientation: portrait) and (max-width: 639px) { body.touch #top { left: calc(14px + var(--sl)); top: calc(172px + var(--st)); transform: none; justify-items: start; } body.touch #meter { flex-wrap: wrap; gap: 4px; width: 172px; line-height: 1.1; } body.touch #meter i { width: 150px; } }
   @media (orientation: portrait) and (max-width: 383px) { #tc #stick { left: calc(82px + var(--sl)); } }
   @media (orientation: landscape) and (max-height: 340px) { #tc #stick { top: calc(100% - 86px - var(--sb)); } }
   @media (orientation: landscape) and (max-height: 450px) { body.touch #tc :is(#t-in, #t-out, #t-radio, #t-more) { top: calc(var(--r) + 54px + var(--st)); } body.touch #tc #t-more { right: calc(200px + var(--sr)); } body.touch #tc #t-out { right: calc(72px + var(--sr)); } body.touch #tc #t-radio { right: calc(126px + var(--sr)); } body.touch #tc #t-door { right: calc(244px + var(--sr)); bottom: calc(28px + var(--sb)); }
