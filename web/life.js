@@ -18,7 +18,7 @@ const LIFE = (() => {
     const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.vertexShader = FLAP + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n" + POSE); };
     mesh = new THREE.InstancedMesh(g, m, MAX); mesh.customDepthMaterial = d; mesh.castShadow = true; mesh.frustumCulled = false; mesh.count = 0; mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); R3.scene.add(mesh);
   }
-  const KIND = [{ c: [0.012, 0.013, 0.02], s: 1.25, n: [7, 20] }, { c: [0.2, 0.21, 0.24], s: 1.3, n: [5, 14] }, { c: [0.85, 0.85, 0.82], s: 2.3, n: [2, 4] }];      // grackles, pigeons, cattle egrets
+  const KIND = [{ c: [0.045, 0.045, 0.06], s: 0.95, n: [5, 12] }, { c: [0.2, 0.21, 0.24], s: 1.3, n: [5, 14] }, { c: [0.85, 0.85, 0.82], s: 2.3, n: [2, 4] }];      // grackles, pigeons, cattle egrets
   const clearSpot = (x, y) => !buildingAt(x, y) && !inWater(x, y);
   function flock(first) {
     const a = Math.random() * 7, r = first ? rnd(14, 60) : rnd(50, 85), x = camX + Math.cos(a) * r, y = camY + Math.sin(a) * r; if (!clearSpot(x, y) || !WORLD.clearOfRoads(x, y, 1.5)) return;
