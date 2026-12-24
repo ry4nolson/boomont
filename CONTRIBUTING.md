@@ -15,7 +15,7 @@ open http://localhost:8000. nothing to install, no build step. change a file in 
 
 1. fork the repo on github, then make a branch: `git checkout -b my-thing`
 2. one thing per pull request. small ones go in faster.
-3. if you can see it in the game, put a screenshot in the pull request.
+3. if you can see it in the game, put a screenshot in the pull request. there's also a "try it" line down by the checks that opens your version, so anybody can play it.
 4. going to spend more than an evening on it? open an issue first, so two people don't build the same thing.
 
 nothing you send can change the live game until it gets merged, so don't worry about breaking it.
