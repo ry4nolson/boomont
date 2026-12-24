@@ -58,7 +58,7 @@ const GAME = (() => {
   }
   function drive(v, gas, steer, hb, dt) {
     const sp = v.spec, [fx, fy] = fwd(v.a), rx = -fy, ry = fx, g = groundAt(v.x, v.y, v.z); let vf = v.vx * fx + v.vy * fy, vr = v.vx * rx + v.vy * ry;
-    const walkUp = curbs(v, vf, dt); vf *= v.ks; const road = g.road, seg = g.seg, off = !road && !walkUp && WORLD.urbanAt(v.x, v.y) < 0.5, mud = off && sp !== VEH.lifted && sp !== VEH.pickup ? 1 : 0, wet = env.wet * 0.24, flood = (env.flood || 0) > 0.05 && v.z < 0.5 ? (v.type === "lifted" ? 0.9 : 0.42) : 1;
+    const walkUp = curbs(v, vf, dt); vf *= v.ks; const road = g.road, seg = g.seg, off = !road && !walkUp && WORLD.urbanAt(v.x, v.y) < 0.5, mud = off && sp !== VEH.lifted && sp !== VEH.pickup && !sp.dirt ? 1 : 0, wet = env.wet * 0.24, flood = (env.flood || 0) > 0.05 && v.z < 0.5 ? (v.type === "lifted" || sp.dirt ? 0.9 : 0.42) : 1;
     v.road = road; v.sinking = v.sinking || 0;
     // up a bank and off the top: whatever climb you had, you keep
     const climb = v.vx * g.gx + v.vy * g.gy, bank = g.bank; let grip = 1;
@@ -74,7 +74,7 @@ const GAME = (() => {
     const top = (mud ? 25 : off ? 34 : road && road.c <= 1 ? sp.top * 1.08 : sp.top) * flood * (v.boost || 1);
     if (v.sinking) { v.sinking += dt; const k = Math.exp(-3 * dt); vf *= k; vr *= k; gas = 0; }
     // a go kart. the tires stick about four times as well as real ones, turning doesn't cost you gas or brakes, and it only slides when you ask it to
-    const mu = sp.mu * (mud ? 0.72 : off ? 0.8 : 1) * (1 - wet * 0.5), MG = mu * 11.5 * grip + 0.001, LAT = (0.35 + 0.65 * mu) * 37 * grip + 0.001, s = Math.abs(vf), base = sp.len * 0.58, P = sp.pw * (v.boost || 1);
+    const mu = sp.mu * (mud ? 0.72 : off && !sp.dirt ? 0.8 : 1) * (1 - wet * 0.5), MG = mu * 11.5 * grip + 0.001, LAT = (0.35 + 0.65 * mu) * 37 * grip + 0.001, s = Math.abs(vf), base = sp.len * 0.58, P = sp.pw * (v.boost || 1);
     const BR = (0.5 + 0.5 * mu) * 30 * grip + 0.001;                             // brakes, about 3 g. grass and rain barely take any off
     // drifting, your car only. a tap of the handbrake, or a stomp on the brake while you're turning, kicks the back out. gas and steering keep it out for a second after you let go.
     // keep holding it off the gas and it quits drifting and stops you. going straight there's nothing to drift, so that comes right away
@@ -85,7 +85,7 @@ const GAME = (() => {
     if (gas > 0) { if (vf < -0.3) af = BR * gas; else { af = Math.min(sp.pull * MG, P / Math.max(3, vf)) * gas * (v.shift > 0 ? 0.7 : 1); if (vf > top) af = 0; } }
     else if (gas < 0) af = vf > 0.4 ? BR * gas * (kick ? 0.4 : 1) : vf > -9 ? 3 * gas : 0;
     if (hb && s > 0.3) af = gas > 0 && s > 5 ? MG * (mine ? 0.45 * gas : -0.2) : -Math.sign(vf) * MG * lerp(0.45, 1.4, hard);      // stay on the gas and the slide keeps going
-    const was = vf; vf += af * dt; vf -= Math.sign(vf) * Math.min(s, ((grip ? lerp(2.6, 0.15, Math.min(1, Math.abs(gas) * 4)) : 0.55) + (off ? 0.9 : 0) + P / sp.top ** 3 * vf * vf * (flood < 1 ? (v.type === "lifted" ? 5 : 14) : 1)) * dt); if (vf > top * 1.02 && flood === 1) vf -= (vf - top) * dt; if (!gas && s < 0.25 || (gas < 0 && was > 0.4 && vf < 0)) vf = 0;
+    const was = vf; vf += af * dt; vf -= Math.sign(vf) * Math.min(s, ((grip ? lerp(2.6, 0.15, Math.min(1, Math.abs(gas) * 4)) : 0.55) + (off && !sp.dirt ? 0.9 : 0) + P / sp.top ** 3 * vf * vf * (flood < 1 ? (v.type === "lifted" || sp.dirt ? 5 : 14) : 1)) * dt); if (vf > top * 1.02 && flood === 1) vf -= (vf - top) * dt; if (!gas && s < 0.25 || (gas < 0 && was > 0.4 && vf < 0)) vf = 0;
     // full lock when parking, less as you speed up, never more than the tires can hold. your car calms down on top of that past 30 mph or so, half as sharp by 80. drifting gets all of it
     const calm = mine ? lerp(1, 0.5, clamp((s - 12) / 24, 0, 1) * (1 - D) * (v.rub > 0 ? 0 : 1)) : 1, lock = Math.min(0.6, Math.atan(base * LAT * calm / Math.max(4, vf * vf))), yaw = vf * Math.tan(steer * lock) / base * lerp(1, mine ? 1.8 * clamp(1.05 - Math.abs(vr) / Math.max(5, s), 0, 1) : 1.25 * clamp(1.5 - Math.abs(vr) / Math.max(5, s), 0, 1), D);
     // it turns around the back axle, so the nose goes where you point it and the tail follows. turning around the middle swings the tail out like a boat
@@ -102,7 +102,7 @@ const GAME = (() => {
     if (v.z > 1.2 && seg && !seg.bank && !v.air) {                              // guard rails: slide along them instead of flying off
       const q = groundAt(v.x, v.y, v.z); if (q.z < v.z - 0.9) { const dx = seg.bx - seg.ax, dy = seg.by - seg.ay, L = Math.hypot(dx, dy) || 1, al = (v.vx * dx + v.vy * dy) / L, im = Math.sqrt(Math.max(0, v.vx ** 2 + v.vy ** 2 - al * al)); v.vx = dx / L * al * 0.985; v.vy = dy / L * al * 0.985; v.x = ox + v.vx * dt; v.y = oy + v.vy * dt; if (groundAt(v.x, v.y, v.z).z < v.z - 0.9) { v.x = ox; v.y = oy; v.vx *= 0.5; v.vy *= 0.5; } if (im > 3) { sparks(v.x, v.y, v.z + 0.6, 5); impact(v, im * 0.6); } }
     }
-    trail(v, dt, fx, fy, s, vr, off, mud);
+    trail(v, dt, fx, fy, s, vr, off, mud || off && sp.dirt);
     const ax = clamp((vf - (v.pf || 0)) / Math.max(dt, 0.001), -14, 9); v.pf = vf; v.pitch += (clamp(ax * 0.0024, -0.026, 0.018) - v.pitch) * Math.min(1, dt * 14);
     // the body leans a little to the outside of the turn, two degrees at most. plus is right side up
     v.roll += (clamp(v.av * vf * 0.001, -0.035, 0.035) * (sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 14);
@@ -260,7 +260,7 @@ const GAME = (() => {
     dryOff(v, x, y, spot.z || 0, s.a); return "";
   }
   // cars that always come back. one of each, and when it isn't with you it's in its spot, fixed. to add one, add a line: what it is, its color (0 for the usual), and where it waits
-  const KEPT = [["ratrod", 0, { x: -2559.2, y: 765.5, a: Math.PI }]], NEARBY = 250; let keptT = 0, wasX = null, wasY = 0;
+  const KEPT = [["ratrod", 0, { x: -2559.2, y: 765.5, a: Math.PI }], ["sxs", 0, { x: -2556.8, y: 765.5, a: Math.PI }]], NEARBY = 250; let keptT = 0, wasX = null, wasY = 0;
   function keepCars(dt) {
     const hop = wasX !== null && Math.hypot(player.x - wasX, player.y - wasY) > 60; wasX = player.x; wasY = player.y;      // you jumped across town or woke up somewhere, so nothing's on screen yet
     if ((keptT -= dt) > 0 && !hop || S.dead || S.busted || S.enter) return; keptT = 0.5;
