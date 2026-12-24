@@ -57,18 +57,19 @@ const GAME = (() => {
     if (v.sinking) { v.sinking += dt; const k = Math.exp(-3 * dt); vf *= k; vr *= k; gas = 0; }
     // a go kart. the tires stick about four times as well as real ones, turning doesn't cost you gas or brakes, and it only slides if you pull the handbrake
     const mu = sp.mu * (mud ? 0.72 : off ? 0.8 : 1) * (1 - wet * 0.5), MG = mu * 11.5 * grip + 0.001, LAT = (0.35 + 0.65 * mu) * 37 * grip + 0.001, s = Math.abs(vf), base = sp.len * 0.58, P = sp.pw * (v.boost || 1);
+    const BR = (0.5 + 0.5 * mu) * 30 * grip + 0.001;                             // brakes, about 3 g. grass and rain barely take any off
     let af = 0; if (v.shift > 0) v.shift -= dt;
-    if (gas > 0) { if (vf < -0.3) af = MG * gas; else { af = Math.min(sp.pull * MG, P / Math.max(3, vf)) * gas * (v.shift > 0 ? 0.7 : 1); if (vf > top) af = 0; } }
-    else if (gas < 0) af = vf > 0.4 ? MG * 1.25 * gas : vf > -9 ? 3 * gas : 0;
-    if (hb && s > 0.3) af = -Math.sign(vf) * MG * (gas > 0 && s > 5 ? 0.2 : 0.45);      // stay on the gas and the slide keeps going
+    if (gas > 0) { if (vf < -0.3) af = BR * gas; else { af = Math.min(sp.pull * MG, P / Math.max(3, vf)) * gas * (v.shift > 0 ? 0.7 : 1); if (vf > top) af = 0; } }
+    else if (gas < 0) af = vf > 0.4 ? BR * gas : vf > -9 ? 3 * gas : 0;
+    if (hb && s > 0.3) af = -Math.sign(vf) * MG * (gas > 0 && s > 5 ? 0.2 : v === car ? 1.4 : 0.45);      // stay on the gas and the slide keeps going. off it, you stop
     const was = vf; vf += af * dt; vf -= Math.sign(vf) * Math.min(s, ((grip ? lerp(2.6, 0.15, Math.min(1, Math.abs(gas) * 4)) : 0.55) + (off ? 0.9 : 0) + P / sp.top ** 3 * vf * vf * (flood < 1 ? 14 : 1)) * dt); if (vf > top * 1.02 && flood === 1) vf -= (vf - top) * dt; if (!gas && s < 0.25 || (gas < 0 && was > 0.4 && vf < 0)) vf = 0;
     // full lock when parking, less as you speed up, never more than the tires can hold
     const lock = Math.min(0.6, Math.atan(base * LAT / Math.max(4, vf * vf))), yaw = vf * Math.tan(steer * lock) / base * (hb && s > 5 ? 1.25 * clamp(1.5 - Math.abs(vr) / Math.max(5, s), 0, 1) : 1);
     // it turns around the back axle, so the nose goes where you point it and the tail follows. turning around the middle swings the tail out like a boat
     const loose = hb && s > 5, tail = loose || !grip ? 0 : v.av * sp.len * 0.27, slip = Math.abs(vr - tail);
     v.av += ((grip ? yaw : v.av * 0.9) - v.av) * Math.min(1, dt * (v.knock > 0 ? 3 : loose || slip > 2.6 ? 12 : 24)); if (v.knock > 0) v.knock -= dt; v.a += v.av * dt;
-    const hold = loose ? MG * 0.55 : LAT * 1.6; vr -= clamp((vr - tail) * Math.min(40, 0.9 / dt), -hold, hold) * dt; vf -= tail * v.av * dt;      // that last bit keeps turning from adding speed
-    const slide = grip && slip > 2.6 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (grip && gas < -0.95 && s > 9); v.slide = slide ? Math.min(1, slip / 7 + 0.3) : 0; v.speedF = vf;
+    const hold = loose ? MG * (gas > 0 || v !== car ? 0.55 : 1.4) : LAT * 1.6; vr -= clamp((vr - tail) * Math.min(40, 0.9 / dt), -hold, hold) * dt; vf -= tail * v.av * dt;      // that last bit keeps turning from adding speed
+    const slide = grip && slip > 2.6 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (grip && gas < -0.95 && s > 13); v.slide = slide ? Math.min(1, slip / 7 + 0.3) : 0; v.speedF = vf;
     const GR = [0, 7.5, 13, 20, 28, 37, 80]; let ge = v.gear || 0; if (gas >= 0 && s > GR[ge + 1] * (0.62 + 0.38 * Math.max(0, gas)) && ge < 5) { ge++; if (gas > 0.5) { v.shift = 0.16; if (v.type === "ratrod" && s > 8) for (const k of [-1, 1]) for (let i = 0; i < 5; i++) R3.puff({ x: v.x - fx * 2 + rx * k * 0.5, y: v.y - fy * 2 + ry * k * 0.5, z: v.z + 0.35, vx: v.vx * 0.8 - fx * rand(1, 4), vy: v.vy * 0.8 - fy * rand(1, 4), vz: rand(0, 0.6), life: rand(0.07, 0.2), size: 0.13, grow: 1.4, r: 6, g: rand(1.6, 3), b: 0.4, a: 0.8 }); } } else if (ge > 0 && s < GR[ge] * (0.5 + 0.38 * Math.max(0, gas)) - 0.8) ge--; v.gear = ge; v.rpm = 0.16 + 0.84 * clamp(s / GR[ge + 1], 0, 1);
     v.vx = fx * vf + rx * vr; v.vy = fy * vf + ry * vr; const ox = v.x, oy = v.y; v.x += v.vx * dt; v.y += v.vy * dt;
     if (g.wall || !v.air && groundAt(v.x, v.y, v.z).wall) { const n = Math.hypot(v.vx, v.vy); v.x = ox - v.vx * dt; v.y = oy - v.vy * dt; v.vx *= -0.25; v.vy *= -0.25; if (n > 3) { sparks(v.x, v.y, v.z + 0.6, 6); impact(v, n); } }      // the walls under an overpass are holding up dirt
