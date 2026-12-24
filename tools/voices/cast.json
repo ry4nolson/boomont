@@ -2,6 +2,7 @@
   "about": "who reads what for tools/voices.js. id is an elevenlabs voice. stock or library voices only, never a copy of a real person. monica and carolyn most of all. ryan picked jessica for monica and kesa for carolyn. kesa's accent is kesa's own, don't tell it to do one. lead goes in front of everything they say.",
   "model": "eleven_v4",
   "settings": { "stability": 0.5, "similarity_boost": 0.75 },
+  "talk": { "stability": 0.7, "similarity_boost": 0.75 },
   "voices": {
     "monica": { "want": "warm southern woman, 50s, unhurried, church lady, tired but kind", "name": "Jessica", "id": "cgSgspJ2msm6clMCkdW9", "lead": "[strong southern accent]" },
     "carolyn": { "want": "southern woman, 50s, quick, dry, warm underneath", "name": "Kesa", "id": "A2YXU4WQdM14YT3hVcji" },
@@ -14,10 +15,10 @@
     "unit 8": { "want": "young woman, upbeat", "name": "Sarah", "id": "EXAVITQu4vr4xnSDxMaL", "lead": "[southern accent]" },
     "unit 9": { "want": "older man, sheepish", "name": "Callum", "id": "N2lVS1w4EtoT3dr4eOWO", "lead": "[southern accent]" },
     "unit 12": { "want": "young man, nervous", "name": "Will", "id": "bIHbv24MWmeRgasZH58o", "lead": "[southern accent]" },
-    "lady": { "want": "older southern woman", "name": "Matilda", "id": "XrExE9yKIg1WjnnlVkGX", "lead": "[southern accent]" },
-    "gal": { "want": "younger woman", "name": "Sarah", "id": "EXAVITQu4vr4xnSDxMaL", "lead": "[southern accent]" },
-    "fella": { "want": "older southern man", "name": "Bill", "id": "pqHfZKP75CvOlQylNhV4", "lead": "[southern accent]" },
-    "guy": { "want": "younger man", "name": "Chris", "id": "iP95p4xoKVk53GoZ742B", "lead": "[southern accent]" }
+    "lady": { "want": "older southern woman, nothing like monica or carolyn", "name": "Grandma Rachel", "id": "0rEo3eAjssGDUCXHYENf" },
+    "gal": { "want": "younger woman, loud, thick drawl", "name": "Ruthie Jo", "id": "MgqVq3OCTPeVHCEDr4HU" },
+    "fella": { "want": "raspy old timer", "name": "Jessie", "id": "KgUSWQPFmuiZ5ycRbnty" },
+    "guy": { "want": "southern man", "name": "Cowboy Chris", "id": "o3VpiaQ9JcGIFpOrkHHf" }
   },
   "callers": {
     "there's a gator on my porch.": "lady", "he's ON the screen.": "lady",
