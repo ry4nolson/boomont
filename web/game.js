@@ -55,20 +55,26 @@ const GAME = (() => {
     if (!v.sinking && !v.air && sinksAt(v.x, v.y, v.z)) { v.sinking = 0.01; SFX.splash(v.x, v.y); for (let i = 0; i < 14; i++) R3.puff({ x: v.x, y: v.y, z: 0.2, vx: rand(-4, 4), vy: rand(-4, 4), vz: rand(2, 7), life: 0.9, size: 0.4, grow: 1, r: 0.7, g: 0.78, b: 0.82, a: 0.6, grav: 12 }); }
     const top = (mud ? 25 : off ? 34 : road && road.c <= 1 ? sp.top * 1.08 : sp.top) * flood * (v.boost || 1);
     if (v.sinking) { v.sinking += dt; const k = Math.exp(-3 * dt); vf *= k; vr *= k; gas = 0; }
-    // a go kart. the tires stick about four times as well as real ones, turning doesn't cost you gas or brakes, and it only slides if you pull the handbrake
+    // a go kart. the tires stick about four times as well as real ones, turning doesn't cost you gas or brakes, and it only slides when you ask it to
     const mu = sp.mu * (mud ? 0.72 : off ? 0.8 : 1) * (1 - wet * 0.5), MG = mu * 11.5 * grip + 0.001, LAT = (0.35 + 0.65 * mu) * 37 * grip + 0.001, s = Math.abs(vf), base = sp.len * 0.58, P = sp.pw * (v.boost || 1);
     const BR = (0.5 + 0.5 * mu) * 30 * grip + 0.001;                             // brakes, about 3 g. grass and rain barely take any off
+    // drifting, your car only. a tap of the handbrake, or a stomp on the brake while you're turning, kicks the back out. gas and steering keep it out for a second after you let go.
+    // keep holding it off the gas and it quits drifting and stops you. going straight there's nothing to drift, so that comes right away
+    const mine = v === car, turning = Math.abs(steer) > 0.35; v.hbT = hb ? (v.hbT || 0) + dt : 0; v.brT = mine && v.stomp && !hb ? (v.brT || 0) + dt : 0;
+    const kick = v.brT > 0 && v.brT < 0.25 && turning && s > 9 && grip, loose = (hb || kick) && s > 5, hard = mine && gas <= 0 ? clamp((v.hbT - (turning || Math.abs(vr) > 3 ? 0.45 : 0.08)) * 4, 0, 1) : 0;
+    v.drift = loose ? 1 : mine && grip && s > 5 ? Math.max(0, (v.drift || 0) - dt / (gas > 0 && turning && !v.brT ? 1.1 : 0.2)) : 0; const D = v.drift;
     let af = 0; if (v.shift > 0) v.shift -= dt;
     if (gas > 0) { if (vf < -0.3) af = BR * gas; else { af = Math.min(sp.pull * MG, P / Math.max(3, vf)) * gas * (v.shift > 0 ? 0.7 : 1); if (vf > top) af = 0; } }
-    else if (gas < 0) af = vf > 0.4 ? BR * gas : vf > -9 ? 3 * gas : 0;
-    if (hb && s > 0.3) af = -Math.sign(vf) * MG * (gas > 0 && s > 5 ? 0.2 : v === car ? 1.4 : 0.45);      // stay on the gas and the slide keeps going. off it, you stop
+    else if (gas < 0) af = vf > 0.4 ? BR * gas * (kick ? 0.4 : 1) : vf > -9 ? 3 * gas : 0;
+    if (hb && s > 0.3) af = gas > 0 && s > 5 ? MG * (mine ? 0.45 * gas : -0.2) : -Math.sign(vf) * MG * lerp(0.45, 1.4, hard);      // stay on the gas and the slide keeps going
     const was = vf; vf += af * dt; vf -= Math.sign(vf) * Math.min(s, ((grip ? lerp(2.6, 0.15, Math.min(1, Math.abs(gas) * 4)) : 0.55) + (off ? 0.9 : 0) + P / sp.top ** 3 * vf * vf * (flood < 1 ? 14 : 1)) * dt); if (vf > top * 1.02 && flood === 1) vf -= (vf - top) * dt; if (!gas && s < 0.25 || (gas < 0 && was > 0.4 && vf < 0)) vf = 0;
     // full lock when parking, less as you speed up, never more than the tires can hold
-    const lock = Math.min(0.6, Math.atan(base * LAT / Math.max(4, vf * vf))), yaw = vf * Math.tan(steer * lock) / base * (hb && s > 5 ? 1.25 * clamp(1.5 - Math.abs(vr) / Math.max(5, s), 0, 1) : 1);
+    const lock = Math.min(0.6, Math.atan(base * LAT / Math.max(4, vf * vf))), yaw = vf * Math.tan(steer * lock) / base * lerp(1, mine ? 1.8 * clamp(1.05 - Math.abs(vr) / Math.max(5, s), 0, 1) : 1.25 * clamp(1.5 - Math.abs(vr) / Math.max(5, s), 0, 1), D);
     // it turns around the back axle, so the nose goes where you point it and the tail follows. turning around the middle swings the tail out like a boat
-    const loose = hb && s > 5, tail = loose || !grip ? 0 : v.av * sp.len * 0.27, slip = Math.abs(vr - tail);
-    v.av += ((grip ? yaw : v.av * 0.9) - v.av) * Math.min(1, dt * (v.knock > 0 ? 3 : loose || slip > 2.6 ? 12 : 24)); if (v.knock > 0) v.knock -= dt; v.a += v.av * dt;
-    const hold = loose ? MG * (gas > 0 || v !== car ? 0.55 : 1.4) : LAT * 1.6; vr -= clamp((vr - tail) * Math.min(40, 0.9 / dt), -hold, hold) * dt; vf -= tail * v.av * dt;      // that last bit keeps turning from adding speed
+    const tail = grip ? v.av * sp.len * 0.27 * (1 - D) : 0, slip = Math.abs(vr - tail);
+    v.av += ((grip ? yaw : v.av * 0.9) - v.av) * Math.min(1, dt * (v.knock > 0 ? 3 : D > 0 || slip > 2.6 ? 12 : 24)); if (v.knock > 0) v.knock -= dt; v.a += v.av * dt;
+    const hold = LAT * 1.6 * (MG * (mine && gas > 0 ? 1.1 : lerp(0.55, 1.4, hard)) / (LAT * 1.6)) ** D, side = vr; vr -= clamp((vr - tail) * Math.min(40, 0.9 / dt), -hold, hold) * dt; vf -= tail * v.av * dt;      // that last bit keeps turning from adding speed
+    if (mine && gas > 0 && D > 0 && vf > 0) vf = Math.sqrt(vf * vf + 0.8 * Math.max(0, side * side - vr * vr));      // on the gas, the speed you scrub off sideways goes out the front
     const slide = grip && slip > 2.6 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (grip && gas < -0.95 && s > 13); v.slide = slide ? Math.min(1, slip / 7 + 0.3) : 0; v.speedF = vf;
     const GR = [0, 7.5, 13, 20, 28, 37, 80]; let ge = v.gear || 0; if (gas >= 0 && s > GR[ge + 1] * (0.62 + 0.38 * Math.max(0, gas)) && ge < 5) { ge++; if (gas > 0.5) { v.shift = 0.16; if (v.type === "ratrod" && s > 8) for (const k of [-1, 1]) for (let i = 0; i < 5; i++) R3.puff({ x: v.x - fx * 2 + rx * k * 0.5, y: v.y - fy * 2 + ry * k * 0.5, z: v.z + 0.35, vx: v.vx * 0.8 - fx * rand(1, 4), vy: v.vy * 0.8 - fy * rand(1, 4), vz: rand(0, 0.6), life: rand(0.07, 0.2), size: 0.13, grow: 1.4, r: 6, g: rand(1.6, 3), b: 0.4, a: 0.8 }); } } else if (ge > 0 && s < GR[ge] * (0.5 + 0.38 * Math.max(0, gas)) - 0.8) ge--; v.gear = ge; v.rpm = 0.16 + 0.84 * clamp(s / GR[ge + 1], 0, 1);
     v.vx = fx * vf + rx * vr; v.vy = fy * vf + ry * vr; const ox = v.x, oy = v.y; v.x += v.vx * dt; v.y += v.vy * dt;
@@ -380,7 +386,7 @@ const GAME = (() => {
   let clockT = 0;
   function tick(dt) {
     clockT += dt; NPC.step(dt);
-    if (car === player) walk(dt); else { const v = car, turn = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), st = turn * (0.6 + 0.4 * Math.abs(turn)), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const slow = 9 - Math.min(3, Math.abs(v.speedF || 0) * 0.08); S.st = (S.st || 0) + clamp((stop ? 0 : st) - (S.st || 0), -dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5), dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5)); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 14, dt * 10); if (S.pedal * gas < 0) S.pedal = 0; drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
+    if (car === player) walk(dt); else { const v = car, turn = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), st = turn * (0.6 + 0.4 * Math.abs(turn)), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const slow = 9 - Math.min(3, Math.abs(v.speedF || 0) * 0.08); S.st = (S.st || 0) + clamp((stop ? 0 : st) - (S.st || 0), -dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5), dt * slow * (st * (S.st || 0) <= 0 ? 2.6 : 1.5)); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 14, dt * 10); if (S.pedal * gas < 0) S.pedal = 0; v.stomp = !!(keys.down || pad.brake > 0.6 || touch.b); drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
     if (car.sig && Math.abs(angDiff(car.a, S.sigA)) > 1 && Math.abs(S.st) < 0.2) car.sig = 0;      // the blinker shuts off after the turn
     for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.vx || v.vy || v.vz || v.av)) { drive(v, 0, 0, v.dead || !v.driver, dt); if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
     carsCollide(dt); unstick(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && SAVE.crime) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
