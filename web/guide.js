@@ -3,7 +3,7 @@
 // it never touches the route, so anything can change how that gets picked
 "use strict";
 const GUIDE = (() => {
-  const WIDE = 1.15, STEP = 2, SOFT = 5, UP = 0.21;       // half the width, meters between points, how round the corners are, how far off the pavement (tires sit at 0.12)
+  const WIDE = 1.15, GLOW = 2.4, ORANGE = "#ff8a1f", STEP = 2, SOFT = 5, UP = 0.21;       // half the width, how far out the glow gets (times that), the color of the sign, meters between points, how round the corners are, how far off the pavement (tires sit at 0.12)
   const SEE = [230, 175], CALL = 260;                     // how far ahead it's drawn, from up top and from down low. how far out a turn gets called, more if you're flying
   let from = null, P = null, mesh, geo, mat, tag, arrow, words, s0 = 0, lost = 0, said = "", spin = "", turned = 0;
   const MAX = 5000, at = (l, i) => l[clamp(i, 0, l.length - 1)];
@@ -70,18 +70,20 @@ const GUIDE = (() => {
   function init() {
     geo = new THREE.BufferGeometry(); for (const [k, s] of [["position", 3], ["uv", 2]]) { const b = new THREE.BufferAttribute(new Float32Array(MAX * 2 * s), s); b.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(k, b); }
     const I = new Uint16Array((MAX - 1) * 6); for (let i = 0; i < MAX - 1; i++) I.set([2 * i, 2 * i + 2, 2 * i + 1, 2 * i + 1, 2 * i + 2, 2 * i + 3], i * 6); geo.setIndex(new THREE.BufferAttribute(I, 1));
-    mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uC: { value: new THREE.Color() }, uW: { value: new THREE.Vector4() }, uT: { value: 0 }, uK: { value: 1 }, uY: { value: 0 } },
+    mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uW: { value: new THREE.Vector4() }, uT: { value: 0 }, uK: { value: 1 }, uY: { value: 0 } },
       vertexShader: "uniform float uY; varying vec2 u; void main() { u = uv; vec3 p = position; p.y = max(p.y, uY); gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.); }",
       // a see through band with bright edges, and arrows running up it. uv.y is meters left to go, so the arrows don't jump when the line gets shorter
-      fragmentShader: `uniform vec3 uC; uniform vec4 uW; uniform float uT, uK; varying vec2 u; void main() { float s = uW.w - u.y, a = smoothstep(uW.x, uW.x + 5., s) * smoothstep(uW.y, uW.y * .6 + uW.x * .4, s) * smoothstep(0., 3., u.y); if (a < .01) discard;
-        float e = abs(u.x), w = fwidth(u.x) + .001, k = u.y / 7. + e * .22 + uT, f = fwidth(u.y / 7. + e * .22), t = fract(k), v = mix(smoothstep(0., f + .02, t) * smoothstep(.34 + f, .34, t), .34, smoothstep(.25, .6, f)) * smoothstep(.8 + w, .8, e), rim = smoothstep(.86 - w, .86, e) * smoothstep(1., 1. - w, e);
-        gl_FragColor = vec4(mix(pow(uC, vec3(1.5)) * .62, mix(uC, vec3(1.), .55) * 1.3, max(v, rim * .5)) * uK, a * max(max(.62, v * .96), rim * .85)); }` });
+      fragmentShader: `uniform vec4 uW; uniform float uT, uK; varying vec2 u; void main() { float s = uW.w - u.y, a = smoothstep(uW.x, uW.x + 5., s) * smoothstep(uW.y, uW.y * .6 + uW.x * .4, s) * smoothstep(0., 3., u.y); if (a < .01) discard;
+        float e = abs(u.x), w = fwidth(u.x) + .001, g = u.y / 7. - min(e, 1.) * .22, f = fwidth(g), t = fract(g + uT), v = mix(smoothstep(0., f + .02, t) * smoothstep(.34 + f, .34, t), .34, smoothstep(.25, .6, f)) * smoothstep(.8 + w, .8, e), rim = smoothstep(.84 - w, .84, e) * smoothstep(1. + w, 1., e), in_ = smoothstep(1. + w, 1., e), out_ = clamp((${GLOW.toFixed(1)} - e) / ${(GLOW - 1).toFixed(1)}, 0., 1.);
+        // the arrows and the edges are hot enough for the bloom to catch. past the edges it's only light, it doesn't cover the street
+        vec3 c = mix(mix(vec3(1., .16, .004) * .85, vec3(1., .22, .008) * 2.2, rim), vec3(1., .4, .07) * 2.6, v); float o = max(.7, max(v, rim));
+        gl_FragColor = vec4((c * o * in_ + vec3(1., .22, .01) * out_ * out_ * .42 * (1. - in_)) * uK * a, o * in_ * a); }` });
     mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 3.7; mesh.visible = false; R3.scene.add(mesh);
     tag = document.createElement("div"); tag.id = "turn"; tag.hidden = true; tag.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><b></b><i></i>'; $("hud").insertBefore(tag, $("tags")); arrow = tag.querySelector("path"); words = [tag.children[1], tag.children[2]];
   }
   function load(p) {
     const A = geo.attributes.position, B = geo.attributes.uv, a = A.array, b = B.array;
-    for (let i = 0; i < p.n; i++) { const j = Math.max(0, i - 1), k = Math.min(p.n - 1, i + 1), dx = p.x[k] - p.x[j], dy = p.y[k] - p.y[j], l = Math.hypot(dx, dy) || 1; for (const e of [0, 1]) { const o = (e ? 1 : -1) * WIDE, q = 2 * i + e; a[3 * q] = p.x[i] - dy / l * o; a[3 * q + 1] = p.z[i] + UP; a[3 * q + 2] = p.y[i] + dx / l * o; b[2 * q] = e ? 1 : -1; b[2 * q + 1] = p.T - i * STEP; } }
+    for (let i = 0; i < p.n; i++) { const j = Math.max(0, i - 1), k = Math.min(p.n - 1, i + 1), dx = p.x[k] - p.x[j], dy = p.y[k] - p.y[j], l = Math.hypot(dx, dy) || 1; for (const e of [0, 1]) { const o = (e ? 1 : -1) * WIDE * GLOW, q = 2 * i + e; a[3 * q] = p.x[i] - dy / l * o; a[3 * q + 1] = p.z[i] + UP; a[3 * q + 2] = p.y[i] + dx / l * o; b[2 * q] = e ? GLOW : -GLOW; b[2 * q + 1] = p.T - i * STEP; } }
     A.updateRange.count = p.n * 6; B.updateRange.count = p.n * 4; A.needsUpdate = B.needsUpdate = true;
   }
   // how far along we are. it looks close to where we just were, so a route that goes over itself doesn't get mixed up
@@ -95,7 +97,7 @@ const GUIDE = (() => {
     if (!mesh) init(); const route = HUD.route; if (route !== from) { from = route; P = route && route.length > 1 ? build(route) : null; s0 = lost = 0; if (P) load(P); } if (!P || env.cine) return show(false);
     track(); const lo = GLIDE.low, far = lerp(SEE[0], SEE[1], lo), u = mat.uniforms, a = Math.max(0, Math.floor(s0 / STEP)), b = Math.min(P.n - 1, Math.ceil((s0 + far) / STEP)); if (b <= a) return show(false);
     show(true); geo.setDrawRange(a * 6, (b - a) * 6); u.uW.value.set(s0 + (car.isPed ? 0.5 : car.len / 2), s0 + far, 0, P.T); u.uT.value = (u.uT.value + dt * 1.1) % 1; u.uY.value = FLOOD.y ? FLOOD.y + 0.06 : -9;
-    u.uC.value.set(HUD.routeColor); u.uK.value = 1.25 / R3.dayAt(env.hour)[8];      // the same brightness on the glass, day or night
+    u.uK.value = 1.25 / R3.dayAt(env.hour)[8];      // the same brightness on the glass, day or night
   });
 
   // ---------------------------------------------------------------- the next turn, floating over the line
@@ -118,7 +120,7 @@ const GUIDE = (() => {
       else { const t = P.turns.find(t => t.s > s0 - 2), d = t && t.s - s0; if (t && d < Math.max(CALL, sp * 11)) { const ft = d * 3.281; q = spot(Math.min(t.s, s0 + ahead)); say(t.way, t.way ? t.to || (t.way > 0 ? "right" : "left") : "u-turn", ft < 90 ? "" : ft < 1000 ? Math.round(ft / 50) * 50 + " ft" : (ft / 5280).toFixed(1) + " mi"); } }
       on = !!q; if (on) { const [x, y, front] = R3.project(q[0], q[1], q[2] + (low ? 3.2 : 0)), w = (tw = tag.offsetWidth || tw) / 2 + 8; on = front && x > -40 && x < innerWidth + 40 && y > 0 && y < innerHeight; if (on) { const X = clamp(x, w, innerWidth - w), H = th = tag.offsetHeight || th, y0 = Math.max(H + 6, y), at = room(X, y0, w, H), to = at === null ? slid : at - y0; on = at !== null; slid = tag.hidden ? to : slid + (to - slid) * Math.min(1, dt * 10); const Y = y0 + slid;
         tag.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) translate(-50%, -100%)`; const r = low ? 0 : Math.round((lost > 0.5 ? car.a : head) * 180 / Math.PI / 5) * 5; if (r !== turned) { turned = r; arrow.parentNode.style.transform = r ? `rotate(${r}deg)` : ""; }      // up top north is always up, so the arrow turns to match the line
-        if (spin !== HUD.routeColor) tag.style.color = spin = HUD.routeColor; } }
+        if (!spin) tag.style.color = spin = ORANGE; } }
     }
     if (tag.hidden === on) tag.hidden = !on;
   }
