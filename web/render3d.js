@@ -295,7 +295,7 @@ const R3 = (() => {
     const seated = COCKPIT.seat(camera, focus, dt, sx, sy);      // in the driver's seat the camera is bolted to the car, so everything below gets skipped
     if (seated) { const f = COCKPIT.fov(camera, focus); camera.fov += (f - camera.fov) * (COCKPIT.snap() ? 1 : Math.min(1, dt * 4)); camera.updateProjectionMatrix(); camera.updateMatrixWorld(); return; } if (COCKPIT.snap()) camera.fov = 58;
     if (env.cine) { camPos.set(...env.cine.pos); camLook.set(...env.cine.look); camera.up.set(0, 1, 0); camera.near = 1; camera.far = 2600; }
-    camera.position.copy(camPos); camera.lookAt(camLook); const wide = mode >= 2 && !focus.isPed ? 58 + Math.min(16, Math.hypot(focus.vx, focus.vy) * 0.32) : mode >= 2 || env.cine ? 55 : FOV; camera.fov += (wide - camera.fov) * (mode >= 2 ? Math.min(1, dt * 4) : 1); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+    camera.position.copy(camPos); camera.lookAt(camLook); const wide = mode >= 2 && !focus.isPed ? 58 + Math.min(16, Math.hypot(focus.vx, focus.vy) * 0.32) : mode >= 2 || env.cine ? 55 : FOV; camera.fov += (wide - camera.fov) * (mode >= 2 ? Math.min(1, dt * 4) : 1); if (env.cine && env.cine.fov) camera.fov = env.cine.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
   function frame(dt, focus) {
     frameDt = dt; ln = pnA = pnB = 0; U.uT.value = (U.uT.value + dt) % 5000;

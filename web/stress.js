@@ -1,9 +1,10 @@
 // the stress test. open the game with ?stress on the end, or hit "stress test" in the pause menu.
-// it piles on cars, people, draw calls and triangles until the frame rate breaks, in both cameras, then prints what it found.
+// it plays a movie: the car drives itself around town (movie.js), then a traffic jam piles up till the frame rate breaks. then it prints what it found.
+// ?stress=lab is the boring one. it sits on a corner and goes through every graphics level, then piles on draw calls and triangles too.
 // nothing in here runs in the normal game, it only hooks up the menu button.
 "use strict";
 const STRESS = (() => {
-  const on = /[?&]stress\b/.test(location.search);
+  const on = /[?&]stress\b/.test(location.search), lab = /[?&]stress=lab\b/.test(location.search);
   addEventListener("DOMContentLoaded", () => { $("b-stress").onclick = () => { location.search = "?stress"; }; });
   if (!on) return { on };
   const pub = { on, paced: false };                       // paced is for the drives. everything else runs flat out, or there'd be nothing to measure
@@ -14,31 +15,35 @@ const STRESS = (() => {
   // moving cars, people. the first one is as busy as the game gets on its own
   const CROWD = [[46, 34], [80, 50], [120, 75], [180, 100], [270, 130], [400, 160], [600, 160]], CALLS = [250, 500, 1000, 2000, 4000, 8000], TRIS = [1, 2, 4, 8, 16, 32];
   const SMOOTH = 55, BROKE = 28, MEASURE = 2, SETTLE = 0.8;
-  let log = null, before = null;
+  let log = null, before = null, reel = null;
 
   // ---------------------------------------------------------------- timing
   // every frame goes through here. code is our javascript, gpu is the graphics chip, if the browser will say
-  let gl, ext, open = []; const raf = window.requestAnimationFrame.bind(window); let was = 0, wasAny = 0;
+  let gl, ext, open = [], drawn_ = 0; const seen_ = []; const raf = window.requestAnimationFrame.bind(window); let was = 0, wasAny = 0;
   window.requestAnimationFrame = f => raf(t => {
-    if (before) before(Math.min(0.05, (t - wasAny) / 1000)); wasAny = t; const gap = t - was, row = log, drawn = R3.renderer && R3.renderer.info.render.frame; let q = null;
+    if (before) before(Math.min(0.05, (t - wasAny) / 1000)); wasAny = t; if (reel) log = MOVIE.shot && MOVIE.shot.t > 0.7 ? reel(MOVIE.shot) : null; const gap = t - was, row = log, drawn = R3.renderer && R3.renderer.info.render.frame; let q = null;
     if (row && ext && open.length < 8) { q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); }
     const a = performance.now(); f(t); const code = performance.now() - a;
     if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); open.push([q, row]); }
-    const drew = !drawn || R3.renderer.info.render.frame !== drawn; if (drew) was = t;      // when it's holding a steady 30 it sits some of these out
-    if (row && drew) { const i = R3.renderer.info.render; row.gap.push(gap); row.code.push(code); row.calls = Math.max(row.calls, i.calls); row.tris = Math.max(row.tris, i.triangles); }
+    const drew = !drawn || R3.renderer.info.render.frame !== drawn; if (drew) { was = t; drawn_++; }      // when it's holding a steady 30 it sits some of these out
+    if (row && drew && gap < 400) { const i = R3.renderer.info.render; row.gap.push(gap); row.code.push(code); row.calls = Math.max(row.calls, i.calls); row.tris = Math.max(row.tris, i.triangles); }
     while (open.length && gl.getQueryParameter(open[0][0], gl.QUERY_RESULT_AVAILABLE)) { const [o, r] = open.shift(); if (!gl.getParameter(ext.GPU_DISJOINT_EXT)) r.gpu.push(gl.getQueryParameter(o, gl.QUERY_RESULT) / 1e6); gl.deleteQuery(o); }
   });
   async function measure(secs = MEASURE, settle = SETTLE) {
-    await wait(settle); const l = { gap: [], code: [], gpu: [], calls: 0, tris: 0 }; log = l; await wait(secs); log = null; await wait(0.1);
+    await wait(settle); const l = blank(); log = l; await wait(secs); log = null; await wait(0.1);
     if (S.state !== "play") throw new Error("it got paused or the screen went off, so the numbers are no good. run it again.");
-    const g = l.gap.slice(1).sort((a, b) => a - b), at = k => g[Math.min(g.length - 1, g.length * k | 0)] || 0;
+    l.gap.shift(); return tally(l);
+  }
+  const blank = () => ({ gap: [], code: [], gpu: [], calls: 0, tris: 0 });
+  function tally(l) {
+    const g = l.gap.slice().sort((a, b) => a - b), at = k => g[Math.min(g.length - 1, g.length * k | 0)] || 0;
     return { fps: r1(1000 / avg(g)), slow: r1(at(0.95)), worst: r1(at(1)), long: g.filter(v => v > 50).length, code: r1(avg(l.code)), gpu: l.gpu.length ? r1(avg(l.gpu)) : null, calls: l.calls, tris: Math.round(l.tris / 1e4) / 100, cars: cars.length, people: people.length, mid: at(0.5), late: Math.round(g.filter(v => v > (MAIN.pace === 30 ? 38 : 21)).length / g.length * 100) };
   }
 
   // ---------------------------------------------------------------- setting up a scene
   let hold = null, wantCars = 0, wantPeople = 0, slots = [], drive = null;
-  function go(cam) {
-    drive = null; cars.length = people.length = 0; const [x, y] = SPOT[cam], q = snapToRoad(x, y, 300, 6); cars.push(car); hold = { x: q.x, y: q.y, z: q.z || 0, a: q.a + (cam === TOP ? 0 : Math.PI) }; MAIN.warp(x, y);      // the heavy view back there is the other way
+  function go(cam, at = SPOT[cam]) {
+    drive = null; cars.length = people.length = 0; const [x, y] = at, q = snapToRoad(x, y, 300, 6); cars.push(car); hold = { x: q.x, y: q.y, z: q.z || 0, a: q.a + (cam === TOP ? 0 : Math.PI) }; MAIN.warp(x, y);      // the heavy view back there is the other way
     env.camMode = cam; camYaw = camBase = hold.a; look.yaw = look.p = 0; zoomMul = 1; scale = Math.min(innerWidth, innerHeight * 1.25) / 74; slots = lay(q.x, q.y); wantCars = wantPeople = 0; env.trafficMul = 0;
   }
   // real lanes first, then anywhere that isn't a building
@@ -80,11 +85,53 @@ const STRESS = (() => {
   // ---------------------------------------------------------------- the run
   const out = { rows: [] }; let bar;
   const say = (t, k) => { bar.firstChild.textContent = t; if (k !== undefined) bar.lastChild.style.width = k * 100 + "%"; };
+  function warmUp() {
+    const c = R3.renderer.getContext(); gl = c; ext = c.getExtension("EXT_disjoint_timer_query_webgl2"); SAVE.quality = "fixed"; SAVE.crime = false; R3.allCars(); $("help").hidden = true; MAIN.setLevel(DEF);
+  }
+  async function models() { for (let n = -1, same = 0, i = 0; i < 20 && same < 3; i++) { const m = CREW.folks.length + CREW.pets.length; same = m === n && m ? same + 1 : 0; n = m; await wait(1); } }
+  const DEF = touch.on ? 1 : 0;
+
+  // ---------------------------------------------------------------- the movie
+  const MOV = "movie", JAM = [171, 280];
+  async function show_() {
+    const css = document.createElement("style"); css.textContent = `#hud { visibility: hidden; } .mv { position: fixed; z-index: 8; pointer-events: none; } .mvb { left: 0; right: 0; height: 7vh; background: #000; }
+      #mvt { left: 5vw; bottom: calc(7vh + 18px); text-shadow: 0 2px 14px rgba(0,0,0,.7); opacity: 0; transition: opacity .8s; } #mvt b { display: block; font-size: clamp(34px, 7vw, 68px); line-height: 1; font-style: italic; font-weight: 800; } #mvt span { font-size: clamp(17px, 2.6vw, 25px); }
+      #mvf { right: 5vw; bottom: 0; height: 7vh; display: grid; align-items: center; font-size: 17px; color: var(--dim); } #mvk { inset: 0; background: #000; opacity: 1; transition: opacity .45s; } #mvp { left: 0; bottom: 0; height: 3px; width: 0; background: var(--sodium); }`; document.head.append(css);
+    const add = (id, html = "", cls = "") => { const e = document.createElement("div"); e.id = id; e.className = "mv " + cls; e.innerHTML = html; document.body.append(e); return e; };
+    const black = add("mvk"), title = add("mvt", "<b></b><span></span>"); add("mv1", "", "mvb").style.top = 0; add("mv2", "", "mvb").style.bottom = 0; const count = add("mvf"), prog = add("mvp");
+    const dark = async on => { black.style.opacity = on ? 1 : 0; await wait(0.5); }, card = (a, b) => { title.children[0].textContent = a; title.children[1].textContent = b; title.style.opacity = a ? 1 : 0; };
+    const tick = setInterval(() => { seen_.push([performance.now(), drawn_]); if (seen_.length > 3) seen_.shift(); const [a, b] = [seen_[0], seen_[seen_.length - 1]]; if (b[0] > a[0]) count.textContent = `${Math.round((b[1] - a[1]) / (b[0] - a[0]) * 1000)} fps`; }, 500);
+    warmUp(); await models(); const L = MOVIE.SCENES, secs = L.map(q => q.shots.reduce((a, b) => a + b[1], 0)), all = secs.reduce((a, b) => a + b, 0) + 70; let gone = 0; const far = s => { prog.style.transition = `width ${s}s linear`; prog.style.width = Math.min(100, (gone += s) / all * 100) + "%"; };
+    const rnd = Math.random; let sd = 409; Math.random = () => (sd = (sd * 16807) % 2147483647) / 2147483647;      // the same dice every time, so two runs are the same drive
+    pub.paced = true;
+    for (const [i, q] of L.entries()) {
+      const rows = new Map(); sd = 409 + i * 1000; MOVIE.set(q, () => {}); await wait(1.2);
+      reel = sh => { const k = VIEWS.find(v => v === { down: TOP, behind: BACK, seat: SEAT }[sh.name]) ?? MOV; if (!rows.has(k)) rows.set(k, blank()); return rows.get(k); };
+      const end = MOVIE.roll(); far(secs[i]); dark(false); card(q.name, q.say); setTimeout(() => card(""), 4200); await end; reel = null; log = null; for (const [cam, l] of rows) out.rows.push(Object.assign({ what: "drive", cam, scene: q.name, pace: MAIN.pace }, tally(l))); await dark(true);
+    }
+    // the jam. nothing's held to 30 in here, it goes as fast as it can, so this is the part that finds the limit
+    MOVIE.stop(); pub.paced = false; sd = 409; go(BACK, JAM); Object.assign(env, { hour: 18.9, forced: "clear", cloudy: 0, rain: 0, wet: 0 }); let t = 0, ring = false; const drift = before; before = dt => { drift(dt); if (ring) MOVIE.circle(t += dt, 17 + t * 0.12, 6 + t * 0.1); else env.cine = null; };
+    const view = cam => { ring = cam === MOV; env.camMode = ring ? BACK : cam; camYaw = camBase = car.a; camX = car.x; camY = car.y; };
+    view(MOV); await crowd(...CROWD[0]); await wait(1.2); dark(false); let broke = false;
+    for (const [c, p] of CROWD) {
+      card(c === CROWD[0][0] ? "rush hour" : `${c} cars`, `${p} people, and ${c === CROWD[0][0] ? "it's about to get worse" : "nobody's moving"}`); far(9); view(MOV); await crowd(c, p); const see = async cam => { view(cam); topUp(); const r = await measure(2, cam === MOV ? 0.6 : 0.4); out.rows.push(Object.assign({ what: "crowd", cam, c, p }, r)); return r; };
+      await see(MOV); card(""); let low = 99; for (const cam of VIEWS.slice().reverse()) low = Math.min(low, (await see(cam)).fps); if (low < BROKE) { broke = true; break; }
+    }
+    view(MOV); far(6); card(broke ? "that's all it's got" : "never broke", ""); await wait(5); await dark(true); clearInterval(tick); Math.random = rnd; for (const e of [...document.querySelectorAll(".mv")]) e.remove(); finishMovie();
+  }
+  function finishMovie() {
+    const R = out.rows, dr = R.filter(r => r.what === "drive"), cr = R.filter(r => r.what === "crowd"), T = [], nm = c => c === MOV ? "movie camera" : NAME[c];
+    const head = [...VIEWS].map(cam => { const l = cr.filter(r => r.cam === cam), ok = l.filter(r => r.fps >= 30).pop(), bad = l.find(r => r.fps < BROKE), d = dr.filter(r => r.cam === cam), late = Math.round(d.reduce((a, r) => a + r.late, 0) / (d.length || 1)); return `${nm(cam)}: ${late}% of frames late on the drive. ${bad ? `dropped under ${BROKE} at ${bad.c} cars` : ok ? `still over 30 with ${ok.c} cars` : "right around 30 in traffic"}.`; });
+    const ln = r => `${r.fps} fps, slow ones ${r.slow} ms, code ${r.code}, gpu ${r.gpu ?? "?"}, ${r.calls} calls, ${r.tris}m tris`;
+    T.push("409 stress test, version 4", ...about(), "", ...head, "", "THE DRIVE, held to an even 30 or 60"); let was = ""; for (const r of dr) { if (r.scene !== was) T.push("", was = r.scene); T.push(`${nm(r.cam)}: ${ln(r)}, ${r.late}% late, worst ${r.worst} ms, ${r.long} hiccups`); }
+    T.push("", "THE JAM, as fast as it'll go"); for (const cam of [...VIEWS, MOV]) { T.push("", nm(cam)); for (const r of cr.filter(q => q.cam === cam)) T.push(`${r.c} cars ${r.p} people: ${ln(r)}`); }
+    out.text = T.join("\n"); out.done = true; panel(head, out.text);
+  }
+
+  // ---------------------------------------------------------------- the lab
   async function run() {
-    const c = R3.renderer.getContext(); gl = c; ext = c.getExtension("EXT_disjoint_timer_query_webgl2"); SFX.setVol(0);
-    SAVE.quality = "fixed"; SAVE.crime = false; const def = touch.on ? 1 : 0, keep = (what, cam, r, o = {}) => { out.rows.push(Object.assign({ what, cam }, o, r)); return r; };
-    Object.assign(env, { frozen: true, forced: "clear", hour: 15, cloudy: 0, rain: 0, wet: 0 }); R3.allCars(); $("help").hidden = true; MAIN.setLevel(def);
-    say("waiting on the last few models", 0.02); for (let n = -1, same = 0, i = 0; i < 20 && same < 3; i++) { const m = CREW.folks.length + CREW.pets.length; same = m === n && m ? same + 1 : 0; n = m; await wait(1); }
+    warmUp(); SFX.setVol(0); const def = DEF, keep = (what, cam, r, o = {}) => { out.rows.push(Object.assign({ what, cam }, o, r)); return r; };
+    Object.assign(env, { frozen: true, forced: "clear", hour: 15, cloudy: 0, rain: 0, wet: 0 }); say("waiting on the last few models", 0.02); await models();
     let k = 0.05; const tick = (t, d) => say(t, k += d);
     // 1. as busy as the game gets, at every graphics level
     for (const cam of VIEWS) {
@@ -100,16 +147,18 @@ const STRESS = (() => {
     // 4. a drive, for the hiccups when new blocks load
     for (const cam of VIEWS) { tick(`driving, ${NAME[cam]}`, 0.03); go(cam); const q = snapToRoad(...SPOT[cam], 300, 3); drive = { r: q.r, i: 0, d: 1, s: 0 }; env.trafficMul = 1; pub.paced = true; keep("drive", cam, await measure(9, 9), { pace: MAIN.pace }); pub.paced = false; }
     // 5. the same thing as the start of 2. if it's slower now, that's heat
-    tick("one more look, to see if it got hot", 0.02); go(BACK); await crowd(...CROWD[0]); keep("again", BACK, await measure(MEASURE, 2)); say("done", 1); finish(def);
+    tick("one more look, to see if it got hot", 0.02); go(BACK); await crowd(...CROWD[0]); keep("again", BACK, await measure(MEASURE, 2)); say("done", 1); finish();
   }
 
   // ---------------------------------------------------------------- what to send back
-  function finish(def) {
-    const dbg = gl.getExtension("WEBGL_debug_renderer_info"), chip = gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER), ua = navigator.userAgent, os = /Android/.test(ua) ? "android" : /iPhone|iPad/.test(ua) ? "ios" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : "something else", R = out.rows;
-    const ln = r => `${r.fps} fps, slow ones ${r.slow} ms, code ${r.code}, gpu ${r.gpu ?? "?"}, ${r.calls} calls, ${r.tris}m tris`, of = (w, cam) => R.filter(r => r.what === w && r.cam === cam), T = [];
-    const hz = Math.round(1000 / Math.min(...R.map(r => r.mid)));
+  function about() {
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info"), chip = gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER), ua = navigator.userAgent, os = /Android/.test(ua) ? "android" : /iPhone|iPad/.test(ua) ? "ios" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : "something else", hz = Math.round(1000 / Math.min(...out.rows.map(r => r.mid)));
+    return [`${os}, ${chip}`, `${innerWidth}x${innerHeight}, pixel ratio ${r1(devicePixelRatio)}, screen about ${hz} hz, graphics on ${LEVELS[DEF]}${typeof AWAKE === "undefined" ? "" : `, keep awake: ${AWAKE.how}`}`];
+  }
+  function finish() {
+    const R = out.rows, ln = r => `${r.fps} fps, slow ones ${r.slow} ms, code ${r.code}, gpu ${r.gpu ?? "?"}, ${r.calls} calls, ${r.tris}m tris`, of = (w, cam) => R.filter(r => r.what === w && r.cam === cam), T = [];
     const head = [TOP, BACK].map(cam => { const l = of("crowd", cam), ok = l.filter(r => r.fps >= SMOOTH).pop(), bad = l.find(r => r.fps < BROKE), first = l[0]; return `${NAME[cam]}: ${ok ? `smooth up to ${ok.c} cars and ${ok.p} people` : `${Math.round(first.fps)} fps with normal traffic, so never quite smooth`}. ${bad ? `broke at ${bad.c} cars and ${bad.p} people` : "never broke"}.`; });
-    T.push("409 stress test, version 3", `${os}, ${chip}`, `${innerWidth}x${innerHeight}, pixel ratio ${r1(devicePixelRatio)}, screen about ${hz} hz, graphics on ${LEVELS[def]}${typeof AWAKE === "undefined" ? "" : `, keep awake: ${AWAKE.how}`}`, "", ...head);
+    T.push("409 stress test, the lab one", ...about(), "", ...head);
     for (const cam of VIEWS) { T.push("", NAME[cam].toUpperCase()); for (const r of of("level", cam)) T.push(`${LEVELS[r.level]}: ${ln(r)}`); for (const r of of("wet night", cam)) T.push(`wet night: ${ln(r)}`); for (const r of of("crowd", cam)) T.push(`${r.c} cars ${r.p} people: ${ln(r)}`); for (const r of of("draw calls", cam)) T.push(`+${r.n} calls: ${ln(r)}`); for (const r of of("million triangles", cam)) T.push(`+${r.n}m tris: ${ln(r)}`); for (const r of of("drive", cam)) T.push(`driving, holding ${r.pace}: ${ln(r)}, ${r.late}% late, worst ${r.worst} ms, ${r.long} hiccups`); for (const r of of("again", cam)) T.push(`same as the start, hot: ${ln(r)}`); }
     out.text = T.join("\n"); out.done = true; panel(head, out.text);
   }
@@ -119,13 +168,13 @@ const STRESS = (() => {
     const p = el("div", COVER), pre = el("pre", "font:14px/1.45 monospace;white-space:pre-wrap;color:var(--dim);margin:0;", text), big = el("div", ""); for (const h of head) big.append(el("div", "font-size:26px;line-height:1.2;margin:6px 0;", h));
     const copy = el("button", BTN, "copy it"), share = el("button", BTN, "share it"), back = el("button", BTN + "background:none;color:var(--ink);", "back to the game");
     copy.onclick = async () => { try { await navigator.clipboard.writeText(text); copy.textContent = "copied. paste it in the chat"; } catch (e) { getSelection().selectAllChildren(pre); copy.textContent = "couldn't. it's highlighted, copy it yourself"; } }; share.onclick = () => navigator.share({ text }).catch(() => {}); back.onclick = () => { location.search = ""; };
-    p.append(el("div", "font-size:44px;font-weight:800;font-style:italic;", "done"), big, copy); if (navigator.share) p.append(share); p.append(back, pre); document.body.append(p); hold = null; wantCars = wantPeople = 0; bar.remove(); S.state = "stress over";
+    p.append(el("div", "font-size:44px;font-weight:800;font-style:italic;", "done"), big, copy); if (navigator.share) p.append(share); p.append(back, pre); document.body.append(p); hold = null; before = null; wantCars = wantPeople = 0; bar.remove(); S.state = "stress over";
   }
   hooks.ready.push(() => {
-    const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", "it piles on cars and people till the game breaks, about three minutes. hold a phone sideways, turn off battery saver, and leave this on the screen the whole time. it's supposed to get ugly near the end."), b); document.body.append(p);
+    const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", lab ? "the boring one. it piles on cars and people till the game breaks, about three minutes. turn off battery saver and leave this on the screen the whole time." : "sit back. the car drives itself around town for about four minutes while the game gets measured. hold a phone sideways, turn off battery saver, turn the sound up. there's a traffic jam at the end that's supposed to get ugly."), b); document.body.append(p);
     bar = el("div", "position:fixed;left:0;right:0;top:0;z-index:9;background:rgba(9,9,12,.8);padding:8px 6vw 10px;font-size:20px;"); bar.append(el("div", "margin-bottom:6px;"), el("div", "height:4px;width:0;background:var(--sodium);"));
-    const start = () => { if (start.did) return; start.did = 1; MAIN.play(); p.remove(); document.body.append(bar); say("getting ready", 0); run().catch(e => { console.error(e); out.error = e.message; out.done = true; hold = null; before = null; const w = el("div", COVER); const again = el("button", BTN, "run it again"); again.onclick = () => location.reload(); w.append(el("div", "font-size:30px;max-width:26em;", e.message), again); document.body.append(w); }); };
+    const start = () => { if (start.did) return; start.did = 1; MAIN.play(); p.remove(); if (lab) { document.body.append(bar); say("getting ready", 0); } (lab ? run : show_)().catch(e => { console.error(e); out.error = e.message; out.done = true; hold = null; before = reel = null; for (const m of [...document.querySelectorAll(".mv")]) m.remove(); const w = el("div", COVER); const again = el("button", BTN, "run it again"); again.onclick = () => location.reload(); w.append(el("div", "font-size:30px;max-width:26em;", e.message), again); document.body.append(w); }); };
     b.onclick = start; const t = setInterval(() => { if (S.state === "play") { clearInterval(t); start(); } }, 200);      // a key or a controller button starts the game underneath, so go with it
   });
-  return Object.assign(pub, { out });
+  return Object.assign(pub, { out, lab });
 })();
