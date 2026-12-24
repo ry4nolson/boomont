@@ -64,15 +64,27 @@ const STRESS = (() => {
     for (let i = 0; p < wantPeople && i < 600; i++) { const s = slots[Math.random() * Math.min(slots.length, 260) | 0]; if (!s) break; const q = makePerson(s.x + Math.random() * 3, s.y + Math.random() * 3, { extra: 1, z: s.z }); NPC.joinWalk(q); if (!q.r) continue; people.push(q); p++; }
   }
   async function crowd(c, p) { wantCars = c; wantPeople = p; topUp(); await wait(0.4); topUp(); }
+  // the lights stay green for the way you're headed, so the drive doesn't turn into waiting at a red
+  const light = window.signalState; window.signalState = (c, axis) => { const m = drive && MAP.ctrls[c]; if (!m || Math.hypot(m.x - hold.x, m.y - hold.y) > 130) return light(c, axis); const q = Math.abs(((drive.h - Math.PI / 2 - m.a) % Math.PI + Math.PI) % Math.PI); return axis === (q < Math.PI / 4 || q > Math.PI * 3 / 4 ? 0 : 1) ? "g" : "r"; };
+  // how fast it can go without running into the car in front. if that one won't move, swing around it. nothing gets deleted, you'd see it
+  function room(d, dt) {
+    const fx = Math.sin(d.h), fy = -Math.cos(d.h); let v = 25, who = null;
+    for (const o of NPC.near(hold.x + fx * 35, hold.y + fy * 35, 45)) {
+      if (o === car || o === player || o.isPed || o.dead || o === d.past || Math.abs((o.z || 0) - hold.z) > 3) continue; const dx = o.x - hold.x, dy = o.y - hold.y, at = dx * fx + dy * fy, side = dx * -fy + dy * fx; if (at < 0 || Math.abs(side) > (car.wid + o.wid) / 2 + 0.5) continue;
+      const gap = at - (car.len + o.len) / 2 - 3, theirs = Math.max(0, (o.vx || 0) * fx + (o.vy || 0) * fy), q = gap < 0 ? Math.min(theirs, 3) * 0.5 : Math.sqrt(theirs * theirs + 12 * gap); if (q < v) { v = q; who = o; }
+    }
+    d.slow = who && d.v < 4 ? (d.slow || 0) + dt : 0; if (d.slow > 1.5) { d.past = who; d.slow = 0; d.side = NPC.near(hold.x - fy * -3.4 + fx * 5, hold.y + fx * -3.4 + fy * 5, 4).some(o => o !== car && !o.isPed) ? 3.4 : -3.4; }
+    if (d.past && ((d.past.x - hold.x) * fx + (d.past.y - hold.y) * fy < -7 || !cars.includes(d.past))) d.past = null;
+    d.v = clamp(v, d.v - 9 * dt, d.v + 5 * dt); d.out += clamp((d.past ? d.side : 0) - d.out, -3 * dt, 3 * dt); return d.v;
+  }
   // stands still, or gets driven down the biggest road ahead at about 55
   before = dt => {
     if (!hold || S.state !== "play") return;
     if (drive) {
-      const d = drive; d.s += 25 * dt; let [fx, fy, L] = NPC.segDir(d.r, d.i, d.d);
+      const d = drive, go = room(d, dt); d.s += go * dt; let [fx, fy, L] = NPC.segDir(d.r, d.i, d.d);
       while (d.s > L) { d.s -= L; const o = NPC.options(d.r, d.i + d.d, fx, fy, NPC.carOK, true).sort((a, b) => (b.dx * fx + b.dy * fy - b.r.c * 0.15) - (a.dx * fx + a.dy * fy - a.r.c * 0.15))[0]; if (o) Object.assign(d, { r: o.r, i: o.i, d: o.d }); else { d.i += d.d; d.d = -d.d; } [fx, fy, L] = NPC.segDir(d.r, d.i, d.d); }
-      const k = d.s / L, off = d.r.o ? 0 : d.r.w * 0.24, x = lerp(d.r.p[2 * d.i], d.r.p[2 * (d.i + d.d)], k) - fy * off, y = lerp(d.r.p[2 * d.i + 1], d.r.p[2 * (d.i + d.d) + 1], k) + fx * off;
-      Object.assign(hold, { x, y, z: d.r.z ? lerp(d.r.z[d.i], d.r.z[d.i + d.d], k) : 0, a: hold.a + angDiff(Math.atan2(fx, -fy), hold.a) * Math.min(1, dt * 6), vx: fx * 25, vy: fy * 25 });
-      for (const o of NPC.near(x, y, 14)) if (o !== car && !o.isPed && cars.includes(o)) cars.splice(cars.indexOf(o), 1);      // nobody in the way
+      const k = d.s / L, off = (d.r.o ? 0 : d.r.w * 0.24) + d.out, x = lerp(d.r.p[2 * d.i], d.r.p[2 * (d.i + d.d)], k) - fy * off, y = lerp(d.r.p[2 * d.i + 1], d.r.p[2 * (d.i + d.d) + 1], k) + fx * off;
+      Object.assign(hold, { x, y, z: d.r.z ? lerp(d.r.z[d.i], d.r.z[d.i + d.d], k) : 0, a: hold.a + angDiff(Math.atan2(fx, -fy), hold.a) * Math.min(1, dt * 6), vx: fx * go, vy: fy * go }); d.h = Math.atan2(fx, -fy);
     }
     Object.assign(car, { vx: 0, vy: 0, av: 0, knock: 0, hp: car.spec.hp }, hold);
   };
@@ -161,7 +173,7 @@ const STRESS = (() => {
     go(BACK); await crowd(...CROWD[0]);
     for (const [what, l, add] of [["draw calls", CALLS, addCalls], ["million triangles", TRIS, addTris]]) { for (const n of l) { tick(`${n} more ${what}`, 0.02); add(n); topUp(); const r = keep(what, BACK, await measure(), { n }); if (r.fps < BROKE) break; } clear(); await wait(0.5); }
     // 4. a drive, for the hiccups when new blocks load
-    for (const cam of VIEWS) { tick(`driving, ${NAME[cam]}`, 0.03); go(cam); const q = snapToRoad(...SPOT[cam], 300, 3); drive = { r: q.r, i: 0, d: 1, s: 0 }; env.trafficMul = 1; pub.paced = true; keep("drive", cam, await measure(9, 9), { pace: MAIN.pace }); pub.paced = false; }
+    for (const cam of VIEWS) { tick(`driving, ${NAME[cam]}`, 0.03); go(cam); const q = snapToRoad(...SPOT[cam], 300, 3); drive = { r: q.r, i: 0, d: 1, s: 0, v: 25, out: 0, h: hold.a }; env.trafficMul = 1; pub.paced = true; keep("drive", cam, await measure(9, 9), { pace: MAIN.pace }); pub.paced = false; }
     // 5. the same thing as the start of 2. if it's slower now, that's heat
     tick("one more look, to see if it got hot", 0.02); go(BACK); await crowd(...CROWD[0]); keep("again", BACK, await measure(MEASURE, 2)); say("done", 1); finish();
   }

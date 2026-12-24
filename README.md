@@ -177,7 +177,7 @@ two halves. the stress test finds out what a real phone or computer can take, an
 
 the scenes are a list at the bottom of `web/movie.js`: a few spots to drive through, how fast, what time, and which shots. it finds the streets itself, so the map can change. if it can't get through, it skips that scene and the results say so. to add one, copy a line. keep it away from anybody's house.
 
-`?stress=lab` is the old one with no movie, for finding out what costs what. every graphics level, behind the car again with contact shadows on, no glow, half the pixels and no grass, a wet night, then cars and people, draw calls and triangles till it breaks, then a drive.
+`?stress=lab` is the old one with no movie, for finding out what costs what. every graphics level, behind the car again with contact shadows on, no glow, half the pixels and no grass, a wet night, then cars and people, draw calls and triangles till it breaks, then a drive. it slows down behind traffic and swings around anybody who won't move.
 
 **the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. it unloads far off blocks between spots, so where it was before doesn't change the numbers. in the real game they hang around a while.
 
