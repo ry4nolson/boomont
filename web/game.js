@@ -148,7 +148,7 @@ const GAME = (() => {
   function smash(e, vx, vy) {
     const p = e.o, sp = Math.hypot(vx, vy); BUMP.knock(e, vx, vy); if (e.soft) return; if (e.k === "stick") { BUMP.bits(e.x, e.y, 0.3, 3, BUMP.tint(p), 3); return sp; } sparks(e.x, e.y, (e.z0 || 0) + 0.6, e.tree || e.k === "fence" ? 0 : e.ht > 3 ? 12 : 4); if (e.k === "fence" || e.tree) BUMP.bits(e.x, e.y, 0.5, e.tree ? 8 : 6, e.tree ? [0.3, 0.2, 0.12] : BUMP.tint(p));
     if (e.k === "hydrant" || e.k === "bighydrant") for (let i = e.k === "hydrant" ? 1 : 4; i--;) fountains.push({ x: e.x, y: e.y, t: 40 });
-    if (e.k === "lamp" || e.k === "finelamp" || e.k === "lotlamp") for (const c of WORLD.near(e.x, e.y, 4)) for (const l of c.lamps) if (!l.off && (l.lot || !l.wall) && Math.hypot(l.x - e.x, l.y - e.y) < 2.6) { l.off = 1; flashes.push({ x: l.x, y: l.y, t: 0.15, r: 12, c: [3, 3, 4] }); }
+    if (e.k === "lamp" || e.k === "finelamp" || e.k === "lotlamp" || e.k === "lantern") for (const c of WORLD.near(e.x, e.y, 4)) for (const l of c.lamps) if (!l.off && (l.lot || !l.wall) && Math.hypot(l.x - e.x, l.y - e.y) < 2.6) { l.off = 1; flashes.push({ x: l.x, y: l.y, t: 0.15, r: 12, c: [3, 3, 4] }); }
     return sp;
   }
   // everything that isn't a building or a car. what breaks costs you some speed. what doesn't pushes back
