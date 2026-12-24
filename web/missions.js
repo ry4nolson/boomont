@@ -75,9 +75,18 @@ const MISSIONS = (() => {
     { id: "wheel", letter: "p", name: "pop the wheel", story: "a 30 minute low speed chase in a stolen car, with the county helicopter overhead the whole way.", pay: 2000,
       at: () => road(street(/^jimmy simmons/i, -330, 1700)),
       run(m) {
-        const v = spawnCar("compact", curbSpot(m.at, 9), { color: 0x9a9fa3, spec: { ...VEH.compact, top: 28 } }), end = road(street(/martin luther king|mlk/i, 300, 1750)); m.vital = v; v.armorK = 0.4; S.copK = 0; S.cap = 2; S.slip = 2; m.t = 100; let cough = 4;
+        const v = spawnCar("compact", curbSpot(m.at, 9), { color: 0x9a9fa3, spec: { ...VEH.compact, top: 28 } }); let end = road(street(/martin luther king|mlk/i, 300, 1750)); m.vital = v; v.armorK = 0.4; S.copK = 0; S.cap = 2; S.slip = 2; m.t = 100; let cough = 4;
         const air = dt => { if ((cough -= dt) < 0) { cough = 3 + Math.random() * 6; if (car === v) { v.vx *= 0.75; v.vy *= 0.75; const [x, y] = [v.x - Math.sin(v.a) * 2, v.y + Math.cos(v.a) * 2]; for (let i = 0; i < 6; i++) GAME.smoke(x, y, 0.4, 0.6, 0.12, 0.4); SFX.shot("pistol", x, y); } } };
-        return [getIn(v, "the column's already popped. usb cable's on the floor."), { text: "the helicopter's got you and this car won't do 65. outlast it.", target: () => null, enter: () => { GAME.setStars(1); S.lockHeat = 1; S.forceHeli = 1; S.lockSpray = "that car isn't worth paint."; }, tick: dt => { air(dt); HUD.timer(m.t -= dt); if (!m.hot && m.t < 80) { m.hot = 1; S.copK = 0.5; env.trafficMul = 0.6; GAME.setStars(2); } }, done: () => m.t <= 0, after: () => { HUD.timer(null); HUD.toast("helicopter's low on fuel"); S.forceHeli = 0; S.lockHeat = 0; GAME.setStars(1); } }, save(goTo(end, "it's leaving. dump the car on south mlk.", { need: v, tick: air, r: 7, after: () => GAME.setStars(0) }))];
+        // the chase can end anywhere, so the drop is wherever's about 750 m of driving from there. a set spot was 40 seconds away or four minutes
+        function drop() {
+          let best = 1e9;
+          for (let i = 0; i < 24 && best > (i < 12 ? 150 : 700); i++) {      // on one way roads everything close can be a long way around, so then look farther out
+            const a = v.a + i * TAU / 12, R = i < 12 ? 550 : 1300, q = snapToRoad(v.x + Math.sin(a) * R, v.y - Math.cos(a) * R, 250, 6); if (!q.r || q.r.c < 3 || q.r.n === undefined || q.z > 0.5 || D(q, v) < 350) continue;
+            const w = HUD.findRoute(v.x, v.y, q.x, q.y); if (!w) continue; let l = 0; for (let k = 1; k < w.length; k++) l += Math.hypot(w[k][0] - w[k - 1][0], w[k][1] - w[k - 1][1]); if (Math.abs(l - 750) < best) { best = Math.abs(l - 750); end = q; }
+          }
+          if (end.r) this.text = `it's leaving. dump the car on ${streetName(MAP.names[end.r.n])}.`;
+        }
+        return [getIn(v, "the column's already popped. usb cable's on the floor."), { text: "the helicopter's got you and this car won't do 65. outlast it.", target: () => null, enter: () => { GAME.setStars(1); S.lockHeat = 1; S.forceHeli = 1; S.lockSpray = "that car isn't worth paint."; }, tick: dt => { air(dt); HUD.timer(m.t -= dt); if (!m.hot && m.t < 80) { m.hot = 1; S.copK = 0.5; env.trafficMul = 0.6; GAME.setStars(2); } }, done: () => m.t <= 0, after: () => { HUD.timer(null); HUD.toast("helicopter's low on fuel"); S.forceHeli = 0; S.lockHeat = 0; GAME.setStars(1); } }, save({ text: "it's leaving. dump the car on south mlk.", need: v, target: () => end, enter: drop, tick: air, done: () => D(v, end) < 7 && speed(v) < 4.5 && car === v, after: () => GAME.setStars(0) })];
       }, end: "you parked it better than you stole it." },
 
     { id: "harvey", letter: "h", name: "dry town", story: "august 2017. harvey flooded the pump station. 120,000 people, no running water.", pay: 2500,
