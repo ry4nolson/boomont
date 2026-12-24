@@ -23,7 +23,7 @@ it opens as just driving: you start in a car and the cops, missions, guns and pi
 
 touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. touch steering is softer than the pad and the keys on purpose, and if you're pointing close to the way the road goes, the car follows the road (`roadAim`). sliding, braking or leaning on somebody turns the softening off. drag anywhere on the right side to slide the view (from up top) or look around (behind the car or in it). two fingers move it over, and pinch to zoom. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
 
-controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn. on foot it's run, and again (or keep holding) to sprint, till you let go of the stick. on a pet it gallops. rb shoots from the car. lb puts your gun away or pulls it out, holding it goes through the ones you have, and so does y while you aim. aiming plus the right stick click looks closer. x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps and right talks). hold d-pad down and hit x for close, middle, far and in the car, or use the right stick to zoom. hold d-pad right and the right stick moves the camera over. view is the map, menu pauses. four things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), the right stick sliding the view in the first two, and holding d-pad right to move the camera over. d-pad up tries a mission again right after you blow it. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
+controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn. on foot it's run, and again (or keep holding) to sprint, till you let go of the stick. on a pet it gallops. rb shoots from the car. lb puts your gun away or pulls it out, holding it goes through the ones you have, and so does y while you aim. aiming plus the right stick click looks closer. x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps and right talks). hold d-pad down and hit x for close, middle, far and in the car, or use the right stick to zoom. hold d-pad right and the right stick moves the camera over. view is the map (a jumps there, x saves the spot), menu pauses. in the pause menu the d-pad or left stick goes everywhere and a presses. in a shop the d-pad picks and a buys. four things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), the right stick sliding the view in the first two, and holding d-pad right to move the camera over. d-pad up tries a mission again right after you blow it. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
 
 the free look is `lookAround` in main.js. `camBase` is the way you're headed and `camYaw` is where the camera points, so steering and walking use the first one and drawing uses the second. let go in a moving car and it drifts back after about a second. parked, it stays put.
 
@@ -111,6 +111,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
+- `cats.js` the cats that live at three of the houses
 - `perks.js` tacos and car washes
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
@@ -305,7 +306,11 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 - `marks` and `rules` are lights, stop signs and bigger roads. `conflict` compares two cars' lines at a junction and `rank` says who goes first. lefts wait for oncoming, right on red after a stop.
 - `lanework` gets over before a turn, or around somebody slow. `pass` goes around a wreck or a parked car.
 - nobody shows up or leaves while you're looking. `hiddenSpot` in npc.js asks the real camera, buildings included, so use it for anything you add or take away. way down the road, where there's nowhere to hide, cars grow in over a second or two (`a.show` and `edge` in render3d.js).
-- if two cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends.
+- everybody keeps right. one lane each way, they stay over by the curb. two or more, the left lane is for getting by somebody or turning left (`lanework`).
+- if two traffic cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends. it only ever works on other traffic. yours, a wreck or anything else that isn't driving itself stays solid.
+- can't get by your car? they honk, look for a way around (a little grass is fine), then `turnBack`: back and forth till they're pointed the other way. the ones lined up behind do it too. on a one way they back up and get a run at going around.
+
+`node tools/blockcheck.js` leaves a car in the road in 13 spots and sends traffic at it. nobody's allowed to end up inside it. under a minute.
 
 `node tools/popcheck.js` drives around town in every view, plus the stress test movie, and counts anything that pops in or out in plain sight. it was over 600 before this and a handful of far off specks after. it takes about two minutes, or name a view to do just that one. `--max 5` makes it fail past five.
 
@@ -474,7 +479,7 @@ it's in bump.js. everything is a box that can be turned, and cars check their wh
 
 the yellow posts down the middle of the wide roads are `sticks` in world.js. any two way road 13 m or wider gets them (not mlk), in rows running back from the corners, `STICK` says how many. on a road with a turn lane they stand between it and the cars coming at you. about one in five is already flat or gone when you get there. they cost you 1% of your speed each and never hurt the car. some snap off and fly, some stay bolted down and lie flat. traffic that cuts a corner too close takes them out too.
 
-people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed cars get let through so the road doesn't lock up, so you'll still catch one now and then. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
+people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed traffic gets let through other traffic so the road doesn't lock up, so you'll still catch one now and then. never through your car. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
 
 ## cars coming apart
 
@@ -513,3 +518,13 @@ folsom ("foul drive") is on the map only so there's a corner of foul and odor. i
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`, how they move is `gait`. nothing can hurt them.
 
 they all load after the game's up, about 6.5 mb, through `FOLK.add` in people.js. to add one or change one, `tools/crew/`: `pull.js` opens the glb in a browser and writes plain numbers and one picture, `pack.mjs` puts people on the same 24 bones as everybody else (so they get the same moves), gives the pets bones of their own, and thins it all out.
+
+## the cats
+
+30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at methica's lab. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
+
+they sleep, loaf, wash, wander off, climb on things and get out of the rain. cars scare them and nothing can hurt them. stand still on foot and the friendly ones come over. they only exist when you're within about 150 meters, and every player's game runs its own, so a friend sees the same cats in different spots.
+
+`HOMES` is who lives where. add a coat to a house's `coats` and there's one more cat. `spots` are the places they'll sit, in meters from the middle of the house, and a house needs more spots than cats. `COATS` is what they look like: two colors, a pattern, how much white, and the eyes. there's no model file, the shape is grown from `SHAPES` the first time you get close, and `POSE` is every way they can sit.
+
+run `node tools/catcheck.js` after touching them.
