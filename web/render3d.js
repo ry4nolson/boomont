@@ -2,7 +2,7 @@
 // game positions are 2d map meters (x east, y south, z up). three's axes are X = x, Y = z, Z = y.
 "use strict";
 let camX = 0, camY = 0, scale = 5, zoomMul = 1, shake = 0, camYaw = 0, camBase = 0;      // camBase is which way you're headed, camYaw is where the camera really points
-const look = { yaw: 0, p: 0, t: 9, wait: 1, k: 1 };       // the free look: how far around, how far up or down, how long since you touched it
+const look = { yaw: 0, p: 0, t: 9, wait: 1, k: 1, px: 0, py: 0, mx: 0, my: 0, z: 1 };       // the free look: how far around, how far up or down, how long since you touched it
 const env = { hour: 17.1, speed: 1 / 50, wet: 0, rain: 0, cloud: 0.25, target: 0, flash: 0, sepia: 0, grey: 0, hurt: 0, frozen: false, forced: null };   // speed: game hours per real second
 
 const R3 = (() => {
@@ -270,6 +270,7 @@ const R3 = (() => {
       let k = 1; for (let t = 0.25; t <= 1; t += 0.125) if (z < 4 && buildingAt(focus.x - fx * d * t, focus.y - fy * d * t)) { k = Math.max(0.25, t - 0.15); break; } k = look.k = k < look.k ? k : look.k + (k - look.k) * Math.min(1, dt * 4);
       camPos.set(focus.x - fx * d * k + sx * 0.3, z + up + (1 - k) * 2.5, focus.y - fy * d * k + sy * 0.3); camPos.y = Math.max(camPos.y, groundAt(camPos.x, camPos.z, z).z + 0.5);
       const ahead = 6 * clamp((1.25 - e) / (1.25 - e0), 0, 1); camLook.set(focus.x + fx * ahead, z + 1.2 + Math.tan(Math.max(0, 0.03 - e0 - look.p)) * (d + ahead), focus.y + fy * ahead); camera.up.set(0, 1, 0); camera.near = 0.6; camera.far = 1900;
+      if (look.mx || look.my) { let s = look.mx * 4 * zm; if (z < 4 && buildingAt(camPos.x - fy * s, camPos.z + fx * s)) s = 0; const h = Math.max(look.my * 4 * zm, groundAt(camPos.x - fy * s, camPos.z + fx * s, z).z + 0.5 - camPos.y); for (const v of [camPos, camLook]) v.set(v.x - fy * s, v.y + h, v.z + fx * s); }      // slid over or up, without turning
       if (mode === 3 && !focus.isPed) { const a = focus.a, hx = Math.sin(a), hy = -Math.cos(a), o = focus.len * 0.2, ey = z + (focus.ht || focus.spec.ht) * 0.86 + (focus.bob || 0); camPos.set(focus.x + hx * o, ey, focus.y + hy * o); camLook.set(focus.x + hx * 30, ey - 0.7 + (focus.pitch || 0) * 26, focus.y + hy * 30); camera.up.set(Math.cos(a) * (focus.roll || 0) * 0.5, 1, Math.sin(a) * (focus.roll || 0) * 0.5); camera.near = 0.25; }
     } else {
       const tilt = mode === 1 ? 0.62 : 0.0; camPos.set(camX + sx, z + h * Math.cos(tilt), camY + sy + h * Math.sin(tilt)); camLook.set(camX + sx, z, camY + sy); camera.up.set(0, mode === 1 ? 1 : 0, mode === 1 ? 0 : -1); camera.near = Math.max(2, h * 0.08); camera.far = h * 3.2 + 260;
@@ -282,7 +283,7 @@ const R3 = (() => {
   function frame(dt, focus) {
     frameDt = dt; ln = pnA = pnB = 0; U.uT.value = (U.uT.value + dt) % 5000;
     GLIDE.before(camera, focus); setCamera(dt, focus); GLIDE.after(camera, focus, dt, camPos, camLook, FOV);
-    const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low, far = lo > 0.003, vx = env.cine ? camLook.x : focus.x, vy = env.cine ? camLook.z : focus.y, viewR = far ? 620 : Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
+    const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low, far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far ? 620 : Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
     WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 7); lastX = vx; lastY = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
     // sun, sky, haze
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);
