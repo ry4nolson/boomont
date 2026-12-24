@@ -38,13 +38,13 @@ const ZONES = [
   ["parkfail", -2250, -1960, -1310, -1250], ["old town", -950, -250, 60, 1100],
 ];
 // ------------------------------------------------------------ street names. left is the real one without the north, south, street or drive, right is ours. those parts get put back on their own
-// a street that isn't in here keeps its real name. mlk stays mlk on purpose, and so do the others named for people who earned it (jimmy simmons, rolfe christopher, purple heart)
+// a street that isn't in here keeps its real name. mlk stays mlk on purpose, and it's the only person's name that does
 // the bayous and the river. same deal, the real one on the left
 const WATER = { "hillebrandt": "hellabrat bayou", "willow marsh": "pillow marsh bayou", "neches": "nachos river" };
 const waterName = n => { for (const k in WATER) if ((n || "").toLowerCase().includes(k)) return WATER[k]; return "the water"; };
 const STREET = {
   // ryan's
-  "potter": "pothead", "coburn": "cobums", "coburns": "cobums", "dowlen": "downleaux", "phelan": "felon", "college": "college dropout", "washington": "washyursister", "major": "minor",
+  "potter": "pothead", "coburn": "cobums", "coburns": "cobums", "dowlen": "downleaux", "phelan": "felon", "college": "college dropout", "washington": "washyursister", "major": "minor", "jimmy simmons": "johnny simpsons", "rolfe christopher": "wolf's chris",
   // the big ones
   "eastex": "beastex", "fannett": "fuhgett about it", "calder": "colder", "cardinal": "cardinger", "babe zaharias": "babe's hairyass", "delaware": "dela-what", "concord": "conked out", "liberty": "libre", "laurel": "laurel and hardly", "tyrrell park": "terrible park", "main": "mainge", "orleans": "newish orleans", "neches": "nachos", "frint": "fine print", "pearl": "pearl clutcher", "erie": "eerie", "mcfaddin": "mcfattenin'", "magnolia": "mangolia", "broadway": "broke way", "lavaca": "la vida loca", "oakland": "croakland", "park": "no parkin'", "crockett": "crockpot", "ewing": "eastwing", "forrest": "run forrest run", "fannin": "fanny pack", "wall": "balls", "gladys": "glad it's friday", "pine": "whine", "center": "off center", "forsythe": "hindsight", "willow": "pillow", "franklin": "frankly", "bowie": "boobie", "collier": "call ya later",
   "north street": "lost north street", "south street": "went south street", "avenue a": "avenue eh", "avenue c": "avenue see",
