@@ -441,14 +441,14 @@ const GAME = (() => {
     const put = (re, k, o, n = 99) => poi(re).slice(0, n).forEach(p => { const q = curb(p, 2.2); drop(k, q.x, q.y, q.z, Object.assign({ fixed: 1 }, o)); });
     put(/amenity:bar/, "gun", { gun: "pistol" }); put(/man_made:works|shop:storage_rental/, "gun", { gun: "smg" }, 12); put(/shop:hardware|leisure:park/, "gun", { gun: "shotgun" }, 9); put(/amenity:(clinic|pharmacy|doctors)/, "heart", {}); put(/amenity:(police|fire_station)/, "vest", {});
   });
-  const WARES = [["pistol", 200], ["shotgun", 600], ["smg", 900], ["vest", 300]]; let atPlace = null;
+  const WARES = [["pistol", 200], ["shotgun", 600], ["smg", 900], ["vest", 300]]; let atPlace = null, shop = null;
   function stepPlaces() {
-    atPlace = null; for (const p of places) { if (!SAVE.crime && !p.n) continue; const d = dist(p, car); if (d > (p.r || 5)) continue;
+    atPlace = shop = null; for (const p of places) { if (!SAVE.crime && !p.n) continue; const d = dist(p, car); if (d > (p.r || 5)) continue;
       if (p.go) { atPlace = p.go(p, clockT) || atPlace; continue; }      // tacos and car washes, perks.js
       if (p.kind === "spray" && car !== player && d < 4.2 && Math.hypot(car.vx, car.vy) < 2.5) { if (p.used > clockT) continue; const free = !SAVE.crime, nm = p.n || "spray & pray", need = car.hp < car.spec.hp * 0.98 || S.stars || p.n; if (!need) { atPlace = "spray & pray. come back when it's worse."; continue; } if (!free && SAVE.cash < 100) { atPlace = nm + " is $100. you don't have $100."; continue; } if (S.lockSpray) { atPlace = S.lockSpray; continue; } p.used = clockT + (p.n ? 25 : 6); if (!free) pay(-100); car.hp = car.spec.hp; car.burn = 0; if (car.type !== "cop" && car.type !== "swat" && car.type !== "taxi") car.color = pick(PAINTS); setStars(0); fire("exit", { spray: 1 }); HUD.fade(); SFX.spray(); HUD.toast(p.n ? p.n + ". fixed it. painted it. don't ask." : "new paint. new you."); car.painted = 1; }
-      if (p.kind === "pawn" && car === player && d < 2.6) atPlace = "cash landslide pawn: " + WARES.map(([n, c], i) => `[${i + 1}] ${n} $${c}`).join("  "); }
+      if (p.kind === "pawn" && car === player && d < 2.6) shop = { name: "cash landslide pawn", wares: WARES }; }
   }
-  function buy(i) { if (!atPlace || !atPlace.startsWith("cash") || !WARES[i]) return false; const [n, c] = WARES[i]; if (SAVE.cash < c) { HUD.toast("can't afford it"); return true; } pay(-c); SFX.cash(); if (n === "vest") S.armor = 100; else giveGun(n); return true; }
+  function buy(i) { if (!shop || S.dead || S.busted || !WARES[i]) return false; const [n, c] = WARES[i]; if (SAVE.cash < c) { HUD.toast("can't afford it"); return true; } if (n === "vest" && S.armor >= 100) { HUD.toast("you've already got one on"); return true; } pay(-c); SFX.cash(); if (n === "vest") { S.armor = 100; HUD.toast("vest's on"); } else giveGun(n); return true; }
 
   // hands off the wheel and pointed nearly down the road already: the car straightens out to match it. any real steering turns this off
   function follow(v, turn, dt) {
@@ -470,6 +470,6 @@ const GAME = (() => {
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
     for (const f of hooks.step) f(dt);
   }
-  return { S, player, on, tick, drive, lights, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringRod, KEPT, trail, plow, knockBack, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+  return { S, player, on, tick, drive, lights, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringRod, KEPT, trail, plow, knockBack, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
 })();
 const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };

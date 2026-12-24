@@ -23,7 +23,7 @@ it opens as just driving: you start in a car and the cops, missions, guns and pi
 
 touch: put your left thumb anywhere on the left side and push the way you want to go. the car steers itself there, and further is faster. touch steering is softer than the pad and the keys on purpose, and if you're pointing close to the way the road goes, the car follows the road (`roadAim`). sliding, braking or leaning on somebody turns the softening off. drag anywhere on the right side to slide the view (from up top) or look around (behind the car or in it). two fingers move it over, and pinch to zoom. "wheel and pedals" in the pause menu is the old style (`SAVE.touch`, `touchDrive` in main.js).
 
-controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn. on foot it's run, and again (or keep holding) to sprint, till you let go of the stick. on a pet it gallops. rb shoots from the car. lb puts your gun away or pulls it out, holding it goes through the ones you have, and so does y while you aim. aiming plus the right stick click looks closer. x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps and right talks). hold d-pad down and hit x for close, middle, far and in the car, or use the right stick to zoom. hold d-pad right and the right stick moves the camera over. view is the map, menu pauses. four things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), the right stick sliding the view in the first two, and holding d-pad right to move the camera over. d-pad up tries a mission again right after you blow it. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
+controller: the gta 6 default layout, xbox names. right stick looks around, click and hold it to look behind. rt and lt are gas and brake, shoot and aim on foot. a is handbrake, jump on foot. y gets in and out. b is headlights. left stick click is the horn. on foot it's run, and again (or keep holding) to sprint, till you let go of the stick. on a pet it gallops. rb shoots from the car. lb puts your gun away or pulls it out, holding it goes through the ones you have, and so does y while you aim. aiming plus the right stick click looks closer. x punches. d-pad left and right are blinkers, hold left for the radio (on a pet, left swaps and right talks). hold d-pad down and hit x for close, middle, far and in the car, or use the right stick to zoom. hold d-pad right and the right stick moves the camera over. view is the map (a jumps there, x saves the spot), menu pauses. in the pause menu the d-pad or left stick goes everywhere and a presses. in a shop the d-pad picks and a buys. four things gta 6 doesn't have: the view from the driver's seat, tapping d-pad down to go through the views (straight down, tilted, behind the car, in the car), the right stick sliding the view in the first two, and holding d-pad right to move the camera over. d-pad up tries a mission again right after you blow it. phone, cover, crouch and ducking aren't in this game so those buttons do nothing. `pollPad` in core.js reads the pad, `padPress` in main.js says what each button does.
 
 the free look is `lookAround` in main.js. `camBase` is the way you're headed and `camYaw` is where the camera points, so steering and walking use the first one and drawing uses the second. let go in a moving car and it drifts back after about a second. parked, it stays put.
 
@@ -110,6 +110,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
+- `cats.js` the cats that live at three of the houses
 - `perks.js` tacos and car washes
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
@@ -514,3 +515,13 @@ folsom ("foul drive") is on the map only so there's a corner of foul and odor. i
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`, how they move is `gait`. nothing can hurt them.
 
 they all load after the game's up, about 6.5 mb, through `FOLK.add` in people.js. to add one or change one, `tools/crew/`: `pull.js` opens the glb in a browser and writes plain numbers and one picture, `pack.mjs` puts people on the same 24 bones as everybody else (so they get the same moves), gives the pets bones of their own, and thins it all out.
+
+## the cats
+
+30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at methica's lab. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
+
+they sleep, loaf, wash, wander off, climb on things and get out of the rain. cars scare them and nothing can hurt them. stand still on foot and the friendly ones come over. they only exist when you're within about 150 meters, and every player's game runs its own, so a friend sees the same cats in different spots.
+
+`HOMES` is who lives where. add a coat to a house's `coats` and there's one more cat. `spots` are the places they'll sit, in meters from the middle of the house, and a house needs more spots than cats. `COATS` is what they look like: two colors, a pattern, how much white, and the eyes. there's no model file, the shape is grown from `SHAPES` the first time you get close, and `POSE` is every way they can sit.
+
+run `node tools/catcheck.js` after touching them.
