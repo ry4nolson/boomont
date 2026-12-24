@@ -68,7 +68,7 @@ const DANCE = (() => {
     const { loose, kit, bump, post, lean, band, at, box, walls, bucket, flat, plain, slab, beam, CELL: K } = T;
     // a wall that isn't there: its middle, and which way it looks. u runs to your right when you're looking at it
     const face = (x, y, nx, ny) => ({ x, y, nx, ny, ux: -ny, uy: nx, a: Math.atan2(nx, -ny), l: 0, res: [] });
-    function sign(E, k, u, y0, w, d, h = w * CELL[k][3] / CELL[k][2]) { const [x, y, cw, ch] = CELL[k], e = 1.5, u0 = (x + e) / SHEET[0], u1 = (x + cw - e) / SHEET[0], v1 = 1 - (y + e) / SHEET[1], v0 = 1 - (y + ch - e) / SHEET[1], P = (i, j, a, b) => { const q = at(E, u + i * w / 2, d + 0.02); return [q[0], y0 + j * h, q[1], a, b]; }; bucket("dance").quad(P(-1, 0, u0, v0), P(1, 0, u1, v0), P(1, 1, u1, v1), P(-1, 1, u0, v1), [E.nx, 0, E.ny], [1, 1, 1]); return h; }
+    function sign(E, k, u, y0, w, d, h = w * CELL[k][3] / CELL[k][2]) { const [x, y, cw, ch] = CELL[k], e = 1.5, u0 = (x + e) / SHEET[0], u1 = (x + cw - e) / SHEET[0], v1 = 1 - (y + e) / SHEET[1], v0 = 1 - (y + ch - e) / SHEET[1], P = (i, j, a, b) => { const q = at(E, u - i * w / 2, d + 0.02); return [q[0], y0 + j * h, q[1], a, b]; }; bucket("dance").quad(P(-1, 0, u0, v0), P(1, 0, u1, v0), P(1, 1, u1, v1), P(-1, 1, u0, v1), [E.nx, 0, E.ny], [1, 1, 1]); return h; }
     // on two legs, so it falls over like anything else
     function stand(k, x, y, a, w, y0, back) { const E = face(x, y, Math.sin(a), -Math.cos(a)), h = w * CELL[k][3] / CELL[k][2]; loose("sign", x, y, a, w / 2, 0.08, y0 + h, () => { bump(E, -w / 2 - 0.05, w / 2 + 0.05, y0 - 0.05, y0 + h + 0.05, -0.05, 0.02, WOOD); sign(E, k, 0, y0, w, 0.02); if (back) sign(face(x, y, -E.nx, -E.ny), back, 0, y0, w, 0.07); for (const u of [-0.42, 0.42]) post(E, u * w, -0.1, 0, y0 + h * 0.8, 0.09, WOOD); }, { keep: 0.93, hard: 1 }); }
     // puts something sculpted in the block. pal is the colors, and the sculpting picks them by number
@@ -84,7 +84,7 @@ const DANCE = (() => {
         // the top jaw, propped open. the roof of its mouth is red and so is the lipstick
         m.surf(14, 16, (u, v) => { const q = v * JAW, w = snout(q), t = lerp(0.9, 2.3, v * v) * Math.min(1, Math.sqrt(v * 9 + 0.03)) + 0.75 * Math.max(0, 1 - Math.abs(q - 1.3) / 1.2), c = Math.cos(u * Math.PI), s = Math.sin(u * Math.PI); return jaw(q, Math.sign(c) * Math.abs(c) ** 0.6 * w, s ** 0.6 * t); }, u => Math.abs(u - 0.5) > 0.43 ? 8 : Math.abs(u - 0.5) < 0.15 ? 1 : 0, { mid: j => jaw(j / 16 * JAW, 0, -0.4) });
         m.surf(4, 12, (u, v) => { const q = v * JAW; return jaw(q, (u * 2 - 1) * snout(q), 0.35 * Math.sin(u * Math.PI)); }, () => 9, { mid: j => jaw(j / 12 * JAW, 0, 9) });
-        for (const k of [-1, 1]) { m.ball(...jaw(0.9, k * 1.05, 1.75), 0.5, 0.35, 0.5, 1, 8, 5); m.surf(1, 6, (u, v) => { const q = lerp(8, JAW, v), w = snout(q); return u ? jaw(q, k * w, 0.05) : on(q, k * w, lerp(0.4, 2.2, v)); }, () => 9, {}); }      // and the skin in the corners
+        for (const k of [-1, 1]) { m.ball(...jaw(1.1, k * 1.0, 1.05), 0.55, 0.42, 0.5, 1, 8, 5); m.surf(1, 6, (u, v) => { const q = lerp(8, JAW, v), w = snout(q); return u ? jaw(q, k * w, 0.05) : on(q, k * w, lerp(0.4, 2.2, v)); }, () => 9, {}); }      // and the skin in the corners
         // teeth. one of them's gold
         const tooth = (g, f, q, side, len, tag) => g.tube([f(q, side, 0), f(q, side * 1.02, -len * 0.55), f(q, side * 0.98, -len)], [0.3, 0.22, 0.02], 6, tag, { cap: false }); for (let i = 0; i < 9; i++) for (const k of [-1, 1]) { const q = 0.9 + i * 1.12; tooth(m, jaw, q, k * (snout(q) - 0.22), i === 1 || i === 4 ? 1.5 : 0.95, i === 4 && k > 0 ? 7 : 5); } for (const k of [-0.9, 0, 0.9]) tooth(m, jaw, 0.35, k, 0.8, 5);
         // the bottom jaw's the porch. the tongue's the red carpet
@@ -141,5 +141,92 @@ const DANCE = (() => {
       },
     };
   }
-  return { NAME, AT, KINDS, sheet, place, build };
+
+  // ---------------------------------------------------------------- the dancers. gator.js makes one gator, lying down. these stand it up and dress it
+  // up is how far it leans back on its tail, arms is where the front legs go: 0 as they come, 1 out to the side, 2 over its head
+  function dress(kind, up, arms, skirt, crown) {
+    const g = GATOR.geometry(kind), P = [...g.attributes.position.array], K = [...g.attributes.color.array], U = [...g.attributes.uv.array], I = [...g.index.array], N = 140, line = [[0.1, 0.14, 0]]; let y = 0.1, z = 0.14; const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+    for (let i = 1; i <= N; i++) { const d = i * 0.01, t = up * ss(0, 0.4, d) - up * 0.95 * ss(0.56, 0.76, d); y += Math.sin(t) * 0.01; z -= Math.cos(t) * 0.01; line.push([y, z, t]); }      // its backbone, from the hips up. the head tips back level so it can see the crowd
+    const bend = (x, y, z) => { const d = 0.14 - z; if (d <= 0) return [x, y, z]; const i = Math.min(N - 1, d * 100 | 0), f = Math.min(1, d * 100 - i), A = line[i], B = line[i + 1], t = lerp(A[2], B[2], f), h = y - 0.1; return [x, lerp(A[0], B[0], f) + h * Math.cos(t), lerp(A[1], B[1], f) + h * Math.sin(t)]; };
+    for (let i = 0; i < P.length; i += 3) {
+      let [x, y, z] = [P[i], P[i + 1], P[i + 2]]; const k = Math.sign(x), o = Math.abs(x), arm = arms && z < -0.22 && z > -0.62 && o > 0.112;
+      if (skirt && !arm && z > -0.05 && z < 0.3 && o > 0.17 && y < 0.06) { K[i] = 0.9; K[i + 1] = 0.3; K[i + 2] = 0.5; }      // slippers
+      if (arm) { const t = clamp((o - 0.112) / 0.15, 0, 1), w = (z + 0.4) * 0.45; if (arms > 1) { x = k * (0.112 + 0.1 * Math.sin(t * Math.PI * 0.9)); z = -0.42 - t * 0.42 + w * 0.3; y = 0.02 - t * 0.1 + w * 0.5; } else { x = k * (0.112 + t * 0.3); z = -0.42 - t * 0.09 + w * 0.6; y = 0.08 + (y - 0.08) * 0.3; } }
+      [P[i], P[i + 1], P[i + 2]] = bend(x, y, z);
+    }
+    if (skirt) {
+      const n = 22, ring = (z, r, k, c) => { const at = P.length / 3; for (let i = 0; i <= n; i++) { const a = i / n * TAU, q = r + (i % 2 ? k : 0), p = bend(Math.cos(a) * q, 0.12 + Math.sin(a) * q * (up ? 1 : 0.9), z + (i % 2 ? k * 0.5 : 0)); P.push(...p); K.push(...c); U.push(0.01, 0.01); } return at; }, W = skirt === 2 ? [1.1, 1.08, 1.05] : [0.95, 0.36, 0.58], V = skirt === 2 ? [1.1, 0.72, 0.84] : [1.15, 0.62, 0.8];
+      for (const [r, dz, c] of [[0.36, 0.02, W], [0.31, 0.075, V]]) for (const back of [0, 1]) { const a = ring(-0.06, 0.1, 0, c), b = ring(-0.06 + dz, r, 0.03, V); for (let i = 0; i < n; i++) back ? I.push(a + i, b + i, a + i + 1, a + i + 1, b + i, b + i + 1) : I.push(a + i, a + i + 1, b + i, a + i + 1, b + i + 1, b + i); }
+    }
+    if (crown) { const c = [1.3, 0.9, 0.2], n = 7; for (let i = 0; i < n; i++) { const a = i / n * TAU, b = (i + 1) / n * TAU, m = (a + b) / 2, R = 0.062, q = [[Math.cos(a) * R, 0.135, -0.64 + Math.sin(a) * R], [Math.cos(b) * R, 0.135, -0.64 + Math.sin(b) * R], [Math.cos(m) * R * 1.25, 0.235, -0.64 + Math.sin(m) * R * 1.25]]; for (const f of [[0, 1, 2], [0, 2, 1]]) for (const j of f) { I.push(P.length / 3); P.push(...bend(...q[j])); K.push(...c); U.push(0.01, 0.01); } } }
+    const o = new THREE.BufferGeometry(); o.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); o.setAttribute("color", new THREE.Float32BufferAttribute(K, 3)); o.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2)); o.setIndex(I); o.computeVertexNormals(); g.dispose(); return o;
+  }
+  // name: how it's made, and the most there'll ever be. two poses each, and they switch on the beat
+  const POSES = { gclay: [["cheap", 0, 0, 0], 24], gcrun: [["cheap", 0, 0, 1], 12], gcup: [["cheap", 1.32, 2, 1], 14], gcout: [["cheap", 1.22, 1, 1], 14], gcstar: [["good", 1.36, 2, 2, 1], 1], gcstar2: [["good", 1.26, 1, 2, 1], 1] };
+  const models = add => { for (const k in POSES) add(k, dress(...POSES[k][0]), GATOR.material(), POSES[k][1]); };
+
+  // ---------------------------------------------------------------- the show
+  // swan lake, off a music box. tchaikovsky's been dead since 1893 so he can't stop us. [note, how many beats]
+  const TUNE = [[76, 4], [69, 1], [71, 1], [72, 1], [74, 1], [76, 3], [72, 1], [76, 3], [72, 1], [76, 3], [69, 1], [72, 1], [69, 1], [65, 1], [72, 1], [69, 5], [74, 1], [72, 1], [71, 1], [76, 4], [69, 1], [71, 1], [72, 1], [74, 1], [76, 3], [72, 1], [76, 3], [72, 1], [76, 3], [69, 1], [72, 1], [69, 1], [65, 1], [72, 1], [69, 8]], BEAT = 0.29, AT_ = []; let LONG = 0; for (const [n, l] of TUNE) { AT_[LONG] = n; LONG += l; }
+  const inPit = (x, y, k = 1) => ((x - AT[0]) / BANK[0]) ** 2 + ((y - AT[1]) / BANK[1]) ** 2 < k * k, wet = (x, y, k = 1) => ((x - AT[0]) / POND[0]) ** 2 + ((y - AT[1]) / POND[1]) ** 2 < k * k, walk = x => Math.abs(x + 1857) < 2.3;
+  let cast = [], T = 0, last = -1, live = false, loose = null, saidBite = 0, crowd = false, look = 0; const R = Math.random;
+  const spot = g => { for (let i = 0; i < 20; i++) { const x = AT[0] + (R() * 2 - 1) * 21, y = AT[1] + (R() * 2 - 1) * 14; if (wet(x, y, 0.84) && !walk(x) && x > -1857 === g.x > -1857 && x < -1844) return [x, y]; } return [g.x, g.y]; };
+  function open() {
+    cast = []; loose = null; crowd = false; const add = (job, x, y, a, s, o) => cast.push({ job, x, y, a, s, z: 0, hx: x, hy: y, ha: a, px: 0, pr: 0, t: R() * 9, i: cast.filter(g => g.job === job).length, vx: 0, vy: 0, vz: 0, flip: 0, cool: 0, ...o }), W = -Math.PI / 2;
+    add("star", -1830.2, 1668, W, 2.1); for (let i = 0; i < 6; i++) add("corps", -1839.5 + Math.abs(i - 2.5) * 0.5, 1660.6 + i * 2.95, W, 1.7); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; add("kid", -1814 + Math.cos(a) * 2.7, 1638 + Math.sin(a) * 2.7, W + a, 0.62 + R() * 0.12); }
+    for (const [x, y, s] of [[-1868, 1664, 1.7], [-1864, 1674, 1.4], [-1862, 1658, 1.9], [-1850, 1674, 1.5], [-1848, 1660, 1.75]]) add("swim", x, y, R() * TAU, s); for (const [x, y, a, s] of [[-1876, 1664, 0.6, 1.8], [-1875, 1672, 2.2, 1.45], [-1869, 1653.4, 1.2, 1.9], [-1850, 1688, 1.5, 1.6], [-1866, 1685, -1.9, 1.3], [-1843, 1649.4, 2, 1.7]]) add("sun", x, y, a, s);
+  }
+  const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  // walk or swim that way. it won't go through a wall, it'll slide along it
+  function head(g, x, y, v, dt, turn = 2.4) { const dx = x - g.x, dy = y - g.y, d = Math.hypot(dx, dy); g.a += clamp(wrap(Math.atan2(dx, -dy) - g.a), -turn * dt, turn * dt); const mx = Math.sin(g.a) * v * dt, my = -Math.cos(g.a) * v * dt; if (!buildingAt(g.x + mx, g.y + my)) { g.x += mx; g.y += my; } else { g.a += turn * 1.6 * dt; } g.go = v; return d; }
+  // whoever's closest and still standing. everybody counts, not just you. the boardwalk's safe, that's what it's for
+  function meal(g, far) { let b = null, bd = far; const try_ = p => { if (p.down || p.hidden || p.away || (p.z || 0) > 1.2) return; const d = Math.hypot(p.x - g.x, p.y - g.y); if (d < bd && (loose && g.out || inPit(p.x, p.y, 0.98) && !walk(p.x))) { bd = d; b = p; } }; if (car === player && !GAME.S.dead) try_(player); for (const p of people) if (p !== player) try_(p); return b && [b, bd]; }
+  function bite(g, p, d) { if (g.cool > 0 || d > 0.7 + g.s * 0.75) return; g.cool = 1.5; g.snap = 0.35; const dx = p.x - g.x, dy = p.y - g.y; SFX.snap(g.x, g.y); GAME.hurt(p, p === player ? 15 : 11, dx * 4 / d, dy * 4 / d, null); if (p === player && T > saidBite) { saidBite = T + 30; HUD.toast(["days since last incident: 0", "the dancers don't take requests", "that one's lunch. you're lunch"][R() * 3 | 0], 2.6); } }
+  function wake(gap) {
+    loose = [gap.x, gap.y]; HUD.toast("you let the dancers out", 3.2); SFX.hiss(gap.x, gap.y); NPC.scare(gap.x, gap.y, 60, 6); crowd && scatter();
+    cast.filter(g => g.job !== "star" && g.job !== "kid" && !g.flip).sort((a, b) => Math.hypot(a.x - gap.x, a.y - gap.y) - Math.hypot(b.x - gap.x, b.y - gap.y)).slice(0, 7).forEach((g, i) => { g.out = 1; g.wait = i * 0.7; });
+  }
+  function scatter() { for (const p of people) if (p.fan && !p.down) { p.fan = 0; p.job = null; p.z = 0; p.x = -1889; NPC.joinWalk(p); p.walk = 1; p.flee = 5 + R() * 3; p.fx = -1; p.fy = (R() - 0.5) * 1.6; if (R() < 0.5) SFX.scream(p); } }
+  function seat() { crowd = true; if (env.rain > 0.4 || env.hour < 7 || env.hour > 23.5) return; for (let i = 0; i < 9; i++) { const r = i * 7 % 5; if (people.length > 60) return; people.push(makePerson(-1882 - r * 0.85, 1655.6 + i * 2.95 + R(), { z: 0.46 + r * 0.45, a: Math.PI / 2, job: "stand", look: Math.PI / 2, fan: 1 })); } }
+
+  function step(dt) {
+    const far = Math.hypot(car.x - AT[0], car.y - AT[1]); if (far > 190) { if (live) { live = false; cast = []; } return; } if (!live) { live = true; open(); } T += dt;
+    if (!crowd && far < 150) seat();
+    const b = T / BEAT, n = Math.floor(b); if (n !== last) { last = n; if (far < 90) { const m = AT_[n % LONG]; if (m && !(loose && n % 3 === 0)) SFX.chime(-1830, 1668, m + (loose ? Math.random() * 1.4 - 0.7 : 0)); if (n % 8 === 0 || n % 8 === 4) SFX.chime(-1830, 1668, n % 16 < 8 ? 45 : 41, 1); } }
+    if ((look -= dt) < 0) { look = 0.4; if (!loose) { const g = gaps.find(p => p.hit); if (g) wake({ x: g.x0 ?? g.x, y: g.y0 ?? g.y }); } }
+    const bar = b / 8, half = Math.floor(b / 4) % 2, act = Math.floor(bar / 4) % 4, turn = v => { const t = v - Math.floor(v); return t * t * (3 - 2 * t) * TAU; };
+    for (const g of cast) {
+      g.t += dt; g.cool -= dt; g.snap = Math.max(0, (g.snap || 0) - dt); g.go = 0;
+      // somebody drove into it
+      if (!g.flip) for (const v of cars) { const sp = Math.hypot(v.vx, v.vy), dx = g.x - v.x, dy = g.y - v.y; if (sp < 2.5 || Math.abs(dx) > 6 || Math.abs(dy) > 6 || Math.abs((v.z || 0) - g.z) > 1.4) continue; const fx = Math.sin(v.a), fy = -Math.cos(v.a), u = dx * fx + dy * fy, w = dx * -fy + dy * fx; if (Math.abs(u) > v.len / 2 + g.s * 0.35 || Math.abs(w) > v.wid / 2 + g.s * 0.3) continue; g.flip = 5 + R() * 3; g.vx = v.vx * 0.75 - fy * w * 1.5; g.vy = v.vy * 0.75 + fx * w * 1.5; g.vz = 2.5 + Math.min(4, sp * 0.14); v.vx *= 0.95; v.vy *= 0.95; SFX.thud(g.x, g.y); SFX.hiss(g.x, g.y); break; }
+      if (g.flip) { g.flip -= dt; const mx = g.vx * dt, my = g.vy * dt; if (!buildingAt(g.x + mx, g.y + my)) { g.x += mx; g.y += my; } g.vz -= 14 * dt; g.z += g.vz * dt; if (g.z < 0) { g.z = 0; g.vz *= -0.3; g.vx *= 0.5; g.vy *= 0.5; } const d = Math.exp(-dt * 0.8); g.vx *= d; g.vy *= d; g.over = Math.min(1, (g.over || 0) + dt * 3); if (g.flip <= 0) { g.flip = 0; g.fell = 1; } continue; }
+      g.over = Math.max(0, (g.over || 0) - dt * 2.5);
+      if (g.out && (g.wait -= dt) < 0 || g.fell) {
+        const m = meal(g, g.out ? 45 : 9), gone = !inPit(g.x, g.y, 1.03); g.z += ((wet(g.x, g.y) ? -0.09 * g.s : 0) - g.z) * Math.min(1, dt * 4);
+        if (g.out && !gone && !(m && m[1] < 6)) head(g, loose[0] + (loose[0] - AT[0]) * 0.12, loose[1] + (loose[1] - AT[1]) * 0.12, 3.2, dt, 4);
+        else if (m) { const d = head(g, m[0].x, m[0].y, 3.7, dt, 3.4); bite(g, m[0], Math.max(0.1, d)); if (m[0].walk && d < 12 && !(m[0].flee > 0)) { m[0].flee = 3; m[0].fx = (m[0].x - g.x) / d; m[0].fy = (m[0].y - g.y) / d; } }
+        else { if (!g.to || g.t > g.toT) { g.toT = g.t + 5; const c = g.out ? loose : [g.hx, g.hy], r = g.out ? 34 : 2; g.to = [c[0] + (R() - 0.5) * r, c[1] + (R() - 0.5) * r]; } if (Math.hypot(g.to[0] - g.x, g.to[1] - g.y) > 1) head(g, ...g.to, 1.1, dt); else if (!g.out) g.fell = 0; }
+        continue;
+      }
+      if (g.job === "swim" || g.job === "sun") {
+        const m = meal(g, 13); if (m) { const d = head(g, m[0].x, m[0].y, wet(g.x, g.y) ? 3 : 3.9, dt, 3.6); bite(g, m[0], Math.max(0.1, d)); if (!inPit(g.x, g.y, 0.95)) { g.x += (AT[0] - g.x) * 0.02; g.y += (AT[1] - g.y) * 0.02; } }
+        else if (g.job === "swim") { if (!g.to || g.t > g.toT) { g.to = spot(g); g.toT = g.t + 9 + R() * 8; } if (Math.hypot(g.to[0] - g.x, g.to[1] - g.y) > 1.5) head(g, ...g.to, 0.55, dt, 0.7); }
+        else if (Math.hypot(g.hx - g.x, g.hy - g.y) > 1) head(g, g.hx, g.hy, 1, dt); g.z += ((wet(g.x, g.y) ? -0.09 * g.s : 0) - g.z) * Math.min(1, dt * 3); continue;
+      }
+      // everybody else is working. sway, then the wave, then turns, then the part where one of them forgets
+      const late = g.job === "kid" ? 1.6 + g.i * 0.7 : 0, B = b - late, k = Math.sin(B * Math.PI / 4), floor = g.job === "star" ? 1.02 : -0.05; g.x = g.hx; g.y = g.hy; g.a = g.ha; g.px = 0; g.pr = k * 0.13; g.up = Math.floor(B / 4) % 2; g.z = floor;
+      if (g.job === "star") { g.y = g.hy + Math.sin(b / 16 * Math.PI) * 5.2; g.x = g.hx + Math.cos(b / 8 * Math.PI) * 1.1; if (act % 2) { g.a = g.ha + turn(b / 4); g.pr = 0; g.up = 0; } else g.z += Math.max(0, Math.sin(b * Math.PI / 2)) * 0.35; }
+      else if (act === 1) { const w = Math.max(0, Math.sin((B - g.i * 0.9) * Math.PI / 5)); g.up = w > 0.25 ? 0 : 1; g.z += w * 0.4; g.pr = 0; } else if (act === 2) { g.a = g.ha + turn(B / 8 + (g.i % 2 ? 0 : 0.5)) * (g.i % 2 ? 1 : -1); g.pr = 0; } else if (act === 3) { g.y = g.hy + (g.job === "kid" ? 0 : k * 1.2); if (g.i === (Math.floor(bar / 16) * 3 + 1) % 6) { const t = bar % 4; const o = clamp((t - 0.6) * 3, 0, 1) * clamp((3.4 - t) * 2, 0, 1); g.pr = o * 1.45; g.z += o * 0.12; } }
+    }
+  }
+  // what to draw. render3d.js asks once a frame
+  const out = []; function show() {
+    out.length = 0; for (const g of cast) {
+      const dance = !(g.job === "swim" || g.job === "sun" || g.out || g.flip || g.fell), w = Math.sin(g.t * (2 + (g.go || 0) * 3.2)) * Math.min(0.2, 0.03 + (g.go || 0) * 0.07), q = g.q || (g.q = {}); q.k = dance ? g.job === "star" ? g.up ? "gcstar2" : "gcstar" : g.up ? "gcout" : "gcup" : g.job === "swim" || g.job === "sun" ? "gclay" : "gcrun";
+      q.x = g.x; q.y = g.y; q.a = g.a + (dance ? 0 : w); q.s = g.s; q.px = dance ? g.px : g.snap > 0 ? Math.sin(g.snap / 0.35 * Math.PI) * 0.4 : 0; q.pr = (dance ? g.pr : 0) + (g.over || 0) * Math.PI; q.z = g.z + (g.over || 0) * 0.22 * g.s; out.push(q);
+    }
+    return out;
+  }
+  hooks.step.push(step);
+  return { NAME, AT, KINDS, sheet, place, build, models, show, get cast() { return cast; }, get loose() { return loose; }, get gaps() { return gaps; } };
 })();
