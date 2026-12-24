@@ -1,0 +1,139 @@
+# how each line gets read. same words as web/lines.js, in the same order. only the voice sees this, never the screen.
+# CAPS lean on a word. commas and ... are breath. [brackets] are how to say it. a line that isn't in here gets read as written.
+# get a word wrong and tools/voices.js tells you which line.
+
+[calm] Yes ma'am. Is he INSIDE the screen... or OUTSIDE the screen?
+He's ON the screen.
+Okay, hon... go sit in the back room. [brisk] Unit twelve, GATOR on {road}. [softly] Be sweet to him.
+[tired] I'm out at HELL.
+[matter of fact] Ten-four. Unit seven... is in HELL.
+[sighs] It's PACKED, Monica.
+[warmly] I'm PRAYING for you. [quickly] Get me some tortillas.
+Where's this call at?
+The Far Left.
+...Of WHAT?
+[flatly] It's a BAR, four. You know good and WELL what it is.
+Unit nine... are you STILL at Parched?
+[sheepish] Yes ma'am. Welfare check.
+It's been an HOUR, hon. Tell him FAREwell.
+[upset] Somebody DIED in the parking lot at Marked Casket.
+[concerned] Oh, NO. ...Who, baby?
+[sniffling] My Suburban.
+[relieved] Well, PRAISE the Lord. I'll send you a TOW.
+Nine one one, this is Monica.
+Yeah, let me get two LARGES.
+Sir... this is NINE ONE ONE.
+How long's the WAIT?
+[sweetly] For YOU? Somebody can be there in FOUR minutes.
+All units... there's a COUCH in the middle of I-10.
+[interested] What KIND of couch?
+A NICE one, three. [warning] Don't you EVEN.
+Caller can't find her car at ParkFail.
+SAME lady?
+[fondly] SAME lady. Take her a cold water. She's got three grandbabies and a BAD knee.
+Something smells AWFUL out here.
+Where ARE you, hon?
+Corner of Foul... and Odor.
+[pause] WELL. ...Yes ma'am.
+[panicked] The whole SKY'S on fire!
+[calm] Which way are you LOOKING, hon?
+At the refinery.
+[gently] Yes, sir. It DOES that.
+Unit three, small FIRE... at HELL.
+...Say AGAIN?
+You HEARD me. It's the BAKERY. Bring an extinguisher... and a GOOD attitude.
+[shouting] I need somebody out here RIGHT NOW, you blankety BLANK!
+[firm but kind] SIR. I've got THREE units coming, and my mama's in heaven LISTENING. Now BREATHE. [softly] What's on fire?
+[embarrassed] Monica... I locked my keys in the cruiser.
+[sighs] Dad GUMMIT, twelve.
+It's RUNNING.
+I KNOW it is, hon. I can HEAR it.
+Loose horse on {road}. Brown. Answers to... Biscuit.
+How do we KNOW that?
+He called LAST week.
+[cheerful] Shift change, y'all! There's a casserole in the break room with your names on it. It's ONE casserole. [firmly] SHARE.
+I've got a caller STUCK at a four-way on {road}. Everybody's waving everybody ELSE through. It's been TEN minutes.
+What do you want ME to do?
+[reluctant] Go be RUDE, six. ...Just this ONCE.
+[excited] I think I struck OIL!
+Where ARE you, sir?
+Swindletop. Under my TRUCK.
+[tenderly] Bless your HEART. That's your TRANSMISSION.
+I'm behind the guy with the stolen TV. He's doing EXACTLY the speed limit.
+Then YOU do exactly the speed limit, five.
+[whispers] I'm not supposed to say where I'm at.
+[knowingly] Is it the No-Tell, hon?
+How'd you KNOW?
+Unit nine... the No-Tell.
+Unit six, how's that FOOT?
+BETTER, Monica. Thank you.
+I put you on the PRAYER list. Stay OFF it. [quickly] Also, there's a foot chase on {road}.
+[scared] I heard a GUNSHOT.
+[calm] Okay. Stay INSIDE, and stay LOW for me.
+[out of breath] It was a transformer.
+It's ALWAYS a transformer. [sincerely] Thank you for going to LOOK, two. EVERY time.
+There's a man ASLEEP in the drive-thru at Whazaburden.
+Is he BREATHING okay?
+He's SNORING. There's NINE cars behind him.
+Unit four, wake him up GENTLE. Then get him some COFFEE.
+Monica... COPPER thieves again, on {road}.
+Did they GET it?
+They got the LIGHTS. I can't see ANYTHING.
+[soothing] Well, don't MOVE, baby. I'll send somebody with a FLASHLIGHT.
+My husband's been on the ROOF for two HOURS.
+Is he STUCK... or is he HIDING?
+...I'll call you back.
+[amused] Take your TIME, hon.
+I'm at the Used To Be A Dollar. They've got a RACCOON.
+For SALE?
+...No ma'am.
+Then he needs to GO, eight.
+All units, CHURCH lets out in five minutes. Let those folks pull OUT onto {road}. [knowingly] I'll KNOW if you didn't.
+Guy out here says he's the MAYOR.
+...IS he?
+He's in a BATHROBE.
+That's not a NO. Be respectful.
+Are y'all BUSY?
+[warmly] NEVER too busy for YOU. What's going on, hon?
+[lonely] Nothing. It's just... QUIET over here.
+[gently] Well, TELL me about it. Unit five, somebody's lonely on {road}. Go knock and say HEY.
+Monica... you ever get RATTLED?
+Sure. In the CAR, on the way HOME. [quietly] NOT on the radio.
+[hushed] It's a QUIET one tonight. DON'T anybody say it.
+Say WHAT?
+[warning] FOUR. I said DON'T.
+How late are you ON, Monica?
+[tenderly] Till EVERYBODY'S home.
+It's coming DOWN, y'all. If the road's under WATER, turn AROUND. [softly] I don't want to meet your mama THAT way.
+There's WATER in my yard.
+Is it in the HOUSE, hon?
+It's LOOKING at the house.
+[reassuring] Put your SHOES and your PAPERS up high. Unit eight's coming to SIT with you.
+I've got a caller says somebody's doing {mph}.
+If you can HEAR me, hon... slow DOWN. [softly] Somebody LOVES you.
+That's FOUR calls about {car}.
+Baby, wherever it is... it'll STILL be there.
+I've got a report of a WRECK.
+[soothing] Sit TIGHT, hon. I've got THREE units coming, and I'm PRAYING till they get there.
+[stunned] {car} just hit EVERYTHING on this street.
+Is the driver MOVING?
+He's still DRIVING.
+[exasperated] Well, dad GUMMIT.
+Unit twelve. I've got {car}.
+Go have a WORD.
+Unit four. Somebody's CUTTING up.
+Be NICE first.
+[firmly] NOT stopping.
+[serious] Y'all be CAREFUL. I MEAN it.
+[urgent] Send EVERYBODY.
+Helicopter's UP... [softly] and I'm PRAYING for whoever's driving.
+[serious] SWAT'S rolling. [gently] Hon, if you've got a scanner in there... just pull OVER. Nobody's MAD at you.
+[emotional] That's EVERY unit I have. Y'all come HOME tonight. You HEAR me?
+Monica, we LOST them.
+Dad GUMMIT. ...Well. [softly] I hope they get home SAFE.
+They're GONE.
+[exhales] Okay. Everybody BREATHE. ...Who's HUNGRY?
+We GOT them.
+[relieved] Thank you, LORD. Is everybody okay? Are THEY okay?
+[urgent] I need an AMBULANCE.
+[pleading] HURRY for me... please.

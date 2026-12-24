@@ -1,0 +1,37 @@
+{
+  "about": "who reads what for tools/voices.js. id is an elevenlabs voice. stock or library voices only, never a copy of a real person. monica most of all.",
+  "model": "eleven_v4",
+  "settings": { "stability": 0.5, "similarity_boost": 0.75 },
+  "voices": {
+    "monica": { "want": "warm southern woman, 50s, unhurried, church lady, tired but kind", "id": "" },
+    "unit 2": { "want": "young man, eager", "id": "" },
+    "unit 3": { "want": "man, easygoing, texas", "id": "" },
+    "unit 4": { "want": "man, dry, slow", "id": "" },
+    "unit 5": { "want": "woman, deadpan", "id": "" },
+    "unit 6": { "want": "older man, gravelly", "id": "" },
+    "unit 7": { "want": "man, worn out", "id": "" },
+    "unit 8": { "want": "young woman, upbeat", "id": "" },
+    "unit 9": { "want": "older man, sheepish", "id": "" },
+    "unit 12": { "want": "young man, nervous", "id": "" },
+    "lady": { "want": "older southern woman", "id": "" },
+    "gal": { "want": "younger woman", "id": "" },
+    "fella": { "want": "older southern man", "id": "" },
+    "guy": { "want": "younger man", "id": "" }
+  },
+  "callers": {
+    "there's a gator on my porch.": "lady", "he's ON the screen.": "lady",
+    "somebody died in the parking lot at marked casket.": "gal", "my suburban.": "gal",
+    "yeah let me get two larges.": "guy", "how long's the wait?": "guy",
+    "something smells awful out here.": "lady", "corner of foul and odor.": "lady",
+    "the whole sky's on fire.": "guy", "at the refinery.": "guy",
+    "i need somebody out here right now you blankety blank": "fella",
+    "i think i struck oil.": "fella", "swindletop. under my truck.": "fella",
+    "i'm not supposed to say where i'm at.": "guy", "how'd you know?": "guy",
+    "i heard a gunshot.": "gal",
+    "there's a man asleep in the drive-thru at whazaburden.": "gal", "he's snoring. there's nine cars behind him.": "gal",
+    "my husband's been on the roof for two hours.": "lady", "...i'll call you back.": "lady",
+    "are y'all busy?": "fella", "nothing. it's just quiet over here.": "fella",
+    "there's water in my yard.": "lady", "it's looking at the house.": "lady",
+    "{car} just hit everything on this street.": "guy", "he's still driving.": "guy"
+  }
+}

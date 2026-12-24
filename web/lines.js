@@ -1,0 +1,54 @@
+// everything said over the 911 radio. monica, the callers and the units. web/monica.js decides when, tools/voices.js records it.
+// monica is calm because the people calling won't be. she's kind, she's heard it all, she prays for you while she sends three units
+// after you, and "dad gummit" is as strong as it gets. the joke is never her and never her faith.
+// {st} is the street you're on, {road} is one of ROADS, {car} and {way} are what you're driving and which way, {mph} is how fast.
+// a | is where she takes a breath. each side is its own recording, so a street name can drop in without wrecking the sentence.
+// change a line and it goes quiet (captions still work) until somebody records it again: node tools/voices.js
+"use strict";
+const LINES = (() => {
+  const M = "monica", C = "caller";
+  const CALLS = [
+    [[C, "there's a gator on my porch."], [M, "yes ma'am. is he inside the screen or outside the screen?"], [C, "he's ON the screen."], [M, "okay hon, go sit in the back room. unit 12, gator on {road}. be sweet to him."]],
+    [["unit 7", "i'm out at HELL."], [M, "10-4. unit 7 is in HELL."], ["unit 7", "it's packed, monica."], [M, "i'm praying for you. get me some tortillas."]],
+    [["unit 4", "where's this call at?"], [M, "the far left."], ["unit 4", "of what?"], [M, "it's a bar, four. you know good and well what it is."]],
+    [[M, "unit 9, are you still at parched?"], ["unit 9", "yes ma'am. welfare check."], [M, "it's been an hour, hon. tell him farewell."]],
+    [[C, "somebody died in the parking lot at marked casket."], [M, "oh no. who, baby?"], [C, "my suburban."], [M, "well, praise the lord. i'll send you a tow."]],
+    [[M, "911, this is monica."], [C, "yeah let me get two larges."], [M, "sir, this is 911."], [C, "how long's the wait?"], [M, "for you? somebody can be there in four minutes."]],
+    [[M, "all units, there's a couch in the middle of i-10."], ["unit 3", "what kind of couch?"], [M, "a nice one, three. don't you even."]],
+    [[M, "caller can't find her car at parkfail."], ["unit 5", "same lady?"], [M, "same lady. take her a cold water. she's got three grandbabies and a bad knee."]],
+    [[C, "something smells awful out here."], [M, "where are you, hon?"], [C, "corner of foul and odor."], [M, "well. yes ma'am."]],
+    [[C, "the whole sky's on fire."], [M, "which way are you looking, hon?"], [C, "at the refinery."], [M, "yes sir. it does that."]],
+    [[M, "unit 3, small fire at HELL."], ["unit 3", "say again?"], [M, "you heard me. it's the bakery. bring an extinguisher and a good attitude."]],
+    [[C, "i need somebody out here right now you blankety blank"], [M, "sir. i've got three units coming and my mama's in heaven listening. now breathe. what's on fire?"]],
+    [["unit 12", "monica. i locked my keys in the cruiser."], [M, "dad gummit, twelve."], ["unit 12", "it's running."], [M, "i know it is, hon. i can hear it."]],
+    [[M, "loose horse on {road}. brown. answers to biscuit."], ["unit 8", "how do we know that?"], [M, "he called last week."]],
+    [[M, "shift change, y'all. there's a casserole in the break room with your names on it. it's one casserole. share."]],
+    [[M, "i've got a caller stuck at a four way on {road}. everybody's waving everybody else through. it's been ten minutes."], ["unit 6", "what do you want me to do?"], [M, "go be rude, six. just this once."]],
+    [[C, "i think i struck oil."], [M, "where are you, sir?"], [C, "swindletop. under my truck."], [M, "bless your heart. that's your transmission."]],
+    [["unit 5", "i'm behind the guy with the stolen tv. he's doing exactly the speed limit."], [M, "then you do exactly the speed limit, five."]],
+    [[C, "i'm not supposed to say where i'm at."], [M, "is it the no-tell, hon?"], [C, "how'd you know?"], [M, "unit 9, the no-tell."]],
+    [[M, "unit 6, how's that foot?"], ["unit 6", "better, monica. thank you."], [M, "i put you on the prayer list. stay off it. also there's a foot chase on {road}."]],
+    [[C, "i heard a gunshot."], [M, "okay. stay inside and stay low for me."], ["unit 2", "it was a transformer."], [M, "it's always a transformer. thank you for going to look, two. every time."]],
+    [[C, "there's a man asleep in the drive-thru at whazaburden."], [M, "is he breathing okay?"], [C, "he's snoring. there's nine cars behind him."], [M, "unit 4, wake him up gentle. then get him some coffee."]],
+    [["unit 7", "monica, copper thieves again on {road}."], [M, "did they get it?"], ["unit 7", "they got the lights. i can't see anything."], [M, "well don't move, baby. i'll send somebody with a flashlight."]],
+    [[C, "my husband's been on the roof for two hours."], [M, "is he stuck or is he hiding?"], [C, "...i'll call you back."], [M, "take your time, hon."]],
+    [["unit 8", "i'm at the used to be a dollar. they've got a raccoon."], [M, "for sale?"], ["unit 8", "no ma'am."], [M, "then he needs to go, eight."]],
+    [[M, "all units, church lets out in five minutes. let those folks pull out onto {road}. i'll know if you didn't."]],
+    [["unit 2", "guy out here says he's the mayor."], [M, "is he?"], ["unit 2", "he's in a bathrobe."], [M, "that's not a no. be respectful."]],
+    [[C, "are y'all busy?"], [M, "never too busy for you. what's going on, hon?"], [C, "nothing. it's just quiet over here."], [M, "well tell me about it. unit 5, somebody's lonely on {road}. go knock and say hey."]],
+    [["unit 3", "monica, you ever get rattled?"], [M, "sure. in the car, on the way home. not on the radio."]],
+  ];
+  const NIGHT = [[[M, "it's a quiet one tonight. don't anybody say it."], ["unit 4", "say what?"], [M, "four. i said don't."]], [["unit 9", "how late are you on, monica?"], [M, "till everybody's home."]]];
+  const RAIN = [[[M, "it's coming down, y'all. if the road's under water, turn around. i don't want to meet your mama that way."]], [[C, "there's water in my yard."], [M, "is it in the house, hon?"], [C, "it's looking at the house."], [M, "put your shoes and your papers up high. unit 8's coming to sit with you."]]];
+  const FAST = [[[M, "i've got a caller says somebody's doing {mph}.| on {st}.| if you can hear me, hon, slow down. somebody loves you."]], [[M, "that's four calls about {car}.| on {st}.| baby, wherever it is, it'll still be there."]]];
+  const WRECK = [[[M, "i've got a report of a wreck.| on {st}.| sit tight, hon. i've got three units coming and i'm praying till they get there."]], [[C, "{car} just hit everything on this street."], [M, "is the driver moving?"], [C, "he's still driving."], [M, "well dad gummit."]]];
+  const CHASE = { 1: [[[M, "unit 12. i've got {car}.| on {st}.| headed {way}.| go have a word."]], [[M, "unit 4. somebody's cutting up.| on {st}.| it's {car}.| be nice first."]]], 2: [[[M, "it's {car}.| not stopping.| on {st}.| headed {way}.| y'all be careful. i mean it."]]],
+    3: [[[M, "send everybody.| it's {car}.| on {st}.| headed {way}.| helicopter's up, and i'm praying for whoever's driving."]]], 4: [[[M, "swat's rolling. hon, if you've got a scanner in there, just pull over. nobody's mad at you."]]], 5: [[[M, "that's every unit i have. y'all come home tonight. you hear me?"]]] };
+  const LOST = [[["unit 12", "monica, we lost them."], [M, "dad gummit. well. i hope they get home safe."]], [["unit 5", "they're gone."], [M, "okay. everybody breathe. who's hungry?"]]], GOT = [[["unit 12", "we got them."], [M, "thank you, lord. is everybody okay? are THEY okay?"]]], DOWN = [[[M, "i need an ambulance.| on {st}.| hurry for me, please."]]];
+  // {road} calls are recorded whole, three streets each, so nothing gets stitched
+  const ROADS = ["felon", "colder", "washyursister", "libre", "croakland", "crockpot", "verge of tears", "pearl clutcher", "mangolia", "fat chance", "two grand", "downleaux"];
+  const all = [CALLS, NIGHT, RAIN, FAST, WRECK, ...Object.values(CHASE), LOST, GOT, DOWN].flat(2), roads = new Map(); for (const [, t] of all) if (t.includes("{road}")) { const i = roads.size * 3; roads.set(t, [0, 1, 2].map(k => ROADS[(i + k) % ROADS.length])); }
+  const MPH = [95, 175], WAYS = ["north", "east", "south", "west"], LOSTST = "the back forty";      // LOSTST is anywhere without a name we recorded
+  const a = n => /^(the|somebody) /.test(n) ? n : (/^[aeiou]/.test(n) ? "an " : "a ") + n;
+  return { M, C, CALLS, NIGHT, RAIN, FAST, WRECK, CHASE, LOST, GOT, DOWN, MPH, WAYS, LOSTST, all, roads, a, foot: "somebody on foot" };
+})();

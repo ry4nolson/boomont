@@ -84,7 +84,9 @@ plain scripts, loaded in this order, all in `web/`:
 - `refinery.js` the effoff refinery: racks, towers, tanks, flares
 - `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
-- `monica.js` the 911 dispatcher: scanner station lines and chase calls. calm, kind, never cusses. never the butt of the joke
+- `lines.js` everything said on the 911 radio, monica, the callers and the units. calm, kind, never cusses. never the butt of the joke
+- `monica.js` when it gets said, on the scanner station and in chases
+- `voices/` the recordings. made by `tools/voices.js`, which only redoes the lines that changed. how each line is read is in `tools/voices/acting.txt`, who reads it is in `tools/voices/cast.json`
 - `towns.js` adds the towns around boomont, see "the towns"
 - `core.js` map loading, collision grid, road lookups, input, saves
 - `people.js` the people: loads people.json, works out everybody's bones each frame, draws them
