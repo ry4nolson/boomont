@@ -26,7 +26,7 @@ const FOLK = (() => {
 attribute float grp; attribute vec4 skI, skW; attribute vec2 iRow; attribute vec3 iShirt, iPants, iHair, iHat; varying vec3 vTint; uniform sampler2D uBones;
 mat4 bone(float b) { int x = int(b + .5) * 3, y = int(iRow.x + .5); vec4 r = texelFetch(uBones, ivec2(x, y), 0), s = texelFetch(uBones, ivec2(x + 1, y), 0), t = texelFetch(uBones, ivec2(x + 2, y), 0); return mat4(r.x, s.x, t.x, 0., r.y, s.y, t.y, 0., r.z, s.z, t.z, 0., r.w, s.w, t.w, 1.); }
 mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * skW.z + bone(skI.w) * skW.w; }`;
-  const MOVE = `mat4 skM = skin(); transformed = (skM * vec4(position / 12000., 1.)).xyz; if (grp > 4.5 && iRow.y < .5) transformed = vec3(0., -9., 0.);`;
+  const MOVE = `mat4 skM = skin(); transformed = (skM * vec4(position / 12000., 1.)).xyz; if (grp > 4.5 && (iRow.y < .5 || iRow.y > 5.)) transformed = vec3(0., -9., 0.); if (iRow.y > 5.) { vec3 box = floor(mod(vec3(iRow.y, iRow.y / 256., iRow.y / 65536.), 256.)) * .01; transformed = vec3(min(transformed.x, box.y), max(transformed.y, box.x - 1.), min(transformed.z, box.z)); }`;
   function dress(sh) { sh.uniforms.uBones = { value: tex }; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + VERT).replace("#include <beginnormal_vertex>", "vec3 objectNormal = mat3(skin()) * normal;").replace("#include <begin_vertex>", `vec3 transformed; ${MOVE}\nvTint = grp < .5 || grp > 4.5 ? vec3(1.) : 2. * (grp < 1.5 ? iShirt : grp < 2.5 ? iPants : grp < 3.5 ? iHair : iHat);`); }
   function init(inst) {
     if (!data) return false;
@@ -117,12 +117,21 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   }
   const tint = (A, n, p, a, hex) => { A.iShirt.setXYZ(n, ...hex(p.shirt)); A.iPants.setXYZ(n, ...hex(p.pants)); A.iHair.setXYZ(n, ...hex(a.hair)); A.iHat.setXYZ(n, ...hex(a.hat)); };
   const CM = new THREE.Matrix4(), SM = new THREE.Matrix4(), SV = new THREE.Vector3(), DQ = new Float32Array(B * 4), NONE = [0, 0, 0];
+  // how much room there is between the top of somebody and the roof of the car they're sat in
+  function gap(row, P, w, f) {
+    const g = P.m[0].geometry.attributes, p = g.position.array, I = g.skI.array, K = g.skW.array, J = P.J, o = row * W * 4; solve(row, P, w.q, NONE); let least = 9;
+    if (!P.top) { P.top = []; for (let i = 0; i < g.grp.count; i++) if (g.grp.array[i] < 4.5 && p[i * 3 + 1] / 12000 > J[13]) P.top.push(i); }      // neck and up
+    for (const i of P.top) { const r = [0, 0, 0]; for (let k = 0; k < 4; k++) { const h = K[i * 4 + k] / 255, m = o + I[i * 4 + k] * 12; if (h) for (let e = 0; e < 3; e++) r[e] += h * (buf[m + e * 4] * p[i * 3] / 12000 + buf[m + e * 4 + 1] * p[i * 3 + 1] / 12000 + buf[m + e * 4 + 2] * p[i * 3 + 2] / 12000 + buf[m + e * 4 + 3]); }
+      least = Math.min(least, f.over(w.hip[0] + (J[0] - r[0]) * w.s, w.hip[2] + (J[2] - r[2]) * w.s) - w.hip[1] - (r[1] - J[1]) * w.s); }
+    return least;
+  }
   // the ones behind a wheel. they hang on the car's own matrix, so they lean when it leans
+  const cm = v => clamp(Math.round(v * 100), 10, 255);
   function drivers(row, hex, cam) {
     for (const { v, p, M } of SEATS.sat) {
-      if (row >= MAX - 4) break; const name = who(p), P = find(name) || data.people[0], a = flesh(p, name, P), m = P.m[Math.hypot(M[12] - cam.x, M[13] - cam.y, M[14] - cam.z) < 5.5 ? 0 : 1], n = m.count; if (n >= m.max) continue; const w = SEATS.bend(v.type, P, B); DQ.set(w.q);
+      if (row >= MAX - 4) break; const name = who(p), P = find(name) || data.people[0], a = flesh(p, name, P), m = P.m[P.one || Math.hypot(M[12] - cam.x, M[13] - cam.y, M[14] - cam.z) < 5.5 ? 0 : 1], n = m.count; if (n >= m.max) continue; const w = SEATS.bend(v.type, P, B, (w, f) => gap(row, P, w, f)); DQ.set(w.q);      // the crew's simple models look like crumpled foil up close
       const t = U.uT.value + a.seed * 50, y = clamp(-(v.wheel || 0) * 0.5 + Math.sin(t * 0.31) * Math.sin(t * 0.83 + 1) * 0.25, -0.5, 0.5); DQ[5 * 4 + 1] = Math.sin(y / 2); DQ[5 * 4 + 3] = Math.cos(y / 2);      // looking where they're going, mostly
-      solve(row, P, DQ, NONE); SM.makeRotationY(Math.PI).scale(SV.setScalar(w.s)).setPosition(w.hip[0] + P.J[0] * w.s, w.hip[1] - P.J[1] * w.s, w.hip[2] + P.J[2] * w.s); m.setMatrixAt(n, CM.fromArray(M).multiply(SM)); m.count++; m.A.iRow.setXY(n, row++, 0); tint(m.A, n, p, a, hex);
+      solve(row, P, DQ, NONE); SM.makeRotationY(Math.PI).scale(SV.setScalar(w.s)).setPosition(w.hip[0] + P.J[0] * w.s, w.hip[1] - P.J[1] * w.s, w.hip[2] + P.J[2] * w.s); m.setMatrixAt(n, CM.fromArray(M).multiply(SM)); m.count++; m.A.iRow.setXY(n, row++, cm(P.J[1] + (w.fl - w.hip[1]) / w.s + 1) + cm(P.J[0] + (w.hip[0] + w.door) / w.s) * 256 + cm(P.J[2] + (w.hip[2] - w.toe) / w.s) * 65536); tint(m.A, n, p, a, hex);      // the car's floor, door and front wheel, so boots and robes don't hang out. three numbers in one, in cm
     }
     return row;
   }
