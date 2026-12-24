@@ -497,23 +497,29 @@ const WORLD = (() => {
     urban = { x: B[0], y: B[1], w, h, n, d: c.getContext("2d").getImageData(0, 0, n, n).data };
     const t = new THREE.CanvasTexture(c); t.flipY = false; U.uUrban.value = t; U.uUrbanB.value.set(B[0], B[1], w, h);
   }
-  function* scatter(c) {
-    const R = rng(c.i * 7349 + c.j * 1931 + 5), x0 = c.i * CH, y0 = c.j * CH; c.trees = []; c.props = []; c.lamps = []; c.fences = [];
-    const byPost = (x, y) => near(x, y, 50, 1).some(q => q.posts.some(p => Math.abs((p.x - x) * p.ux + (p.y - y) * p.uy) < (p.w > 9 ? 48 : 9) && Math.abs((p.x - x) * p.uy - (p.y - y) * p.ux) < p.w * 0.6 + 2));      // nobody plants a tree in front of their own sign
+  // which trees grow in a block. far.js asks for the whole town's at once, so this can't need the block to be built
+  function treesIn(c, R, byPost) {
+    const x0 = c.i * CH, y0 = c.j * CH, out = [];
     const areas = query(x0, y0, x0 + CH, y0 + CH, "areas").filter(a => a.k === "wood" || a.k === "park" || a.k === "pitch" || a.k === "lot" || a.k === "farm" || a.k === "ind");
     const kindAt = (x, y) => { let k = ""; for (const a of areas) if (x > a.bb[0] && x < a.bb[2] && y > a.bb[1] && y < a.bb[3] && inPoly(x, y, a.p)) { k = a.k; if (k === "lot" || k === "pitch") return k; } return k; };
     const wild = c.blds.length < 3;
     // the real ones, each where the laser scan saw it and as tall as it was
-    if (PHOTO.has(x0 + CH / 2, y0 + CH / 2)) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1) || byPost(x, y)) continue; c.trees.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
+    if (PHOTO.has(x0 + CH / 2, y0 + CH / 2)) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1) || byPost(x, y)) continue; out.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
     else for (let i = 0, n = wild ? 230 : 150; i < n; i++) {
       const x = x0 + R() * CH, y = y0 + R() * CH, t = R(), k = kindAt(x, y), ur = urbanAt(x, y);
       if (k === "lot" || k === "pitch" || k === "farm" || (c.auto && c.auto.some(q => Math.abs(q[0] - x) < 13 && Math.abs(q[1] - y) < 13))) continue;
       const p = k === "wood" ? 1 : k === "ind" ? 0.06 : wild && !k ? 0.75 : ur > 0.42 ? 0.22 : k === "park" ? 0.34 : 0.5; if (R() > p) continue;
       if (!clearOfRoads(x, y, 1.9) || buildingAt(x, y) || buildingAt(x + 2.5, y) || buildingAt(x - 2.5, y) || buildingAt(x, y + 2.5) || buildingAt(x, y - 2.5) || inWater(x, y)) continue;
       const kind = ur > 0.42 ? (t < 0.6 ? "palm" : "oak") : wild || k === "wood" ? (t < 0.62 ? "pine" : "oak") : t < 0.24 ? "pine" : t < 0.31 ? "palm" : "oak";
-      c.trees.push({ k: kind, x, y, a: R() * TAU, s: 0.72 + R() * (kind === "pine" ? 0.75 : 0.62), col: GREENS[kind][R() * GREENS[kind].length | 0] });
+      out.push({ k: kind, x, y, a: R() * TAU, s: 0.72 + R() * (kind === "pine" ? 0.75 : 0.62), col: GREENS[kind][R() * GREENS[kind].length | 0] });
     }
-    yield;
+    return out;
+  }
+  const treesAt = (i, j) => { const c = chunks.get(i + "," + j) || { i, j, blds: [] }; return treesIn(c, rng(i * 7349 + j * 1931 + 5), () => false); };
+  function* scatter(c) {
+    const R = rng(c.i * 7349 + c.j * 1931 + 5), x0 = c.i * CH, y0 = c.j * CH; c.trees = []; c.props = []; c.lamps = []; c.fences = [];
+    const byPost = (x, y) => near(x, y, 50, 1).some(q => q.posts.some(p => Math.abs((p.x - x) * p.ux + (p.y - y) * p.uy) < (p.w > 9 ? 48 : 9) && Math.abs((p.x - x) * p.uy - (p.y - y) * p.ux) < p.w * 0.6 + 2));      // nobody plants a tree in front of their own sign
+    c.trees = treesIn(c, R, byPost); yield;
     for (const b of c.blds) if (b.t === 0) for (let i = 0; i < 4; i++) { const n = b.p.length / 2, e = R() * n | 0, f = (e + 1) % n, t = R(), dx = b.p[2 * f] - b.p[2 * e], dy = b.p[2 * f + 1] - b.p[2 * e + 1], l = Math.hypot(dx, dy) || 1, x = lerp(b.p[2 * e], b.p[2 * f], t) + dy / l * 1.1, y = lerp(b.p[2 * e + 1], b.p[2 * f + 1], t) - dx / l * 1.1; if (clearOfRoads(x, y, 0.8) && !buildingAt(x, y)) c.trees.push({ k: "bush", x, y, a: R() * TAU, s: 0.7 + R() * 0.6, col: GREENS.bush[R() * 10 < 8 ? R() * 2 | 0 : 2] }); }
     yield;
     const prop = (k, x, y, z, a, col) => c.props.push({ k, x, y, z, a, col, hit: 0 });
@@ -543,7 +549,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); clutter(c, prop);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); REFINERY.place(c, prop); clutter(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);
@@ -708,7 +714,7 @@ const WORLD = (() => {
     }
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
-    cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); yield;
+    REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); yield;
     c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
     c.built = true; BUMP.index(c);
@@ -735,7 +741,7 @@ const WORLD = (() => {
     return l;
   }
 
-  const AREA = { park: ["lawn", [0.92, 1.12, 0.82]], pitch: ["lawn", [0.95, 1.3, 0.8]], cem: ["lawn", [0.98, 1.02, 0.86]], wood: ["lawn", [0.52, 0.6, 0.44]], farm: ["dirt", [1.05, 1, 0.8]], ind: ["dirt", [0.8, 0.79, 0.76]], lot: ["lot", WHITE], gravel: ["dirt", [0.98, 1.12, 1.24]], turf: ["lawn", [0.72, 0.92, 0.5]] };
+  const AREA = { park: ["lawn", [0.92, 1.12, 0.82]], pitch: ["lawn", [0.95, 1.3, 0.8]], cem: ["lawn", [0.98, 1.02, 0.86]], wood: ["lawn", [0.52, 0.6, 0.44]], farm: ["dirt", [1.05, 1, 0.8]], ind: ["dirt", [0.8, 0.79, 0.76]], lot: ["lot", WHITE], gravel: ["dirt", [0.98, 1.12, 1.24]], turf: ["lawn", [0.72, 0.92, 0.5]], plant: ["concrete", [0.6, 0.57, 0.52]], yard: ["dirt", [0.62, 0.68, 0.74]] };
   function init(sc, rd) {
     scene = sc; renderer = rd; makeMaterials(); makeUrban();
     const B = MAP.bounds, g = new THREE.PlaneGeometry(B[2] - B[0] + 5000, B[3] - B[1] + 5000, 110, 110).rotateX(-Math.PI / 2), uv = g.attributes.uv, gp = g.attributes.position;
@@ -744,7 +750,7 @@ const WORLD = (() => {
      ground.receiveShadow = true; scene.add(ground);
     // the big flat stuff, in large tiles so the camera can skip most of it
     const big = new Map(), put = (x, y, f) => { const k = Math.floor(x / BIG) + "," + Math.floor(y / BIG); if (!big.has(k)) big.set(k, []); big.get(k).push(f); };
-    for (const a of MAP.areas) { const s = AREA[a.k]; if (s && (a.own || !PHOTO.has(a.p[0], a.p[1]))) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" ? Y.lot : a.k === "turf" || a.k === "gravel" ? Y.drive : Y.area, s[0], s[1])); }
+    for (const a of MAP.areas) { const s = AREA[a.k]; if (s && (a.own || !PHOTO.has(a.p[0], a.p[1]))) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" ? Y.lot : a.k === "turf" || a.k === "gravel" || a.k === "plant" ? Y.drive : Y.area, s[0], s[1])); }
     for (const w of MAP.water) for (const o of w.o) put(o[0], o[1], () => w.k === "wet" ? PHOTO.has(o[0], o[1]) || flat(o, [], Y.wet, "lawn", [0.5, 0.6, 0.5]) : flat(o, w.i, Y.water, "water"));
     for (const r of MAP.rivers) put(r.p[0], r.p[1], () => { strip(r.p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(r.p, r.w / 2, Y.water, "water"); });
     for (const p of MAP.rails) put(p[0], p[1], () => { strip(p, 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); rails(p); });
@@ -767,5 +773,5 @@ const WORLD = (() => {
     const o = offsets(p), b = bucket("metal");
     for (const s of [-0.72, 0.72]) for (let i = 0; i + 3 < p.length; i += 2) { const v = (k, d) => { const x = p[2 * k] + o[2 * k] * (s + d), z = p[2 * k + 1] + o[2 * k + 1] * (s + d); return [x, 0.12, z, 0.02, 0]; }, k = i / 2; b.quad(v(k, 0.06), v(k, -0.06), v(k + 1, -0.06), v(k + 1, 0.06), UP, [0.7, 0.6, 0.52]); }
   }
-  return { init, stream, near, snip, landmarks, get blades() { return [...chunks.values()].flatMap(c => c.blades || []); }, get posts() { return [...chunks.values()].flatMap(c => c.posts); }, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
+  return { init, stream, near, treesAt, standing(f) { for (const c of chunks.values()) if (c.built) f(c.i, c.j); }, snip, landmarks, get blades() { return [...chunks.values()].flatMap(c => c.blades || []); }, get posts() { return [...chunks.values()].flatMap(c => c.posts); }, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
 })();

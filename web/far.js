@@ -1,0 +1,106 @@
+// everything past the blocks around you. up close the city gets built in 250 m squares and thrown away behind you (world.js), and past
+// that there used to be nothing. so this keeps a cheap copy of the whole town: every building as a painted box, every tree as a flat
+// cutout, a point for every light, and a treeline at the edge of the world. the whole copy is about 60 draws, most of them off screen.
+// the cheap copy of a building hides itself while the real one is standing. it's only on for the low cameras, from up top you can't see that far
+"use strict";
+const FAR = (() => {
+  const CH = 250, BIG = 1000, EDGE = 1000, KINDS = ["oak", "oak2", "pear", "pine", "palm"], TREE = 345, LAMP = 200;
+  const uF = { uBuilt: { value: null }, uGrid: { value: new THREE.Vector4() }, uSky: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uEye: { value: new THREE.Vector2() }, uLeaf: { value: null }, uPxH: { value: 500 }, uSeeL: { value: 1 } };
+  let made = null, pic = null, scene = null, grid = null, ver = -1, treesM = null, lampsM = null, ring = null; const tiles = new Map(), woods = [];
+  // the same haze as everything in patch(), but it never closes all the way, so a tower on the horizon stays a faint shape
+  const HAZE = "vec3 haze(vec3 c, vec3 w) { float d = length(w.xz - uCam.xz), fg = min(1. - exp(-pow(d / uFogD, 2.2)), .93); vec3 vd = normalize(w - uCam); return mix(c, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg); }";
+  const LIT = "vec3 shade(vec3 a, vec3 n) { return a * .318 * (uSunL * max(0., dot(n, uSunD)) + mix(uGnd, uSky, n.y * .5 + .5)); }", HEAD = "precision highp float; uniform vec3 uCam, uFog, uSunL, uSunD, uSky, uGnd; uniform float uFogD, uNight, uT; uniform sampler2D uNoise;\n" + HAZE + LIT;
+  const mat = (vs, fs, o = {}) => new THREE.ShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: fs, uniforms: { ...U, ...uF } }, o));
+  const tile = (x, y) => { const k = Math.floor(x / BIG) + "," + Math.floor(y / BIG); let t = tiles.get(k); if (!t) tiles.set(k, t = { p: [], n: [], c: [], h: [], ix: [], x: Math.floor(x / BIG) * BIG, y: Math.floor(y / BIG) * BIG }); return t; };
+  const rnd = s => { const v = Math.sin(s * 12.9898) * 43758.5453; return v - Math.floor(v); };
+
+  // ---------------------------------------------------------------- buildings
+  const WALLS = [[0.42, 0.36, 0.29], [0.4, 0.36, 0.3], [0.33, 0.29, 0.25], [0.36, 0.37, 0.36], [0.42, 0.36, 0.3], [0.36, 0.26, 0.2], [0.36, 0.32, 0.27]], BRICK = [0.24, 0.1, 0.065], col = new THREE.Color();
+  function building(b, i) {
+    if (b.gas || b.thin || b.p.length < 6) return; const T = tile(b.cx, b.cy), p = b.p, n = p.length / 2, h = b.h, st = b.t || 0, r = rnd(b.cx + b.cy * 1.7), k = 0.8 + r * 0.4; let ar = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n; ar += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } if (Math.abs(ar) < 60) return;
+    const base = b.unit ? [0.4, 0.41, 0.4] : st < 2 && r < 0.42 ? BRICK : WALLS[st] || WALLS[0], w = base.map(v => v * k), roof = b.c ? col.set(b.c).toArray().map(v => v * 0.8 + 0.02) : [0.2, 0.19, 0.18], see = b.unit ? 0 : st === 2 || st === 5 ? 2 : st === 3 ? 0 : 1;
+    const v = (x, y, z, nx, ny, nz, c, u, win) => { T.p.push(x - T.x, y, z - T.y); T.n.push(nx * 127, ny * 127, nz * 127, 0); T.c.push(clamp(c[0], 0, 1) * 255, clamp(c[1], 0, 1) * 255, clamp(c[2], 0, 1) * 255, win * 100); T.h.push(b.cx, b.cy, u, r); return T.p.length / 3 - 1; };
+    for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = p[2 * i], az = p[2 * i + 1], bx = p[2 * j], bz = p[2 * j + 1], l = Math.hypot(bx - ax, bz - az); if (l < 1.2) continue; const s = ar > 0 ? 1 : -1, nx = (bz - az) / l * s, nz = -(bx - ax) / l * s, a = v(ax, 0, az, nx, 0, nz, w, 0, see), q = v(bx, 0, bz, nx, 0, nz, w, l, see), c = v(bx, h, bz, nx, 0, nz, w, l, see), d = v(ax, h, az, nx, 0, nz, w, 0, see); T.ix.push(a, q, c, a, c, d); }
+    // houses get a point in the middle, everybody else gets a flat top
+    const pitch = st === 0 && !b.unit || st === 4 || st === 6; if (pitch) { const y = h + Math.min(3.4, Math.sqrt(Math.abs(ar) / 2) * 0.24); for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = p[2 * i], az = p[2 * i + 1], bx = p[2 * j], bz = p[2 * j + 1], l = Math.hypot(bx - ax, bz - az) || 1, s = ar > 0 ? 1 : -1, nx = (bz - az) / l * s * 0.5, nz = -(bx - ax) / l * s * 0.5; T.ix.push(v(ax, h - 0.2, az, nx, 0.86, nz, roof, 0, 0), v(bx, h - 0.2, bz, nx, 0.86, nz, roof, 0, 0), v(b.cx, y, b.cy, nx, 0.86, nz, roof, 0, 0)); } }
+    else { const o = []; for (let i = 0; i < n; i++) o.push(new THREE.Vector2(p[2 * i], p[2 * i + 1])); let f = []; try { f = THREE.ShapeUtils.triangulateShape(o, []); } catch (e) { return; } const v0 = o.map(q => v(q.x, h, q.y, 0, 1, 0, roof, 0, 0)); for (const [a, q, c] of f) T.ix.push(v0[a], v0[q], v0[c]); }
+  }
+  function town() {
+    MAP.buildings.forEach(building);
+    const m = mat(`attribute vec4 c4, h4; uniform sampler2D uBuilt; uniform vec4 uGrid; varying vec3 vC, vN, vW; varying vec4 vH; varying float vS;
+void main() { vec3 p = position; vN = normal; vC = c4.rgb; vS = c4.a * 2.55; vH = h4; vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; if (texture2D(uBuilt, (floor(h4.xy / ${CH}.) - uGrid.xy + .5) / uGrid.zw).r > .5) gl_Position = vec4(2., 2., 2., 1.); }`, `${HEAD}
+varying vec3 vC, vN, vW; varying vec4 vH; varying float vS;
+void main() { vec3 n = normalize(vN), a = vC * (.75 + .5 * texture2D(uNoise, vW.xz * .03 + vW.y * .02).r); vec3 e = vec3(0.);
+  if (vS > .5) { vec2 g = vec2(vH.z / (vS > 1.5 ? 2.6 : 4.2), vW.y / 3.3), q = fract(g), id = floor(g), aw = fwidth(g); float in_ = smoothstep(.18, .26, q.x) * smoothstep(.82, .74, q.x) * smoothstep(.22, .3, q.y) * smoothstep(.78, .7, q.y); in_ = mix(in_, .3, smoothstep(.35, .8, max(aw.x, aw.y))); float r = fract(sin(dot(id + floor(vH.xy), vec2(12.98, 78.23))) * 43758.5);
+    a = mix(a, vec3(.035, .045, .055), in_ * .85); e = mix(vec3(1.5, .86, .38), vec3(.8, 1., 1.25), step(.78, fract(r * 7.))) * in_ * step(vS > 1.5 ? .55 : .72, r) * uNight * .8; }
+  gl_FragColor = vec4(haze(shade(a, n) + e, vW), 1.); }`, { side: THREE.DoubleSide });
+    for (const T of tiles.values()) { if (!T.ix.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(T.p, 3)); g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(T.n), 4, true)); g.setAttribute("c4", new THREE.BufferAttribute(new Uint8Array(T.c), 4, true)); g.setAttribute("h4", new THREE.Float32BufferAttribute(T.h, 4)); g.setIndex(T.ix); g.computeBoundingSphere(); const q = new THREE.Mesh(g, m); q.position.set(T.x, 0, T.y); q.updateMatrix(); q.matrixAutoUpdate = false; scene.add(q); made.push(q); T.p = T.n = T.c = T.h = T.ix = null; }
+  }
+
+  // ---------------------------------------------------------------- trees
+  // take a picture of each of the real trees from the side, once. whatever the real ones look like, these match
+  function picture() {
+    const W = 128, H = 192, rt = new THREE.WebGLRenderTarget(W * KINDS.length, H, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }), s = new THREE.Scene(), rd = R3.renderer, size = []; s.add(new THREE.HemisphereLight(0xffffff, 0x66665c, 2.4)); const d = new THREE.DirectionalLight(0xffffff, 1.5); d.position.set(0.4, 1, 0.5); s.add(d); d.target.position.set(0, 0, 0);
+    const keep = { n: U.uNight.value, fog: U.uFogD.value, ph: U.uPhOn.value, lm: U.uLMc.value.clone(), cam: U.uCam.value.clone(), f: U.uFocus.value.clone(), ht: U.uHtB.value.w, cl: U.uCloud.value, s: U.uSunL.value.clone(), wet: U.uWet.value }; Object.assign(U.uNight, { value: 0 }); U.uFogD.value = 1e6; U.uPhOn.value = 0; U.uLMc.value.set(1e6, 1e6, 1); U.uCam.value.set(0, 6, 60); U.uFocus.value.set(0, 1e4, 0); U.uHtB.value.w = 0; U.uCloud.value = 0; U.uSunL.value.setRGB(0, 0, 0); U.uWet.value = 0;
+    const was = rd.getRenderTarget(), auto = rd.autoClear, sh = rd.shadowMap.enabled, cc = rd.getClearColor(new THREE.Color()).clone(), ca = rd.getClearAlpha(); rd.autoClear = false; rd.setRenderTarget(rt); rd.setClearColor(0x2a3320, 0); rd.clear();
+    KINDS.forEach((k, i) => {
+      const src = R3.farTree(k); if (!src) return size.push([1, 1]); const g = src.geometry; g.computeBoundingBox(); const b = g.boundingBox, w = Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z), h = b.max.y; size.push([w * 2, h]);
+      const q = new THREE.BufferGeometry(); for (const n in g.attributes) if (!g.attributes[n].isInstancedBufferAttribute) q.setAttribute(n, g.attributes[n]); q.setIndex(g.index); for (const n in g.attributes) if (g.attributes[n].isInstancedBufferAttribute) { const z = g.attributes[n].itemSize; q.setAttribute(n, new THREE.InstancedBufferAttribute(new Float32Array(z).fill(n === "iCol" ? 0.4 : 0), z)); }
+      const m = src.material.clone(); m.onBeforeCompile = src.material.onBeforeCompile; m.customProgramCacheKey = src.material.customProgramCacheKey; m.side = THREE.DoubleSide; const me = new THREE.InstancedMesh(q, m, 1); me.setMatrixAt(0, new THREE.Matrix4()); me.frustumCulled = false; s.add(me);
+      const c = new THREE.OrthographicCamera(-w, w, h, 0, 0.1, 200); c.position.set(0, 0, 60); c.updateMatrixWorld(); rt.viewport.set(i * W, 0, W, H); rt.scissor.set(i * W, 0, W, H); rt.scissorTest = true; rd.setRenderTarget(rt); rd.render(s, c); s.remove(me); m.dispose();
+    });
+    rd.setRenderTarget(was); rd.autoClear = auto; rd.setClearColor(cc, ca); U.uNight.value = keep.n; U.uFogD.value = keep.fog; U.uPhOn.value = keep.ph; U.uLMc.value.copy(keep.lm); U.uCam.value.copy(keep.cam); U.uFocus.value.copy(keep.f); U.uHtB.value.w = keep.ht; U.uCloud.value = keep.cl; U.uSunL.value.copy(keep.s); U.uWet.value = keep.wet;
+    uF.uLeaf.value = rt.texture; pic = rt; return size;
+  }
+  function plant() {
+    const size = picture(), by = new Map(), put = t => { const k = Math.floor(t.x / BIG) + "," + Math.floor(t.y / BIG); if (!by.has(k)) by.set(k, []); by.get(k).push(t); };
+    const B = MAP.bounds; for (let i = Math.floor((B[0] - EDGE) / CH); i * CH < B[2] + EDGE; i++) for (let j = Math.floor((B[1] - EDGE) / CH); j * CH < B[3] + EDGE; j++) for (const t of WORLD.treesAt(i, j)) put(t);
+    treesM = mat(`attribute vec4 iP; attribute vec4 iC; uniform vec2 uEye; uniform vec3 uCam; varying vec2 q; varying vec3 vC, vW; varying float see;
+void main() { float k = floor(iC.a * 255. + .5); vec2 z = k < .5 ? vec2(${size[0].map(v => v.toFixed(2))}) : k < 1.5 ? vec2(${size[1].map(v => v.toFixed(2))}) : k < 2.5 ? vec2(${size[2].map(v => v.toFixed(2))}) : k < 3.5 ? vec2(${size[3].map(v => v.toFixed(2))}) : vec2(${size[4].map(v => v.toFixed(2))}); see = smoothstep(${TREE - 15}., ${TREE + 15}., length(iP.xy - uEye));
+  vec2 d = normalize(iP.xy - uCam.xz); float f = fract(iP.x * 3.7) > .5 ? 1. : -1.; vec3 p = vec3(iP.x, 0., iP.y) + vec3(-d.y, 0., d.x) * position.x * z.x * iP.z; p.y = position.y * z.y * iP.z; q = vec2((k + .5 + position.x * f * .98) / ${KINDS.length}., position.y); vC = iC.rgb; vW = p; gl_Position = see > .001 ? projectionMatrix * viewMatrix * vec4(p, 1.) : vec4(2., 2., 2., 1.); }`, `${HEAD}
+uniform sampler2D uLeaf; varying vec2 q; varying vec3 vC, vW; varying float see;
+void main() { vec4 t = texture2D(uLeaf, q); float b = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (t.a < .35 || b > see) discard; vec3 a = t.rgb / max(t.a, .35) * vC * 3.1; gl_FragColor = vec4(haze(a * .318 * (uSunL * (.18 + .5 * q.y) + mix(uGnd, uSky, .35 + .5 * q.y)), vW), 1.); }`, { side: THREE.DoubleSide });
+    for (const [k, l] of by) { const [i, j] = k.split(",").map(Number), g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(l.length * 4), c = new Uint8Array(l.length * 4); l.forEach((t, n) => { a.set([t.x, t.y, t.s, 0], n * 4); c.set([...t.col.map(v => Math.min(255, v * 255)), KINDS.indexOf(t.k === "oak" && t.a > Math.PI ? "oak2" : t.k)], n * 4); }); g.setAttribute("iP", new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute("iC", new THREE.InstancedBufferAttribute(c, 4, true)); g.instanceCount = l.length;
+      g.boundingSphere = new THREE.Sphere(new THREE.Vector3((i + 0.5) * BIG, 8, (j + 0.5) * BIG), BIG * 0.72); const m = new THREE.Mesh(g, treesM); m.matrixAutoUpdate = false; scene.add(m); made.push(m); }
+  }
+
+  // ---------------------------------------------------------------- the edge of the world
+  // two rows of woods that stay as far off as you can see. they don't get any closer, which nobody has ever noticed on a freeway
+  function woodsRing() {
+    const p = [], ix = [], N = 72; for (const [r, h, k] of [[1, 1, 0], [0.86, 0.8, 1]]) { const o = p.length / 4; for (let i = 0; i <= N; i++) { const a = i / N * TAU; for (const y of [0, 1]) p.push(Math.cos(a) * r, y * h, Math.sin(a) * r, k); if (i < N) { const q = o + i * 2; ix.push(q, q + 2, q + 3, q, q + 3, q + 1); } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p.filter((_, i) => i % 4 < 3), 3)); g.setAttribute("row", new THREE.Float32BufferAttribute(p.filter((_, i) => i % 4 === 3), 1)); g.setIndex(ix);
+    ring = new THREE.Mesh(g, mat("attribute float row; uniform vec3 uCam; varying vec2 q; varying float k; varying vec3 vW; void main() { k = row; q = vec2(atan(position.z, position.x), position.y); vec3 p = vec3(uCam.x + position.x * 2250., position.y * 44. - 1., uCam.z + position.z * 2250.); vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }", `${HEAD}
+varying vec2 q; varying float k; varying vec3 vW;
+void main() { vec2 a = normalize(vW.xz - uCam.xz) * (3.1 + k * 1.7); float big = texture2D(uNoise, a * .11 + k * .3).r, mid = texture2D(uNoise, a * .9 + k * .7).g, s = texture2D(uNoise, a * 4.7).r; float h = .2 + .5 * big + .26 * mid + .22 * (s - .5), y = q.y / (k > .5 ? .8 : 1.); if (y > h) discard;
+  vec3 c = shade(vec3(.05, .075, .032) * (.7 + .6 * s), normalize(vec3(-a.x, 1.2, -a.y))); gl_FragColor = vec4(mix(c, uFog, (k > .5 ? .5 : .68) + .16 * (1. - y / h)), 1.); }`, { side: THREE.DoubleSide })); ring.frustumCulled = false; ring.matrixAutoUpdate = false; scene.add(ring); made.push(ring);
+  }
+
+  // ---------------------------------------------------------------- lights
+  // one dot per light, never smaller than a couple of pixels so they don't flicker. inside 200 m the street lights do their own
+  function lights() {
+    const p = [], c = [], s = [], add = (x, y, z, r, g, b, size, blink, min) => { p.push(x, z, y); c.push(r, g, b); s.push(size, blink, min); };
+    for (const r of MAP.roads) { if (r.c > 6) continue; const step = r.c === 6 ? 60 : r.c <= 1 ? 46 : 34, w = r.c <= 1 || r.nice; let d = step / 2, k = 0; for (let i = 0; i + 3 < r.p.length; i += 2) { const dx = r.p[i + 2] - r.p[i], dy = r.p[i + 3] - r.p[i + 1], l = Math.hypot(dx, dy), za = r.z ? r.z[i / 2] : 0, zb = r.z ? r.z[i / 2 + 1] : 0; for (; d < l; d += step) { const o = (k++ & 1 ? 1 : -1) * r.w * 0.3; add(r.p[i] + dx * d / l - dy / l * o, r.p[i + 1] + dy * d / l + dx / l * o, lerp(za, zb, d / l) + 7.7, w ? 1 : 1.05, w ? 0.9 : 0.62, w ? 0.72 : 0.25, 0.3, 0, 1); } d -= l; } }
+    for (const l of REFINERY.lights) add(...l, 0);
+    for (const b of MAP.buildings) if (b.h > 38 && !b.unit) add(b.cx, b.cy, b.h + 16, 1.5, 0.06, 0.03, 0.6, 1 + rnd(b.cx), 0);
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("c", new THREE.Float32BufferAttribute(c, 3)); g.setAttribute("s", new THREE.Float32BufferAttribute(s, 3));
+    lampsM = new THREE.Points(g, mat(`attribute vec3 c, s; uniform vec2 uEye; uniform vec3 uCam; uniform float uPxH, uT, uNight, uFogD; varying vec3 vC;
+void main() { vec4 v = viewMatrix * vec4(position, 1.); float d = max(1., length(v.xyz)), px = s.x * 1.6 * uPxH / d, m = 2.4 * uPxH / 540.; gl_Position = projectionMatrix * v; gl_PointSize = clamp(px, m, 90.); float on = s.y > .5 ? smoothstep(.2, .7, sin(uT * 2.6 + s.y * 40.)) : 1.;
+  vC = c * uNight * on * (px < m ? max(.3, pow(px / m, .55)) : 1.) * mix(1., .25, 1. - exp(-pow(d / (uFogD * 2.2), 2.))) * (s.z > .5 ? smoothstep(${LAMP}., ${LAMP + 40}., length(position.xz - uEye)) : 1.); if (max(vC.r, vC.g) < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
+      "varying vec3 vC; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; float a = 1. - d; gl_FragColor = vec4(vC * (2.3 * smoothstep(.55, .25, d) + .16 * a * a), 1.); }", { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); lampsM.frustumCulled = false; lampsM.renderOrder = 8; lampsM.matrixAutoUpdate = false; scene.add(lampsM);
+  }
+
+  // ---------------------------------------------------------------- every frame
+  const G = { x: 0, y: 0, w: 0, h: 0 };
+  function make() {
+    made = []; scene = R3.scene; const B = MAP.bounds; G.x = Math.floor(B[0] / CH) - 6; G.y = Math.floor(B[1] / CH) - 6; G.w = Math.ceil(B[2] / CH) + 6 - G.x; G.h = Math.ceil(B[3] / CH) + 6 - G.y; grid = new THREE.DataTexture(new Uint8Array(G.w * G.h), G.w, G.h, THREE.RedFormat); grid.unpackAlignment = 1; grid.needsUpdate = true; uF.uBuilt.value = grid; uF.uGrid.value.set(G.x, G.y, G.w, G.h);
+    town(); plant(); woodsRing(); lights();
+  }
+  hooks.frame.push((dt, night) => {
+    const low = env.cine ? 1 : GLIDE.low, on = low > 0.003; if (!made) { if (!on) return; make(); }
+    for (const m of made) m.visible = on; lampsM.visible = night > 0.02; if (!on && !lampsM.visible) return;
+    if (ver !== WORLD.version) { ver = WORLD.version; const d = grid.image.data; d.fill(0); WORLD.standing((i, j) => { const x = i - G.x, y = j - G.y; if (x >= 0 && y >= 0 && x < G.w && y < G.h) d[y * G.w + x] = 255; }); grid.needsUpdate = true; }
+    const d = R3.dayAt(env.hour), over = env.cloudy || 0, k = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) * (1 - night * 0.5); uF.uSky.value.setRGB(...d[3].map((v, i) => v * k + d[7][i] * 0.9)); uF.uGnd.value.setRGB(...d[4].map((v, i) => v * k + d[7][i] * 0.3));
+    const c = R3.camera; uF.uEye.value.set(R3.eye.x, R3.eye.y); uF.uPxH.value = c.projectionMatrix.elements[5] * R3.renderer.domElement.height / 2;
+  });
+  return { get made() { return made; }, get pic() { return pic; }, picture };
+})();
