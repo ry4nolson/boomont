@@ -88,8 +88,9 @@ void lightUp(vec3 w, vec3 n, float thin) {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.alphaToCoverage = true; m.customProgramCacheKey = () => "plants";
     return dress(m, { uPic: { value: pics.leaves }, uBark: { value: pics.bark } }, "attribute float leaf; attribute vec4 cnr; attribute vec3 tip, iCol;", `
 mat3 im = mat3(instanceMatrix); float sc = length(im[0]); vec3 at = instanceMatrix[3].xyz; float rnd = fract(at.x * .137 + at.z * .211), gone = 1.; vKind = leaf; vUv2 = uv;
-{ vec2 gp = at.xz; float gust = .35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.), ph = uT * 1.3 + gp.x * .3 + gp.y * .2, k = transformed.y * transformed.y * .0024 * gust; transformed.xz += vec2(k * .5 + sin(ph) * k, cos(ph * .8) * k);
-  if (leaf > 1.5) transformed += sin(uT * (2.6 + gust) + position.zxy * 3. + ph) * (.02 + .035 * gust); }
+{ vec2 gp = at.xz; float gust = .35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.), ph = uT * .9 + gp.x * .3 + gp.y * .2, k = min(transformed.y * transformed.y, 40.) * .001 * gust;      // a gust only changes how far things move. put it in the speed and the leaves buzz, worse the longer the game's open
+  transformed.xz += vec2(k * .5 + sin(ph) * k, cos(ph * .8) * k);
+  if (leaf > 1.5) transformed += sin(uT * 1.9 + position.zxy * 3. + ph) * (.008 + .012 * gust); }
 vec3 w = (instanceMatrix * vec4(transformed, 1.)).xyz, wn = normalize(im * normal);
 if (cnr.w > .5) {                                // a bunch of leaves. turn it to face you, give or take
   float d = length(at - uCam) / uDet, far = smoothstep(${NEAR}., ${SAME}., d), s = cnr.z < 0. ? mix(1., -cnr.z, far) : cnr.z > 1.5 ? 1. : 1. - smoothstep(cnr.z * .72, cnr.z * .72 + .28, far);

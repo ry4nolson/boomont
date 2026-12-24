@@ -447,17 +447,18 @@ const WORLD = (() => {
       for (const [nm, i] of signRow) {
         const x = (i % 4) * 512, y = Math.floor(i / 4) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
         g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 2, y + 2, 508, 81); g.fillStyle = col; g.fillRect(x + 8, y + 7, 496, 71);
-        let fs = 68; g.font = `800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (g.measureText(nm).width > 470) g.font = `800 ${--fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-        if (nm === "HELL") {                     // flames up from the bottom, wide letters
+        let fs = 68; g.font = `800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (TEX.nameWide(g, nm, fs) > 470) g.font = `800 ${--fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+        if (nm === "HELL") {                     // flames up from the bottom
           for (let k = 0; k < 26; k++) { const fx = x + 18 + k * 18.4, fh = 22 + (hashS("f" + k) % 30); const gr = g.createLinearGradient(0, y + 78, 0, y + 78 - fh); gr.addColorStop(0, "#d81e08"); gr.addColorStop(1, "rgba(255,150,20,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(fx - 13, y + 78); g.quadraticCurveTo(fx - 8, y + 70 - fh * 0.4, fx + 3, y + 78 - fh); g.quadraticCurveTo(fx + 6, y + 66 - fh * 0.2, fx + 13, y + 78); g.fill(); }
-          g.font = '900 74px "Barlow Condensed", Impact, sans-serif'; g.fillStyle = "#ffe9b0"; "HELL".split("").forEach((ch, k) => { g.fillText(ch, x + 106 + k * 100, y + 47); }); continue;
+          TEX.hell(g, x + 256, y + 42.5, 58, 92, 24, "#ffe9b0"); continue;
         }
-        g.fillStyle = L ? L[1] : light ? "#1c1a14" : "#fff8e6"; g.fillText(nm, x + 256, y + 44);
+        g.fillStyle = L ? L[1] : light ? "#1c1a14" : "#fff8e6"; TEX.name(g, nm, x + 256, y + 44, fs);
       }
     });
     signTex = tex(c); signTex.wrapS = signTex.wrapT = THREE.ClampToEdgeWrapping;
     mats.sign = patch(new THREE.MeshStandardMaterial({ map: signTex, vertexColors: true, roughness: 0.6 }), { sign: 1 }); tw.sign = [1, 1];
     { const t = tex(DANCE.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.dance = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 1 }); tw.dance = [1, 1]; }
+    { const t = tex(BOOKEM.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.bookem = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 1 }); tw.bookem = [1, 1]; }
     poleSigns(all); markLand(all);
   }
   // the tall ones out by the road, for whoever's driving. same name stacked on two or three lines so the letters can be big
@@ -468,12 +469,14 @@ const WORLD = (() => {
     const c = TEX.canvas(2048, 2048, g => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, [x, y, w]] of cell2) {
-        const h = w / 2, k = w / 512, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], ink = L ? L[1] : col === "#d9b21c" ? "#1c1a14" : "#fff8e6", F = f => `${nm === "HELL" ? 900 : 800} ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+        if (nm === BOOKEM.NAME) { BOOKEM.marquee(g, x, y, w, w / 2); continue; }
+        const h = w / 2, k = w / 512, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], ink = L ? L[1] : col === "#d9b21c" ? "#1c1a14" : "#fff8e6", F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`;
         g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 1, y + 1, w - 2, h - 2); g.fillStyle = col; g.fillRect(x + 9 * k, y + 9 * k, w - 18 * k, h - 18 * k);
         if (nm === "HELL") for (let i = 0; i < 22; i++) { const fx = x + 20 + i * 22.4, fh = 60 + hashS("f" + i) % 90, gr = g.createLinearGradient(0, y + h - 9, 0, y + h - 9 - fh); gr.addColorStop(0, "#d81e08"); gr.addColorStop(1, "rgba(255,150,20,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(fx - 15, y + h - 9); g.quadraticCurveTo(fx - 9, y + h - 20 - fh * 0.4, fx + 3, y + h - 9 - fh); g.quadraticCurveTo(fx + 7, y + h - 22 - fh * 0.2, fx + 15, y + h - 9); g.fill(); }
+        if (nm === "HELL") { TEX.hell(g, x + w / 2, y + h / 2, h * 0.74, w * 0.255, w * 0.055, "#ffe9b0"); continue; }
         // whichever way of breaking the name up gives the biggest letters
-        const W = nm.split(" "), n = W.length; let best = [0, [nm]]; for (let m = 0; m < 1 << Math.min(5, n - 1); m++) { const l = [W[0]]; for (let i = 1; i < n; i++) if (m >> (i - 1) & 1) l.push(W[i]); else l[l.length - 1] += " " + W[i]; if (l.length > 3) continue; g.font = F(100); const f = Math.min(...l.map(t => (w - 44 * k) / g.measureText(t).width * 100), (h - 26 * k) / l.length / 0.86); if (f > best[0]) best = [f, l]; }
-        const [f, l] = best, sp = Math.min(f * 0.92, (h - 20 * k) / l.length); g.font = F(f); g.fillStyle = nm === "HELL" ? "#ffe9b0" : ink; l.forEach((t, i) => g.fillText(t, x + w / 2, y + h / 2 + (i - (l.length - 1) / 2) * sp + f * 0.05));
+        const W = nm.split(" "), n = W.length; let best = [0, [nm]]; for (let m = 0; m < 1 << Math.min(5, n - 1); m++) { const l = [W[0]]; for (let i = 1; i < n; i++) if (m >> (i - 1) & 1) l.push(W[i]); else l[l.length - 1] += " " + W[i]; if (l.length > 3) continue; g.font = F(100); const f = Math.min(...l.map(t => (w - 44 * k) / TEX.nameWide(g, t, 100) * 100), (h - 26 * k) / l.length / 0.86); if (f > best[0]) best = [f, l]; }
+        const [f, l] = best, sp = Math.min(f * 0.92, (h - 20 * k) / l.length); g.font = F(f); g.fillStyle = ink; l.forEach((t, i) => TEX.name(g, t, x + w / 2, y + h / 2 + (i - (l.length - 1) / 2) * sp + f * 0.05, f));
       }
     });
     const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.sign2 = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.55 }), { sign: 1 }); tw.sign2 = [1, 1];
@@ -497,12 +500,13 @@ const WORLD = (() => {
       landmarks.push({ n: s.nm, x: s.px, y: s.py, gx: q.x, gy: q.y, k, look: SPOTS.LOOK[s.nm] }); }
   }
   function poleSign(q) {
-    const a = Math.atan2(q.ux, -q.uy), big = q.w > 9, r = big ? 0.25 : 0.17; loose("bigsign", q.x, q.y, a, r, r, q.top, () => poleSign2(q), { keep: big ? 0.55 : 0.68, hard: big ? 7 : 4.5, legs: big ? [-0.3, 0.3].map(e => [e * q.w, 0, r, r]) : null });
+    const a = Math.atan2(q.ux, -q.uy), big = q.w > 9, r = big ? 0.25 : 0.17; loose("bigsign", q.x, q.y, a, r, r, q.top, () => poleSign2(q), { keep: big ? 0.55 : 0.68, hard: big ? 7 : 4.5, legs: big ? [-1, 1].map(e => [e * (q.nm === BOOKEM.NAME ? q.w / 2 + 0.3 : 0.3 * q.w), 0, r, r]) : null });
   }
   function poleSign2(q) {
     const [cx, cy, cw] = cell2.get(q.nm), h = q.w / 2, y1 = q.top, y0 = y1 - h, u0 = cx / 2048, u1 = (cx + cw) / 2048, v1 = 1 - cy / 2048, v0 = 1 - (cy + cw / 2) / 2048, a = Math.atan2(q.ux, -q.uy), b = bucket("sign2"), T = 0.32;
     for (const k of [1, -1]) { const nx = q.ux * k, nz = q.uy * k, X = nz, Z = -nx, P = (e, y, u, v) => [q.x + X * e * q.w / 2 + nx * T, y, q.y + Z * e * q.w / 2 + nz * T, u, v]; b.quad(P(-1, y0, u0, v0), P(1, y0, u1, v0), P(1, y1, u1, v1), P(-1, y1, u0, v1), [nx, 0, nz], WHITE); }
     box(q.x, y0 - 0.12, q.y, q.w + 0.2, h + 0.24, T * 1.9, a, "metal", [0.34, 0.34, 0.36]);
+    if (q.nm === BOOKEM.NAME) { for (const e of [-1, 1]) box(q.x - q.uy * e * (q.w / 2 + 0.3), 0, q.y + q.ux * e * (q.w / 2 + 0.3), 0.45, y1 + (e > 0 ? 2.6 : 0.9), 0.45, a, "metal", BOOKEM.POSTS); return; }      // it hangs between two poles, and they aren't the same height
     for (const e of q.w > 9 ? [-0.3, 0.3] : [0]) box(q.x - q.uy * e * q.w, 0, q.y + q.ux * e * q.w, q.w > 9 ? 0.5 : 0.34, y0, q.w > 9 ? 0.5 : 0.34, a, "metal", [0.55, 0.55, 0.57]);
   }
   const hashS = s => { let h = 7; for (const c of s) h = (h * 33 + c.charCodeAt(0)) | 0; return Math.abs(h); };
@@ -523,7 +527,7 @@ const WORLD = (() => {
     { const q = (e, y, d) => [s.x + e * w / 2, y, z - d - 0.06, u + 0.02, v + 0.02]; b.quad(q(-1, y0, 0), q(1, y0, 0), q(1, y0 + up, bk), q(-1, y0 + up, bk), [0, -0.78, -0.62], [0.12, 0.12, 0.12]); }
     // and flat on the walls, over the doors, where a driver looks
     if (s.b && !s.pole) {
-      const p = s.b.p, n = p.length / 2, H = s.b.h, E = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = p[2 * i], ay = p[2 * i + 1], dx = p[2 * j] - ax, dy = p[2 * j + 1] - ay, l = Math.hypot(dx, dy); if (l < 6) continue; const tt = clamp(((s.px - ax) * dx + (s.py - ay) * dy) / l / l, 0, 1), W = Math.min(l * 0.82, s.big ? 24 : 13, (H + 0.8) * 3.4); let nx = dy / l, ny = -dx / l; const mx = ax + dx / 2, my = ay + dy / 2; if (buildingAt(mx + nx * 0.4, my + ny * 0.4) === s.b) { nx = -nx; ny = -ny; } const strip = s.x !== s.b.cx, t = strip ? clamp(tt, W / 2 / l, 1 - W / 2 / l) : 0.5, x = ax + dx * t, y = ay + dy * t; if (buildingAt(x + nx * 4, y + ny * 4)) continue; E.push({ i, u: t * l, x, y, nx, ny, W, d: strip ? Math.hypot(ax + dx * tt - s.px, ay + dy * tt - s.py) : -l }); }
+      const p = s.b.p, n = p.length / 2, H = s.b.h, E = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = p[2 * i], ay = p[2 * i + 1], dx = p[2 * j] - ax, dy = p[2 * j + 1] - ay, l = Math.hypot(dx, dy); if (l < 6) continue; const tt = clamp(((s.px - ax) * dx + (s.py - ay) * dy) / l / l, 0, 1), W = Math.min(l * 0.82, s.b.signMax || (s.big ? 24 : 13), (H + 0.8) * 3.4); let nx = dy / l, ny = -dx / l; const mx = ax + dx / 2, my = ay + dy / 2; if (buildingAt(mx + nx * 0.4, my + ny * 0.4) === s.b) { nx = -nx; ny = -ny; } const strip = s.x !== s.b.cx, t = strip ? clamp(tt, W / 2 / l, 1 - W / 2 / l) : 0.5, x = ax + dx * t, y = ay + dy * t; if (buildingAt(x + nx * 4, y + ny * 4)) continue; E.push({ i, u: t * l, x, y, nx, ny, W, d: strip ? Math.hypot(ax + dx * tt - s.px, ay + dy * tt - s.py) : -l }); }
       E.sort((a, b) => a.d - b.d); const done = []; for (const e of E) { if (done.length >= (s.x !== s.b.cx ? 1 : 4)) break; if (done.some(q => q.nx * e.nx + q.ny * e.ny > 0.5)) continue; done.push(e); const h = e.W * 0.166, y0 = Math.max(2.6, H - h * 0.45), X = e.ny, Z = -e.nx; for (const q of s.b.proud || []) if (q[0] === e.i && q[1] < e.u + e.W / 2 && q[2] > e.u - e.W / 2) e.o = Math.max(e.o || 0, q[3]); e.x += e.nx * (e.o || 0); e.y += e.ny * (e.o || 0); const P = (k, y, uu, vv, o) => [e.x + X * k * e.W / 2 + e.nx * o, y, e.y + Z * k * e.W / 2 + e.ny * o, uu, vv];
         b.quad(P(-1, y0, u, v, 0.42), P(1, y0, u + 0.25, v, 0.42), P(1, y0 + h, u + 0.25, v + dv, 0.42), P(-1, y0 + h, u, v + dv, 0.42), [e.nx, 0, e.ny], WHITE); box(e.x + e.nx * 0.2, y0 - 0.06, e.y + e.ny * 0.2, e.W + 0.12, h + 0.12, 0.38, Math.atan2(Z, X), "metal", [0.3, 0.3, 0.32]); }
     }
@@ -601,7 +605,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);

@@ -30,6 +30,7 @@ run these on your own machine before you send it. github's copy is only there to
 | traffic | `node tools/trafficcheck.js` | nothing spinning, overlapping or stuck |
 | missions, cops | `node tools/missioncheck.js` | every one of them can be won |
 | getting in and out, dying, cars that come back | `node tools/keptcheck.js` | no line says BAD |
+| places you stop at, perks.js | `node tools/perkcheck.js` | no line says BAD |
 | driving, crashes, getting in and out, net.js, server/ | `node tools/friendcheck.js` | all good (two copies of the game in one room) |
 | anything you can see | `node tools/budget.js` | under budget (README "staying fast" has the setup) |
 
