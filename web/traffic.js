@@ -234,8 +234,9 @@ const TRAFFIC = K => {
     // where that put the back axle along the line
     { const c = loc(P, a.s + step, a.pi), e = (rx - c.x) * c.hx + (ry - c.y) * c.hy; a.s = clamp(a.s + step + clamp(e, -step * 0.6, step * 0.6 + 0.02), 0, P.len); const u = loc(P, a.s, c.i); a.pi = u.i; a.lost = Math.abs(-(rx - u.x) * u.hy + (ry - u.y) * u.hx - a.sh); }
     // height, and leaning on the springs
-    const c = loc(P, Math.min(P.len, a.s + a.len * REAR), a.pi), k = Math.min(1, dt * 12), z1 = P.Z[c.i + 1] - P.Z[c.i], sl = Math.atan(z1 / (P.S[c.i + 1] - P.S[c.i] || 1)) || 0; a.z += (c.z - a.z) * k; a.nose = (a.nose || 0) + (sl - (a.nose || 0)) * Math.min(1, dt * 5);
-    a.pitch += (clamp(a.acc * 0.0035, -0.026, 0.018) - a.pitch) * Math.min(1, dt * 5); a.roll += (clamp(yaw * a.v * 0.007, -0.035, 0.035) - a.roll) * Math.min(1, dt * 5); a.bob = a.v > 2 ? Math.sin(a.s * 1.9 + a.id) * Math.sin(a.s * 0.37) * 0.018 : 0;
+    // both axles sit on the road, so the car tips with an overpass instead of pushing its tires through it. k is only there for the odd step in the map
+    const e = a.len * 0.32, zr = loc(P, Math.max(0, a.s + a.len * REAR - e), a.pi).z, zf = loc(P, Math.min(P.len, a.s + a.len * REAR + e), a.pi).z, rise = (zf - zr) / (2 * e), k = Math.min(1, dt * 14); a.z += rise * step; a.z += ((zf + zr) / 2 - a.z) * k; a.nose = (a.nose || 0) + (Math.atan(rise) - (a.nose || 0)) * k;
+    a.pitch += (clamp(a.acc * 0.0035, -0.026, 0.018) - a.pitch) * Math.min(1, dt * 5); a.roll += (clamp(yaw * a.v * 0.007, -0.035, 0.035) - a.roll) * Math.min(1, dt * 5); a.bob = 0;
     a.vx = (a.x - ox) / dt; a.vy = (a.y - oy) / dt;
     // blinkers, a few seconds before the turn. about one in seven down here doesn't bother
     let sig = 0; if (a.temper < 0.85) { for (let j = a.cur; j < a.legs.length; j++) { if (P.start[j + 1] - sf > 14 + a.v * 3) break; if (a.legs[j].turn) { sig = a.legs[j].turn; break; } } if (!sig && a.cur && a.legs[a.cur - 1].turn && a.s - P.start[a.cur] < 5) sig = a.legs[a.cur - 1].turn; if (!sig && (a.blink || a.around)) sig = a.around ? Math.sign(a.to) : a.blink; } if (a.laneT < 0.1 && Math.abs(a.sh) < 0.5) a.blink = 0; a.sig = sig;

@@ -124,8 +124,10 @@ function snapToRoad(x, y, rad = 300, maxClass = 6) {
 }
 // what's underfoot at height z: the road surface closest to where you already are, or dirt
 const _g = { z: 0, road: null, seg: null, bank: false, wall: false, gx: 0, gy: 0 };
+// a piece of road reaches half its width past its own end, flat. on a hill the next piece is already higher or lower than that, so a piece you're actually on beats one you're past the end of.
+// without that you'd stay at the old height for 8 meters, then jump half a meter
 function groundAt(x, y, z) {
-  let best = null, bh = 0, bd = Infinity, bs = null, eh = 0, ex = 0, ey = 0, wall = false;
+  let past = false, bdd = 0, best = null, bh = 0, bd = Infinity, bs = null, eh = 0, ex = 0, ey = 0, wall = false;
   for (const s of query(x, y, x, y, "segs")) {
     if (s.r.c > 8) continue;
     const t = segT(x, y, s.ax, s.ay, s.bx, s.by);
@@ -137,7 +139,8 @@ function groundAt(x, y, z) {
     if (dd > half * half) continue;
     if (h > z + 1.3 && !s.bank) { if (s.solid) wall = true; continue; }                    // that one is overhead
     const d = Math.abs(h - z);
-    if (d < bd - 0.05 || (d < bd + 0.05 && best && s.r.c < best.c)) { bd = Math.min(bd, d); best = s.r; bh = h; bs = s; }
+    const over = (t <= 0 || t >= 1) && dd > 0.0001 && Math.abs(dx * (s.bx - s.ax) + dy * (s.by - s.ay)) > 0.01, slope = best && Math.abs(h - bh) > 0.002 && Math.abs(h - bh) < 0.8;
+    if (slope && over !== past ? past : slope && s.r === best ? dd < bdd : d < bd - 0.05 || (d < bd + 0.05 && best && s.r.c < best.c)) { bd = slope ? d : Math.min(bd, d); best = s.r; bh = h; bs = s; bdd = dd; past = over; }
   }
   _g.z = bh; _g.road = best; _g.seg = bs; _g.bank = false; _g.wall = wall; _g.gx = _g.gy = 0;
   if (eh > bh && !(best && best.c <= 6)) { _g.z = eh; _g.road = _g.seg = null; _g.bank = true; _g.gx = ex; _g.gy = ey; }
