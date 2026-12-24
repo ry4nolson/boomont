@@ -2,15 +2,21 @@
 name: budget
 on:
   pull_request:
+    types: [opened, reopened, ready_for_review, synchronize]
     paths: ["web/**", "tools/budget.*", ".github/workflows/budget.yml"]
 permissions:
   contents: read
 concurrency:
-  group: budget-${{ github.ref }}
+  group: budget-${{ github.ref }}-${{ github.event.action }}
   cancel-in-progress: true
 jobs:
   budget:
     name: under budget
+    # test on your own machine first. ryan's pull requests get checked once, when they're opened as ready.
+    # a draft waits until it's marked ready. everybody else's get checked on every push.
+    if: >-
+      !github.event.pull_request.draft &&
+      (github.event.action != 'synchronize' || github.event.pull_request.user.login != github.repository_owner)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

@@ -22,13 +22,15 @@ nothing you send can change the live game until it gets merged, so don't worry a
 
 ## the checks
 
+run these on your own machine before you send it. github's copy is only there to catch what slipped by.
+
 | what you touched | run this | what you want |
 | --- | --- | --- |
 | roads, a town, core.js | `node tools/drivecheck.js` | 0 bad spots |
 | traffic | `node tools/trafficcheck.js` | nothing spinning, overlapping or stuck |
 | anything you can see | `node tools/budget.js` | under budget (README "staying fast" has the setup) |
 
-the first and last also run by themselves on your pull request. if it's your first one, they might sit there until ryan clicks ok. a red one means it doesn't go in yet. don't raise a limit in `tools/budget.json` to get past it.
+the first and last also run by themselves on your pull request, every time you push. (ryan's own only run once, when it's opened. if that one goes red: fix it, run it at home, push, then flip it to draft and back to ready to run it again.) if it's your first one, they might sit there until ryan clicks ok. a red one means it doesn't go in yet. don't raise a limit in `tools/budget.json` to get past it.
 
 ## the rules
 
