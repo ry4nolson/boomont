@@ -14,7 +14,7 @@ const GLIDE = (() => {
     const c = Math.hypot(d.x, d.z), yaw = Math.atan2(d.x * c - u.x * d.y, -(d.z * c - u.z * d.y)), tilt = Math.asin(clamp(d.y, -1, 1)); upOf(yaw, tilt); r.crossVectors(d, b);
     o[0] = p.x; o[1] = p.y; o[2] = p.z; o[3] = Math.log(dist); o[4] = yaw; o[5] = tilt; o[6] = Math.atan2(u.dot(r), u.dot(b)); o[7] = fov; o[8] = lo;
   }
-  const lowest = () => env.camMode >= 2 ? 1 : clamp(UNDER.k, 0, 1);      // the views from up top come down low to get under a bridge
+  const lowest = () => env.camMode >= 2 ? 1 : 0;
   const seated = f => env.camMode === 4 && !f.isPed && !f.dead;
   // before the view gets worked out: note where the camera was, and whether the inside of the car should be showing yet
   function before(camera, f) {

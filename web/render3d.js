@@ -263,7 +263,7 @@ const R3 = (() => {
   function setSky(u, d, h, over) { const g = over * 0.75, lum = (d[7][0] + d[7][1] + d[7][2]) / 3; u.uTop.value.setRGB(...d[6].map(v => lerp(v, lum * 0.36, g))); u.uHor.value.setRGB(...d[7].map(v => lerp(v, lum * 0.55, g))); u.uSun.value.copy(sunDir(h)); u.uSunC.value.setRGB(...d[1]).multiplyScalar(d[2] / 3.2); u.uStars.value = clamp((0.75 - d[2]) * 3, 0, 1) * (1 - over); u.uOver.value = over; }
 
   // ---------------------------------------------------------------- per frame
-  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camInit = false, dip = 0, roofed = 1, fogD = 620, lastX = 1e9, lastY = 1e9, treeKey = "", propVer = -1;
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camInit = false, dip = 0, lastX = 1e9, lastY = 1e9, treeKey = "", propVer = -1;
   // is there a wall or somebody else's car where the camera wants to be
   function blocked(x, y, h, z, me) {
     if (z < 4 && buildingAt(x, y)) return true;
@@ -287,9 +287,9 @@ const R3 = (() => {
     } else {
       const tilt = mode === 1 ? 0.62 : 0.0; camPos.set(camX + sx, z + h * Math.cos(tilt), camY + sy + h * Math.sin(tilt)); camLook.set(camX + sx, z, camY + sy); camera.up.set(0, mode === 1 ? 1 : 0, mode === 1 ? 0 : -1); camera.near = Math.max(2, h * 0.08); camera.far = h * 3.2 + 260;
       dip = env.cine ? 0 : UNDER.step(dt, focus);
-      if (dip > 0) {                                     // something's over the car. swing down behind it, see under.js
-        const o = UNDER.shot(focus, camX, camY, z, h, Math.PI / 2 - tilt), c = Math.cos(o.e), s = Math.sin(o.e), fx = Math.sin(o.yaw), fy = -Math.cos(o.yaw), k = Math.min(1, dip);
-        camLook.set(o.x + sx * (1 - k * 0.7), o.z, o.y + sy * (1 - k * 0.7)); camPos.set(camLook.x - fx * c * o.r, o.z + s * o.r, camLook.z - fy * c * o.r); camera.up.set(fx * s, c, fy * s); camera.near = lerp(camera.near, 0.6, k); camera.far = lerp(camera.far, 900, k);
+      if (dip > 0) {                                     // something's over the car. come down on a slant, see under.js
+        const o = UNDER.shot(focus, camX, camY, z, h, Math.PI / 2 - tilt), c = Math.cos(o.e), n = Math.sin(o.e);
+        camLook.set(o.x + sx, o.z, o.y + sy); camPos.set(camLook.x, o.z + n * o.r, camLook.z + c * o.r); camera.up.set(0, c, -n); camera.near = Math.min(camera.near, 2);
       }
     }
     const seated = COCKPIT.seat(camera, focus, dt, sx, sy);      // in the driver's seat the camera is bolted to the car, so everything below gets skipped
@@ -300,13 +300,13 @@ const R3 = (() => {
   function frame(dt, focus) {
     frameDt = dt; ln = pnA = pnB = 0; U.uT.value = (U.uT.value + dt) % 5000;
     GLIDE.before(camera, focus); setCamera(dt, focus); GLIDE.after(camera, focus, dt, camPos, camLook, FOV);
-    const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low, far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far && !dip ? 620 : Math.max(Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60), dip || UNDER.close(vx, vy) ? 280 : 0);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
+    const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low, far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far ? 620 : Math.max(Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60), dip ? 180 : 0);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
     WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 4); lastX = vx; lastY = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
     // sun, sky, haze
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);
     U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = lerp(7, 2.2, lo); if (env.cine || COCKPIT.on) U.uFadeR.value = 0.01;
     sun.color.setRGB(...d[1]); sun.intensity = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) + env.flash * 5; hemi.color.setRGB(...d[3]); hemi.groundColor.setRGB(...d[4]); hemi.intensity = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) + env.flash * 2;
-    setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uTopC.value.copy(skyMat.uniforms.uTop.value); { const f = dip ? 230 : lerp(620, 380, Math.max(over * 0.8, night * 0.3)); fogD += (f - fogD) * (lo < 0.05 ? 1 : Math.min(1, dt * 6)); U.uFogD.value = 2600 * Math.pow(fogD / 2600, lo); }      // under a bridge only the next couple of blocks are loaded
+    setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uTopC.value.copy(skyMat.uniforms.uTop.value); U.uFogD.value = 2600 * Math.pow(lerp(620, 380, Math.max(over * 0.8, night * 0.3)) / 2600, lo); UNDER.hole(focus, U.uHole.value);
     let best = envs[0]; for (const e of envs) if (e[0] < 90 && Math.abs(e[0] - H) < Math.abs(best[0] - H)) best = e; if (H > 20.6) best = envs[0]; if (over > 0.5 && night < 0.5) best = envs[4]; scene.environment = best[1];
     // shadows follow the view, snapped to whole texels so edges don't crawl
     const top = Math.min(260, Math.hypot(Wd, Hd) / 2 / scale + (mode ? 40 : 14)), span = lerp(top, 95, lo), cx = env.cine ? vx : lerp(camX, focus.x + Math.sin(camYaw) * 55, lo), cy = env.cine ? vy : lerp(camY - (mode === 1 ? 22 : 0), focus.y - Math.cos(camYaw) * 55, lo), tx = span * 2 / quality.shadow * 4, sxx = Math.round(cx / tx) * tx, syy = Math.round(cy / tx) * tx;
@@ -327,7 +327,7 @@ const R3 = (() => {
     pB.m.uniforms.uPxH.value = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; pA.m.uniforms.uAmb.value.setRGB(...d[3]).multiplyScalar(0.5 + d[2] * 0.12);
     if (dDirty) { dp.needsUpdate = dc.needsUpdate = true; dDirty = false; }
     lmMesh.geometry.instanceCount = ln; lPos.needsUpdate = lCol.needsUpdate = lDir.needsUpdate = lCut.needsUpdate = true;
-    rainMesh.visible = env.rain > 0.02; if (rainMesh.visible) roofed += ((UNDER.over(camera.position.x, camera.position.z, camera.position.y - 3) ? 0.15 : 1) - roofed) * Math.min(1, dt * 8); rainMesh.material.uniforms.uA.value = env.rain * lerp(0.75, 0.5, lo) * roofed; { const down = lo > 0.5; rainMesh.material.uniforms.uF.value.set(down ? camera.position.x : cx, 0, down ? camera.position.z : cy, down ? 60 : span * 1.8); }
+    rainMesh.visible = env.rain > 0.02; rainMesh.material.uniforms.uA.value = env.rain * (far ? 0.5 : 0.75); rainMesh.material.uniforms.uF.value.set(far ? camera.position.x : cx, 0, far ? camera.position.z : cy, far ? 60 : span * 1.8);
     floodMesh.visible = (env.flood || 0) > 0.01; if (floodMesh.visible) floodMesh.position.set(vx, 0.1 + env.flood, vy);
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
@@ -393,7 +393,7 @@ const R3 = (() => {
     for (const t in veh) { veh[t].count = 0; if (vehNear[t]) vehNear[t].count = vehGlass[t].count = 0; } under.count = 0; SEATS.sat.length = 0; const pxm = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2;
     const on = night > 0.25 || env.rain > 0.3 ? 1 : 0, inMine = COCKPIT.on ? car : null;
     for (const a of window.cars || cars) {
-      if (!inLM(a.x, a.y, 12)) continue; const near = vehNear[a.type], big = pxm / Math.max(1, Math.hypot(a.x - camera.position.x, (a.z || 0) - camera.position.y, a.y - camera.position.z)); a.fine = big > (a.fine ? 21 : 24); const m = near && a.fine && near.count < near.max ? near : veh[a.type], i = m.count; if (i >= m.max) continue;
+      if (!inLM(a.x, a.y, 12) || UNDER.gone(camera.position, U.uHole.value, U.uFocus.value.y, a.x, a.y, a.z || 0)) continue; const near = vehNear[a.type], big = pxm / Math.max(1, Math.hypot(a.x - camera.position.x, (a.z || 0) - camera.position.y, a.y - camera.position.z)); a.fine = big > (a.fine ? 21 : 24); const m = near && a.fine && near.count < near.max ? near : veh[a.type], i = m.count; if (i >= m.max) continue;
       const lit = a.driver && (a.lamp ?? on) ? 1 : 0, siren = a.siren ? 1 : 0, wreck = (a.lit = lit, a.dead) ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
       if (a.up === undefined || ((tickV + a.id) & 7) === 0) { const g = groundAt(a.x, a.y, a.z || 0).road ? 0.118 : 0.062; if (a.up === undefined) a.lift = g; a.up = g; } a.lift += (a.up - a.lift) * Math.min(1, frameDt * 9);      // the pavement has a thickness. tires go on top of it, not in it
       place(m, i, a.x, a.y, (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0), (a.roll || 0) + (a.tip || 0)); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / (WHEEL[a.type] || 0.34)) % (Math.PI * 2); m.A.iMo.setXYZW(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 + (a === inMine ? 2 : 0) : 0, WRECK.pack(a)); } m.count++;
@@ -406,6 +406,7 @@ const R3 = (() => {
       if (siren) { const f = Math.sin(U.uT.value * 17) > 0, z = (a.z || 0) + a.spec.ht + 0.2, k = 0.5 + night * 0.7; light(a.x - fy * (f ? -4 : 4), a.y + fx * (f ? -4 : 4), 24, f ? 1.7 * k : 0.05, 0.05, f ? 0.04 : 2.4 * k); glow(a.x - fy * (f ? -0.4 : 0.4), a.y + fx * (f ? -0.4 : 0.4), z, 1.6, f ? 5 : 0.2, 0.3, f ? 0.2 : 6); }
       if (a.type === "taxi" && lit) glow(a.x, a.y, 1.8, 0.7, 1, 0.8, 0.2);
     }
+    { const k = U.uHole.value.z ? UNDER.k * lerp(0.3, 0.7, night) : 0; if (k > 0.01) light(U.uHole.value.x, U.uHole.value.y, U.uHole.value.z * 1.5, k, k * 0.98, k * 0.94); }      // it's dark under there, and so is half the cars
     drawLoose(inLM); for (const t in veh) { done(veh[t]); if (vehNear[t]) { done(vehNear[t]); done(vehGlass[t]); } if (vehLoose[t].count || vehLoose[t].visible) done(vehLoose[t]); } done(under);
   }
   // pieces that came off, wreck.js moves them. the very first frame draws a speck of one so the first real crash doesn't stutter

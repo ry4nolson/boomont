@@ -35,6 +35,7 @@ const WORLD = (() => {
     tw.tarp = [8, 8]; mats.tarp = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, normalMap: tex(TEX.water.n, false), normalScale: new THREE.Vector2(0.25, 0.25) }), { fade: 1 });
     mats.water = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0.02, normalMap: tex(TEX.water.n, false) }), { water: 1 });
     mats.paint = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, transparent: true, opacity: 0.88, depthWrite: false }), { road: 1, p: 1 });
+    for (const [m, o] of [["asphalt", { road: 1, lane: 1 }], ["concrete", { road: 1, slab: 1 }], ["paint", { road: 1, p: 1 }]]) { mats[m + "Up"] = patch(mats[m].clone(), { ...o, up: 1 }); tw[m + "Up"] = tw[m]; }
     mats.ao = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "attribute float k; varying float vK; void main() { vK = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "varying float vK; void main() { gl_FragColor = vec4(0., 0., 0., vK * vK * .55); }" });
     tw.water = tw.paint = [8, 8]; tw.stain = [1, 1];
     // oil under the parking spots and at the lights
@@ -64,7 +65,8 @@ const WORLD = (() => {
     }
   }
   let out = {};                                  // material name -> Bucket, for whatever is being built right now
-  const bucket = m => out[m] || (out[m] = new Bucket(m === "asphalt"));
+  let high = false;                              // building a piece of bridge. those get their own copy of the material, the kind you can see through when you're under it
+  const bucket = m => { if (high && mats[m + "Up"]) m += "Up"; return out[m] || (out[m] = new Bucket(m.startsWith("asphalt"))); };
   let aoP = [], aoK = [];
   // ---------------------------------------------------------------- what you can hit
   // the block being built keeps a list of what's in it. solids stay put: porch posts, bridge legs, whatever's holding up a roof.
@@ -223,7 +225,8 @@ const WORLD = (() => {
     for (let i = 0; i < n; i++) { const j = (i + 1) % n, u = s[i], w = s[j]; if (u >= 0) a.push(f[i]); if (u <= 0) b.push(f[i]); if (u > 0 && w < 0 || u < 0 && w > 0) { const t = u / (u - w), m = f[i].map((v, k) => lerp(v, f[j][k], t)); a.push(m); b.push(m); } }
     return [a.length > 2 ? a : null, b.length > 2 ? b : null];
   }
-  function segGeom(s) {
+  function segGeom(s) { high = Math.max(s.az, s.bz) > 3; streetGeom(s); high = false; }
+  function streetGeom(s) {
     const r = s.r, i = s.i, p = r.p; prepRoad(r);
     const half = r.w / 2, o = r._o, up = r.z && (r.z[i] > 0.05 || r.z[i + 1] > 0.05), za = r.z ? r.z[i] : 0, zb = r.z ? r.z[i + 1] : 0, lift = LIFT(r);
     const P = (e, off, y, w, h) => { const k = i + e, x = p[2 * k] + o[2 * k] * off, z = p[2 * k + 1] + o[2 * k + 1] * off; return [x, y + (e ? zb : za), z, x / w, -z / h]; };
@@ -684,12 +687,12 @@ const WORLD = (() => {
   }
 
   // ---------------------------------------------------------------- building and dropping blocks
-  const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete", "tarp", "kit", "blade"]);
+  const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete", "tarp", "kit", "blade", "concreteUp"]);
   function* flush(list) {
     for (const m in out) {
       yield;
       const mesh = new THREE.Mesh(out[m].geometry(), mats[m]); mesh.name = m; mesh.matrixAutoUpdate = false; mesh.castShadow = SHADOW.has(m); mesh.receiveShadow = true;
-      mesh.renderOrder = m === "paint" ? 2 : m === "decal" ? 3 : m === "stain" ? 1 : 0; if (SHADOW.has(m)) mesh.layers.enable(1); if (GRASS.HARD(m)) mesh.layers.enable(2); else if (GRASS.SOFT(m)) mesh.layers.enable(3); scene.add(mesh); if (list) list.push(mesh);
+      mesh.renderOrder = m.startsWith("paint") ? 2 : m === "decal" ? 3 : m === "stain" ? 1 : 0; if (SHADOW.has(m)) mesh.layers.enable(1); if (GRASS.HARD(m.replace("Up", ""))) mesh.layers.enable(2); else if (GRASS.SOFT(m)) mesh.layers.enable(3); scene.add(mesh); if (list) list.push(mesh);
     }
     if (aoK.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(aoP, 3)); g.setAttribute("k", new THREE.Float32BufferAttribute(aoK, 1)); const mesh = new THREE.Mesh(g, mats.ao); mesh.matrixAutoUpdate = false; mesh.renderOrder = 1; scene.add(mesh); if (list) list.push(mesh); }
     out = {}; aoP = []; aoK = [];
