@@ -21,7 +21,8 @@ const STRESS = (() => {
   // every frame goes through here. code is our javascript, gpu is the graphics chip, if the browser will say
   let gl, ext, open = [], drawn_ = 0; const seen_ = []; const raf = window.requestAnimationFrame.bind(window); let was = 0, wasAny = 0;
   window.requestAnimationFrame = f => raf(t => {
-    if (before) before(Math.min(0.05, (t - wasAny) / 1000)); wasAny = t; if (reel) log = MOVIE.shot && MOVIE.shot.t > 0.7 ? reel(MOVIE.shot) : null; const gap = t - was, row = log, drawn = R3.renderer && R3.renderer.info.render.frame; let q = null;
+    if (before) try { before(Math.min(0.05, (t - wasAny) / 1000)); } catch (e) { stop_("the test broke, not your phone. send me this: " + e.message, e); } wasAny = t;      // it used to just go black
+    if (reel) log = MOVIE.shot && MOVIE.shot.t > 0.7 ? reel(MOVIE.shot) : null; const gap = t - was, row = log, drawn = R3.renderer && R3.renderer.info.render.frame; let q = null;
     if (row && ext && open.length < 8) { q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); }
     const a = performance.now(); f(t); const code = performance.now() - a;
     if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); open.push([q, row]); }
@@ -85,6 +86,10 @@ const STRESS = (() => {
   // ---------------------------------------------------------------- the run
   const out = { rows: [] }; let bar;
   const say = (t, k) => { bar.firstChild.textContent = t; if (k !== undefined) bar.lastChild.style.width = k * 100 + "%"; };
+  // with cops and missions on, the game starts you on your feet, and everything in here is about the car. nothing gets saved during a test, so your settings are safe
+  function inCar() {
+    const v = cars.find(c => c.keep && c.type === "ratrod") || makeVehicle("ratrod", player.x, player.y, player.a, { keep: 1 }); if (!cars.includes(v)) cars.push(v); Object.assign(v, { away: 0, driver: 0 }); player.x = v.x; player.y = v.y; GAME.enterNow(v);
+  }
   function warmUp() {
     const c = R3.renderer.getContext(); gl = c; ext = c.getExtension("EXT_disjoint_timer_query_webgl2"); SAVE.quality = "fixed"; SAVE.crime = false; R3.allCars(); $("help").hidden = true; DEF = touch.on ? 1 : 0; MAIN.setLevel(DEF);
     R3.renderer.domElement.addEventListener("webglcontextlost", () => stop_("the graphics chip gave up and quit. that's worth knowing, so tell me what was on the screen when it happened."));
@@ -188,7 +193,7 @@ const STRESS = (() => {
   hooks.ready.push(() => {
     const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", lab ? "the boring one. it piles on cars and people till the game breaks, about three minutes. turn off battery saver and leave this on the screen the whole time." : "sit back. the car drives itself around town for about four minutes while the game gets measured. hold a phone sideways, turn off battery saver, turn the sound up. there's a traffic jam at the end that's supposed to get ugly."), b); document.body.append(p);
     bar = el("div", "position:fixed;left:0;right:0;top:0;z-index:9;background:rgba(9,9,12,.8);padding:8px 6vw 10px;font-size:20px;"); bar.append(el("div", "margin-bottom:6px;"), el("div", "height:4px;width:0;background:var(--sodium);"));
-    const start = () => { if (start.did) return; start.did = 1; MAIN.play(); p.remove(); if (lab) { document.body.append(bar); say("getting ready", 0); } (lab ? run : show_)().catch(e => stop_(e.message, e)); };
+    const start = () => { if (start.did) return; start.did = 1; window.save = () => {}; SAVE.crime = false; document.body.classList.add("calm"); MAIN.play(); p.remove(); if (car === player) inCar(); if (lab) { document.body.append(bar); say("getting ready", 0); } (lab ? run : show_)().catch(e => stop_(e.message, e)); };
     b.onclick = start; const t = setInterval(() => { if (S.state === "play") { clearInterval(t); start(); } }, 200);      // a key or a controller button starts the game underneath, so go with it
   });
   return Object.assign(pub, { out, lab });
