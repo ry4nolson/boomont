@@ -194,7 +194,7 @@ const TRAFFIC = K => {
     const lead = a.lead, gap = lead ? Math.max(0.01, lead.s + lead.vel * (clock - lead.t) - sf) : Infinity;
 
     // gas and brakes. ease off toward whatever's ahead, harder the closer it gets
-    const pull = (heavy ? 1.1 : 1.8) + a.temper * 0.8, b = 2.3, top = vmax(P, a.pi, a.s) * (panic ? 1.4 : 1); let v0 = top; if (a.around) v0 = Math.min(v0, 4); if (a.lost > 1.4) v0 = Math.min(v0, 3);
+    const pull = (heavy ? 1.1 : 1.8) + a.temper * 0.8, b = 2.3, top = vmax(P, a.pi, a.s) * (panic ? 1.4 : 1); let v0 = top; if (a.around || a.back) v0 = Math.min(v0, 4); if (a.back && Math.abs(a.sh) < 1) a.back = 0; if (a.lost > 1.4) v0 = Math.min(v0, 3);
     const pulled = a.pulled; if (pulled) v0 = Math.min(v0, 3); let acc = v > v0 ? Math.max(-4.5, (v0 - v) * 2.5) : pull * (1 - (v / Math.max(v0, 0.5)) ** 4);
     const ease = (g, vo, s0, hw) => { const s = s0 + Math.max(0, v * hw + v * (v - vo) / (2 * Math.sqrt(pull * b))); acc = Math.min(acc, pull * (1 - (v / Math.max(v0, 0.5)) ** 4 - (s / Math.max(0.1, g)) ** 2)); };
     if (stop < Infinity) { const g = stop - sf; if (g < 0.35 && v < 1.2) acc = Math.min(acc, -3); else ease(g + 0.6, 0, 0.6, 0.15); }
@@ -211,7 +211,7 @@ const TRAFFIC = K => {
     if (a.around) { const o = a.around, dx = o.x - a.x, dy = o.y - a.y, al = dx * Math.sin(a.a) - dy * Math.cos(a.a); if (al < -(a.len + o.len) / 2 - 0.5 || Math.hypot(dx, dy) > 24 || o.gone) { a.around = null; a.to = 0; } }
 
     // the wheel. aim at a spot down the line and turn the front tires toward it
-    const want = pulled ? Math.max(0, l.r.w / 2 - a.wid / 2 - 0.2 - off(l)) : a.around ? a.to : 0, rate = clamp((want - a.sh) * 1.1, -Math.min(1.8, a.v * 0.24), Math.min(1.8, a.v * 0.24)); a.shv = (a.shv || 0) + (rate - (a.shv || 0)) * Math.min(1, dt * 4); a.sh += a.shv * dt;
+    const want = pulled ? Math.max(0, l.r.w / 2 - a.wid / 2 - 0.2 - off(l)) : a.around ? a.to : 0, most = a.back ? a.v * 0.7 : Math.min(1.8, a.v * 0.24), rate = clamp((want - a.sh) * 1.1, -most, most); a.shv = (a.shv || 0) + (rate - (a.shv || 0)) * Math.min(1, dt * 4); a.sh += a.shv * dt;
     const fx = Math.sin(a.a), fy = -Math.cos(a.a), wb = a.len * 0.58; let rx = a.x - fx * a.len * REAR, ry = a.y - fy * a.len * REAR; const ld = clamp(a.v * 0.42 + wb * 0.7, wb * 0.9, 16), q = loc(P, a.s + ld, a.pi), sh = a.sh + a.shv * ld / Math.max(3, a.v), tx = q.x - q.hy * sh - rx, ty = q.y + q.hx * sh - ry;
     const al = angDiff(Math.atan2(tx, -ty), a.a), full = Math.min(0.66, Math.atan(wb * 7.5 / Math.max(1, a.v * a.v))), aim = Math.abs(al) > 1.5 ? full * Math.sign(al) : clamp(Math.atan2(2 * wb * Math.sin(al), Math.max(1, Math.hypot(tx, ty))), -full, full); a.wheel = (a.wheel || 0) + clamp(aim - (a.wheel || 0), -dt * 2.6, dt * 2.6) * Math.min(1, 0.25 + a.v * 0.5);
     const yaw = a.v * Math.tan(a.wheel) / wb, step = a.v * dt; a.a += yaw * dt; const gx = Math.sin(a.a), gy = -Math.cos(a.a); rx += (fx + gx) / 2 * step; ry += (fy + gy) / 2 * step; const ox = a.x, oy = a.y; a.x = rx + gx * a.len * REAR; a.y = ry + gy * a.len * REAR; a.av = yaw;
@@ -240,6 +240,6 @@ const TRAFFIC = K => {
     const q = loc(a.path, a.s); if (v === undefined) { a.a = Math.atan2(q.hx, -q.hy); a.x = q.x + q.hx * a.len * REAR; a.y = q.y + q.hy * a.len * REAR; a.z = q.z; const m = a.path.marks.find(m => m.line > front(a) && m.kind !== "merge" && m.kind !== "main"); a.v = Math.min(vmax(a.path, q.i, a.s) * 0.85, m ? Math.sqrt(3 * (m.line - front(a))) : 99); } return a;
   }
   // a car that got knocked around eases back into its lane from wherever it ended up
-  function resume(a, r, i, d, t) { start(a, r, i, d, t, 1); settle(a); a.v = clamp(a.vx * Math.sin(a.a) - a.vy * Math.cos(a.a), 0, 8); }
+  function resume(a, r, i, d, t) { start(a, r, i, d, t, 1); settle(a); a.v = clamp(a.vx * Math.sin(a.a) - a.vy * Math.cos(a.a), 0, 40); }
   return { drive, start, resume, lanes, tick(dt) { clock += dt; } };
 };
