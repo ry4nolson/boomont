@@ -147,8 +147,8 @@ const R3 = (() => {
   // ---------------------------------------------------------------- only draw what somebody can see
   // these meshes hold everything around you, 360 degrees, and three.js would draw every copy, twice. so each one gets sorted first:
   // copies that can throw a shadow into view, then copies you can only see, and the rest doesn't get drawn or sent to the chip at all.
-  // the shadow pass stops after the first bunch
-  const eyes = new THREE.Frustum(), mirE = new THREE.Frustum(), moving = [], sx3 = new THREE.Vector3(), sy3 = new THREE.Vector3(), seen = []; let mirOn = false, castNow = true, sunSpan = 0, sunX = 0, sunY = 0, sightN = 0, sightK = "";
+  // the shadow pass stops after the first bunch. the ones the mirrors can see come next, so the mirrors stop there, or skip it if none are back there
+  const eyes = new THREE.Frustum(), mirE = new THREE.Frustum(), moving = [], sx3 = new THREE.Vector3(), sy3 = new THREE.Vector3(), seen = []; let mirOn = false, inMir = false, castNow = true, sunSpan = 0, sunX = 0, sunY = 0, sightN = 0, sightK = "";
   function sight(sd, x, y, span, mirror) {
     eyes.setFromProjectionMatrix(M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); mirOn = !!mirror; if (mirror) mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse));
     castNow = !quality.half || tick === 0; sx3.set(0, 1, 0).cross(sd).normalize(); sy3.copy(sd).cross(sx3); sunX = x * sx3.x + y * sx3.z; sunY = x * sy3.x + y * sy3.z; sunSpan = span + 1;
@@ -157,13 +157,13 @@ const R3 = (() => {
   const inside = (f, x, y, z, r) => { for (const p of f.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return true; };
   function sift(m, all) {
     const n = m.n, a = m.src[0], B = m.bufs, G = m.geometry; if (!m.reach) { if (!G.boundingSphere) G.computeBoundingSphere(); m.reach = G.boundingSphere.center.length() + G.boundingSphere.radius + 0.3; }
-    let s = 0, v = 0; seen.length = 0; const order = m.order;
+    let s = 0, v = 0, r = 0, any = !!all; seen.length = 0; const order = m.order;
     for (let i = 0; i < n; i++) {
       if (all) { order[s++] = i; continue; } const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], R = m.reach * Math.sqrt(Math.max(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10]));
-      if (castNow && m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) order[s++] = i;
-      else if (inside(eyes, x, y, z, R) || mirOn && inside(mirE, x, y, z, R)) seen[v++] = i;
+      if (castNow && m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) { order[s++] = i; any = any || mirOn && inside(mirE, x, y, z, R); }
+      else if (mirOn && inside(mirE, x, y, z, R)) { seen[v++] = seen[r]; seen[r++] = i; } else if (inside(eyes, x, y, z, R)) seen[v++] = i;
     }
-    for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.shown = m.count = s + v; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
+    for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.back = any || r ? s + r : 0; m.shown = m.count = s + v; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
     B.forEach((b, k) => { const q = b.itemSize, d = b.array, f = m.src[k]; for (let i = 0; i < m.count; i++) { let o = order[i] * q, t = i * q; for (let j = 0; j < q; j++) d[t++] = f[o++]; } b.updateRange.offset = 0; b.updateRange.count = m.count * q; b.needsUpdate = true; });
   }
   // the pile's finished for now. keep a copy, since the sorting shuffles it
@@ -229,7 +229,7 @@ const R3 = (() => {
   // ---------------------------------------------------------------- setup
   function init() {
     renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-    renderer.shadowMap.enabled = true; { const f = renderer.shadowMap.render; renderer.shadowMap.render = (...a) => { for (const m of moving) m.count = m.casts; f.apply(renderer.shadowMap, a); for (const m of moving) m.count = m.shown; }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
+    renderer.shadowMap.enabled = true; { const f = renderer.shadowMap.render; renderer.shadowMap.render = (...a) => { for (const m of moving) m.count = m.casts; f.apply(renderer.shadowMap, a); for (const m of moving) m.count = inMir ? m.back : m.shown; }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
     $("gl").appendChild(renderer.domElement);
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 3000);
     hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target);
@@ -321,7 +321,7 @@ const R3 = (() => {
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
     heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset(); renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam);
-    COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); renderer.autoClear = true; if (quality.half) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (tick ^= 1) === 1; } else renderer.shadowMap.autoUpdate = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
+    inMir = mirOn; COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); inMir = false; for (const m of moving) m.count = m.shown; renderer.autoClear = true; if (quality.half) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (tick ^= 1) === 1; } else renderer.shadowMap.autoUpdate = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
     if (quality.bloom) {
       let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set(0.5 / src.width, 0.5 / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
       renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
