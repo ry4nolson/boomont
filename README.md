@@ -442,6 +442,8 @@ it's in bump.js. everything is a box that can be turned, and cars check their wh
 - new thing in a hand made place: draw it inside `loose(kind, x, y, angle, half width, half length, height, draw, options)` and it falls over in one piece.
 - something that never moves: `solid(x, y, half width, half length, angle, bottom, top)`. save that for buildings.
 
+the yellow posts down the middle of the wide roads are `sticks` in world.js. any two way road 13 m or wider gets them (not mlk), in rows running back from the corners, `STICK` says how many. on a road with a turn lane they stand between it and the cars coming at you. about one in five is already flat or gone when you get there. they cost you 1% of your speed each and never hurt the car. some snap off and fly, some stay bolted down and lie flat. traffic that cuts a corner too close takes them out too.
+
 people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed cars get let through so the road doesn't lock up, so you'll still catch one now and then. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
 
 ## cars coming apart

@@ -31,6 +31,7 @@ const SFX = (() => {
     boom(x, y) { play(x, y, 60, (o, t) => { burst(o, t, 2.2, "lowpass", 1700, 50, 1.6); tone(o, t, 1.1, "sine", 95, 24, 1.5); burst(o, t + 0.1, 1.4, "bandpass", 900, 220, 0.4); }); },
     shot(g, x, y) { play(x, y, 45, (o, t) => { const s = g === "shotgun"; burst(o, t, s ? 0.42 : 0.2, "lowpass", s ? 3400 : 5200, 240, s ? 1.1 : 0.62); tone(o, t, s ? 0.2 : 0.09, "square", s ? 160 : 240, 48, s ? 0.5 : 0.28); if (s) burst(o, t + 0.36, 0.05, "highpass", 3000, 3000, 0.16); }); },
     ping(x, y) { play(x, y, 16, (o, t) => tone(o, t, 0.12, "triangle", 2300 + Math.random() * 1600, 900, 0.14)); },
+    slap(x, y, v) { if (limit("sl", 35)) return; const k = clamp(v / 25, 0.25, 1); play(x, y, 18, (o, t) => { burst(o, t, 0.05, "bandpass", 1500 + Math.random() * 900, 700, 0.9 * k); tone(o, t, 0.09, "triangle", 300 + Math.random() * 130, 120, 0.5 * k); }); },      // a plastic post on a bumper
     thud(x, y) { play(x, y, 14, (o, t) => { tone(o, t, 0.16, "sine", 150, 45, 0.9); burst(o, t, 0.1, "lowpass", 900, 200, 0.5); }); },
     swing() { play(undefined, 0, 0, (o, t) => burst(o, t, 0.13, "bandpass", 500, 1500, 0.22)); },
     step(wet) { play(undefined, 0, 0, (o, t) => burst(o, t, wet ? 0.12 : 0.045, wet ? "bandpass" : "lowpass", wet ? 900 : 700, 260, wet ? 0.16 : 0.12)); },
