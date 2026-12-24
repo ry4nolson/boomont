@@ -55,7 +55,7 @@ there's a starter piece of lumberton in there: main street and about 420 buildin
 
 http://localhost:8000/?town=lumberton
 
-hit m, tap up north past the edge of boomont, and jump there. or drive up 69.
+that starts you on main street in lumberton. there's a line at the bottom of the screen that says it's a preview, so nobody thinks it's done. boomont is still there, 69 south takes you to it.
 
 ## 1. pick your box
 
@@ -121,7 +121,7 @@ node tools/drivecheck.js --town lumberton
 node tools/trafficcheck.js --town lumberton
 ```
 
-then drive around in it. `?town=lumberton` on the address.
+then drive around in it. `?town=lumberton` on the address starts you in town, on the biggest road, looking at the most buildings. name two towns and you start in the last one.
 
 ## 5. send it
 
