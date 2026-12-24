@@ -57,10 +57,21 @@ const NPC = (() => {
   function nextStep(r, i, hx, hy, ok, car) { const o = options(r, i, hx, hy, ok, car); if (!o.length) return null; let t = Math.random() * o.reduce((a, q) => a + q.w, 0); for (const q of o) if ((t -= q.w) <= 0) return q; return o[o.length - 1]; }
 
   // ---------------------------------------------------------------- what can be seen
+  // can the camera really see this spot? m is how many meters outside the picture still count, h is how high off the ground to look.
+  // buildings in the way count. the checks in tools/ have no camera, so they go by the box below
+  let eyeN = -1; const sides = [], EYE = [0, 0, 0];
+  function aimEye() {
+    const c = R3.camera, n = R3.renderer.info.render.frame; if (n === eyeN) return; eyeN = n; const e = c.matrixWorld.elements, p = c.projectionMatrix.elements; EYE[0] = c.position.x; EYE[1] = c.position.y; EYE[2] = c.position.z;
+    [[0, p[0], p[8], 1], [0, p[0], p[8], -1], [4, p[5], p[9], 1], [4, p[5], p[9], -1]].forEach(([i, f, o, s], k) => { const q = [0, 1, 2].map(j => s * f * e[i + j] + (s * o - 1) * e[8 + j]), L = Math.hypot(...q); sides[k] = q.map(v => v / L); });      // the four sides of the picture, pointing in
+  }
+  function seen(x, y, m, h = 1) {
+    if (R3.camera.isCamera !== true) return inView(x, y, m); aimEye(); const dx = x - EYE[0], dh = h - EYE[1], dy = y - EYE[2]; for (const p of sides) if (dx * p[0] + dh * p[1] + dy * p[2] < -m) return false;
+    const n = Math.ceil(Math.hypot(dx, dy) / 4); for (let i = 1; i < n; i++) { const t = i / n, b = buildingAt(EYE[0] + dx * t, EYE[2] + dy * t); if (b && (b.h || 5) > EYE[1] + dh * t + 1) return false; } return true;
+  }
   const viewHalf = () => { if (env.camMode >= 2 || UNDER.k > 0.02) return [150, 150]; const k = env.camMode === 1 ? 1.35 : 1; return [innerWidth / 2 / scale * k, innerHeight / 2 / scale * k + (env.camMode === 1 ? 14 : 0)]; };
   function inView(x, y, m) { const [hw, hh] = viewHalf(); return Math.abs(x - camX) < hw + m && Math.abs(y - camY) < hh + m; }
-  // behind the chase camera is as good as offscreen
-  const hiddenSpot = (x, y, m) => !inView(x, y, m) || (env.camMode >= 2 && Math.hypot(x - camX, y - camY) > 45 && (x - camX) * Math.sin(camYaw) - (y - camY) * Math.cos(camYaw) < -20);
+  // fine to put something here, or take it away. never right next to you from down low, since you could turn around any second
+  const hiddenSpot = (x, y, m) => (env.camMode >= 2 ? Math.hypot(x - camX, y - camY) > 45 : !inView(x, y, m)) && !seen(x, y, m);
   const ahash = new Map(), AC = 16;
   function rehash() { ahash.clear(); for (const list of [cars, people]) for (const a of list) { if (a.hidden) continue; const k = Math.floor(a.x / AC) * 7919 + Math.floor(a.y / AC); let c = ahash.get(k); if (!c) ahash.set(k, c = []); c.push(a); } }
   function near(x, y, rad) { const out = []; for (let i = Math.floor((x - rad) / AC); i <= Math.floor((x + rad) / AC); i++) for (let j = Math.floor((y - rad) / AC); j <= Math.floor((y + rad) / AC); j++) { const c = ahash.get(i * 7919 + j); if (c) out.push(...c); } return out; }
@@ -72,31 +83,33 @@ const NPC = (() => {
   const turnToward = (a, fx, fy, k) => { const da = angDiff(Math.atan2(fx, -fy), a.a); a.a += da * k; return da; };
 
   // ---------------------------------------------------------------- spawning
-  function spawnPoint(warm, ring) {
-    const [hw, hh] = viewHalf(), diag = Math.hypot(hw, hh), sp = Math.hypot(car.vx, car.vy); let ang = Math.random() * TAU;
+  function spawnPoint(warm, ring, close) {
+    const [hw, hh] = viewHalf(), diag = close && !warm && env.camMode >= 2 ? close : Math.hypot(hw, hh), sp = Math.hypot(car.vx, car.vy); let ang = Math.random() * TAU;
     if (!warm && sp > 5 && Math.random() < 0.65) ang = Math.atan2(car.vy, car.vx) + (Math.random() - 0.5) * 1.8;
     const dist = warm ? Math.random() * (diag + ring) : diag + 12 + Math.random() * ring; return [camX + Math.cos(ang) * dist, camY + Math.sin(ang) * dist];
   }
   const CLASS_W = [6, 5, 4, 3.2, 2.6, 1.5, 1];
   function spawnCar(warm, type) {
-    for (let tries = 0; tries < 8; tries++) {
-      const [x0, y0] = spawnPoint(warm, 130); if (!warm && inView(x0, y0, 15)) continue;
+    const most = Math.min(420, Math.hypot(...viewHalf()) + 150); let looks = 3; for (let tries = 0; tries < 8; tries++) {
+      const [x0, y0] = spawnPoint(warm, env.camMode >= 2 ? 210 : 130, 120);      // from down low, a side street behind some houses is close enough
       const cand = query(x0 - 40, y0 - 40, x0 + 40, y0 + 40, "roads").filter(carOK); if (!cand.length) continue;
       let t = Math.random() * cand.reduce((s, r) => s + CLASS_W[r.c], 0), r = cand[0]; for (const c of cand) if ((t -= CLASS_W[c.c]) <= 0) { r = c; break; }
       const n = lastIdx(r); if (n < 1) continue;
       const i = Math.floor(Math.random() * n), d = r.o || Math.random() < 0.5 ? 1 : -1, a = makeVehicle(type || pickType(), 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random() }), at = d === 1 ? i : i + 1;
       DRIVE.start(a, r, at, d, Math.random() * segDir(r, at, d)[2]); const { x, y } = a;
-      if ((!warm && inView(x, y, 8)) || Math.hypot(x - camX, y - camY) > 420 || near(x, y, 13).some(o => !o.isPed) || cars.some(o => Math.hypot(o.x - x, o.y - y) < (o.mode === "lane" ? 13 : 8)) || (warm && Math.hypot(x - car.x, y - car.y) < 14)) continue;
+      if ((!warm && (env.camMode < 2 ? inView(x, y, 8) : Math.hypot(x - camX, y - camY) < 100)) || Math.hypot(x - camX, y - camY) > most || near(x, y, 13).some(o => !o.isPed) || cars.some(o => Math.hypot(o.x - x, o.y - y) < (o.mode === "lane" ? 13 : 8)) || (warm && Math.hypot(x - car.x, y - car.y) < 14)) continue;
+      if (!warm && !hiddenSpot(x, y, 8)) { if (--looks) continue; return; }      // looking takes a while, so only a few a turn
       cars.push(a); return a;
     }
   }
   function spawnPed(warm) {
-    for (let tries = 0; tries < 8; tries++) {
-      const [x0, y0] = spawnPoint(warm, 60); if (!warm && inView(x0, y0, 10)) continue;
+    let looks = 3; for (let tries = 0; tries < 8; tries++) {
+      const [x0, y0] = spawnPoint(warm, 60);
       const cand = query(x0 - 30, y0 - 30, x0 + 30, y0 + 30, "roads").filter(r => pedOK(r) && r.c !== 7); if (!cand.length) continue;
       const r = pick(cand), n = lastIdx(r); if (n < 1 || (r.c > 6 && Math.random() * 60 > (r.bb ? r.bb[2] - r.bb[0] + r.bb[3] - r.bb[1] : 30))) continue;      // a ten foot path up to somebody's door doesn't need a crowd
       const i = Math.floor(Math.random() * n), d = Math.random() < 0.5 ? 1 : -1, a = makePerson(0, 0, { walk: 1, r, i: d === 1 ? i : i + 1, d, s: 0, side: Math.random() < 0.5 ? 1 : -1 }); if (env.hour > 6 && env.hour < 21 && Math.random() < 0.13) a.dog = { k: "dog", x: 0, y: 0, z: 0, a: 0, col: pick([0x6b4a2c, 0x1c1a18, 0xb89a6c, 0xd8d2c4]) };
       a.s = Math.random() * segDir(r, a.i, a.d)[2]; const [x, y, fx, fy] = trackPoint(a); if ((!warm && inView(x, y, 6)) || Math.hypot(x - camX, y - camY) > 260 || people.some(q => Math.abs(q.x - x) < 3 && Math.abs(q.y - y) < 3)) continue;
+      if (!warm && !hiddenSpot(x, y, 6)) { if (--looks) continue; return; }
       a.x = x; a.y = y; a.a = Math.atan2(fx, -fy); people.push(a); return;
     }
   }
@@ -106,15 +119,15 @@ const NPC = (() => {
     const fresh = []; let n = 0; for (const c of cars) if (c.parked) n++;
     const open = []; for (const ch of WORLD.near(camX, camY, 190)) for (const s of ch.spots) { const d = Math.hypot(s.x - camX, s.y - camY); if (s.used) { if (d > 330) s.used = false; } else if (d <= 185) open.push([d, s]); }
     open.sort((a, b) => a[0] - b[0]);      // closest first, or the lot you're in sits empty while one two blocks over fills up
-    for (const [, s] of open) {
-      if (n > (s.t ? lotMax + 14 : lotMax)) continue; if ((!warm && !hiddenSpot(s.x, s.y, 7)) || Math.hypot(s.x - car.x, s.y - car.y) < 6) continue;
-      const t = s.t || pickType(); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; cars.push(v); fresh.push(v); n++;
+    for (const [d, s] of open) {
+      if (n > (s.t ? lotMax + 14 : lotMax)) continue; if (Math.hypot(s.x - car.x, s.y - car.y) < 6) continue; const hid = warm || hiddenSpot(s.x, s.y, 7); if (!hid && (env.camMode < 2 || d < 150)) continue;
+      const t = s.t || pickType(); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; if (!hid) v.show = 0; cars.push(v); fresh.push(v); n++;
     }
   }
 
   // ---------------------------------------------------------------- cars
   // how they drive is in traffic.js
-  const DRIVE = TRAFFIC({ near, options, junction, key, segDir, carOK, CAR_SPEED, control, inView, light: (c, dx, dy) => signalState(c, axisOf(c, dx, dy)) });
+  const DRIVE = TRAFFIC({ near, options, junction, key, segDir, carOK, CAR_SPEED, control, seen, light: (c, dx, dy) => signalState(c, axisOf(c, dx, dy)) });
   function laneCar(a, n, dt) { DRIVE.drive(a, n, dt); }
   // a car that got knocked around goes back to its lane if it still can
   // going: still rolling. then it only counts if it's on the road and pointed the right way. from a stop, there has to be a clear way back to the street
@@ -200,7 +213,7 @@ const NPC = (() => {
       if (a.mode === "lane") BUMP.hold(a, () => laneCar(a, n, dt));
       else if (a.driver && !a.dead && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
     }
-    for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.job && !a.down) { if (gone(a, 90)) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && gone(a, 90)) people.splice(n, 1); continue; } if (gone(a, 90)) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
+    for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.job && !a.down) { if (gone(a, 90)) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && gone(a, 90)) people.splice(n, 1); continue; } if (gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3))) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
   }
-  return { lanes: DRIVE.lanes, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
+  return { lanes: DRIVE.lanes, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
 })();

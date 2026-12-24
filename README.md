@@ -283,7 +283,10 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 - `leader` is whatever's in front, car or person, and `drive` keeps a gap to it that grows with speed.
 - `marks` and `rules` are lights, stop signs and bigger roads. `conflict` compares two cars' lines at a junction and `rank` says who goes first. lefts wait for oncoming, right on red after a stop.
 - `lanework` gets over before a turn, or around somebody slow. `pass` goes around a wreck or a parked car.
+- nobody shows up or leaves while you're looking. `hiddenSpot` in npc.js asks the real camera, buildings included, so use it for anything you add or take away. way down the road, where there's nowhere to hide, cars grow in over a second or two (`a.show` and `edge` in render3d.js).
 - if two cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends.
+
+`node tools/popcheck.js` drives around town in every view, plus the stress test movie, and counts anything that pops in or out in plain sight. it was over 600 before this and a handful of far off specks after. it takes about two minutes, or name a view to do just that one. `--max 5` makes it fail past five.
 
 ## the cars
 
