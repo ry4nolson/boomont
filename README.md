@@ -165,6 +165,8 @@ lights come in two halves, both in render3d.js. `light` is what lands on the gro
 
 `light` fills two textures at once. `uLM` is how much light, `uLD` is where it comes from (over to the lamp, and how high up it is), averaged over every lamp that reaches there. so a wall facing the lamp is bright, the back of it isn't, and the light stops a little above the lamp. that's why `z` on a lamp matters. `spill` reads `uLM` blurry, for light bouncing off the road and for what a car reflects at night.
 
+beams stack up in there, three cop cars behind you is ten street lights on one spot. so everything that reads `uLM` goes through `tame` (top of shaders.js), which flattens it out a little over 1. car paint gets tamed first and shaded after. do it the other way and every panel comes out the same brightness.
+
 wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from under the road, small, into `uMir`, and the road shader lays it down. standing water is sharp, wet pavement smears it toward you. to get something in there, put its mesh on layer 4 (`mesh.layers.enable(4)`), and keep it cheap. `wet` in the graphics levels is how much smaller than the screen that picture is. 0 turns it off, and then `shine` fakes it by drawing every light twice. in the driver's seat it takes turns with the mirrors.
 
 ## scans
