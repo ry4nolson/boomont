@@ -64,7 +64,7 @@ want to fix it yourself, or add your own town? CONTRIBUTING.md has how, the chec
 
 ## license
 
-the code is mit, see LICENSE. that's only the code. the map data, photos, textures, people and the body of the rat rod came from other places and keep their own licenses. CREDITS.md has the list.
+the code is mit, see LICENSE. that's only the code. the map data, photos, textures and people came from other places and keep their own licenses. CREDITS.md has the list.
 
 ## what's in it
 
@@ -165,6 +165,8 @@ what a pixel costs matters most, because every view pays it and `tools/budget.js
 `Q` in main.js is the list of graphics levels. auto goes down one when it can't hold 30, never to go faster than that. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
 
 `web/awake.js` keeps the phone's screen on while you're playing, and lets it sleep on the pause menu. it uses the browser's wake lock, or a tiny hidden video where that's blocked. `AWAKE.how` in the console says which one is on.
+
+high water is `web/flood.js`. `env.flood` is how many meters deep, and a mission sets `env.floodTo` to bring it up. past 30 cm it's drawn first and solid, so the street under it never gets shaded, and that makes a flooded street cheaper than a wet one. it knows what's under it and what's standing in it from a small map drawn from above (`survey`). road layers get in by name (`SEEN`), and anything with a collision box gets a waterline by itself. the wakes are a small patch of real waves around you (`waves`). to make something push water, call `shove` for it in there.
 
 ## staying fast
 
@@ -284,7 +286,7 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 ## the cars
 
-every car but the rat rod is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 12 its own car. no real makes or badges.
+every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 12 its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
 
 a body is a skin stretched around the car's outline with the wheel arches cut out. lamps, grilles, bumpers and trim are patches laid on that skin, so they wrap the corners. the cab is a second skin on top. to change a car, edit its numbers in carkinds.js. size and how it drives live in `VEH` in models.js, and the wheels sit where they always did.
 
@@ -296,7 +298,11 @@ a new car gets all of it for free if it's made with `cab()` and has a line in `C
 
 ## the rat rod
 
-`VEH.ratrod` and `RATROD` in models.js. it's the car you start in, there's one of it, and traffic never spawns it. the mesh is `web/s2000.json`, made by `tools/s2000/`: `export.js` pulls every triangle out of ryan's shop page, `bake.mjs` shrinks it and tags what each piece is made of (run it with X0=.90 X1=1.32, that's where the intake sits). part numbers over 99 are packed colors, see the vehicle shader. credit for the body shell is in CREDITS.md and both footers, and it has to stay.
+it's the car you start in, there's one of it, and traffic never spawns it. it's ryan's real car, measured off his photos, so the shape isn't up for grabs. how it drives is `VEH.ratrod` in models.js, what it looks like is `web/ratrod.js`. about 21,000 triangles up close, 4,000 far off.
+
+`skin` is the body: `STOPS` is how wide it is along its length, `SIDE` is how the side bulges in and out at the door, the fender and the tail, `CROWN` is how much the trunk humps up. the doors, quarters and trunk are one sheet stretched over that, and the lamps, handle and panel gaps are laid on top of it so they follow the curve. in front of the doors there's no body, just the cage, what's left of the fenders and the engine, made of bars, sheets and boxes. everything's in meters, z is minus at the nose, 0 is the middle of the car.
+
+it says itself what breaks off: anything made inside `m.piece("front", ...)` leaves with the front, `"stay"` never leaves, and `m.cuts` is where the doors and the trunk lid get sliced. no plate number and no badges on it, keep it that way. picture: plans/rat-rod-before-after.jpg.
 
 ## in the driver's seat
 
@@ -409,7 +415,7 @@ people walk around cars and things. traffic won't take a step that puts it insid
 
 `web/wreck.js`. bumpers, hood, trunk and front doors come off when you hit something hard enough, and wheels go too when a car blows up. pieces bounce, slide, and get kicked down the road if somebody drives into them. a car stays stripped until it's fixed (paint shop, or "bring it here" for the rat rod).
 
-`cut` splits every car by its shape when it loads and gives each corner a `zone` number, so a new car in carkinds.js gets this without any work. each piece is a box, and paint that crosses the edge of the box gets sliced there so the hole has straight edges. a loose piece is the same model drawn again with everything but that zone folded away, so there are no new models. `hit` is how hard is hard enough. 48 pieces at most (`MOST`), oldest goes first.
+`cut` splits every car by its shape when it loads and gives each corner a `zone` number, so a new car in carkinds.js gets this without any work (a car can also say it itself, see the rat rod). each piece is a box, and paint that crosses the edge of the box gets sliced there so the hole has straight edges. a loose piece is the same model drawn again with everything but that zone folded away, so there are no new models. `hit` is how hard is hard enough. 48 pieces at most (`MOST`), oldest goes first.
 
 `v.bent` is how hard the front, back, left and right got hit, 0 to 1. `pack` squeezes that and the missing pieces into one number, and `crush` in shaders.js bends the metal: ends get shorter, lids fold up, doors cave in. it only goes by where a point is, never which way it faces, so trim stays on the body. folds and scraped paint are shading. the engine, the trunk, the seat and the radiator behind the bumper are drawn in the shader too (`under`), so they cost no triangles. picture: plans/car-damage.jpg.
 

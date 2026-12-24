@@ -9,7 +9,7 @@ const COCKPIT = (() => {
   // eye: [x, down from the roof, back from the top of the windshield]. wheel: [radius, tilt back from straight up, down from the eye, out from the eye]. g: which gauges. mir: middle mirror or not
   const tan = { seat: [0x8f7c61, 0.12], seat2: [0x75654f, 0.12], face: [0x6d6353, 0.12], top: [0x37332d, 0.08] };
   const CABIN = {
-    ratrod: { eye: [-0.35, 0.165, 0.29], wheel: [0.172, 0.4, 0.32, 0.46], g: "digital", look: { top: [0x161617, 0.1], face: [0x1c1c1e, 0.2], accent: [0x6d7072, 0.5], seat: [0x141416, 0.25], seat2: [0x7c1512, 0.2], head: [0x3b3935, 0.02], pillar: [0x57514a, 0.2], floor: [0x2a2623, 0.15] }, spokes: 3, stick: "h", bits: "rod" },
+    ratrod: { eye: [-0.35, 0.19, 0.29], wheel: [0.172, 0.4, 0.32, 0.46], g: "digital", look: { top: [0x161617, 0.1], face: [0x1c1c1e, 0.2], accent: [0x6d7072, 0.5], seat: [0x141416, 0.25], seat2: [0x7c1512, 0.2], head: [0x3b3935, 0.02], pillar: [0x57514a, 0.2], floor: [0x2a2623, 0.15] }, spokes: 3, stick: "h", bits: "rod" },
     compact: { eye: [-0.35, 0.2, 0.4], wheel: [0.182, 0.42, 0.36, 0.5], g: "analog", look: { seat2: [0x3c4e63, 0.05] }, spokes: 3, bits: "tree" },
     sedan: { eye: [-0.36, 0.19, 0.4], wheel: [0.188, 0.42, 0.36, 0.5], g: "analog", look: { ...tan, accent: [0x4d2c14, 0.7] }, spokes: 4 },
     sports: { eye: [-0.36, 0.165, 0.33], wheel: [0.175, 0.36, 0.33, 0.5], g: "sport", look: { seat: [0x18181a, 0.25], seat2: [0x8d1a15, 0.25], accent: [0x1b1c1f, 0.8], head: [0x1a1a1b, 0.03], pillar: [0x1c1c1d, 0.05] }, spokes: 3, stick: "h" },
@@ -24,12 +24,12 @@ const COCKPIT = (() => {
     swat: { eye: [-0.5, 0.68, 0.5], wheel: [0.21, 0.6, 0.4, 0.48], g: "truck", look: { head: [0x3a3c3f, 0.05], pillar: [0x2a2c2f, 0.1], seat: [0x1b1c1f, 0.12], seat2: [0x1b1c1f, 0.12] }, spokes: 3, mir: 0, bits: "swat" },
     bus: { eye: [-0.62, 0.62, 0.95], wheel: [0.25, 0.85, 0.46, 0.5], g: "truck", look: { head: [0xc9c7bd, 0.1], pillar: [0xc58a10, 0.3], face: [0x2f3032, 0.12], seat: [0x2f4631, 0.2], seat2: [0x2f4631, 0.2], accent: [0x2a2a2a, 0.3] }, spokes: 3, mir: 0, bits: "bus" },
   };
-  // these two weren't made with a cab() of their own, so here's one the right size
+  // the bus wasn't made with a cab() of its own, so here's one the right size. the rat rod's is the same one it wears outside, with fewer pieces
   const OWN = {
-    ratrod: m => CARS.cab(m, { zf: -0.72, zr: 1.12, w: 0.76, Rf: 0.24, bot: () => 0.835, top: CARS.crv([[-0.2, 1.235], [0.2, 1.25], [0.7, 1.235]]), front: [[0, 0], [0.5, 0.26], [0.88, 0.47], [1, 0.58]], rear: [[0, 0], [0.5, 0.14], [0.88, 0.28], [1, 0.4]], side: [[0, 0], [0.45, 0.05], [0.86, 0.14], [0.95, 0.18], [1, 0.24]], wins: [[-0.44, 0.48, -0.1, 0.4, "G", "p"]], crown: 0.02, rx: 0.7, wx: 0.9, wipe: [] }),
+    ratrod: m => RATROD.cab(m),
     bus: m => CARS.cab(m, { zf: -3.5, zr: 4.95, w: 1.19, Rf: 0.1, Rr: 0.1, nf: 9, nr: 9, bot: () => 1.5, top: () => 2.74, front: [[0, 0], [0.72, 0.03], [1, 0.1]], rear: [[0, 0], [1, 0.05]], side: [[0, 0], [0.7, 0.02], [0.9, 0.08], [1, 0.3]], g0: 0.08, g1: 0.72, wins: Array.from({ length: 9 }, (_, i) => [-3.3 + i * 0.9, -2.52 + i * 0.9, -3.3 + i * 0.9, -2.52 + i * 0.9, "G", "p"]), rx: 0.6, wx: 0.95, wipe: [] }),
   };
-  const SIDEM = { bus: [1.36, 1.86, -3.6, 0.1, 0.17], van: [1.13, 1.42, -1.3, 0.1, 0.17], truck: [1.2, 1.77, -2.67, 0.065, 0.17], swat: [1.29, 1.79, -1.36, 0.045, 0.14], ratrod: [0.86, 0.92, -0.42, 0.085, 0.055] };
+  const SIDEM = { bus: [1.36, 1.86, -3.6, 0.1, 0.17], van: [1.13, 1.42, -1.3, 0.1, 0.17], truck: [1.2, 1.77, -2.67, 0.065, 0.17], swat: [1.29, 1.79, -1.36, 0.045, 0.14], ratrod: [0.888, 0.905, -0.285, 0.085, 0.055] };
 
   const mix = (a, b, t) => a + (b - a) * t, V3 = (a, b, t) => [0, 1, 2].map(i => mix(a[i], b[i], t)), add = (...l) => [0, 1, 2].map(i => l.reduce((s, v) => s + v[i], 0)), mul = (v, k) => [v[0] * k, v[1] * k, v[2] * k], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], norm = v => { const l = Math.hypot(...v) || 1; return mul(v, 1 / l); }, smooth = (a, b, t) => { t = clamp((t - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
@@ -60,7 +60,7 @@ const COCKPIT = (() => {
 
     // the frame. every bit of the outside skin that isn't glass, moved in a little, with a lip around each window so it has some thickness. nothing under the windshield, the dash covers that and the two poked through each other
     const row = c2 => lv.map(v => sh.pt(typeof c2.a === "function" ? c2.a(v) : c2.a, v)), R = cols.map(row), inn = (i, j) => { const p = R[i][j], C = [0, p[1] - 0.05, p[2] * 0.75 + 0.05], d = norm([p[0], 0, p[2] - C[2]]); return [p[0] - d[0] * 0.03, p[1] - 0.012, p[2] - d[2] * 0.03]; };
-    const isGl = (i, j) => { const t = cols[i] && cols[i].tag, v = (lv[j] + lv[j + 1]) / 2; return j >= 0 && j + 1 < lv.length && v > g0 && v < g1 && (t === "G" || t === "W" || t === "R"); };
+    const isGl = (i, j) => { const t = cols[i] && cols[i].tag, v = (lv[j] + lv[j + 1]) / 2; return j >= 0 && j + 1 < lv.length && v > (t === "R" ? f.q.gR : g0) && v < g1 && (t === "G" || t === "W" || t === "R"); };
     for (const k of [1, -1]) { const M = p => [p[0] * k, p[1], p[2]]; for (let i = 0; i + 1 < cols.length; i++) for (let j = 0; j + 1 < lv.length; j++) {
       const a = R[i][j], b = R[i + 1][j], c3 = R[i + 1][j + 1], d = R[i][j + 1], out = [a[0] * k * 3, a[1], a[2] * 3];
       if (isGl(i, j)) { const t = cols[i].tag === "W" ? 1 : cols[i].tag === "R" ? 3 : 2, uv = p => t === 2 ? [p[2], p[1]] : [p[0] * k, p[1]]; gl.q4(M(a), M(b), M(c3), M(d), t, out, uv(a), uv(b), uv(c3), uv(d));

@@ -8,7 +8,7 @@ const env = { hour: 17.1, speed: 1 / 50, wet: 0, rain: 0, cloud: 0.25, target: 0
 const R3 = (() => {
   let FOV = 58;                                  // how hard buildings lean away from the middle of the screen. 45 is mild, 75 is a lot
   let renderer, scene, camera, sun, hemi, sky, skyMat, envs = [], sigArms = [];
-  let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matOcc, matOB, matRay, occA, occB, rayT, matDown, matUp, lmScene, lmMesh, rainMesh, floodMesh;
+  let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matOcc, matOB, matRay, occA, occB, rayT, matDown, matUp, lmScene, lmMesh, rainMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let low = null, peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
@@ -72,7 +72,7 @@ const R3 = (() => {
   // no trees, people, ground or shadows, and nothing far off. quality.wet is how much smaller than the screen, 0 is off, and then shine() does it the cheap way
   const wetCam = new THREE.PerspectiveCamera(), wetF = new THREE.Vector3(), wetU = new THREE.Vector3(); let wetT = null, wetRest = false;
   function wetStart(focus, lo) {
-    wetY = (focus.z || 0) + 0.1; wetOn = !!quality.wet && env.wet > 0.02 && !env.cine; U.uMirK.value.set(wetOn ? 1 : 0, lo, quality.wet === 2 ? 1.2 : 0.4, wetY); if (!wetOn) return;
+    wetY = Math.max((focus.z || 0) + 0.1, FLOOD.y); wetOn = !!quality.wet && (env.wet > 0.02 || FLOOD.y > 0) && !env.cine; U.uMirK.value.set(wetOn ? 1 : 0, lo, quality.wet === 2 ? 1.2 : 0.4, wetY); if (!wetOn) return;
     const w = Math.max(2, Math.round(Wd * pr / quality.wet)), h = Math.max(2, Math.round(Hd * pr / quality.wet)); if (!wetT || wetT.width !== w || wetT.height !== h) { if (wetT) wetT.dispose(); wetT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); U.uMir.value = wetT.texture; }
   }
   function wetDraw(mirror) {
@@ -187,7 +187,7 @@ const R3 = (() => {
       if (m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) order[s++] = i;
       else if (!m.hide && inside(eyes, x, y, z, R)) seen[v++] = i;
     }
-    for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.count = s + v; m.shown = m.hide ? 0 : m.count; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
+    for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.count = s + v; m.shown = m.hide && !(all && FLOOD.y) ? 0 : m.count; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
     B.forEach((b, k) => { const q = b.itemSize, d = b.array, f = m.src[k]; for (let i = 0; i < m.count; i++) { let o = order[i] * q, t = i * q; for (let j = 0; j < q; j++) d[t++] = f[o++]; } b.updateRange.offset = 0; b.updateRange.count = m.count * q; b.needsUpdate = true; });
   }
   // the pile's finished for now. keep a copy, since the sorting shuffles it
@@ -200,7 +200,7 @@ const R3 = (() => {
     // the close up ones are hollow, with seats (seats.js) and glass you can see through. the glass gets drawn after everything solid
       full = (t, g, n) => { split(t, g); const w = vehGlass[t] = inst(SEATS.open(t, g), cm(t, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, { clear: 1 }), n, va, false); w.renderOrder = 4; return inst(g, cm(t, { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }, { open: 1 }), n, va); };
     // two of each car, a plain one for far off and the full one for up close. the full ones get made one at a time while the title is up
-    const va = [["iCol", 3], ["iSt", 4], ["iMo", 4]], split = (t, g) => { WRECK.cut(g, t); if (!vehLoose[t]) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(WRECK.only(g)); vehLoose[t] = inst(q, cm(t, { side: THREE.DoubleSide }), 24, va, false); } return g; }; for (const t in VEH) { if (t === "ratrod" && RATROD.data) { veh[t] = vehNear[t] = full(t, RATROD.geometry(), 12); continue; } const k = t === "ratrod" ? "sports" : t; veh[t] = inst(split(t, carGeometry(k, false)), vm(t), 60, va); vehTodo.push(Object.assign(() => vehNear[t] = full(t, carGeometry(k), 24), { t })); }
+    const va = [["iCol", 3], ["iSt", 4], ["iMo", 4]], split = (t, g) => { WRECK.cut(g, t); if (!vehLoose[t]) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(WRECK.only(g)); vehLoose[t] = inst(q, cm(t, { side: THREE.DoubleSide }), 24, va, false); } return g; }; for (const t in VEH) { veh[t] = inst(split(t, carGeometry(t, false)), vm(t), 60, va); vehTodo.push(Object.assign(() => vehNear[t] = full(t, carGeometry(t), 24), { t })); }
     folk = FOLK.init(inst); if (!folk) peds = inst(pedGeometry(), patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { ped: 1 }), 160, [["iA", 4], ["iShirt", 3], ["iPants", 3], ["iSkin", 3], ["iHair", 3]]); if (peds) peds.customDepthMaterial = pedDepth();
     // the canvas leaves the clear parts black, which would put a dark edge on every leaf once it's shrunk. so they get a middle gray
     const lc = TEX.leaf.c, li = lc.getContext("2d").getImageData(0, 0, lc.width, lc.height), ld = new Uint8Array(li.data.length); for (let y = 0; y < lc.height; y++) for (let x = 0, w = lc.width; x < w; x++) { const i = (y * w + x) * 4, o = ((lc.height - 1 - y) * w + x) * 4, a = li.data[i + 3], v = a > 40 ? li.data[i] : 90; ld[o] = ld[o + 1] = ld[o + 2] = v; ld[o + 3] = a; }
@@ -226,7 +226,7 @@ const R3 = (() => {
     { const n = 2600, p = new Float32Array(n * 6), k = new Float32Array(n * 2); for (let i = 0; i < n; i++) { const x = Math.random(), y = Math.random(), z = Math.random(); p.set([x, y, z, x, y, z], i * 6); k[i * 2 + 1] = 1; }
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("k", new THREE.BufferAttribute(k, 1));
       rainMesh = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.uT, uF: { value: new THREE.Vector4() }, uA: { value: 0 } }, vertexShader: "attribute float k; uniform float uT; uniform vec4 uF; varying float a; void main() { vec3 b = vec3(uF.w, 46., uF.w); vec3 p = position * b; p.y = mod(p.y - uT * 34., b.y); p.x = mod(p.x - uF.x + uT * 3., b.x) - b.x * .5 + uF.x; p.z = mod(p.z - uF.z, b.z) - b.z * .5 + uF.z; p.y += k * 1.5; p.x -= k * .13; a = .1 + .5 * k; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }", fragmentShader: "uniform float uA; varying float a; void main() { gl_FragColor = vec4(vec3(.62, .7, .82), a * uA); }" })); rainMesh.frustumCulled = false; rainMesh.renderOrder = 12; scene.add(rainMesh); }
-    floodMesh = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2), patch(new THREE.MeshStandardMaterial({ roughness: 0.06, transparent: true, opacity: 0.8, normalMap: WORLD.mats.water.normalMap }), { water: 1 })); floodMesh.visible = false; scene.add(floodMesh);
+    FLOOD.init(scene, WORLD.mats.water.normalMap);
     // the fire museum really does have a giant dalmatian hydrant out front
     const fm = MAP.pois.find(p => /fire museum/i.test(p.n)); if (fm) {
       const c = TEX.canvas(512, 512, (g, w, h) => { g.fillStyle = "#f3f1ea"; g.fillRect(0, 0, w, h); g.fillStyle = "#141414"; for (let i = 0; i < 46; i++) { g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 12 + Math.random() * 20, 10 + Math.random() * 18, Math.random() * 3, 0, 7); g.fill(); } }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
@@ -349,9 +349,10 @@ const R3 = (() => {
     const inLM = (x, y, r) => Math.abs(x - cx) < lh + r && Math.abs(y - cy) < lh + r;
 
     U.uSunL.value.copy(sun.color).multiplyScalar(sun.intensity * (1 - night)); U.uSunD.value.copy(sd); uTrace.value = quality.trace === false ? 0 : 1;
-    WORLD.mats.wire.opacity = lerp(clamp(scale / 15, 0.2, 0.75), 0.8, lo); WORLD.mats.wire.uLow.value = lo; drawTrees(vx, vy, viewR); GRASS.draw(renderer, scene, camera, lo > 0.2, quality.px); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt, viewR); drawSignals(inLM, night);
+    WORLD.mats.wire.opacity = lerp(clamp(scale / 15, 0.2, 0.75), 0.8, lo); WORLD.mats.wire.uLow.value = lo; drawTrees(vx, vy, viewR); GRASS.draw(renderer, scene, camera, lo > 0.2 && !FLOOD.solid, quality.px); drawFences(vx, vy, viewR, dt); drawProps(vx, vy, night, inLM, dt, viewR); drawSignals(inLM, night);
     drawVehicles(night, inLM); drawPeds(); COCKPIT.light(focus, dt, d, night, over);
     for (const f of hooks.frame) f(dt, night, inLM);
+    FLOOD.draw(renderer, scene, dt, focus, cx, cy, lerp(top, 70, lo), sun, hemi, quality.px > 0.75 ? 384 : 256);
     stepParticles(dt);
     for (const [P, n] of [[pA, pnA], [pB, pnB], [pC, pnC]]) { P.g.instanceCount = Math.min(PMAX, n); P.p.needsUpdate = P.c.needsUpdate = P.k.needsUpdate = true; }
     pB.m.uniforms.uPxH.value = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; pA.m.uniforms.uAmb.value.setRGB(...d[3]).multiplyScalar(0.5 + d[2] * 0.12);
@@ -359,7 +360,6 @@ const R3 = (() => {
     if (dHi) { for (const [b, n] of [[dp, 18], [dc, 24]]) { const u = b.updateRange, w = u.count > 0, lo = w ? Math.min(u.offset, dLo * n) : dLo * n, hi = Math.max(w ? u.offset + u.count : 0, dHi * n); u.offset = lo; u.count = hi - lo; b.needsUpdate = true; } dLo = DMAX; dHi = 0; }
     lmMesh.geometry.instanceCount = ln; lPos.needsUpdate = lCol.needsUpdate = lDir.needsUpdate = lCut.needsUpdate = true;
     rainMesh.visible = env.rain > 0.02; rainMesh.material.uniforms.uA.value = env.rain * (far ? 0.5 : 0.75); rainMesh.material.uniforms.uF.value.set(far ? camera.position.x : cx, 0, far ? camera.position.z : cy, far ? 60 : span * 1.8);
-    floodMesh.visible = (env.flood || 0) > 0.01; if (floodMesh.visible) floodMesh.position.set(vx, 0.1 + env.flood, vy);
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
     heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset();
@@ -461,7 +461,7 @@ const R3 = (() => {
     m.count = n; done(m);
   }
   function drawHeli(h) { heli.count = h ? 1 : 0; rotor.visible = !!h; if (h) { place(heli, 0, h.x, h.y, h.z, h.a, h.tilt || 0, h.roll || 0, 1.15); heli.A.iSt.setXYZW(0, 0, 0, 1, 0); heli.A.iCol.setXYZ(0, 1, 1, 1); rotor.position.set(h.x, h.z + 3.35, h.y); rotor.rotation.y = U.uT.value * 31; } done(heli); }
-  function setMarkers(list) { marker.forEach((g, i) => { const t = list[i]; g.visible = !!t; if (!t) return; const p = 1 + Math.sin(U.uT.value * 4) * 0.05, r = t.r || 4; g.position.set(t.x, (t.z || 0) + 0.17, t.y); g.scale.set(r * p, 1, r * p); g.tube.scale.y = t.r < 2 ? 2.4 : 9; g.tube.position.y = g.tube.scale.y / 2; g.tube.visible = Math.hypot(camera.position.x - t.x, camera.position.z - t.y) > r + 1.5 || camera.position.y > 14; C.set(t.col); g.ring.material.color.copy(C).multiplyScalar(1.5); g.tube.material.uniforms.c.value.copy(C).multiplyScalar(camera.position.y > 40 ? 1 : clamp((Math.hypot(camera.position.x - t.x, camera.position.z - t.y) - r) / 26, 0.1, 1));      // thins out as you get to it, or the whole screen goes green
+  function setMarkers(list) { marker.forEach((g, i) => { const t = list[i]; g.visible = !!t; if (!t) return; const p = 1 + Math.sin(U.uT.value * 4) * 0.05, r = t.r || 4; g.position.set(t.x, Math.max((t.z || 0) + 0.17, FLOOD.y + 0.04), t.y); g.scale.set(r * p, 1, r * p); g.tube.scale.y = t.r < 2 ? 2.4 : 9; g.tube.position.y = g.tube.scale.y / 2; g.tube.visible = Math.hypot(camera.position.x - t.x, camera.position.z - t.y) > r + 1.5 || camera.position.y > 14; C.set(t.col); g.ring.material.color.copy(C).multiplyScalar(1.5); g.tube.material.uniforms.c.value.copy(C).multiplyScalar(camera.position.y > 40 ? 1 : clamp((Math.hypot(camera.position.x - t.x, camera.position.z - t.y) - r) / 26, 0.1, 1));      // thins out as you get to it, or the whole screen goes green
       light(t.x, t.y, r * 2.6, C.r * 0.9, C.g * 0.9, C.b * 0.9); }); }
 
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
