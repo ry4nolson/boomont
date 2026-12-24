@@ -128,8 +128,9 @@ const GAME = (() => {
   }
   function corners(v) { const [fx, fy] = fwd(v.a), rx = -fy, ry = fx, hl = v.len / 2, hw = v.wid / 2; return [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [hl, 0], [-hl, 0], [0, hw], [0, -hw]].map(([f, r]) => [v.x + fx * f + rx * r, v.y + fy * f + ry * r]); }
   function pushOut(x, y, p) {                            // way out of a footprint through its closest wall
-    let bd = Infinity, nx = 0, ny = 0; for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2) { const d = segDist2(x, y, p[j], p[j + 1], p[i], p[i + 1]); if (d < bd) { bd = d; const ex = p[i] - p[j], ey = p[i + 1] - p[j + 1], L = Math.hypot(ex, ey) || 1; nx = ey / L; ny = -ex / L; } }
-    const pen = Math.sqrt(bd) + 0.02; if (inPoly(x + nx * pen, y + ny * pen, p)) { nx = -nx; ny = -ny; } return [nx, ny, pen];
+    let bd = Infinity, bx = 0, by = 0, ex = 0, ey = 1; for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2) { const t = segT(x, y, p[j], p[j + 1], p[i], p[i + 1]), cx = lerp(p[j], p[i], t), cy = lerp(p[j + 1], p[i + 1], t), d = (x - cx) ** 2 + (y - cy) ** 2; if (d < bd) { bd = d; bx = cx; by = cy; ex = p[i] - p[j]; ey = p[i + 1] - p[j + 1]; } }
+    const D = Math.sqrt(bd), pen = D + 0.02; if (D > 0.01) return [(bx - x) / D, (by - y) / D, pen];      // straight at the closest spot on the wall. square off the wall is wrong next to a corner, that sent you through the building
+    const L = Math.hypot(ex, ey) || 1, nx = ey / L, ny = -ex / L; return inPoly(x + nx * pen, y + ny * pen, p) ? [-nx, -ny, pen] : [nx, ny, pen];
   }
   function hitWalls(v) {
     if (v.z > 3.5) return; const near = query(v.x - 6, v.y - 6, v.x + 6, v.y + 6, "buildings").filter(b => !b.gas && !b.thin); if (!near.length) return;
