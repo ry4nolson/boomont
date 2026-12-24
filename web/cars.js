@@ -33,7 +33,9 @@ const CARS = (() => {
   }
 
   class Car extends Mesh3 {
-    constructor(hi) { super(); this.hi = hi; this.s = []; this.w = []; this.sm = []; }
+    constructor(hi) { super(); this.hi = hi; this.s = []; this.w = []; this.sm = []; this.k = []; }
+    // everything made in f breaks off as piece k (wreck.js), or stays put with "stay". without this the wreck goes by where things are
+    piece(k, f) { const s = this.p.length / 3; f(); this.k.push([s, this.p.length / 3, k === "stay" ? 99 : WRECK.Z[k]]); }
     // a quad with panel gap coordinates
     q4(a, b, c, d, t, out, sa, sb, sc, sd) { if (Math.hypot(a[0] - c[0], a[1] - c[1], a[2] - c[2]) < 1e-4 || Math.hypot(b[0] - d[0], b[1] - d[1], b[2] - d[2]) < 1e-4) return this;
       const u = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], w = [d[0] - b[0], d[1] - b[1], d[2] - b[2]], n = cross(u, w), m = [(a[0] + c[0]) / 2 - out[0], (a[1] + c[1]) / 2 - out[1], (a[2] + c[2]) / 2 - out[2]]; if (n[0] * m[0] + n[1] * m[1] + n[2] * m[2] < 0) { [b, d] = [d, b]; [sb, sd] = [sd, sb]; }
@@ -89,12 +91,12 @@ const CARS = (() => {
       const p = this.p, n = p.length / 3, nf = n / 3, fn = new Float32Array(n), un = new Float32Array(n), H = new Map(), key = new Int32Array(n), next = new Int32Array(n).fill(-1), head = [];
       for (let i = 0; i < n; i++) { const h = (Math.round(p[i * 3] * 400) + 4096) * 67108864 + (Math.round(p[i * 3 + 1] * 400) + 2048) * 8192 + Math.round(p[i * 3 + 2] * 400) + 4096; let q = H.get(h); if (q === undefined) { q = head.length; H.set(h, q); head.push(-1); } key[i] = q; next[i] = head[q]; head[q] = i; }
       for (let f = 0; f < nf; f++) { const o = f * 9, ux = p[o + 3] - p[o], uy = p[o + 4] - p[o + 1], uz = p[o + 5] - p[o + 2], vx = p[o + 6] - p[o], vy = p[o + 7] - p[o + 1], vz = p[o + 8] - p[o + 2], x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1; fn[f * 3] = x; fn[f * 3 + 1] = y; fn[f * 3 + 2] = z; un[f * 3] = x / l; un[f * 3 + 1] = y / l; un[f * 3 + 2] = z / l; }
-      const sx = new Float32Array(n).fill(0.5), sy = new Float32Array(n).fill(0.5), wh = new Float32Array(n * 4); for (const [i, u, v] of this.s) { sx[i] = u; sy[i] = v; } for (const [a, b, ...q] of this.w) for (let i = a; i < b; i++) wh.set(q, i * 4);
+      const sx = new Float32Array(n).fill(0.5), sy = new Float32Array(n).fill(0.5), wh = new Float32Array(n * 4), pc = new Uint8Array(n), own = []; for (const [a, b, k] of this.k.reverse()) pc.fill(k, a, b); for (const [i, u, v] of this.s) { sx[i] = u; sy[i] = v; } for (const [a, b, ...q] of this.w) for (let i = a; i < b; i++) wh.set(q, i * 4);
       const V = new Map(), O = { p: [], n: [], a: [], s: [], w: [] }, idx = new Uint32Array(n); let c = 0;
       for (let i = 0; i < n; i++) { const f = (i / 3 | 0) * 3; let x = 0, y = 0, z = 0; for (let j = head[key[i]]; j >= 0; j = next[j]) { const g = (j / 3 | 0) * 3; if (un[f] * un[g] + un[f + 1] * un[g + 1] + un[f + 2] * un[g + 2] > crease) { x += fn[g]; y += fn[g + 1]; z += fn[g + 2]; } } const l = Math.hypot(x, y, z); if (l < 1e-9) { x = 0; y = 1; z = 0; } else { x /= l; y /= l; z /= l; }
-        const k = key[i] + "," + this.a[i] + "," + (Math.round(x * 40) * 10000 + Math.round(y * 40) * 100 + Math.round(z * 40)) + "," + Math.round(sx[i] * 500) + "," + Math.round(sy[i] * 500) + "," + wh[i * 4 + 1] * wh[i * 4]; let q = V.get(k); if (q === undefined) { q = c++; V.set(k, q); O.p.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); O.n.push(x, y, z); O.a.push(this.a[i]); O.s.push(sx[i], sy[i]); O.w.push(wh[i * 4], wh[i * 4 + 1], wh[i * 4 + 2], wh[i * 4 + 3]); } idx[i] = q; }
+        const k = key[i] + "," + this.a[i] + "," + (Math.round(x * 40) * 10000 + Math.round(y * 40) * 100 + Math.round(z * 40)) + "," + Math.round(sx[i] * 500) + "," + Math.round(sy[i] * 500) + "," + wh[i * 4 + 1] * wh[i * 4] + "," + pc[i]; let q = V.get(k); if (q === undefined) { q = c++; V.set(k, q); O.p.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); O.n.push(x, y, z); O.a.push(this.a[i]); own.push(pc[i]); O.s.push(sx[i], sy[i]); O.w.push(wh[i * 4], wh[i * 4 + 1], wh[i * 4 + 2], wh[i * 4 + 3]); } idx[i] = q; }
       const ix = []; for (let i = 0; i < n; i += 3) if (idx[i] !== idx[i + 1] && idx[i + 1] !== idx[i + 2] && idx[i] !== idx[i + 2]) ix.push(idx[i], idx[i + 1], idx[i + 2]);
-      const g = new THREE.BufferGeometry(); g.userData.cab = this.cab; g.userData.mir = this.mir; for (const [k, l, s] of [["position", O.p, 3], ["normal", O.n, 3], ["part", O.a, 1], ["seam", O.s, 2], ["whl", O.w, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(l), s)); g.setIndex(new THREE.BufferAttribute(c < 65536 ? new Uint16Array(ix) : new Uint32Array(ix), 1)); return g;
+      const g = new THREE.BufferGeometry(); g.userData.cab = this.cab; g.userData.mir = this.mir; g.userData.own = own; g.userData.cuts = this.cuts; for (const [k, l, s] of [["position", O.p, 3], ["normal", O.n, 3], ["part", O.a, 1], ["seam", O.s, 2], ["whl", O.w, 4]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(l), s)); g.setIndex(new THREE.BufferAttribute(c < 65536 ? new Uint16Array(ix) : new Uint32Array(ix), 1)); return g;
     }
   }
 

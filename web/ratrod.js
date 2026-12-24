@@ -75,22 +75,24 @@ const RATROD = (() => {
     const zE = R.z + Math.sqrt(ARCH * ARCH - (0.567 - cy) ** 2); cols.push({ a: skin.z(zE), vb: 0, arch: 1 }); for (const z of rear) cols.push({ a: skin.z(z), vb: 0 }); for (const x of hi ? [0.68, 0.6, 0.52, 0.44, 0.35, 0.25, 0.13, 0] : [0.6, 0.35, 0]) cols.push({ a: x ? skin.x(x) : 1, vb: 0 });
     cols.sort((p, q) => p.a - q.a); m.skin(skin, cols, lv, () => BED);
     // the lip of the arch and the dark in behind it
-    { const l = cols.filter(c => c.arch).map(c => skin.pt(c.a, c.vb)); l.unshift(skin.pt(skin.z(R.z - ARCH), 0)); both(k => sheet(m, l.map(p => [[p[0] * k, p[1], p[2]], [(p[0] - 0.03) * k, p[1] + 0.004, p[2]], [0.5 * k, p[1] + 0.012, p[2]]]), (i, j) => j ? C.dark : BED, p => [p[0], p[1] * 2 - cy, p[2] * 2 - R.z])); both(k => m.box(k * 0.5, 0.2, R.z, 0.03, 0.5, 0.74, C.dark)); }
+    m.piece("stay", () => { const l = cols.filter(c => c.arch).map(c => skin.pt(c.a, c.vb)); l.unshift(skin.pt(skin.z(R.z - ARCH), 0)); both(k => sheet(m, l.map(p => [[p[0] * k, p[1], p[2]], [(p[0] - 0.03) * k, p[1] + 0.004, p[2]], [0.5 * k, p[1] + 0.012, p[2]]]), (i, j) => j ? C.dark : BED, p => [p[0], p[1] * 2 - cy, p[2] * 2 - R.z])); both(k => m.box(k * 0.5, 0.2, R.z, 0.03, 0.5, 0.74, C.dark)); });
     // the front end of the door, with the hinges showing
-    both(k => sheet(m, lv.map(v => { const p = skin.pt(0, v); return [[p[0] * k, p[1], p[2]], [(p[0] - 0.075) * k, p[1], p[2] + 0.004]]; }), C.dark, p => [p[0], p[1], 0]));
+    m.piece("left", () => both(k => sheet(m, lv.map(v => { const p = skin.pt(0, v); return [[p[0] * k, p[1], p[2]], [(p[0] - 0.075) * k, p[1], p[2] + 0.004]]; }), C.dark, p => [p[0], p[1], 0])));      // left does both, wreck.js sorts out which is which
     // on top: the strip under the windows, then the trunk
     const xs = hi ? [0, 0.12, 0.24, 0.36, 0.47, 0.56, 0.63, 0.69, 0.735] : [0, 0.4, 0.68], E = cols.map(c => skin.pt(c.a, 1)), G = E.map(e => { const zc = e[2] < 1.25 ? e[2] : 1.25 + (e[2] - 1.25) * 0.5; return [...xs.map(x => { const k = x / 0.78, X = e[0] * k, z = mix(zc, e[2], k * k); return [X, e[2] < 0.45 ? e[1] + 0.006 * (1 - k) : deck(X, z), z]; }), e]; });      // back at the tail the lines lean in toward the middle
     both(k => sheet(m, G.map(r => r.map(p => [p[0] * k, p[1], p[2]])), (i, j) => G[i][j][2] < 0.62 && G[i][j][0] < 0.6 ? -1 : BED, p => [p[0], p[1] - 1, p[2]]));
-    m.box(0, 0.17, 0.0, 1.5, 0.05, 1.2, C.dark); m.box(0, 0.30, 1.1, 0.94, 0.1, 1.1, C.dark);
+    m.piece("stay", () => { m.box(0, 0.17, 0.0, 1.5, 0.05, 1.2, C.dark); m.box(0, 0.30, 1.1, 0.94, 0.1, 1.1, C.dark); });
     // gaps: around the door, around the trunk lid
-    if (hi) {
+    if (hi) m.piece("stay", () => {
       const on = (z, y) => { const a = skin.z(z), v = skin.v(a, y); return [add(skin.pt(a, v), skin.nor(a, v), 0.003), skin.nor(a, v)]; }, run = l => { const q = l.flatMap((p, i) => i ? [0.33, 0.67, 1].map(t => [mix(l[i - 1][0], p[0], t), mix(l[i - 1][1], p[1], t)]) : [p]).map(p => on(...p)); both(k => line(m, q.map(p => [p[0][0] * k, p[0][1], p[0][2]]), q.map(p => [p[1][0] * k, p[1][1], p[1][2]]), 0.007)); };
       run([[0.605, 0.874], [0.618, 0.84], [0.618, 0.78], [0.604, 0.68], [0.575, 0.56], [0.535, 0.44], [0.50, 0.35], [0.47, 0.303]]); run(span(-0.583, 0.47, 8).map(z => [z, 0.301]));
       const lid = [[0, 0.845], [0.3, 0.85], [0.55, 0.868], [0.632, 0.90], [0.648, 0.97], [0.645, 1.1], [0.63, 1.25], [0.605, 1.4], [0.57, 1.5], [0.53, 1.565]], q = lid.map(([x, z]) => [x, deck(x, z) + 0.0025, z]); both(k => line(m, q.map(p => [p[0] * k, p[1], p[2]]), q.map(() => [0, 1, 0]), 0.008));
       both(k => { for (const y of [0.36, 0.62]) { m.box(k * 0.775, y, -0.605, 0.05, 0.075, 0.045, C.seal); m.cyl(k * 0.8, y + 0.0375, -0.612, 0.012, 0.09, "y", C.dark, 8); } });
-      // a pull handle in a scoop
+    });
+    // a pull handle in a scoop
+    if (hi) m.piece("left", () => {
       const h0 = skin.z(0.315), h1 = skin.z(0.485), oval = (c, h, s) => t => c + s * h * Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(2 * t - 1), 3))); lay(m, skin, h0, h1, oval(0.725, 0.03, -1), oval(0.725, 0.03, 1), 0.0015, C.seal, { nu: 10, nv: 2, depth: 0 }); lay(m, skin, skin.z(0.33), skin.z(0.468), oval(0.734, 0.017, -1), oval(0.734, 0.017, 1), 0.012, BED, { nu: 8, nv: 2 });
-    }
+    });
   }
   function tail(m) {
     const hi = m.hi, x = q => skin.x(q);
@@ -106,8 +108,8 @@ const RATROD = (() => {
     const wall = [[0.60, 1.60], [0.45, 1.645], [0.25, 1.665], [0, 1.67]]; both(k => sheet(m, wall.map(([q, z]) => [[q * k, 0.37, z - 0.02], [q * k, 0.40, z], [q * k, 0.61, z], [q * k, 0.66, z - 0.01]]), C.dark, p => [p[0], p[1], 0]));
     both(k => sheet(m, [[0.815, 1.275, 0.52], [0.803, 1.36, 0.47], [0.755, 1.47, 0.43], [0.68, 1.55, 0.45], [0.58, 1.60, 0.49]].map(([q, z, y]) => [[(q - 0.05) * k, y - 0.012, z - 0.02], [q * k, y, z], [(q + 0.004) * k, (y + 0.6) / 2, z + 0.004], [q * k, 0.60, z], [(q - 0.03) * k, 0.65, z - 0.02]]), BED, p => [p[0] * 0.4, p[1], p[2] - 0.6]));
     // 3x2 tube across the back on two legs
-    bar(m, [-0.68, 0.603, 1.785], [0.68, 0.603, 1.785], 0.051, C.dark, [0, 1, 0], 0.076); both(k => { bar(m, [k * 0.42, 0.40, 1.785], [k * 0.42, 0.57, 1.785], 0.051, C.dark); bar(m, [k * 0.42, 0.425, 1.785], [k * 0.42, 0.425, 1.62], 0.051, C.dark); });
-    m.box(0, 0.40, 1.678, 0.305, 0.152, 0.008, P.white);
+    m.piece("rear", () => { bar(m, [-0.68, 0.603, 1.785], [0.68, 0.603, 1.785], 0.051, C.dark, [0, 1, 0], 0.076); both(k => { bar(m, [k * 0.42, 0.40, 1.785], [k * 0.42, 0.57, 1.785], 0.051, C.dark); bar(m, [k * 0.42, 0.425, 1.785], [k * 0.42, 0.425, 1.62], 0.051, C.dark); });
+    m.box(0, 0.40, 1.678, 0.305, 0.152, 0.008, P.white); });
     // the pipes. up over the axle and out to a red glasspack each side, and the glasspack is the tip
     both(k => { const e = [k * 0.52, 0.405, 1.83], d = unit([k * 0.16, -0.05, 1]), s = add(e, d, -0.4); if (hi) m.tube([[k * 0.24, 0.12, -0.6], [k * 0.2, 0.12, 0], [k * 0.2, 0.14, 0.55], [k * 0.3, 0.19, 0.9], [k * 0.34, 0.3, 1.2], add(s, d, -0.05), add(s, d, 0.02)], 0.028, C.rust, 7);
       const u = unit(cross([0, 1, 0], d)), w = cross(d, u), n = hi ? 14 : 6, ring = ([t, r]) => Array.from({ length: n + 1 }, (_, i) => { const q = i / n * TAU; return add(add(add(s, d, t), u, Math.cos(q) * r), w, Math.sin(q) * r); }), pr = [[0, 0.03], [0.03, 0.031], [0.075, 0.053], [0.32, 0.053], [0.365, 0.032], [0.4, 0.032]]; sheet(m, pr.map(ring), C.red, (p, i) => add(s, d, pr[i][0])); const g = ring([0.399, 0.026]), c = add(s, d, 0.399); for (let i = 0; i < n; i++) m.tri3(c, g[i], g[i + 1], P.black, s); });
@@ -125,7 +127,7 @@ const RATROD = (() => {
       // the bows under the cloth, and a blue sticker down in the corner of the windshield
       const roof = m.cab.F, high = (x, z) => { let i = 0; while (i < roof.length - 2 && roof[i + 1][0][2] < z) i++; const t = clamp((z - roof[i][0][2]) / (roof[i + 1][0][2] - roof[i][0][2] || 1), 0, 1), y = r => { let j = 0; while (j < r.length - 2 && r[j + 1][0] < x) j++; return mix(r[j][1], r[j + 1][1], clamp((x - r[j][0]) / (r[j + 1][0] - r[j][0] || 1), 0, 1)); }; return mix(y(roof[i]), y(roof[i + 1]), t); };
       for (const z of [0.02, 0.2]) { const l = span(-0.5, 0.5, 10).map(q => [q, high(Math.abs(q), z) + 0.003, z]); line(m, l, l.map(() => [0, 1, 0]), 0.016, hex(0x222221)); }
-      m.patch(sh, -sh.x(0.80), -sh.x(0.70), 0.875, 0.92, 0.003, hex(0x2c5fc9), { one: 1, depth: 0 });
+      m.patch(sh, -sh.x(0.80), -sh.x(0.70), 0.875, 0.92, 0.003, hex(0x2c5fc9), { one: 1, depth: 0.001 });
       m.patch(sh, sh.z(-0.36, 0.05), sh.z(0.44, 0.05), 0.868, 0.888, 0.004, C.seal, { fine: 1, depth: 0.004 });
     }
     both(k => { m.egg(k * 0.888, 0.905, -0.335, 0.088, 0.056, 0.062, BED, P.glass, 0.8); bar(m, [k * 0.80, 0.86, -0.36], [k * 0.76, 0.825, -0.39], 0.05, BED, [0, 0, 1], 0.05, 0.02); }); m.mir = [0.888, 0.905, -0.27, 0.085, 0.055];
@@ -159,17 +161,19 @@ const RATROD = (() => {
   }
   function cage(m) {
     const hi = m.hi, w = 0.038, { z, top, low, zc, yc, wc, wi } = N, fw = N.w, ch = 0.08, bz = -1.645, by = 0.705, T = (a, b, up, k = 0.4) => bar(m, a, b, w, ORANGE, up, w, w * k), G = (p, k) => [p[0] * k, p[1], p[2]];
-    T([-fw, top, z], [fw, top, z]); T([-(fw - ch), low, z], [fw - ch, low, z]); T([0, low, z], [0, top, z], undefined, 0); T([-wc, yc, zc], [wc, yc, zc]); bar(m, [-fw, 0.24, z + 0.05], [fw, 0.24, z + 0.05], 0.03, ORANGE);
+    T([-wc, yc, zc], [wc, yc, zc]); m.piece("front", () => { T([-fw, top, z], [fw, top, z]); T([-(fw - ch), low, z], [fw - ch, low, z]); T([0, low, z], [0, top, z], undefined, 0); bar(m, [-fw, 0.24, z + 0.05], [fw, 0.24, z + 0.05], 0.03, ORANGE);
+    if (hi) { m.box(-0.26, 0.135, z - 0.03, 0.03, 0.03, 0.05, C.red); m.tube(span(0, 1, 10).map(t => [-0.26 + Math.cos(t * TAU) * 0.03, 0.15, z - 0.065 + Math.sin(t * TAU) * 0.03]), 0.008, C.red, 5); } });
     both(k => {
-      const o = [0.7206, by, bz], i = [0.565, by, bz - 0.02]; T(G([fw - ch, low, z], k), G([fw, low + ch, z], k)); T(G([fw, low + ch, z], k), G([fw, top, z], k), undefined, 0.2); T(G([fw, top, z], k), G([wi, yc, zc], k)); T(G([wc, yc, zc], k), G(o, k)); T(G(o, k), G([0.69, 0.815, -0.70], k)); T(G([wi, yc, zc], k), G(i, k)); T(G(i, k), G([0.645, 0.815, -0.73], k));
+      const o = [0.7206, by, bz], i = [0.565, by, bz - 0.02]; m.piece("front", () => { T(G([fw - ch, low, z], k), G([fw, low + ch, z], k)); T(G([fw, low + ch, z], k), G([fw, top, z], k), undefined, 0.2); T(G([fw, top, z], k), G([wi, yc, zc], k)); }); T(G([wc, yc, zc], k), G(o, k)); T(G(o, k), G([0.69, 0.815, -0.70], k)); T(G([wi, yc, zc], k), G(i, k)); T(G(i, k), G([0.645, 0.815, -0.73], k));
       if (hi) { m.box(k * 0.3, yc + 0.02, zc + 0.012, 0.035, 0.05, 0.008, C.alu); for (const q of [0.12, 0.5, 0.88]) for (const [a, b] of [[o, [0.69, 0.815, -0.70]], [i, [0.645, 0.815, -0.73]]]) { const p = add(a, sub(b, a), q); m.cyl(p[0] * k, p[1] + 0.024, p[2], 0.008, 0.008, "y", C.steel, 6); } }
+      m.piece("front", () => {
       // expanded metal, split by the middle post
       const y0 = low, y1 = top, f = (x, y) => [x * k, y, z + 0.006], uv = p => [p[0] + 1, p[1]], q = [f(0, y0), f(fw - ch, y0), f(fw, y0 + ch), f(fw, y1), f(0, y1)]; m.q4(q[0], q[1], q[2], f(0, y0 + ch), GRATE, [0, 0.4, 0], ...[q[0], q[1], q[2], f(0, y0 + ch)].map(uv)); m.q4(f(0, y0 + ch), q[2], q[3], q[4], GRATE, [0, 0.4, 0], ...[f(0, y0 + ch), q[2], q[3], q[4]].map(uv));
       // a plate each side, angled out, with two round lights stacked on it
       const a = [fw + 0.01, 0, z + 0.004], b = [wc, 0, zc - 0.01], P2 = (t, y, e = 0) => { const n = unit([z - zc < 0 ? zc - z : 0, 0, -(wc - fw)]), p = add(add(a, sub(b, a), t), n, e); return [p[0] * k, y, p[2]]; }, nn = unit([zc - z, 0, -(wc - fw)]), n = [nn[0] * k, 0, nn[2]], pl = [[0, 0.27], [0, 0.61], [0.7, 0.625], [1, 0.56], [1, 0.31]]; for (const e of [0, -0.012]) for (let i = 1; i < 4; i++) m.tri3(P2(...pl[0], e), P2(...pl[i], e), P2(...pl[i + 1], e), BED, P2(0.5, 0.45, e ? 1 : -1)); for (let i = 0; i < 5; i++) { const c = pl[i], d = pl[(i + 1) % 5]; m.q4(P2(...c), P2(...d), P2(...d, -0.012), P2(...c, -0.012), BED, P2(0.5, 0.45)); }
       for (const y of [0.395, 0.54]) { const p = P2(0.5, y, 0.008); m.disc(p, n, 0.058, 0.065, C.dark, C.dark, 20, 0.071); const p2 = P2(0.5, y, 0.073); m.disc(p2, n, 0.071, 0.034, C.dark, C.seal, 20, 0.069); m.disc(P2(0.5, y, 0.1065), n, 0.0615, 0.004, P.chrome, P.head, 20, 0.057); }
+      });
     });
-    if (hi) { m.box(-0.26, 0.135, z - 0.03, 0.03, 0.03, 0.05, C.red); m.tube(span(0, 1, 10).map(t => [-0.26 + Math.cos(t * TAU) * 0.03, 0.15, z - 0.065 + Math.sin(t * TAU) * 0.03]), 0.008, C.red, 5); }
   }
 
   // ---------------------------------------------------------------- the engine. an ls with the truck intake
@@ -201,7 +205,7 @@ const RATROD = (() => {
   return {
     cab: m => roof(m, false),      // for cockpit.js, so the inside has the same windows
     geometry(hi = true) {
-      const m = new Car(hi); m.half = VEH.ratrod.wid / 2; shell(m); tail(m); top(m); front(m); engine(m);
+      const m = new Car(hi); m.half = VEH.ratrod.wid / 2; shell(m); m.piece("stay", () => { tail(m); top(m); front(m); engine(m); }); { const d = [0.3, 0.872, -0.6, 0.545]; m.cuts = [[WRECK.Z.left, -9, -0.6, ...d], [WRECK.Z.right, 0.6, 9, ...d], [WRECK.Z.trunk, -0.64, 0.64, 0.7, 1.1, 0.85, 1.555]]; }
       const st = { n: 10, seg: 32, rim: 0.688, col: C.rim, fat: 0.010, fat2: 0.011, rot: hex(0x4b3c33), deep: 0.075 }; m.wheel(F.z, F.r, F.w, F.x + F.w / 2, { ...st, cal: C.alu }); m.wheel(R.z, R.r, R.w, R.x + R.w / 2, { ...st, rim: 0.665, deep: 0.05 });
       return m.done();
     },

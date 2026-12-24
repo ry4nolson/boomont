@@ -20,6 +20,7 @@ const WRECK = (() => {
     const hw = W * 0.36, low = y0 * 0.64, lid = y0 * 0.74, far = 9, R = [[Z.front, -far, far, 0.12, low, -far, z0 + 0.34], [Z.rear, -far, far, 0.12, low, z1 - 0.34, far]];
     if (!NOHOOD.has(type) && g0 - z0 > 0.6) R.push([Z.hood, -hw, hw, lid, y0 + 0.25, z0 + 0.2, g0 - 0.05]); if (!NOTRUNK.has(type) && z1 - g1 > 0.4) R.push([Z.trunk, -hw, hw, lid, y0 + 0.25, g1 + 0.06, z1 - 0.13]);
     for (const e of [-1, 1]) R.push([e < 0 ? Z.left : Z.right, e < 0 ? -far : W * 0.36, e < 0 ? -W * 0.36 : far, 0.3, y0 - 0.02, g0 + 0.14, g0 + 1.2]);
+    const own = geo.userData.own || [], cuts = geo.userData.cuts; if (cuts) R.splice(0, 9, ...cuts);      // ratrod.js knows its own seams
     // only paint gets sliced, trim goes with whichever side most of it's on. slicing everything cost 2,000 triangles a car
     const ix = geo.index.array, fine = ix.length > 27000, skin = new Set([PART.paint, PART.white, PART.yellow, PART.black, 13]); let T = []; for (let t = 0; t < ix.length; t += 3) T.push([ix[t], ix[t + 1], ix[t + 2]]);
     const mids = new Map(), split = (a, b, e, at) => { const key = Math.min(a, b) + "," + Math.max(a, b) + "," + e + "," + at; let j = mids.get(key); if (j !== undefined) return j; const k = (at - p[a * 3 + e]) / (p[b * 3 + e] - p[a * 3 + e]); j = p.length / 3; V.forEach((A, q) => { const s = size[q], hard = names[q] === "part" || names[q] === "whl"; for (let i = 0; i < s; i++) A.push(hard ? A[a * s + i] : A[a * s + i] + (A[b * s + i] - A[a * s + i]) * k); }); mids.set(key, j); return j; };
@@ -27,7 +28,7 @@ const WRECK = (() => {
     for (const r of R) for (const e of [0, 1, 2]) for (const at of [r[1 + e * 2], r[2 + e * 2]]) {
       if (Math.abs(at) === far) continue; const out = [], lids = r[0] === Z.hood || r[0] === Z.trunk, slack = fine ? lids ? 0.005 : 0.025 : lids ? 0.03 : 0.07;
       for (const t of T) {
-        const s = span(t, e); let no = whl[t[0] * 4 + 1] > 0.01 || !skin.has(Math.round(part[t[0]])) || s[0] > at - slack || s[1] < at + slack; for (let q = 0; q < 3 && !no; q++) if (q !== e) { const u = span(t, q); no = u[1] < r[1 + q * 2] + 0.002 || u[0] > r[2 + q * 2] - 0.002; }
+        const s = span(t, e); let no = own[t[0]] || whl[t[0] * 4 + 1] > 0.01 || !skin.has(Math.round(part[t[0]])) || s[0] > at - slack || s[1] < at + slack; for (let q = 0; q < 3 && !no; q++) if (q !== e) { const u = span(t, q); no = u[1] < r[1 + q * 2] + 0.002 || u[0] > r[2 + q * 2] - 0.002; }
         if (no) { out.push(t); continue; }
         const up = t.map(i => p[i * 3 + e] > at), one = up.filter(Boolean).length === 1, k = up.indexOf(one), A = t[k], B = t[(k + 1) % 3], C = t[(k + 2) % 3], ab = split(A, B, e, at), ac = split(A, C, e, at); out.push([A, ab, ac], [ab, B, C], [ab, C, ac]);
       }
@@ -37,7 +38,7 @@ const WRECK = (() => {
     for (const [a, b, c] of T) {
       const m = [0, 1, 2].map(e => (p[a * 3 + e] + p[b * 3 + e] + p[c * 3 + e]) / 3); let k = 0;
       if (whl[a * 4 + 1] > 0.01) { const l = whl[a * 4] < 0, f = whl[a * 4 + 3] > 0.5; k = f ? l ? 7 : 8 : l ? 0 : 9; }
-      else { const r = R.find(r => m[0] > r[1] && m[0] < r[2] && m[1] > r[3] && m[1] < r[4] && m[2] > r[5] && m[2] < r[6]); if (r) k = r[0]; }
+      else if (own[a]) k = own[a] === 99 ? 0 : own[a] === Z.left && m[0] > 0 ? Z.right : own[a]; else { const r = R.find(r => m[0] > r[1] && m[0] < r[2] && m[1] > r[3] && m[1] < r[4] && m[2] > r[5] && m[2] < r[6]); if (r) k = r[0]; }
       for (const i of [a, b, c]) { let j = i; if (zone[i] < 0) zone[i] = k; else if (zone[i] !== k) { const q = i * 16 + k; j = dup.get(q); if (j === undefined) { dup.set(q, j = next++); src.push([i, k]); } } ids.push(j); }
       if (k) { const B = box[k] || (box[k] = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); for (const i of [a, b, c]) for (let e = 0; e < 3; e++) { B[e] = Math.min(B[e], p[i * 3 + e]); B[e + 3] = Math.max(B[e + 3], p[i * 3 + e]); } }
     }
