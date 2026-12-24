@@ -403,10 +403,11 @@ const GAME = (() => {
   function officer(p, dt) {
     if (p.down) { p.downT = (p.downT || 0) + dt; return; } const d = dist(p, car), los = d < 40 && clearLine(p.x, p.y, car.x, car.y); p.cool -= dt; let mx = 0, my = 0, sp = 5.1;
     const go = (x, y) => { const l = Math.hypot(x - p.x, y - p.y) || 1; mx = (x - p.x) / l; my = (y - p.y) / l; };
-    if (!S.stars || S.dead || S.busted) { p.pose = 0; const v = p.car; if (v && !v.dead && v !== car && dist(p, v) < 60 && !v.driver) { go(v.x, v.y); sp = 2.4; if (dist(p, v) < 2.6) { p.gone = 1; v.crew = (v.crew || 0) + 1; v.driver = 1; v.cop = 0; v.mode = "free"; } } }
+    if (S.busted && d < 14) { p.pose = 1; p.a += angDiff(Math.atan2(car.x - p.x, -(car.y - p.y)), p.a) * Math.min(1, dt * 9); if (car === player && d < 1.3) { go(car.x, car.y); mx = -mx; my = -my; sp = 2; } }      // got you. they hold it there till the screen fades
+    else if (!S.stars || S.dead || S.busted) { p.pose = 0; const v = p.car; if (v && !v.dead && v !== car && dist(p, v) < 60 && !v.driver) { go(v.x, v.y); sp = 2.4; if (dist(p, v) < 2.6) { p.gone = 1; v.crew = (v.crew || 0) + 1; v.driver = 1; v.cop = 0; v.mode = "free"; } } }
     else {
       const v = p.car, away = car !== player && Math.hypot(car.vx, car.vy) > 7 && d > 18; if (away && v && !v.dead && v !== car && dist(p, v) < 40 && (!v.driver || v.crew)) { go(v.x, v.y); if (dist(p, v) < 2.6) { p.gone = 1; v.crew = (v.crew || 0) + 1; v.driver = 1; v.cop = 1; v.mode = "cop"; v.siren = 1; } }
-      else if (p.hold > 0) { p.hold -= dt; if (d < 14) p.hold = 0; } else if (S.stars <= 2 || d > 13 || !los) go(car.x, car.y); else if (d < 5) { go(car.x, car.y); mx = -mx; my = -my; sp = 2; }
+      else if (p.hold > 0) { p.hold -= dt; if (d < 14) p.hold = 0; } else if (S.stars <= 2 || d > 13 || !los) { if (car !== player || d > 1.3) go(car.x, car.y); } else if (d < 5) { go(car.x, car.y); mx = -mx; my = -my; sp = 2; }
       const a = Math.atan2(car.x - p.x, -(car.y - p.y)); if (los && d < 24) { p.a += angDiff(a, p.a) * Math.min(1, dt * 9); p.pose = 1; if (p.cool <= 0 && (S.stars >= 2 && !(S.stars === 2 && d < 5) || p.hold > 0)) { p.cool = p.swat ? 0.28 : 0.8 + Math.random() * 0.5; if (!(car !== player && S.stars < 3 && Math.hypot(car.vx, car.vy) < 2)) shoot(p, a, p.swat ? "smg" : "pistol", 0.55); } } else p.pose = 0;
       if (d < (car === player ? 1.5 : car.wid / 2 + 2.1) && Math.hypot(car.vx, car.vy) < (car === player ? 4.2 : 1.6) && S.stars <= 3) S.bustNow = 1;
     }

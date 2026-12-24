@@ -23,7 +23,7 @@ const MONICA = (() => {
   function step(dt) {
     const S = GAME.S, on = SFX.scanner && car !== player && !S.dead; cool -= dt; hit = Math.max(0, hit - dt);
     // chases go out to everybody
-    if (S.stars !== stars) { const up = S.stars > stars; if (up) say(any(CHASE[Math.min(5, S.stars)]), true); else if (!S.stars && !S.dead && !S.busted) say(any(LOST), true); stars = S.stars; wait = 14; }
+    if (S.stars !== stars && !S.dead && !S.busted) { const up = S.stars > stars; if (up) say(any(CHASE[Math.min(5, S.stars)]), true); else if (!S.stars && !S.dead && !S.busted) say(any(LOST), true); stars = S.stars; wait = 14; }
     if (was && !on && !stars && !q.fromChase && !S.dead && !S.busted && cool < 0) hush(); if (on && !was) wait = Math.min(wait, 2.5); was = on;
     if (on && !stars) {
       const sp = Math.hypot(car.vx, car.vy); fastT = sp > 42 ? fastT + dt : 0; if (cool < 0 && !q.length && gap <= 0) { if (hit) { cool = 75; hit = 0; say(any(WRECK)); wait = 16; } else if (fastT > 3) { cool = 60; say(any(FAST)); wait = 16; } }
