@@ -332,6 +332,10 @@ parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 gun, 0 keeps its o
 
 it comes out of the water by itself, you still in it. "bring it here" in the pause menu parks it next to you from anywhere, fixed (`bringRod` in game.js). it says no while cops are after you.
 
+any other time it isn't with you, it's parked in its spot, fixed, ready to take. that goes for after a mission, a wreck, getting busted, or leaving it somewhere. it stays where you parked it until you're 250 meters off (60 for a wreck), and it never moves while you're looking at it or at the spot. there's only ever one.
+
+`KEPT` in game.js is the list of cars that do this: `[type, color, { x, y, a }]`, one line each. color 0 is the car's usual one. `node tools/keptcheck.js` tests it.
+
 ## streets that end
 
 cutting the city up left about 300 streets and lot lanes ending in the middle of nothing. shrink.py ("no street just stops") hooks each one to the street it points at, or runs a street along the edge of the neighborhood, or trims it back to the last corner. it also drops pieces nobody could drive to. real dead ends stay, and residential ones get drawn with a round to turn around in (buildChunk in world.js). after changing layout.py, run `python3 tools/shrink.py FULL WORK web map` for the map alone, the photo and trees don't need it.

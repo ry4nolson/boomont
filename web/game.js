@@ -251,13 +251,26 @@ const GAME = (() => {
   }
 
   // ---------------------------------------------------------------- getting in and out
-  // the rat rod always comes back: out of the water by itself, or from wherever it is with the button in the pause menu
-  function dryOff(v, x, y, z, a) { Object.assign(v, { x, y, z, a, vx: 0, vy: 0, vz: 0, av: 0, sinking: 0, dead: 0, burn: 0, hp: v.spec.hp, gone: 0, pitch: 0, roll: 0, nose: 0, tip: 0, air: 0, climb: 0, bob: 0, parked: null, mode: v === car ? "player" : "free" }); }
+  // the rat rod always comes back: out of the water by itself, from wherever it is with the button in the pause menu, or back in its spot once you've left it somewhere (keepCars)
+  function dryOff(v, x, y, z, a) { Object.assign(v, { x, y, z, a, vx: 0, vy: 0, vz: 0, av: 0, sinking: 0, dead: 0, burn: 0, hp: v.spec.hp, gone: 0, pitch: 0, roll: 0, nose: 0, tip: 0, air: 0, climb: 0, bob: 0, smolder: undefined, parked: null, mode: v === car ? "player" : "free" }); }
   function bringRod() {
     let v = cars.find(c => c.type === "ratrod" && !c.gone && !c.away); if (v && v === car) return "you're in it"; if (S.stars) return "lose the cops first"; if (S.dead || S.busted || S.enter) return "hang on a second"; if (v && v.driver) v.driver = 0;
     const s = snapToRoad(player.x, player.y), spot = curb({ x: player.x, y: player.y }, -1.1); if (!v) { v = makeVehicle("ratrod", 0, 0, 0, { lock: 0, keep: 1 }); cars.push(v); } v.keep = 1; let [x, y] = [spot.x, spot.y];
     for (let k = 0; k < 6; k++) { const o = k * 5.5, tx = spot.x + Math.sin(s.a) * o, ty = spot.y - Math.cos(s.a) * o; if (!cars.some(c => c !== v && Math.hypot(c.x - tx, c.y - ty) < 4.6) && Math.hypot(player.x - tx, player.y - ty) > 1.7) { x = tx; y = ty; break; } }
     dryOff(v, x, y, spot.z || 0, s.a); return "";
+  }
+  // cars that always come back. one of each, and when it isn't with you it's in its spot, fixed. to add one, add a line: what it is, its color (0 for the usual), and where it waits
+  const KEPT = [["ratrod", 0, { x: -2559.2, y: 765.5, a: Math.PI }]], NEARBY = 250; let keptT = 0, wasX = null, wasY = 0;
+  function keepCars(dt) {
+    const hop = wasX !== null && Math.hypot(player.x - wasX, player.y - wasY) > 60; wasX = player.x; wasY = player.y;      // you jumped across town or woke up somewhere, so nothing's on screen yet
+    if ((keptT -= dt) > 0 && !hop || S.dead || S.busted || S.enter) return; keptT = 0.5;
+    for (const [type, color, at] of KEPT) {
+      let v = cars.find(c => c.type === type && !c.away && !c.gone); if (v && (v === car || v.mission)) continue;
+      const off = q => Math.hypot(q.x - player.x, q.y - player.y), out = q => hop || NPC.hiddenSpot(q.x, q.y, 6);
+      if (v && (!v.dead && (off(v) < NEARBY || v.hp >= v.spec.hp && !v.sinking && Math.hypot(v.x - at.x, v.y - at.y) < 7) || off(v) < 60 || !out(v)) || !out(at)) continue;      // leave it where you parked it till you're gone. a wreck goes sooner, 60 meters and out of sight
+      const y = [0, -5, 5].map(o => at.y + o).find(y => off({ x: at.x, y }) > 4 && !cars.some(c => c !== v && Math.hypot(c.x - at.x, c.y - y) < (Math.abs(c.x - at.x) > 1.9 ? 2.2 : 4.6))); if (y === undefined) continue;
+      if (!v) { v = makeVehicle(type, at.x, y, at.a, { lock: 0, ...(color ? { color } : {}) }); cars.push(v); } v.keep = 1; v.driver = 0; dryOff(v, at.x, y, 0, at.a);
+    }
   }
   function nearestCar() { let b = null, bd = 3.4; for (const v of cars) { if (v.dead || v.away || v.sinking || Math.abs(v.z - player.z) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2, k = v.mission ? d - 2 : d; if (d < 3.4 && k < bd) { bd = k; b = v; } } return b; }   // the mission's car wins a close call
   function useDoor() {
@@ -450,10 +463,11 @@ const GAME = (() => {
     for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.vx || v.vy || v.vz || v.av || v.hv)) { shaken(v, dt); if (v.mode === "lane") continue; if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
     carsCollide(dt); unstick(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && SAVE.crime) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
     for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; carUpkeep(v, dt); if (v.gone && v !== car) cars.splice(i, 1); }
+    keepCars(dt);
     if (S.dead > 0 && (S.dead -= dt / S.slow) <= 0.01) { S.dead = 0.01; restart(); } else if (S.busted > 0 && (S.busted -= dt / S.slow) <= 0.01) { S.busted = 0.01; restart(); }
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
     for (const f of hooks.step) f(dt);
   }
-  return { S, player, on, tick, drive, lights, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringRod, trail, plow, knockBack, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+  return { S, player, on, tick, drive, lights, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringRod, KEPT, trail, plow, knockBack, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
 })();
 const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };
