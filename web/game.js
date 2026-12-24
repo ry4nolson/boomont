@@ -244,6 +244,7 @@ const GAME = (() => {
     if (p.down || p.away || S.dead && p === player) return;
     if (p === player) { if (S.god) return; if (S.fed > 0) n *= 0.6; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
     if (p.alien) return ALIENS.hurt(p, n, dx, dy);
+    if (p.brawl) BRAWL.scatter(p.brawl.b, "that's not how this works. everybody left.");      // a gun or a car. fists go through BRAWL.punch
     p.hp -= n; blood(p.x, p.y, p.z, Math.min(9, 3 + n / 10), dx, dy); if (p.cop && by === player) crime(0.5);
     if (p.hp <= 0) { p.down = 1; p.downT = 0; const l = Math.hypot(dx, dy); if (l > 0.5) p.a = Math.atan2(-dx, dy); p.x += dx * 0.07; p.y += dy * 0.07; R3.splat(p.x, p.y, rand(0.7, 1.2), p.z, 0.13, 0.006, 0.006, 0.8); fire("killed", p, by); if (by === player) { S.stats.hit++; crime(p.cop ? 1 : 0.55); if (Math.random() < 0.45) drop("cash", p.x + rand(-1, 1), p.y + rand(-1, 1), p.z, { n: 5 + Math.random() * 60 | 0 }); if (p.cop && Math.random() < 0.6) drop("gun", p.x + 0.8, p.y, p.z, { gun: "pistol" }); } }
     else if (p.walk) { p.flee = 6; const l = Math.hypot(dx, dy) || 1; p.fx = dx / l || 1; p.fy = dy / l; SFX.scream(p); }
@@ -285,7 +286,7 @@ const GAME = (() => {
   }
   function nearestCar() { let b = null, bd = 3.4; for (const v of cars) { if (v.dead || v.away || v.sinking || Math.abs(v.z - player.z) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2, k = v.mission ? d - 2 : d; if (d < 3.4 && k < bd) { bd = k; b = v; } } return b; }   // the mission's car wins a close call
   function useDoor() {
-    if (S.dead || S.enter || S.up) return;
+    if (S.dead || S.enter || S.up || S.out) return;
     if (car !== player) { if (car.noExit) return HUD.toast(car.noExit); const v = car, sp = Math.hypot(v.vx, v.vy); leave(); if (sp > 7) { hurt(player, (sp - 5) * 1.6, 0, 0, null); player.vx = v.vx * 0.5; player.vy = v.vy * 0.5; } return; }
     if (S.mount) return CREW.off(); const v = nearestCar(); if (!v) return CREW.on(); if (v.noEnter) return HUD.toast(v.noEnter);
     if (v.driver && Math.hypot(v.vx, v.vy) > 9) return; S.enter = { v, t: v.driver ? 0.55 : 0.3 }; if (v.mode === "lane") { loosen(v, 0); v.vx *= 0.3; v.vy *= 0.3; } if (!v.spec.bike) SFX.door(v.x, v.y);
@@ -298,7 +299,7 @@ const GAME = (() => {
   // lights, blinkers and a hop. gta 6 has buttons for all three
   function lights() { if (car !== player) { car.lamp = car.lit ? 0 : 1; SFX.tick(); } }
   function blink(k) { if (car === player) return; car.sig = car.sig === k ? 0 : k; S.sigA = car.a; SFX.tick(); }
-  function jump() { if (car !== player || player.hop || S.hopV || S.enter || S.up || S.dead || S.busted || S.swim || S.carry) return; S.hopV = S.mount ? 6.4 : 5; }
+  function jump() { if (car !== player || player.hop || S.hopV || S.enter || S.up || S.out || S.dead || S.busted || S.swim || S.carry) return; S.hopV = S.mount ? 6.4 : 5; }
   function leave(force) {
     const v = car; if (v === player) return; const [fx, fy] = fwd(v.a); let x = v.x, y = v.y; for (const [s, f] of [[-1, 0.3], [1, 0.3], [0, -1], [0, 1]]) { const d = s ? v.wid / 2 + 0.6 : v.len / 2 + 0.7; x = v.x + (s ? -fy * s * d : fx * f * d) + (s ? fx * f : 0); y = v.y + (s ? fx * s * d : fy * f * d) + (s ? fy * f : 0); if (!buildingAt(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1) break; }
     player.x = x; player.y = y; player.z = v.z; player.a = v.a; player.hidden = 0; player.vx = player.vy = 0; v.driver = 0; v.mode = "free"; v.siren = 0; v.sig = 0; v.lamp = undefined; car = player; SFX.engineOff(); if (!force) { if (!v.spec.bike) SFX.door(v.x, v.y); fire("exit", v); }
@@ -345,9 +346,9 @@ const GAME = (() => {
     if (car === player && (pad.on && pad.brake > 0.3 || mouse.on && look.held && env.camMode >= 2) && !S.enter && !S.carry) { S.aimT = Math.max(S.aimT || 0, 0.15); if (env.camMode >= 2) player.a += angDiff(camYaw, player.a) * Math.min(1, dt * 14); }      // left trigger or the right mouse button aims where the camera looks
     S.cool -= dt; S.aimT = Math.max(0, (S.aimT || 0) - dt); if (player.pose >= 3) { player.pose += dt * 3; if (player.pose >= 4) player.pose = 0; } else player.pose = S.aimT > 0 && S.gun !== "fist" ? 1 : S.carry ? 1 : 0; player.gun = S.gun !== "fist" && !S.carry ? S.gun : 0;
     const punch = car === player && (keys.punch || pad.on && pad.punch), key = punch || keys.fire || touch.fire || pad.on && (car === player ? pad.gas > 0.5 : pad.shoot), want = mouse.down || key; if (!want) { S.held = false; return; } if (S.cool > 0 || S.enter || S.carry) return; const fist = S.gun === "fist" || punch, g = GUNS[fist ? "fist" : S.gun]; if (car !== player && fist) return; if (S.held && !g.auto && !fist && !key) return; S.held = true;
-    let a; if (mouse.down && !(look.held && env.camMode >= 2)) { const [mx, my] = R3.ground(mouse.x, mouse.y, (car.z || 0) + 1.1); a = Math.atan2(mx - car.x, -(my - car.y)); } else { a = env.camMode >= 2 ? camYaw : car.a; const t = autoAim(a, g.range, fist ? 1.6 : 1.1); if (t) a = Math.atan2(t.x - car.x, -(t.y - car.y)); }
+    let a; if (mouse.down && !(look.held && env.camMode >= 2)) { const [mx, my] = R3.ground(mouse.x, mouse.y, (car.z || 0) + 1.1); a = Math.atan2(mx - car.x, -(my - car.y)); } else { a = env.camMode >= 2 ? camYaw : car.a; const f = fist && BRAWL.foe, t = f && dist(f, player) < 4 ? f : autoAim(a, g.range, fist ? 1.6 : 1.1); if (t) a = Math.atan2(t.x - car.x, -(t.y - car.y)); }
     S.cool = g.rate; S.aimT = 0.7; if (car === player) player.a = a;
-    if (fist) { player.pose = 3; SFX.swing(); for (const p of people) if (p !== player && !p.down && !p.hidden && dist(p, player) < g.range && Math.abs(angDiff(Math.atan2(p.x - player.x, -(p.y - player.y)), a)) < 1) { const [fx, fy] = fwd(a); hurt(p, g.dmg, fx * 5, fy * 5, player); SFX.thud(p.x, p.y); crime(0.1); break; } return; }
+    if (fist) { player.pose = 3; SFX.swing(); const f = BRAWL.foe; player.jab = !player.jab; for (const p of f && !f.down && dist(f, player) < g.range ? [f] : people) if (p !== player && (SAVE.crime || p.brawl) && !p.down && !p.hidden && dist(p, player) < g.range && Math.abs(angDiff(Math.atan2(p.x - player.x, -(p.y - player.y)), a)) < 1) { if (p.brawl) { BRAWL.punch(p, a); break; } const [fx, fy] = fwd(a); hurt(p, g.dmg, fx * 5, fy * 5, player); SFX.thud(p.x, p.y); crime(0.1); break; } return; }
     shoot(player, a, S.gun); if (--S.guns[S.gun] <= 0) { delete S.guns[S.gun]; S.gun = "fist"; HUD.toast("out of ammo"); }
   }
   function giveGun(g, n) { S.guns[g] = Math.min(400, (S.guns[g] || 0) + (n || GUNS[g].ammo)); S.gun = g; HUD.toast(GUNS[g].name); SFX.pickup(); }
@@ -473,10 +474,10 @@ const GAME = (() => {
   let clockT = 0;
   function tick(dt) {
     clockT += dt; NPC.step(dt);
-    if (S.up) { S.gas = S.st = 0; } else if (car === player) walk(dt); else { const v = car, turn = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), fast = v.rub > 0 ? 0 : clamp((Math.abs(v.speedF || 0) - 11) / 20, 0, 1), st = turn * lerp(1, Math.abs(turn), lerp(0.4, 0.75, fast)), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const to = stop ? 0 : st, was = S.st || 0, rate = dt * (Math.abs(to) < Math.abs(was) || to * was < 0 ? 16 : lerp(13, 4.5, fast)); S.st = was + clamp(to - was, -rate, rate); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 14, dt * 10); if (S.pedal * gas < 0) S.pedal = 0; v.stomp = !!(keys.down || pad.brake > 0.6 || touch.b); if (v.rub > 0) v.rub -= dt; follow(v, turn, dt); drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
+    if (S.up || S.out) { S.gas = S.st = 0; } else if (car === player) walk(dt); else { const v = car, turn = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), fast = v.rub > 0 ? 0 : clamp((Math.abs(v.speedF || 0) - 11) / 20, 0, 1), st = turn * lerp(1, Math.abs(turn), lerp(0.4, 0.75, fast)), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const to = stop ? 0 : st, was = S.st || 0, rate = dt * (Math.abs(to) < Math.abs(was) || to * was < 0 ? 16 : lerp(13, 4.5, fast)); S.st = was + clamp(to - was, -rate, rate); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 14, dt * 10); if (S.pedal * gas < 0) S.pedal = 0; v.stomp = !!(keys.down || pad.brake > 0.6 || touch.b); if (v.rub > 0) v.rub -= dt; follow(v, turn, dt); drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
     if (car.sig && Math.abs(angDiff(car.a, S.sigA)) > 1 && Math.abs(S.st) < 0.2) car.sig = 0;      // the blinker shuts off after the turn
     for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.trip || v.vx || v.vy || v.vz || v.av || v.hv)) { shaken(v, dt); if (v.mode === "lane" || v.trip) continue; if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
-    carsCollide(dt); unstick(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && SAVE.crime) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
+    carsCollide(dt); unstick(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && !S.out && (SAVE.crime || BRAWL.near)) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
     for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; carUpkeep(v, dt); if (v.gone && v !== car) cars.splice(i, 1); }
     keepCars(dt);
     if (S.dead > 0 && (S.dead -= dt / S.slow) <= 0.01) { S.dead = 0.01; restart(); } else if (S.busted > 0 && (S.busted -= dt / S.slow) <= 0.01) { S.busted = 0.01; restart(); }

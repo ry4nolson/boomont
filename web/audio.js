@@ -34,6 +34,9 @@ const SFX = (() => {
     ping(x, y) { play(x, y, 16, (o, t) => tone(o, t, 0.12, "triangle", 2300 + Math.random() * 1600, 900, 0.14)); },
     slap(x, y, v) { if (limit("sl", 35)) return; const k = clamp(v / 25, 0.25, 1); play(x, y, 18, (o, t) => { burst(o, t, 0.05, "bandpass", 1500 + Math.random() * 900, 700, 0.9 * k); tone(o, t, 0.09, "triangle", 300 + Math.random() * 130, 120, 0.5 * k); }); },      // a plastic post on a bumper
     thud(x, y) { play(x, y, 14, (o, t) => { tone(o, t, 0.16, "sine", 150, 45, 0.9); burst(o, t, 0.1, "lowpass", 900, 200, 0.5); }); },
+    // a crowd that's had a few. the low one never stops, the cheer is for when somebody lands one
+    crowd(x, y, k) { play(x, y, 12, (o, t) => { for (let i = 0; i < 5; i++) { const f = 120 + Math.random() * 110, s = t + i * 0.3 + Math.random() * 0.25; tone(o, s, 0.16 + Math.random() * 0.2, "sawtooth", f, f * (0.8 + Math.random() * 0.4), 0.035 * k, 0.04); burst(o, s, 0.24, "bandpass", 500 + Math.random() * 700, 450, 0.09 * k, 2.5); } }); },
+    cheer(x, y, k) { if (limit("ch", 260)) return; play(x, y, 18, (o, t) => { const n = k > 0.5 ? 9 : 4, l = k > 0.5 ? 1.3 : 0.5; burst(o, t, l * 1.2, "bandpass", 900, 1300, 0.3 * Math.min(1, k + 0.25), 0.9); for (let i = 0; i < n; i++) { const f = 190 + Math.random() * 230, s = t + Math.random() * 0.2; tone(o, s, l * (0.5 + Math.random() * 0.6), "sawtooth", f, f * (1.2 + Math.random() * 0.4), 0.045 * Math.min(1, k + 0.3), 0.07); } }); },
     swing() { play(undefined, 0, 0, (o, t) => burst(o, t, 0.13, "bandpass", 500, 1500, 0.22)); },
     step(wet) { play(undefined, 0, 0, (o, t) => burst(o, t, wet ? 0.12 : 0.045, wet ? "bandpass" : "lowpass", wet ? 900 : 700, 260, wet ? 0.16 : 0.12)); },
     door(x, y) { play(x, y, 14, (o, t) => { burst(o, t, 0.05, "bandpass", 1800, 900, 0.3); tone(o, t + 0.17, 0.12, "sine", 120, 55, 0.7); burst(o, t + 0.17, 0.08, "lowpass", 1000, 200, 0.5); }); },

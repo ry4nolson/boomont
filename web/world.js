@@ -442,10 +442,11 @@ const WORLD = (() => {
       if (b && nm in SPOTS.LOOK && !b.lm) { b.lm = nm; b.lmAt = [p.x, p.y]; } if (strip) b.signs = (b.signs || 0) + 1; if (b && b.signed && !strip) continue; if (b && !strip) b.signed = 1;
       p.sign = nm; if (strip) add(nm, p.x, p.y, { cx: p.x, cy: p.y, h: b.h, bb: [0, 0, nm in SPOTS.LOOK ? 22 : 15] }, 15); else add(nm, p.x, p.y, b, nm in SPOTS.LOOK ? SPOTS.LOOK[nm][3] : 15);
     }
+    for (const k in BRAWL.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); BRAWL.rows = signRow;
     const c = TEX.canvas(2048, 2048, (g, W) => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, i] of signRow) {
-        const x = (i % 4) * 512, y = Math.floor(i / 4) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
+        if (BRAWL.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85)) continue; const x = (i % 4) * 512, y = Math.floor(i / 4) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
         g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 2, y + 2, 508, 81); g.fillStyle = col; g.fillRect(x + 8, y + 7, 496, 71);
         let fs = 68; g.font = `800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (TEX.nameWide(g, nm, fs) > 470) g.font = `800 ${--fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
         if (nm === "HELL") {                     // flames up from the bottom
@@ -467,7 +468,7 @@ const WORLD = (() => {
   // the tall ones out by the road, for whoever's driving. same name stacked on two or three lines so the letters can be big
   const landmarks = [], cell2 = new Map();
   function poleSigns(all) {
-    const names = [...new Set(all.map(s => s.nm))].sort((a, b) => (b in SPOTS.LOOK) - (a in SPOTS.LOOK)); let x = 0, y = 0, was = 0;
+    const names = [...new Set(all.map(s => s.nm))].filter(n => !BRAWL.own(n)).sort((a, b) => (b in SPOTS.LOOK) - (a in SPOTS.LOOK)); let x = 0, y = 0, was = 0;
     for (const nm of names) { const w = nm in SPOTS.LOOK ? 512 : 256; if (was && w !== was && x) { x = 0; y += was / 2; } was = w; if (y + w / 2 > 2048) break; cell2.set(nm, [x, y, w]); x += w; if (x >= 2048) { x = 0; y += w / 2; } }
     const c = TEX.canvas(2048, 2048, g => {
       g.textAlign = "center"; g.textBaseline = "middle";
@@ -486,7 +487,7 @@ const WORLD = (() => {
     const used = [];
     for (const s of all.sort((a, b) => b.big - a.big || (b.nm === "HELL") - (a.nm === "HELL") || (b.b ? Math.abs(polyArea(b.b.p)) : 0) - (a.b ? Math.abs(polyArea(a.b.p)) : 0))) {
       const hello = /^welcome to /.test(s.nm);
-      if (!cell2.has(s.nm) || s.pole && hello) continue;
+      if (!cell2.has(s.nm) && !BRAWL.own(s.nm) || s.pole && hello) continue;
       const nr = [[150, 4], [110, 6], ...s.big ? [[240, 4], [220, 7]] : []].map(([d, k]) => nearestRoad(s.px, s.py, d, false, k)).find(q => q && q.s.r.c > 1 && q.s.r.c !== 5 && !(q.s.az > 0.3)); if (!nr) continue;
       const r = nr.s, L = Math.hypot(r.bx - r.ax, r.by - r.ay) || 1, ux = (r.bx - r.ax) / L, uy = (r.by - r.ay) / L, t0 = segT(s.px, s.py, r.ax, r.ay, r.bx, r.by) * L, side = (s.px - r.ax) * -uy + (s.py - r.ay) * ux > 0 ? 1 : -1, w = s.nm === "HELL" ? 15 : s.big ? 11 : 6.4, top = s.nm === "HELL" ? 21 : s.big ? 15 : 8.6;
       const edge = r.r.w / 2 + walkW(r.r); let at = null;
@@ -506,6 +507,7 @@ const WORLD = (() => {
     const a = Math.atan2(q.ux, -q.uy), big = q.w > 9 && q.nm !== DUDDS.NAME && q.nm !== LOCKEDUP.NAME && q.nm !== BRUTUS.NAME, r = big ? 0.25 : 0.17; loose("bigsign", q.x, q.y, a, r, r, q.top, () => poleSign2(q), { keep: big ? 0.55 : 0.68, hard: big ? 7 : 4.5, legs: big ? [-1, 1].map(e => [e * (q.nm === BOOKEM.NAME ? q.w / 2 + 0.42 : 0.3 * q.w), 0, r, r]) : q.nm === LOCKEDUP.NAME || q.nm === BRUTUS.NAME ? [-1.5, 1.5].map(e => [e, 0, r, r]) : null });
   }
   function poleSign2(q) {
+    if (BRAWL.own(q.nm)) return BRAWL.tall(q, { box, bucket });
     if (q.nm === DUDDS.NAME) return DUDDS.tall(q, { box, bucket });      // one pole
     if (q.nm === LOCKEDUP.NAME) return LOCKEDUP.tall(q, { box, bucket });
     if (q.nm === BRUTUS.NAME) return BRUTUS.tall(q, { box, bucket });
@@ -611,7 +613,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); BOOTH.place(c, { loose, box, bucket }); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); BOOTH.place(c, { loose, box, bucket }); BRAWL.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);
@@ -636,7 +638,7 @@ const WORLD = (() => {
   function* lots(c) {
     const X0 = c.i * CH, Y0 = c.j * CH, first = !c.lotSpots, R = rng(c.i * 517 + c.j * 77 + 1); if (first) { c.lotSpots = []; c.lotLamps = c.lotLamps0 || []; }
     for (const a of query(X0, Y0, X0 + CH, Y0 + CH, "areas")) { if (a.k !== "lot") continue; if (!a.st) { a.st = yield* layout(a); a.has = new Set(a.st.map(q => q.g + "," + q.k)); }
-      for (const q of a.st) { if (q.x < X0 || q.x >= X0 + CH || q.y < Y0 || q.y >= Y0 + CH) continue; const ca = Math.cos(q.a), sa = Math.sin(q.a), t = R(), W = [0.6, 0.6, 0.56];
+      for (const q of a.st) { if (q.x < X0 || q.x >= X0 + CH || q.y < Y0 || q.y >= Y0 + CH || BRAWL.bare(q)) continue; const ca = Math.cos(q.a), sa = Math.sin(q.a), t = R(), W = [0.6, 0.6, 0.56];
         line2(q.x - ca * 1.375, q.y - sa * 1.375, q.a, 0.1, 4.9, W); if (!a.has.has(q.g + "," + (q.k + (q.row < 9 ? 1 : -1)))) line2(q.x + ca * 1.375, q.y + sa * 1.375, q.a, 0.1, 4.9, W);
         if (t < 0.75) line2(q.x + (R() - 0.5) * 0.7 + sa * 0.8, q.y - ca * 0.8 + (R() - 0.5) * 0.7, q.a, 1 + R(), 1.6 + R() * 1.4, [0.25 + R() * 0.45, 0, 0], "stain", Y.paint - 0.07);
         if (!first) continue; if (R() < 0.42) c.lotSpots.push({ x: q.x, y: q.y, a: q.a }); if (!a.bare && q.row < 9 && q.k % 11 === 0) c.lotLamps.push([q.x + sa * 2.5 - ca * 1.375, q.y - ca * 2.5 - sa * 1.375, q.a]);
@@ -801,7 +803,7 @@ const WORLD = (() => {
     }
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
-    REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); yield;
+    BRAWL.raise(c, { loose, box, bucket }); REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); yield;
     c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
     c.built = true; BUMP.index(c);
@@ -828,7 +830,7 @@ const WORLD = (() => {
     return l;
   }
 
-  const AREA = { park: ["lawn", [0.92, 1.12, 0.82]], pitch: ["lawn", [0.95, 1.3, 0.8]], cem: ["lawn", [0.98, 1.02, 0.86]], wood: ["lawn", [0.52, 0.6, 0.44]], farm: ["dirt", [1.05, 1, 0.8]], ind: ["dirt", [0.8, 0.79, 0.76]], lot: ["lot", WHITE], gravel: ["dirt", [0.98, 1.12, 1.24]], turf: ["lawn", [0.72, 0.92, 0.5]], plant: ["concrete", [0.6, 0.57, 0.52]], yard: ["dirt", [0.62, 0.68, 0.74]] };
+  const AREA = { park: ["lawn", [0.92, 1.12, 0.82]], pitch: ["lawn", [0.95, 1.3, 0.8]], cem: ["lawn", [0.98, 1.02, 0.86]], wood: ["lawn", [0.52, 0.6, 0.44]], farm: ["dirt", [1.05, 1, 0.8]], ind: ["dirt", [0.8, 0.79, 0.76]], lot: ["lot", WHITE], gravel: ["dirt", [0.98, 1.12, 1.24]], turf: ["lawn", [0.72, 0.92, 0.5]], plant: ["concrete", [0.6, 0.57, 0.52]], pad: ["concrete", [0.74, 0.72, 0.7]], yard: ["dirt", [0.62, 0.68, 0.74]] };
   function init(sc, rd) {
     scene = sc; renderer = rd; makeMaterials(); makeUrban();
     const B = MAP.bounds, g = new THREE.PlaneGeometry(B[2] - B[0] + 5000, B[3] - B[1] + 5000, 110, 110).rotateX(-Math.PI / 2), uv = g.attributes.uv, gp = g.attributes.position;
@@ -837,7 +839,7 @@ const WORLD = (() => {
      ground.receiveShadow = true; scene.add(ground);
     // the big flat stuff, in large tiles so the camera can skip most of it
     const big = new Map(), put = (x, y, f) => { const k = Math.floor(x / BIG) + "," + Math.floor(y / BIG); if (!big.has(k)) big.set(k, []); big.get(k).push(f); };
-    for (const a of MAP.areas) { const s = AREA[a.k]; if (s && (a.own || !PHOTO.has(a.p[0], a.p[1]))) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" ? Y.lot : a.k === "turf" || a.k === "gravel" || a.k === "plant" ? Y.drive : Y.area, s[0], s[1])); }
+    for (const a of MAP.areas) { const s = AREA[a.k]; if (s && (a.own || !PHOTO.has(a.p[0], a.p[1]))) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" || a.k === "pad" ? Y.lot : a.k === "turf" || a.k === "gravel" || a.k === "plant" ? Y.drive : Y.area, s[0], s[1])); }
     for (const w of MAP.water) for (const o of w.o) put(o[0], o[1], () => w.k === "wet" ? PHOTO.has(o[0], o[1]) || flat(o, [], Y.wet, "lawn", [0.5, 0.6, 0.5]) : flat(o, w.i, Y.water, "water"));
     for (const r of MAP.rivers) put(r.p[0], r.p[1], () => { strip(r.p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(r.p, r.w / 2, Y.water, "water"); });
     for (const p of MAP.rails) put(p[0], p[1], () => { strip(p, 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); rails(p); });

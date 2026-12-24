@@ -13,7 +13,7 @@ const LANDMARKS = T => {
   const lone = (E, w = 1) => Math.min(E.l, w);
 
   return {
-    ...HOMES.build({ ...T, NEON, blk, tri, slab, beam, start }), ...YARD.build({ ...T, blk }), ...DANCE.build({ ...T, slab, beam }), ...BOOKEM.build({ ...T, beam, blk }), ...DUDDS.build({ ...T, beam }),
+    ...HOMES.build({ ...T, NEON, blk, tri, slab, beam, start }), ...YARD.build({ ...T, blk }), ...DANCE.build({ ...T, slab, beam }), ...BOOKEM.build({ ...T, beam, blk }), ...DUDDS.build({ ...T, beam }), ...BRAWL.shapes(T),
     // black brick, fire along the top, horns over the door
     HELL(b, S) {
       const dk = [0.3, 0.25, 0.24], blk1 = [0.1, 0.09, 0.09], { E: F, nr } = start(b, S, "brick", [0.42, 0.3, 0.28]), h = b.h; deck(b, b.p, h, 0.7, "brick", [0.42, 0.3, 0.28], blk1, S.R);
