@@ -116,6 +116,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
 - `cats.js` the cats that live at three of the houses
+- `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
@@ -558,3 +559,19 @@ they sleep, loaf, wash, wander off, climb on things and get out of the rain. car
 `HOMES` is who lives where. add a coat to a house's `coats` and there's one more cat. `spots` are the places they'll sit, in meters from the middle of the house, and a house needs more spots than cats. `COATS` is what they look like: two colors, a pattern, how much white, and the eyes. there's no model file, the shape is grown from `SHAPES` the first time you get close, and `POSE` is every way they can sit.
 
 run `node tools/catcheck.js` after touching them.
+
+## the aliens
+
+all in `web/aliens.js`, missions on or off. picture: `plans/aliens.jpg`.
+
+a saucer comes by after dark, the first time about 20 seconds in, then every few minutes. in daylight it's rare. it takes a couple cars or people, keeps some, and drops the rest back in the road. if cops are chasing you it goes for them first. stop out in the open and it comes for you: a couple seconds in the beam and you're gone, then you fall out of the sky over some other street, one to three hours later, with a car that runs better for a minute. drive off and it can't. "call them" in the pause menu gets you one right now.
+
+some nights it's parked at swindletop with four greys standing around looking at the gusher. they leave if you get close. and there's always one or two in a cap and a "100% human" shirt, walking around or driving, who think they're fooling somebody. hitting one gets you no stars. they bleed green and somebody comes for the body.
+
+it stays away during missions, except it's the saucer at the end of "not my barrels" (`ALIENS.draw`). every player's game runs its own, friends don't see yours.
+
+`NEXT` is the wait between visits. `want` is what it goes for. `step` is the saucer, one block per `mode`, and `step1` is a grey on foot. all the lines are right there next to what sets them off. straight down, the middle of the saucer goes see through while the beam's on, or you'd never see what it's taking.
+
+the bodies are sculpted by `tools/aliens/grow.mjs` into `web/crew/grey.json` and `tourist.json`, on the same 24 bones as everybody else, so they get everybody's moves. there's no picture, the skin is worked out in the shader (`HIDE`). `FOLK.add(name, { img, skin })` is how you'd add somebody else that way.
+
+run `node tools/aliencheck.js` after touching them.

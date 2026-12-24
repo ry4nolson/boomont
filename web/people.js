@@ -24,10 +24,11 @@ const FOLK = (() => {
       await Promise.all(d.people.map(async p => { try { p.img = await pic(`p/people-${p.name}.webp`, small ? 0.5 : 1); } catch (e) { console.warn("couldn't load " + p.name, e); } })); d.people = d.people.filter(p => p.img); if (!d.people.length) throw "no pictures"; data = d; } catch (e) { console.warn("no people, using the old ones", e); data = null; }
   }
   // one more, after everybody else is in. the crew and the pets come this way (crew.js), a file and a picture each
-  async function add(n) {
+  // o is for somebody with no picture, whose skin is worked out in the shader instead (aliens.js): what to hand the shader, and how many can be around at once
+  async function add(n, o) {
     if (!data || !make) return false; if (find(n)) return true;
     try {
-      const [p, img] = await (mine && mine[0] === n ? mine[1] : parts(n)); mine = null; if (find(n)) return true; p.img = img; p.one = 1; make(p); data.people.push(p); return true;
+      const [p, img] = await (o ? get(`crew/${n}.json`).then(async r => [await r.json(), o.img]) : mine && mine[0] === n ? mine[1] : parts(n)); if (!o) mine = null; if (find(n)) return true; p.img = img; p.one = 1; Object.assign(p, o); make(p); data.people.push(p); return true;
     } catch (e) { console.warn("couldn't load " + n, e); return false; }
   }
   const find = n => data.people.find(q => q.name === n);
@@ -44,10 +45,10 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = dress;
     make = p => {
       const map = new THREE.Texture(p.img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true;
-      const mat = patch(new THREE.MeshStandardMaterial({ map, roughness: 0.82, alphaTest: 0.4, side: THREE.DoubleSide }), { folk: 1 }), was = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { was(sh, r); dress(sh); };
+      const mat = patch(new THREE.MeshStandardMaterial({ map, roughness: 0.82, alphaTest: 0.4, side: THREE.DoubleSide }), p.skin ? { folk: 1, skin: 1 } : { folk: 1 }), was = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { was(sh, r); dress(sh); if (p.skin) p.skin(sh); };
       p.m = p.lod.map(l => { const g = new THREE.BufferGeometry(), P4 = new Int16Array(un(l.pos)), P3 = new Int16Array(l.n * 3), G = new Uint8Array(l.n); for (let i = 0; i < l.n; i++) { P3.set(P4.subarray(i * 4, i * 4 + 3), i * 3); G[i] = P4[i * 4 + 3]; }
         const at = (n, a, s, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, norm)); at("position", P3, 3); at("grp", G, 1); at("normal", new Int8Array(un(l.nor)), 4, true); at("uv", new Uint16Array(un(l.uv)), 2, true); at("skI", new Uint8Array(un(l.bone)), 4); at("skW", new Uint8Array(un(l.wt)), 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(un(l.idx)), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
-        const m = inst(g, mat, p.one ? 2 : 40, [["iRow", 2], ["iShirt", 3], ["iPants", 3], ["iHair", 3], ["iHat", 3]]); m.customDepthMaterial = depth; return m; });
+        const m = inst(g, mat, p.many || (p.one ? 2 : 40), [["iRow", 2], ["iShirt", 3], ["iPants", 3], ["iHair", 3], ["iHat", 3]]); m.customDepthMaterial = depth; return m; });
       p.lod = null; p.img = null; meshes.push(...p.m);
     };
     data.people.forEach(make);
@@ -89,6 +90,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
       else if (ps > 0.5) p.gun ? sample("aim", a.t, T, null, true, UP) : sample("push", a.t, T, null, true, ARMS);
       else if (p.gun) sample("hold", a.t, T, null, true, ARMS, want === "idle" ? 1 : 0.5);
       else if (p.push && !p.push.still) for (const [b, k] of [[6, 1], [11, -1]]) { hang(b + 1, k, 1.46, 0.5); hang(b + 2, k, 1.55, 1.2); hang(b + 3, k, 1.55, 1.3); hang(b + 4, k, 1.7, 0.9); }
+      if (p.bend) p.bend(p, a, setQ, aim);
     }
     if (a.mix < 1) { const k = a.mix * a.mix * (3 - 2 * a.mix); for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, k); for (let e = 0; e < 3; e++) hT[e] = a.fh[e] * (1 - k) + hT[e] * k; }
     a.q.set(T); a.h = [...hT];

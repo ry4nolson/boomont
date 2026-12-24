@@ -2,7 +2,7 @@
 // three radio stations that write themselves, and a police scanner.
 "use strict";
 const SFX = (() => {
-  let ac = null, master, fx, music, duck, noiseBuf, eng = null, loops = {}, sirens = [], muted = false;
+  let ac = null, master, fx, music, duck, noiseBuf, eng = null, ufo_ = null, loops = {}, sirens = [], muted = false;
   const now = () => ac.currentTime;
   function start() {
     if (ac) { if (ac.state === "suspended") ac.resume(); return; }
@@ -58,6 +58,14 @@ const SFX = (() => {
     engineOn(v) { engineOn(v); }, engineOff() { if (!eng) return; const e = eng; eng = null; e.g.gain.setTargetAtTime(0, now(), 0.12); setTimeout(() => { for (const o of e.o) o.stop(); }, 700); api.radio(-1); },
     speak, quiet,
     squelch() { if (!ac) return; const t = now(); burst(fx, t, 0.09, "bandpass", 2600, 1800, 0.16, 1.2); tone(fx, t + 0.02, 0.05, "square", 1180, 1180, 0.018); },
+    // the saucer. a low hum you feel first, and once the beam's on, something like a theremin that can't pick a note
+    ufo(k, x, y, beam) {
+      if (!ac) return; if (!ufo_) { if (k < 0.01) return; const g = ac.createGain(), b = ac.createGain(), p = ac.createStereoPanner(), o = [["sine", 52], ["sine", 78.6], ["triangle", 104.8]].map(([w, f], i) => { const q = ac.createOscillator(), h = ac.createGain(); q.type = w; q.frequency.value = f; h.gain.value = [0.5, 0.3, 0.12][i]; q.connect(h).connect(g); q.start(); return q; }), s = ac.createOscillator(); s.type = "sine"; g.gain.value = b.gain.value = 0; s.connect(b).connect(p); g.connect(p).connect(fx); s.start(); ufo_ = { g, b, p, o, s }; }
+      const t = now(), q = at(x, y, 34), w = U.uT.value; ufo_.g.gain.setTargetAtTime(k * q.v * (0.5 + 0.12 * Math.sin(w * 5.2)), t, 0.08); ufo_.b.gain.setTargetAtTime(k * q.v * beam * 0.1, t, 0.12); ufo_.p.pan.setTargetAtTime(q.p, t, 0.1); ufo_.s.frequency.setTargetAtTime(520 + 150 * Math.sin(w * 1.3) + 60 * Math.sin(w * 3.1) + 14 * Math.sin(w * 36), t, 0.03);
+      if (k < 0.01 && ufo_.g.gain.value < 0.002) { for (const o of [...ufo_.o, ufo_.s]) o.stop(); ufo_ = null; }
+    },
+    // one of them talking. clicks and a little wet warble
+    grey(p) { if (limit("gy", 350)) return; play(p.x, p.y, 13, (o, t) => { const n = 3 + Math.random() * 5 | 0; for (let i = 0; i < n; i++) { const f = 700 + Math.random() * 900, d = t + i * (0.05 + Math.random() * 0.05); tone(o, d, 0.05, "sine", f, f * (Math.random() < 0.5 ? 1.7 : 0.6), 0.16); burst(o, d, 0.025, "bandpass", 2200 + f, 1500, 0.22, 5); } }); },
     get scanner() { return !!ac && !!STATIONS[cur] && !!STATIONS[cur].scan; },
     start, update, nextStation, get station() { return cur; }, get names() { return STATIONS.map(s => s.name); }, setVol(v) { SAVE.vol = v; if (ac) master.gain.setTargetAtTime(v, now(), 0.05); save(); }, get on() { return !!ac; },
     radio(i) { play_ = i; if (ac) music.gain.setTargetAtTime(i < 0 ? 0 : 0.36, now(), 0.25); }, pause(p) { if (!ac) return; p ? ac.suspend() : ac.resume(); },
