@@ -86,6 +86,19 @@
   @media (prefers-reduced-motion: reduce) { #go, #stars.evade svg.on { animation: none; } }
   @media (max-width: 639px) { #tc button { width: 78px; height: 78px; font-size: 18px; background: rgba(10,10,12,.34); } #tc #t-brake, #tc #t-gas { width: 92px; height: 92px; font-size: 20px; } #t-gas { bottom: calc(126px + var(--sb)); } #t-hb { right: calc(122px + var(--sr)); } #tc #t-door { width: 66px; height: 66px; font-size: 15px; right: calc(124px + var(--sr)); bottom: calc(110px + var(--sb)); } body.touch #speedo { right: auto; left: calc(14px + var(--sl)); bottom: auto; top: calc(166px + var(--st)); transform: none; } body.touch #cb { margin: 4px 0 0; } }
   @media (max-height: 560px) { body.touch #low { bottom: auto; top: calc(12px + var(--st)); width: min(420px, calc(100vw - 480px)); } }      /* phone on its side. long lines ran off the top */
+  /* the small buttons, so none of them sit on each other. --r is the top row. cops and missions add stars and cash, so everything starts lower */
+  body.touch.playing #b-full { left: calc(174px + var(--sl)); top: calc(14px + var(--st)); transform: none; } body.touch { --r: 82px; } @media (min-width: 901px) { body.touch { --r: 92px; } } body.touch.calm { --r: 46px; } body.touch #tc :is(#t-map, #t-pause, #t-cam) { top: calc(var(--r) + var(--st)); } body.touch #tc :is(#t-in, #t-radio) { top: calc(var(--r) + 58px + var(--st)); } body.touch #tc #t-out { top: calc(var(--r) + 114px + var(--st)); }
+  body.touch:not(.calm) :is(#clock, #fps) { position: absolute; right: calc(100% + 10px); top: 3px; white-space: nowrap; } body.touch:not(.calm) #fps { top: 28px; }
+  @media (orientation: portrait) and (max-width: 639px) { body.touch:not(.calm) { --r: 136px; } body.touch:not(.calm) :is(#clock, #fps) { position: static; }
+    body.touch #tc :is(#t-map, #t-pause) { top: calc(var(--r) + var(--st)); } body.touch #tc :is(#t-pause, #t-cam) { right: calc(92px + var(--sr)); } body.touch #tc :is(#t-cam, #t-in) { top: calc(var(--r) + 56px + var(--st)); } body.touch #tc :is(#t-radio, #t-out) { top: calc(var(--r) + 112px + var(--st)); }
+    body.touch.playing #b-full { left: auto; right: calc(18px + var(--sr)); top: calc(var(--r) + 168px + var(--st)); } }
+  @media (orientation: portrait) and (max-width: 383px) { #tc #stick { left: calc(82px + var(--sl)); } }
+  @media (orientation: landscape) and (max-height: 340px) { #tc #stick { top: calc(100% - 86px - var(--sb)); } }
+  @media (orientation: landscape) and (max-height: 450px) { body.touch #tc :is(#t-in, #t-out, #t-radio) { top: calc(var(--r) + 54px + var(--st)); } body.touch #tc #t-out { right: calc(72px + var(--sr)); } body.touch #tc #t-radio { right: calc(126px + var(--sr)); } body.touch #tc #t-door { right: calc(244px + var(--sr)); bottom: calc(28px + var(--sb)); }
+    #tc:has(#t-brake[hidden]) #t-gas { bottom: calc(22px + var(--sb)); }      /* on foot there's no brake, so hit goes there. with pedals, all four sit in a row */
+    body.touch #tc:has(#t-gas:not([hidden])):has(#t-brake:not([hidden])) { & :is(#t-gas, #t-brake) { width: 84px; height: 84px; bottom: calc(22px + var(--sb)); } & #t-brake { right: calc(110px + var(--sr)); } & #t-hb { width: 76px; height: 76px; right: calc(202px + var(--sr)); } & #t-door { width: 70px; height: 70px; right: calc(286px + var(--sr)); bottom: calc(22px + var(--sb)); } }
+    body.touch:has(#t-gas:not([hidden])):has(#t-brake:not([hidden])) #speedo { right: auto; left: calc(188px + var(--sl)); transform: none; } }
+  @media (orientation: landscape) and (max-width: 720px) { body.touch #speedo { right: auto; left: calc(188px + var(--sl)); bottom: calc(14px + var(--sb)); top: auto; transform: none; } }
 </style>
 </head>
 <body>
