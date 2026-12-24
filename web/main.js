@@ -52,20 +52,24 @@ const MAIN = (() => {
 
   // graphics levels. it only goes down one when it can't hold a steady 30, never to go faster than that
   const Q = [{ px: 1, occ: true, top: true, mir: 2, wet: 2, shadow: 4096, bloom: true, trace: true, sky: true, half: false }, { px: 0.8, occ: false, top: false, mir: 2, wet: 4, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.72, occ: false, top: false, mir: 3, wet: 4, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.55, occ: false, top: false, mir: 6, wet: 0, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.5, occ: false, top: false, mir: 0, wet: 0, shadow: 512, bloom: false, trace: false, sky: false, half: true }];
-  function setLevel(n) { qLevel = n; R3.setQuality(Q[n]); NPC.density = n > 3 ? 0.6 : 1; NPC.lot = n ? 32 : 110; }
+  function setLevel(n) { qLevel = n; soft = false; R3.setQuality(Q[n]); NPC.density = n > 3 ? 0.6 : 1; NPC.lot = n ? 32 : 110; }
   // an even 30 looks smoother than something that wanders between 30 and 50. so each camera gets a try at 60, and if too many frames
   // show up late it locks to 30. it gets another try later on, and waits twice as long every time that doesn't work out.
   // a phone that can go over 60 gets held to 60 for the same reason. a computer that isn't struggling runs as fast as its screen
+  // when a view can't keep up with 30 either, it goes a tenth softer before anything bigger gets turned down. later on it tries going back
+  let soft = false; function soften(on) { if (soft === on) return; soft = on; R3.setQuality({ px: Q[qLevel].px * (on ? 0.9 : 1) }); }
   const PACE = {}; let win = { n: 0, late: 0 }, badRun = 0;
   const pace = () => PACE[env.camMode] || (PACE[env.camMode] = { fps: 60, again: 0, wait: 90 });
   const early = ms => { const p = pace(); if (STRESS.on && !STRESS.paced || S.state !== "play") return false; return p.fps === 30 ? ms < 26 : touch.on && ms < 12.5; };      // a little slack, because screens don't tick at exactly 60
   function watchPace(ms, now) {
     if (S.state !== "play" || document.hidden || ms > 250 || STRESS.on && !STRESS.paced) { win = { n: 0, late: 0 }; return; }
-    const p = pace(), locked = p.fps === 30; if (win.cam !== env.camMode) { win = { n: 0, late: 0, cam: env.camMode }; badRun = 0; }
+    const p = pace(), locked = p.fps === 30; if (win.cam !== env.camMode) { win = { n: 0, late: 0, cam: env.camMode }; badRun = 0; soften(!!p.soft); }
     win.n++; if (ms > (locked ? 38 : 21)) win.late++; if (win.n < 90) return; const late = win.late / win.n; win = { n: 0, late: 0, cam: env.camMode };
     if (!locked) { badRun = late > 0.12 ? badRun + 1 : 0; if (badRun > 1) { p.fps = 30; p.again = now + p.wait * 1000; p.wait *= 2; badRun = 0; } return; }      // two in a row, so one hiccup doesn't decide it
+    const may = SAVE.quality === "auto" || STRESS.on; if (may && !p.soft && late > 0.12) { p.soft = (p.softWait = (p.softWait || 30) * 2) * 1000 + now; soften(true); return; }
+    if (p.soft && late < 0.03 && now > p.soft) { p.soft = 0; soften(false); return; }
     badRun = late > 0.3 ? badRun + 1 : 0; if (badRun > 1) { badRun = 0; if (SAVE.quality === "auto" && qLevel < Q.length - 1) setLevel(qLevel + 1); }
-    else if (late < 0.03 && now > p.again) p.fps = 60;
+    else if (late < 0.03 && !p.soft && now > p.again) p.fps = 60;
   }
   // frames actually shown, counted over half a second. a long gap is a pause or a hidden tab, so the count starts over
   let fpsN = 0, fpsT = 0;
@@ -190,5 +194,5 @@ const MAIN = (() => {
   addEventListener("DOMContentLoaded", boot);
   // what the sky's doing, so friends in the same room get the same day
   function sky(q) { if (!q) return { hour: env.hour, storm: storm ? 1 : 0, left: weatherT }; if (Math.abs(angDiff(q.hour / 24 * TAU, env.hour / 24 * TAU)) > 0.02) env.hour = q.hour; storm = q.storm; weatherT = q.left; }
-  return { sky, warp, jump, setCam, setLevel, get pace() { return pace().fps; }, pause, play, get level() { return qLevel; } };
+  return { sky, warp, jump, setCam, setLevel, get pace() { return pace().fps; }, get soft() { return soft; }, pause, play, get level() { return qLevel; } };
 })();
