@@ -101,12 +101,13 @@ const NPC = (() => {
     }
   }
   // parked cars come from the driveways and stalls the world builder laid out
-  let parkT = 0;
+  let parkT = 0, lotMax = 46;
   function spawnParked(warm) {
     const fresh = []; let n = 0; for (const c of cars) if (c.parked) n++;
-    for (const ch of WORLD.near(camX, camY, 190)) for (const s of ch.spots) {
-      if (n > (s.t ? 60 : 46)) continue; const d = Math.hypot(s.x - camX, s.y - camY); if (s.used) { if (d > 330) s.used = false; continue; }
-      if (d > 185 || (!warm && !hiddenSpot(s.x, s.y, 7)) || Math.hypot(s.x - car.x, s.y - car.y) < 6) continue;
+    const open = []; for (const ch of WORLD.near(camX, camY, 190)) for (const s of ch.spots) { const d = Math.hypot(s.x - camX, s.y - camY); if (s.used) { if (d > 330) s.used = false; } else if (d <= 185) open.push([d, s]); }
+    open.sort((a, b) => a[0] - b[0]);      // closest first, or the lot you're in sits empty while one two blocks over fills up
+    for (const [, s] of open) {
+      if (n > (s.t ? lotMax + 14 : lotMax)) continue; if ((!warm && !hiddenSpot(s.x, s.y, 7)) || Math.hypot(s.x - car.x, s.y - car.y) < 6) continue;
       const t = s.t || pickType(); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; cars.push(v); fresh.push(v); n++;
     }
   }
@@ -201,5 +202,5 @@ const NPC = (() => {
     }
     for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.job && !a.down) { if (gone(a, 90)) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && gone(a, 90)) people.splice(n, 1); continue; } if (gone(a, 90)) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
   }
-  return { step, near, inView, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; } };
+  return { step, near, inView, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
 })();

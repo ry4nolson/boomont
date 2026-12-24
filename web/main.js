@@ -52,7 +52,7 @@ const MAIN = (() => {
 
   // graphics levels. it only goes down one when it can't hold a steady 30, never to go faster than that
   const Q = [{ px: 1, occ: true, top: true, mir: 2, shadow: 4096, bloom: true, trace: true, sky: true, half: false }, { px: 0.8, occ: true, top: false, mir: 2, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.72, occ: false, top: false, mir: 3, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.55, occ: false, top: false, mir: 6, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.5, occ: false, top: false, mir: 0, shadow: 512, bloom: false, trace: false, sky: false, half: true }];
-  function setLevel(n) { qLevel = n; R3.setQuality(Q[n]); NPC.density = n > 3 ? 0.6 : 1; }
+  function setLevel(n) { qLevel = n; R3.setQuality(Q[n]); NPC.density = n > 3 ? 0.6 : 1; NPC.lot = n ? 32 : 110; }
   // an even 30 looks smoother than something that wanders between 30 and 50. so each camera gets a try at 60, and if too many frames
   // show up late it locks to 30. it gets another try later on, and waits twice as long every time that doesn't work out.
   // a phone that can go over 60 gets held to 60 for the same reason. a computer that isn't struggling runs as fast as its screen
