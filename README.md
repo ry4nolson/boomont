@@ -460,6 +460,8 @@ poleSigns() in world.js stands a tall two sided sign on the street in front of e
 
 the names are in the STREET list at the bottom of web/names.js. real name on the left without the north, south, street or drive, ours on the right. anything not in the list keeps its real name. web/streets.js puts them on the hud, the big map, monica's calls and the green signs on the corners. missions still match roads by their real names, so changing a joke can't break one.
 
+every name is drawn once on one sheet (`sheet()`), as wide as it needs to be, and the console says so if they ever stop fitting. there are three kinds of sign and you never see them all at once. from down low it's a real sized one on a post at the corner (`plate`), and a big one on top of the signal arm with the name of the street you're about to cross (`arms`, same math as the arms in render3d.js, so change both). looking down, an upright sign is just a line, so those hide and a flat one lies along each street instead, always reading left to right (`label`). `see()` swaps them. `plans/street-signs-before-after.jpg` is the difference. a sign over a light has no collision of its own, it falls with the pole (`hang` in world.js). stop and speed limit signs get their words from `letters()` in models.js.
+
 mlk keeps its real name and gets the good stuff: median with palms and azaleas where it's wide enough, live oaks, globe lamps ("finelamp"), fresh blacktop, brick in the walks, no poles, litter or cones. that's `r.nice` and `r.med` on the road, and the rest of web/streets.js.
 
 ## gas stations
