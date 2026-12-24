@@ -103,7 +103,7 @@ void main() {
   }
   // d is the light, half is how much ground is on screen. n is how fine the waves are
   function draw(renderer, scene, dt, focus, x, y, half, sun, hemi, n) {
-    const deep = env.flood || 0; on = deep > 0.01; mesh.visible = on; if (!on) { if (sims.length) { for (const t of sims) t.dispose(); sims = []; own.uSim.value = null; } key = ""; return; }
+    const deep = env.flood || 0; on = deep > 0.01; mesh.visible = on; if (!on) { if (sims.length) { for (const t of sims) t.dispose(); map.dispose(); sims = []; own.uSim.value = null; } key = ""; return; }
     const thick = deep >= FULL; mesh.material = thick ? solid : rise; mesh.renderOrder = thick ? -5 : 3.5; mesh.position.set(Math.round(x / 50) * 50, 0.1 + deep, Math.round(y / 50) * 50); own.uDeep.value = deep;
     own.uSkyL.value.copy(hemi.color).multiplyScalar(hemi.intensity * 1.5); own.uGndL.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity);
     survey(renderer, scene, x, y, half); waves(renderer, dt, focus, n);
