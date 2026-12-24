@@ -1,10 +1,10 @@
 // everything past the blocks around you. up close the city gets built in 250 m squares and thrown away behind you (world.js), and past
 // that there used to be nothing. so this keeps a cheap copy of the whole town: every building as a painted box, every tree as a flat
-// cutout, a point for every light, and a treeline at the edge of the world. the whole copy is about 60 draws, most of them off screen.
+// cutout, a point for every light, and a treeline at the edge of the world. most of it is off screen and never gets drawn.
 // the cheap copy of a building hides itself while the real one is standing. it's only on for the low cameras, from up top you can't see that far
 "use strict";
 const FAR = (() => {
-  const CH = 250, BIG = 1000, WOOD = 500, EDGE = 1000, KINDS = ["oak", "oak2", "pear", "pine", "palm"], TREE = 345, LAMP = 200, STEP = 0.04;      // the town is stored in 4 cm steps from the corner of its square, half the memory
+  const CH = 250, BIG = 500, WOOD = 500, EDGE = 1000, KINDS = ["oak", "oak2", "pear", "pine", "palm"], TREE = 345, LAMP = 200, STEP = 0.04;      // the town is stored in 4 cm steps from the corner of its square, half the memory
   const uF = { uBuilt: { value: null }, uGrid: { value: new THREE.Vector4() }, uSky: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uEye: { value: new THREE.Vector2() }, uLeaf: { value: null }, uPxH: { value: 500 }, uSeeL: { value: 1 } };
   let made = null, scene = null, grid = null, ver = -1, treesM = null, lampsM = null, ring = null; const tiles = new Map(), woods = [];
   // the same haze as everything in patch(), but it never closes all the way, so a tower on the horizon stays a faint shape
@@ -34,7 +34,7 @@ void main() { vec3 n = normalize(vN), a = vC * (.75 + .5 * texture2D(uNoise, vW.
   if (vS > .5) { vec2 g = vec2(vH.z / (vS > 1.5 ? 2.6 : 4.2), vW.y / 3.3), q = fract(g), id = floor(g), aw = fwidth(g); float in_ = smoothstep(.18, .26, q.x) * smoothstep(.82, .74, q.x) * smoothstep(.22, .3, q.y) * smoothstep(.78, .7, q.y); in_ = mix(in_, .3, smoothstep(.35, .8, max(aw.x, aw.y))); float r = fract(sin(dot(id + floor(vH.xy), vec2(12.98, 78.23))) * 43758.5);
     a = mix(a, vec3(.035, .045, .055), in_ * .85); e = mix(vec3(1.5, .86, .38), vec3(.8, 1., 1.25), step(.78, fract(r * 7.))) * in_ * step(vS > 1.5 ? .55 : .72, r) * uNight * .8; }
   gl_FragColor = vec4(haze(shade(a, n) + e, vW), 1.); }`, { side: THREE.DoubleSide });
-    for (const T of tiles.values()) { if (!T.ix.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute("a4", new THREE.BufferAttribute(new Int16Array(T.p), 4)); g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(T.n), 4, true)); g.setAttribute("c4", new THREE.BufferAttribute(new Uint8Array(T.c), 4, true)); g.setAttribute("h2", new THREE.BufferAttribute(new Int16Array(T.h), 2)); g.setIndex(T.ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(BIG / 2, 20, BIG / 2), BIG * 0.8); const q = new THREE.Mesh(g, m); q.position.set(T.x, 0, T.y); q.updateMatrix(); q.matrixAutoUpdate = false; scene.add(q); made.push(q); T.p = T.n = T.c = T.h = T.ix = null; yield; }
+    for (const T of tiles.values()) { if (!T.ix.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute("a4", new THREE.BufferAttribute(new Int16Array(T.p), 4)); g.setAttribute("normal", new THREE.BufferAttribute(new Int8Array(T.n), 4, true)); g.setAttribute("c4", new THREE.BufferAttribute(new Uint8Array(T.c), 4, true)); g.setAttribute("h2", new THREE.BufferAttribute(new Int16Array(T.h), 2)); g.setIndex(T.ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(BIG / 2, 20, BIG / 2), BIG * 0.8); const q = new THREE.Mesh(g, m); q.position.set(T.x, 0, T.y); q.town = true; q.updateMatrix(); q.matrixAutoUpdate = false; scene.add(q); made.push(q); T.p = T.n = T.c = T.h = T.ix = null; yield; }
   }
 
   // ---------------------------------------------------------------- trees
@@ -99,8 +99,9 @@ void main() { vec4 v = viewMatrix * vec4(position, 1.); float d = max(1., length
   }
   hooks.frame.push((dt, night) => {
     const low = env.cine ? 1 : GLIDE.low, on = low > 0.003; if (!made) { if (!on) return; job = make(); job.next(); } if (job) { const t = performance.now(); do if (job.next().done) { job = null; break; } while (performance.now() - t < (env.cine ? 8 : 3)); }
-    for (const m of made) m.visible = on; lampsM.visible = night > 0.02; if (!on && !lampsM.visible) return;
-    if (ver !== WORLD.version) { ver = WORLD.version; const d = grid.image.data; d.fill(0); WORLD.standing((i, j) => { const x = i - G.x, y = j - G.y; if (x >= 0 && y >= 0 && x < G.w && y < G.h) d[y * G.w + x] = 255; }); grid.needsUpdate = true; }
+    for (const m of made) m.visible = on && !m.gone; lampsM.visible = night > 0.02; if (!on && !lampsM.visible) return;
+    if (ver !== WORLD.version) { ver = WORLD.version; const d = grid.image.data, n = BIG / CH; d.fill(0); WORLD.standing((i, j) => { const x = i - G.x, y = j - G.y; if (x >= 0 && y >= 0 && x < G.w && y < G.h) d[y * G.w + x] = 255; }); grid.needsUpdate = true;
+      for (const m of made) if (m.town) { const x = m.position.x / CH - G.x, y = m.position.z / CH - G.y; let up = 0; for (let k = 0; k < n * n; k++) up += d[(y + (k / n | 0)) * G.w + x + k % n] > 0; m.gone = up === n * n; } }      // nothing left to show if the real ones are all standing
     const d = R3.dayAt(env.hour), over = env.cloudy || 0, k = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) * (1 - night * 0.5); uF.uSky.value.setRGB(...d[3].map((v, i) => v * k + d[7][i] * 0.9)); uF.uGnd.value.setRGB(...d[4].map((v, i) => v * k + d[7][i] * 0.3));
     const c = R3.camera; uF.uEye.value.set(R3.eye.x, R3.eye.y); uF.uPxH.value = c.projectionMatrix.elements[5] * R3.renderer.domElement.height / 2;
   });
