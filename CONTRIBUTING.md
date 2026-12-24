@@ -37,6 +37,7 @@ run these on your own machine before you send it. github's copy is only there to
 | places you stop at, perks.js | `node tools/perkcheck.js` | no line says BAD |
 | what gets saved, update.js, checkpoints | `node tools/updatecheck.js` | no line says BAD |
 | keys and mouse | `node tools/keycheck.js` | no line says BAD |
+| phone buttons | `node tools/touchcheck.js` | no line says BAD |
 | driving, crashes, getting in and out, net.js, server/ | `node tools/friendcheck.js` | all good (two copies of the game in one room) |
 | anything you can see | `node tools/budget.js` | under budget (README "staying fast" has the setup) |
 

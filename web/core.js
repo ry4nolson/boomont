@@ -474,7 +474,7 @@ function pollPad() {
 }
 
 // aiming on foot, c (or the right stick click) looks closer. the rest of the time it looks behind you
-const closer = () => pad.close || !!(keys.behind && mouse.on && look.held && SAVE.crime && car === player && env.camMode >= 2), behind = () => pad.behind || !!keys.behind && !closer();
+const closer = () => pad.close || !!(keys.behind && mouse.on && look.held && SAVE.crime && car === player && env.camMode >= 2), behind = () => pad.behind || touch.behind || !!keys.behind && !closer();
 
 // ------------------------------------------------------------ saved progress
 const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, fps: false, spots: [], me: "ryan", name: "" };

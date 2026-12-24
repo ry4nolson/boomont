@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- a phone does everything the keyboard and controller do. shoot from the car, punch with a gun out, sprint, horn, headlights, blinkers, look back.
 - "what the buttons do" is in the pause menu, and it says how to change guns (hold lb).
 - 11th hour at i-10 got built: famished hamish's, where a clean plate works like tacos, and the whispering overpass apartments. don't swim in the pool.
 - directions take you all the way into the parking lot now. they used to quit on the street.
