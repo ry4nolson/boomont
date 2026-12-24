@@ -637,7 +637,7 @@ const WORLD = (() => {
       for (const q of a.st) { if (q.x < X0 || q.x >= X0 + CH || q.y < Y0 || q.y >= Y0 + CH) continue; const ca = Math.cos(q.a), sa = Math.sin(q.a), t = R(), W = [0.6, 0.6, 0.56];
         line2(q.x - ca * 1.375, q.y - sa * 1.375, q.a, 0.1, 4.9, W); if (!a.has.has(q.g + "," + (q.k + (q.row < 9 ? 1 : -1)))) line2(q.x + ca * 1.375, q.y + sa * 1.375, q.a, 0.1, 4.9, W);
         if (t < 0.75) line2(q.x + (R() - 0.5) * 0.7 + sa * 0.8, q.y - ca * 0.8 + (R() - 0.5) * 0.7, q.a, 1 + R(), 1.6 + R() * 1.4, [0.25 + R() * 0.45, 0, 0], "stain", Y.paint - 0.07);
-        if (!first) continue; if (R() < 0.42) c.lotSpots.push({ x: q.x, y: q.y, a: q.a }); if (q.row < 9 && q.k % 11 === 0) c.lotLamps.push([q.x + sa * 2.5 - ca * 1.375, q.y - ca * 2.5 - sa * 1.375, q.a]);
+        if (!first) continue; if (R() < 0.42) c.lotSpots.push({ x: q.x, y: q.y, a: q.a }); if (!a.bare && q.row < 9 && q.k % 11 === 0) c.lotLamps.push([q.x + sa * 2.5 - ca * 1.375, q.y - ca * 2.5 - sa * 1.375, q.a]);
         if (R() < 0.02) c.carts = [...(c.carts || []), [q.x + ca, q.y + sa, R() * 7]]; } }
   }
 

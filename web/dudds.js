@@ -54,26 +54,26 @@ const DUDDS = (() => {
   }
 
   function build(T) {
-    const { loose, kit, bump, walls, bucket, flat, plain, deck, windw, backs, tube, at, pt, band, CELL: K, mul } = T, wt = [1.16, 1.14, 1.08], br = [1.4, 1.22, 1.12], gy = [0.62, 0.63, 0.66], D = 2.8, EAVE = 4.35, TOP = 6.5;
+    const { loose, kit, bump, walls, bucket, flat, plain, deck, windw, backs, tube, at, pt, band, CELL: K, mul } = T, wt = [1.16, 1.14, 1.08], br = [1.4, 1.22, 1.12], gy = [0.66, 0.58, 0.56], gn = [0.34, 0.42, 0.39], dk = [0.13, 0.19, 0.17], D = 2.8, EAVE = 4.35, TOP = 6.5;
     function sign(E, k, u, y0, w, d, h = w * CELL[k][3] / CELL[k][2], part) { let [u0, v0, u1, v1] = uv(k); if (part) { const s = u1 - u0; u1 = u0 + s * part[1]; u0 += s * part[0]; } const P = (i, j, a, b) => { const q = at(E, u - i * w / 2, d); return [q[0], y0 + j * h, q[1], a, b]; }; bucket("dudds").quad(P(-1, 0, u0, v0), P(1, 0, u1, v0), P(1, 1, u1, v1), P(-1, 1, u0, v1), [E.nx, 0, E.ny], [0.86, 0.86, 0.86]); }
     // the covered walk. runs along a few walls in a row and turns the corners with them. ends says which wall and how far along
     function arcade(runs) {
       const pts = [at(runs[0][0], runs[0][1], 0), ...runs.map(([E, , u1]) => at(E, u1, 0))], N = runs.map(([E]) => [E.nx, E.ny]), ring = d => pts.map((p, i) => { const a = N[i - 1], b = N[i]; return a && b ? [p[0] + (a[0] + b[0]) * d, p[1] + (a[1] + b[1]) * d] : [p[0] + (a || b)[0] * d, p[1] + (a || b)[1] * d]; });
       const sweep = (d0, y0, d1, y1, mat, col, down) => { const A = ring(d0), B = ring(d1), b = bucket(mat), run = Math.hypot(d1 - d0, y1 - y0) || 1, k = mat === "kit", tile = mat === "shingle" ? 4 : 3; let L = 0; for (let i = 0; i < runs.length; i++) { const E = runs[i][0], along = p => ((p[0] - pts[i][0]) * E.ux + (p[1] - pts[i][1]) * E.uy + L) / tile, V = (p, y, v) => [p[0], y, p[1], k ? plain[0] : along(p), k ? plain[1] : v / tile], n = (y1 - y0) / run, up = (d0 - d1) / run; b.quad(V(A[i], y0, 0), V(A[i + 1], y0, 0), V(B[i + 1], y1, run), V(B[i], y1, run), down ? [0, -1, 0] : [E.nx * n, up, E.ny * n], col); L += Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]); } };
-      sweep(D, 3.15, D, 3.95, "kit", wt); sweep(D, 3.95, D + 0.18, 3.95, "kit", mul(wt, 0.7), 1); sweep(D + 0.18, 3.95, D + 0.18, EAVE, "kit", wt); sweep(0, 3.15, D, 3.15, "kit", [0.8, 0.78, 0.74], 1); sweep(D + 0.18, 3.98, D + 0.18, 4.03, "kit2", [0.55, 0.55, 0.53]);
-      sweep(D + 0.18, EAVE, 0.3, TOP, "shingle", gy); sweep(0.3, TOP - 0.02, 0.3, TOP + 0.5, "kit", wt); sweep(0.3, TOP + 0.3, 0.48, TOP + 0.3, "kit", mul(wt, 0.6), 1); sweep(0.48, TOP + 0.3, 0.48, TOP + 0.5, "kit", wt); sweep(0.48, TOP + 0.5, -0.4, TOP + 0.5, "kit", wt); sweep(-0.4, 5.4, -0.4, TOP + 0.5, "kit", mul(wt, 0.75));
-      for (const e of [0, runs.length]) { const q = d => ring(d)[e], V = (d, y) => [q(d)[0], y, q(d)[1], ...plain], E = runs[Math.min(e, runs.length - 1)][0], s = e ? 1 : -1, n = [E.ux * s, 0, E.uy * s], b = bucket("kit"); b.quad(V(0, 3.15), V(D, 3.15), V(D, EAVE), V(0, EAVE), n, wt); b.tri(V(0.3, EAVE), V(D + 0.18, EAVE), V(0.3, TOP), n, wt); b.quad(V(-0.4, EAVE), V(0.3, EAVE), V(0.3, TOP + 0.5), V(-0.4, TOP + 0.5), n, wt); }
+      sweep(D, 3.15, D, 3.95, "kit", gn); sweep(D, 3.95, D + 0.18, 3.95, "kit", mul(gn, 0.7), 1); sweep(D + 0.18, 3.95, D + 0.18, EAVE, "kit", gn); sweep(0, 3.15, D, 3.15, "kit", [0.8, 0.78, 0.74], 1); sweep(D + 0.18, 3.98, D + 0.18, 4.03, "kit2", dk);
+      sweep(D + 0.18, EAVE, 0.3, TOP, "shingle", gy); sweep(0.3, TOP - 0.02, 0.3, TOP + 0.5, "kit", dk); sweep(0.3, TOP + 0.3, 0.48, TOP + 0.3, "kit", mul(dk, 0.6), 1); sweep(0.48, TOP + 0.3, 0.48, TOP + 0.5, "kit", dk); sweep(0.48, TOP + 0.5, -0.4, TOP + 0.5, "kit", dk); sweep(-0.4, 5.4, -0.4, TOP + 0.5, "kit", mul(dk, 0.75));
+      for (const e of [0, runs.length]) { const q = d => ring(d)[e], V = (d, y) => [q(d)[0], y, q(d)[1], ...plain], E = runs[Math.min(e, runs.length - 1)][0], s = e ? 1 : -1, n = [E.ux * s, 0, E.uy * s], b = bucket("kit"); b.quad(V(0, 3.15), V(D, 3.15), V(D, EAVE), V(0, EAVE), n, gn); b.tri(V(0.3, EAVE), V(D + 0.18, EAVE), V(0.3, TOP), n, gn); b.quad(V(-0.4, EAVE), V(0.3, EAVE), V(0.3, TOP + 0.5), V(-0.4, TOP + 0.5), n, gn); }
       runs.forEach(([E, u0, u1], i) => { const a = i && runs[i - 1][0], c = runs[i + 1], out = (P, s) => P ? (P.nx * E.ux + P.ny * E.uy) * s : 0, w0 = u0 + (out(a, 1) < 0 ? -D + 0.4 : out(a, 1) > 0 ? D : 0.4), w1 = u1 + (c ? out(c[0], 1) > 0 ? D - 0.4 : -D : -0.4), n = Math.max(1, Math.round((w1 - w0) / 4.7));      // brick posts, one on every outside corner
-        for (let j = out(a, 1) < 0 ? 1 : 0; j <= n; j++) { const u = w0 + (w1 - w0) * j / n; bump(E, u - 0.34, u + 0.34, 0, 3.15, D - 0.74, D - 0.06, br, "brick"); bump(E, u - 0.4, u + 0.4, 2.95, 3.15, D - 0.8, D, wt); if (j < n) { const [x, z] = at(E, w0 + (w1 - w0) * (j + 0.5) / n, D / 2); tube(x, z, 0.14, 3.08, 3.14, [3.4, 2.9, 2], "kit", 0.14, 8, 0); } }
+        for (let j = out(a, 1) < 0 ? 1 : 0; j <= n; j++) { const u = w0 + (w1 - w0) * j / n; bump(E, u - 0.34, u + 0.34, 0, 3.15, D - 0.74, D - 0.06, br, "brick"); bump(E, u - 0.4, u + 0.4, 2.95, 3.15, D - 0.8, D, gn); if (j < n) { const [x, z] = at(E, w0 + (w1 - w0) * (j + 0.5) / n, D / 2); tube(x, z, 0.14, 3.08, 3.14, [3.4, 2.9, 2], "kit", 0.14, 8, 0); } }
         const p0 = at(E, w0 - 0.4, 0), p1 = at(E, w1 + 0.4, 0), o = D + 0.3; flat([p0[0], p0[1], p1[0], p1[1], p1[0] + E.nx * o, p1[1] + E.ny * o, p0[0] + E.nx * o, p0[1] + E.ny * o], [], 0.063 + i * 0.004, "concrete", [0.96, 0.93, 0.88]); });
     }
     // arches with little panes, the same all the way down
     function fronts(E, u0, u1, n, door) { const w = (u1 - u0) / n; for (let i = 0; i < n; i++) { const u = u0 + (i + 0.5) * w; if (door.includes(i)) { kit(E, u - 1.05, u + 1.05, 0.04, 2.5, 0.06, K.shopdoor, [1, 1, 1], i); bump(E, u - 1.2, u + 1.2, 2.5, 2.66, 0, 0.14, wt); for (const s of [-1.13, 1.13]) bump(E, u + s - 0.07, u + s + 0.07, 0, 2.5, 0, 0.14, wt); } else windw(E, u, Math.min(2.5, w - 1), 0.5, 2.4, K.arch, i * 3 + 1, { trim: wt }); } E.res.push([u0, u1]); }
     const side = (S, x, y) => S.Es.filter(e => e.nx * x + e.ny * y > 0.9), base = (b, S) => { S.wall = "brick"; S.pm = "brick"; walls(b.p, 0, b.h, "brick", br, 3.2, 3, false); };
     return {
-      ...LOCKEDUP.build({ ...T, arcade, base, side }),      // the other end of the strip
+      ...LOCKEDUP.build({ ...T, arcade, base, side, dk }),      // the other end of the strip
       [NAME](b, S) {
-        const long = l => l.sort((x, y) => y.l - x.l)[0], M = long(side(S, 0, 1)), W = long(side(S, -1, 0)), Ea = long(side(S, 1, 0)), l = M.l; base(b, S); deck(b, b.p, b.h, 0.3, "brick", br, wt, S.R, { units: 2 });
+        const long = l => l.sort((x, y) => y.l - x.l)[0], M = long(side(S, 0, 1)), W = long(side(S, -1, 0)), Ea = long(side(S, 1, 0)), l = M.l; base(b, S); deck(b, b.p, b.h, 0.3, "brick", br, dk, S.R, { units: 2 });
         arcade([[Ea, Ea.l - 3.5, Ea.l], [M, 0, l], [W, 0, W.l]]); b.signMax = 0.01; b.signY = TOP + 0.9;
         const n = 6, w = (l - 1) / n, U = i => 0.5 + (i + 0.5) * w; fronts(M, 0.5, l - 0.5, n, [3]); fronts(W, 0.5, W.l - 1, 6, []);
         for (const i of [0, 1, 2, 4, 5]) sign(M, "shelf", U(i), 0.62, 2.3, 0.06, 1, [i * 0.18, i * 0.18 + 0.28]); sign(M, "neon", U(4), 1.85, 1.5, 0.08); sign(M, "cold", U(2), 1.72, 1.25, 0.08); sign(M, "party", U(1), 1.72, 1.25, 0.08); sign(M, "hours", U(3) + 1.95, 1.2, 1.2, 0.05); sign(M, "toast", l / 2, 2.72, 3.6, 0.05);
@@ -87,7 +87,7 @@ const DUDDS = (() => {
       },
       // the one in the middle. it's been about to open since march
       "dudds strip"(b, S) {
-        base(b, S); deck(b, b.p, b.h, 0.3, "brick", br, wt, S.R, { units: 2 }); const M = side(S, 0, 1).sort((p, q) => q.l - p.l)[0], step = side(S, 1, 0).filter(e => e.l < 6)[0];
+        base(b, S); deck(b, b.p, b.h, 0.3, "brick", br, dk, S.R, { units: 2 }); const M = side(S, 0, 1).sort((p, q) => q.l - p.l)[0], step = side(S, 1, 0).filter(e => e.l < 6)[0];
         arcade([[step, 0, step.l], [M, 0, M.l]]); fronts(M, 0.5, M.l - 0.5, 5, [0, 3]); for (const E of S.Es) if (E !== M && E !== step) backs(b, S, E, 3, { pier: br, dock: 1 }); b.proud = [];
       },
     };
