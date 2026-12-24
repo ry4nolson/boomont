@@ -44,16 +44,17 @@ const MOVIE = /[?&]stress\b/.test(location.search) && (() => {
   // the light's always green for the star of the show, and red for everybody who'd have hit it
   const light = window.signalState; window.signalState = (c, axis) => { const m = cur && cur.lights && cur.lights.get(c); return m && m.s > cur.s - 8 && m.s < cur.s + 110 ? axis === m.axis ? "g" : "r" : light(c, axis); };
   function lightsOn(l) { const m = new Map(); (MAP.ctrls || []).forEach((c, i) => { for (let k = 0; k < l.P.length; k += 2) { const p = l.P[k]; if (Math.hypot(p[0] - c.x, p[1] - c.y) > 14) continue; const h = aim(l, k * STEP, 6, 6), d = Math.abs(((h - Math.PI / 2 - c.a) % Math.PI + Math.PI) % Math.PI); m.set(i, { s: k * STEP, axis: d < Math.PI / 4 || d > Math.PI * 3 / 4 ? 0 : 1 }); break; } }); return m; }
-  // how fast you can go without hitting whoever's in the way. people way up the road in your lane are gone before you'd notice
+  // how fast you can go without hitting whoever's in the way. they get hurried along, and if that's not enough they're gone the first time the camera isn't on them
+  const lose = (o, now) => { const l = o.isPed ? people : cars, i = l.indexOf(o); if (i < 0 || o.away || !now && !NPC.hiddenSpot(o.x, o.y, 6)) return false; l.splice(i, 1); return true; };
   function room(c, dt) {
     let v = 99, who = null; const l = c.line, near = NPC.near(car.x + Math.sin(car.a) * 45, car.y - Math.cos(car.a) * 45, 70);
     for (const o of near) {
       if (o === car || o === player || o.dead) continue; const dx = o.x - car.x, dy = o.y - car.y, d = dx * Math.sin(car.a) - dy * Math.cos(car.a); if (d < 1 || d > 115) continue;
       let at = -1, side = 9; for (let s = Math.max(2, d * 0.7); s < d * 1.5 + 6; s += 4) { const p = spot(l, c.s + s), q = Math.hypot(p[0] - o.x, p[1] - o.y); if (q < side) { side = q; at = s; } }
-      if (side > (o.isPed ? 1.8 : 2.6) || Math.abs((o.z || 0) - spot(l, c.s + at)[2]) > 2.5) continue; if (at > 75 && !o.isPed && cars.includes(o)) { cars.splice(cars.indexOf(o), 1); continue; }
+      if (side > (o.isPed ? 1.8 : 2.6) || Math.abs((o.z || 0) - spot(l, c.s + at)[2]) > 2.5) continue; if (at > 75 && !o.isPed) { if (!lose(o)) o.out = 1; continue; } if (o.mode === "lane") o.panic = Math.max(o.panic || 0, 0.3);
       const gap = at - (o.isPed ? 5 : car.len / 2 + o.len / 2 + 3), theirs = Math.max(0, (o.vx || 0) * Math.sin(car.a) - (o.vy || 0) * Math.cos(car.a)), q = gap < 0 ? 0 : Math.sqrt(theirs * theirs + 2 * 5 * gap); if (q < v) { v = q; who = o; }
     }
-    if (who && c.v < 1.5) { if ((c.stuck = (c.stuck || 0) + dt) > 1.6) { c.stuck = 0; const l = who.isPed ? people : cars; if (l.includes(who)) l.splice(l.indexOf(who), 1); } } else c.stuck = 0;
+    if (who && c.v < 1.5) { if ((c.stuck = (c.stuck || 0) + dt) > 1.6) { c.stuck = 0; if (!lose(who)) who.out = 1; } } else c.stuck = 0;
     return v;
   }
   function roll(c, dt) {
@@ -96,6 +97,7 @@ const MOVIE = /[?&]stress\b/.test(location.search) && (() => {
   }
   const PLAY = { down: 0, behind: 2, seat: 4 };
   function cut(c, i) {
+    for (const o of [...cars, ...people]) if (o.out) lose(o, true);      // the picture's changing anyway
     const [name, secs, side] = c.scene.shots[i]; now = { name, secs, i, t: 0, o: { side: i & 1 ? -1 : 1 } }; look.yaw = look.p = look.px = look.py = 0; camYaw = camBase = car.a; camX = car.x; camY = car.y; env.cine = null; env.camMode = PLAY[name] ?? 2;
     if (side) now.o.side = side; else if (name === "side" || name === "wheel" || name === "front") { let best = 0; for (const s of [1, -1]) { let n = 0; for (let k = 0; k < 6; k++) { const p = spot(c.line, c.s + c.v * secs * k / 5), h = aim(c.line, c.s + c.v * secs * k / 5, 6, 6); n += seen(p[0] + Math.cos(h) * 8.5 * s, p[1] + Math.sin(h) * 8.5 * s, p[2] + 1.7, p); } if (n + (s > 0 ? 0.1 : 0) > best) { best = n + (s > 0 ? 0.1 : 0); now.o.side = s; } } }
     if (name === "pass" || name === "far") { const o = stand(c, secs, name === "far"); if (o) now.o = o; else now.name = "orbit"; }
