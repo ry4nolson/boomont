@@ -16,16 +16,16 @@ const R3 = (() => {
   // ---------------------------------------------------------------- time of day
   // hour, sun color, sun strength, sky light, ground light, ambient strength, sky top, horizon, exposure, tint, saturation
   const DAY = [
-    [0,    [0.42, 0.52, 0.8], 0.55, [0.28, 0.33, 0.46], [0.13, 0.13, 0.15], 1.05, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
-    [5.2,  [0.42, 0.52, 0.8], 0.5,  [0.28, 0.33, 0.46], [0.13, 0.13, 0.15], 1.05, [0.01, 0.016, 0.05],   [0.07, 0.06, 0.11], 1.25, [0.97, 1.0, 1.07], 1.02],
+    [0,    [0.42, 0.52, 0.8], 0.42, [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
+    [5.2,  [0.42, 0.52, 0.8], 0.4,  [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.01, 0.016, 0.05],   [0.07, 0.06, 0.11], 1.25, [0.97, 1.0, 1.07], 1.02],
     [6.5,  [1.0, 0.56, 0.3],   2.4,  [0.44, 0.49, 0.64], [0.24, 0.2, 0.17], 1.0, [0.09, 0.17, 0.4],     [0.9, 0.46, 0.3],   1.12, [1.03, 1.01, 0.95], 1.05],
     [8.2,  [1.0, 0.87, 0.68],  4.3,  [0.6, 0.73, 0.95], [0.32, 0.3, 0.2],  0.9,  [0.12, 0.29, 0.72],     [0.5, 0.66, 0.88],  1.24, [1.02, 1.0, 0.97], 1.1],
     [13,   [1.0, 0.95, 0.85],  5.2,  [0.62, 0.78, 1.0],   [0.36, 0.34, 0.24], 0.8, [0.09, 0.26, 0.74],    [0.46, 0.64, 0.9],  1.14, [1.02, 1.0, 0.97], 1.12],
     [16.8, [1.0, 0.83, 0.6],  5.1,  [0.58, 0.7, 0.93],   [0.34, 0.3, 0.2],  0.78,  [0.11, 0.26, 0.66],    [0.6, 0.66, 0.76],   1.24, [1.04, 1.0, 0.95], 1.12],
     [18.7, [1.0, 0.6, 0.31],    4.4,  [0.52, 0.56, 0.72],  [0.34, 0.25, 0.19], 1.0, [0.12, 0.16, 0.4],     [1.0, 0.5, 0.28],  1.6,  [1.05, 1.02, 0.93], 1.08],
-    [19.7, [0.8, 0.32, 0.3],   0.7,  [0.3, 0.27, 0.5],   [0.13, 0.1, 0.13], 0.85, [0.045, 0.05, 0.17],   [0.42, 0.18, 0.22], 1.25, [1.02, 0.99, 1.03], 1.05],
-    [20.8, [0.42, 0.52, 0.8], 0.5,  [0.28, 0.33, 0.46], [0.13, 0.13, 0.15], 1.05, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
-    [24,   [0.42, 0.52, 0.8], 0.55, [0.28, 0.33, 0.46], [0.13, 0.13, 0.15], 1.05, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
+    [19.7, [0.9, 0.42, 0.28],  0.6,  [0.25, 0.27, 0.42],  [0.13, 0.1, 0.1], 0.8, [0.04, 0.065, 0.19],   [0.5, 0.235, 0.17], 1.25, [1.02, 1.0, 1.0], 1.05],
+    [20.8, [0.42, 0.52, 0.8], 0.4,  [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
+    [24,   [0.42, 0.52, 0.8], 0.42, [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
   ];
   function dayAt(h) {
     let i = 0; while (DAY[i + 1][0] < h) i++;
@@ -45,7 +45,7 @@ const R3 = (() => {
   // on a wet street you see every light twice, and the second one slides as you drive. it sits where the bounce lines up with the camera
   // rough pavement smears it toward you, more the flatter you're looking at it. far off ones fade out, they only ever looked like spots
   const smear = [1, 1, 1, 1];
-  function shine(x, y, z, r, cr, cg, cb, k) { if (env.wet < 0.1) return; const H = Math.max(4, camera.position.y), dx = camera.position.x - x, dy = camera.position.z - y, t = z / (z + H), f = Math.hypot(dx, dy) / (z + H), w = k * env.wet * clamp((5.5 - f) / 3, 0, 1); if (w <= 0) return; smear[0] = 1 + f * 1.5; light(x + dx * t, y + dy * t, r, cr * w, cg * w, cb * w, 3, Math.atan2(dx, -dy), smear); }
+  function shine(x, y, z, r, cr, cg, cb, k) { if (env.wet < 0.1 || U.uMirK.value.x > 0.5) return; const H = Math.max(4, camera.position.y), dx = camera.position.x - x, dy = camera.position.z - y, t = z / (z + H), f = Math.hypot(dx, dy) / (z + H), w = k * env.wet * clamp((5.5 - f) / 3, 0, 1); if (w <= 0) return; smear[0] = 1 + f * 1.5; light(x + dx * t, y + dy * t, r, cr * w, cg * w, cb * w, 3, Math.atan2(dx, -dy), smear); }
   // how far each quarter of a headlight beam gets before it hits a wall. looked up a few times a second, not every frame
   function beamCut(a) {
     if (a.cut && a.cutT > U.uT.value && a.cutT < U.uT.value + 1) return a.cut; a.cutT = U.uT.value + 0.08 + Math.random() * 0.05; const c = a.cut || (a.cut = [1, 1, 1, 1]), fx = Math.sin(a.a), fy = -Math.cos(a.a), L = a.len / 2, R = 34;
@@ -67,16 +67,34 @@ const R3 = (() => {
     camera.layers.set(1); const bg = scene.environment; scene.environment = null; scene.overrideMaterial = htM; const sh = renderer.shadowMap.enabled; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(htT); renderer.setClearColor(0, 1); renderer.autoClear = true; U.uHt.value = null; for (const t in trees) if (trees[t].src) sift(trees[t], true); renderer.render(scene, camera); for (const t in trees) if (trees[t].src) sift(trees[t]);      // this one looks down on all of them
     U.uHt.value = htT.texture; scene.overrideMaterial = null; scene.environment = bg; renderer.shadowMap.autoUpdate = true; camera.layers.set(0);
   }
+  // ---------------------------------------------------------------- the wet street
+  // everything on layer 4 (walls, signs, cars, lamps, sky) drawn again from under the road, small, into one picture. the road shader lays it down.
+  // no trees, people, ground or shadows, and nothing far off. quality.wet is how much smaller than the screen, 0 is off, and then shine() does it the cheap way
+  const wetCam = new THREE.PerspectiveCamera(), wetF = new THREE.Vector3(), wetU = new THREE.Vector3(); let wetT = null, wetRest = false;
+  function wetStart(focus, lo) {
+    wetY = (focus.z || 0) + 0.1; wetOn = !!quality.wet && env.wet > 0.02 && !env.cine; U.uMirK.value.set(wetOn ? 1 : 0, lo, quality.wet === 2 ? 1.2 : 0.4, wetY); if (!wetOn) return;
+    const w = Math.max(2, Math.round(Wd * pr / quality.wet)), h = Math.max(2, Math.round(Hd * pr / quality.wet)); if (!wetT || wetT.width !== w || wetT.height !== h) { if (wetT) wetT.dispose(); wetT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); U.uMir.value = wetT.texture; }
+  }
+  function wetDraw(mirror) {
+    if (!wetOn) return; if (COCKPIT.on) { if (mirror || wetRest) { wetRest = false; return; } wetRest = quality.mir !== 2; }      // the driver's seat has the least room to spare, so it takes turns with the mirrors there
+    const e = camera.matrixWorld.elements, c = wetCam; c.position.set(camera.position.x, 2 * wetY - camera.position.y, camera.position.z); c.up.set(e[4], -e[5], e[6]); c.lookAt(wetF.set(c.position.x - e[8], c.position.y + e[9], c.position.z - e[10])); c.fov = camera.fov; c.aspect = camera.aspect; c.near = 0.5; c.far = COCKPIT.on ? 220 : 350; c.updateProjectionMatrix(); c.updateMatrixWorld(); c.layers.set(4);
+    U.uMirM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse);
+    const vis = sky.visible, cam = U.uCam.value, r = U.uFadeR.value, au = renderer.shadowMap.autoUpdate, mir = U.uMir.value; sky.visible = true; cam.copy(c.position); U.uFadeR.value = 0.01; U.uMir.value = null; renderer.shadowMap.autoUpdate = false; pC.m.uniforms.uPxH.value = c.projectionMatrix.elements[5] * wetT.height / 2;
+    for (const l of [veh, vehNear]) for (const t in l) if (l[t] && !l[t].wet) { l[t].wet = true; l[t].layers.enable(4); wetPile.push(l[t]); } mirE.setFromProjectionMatrix(M4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); for (const m of wetPile) sift(m, false, true);      // it can see tall things you can't
+    renderer.autoClear = true; renderer.setRenderTarget(wetT); renderer.render(scene, c);
+    for (const m of wetPile) sift(m); sky.visible = vis; cam.copy(camera.position); U.uFadeR.value = r; U.uMir.value = mir; renderer.shadowMap.autoUpdate = au;
+  }
+  const wetPile = [];
   function initLights() {
-    lmT = new THREE.WebGLRenderTarget(768, 768, { type: THREE.HalfFloatType, depthBuffer: false }); U.uLM.value = lmT.texture;
+    lmT = new THREE.WebGLMultipleRenderTargets(768, 768, 2, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); U.uLM.value = lmT.texture[0]; U.uLD.value = lmT.texture[1];      // how much light, and where it's coming from
     const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
     const at = (n, s) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(LMAX * s), s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; };
     lPos = at("iP", 3); lCol = at("iC", 3); lDir = at("iD", 2); lCut = at("iK", 4);
-    const m = new THREE.ShaderMaterial({ uniforms: { uLMc: U.uLMc, uHt: U.uHt, uHtB: U.uHtB, uTr: uTrace }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide,
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, uniforms: { uLMc: U.uLMc, uHt: U.uHt, uHtB: U.uHtB, uTr: uTrace }, transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide,
       vertexShader: `attribute vec3 iP, iC; attribute vec2 iD; attribute vec4 iK; uniform vec3 uLMc; varying vec2 q, wp; varying vec3 c, lp; varying vec4 cut; varying float t, rad;
         void main() { q = position.xy; c = iC; cut = iK; t = iD.x; vec2 p = q * iP.z; if (t > .5) { p = t > 2.5 ? vec2(q.x, -mix(q.y, q.y * .8 + .2, min(1., iK.x - 1.)) * iK.x) * iP.z * (mix(.6, .3, min(1., (iK.x - 1.) / 3.)) + .012 * max(0., iK.x - 4.)) : vec2(q.x * iP.z * (t > 1.5 ? .9 : .42), -(q.y * .5 + .5) * iP.z); float s = sin(iD.y), k = cos(iD.y); p = vec2(p.x * k - p.y * s, p.x * s + p.y * k); }
           wp = iP.xy + p; lp = vec3(iP.xy, iD.x > .5 ? 0. : max(iD.y, 2.4)); rad = iP.z; gl_Position = vec4((wp - uLMc.xy) / uLMc.z, 0., 1.); }`,
-      fragmentShader: `varying vec2 q, wp; varying vec3 c, lp; varying float t, rad; varying vec4 cut; uniform sampler2D uHt; uniform vec4 uHtB; uniform float uTr;
+      fragmentShader: `layout(location = 0) out vec4 oL; layout(location = 1) out vec4 oD; varying vec2 q, wp; varying vec3 c, lp; varying float t, rad; varying vec4 cut; uniform sampler2D uHt; uniform vec4 uHtB; uniform float uTr;
         void main() { float v;
           if (t > 2.5) { float d = dot(q, q); v = max(0., 1. - d); v *= v * exp(-d * 4.); }
           else if (t > 1.5) { vec2 m = vec2(q.x * .9, q.y * .5 + .5); float a = atan(m.x, m.y + .03); v = exp(-a * a * 1.6) * smoothstep(0., .12, m.y) * pow(1. - m.y, 2.) / (1. + m.y * m.y * 14.) * smoothstep(1., .5, abs(q.x)); }
@@ -84,18 +102,22 @@ const R3 = (() => {
           else if (t > .5) { float y = q.y * .5 + .5, w = .16 + y * .84, m = y * rad, a = atan(q.x * rad * .42, m + .5), kick = smoothstep(-.03, .12, a);
             v = (exp(-a * a * 30.) * 1.3 + exp(-pow((a - .06) / .09, 2.)) * .22 + exp(-a * a * 5.) * .3) * smoothstep(.3, 3.6, m) / (1. + pow(m / 13., 2.)) * smoothstep(.8 + .2 * kick, .3 + .15 * kick, y) * smoothstep(1., .7, abs(q.x)) * 1.7; float s = q.x / w, k = s < -.5 ? cut.x : s < 0. ? cut.y : s < .5 ? cut.z : cut.w; v *= 1. - smoothstep(k, k + .02, y); } else { float d = dot(q, q); v = max(0., 1. - d); v = v * v * (.05 + 1.2 * pow(1. + d * clamp(rad * rad / (lp.z * lp.z), 4., 12.), -1.5));
           // walk from the pavement up to the lamp. a building in the way means no light
-          if (uTr > .5 && uHtB.w > .5 && rad > 6. && v > .004) { float b = 0.; for (int i = 0; i < 7; i++) { float k = (float(i) + .4) / 7.; vec2 p = mix(wp, lp.xy, k); float h = textureLod(uHt, (p - uHtB.xy) / (2. * uHtB.z) + .5, 0.).g; b = max(b, smoothstep(.2, 1.6, h - lp.z * k)); } v *= 1. - b * .93; } } gl_FragColor = vec4(c * v, 1.); }` });
+          if (uTr > .5 && uHtB.w > .5 && rad > 6. && v > .004) { float b = 0.; for (int i = 0; i < 7; i++) { float k = (float(i) + .4) / 7.; vec2 p = mix(wp, lp.xy, k); float h = textureLod(uHt, (p - uHtB.xy) / (2. * uHtB.z) + .5, 0.).g; b = max(b, smoothstep(.2, 1.6, h - lp.z * k)); } v *= 1. - b * .93; } }
+          float w = t > 2.5 ? 0. : dot(c, vec3(.3, .5, .2)) * v; oL = vec4(c * v, 1.); oD = vec4(lp.xy - wp, t > .5 ? .75 : lp.z, 1.) * w; }` });
     lmMesh = new THREE.Mesh(g, m); lmMesh.frustumCulled = false; lmScene = new THREE.Scene(); lmScene.add(lmMesh);
   }
 
   // ---------------------------------------------------------------- particles: smoke, sparks, fire, water, and glow sprites
-  const PMAX = 1400, parts = []; let pnA = 0, pnB = 0, pA, pB;
+  const PMAX = 1400, parts = []; let pnA = 0, pnB = 0, pnC = 0, pA, pB, pC, wetOn = false, wetY = 0;
   // o: {x,y,z, vx,vy,vz, life, size, grow, r,g,b, a, drag, grav, add}
   function puff(o) { if (parts.length > 1100) parts.shift(); o.t = 0; o.rot = Math.random() * 7; parts.push(o); }
   // a light you can look at: a small hot lens and a faint halo around it. size is how far the halo gets, the lens is about a seventh of that
-  function glow(x, y, z, size, r, g, b) { pushP(pB, pnB, x, z, y, size, r, g, b, 1, 2); pnB++; }
+  function glow(x, y, z, size, r, g, b) { pushP(pB, pnB, x, z, y, size, r, g, b, 1, 2); pnB++; if (wetOn) upside(x, y, z, size, r, g, b); }
+  // the one in the wet street. way brighter than it looks straight on, because a real lamp is, and only the reflection has room for it
+  function upside(x, y, z, size, r, g, b) { pushP(pC, pnC, x, z, y, size * 1.8, r * 4.5, g * 4.5, b * 4.5, 1, 2); pnC++; }
   // the same, for a lamp that points somewhere (dx, dy, dz). most of them you can't see from behind or from on top. low is what's left when you're not in front of it
-  function aim(x, y, z, size, r, g, b, dx, dy, dz, low = 0) { const ex = camera.position.x - x, ey = camera.position.z - y, ez = camera.position.y - z, c = (ex * dx + ey * dy + ez * dz) / (Math.hypot(ex, ey, ez) || 1), k = Math.max(low, Math.min(1, c * 1.5 + 0.1)); if (k > 0.01) glow(x, y, z, size, r * k, g * k, b * k); }
+  function aim(x, y, z, size, r, g, b, dx, dy, dz, low = 0) { const ex = camera.position.x - x, ey = camera.position.z - y, ez = camera.position.y - z, c = (ex * dx + ey * dy + ez * dz) / (Math.hypot(ex, ey, ez) || 1), face = c => Math.max(low, Math.min(1, c * 1.5 + 0.1)), k = face(c); if (k > 0.01) { pushP(pB, pnB, x, z, y, size, r * k, g * k, b * k, 1, 2); pnB++; }
+    if (wetOn) { const e = 2 * wetY - camera.position.y - z, q = face((ex * dx + ey * dy + e * dz) / (Math.hypot(ex, ey, e) || 1)); if (q > 0.01) upside(x, y, z, size, r * q, g * q, b * q); } }      // seen from down in the puddle, a street light points right at you
   // a soft patch of lit up air
   function haze(x, y, z, size, r, g, b) { pushP(pB, pnB, x, z, y, size, r, g, b, 1, 3); pnB++; }
   function pushP(P, i, X, Y, Z, s, r, g, b, a, kind) { if (i >= PMAX) return; P.p.setXYZW(i, X, Y, Z, s); P.c.setXYZW(i, r, g, b, a); P.k.setX(i, kind); }
@@ -108,9 +130,9 @@ const R3 = (() => {
         vertexShader: `uniform float uPxH; attribute vec4 iP, iC; attribute float iK; varying vec2 q; varying vec4 c; varying float k; void main() { q = position.xy; c = iC; k = iK; vec4 v = modelViewMatrix * vec4(iP.xyz, 1.); float s = iP.w; if (iK > 1.5 && iK < 2.5) { float m = 7. * max(1., -v.z) / uPxH; if (s < m) { c.rgb *= pow(s / m, 1.2); s = m; } } v.xy += q * s; if (iK > 1.5) v.xyz += normalize(-v.xyz) * .8; gl_Position = projectionMatrix * v; }`,
         fragmentShader: `uniform sampler2D uNoise; uniform vec3 uAmb; varying vec2 q; varying vec4 c; varying float k; void main() { float d = dot(q, q); if (d > 1.) discard; float a = 1. - d;
           ${add ? "a = k > 2.5 ? a * a * a : k > 1.5 ? smoothstep(.17, .09, sqrt(d)) + .13 * a * a / (1. + d * 70.) : a * a * (.5 + texture2D(uNoise, q * .3 + c.xy).r); gl_FragColor = vec4(c.rgb * a * c.a, 1.);" : "a *= smoothstep(.25, .75, texture2D(uNoise, q * .22 + vec2(c.a, k)).r + a * .45); gl_FragColor = vec4(c.rgb * uAmb, a * c.a);"} }` });
-      const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = add ? 11 : 10; scene.add(mesh); P.m = m; return P;
+      const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = add ? 11 : 10; scene.add(mesh); P.m = m; P.mesh = mesh; return P;
     };
-    pA = mk(false); pB = mk(true);
+    pA = mk(false); pB = mk(true); pC = mk(true); pC.mesh.layers.set(4);
   }
   function stepParticles(dt) {
     let n = 0;
@@ -234,14 +256,15 @@ const R3 = (() => {
     renderer.shadowMap.enabled = true; { const f = renderer.shadowMap.render; renderer.shadowMap.render = (...a) => { for (const m of moving) m.count = m.casts; f.apply(renderer.shadowMap, a); for (const m of moving) m.count = m.shown; }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
     $("gl").appendChild(renderer.domElement);
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 3000);
-    hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target);
+    hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target); for (const l of [hemi, sun]) l.layers.enable(4);
     WORLD.init(scene, renderer); PHOTO.init(renderer);
     skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uStars: { value: 0 }, uOver: { value: 0 }, uTime: U.uT, uN: U.uNoise }, vertexShader: "varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }", fragmentShader: SKY_FRAG });
-    sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; scene.add(sky);
+    sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; sky.layers.enable(4); scene.add(sky);
     // reflections for a few times of day, rendered once
     const pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), s2 = new THREE.Mesh(sky.geometry, skyMat.clone()); s2.material.uniforms.uN = U.uNoise; s2.material.vertexShader = "varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }"; es.add(s2);
     for (const [h, o] of [[0, 0], [6.6, 0], [12, 0], [18.7, 0], [12, 1]]) { const d = dayAt(h), u = s2.material.uniforms; setSky(u, d, h, o); u.uStars.value = 0; const t = pm.fromScene(es, 0.02, 1, 1000).texture; envs.push([o ? 99 : h, t]); }
     initHeights(); initLights(); initParticles(); initDecals(); initThings(); COCKPIT.init(scene);
+    for (const k of ["lamp", "finelamp", "signal", "powerpole", "lotlamp"]) { props[k].layers.enable(4); wetPile.push(props[k]); }
     // post
     fsScene = new THREE.Scene(); fsCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); fsQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsQuad.frustumCulled = false; fsScene.add(fsQuad);
     const sm = (frag, u) => new THREE.ShaderMaterial({ vertexShader: FS_VERT, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false }), v = x => ({ value: x });
@@ -298,14 +321,14 @@ const R3 = (() => {
     camera.position.copy(camPos); camera.lookAt(camLook); const wide = mode >= 2 && !focus.isPed ? 58 + Math.min(16, Math.hypot(focus.vx, focus.vy) * 0.32) : mode >= 2 || env.cine ? 55 : FOV; camera.fov += (wide - camera.fov) * (mode >= 2 ? Math.min(1, dt * 4) : 1); if (env.cine && env.cine.fov) camera.fov = env.cine.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
   function frame(dt, focus) {
-    frameDt = dt; ln = pnA = pnB = 0; U.uT.value = (U.uT.value + dt) % 5000;
+    frameDt = dt; ln = pnA = pnB = pnC = 0; U.uT.value = (U.uT.value + dt) % 5000;
     GLIDE.before(camera, focus); setCamera(dt, focus); GLIDE.after(camera, focus, dt, camPos, camLook, FOV);
     const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low, far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far ? 620 : Math.max(Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60), dip ? 180 : 0);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
     WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 4); lastX = vx; lastY = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
     // sun, sky, haze
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);
     U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = lerp(7, 2.2, lo); if (env.cine || COCKPIT.on) U.uFadeR.value = 0.01;
-    sun.color.setRGB(...d[1]); sun.intensity = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) + env.flash * 5; hemi.color.setRGB(...d[3]); hemi.groundColor.setRGB(...d[4]); hemi.intensity = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) + env.flash * 2;
+    sun.color.setRGB(...d[1]); sun.intensity = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) + env.flash * 5; hemi.color.setRGB(...d[3]); hemi.groundColor.setRGB(...d[4]); hemi.intensity = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * (0.25 + night * 0.65)) + env.flash * 2; if (night * over > 0) hemi.color.lerp(C.setRGB(0.3, 0.255, 0.23), night * over * 0.55);      // low clouds over a town glow a little orange
     setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uTopC.value.copy(skyMat.uniforms.uTop.value); U.uFogD.value = 2600 * Math.pow(lerp(620, 380, Math.max(over * 0.8, night * 0.3)) / 2600, lo); UNDER.hole(focus, U.uHole.value);
     let best = envs[0]; for (const e of envs) if (e[0] < 90 && Math.abs(e[0] - H) < Math.abs(best[0] - H)) best = e; if (H > 20.6) best = envs[0]; if (over > 0.5 && night < 0.5) best = envs[4]; scene.environment = best[1];
     // shadows follow the view, snapped to whole texels so edges don't crawl
@@ -315,7 +338,7 @@ const R3 = (() => {
     const mirror = COCKPIT.look(focus, quality.mir || 0); sight(sd, sxx, syy, span, mirror);
     // light map window
     PHOTO.update(cx, cy);
-    const lh = lerp(top * 1.02 + 10, 210, lo); U.uLMc.value.set(cx, cy, lh);
+    const lh = Math.ceil(lerp(top * 1.02 + 10, 210, lo) / 8) * 8 + 4, lt = lh / 12; U.uLMc.value.set(Math.round(cx / lt) * lt, Math.round(cy / lt) * lt, lh); wetStart(focus, lo);      // it moves 32 texels at a time, or the soft copies of it crawl
     const inLM = (x, y, r) => Math.abs(x - cx) < lh + r && Math.abs(y - cy) < lh + r;
 
     U.uSunL.value.copy(sun.color).multiplyScalar(sun.intensity * (1 - night)); U.uSunD.value.copy(sd); uTrace.value = quality.trace === false ? 0 : 1;
@@ -323,7 +346,7 @@ const R3 = (() => {
     drawVehicles(night, inLM); drawPeds(); COCKPIT.light(focus, dt, d, night, over);
     for (const f of hooks.frame) f(dt, night, inLM);
     stepParticles(dt);
-    for (const [P, n] of [[pA, pnA], [pB, pnB]]) { P.g.instanceCount = Math.min(PMAX, n); P.p.needsUpdate = P.c.needsUpdate = P.k.needsUpdate = true; }
+    for (const [P, n] of [[pA, pnA], [pB, pnB], [pC, pnC]]) { P.g.instanceCount = Math.min(PMAX, n); P.p.needsUpdate = P.c.needsUpdate = P.k.needsUpdate = true; }
     pB.m.uniforms.uPxH.value = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; pA.m.uniforms.uAmb.value.setRGB(...d[3]).multiplyScalar(0.5 + d[2] * 0.12);
     if (dDirty) { dp.needsUpdate = dc.needsUpdate = true; dDirty = false; }
     lmMesh.geometry.instanceCount = ln; lPos.needsUpdate = lCol.needsUpdate = lDir.needsUpdate = lCut.needsUpdate = true;
@@ -332,7 +355,7 @@ const R3 = (() => {
     if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
     heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset(); renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam);
-    if (mirror) { for (const m of moving) sift(m, false, true); GRASS.hide(true); } COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) { for (const m of moving) sift(m); GRASS.hide(false); }      // the mirrors look the other way, so they get their own pile
+    wetDraw(mirror); if (mirror) { mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)); for (const m of moving) sift(m, false, true); GRASS.hide(true); } COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) { for (const m of moving) sift(m); GRASS.hide(false); }      // the mirrors look the other way, so they get their own pile
     renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
     // not in the driver's seat. the dash is 40 cm away with its own depth, and that view has the least room to spare
     const occ = occA && !COCKPIT.on; if (occ) { const e = camera.projectionMatrix.elements, q = matOcc.uniforms; q.tD.value = hdr.depthTexture; q.uPx.value.set(1 / occA.width, 1 / occA.height); q.uFull.value.set(hdr.width, hdr.height); q.uNF.value.set(camera.near, camera.far); q.uPr.value.set(1 / e[0], 1 / e[5], 0, 0); q.uFar.value = lo > 0.5 ? 130 : 900; pass(matOcc, occA); matOB.uniforms.tA.value = occA.texture; matOB.uniforms.uPx.value.set(1 / occA.width, 1 / occA.height); pass(matOB, occB); }
