@@ -95,8 +95,8 @@ const SFX = (() => {
       const c = b.v; if (!c) continue; const two = c.type === "dirtbike", d = Math.hypot(c.x - car.x, c.y - car.y), s = Math.hypot(c.vx, c.vy), G = [0, 6, 10, 15, 21, 29, 60]; if (s > G[b.gear + 1] * 0.96 && b.gear < 5) { b.gear++; b.cut = 0.13; } else if (b.gear > 0 && s < G[b.gear] * 0.72) b.gear--; b.cut = Math.max(0, (b.cut || 0) - dt);
       const acc = c.accS || 0, gas = clamp(0.45 + acc * 0.2 + (c.pop > 0 ? 0.3 : 0), 0.08, 1), on = b.cut > 0 ? 0.15 : gas, want = s < 1.5 ? 0.13 + (c.rev > 0 ? 0.65 : 0) : 0.18 + 0.72 * clamp(s / G[b.gear + 1], 0, 1) + gas * 0.1; b.r += (want - b.r) * Math.min(1, dt * (want > b.r ? 8 : 6)); const flut = 1 + 0.025 * Math.sin(t * 31 + c.id) * (1 - gas) + 0.012 * Math.sin(t * 7.3 + c.id * 2);
       // coming at you it's higher, going away it's lower
-      const dop = d > 3 ? clamp(1 - ((c.vx - (car.vx || 0)) * (c.x - car.x) + (c.vy - (car.vy || 0)) * (c.y - car.y)) / d / 343, 0.88, 1.14) : 1, f = (two ? 62 + b.r * 250 : 38 + b.r * 128) * flut * dop, q = at(c.x, c.y), k = 1 / (1 + (d / 34) ** 1.25) * clamp((HEAR - d) / 90, 0, 1), night = 1 + 0.5 * U.uNight.value;
-      for (const o of b.o) set(o.frequency, f * o.k, 0.025); set(b.body.frequency, two ? 620 + b.r * 1500 : 240 + b.r * 620, 0.04); set(b.far.frequency, (300 + 5200 / (1 + (d / 55) ** 1.4)) * (0.55 + on * 0.45), 0.05); set(b.g.gain, k * (0.35 + 0.65 * on) * (two ? 0.075 : 0.085) * night, 0.05); set(b.p.pan, q.p, 0.08);
+      const dop = d > 3 ? clamp(1 - ((c.vx - (car.vx || 0)) * (c.x - car.x) + (c.vy - (car.vy || 0)) * (c.y - car.y)) / d / 343, 0.88, 1.14) : 1, f = (two ? 62 + b.r * 250 : 38 + b.r * 128) * flut * dop, q = at(c.x, c.y), k = 1 / (1 + (d / 60) ** 1.1) * clamp((HEAR - d) / 90, 0, 1), night = 1 + 0.9 * U.uNight.value;
+      for (const o of b.o) set(o.frequency, f * o.k, 0.025); set(b.body.frequency, two ? 620 + b.r * 1500 : 240 + b.r * 620, 0.04); set(b.far.frequency, (340 + 5200 / (1 + (d / 85) ** 1.25)) * (0.55 + on * 0.45), 0.05); set(b.g.gain, k * (0.35 + 0.65 * on) * (two ? 0.075 : 0.085) * night, 0.05); set(b.p.pan, q.p, 0.08);
     }
   }
   let thunderT = 8;
