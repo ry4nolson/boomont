@@ -377,17 +377,19 @@ void main() {
   gl_FragColor = vec4(c, 1.);
 }`;
 const COMPOSITE_FRAG = `
-varying vec2 vUv; uniform sampler2D tA, tB, tO; uniform float uOcc, uExp, uBloom, uVig, uGrain, uSat, uAb, uHurt, uT, uFlash, uGrey, uCon; uniform vec3 uTint, uLift;
+varying vec2 vUv; uniform sampler2D tA, tB, tO, tR; uniform vec3 uRay; uniform float uGrade, uOcc, uExp, uBloom, uVig, uGrain, uSat, uAb, uHurt, uT, uFlash, uGrey, uCon; uniform vec3 uTint, uLift;
 vec3 aces(vec3 x) { const mat3 a = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777), b = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602);
   x = a * x; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .4329510) + .238081); return clamp(b * x, 0., 1.); }
 void main() {
   vec2 c = vUv - .5; float r = dot(c, c); vec2 o = c * r * uAb;
   vec3 h = vec3(texture2D(tA, vUv - o).r, texture2D(tA, vUv).g, texture2D(tA, vUv + o).b);
   if (uOcc > 0.) h *= mix(1., texture2D(tO, vUv).r, uOcc);
-  h = h + texture2D(tB, vUv).rgb * uBloom;
+  h = h + texture2D(tB, vUv).rgb * uBloom; if (uRay.r > 0.) h += texture2D(tR, vUv).r * uRay;
   h *= uExp * (1. + uFlash); h = aces(h);
   h = pow(h, vec3(1. / 2.2));
   h = mix(vec3(dot(h, vec3(.3, .59, .11))), h, uSat); h = (h - .5) * uCon + .5; h = h * uTint + uLift * (1. - h); { float mx = max(h.r, max(h.g, h.b)), mn = min(h.r, min(h.g, h.b)); h = mix(h, vec3(dot(h, vec3(.3, .59, .11))), .3 * smoothstep(.4, .95, mx - mn)); }      // nothing outside is that red
+  // sunlight is warm and what it misses is lit by the sky, so the bright half leans gold and the dark half leans blue green
+  { float l = dot(h, vec3(.3, .59, .11)); h += uGrade * (vec3(-.03, .004, .022) * smoothstep(.5, .08, l) * smoothstep(0., .1, l) + vec3(.018, .006, -.018) * smoothstep(.42, .85, l)); h = mix(h, h * h * (3. - 2. * h), .22 * uGrade); }
   h *= 1. - r * uVig; h = mix(h, vec3(.55, 0., 0.), uHurt * smoothstep(.12, .5, r));
   h = mix(h, vec3(dot(h, vec3(.3, .59, .11))), uGrey);
   h += (fract(sin(dot(vUv + fract(uT), vec2(12.9898, 78.233))) * 43758.5453) - .5) * uGrain;
@@ -415,6 +417,14 @@ void main() {
   float n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))), o = 0., R = clamp(z * .05, .7, 2.4); vec2 sc = min(vec2(R / z) / uPr.xy * .5, vec2(.16));
   for (int i = 0; i < 9; i++) { float k = (float(i) + n) / 9., a = (float(i) + n) * 2.399963; vec2 q = mid(me + vec2(cos(a), sin(a)) * sqrt(k) * sc); vec3 v = pos(q, lin(q)) - P; float vv = dot(v, v), c = max(0., dot(v, N) - .012 * z * .1 - .015) / sqrt(vv + 1e-4); o += c * smoothstep(R * R * 1.6, R * R * .3, vv); }
   o = pow(clamp(1. - o / 9. * 2.7, 0., 1.), 1.35); gl_FragColor = vec4(mix(o, 1., smoothstep(uFar * .55, uFar, z)), z, 0., 1.);
+}`;
+// sun shafts. walk from here toward the sun and count how much of the way is open sky
+const RAY_FRAG = `
+varying vec2 vUv; uniform highp sampler2D tD; uniform vec2 uSunP; uniform float uAsp;
+void main() {
+  vec2 d = uSunP - vUv; float far_ = length(d * vec2(uAsp, 1.)), n = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715)))), s = 0., w = 0.; d *= min(1., .75 / max(far_, 1e-3));
+  for (int i = 0; i < 28; i++) { float k = (float(i) + n) / 28.; vec2 q = vUv + d * k; if (max(abs(q.x - .5), abs(q.y - .5)) > .5) { if (q.y > 1.) { s += .6 * (1. - k); w += 1. - k; } continue; } s += step(.99999, textureLod(tD, q, 0.).r) * (1. - k); w += 1. - k; }
+  gl_FragColor = vec4(s / max(w, .01) * exp(-far_ * 1.5), 0., 0., 1.);
 }`;
 const OBLUR_FRAG = `
 varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx;
