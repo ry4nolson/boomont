@@ -17,15 +17,26 @@ const SEATS = (() => {
     if (type === "bus") for (let i = 1; i < 8; i++) for (const e of [-1, 1]) pad(e * 0.62, f.sit + 0.1, E[2] + 0.2 + i * 0.88, 0.42, 0.38, 0.07, seat, 0.1); else if (!["van", "truck", "swat"].includes(type) && back - E[2] > 1.2) { const z = E[2] + 0.88; pad(0, f.sit - 0.1, z - 0.1, HW * 0.86, 0.09, 0.27, seat); pad(0, f.sit + 0.2, Math.min(z + 0.2, back - 0.12), HW * 0.86, 0.3, 0.07, seat, 0.22); }
     grid((u, v) => f.dash(mix(-HW, HW, u), v), 4, 7, (0, top), (u, v) => [0, f.yT - 0.45, f.zL - 0.45]);
     m.q4([-HW, fl, f.zL - 0.3], [HW, fl, f.zL - 0.3], [HW, fl, back], [-HW, fl, back], floor, [0, -9, 0]);
+    if (type === "ratrod") for (const k of [-1, 1]) m.q4([k * HW, fl, f.zL - 0.2], [k * HW, f.low - 0.12, f.zL - 0.2], [k * HW, f.low - 0.12, f.zL + 0.1], [k * HW, fl, f.zL + 0.1], dark, [k * 9, 0, 0]);      // there's a gap in front of its doors, and you could see their legs
     const on = (r, a, o = 0) => [0, 1, 2].map(i => hub[i] + (i === 0 ? r * Math.sin(a) : up[i] * r * Math.cos(a)) + ax[i] * o); grid((u, v) => on(wr + Math.cos(v * TAU) * 0.017, u * TAU, Math.sin(v * TAU) * 0.017), 14, 3, dark, u => on(wr, (u + 0.03) * TAU));
     for (const a of [-1.45, 1.45, Math.PI]) m.q4(on(0.03, a - 0.7), on(0.03, a + 0.7), on(wr, a + 0.08), on(wr, a - 0.08), dark, on(0.1, a, -1)); pad(...on(0, 0, -0.01), 0.06, 0.045, 0.03, face, -f.tilt); m.tube([on(0, 0, -0.02), on(0, 0, -0.24)], 0.035, dark, 5);
     return m.done(0.4);
+  }
+  // how high the roof or the windshield is over any spot by the driver's head
+  function ceiling(f, p, ix) {
+    const tri = [], had = {}, P = i => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
+    for (let t = 0; t < ix.length; t += 3) { const a = P(ix[t]), b = P(ix[t + 1]), c = P(ix[t + 2]), D = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]), off = (k, r) => Math.min(a[k], b[k], c[k]) > f.E[k] + r || Math.max(a[k], b[k], c[k]) < f.E[k] - r; if (Math.abs(D) > 1e-9 && Math.max(a[1], b[1], c[1]) > f.E[1] - 0.1 && !off(0, 0.5) && !off(2, 0.7)) tri.push([a, b, c, D]); }
+    return (x, z) => {
+      const k = Math.round(x * 50) + "," + Math.round(z * 50); if (had[k] !== undefined) return had[k]; let y = 99;
+      for (const [a, b, c, D] of tri) { const u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / D, v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / D; if (u < 0 || v < 0 || u + v > 1) continue; const h = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]); if (h > f.E[1] - 0.1 && h < y) y = h; } return had[k] = y;
+    };
   }
   // cut the glass out of a close up car and put the seats in. gives back the glass
   function open(type, g) {
     const f = COCKPIT.fit(type, g), n = g.attributes.position.count, ix = g.index.array, p = g.attributes.position.array, part = g.attributes.part.array, seam = g.attributes.seam.array, clear = [], rest = []; at[type] = f; f.sit = Math.max(f.E[1] - 0.76, f.fl + 0.1);
     { const w = f.cowl(f.HW * 0.9), z = f.ws0[2]; f.box = { value: new THREE.Vector4(z + 0.02, (w[2] - z) / (f.HW * f.HW * 0.81), f.back + 0.03, f.HW + 0.028) }; f.under = { value: new THREE.Vector2(f.fl, f.low + 0.05) }; if (type === "bus") { f.box.value.set(-3.64, 0, f.back, 1.08); f.under.value.set(1.6, 2.36); } }
     for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2], x = Math.abs(p[a * 3] + p[b * 3] + p[c * 3]) / 3, y = (p[a * 3 + 1] + p[b * 3 + 1] + p[c * 3 + 1]) / 3; (Math.round(part[a]) === PART.glass && (type === "ratrod" ? x < f.HW + 0.12 && y > f.low - 0.08 : type === "bus" ? x < 1 && p[a * 3 + 2] < -3.3 && p[a * 3 + 2] > -3.8 : seam[a * 2] > 9.5) ? clear : rest).push(a, b, c); }      // only real windows. mirrors and glass that's stuck on a wall stay solid
+    f.over = ceiling(f, p, ix); { let y = 9; for (const i of ix) if (Math.abs(p[i * 3 + 2] - f.E[2]) < 0.6) y = Math.min(y, p[i * 3 + 1]); const h = g.attributes.whl.array; let toe = -99, tall = 0; for (let i = 0; i < n; i++) if (h[i * 4 + 1] > 0.01 && h[i * 4 + 2] < f.E[2]) { toe = Math.max(toe, p[i * 3 + 2]); tall = Math.max(tall, p[i * 3 + 1]); } f.toe = toe + 0.26; if (f.toe > f.E[2] - 0.5) { f.toe = -99; y = Math.max(y, tall + 0.08); } f.pan = clamp(y + 0.05, f.fl, f.sit - 0.04); }      // the lowest their feet can go
     const glass = new THREE.BufferGeometry(); glass.setIndex(clear);
     const s = furnish(type, f), k = s.attributes.position.count; s.attributes.seam.array.fill(IN); for (const i of s.index.array) rest.push(i + n);
     for (const q in g.attributes) { const A = g.attributes[q], d = new Float32Array((n + k) * A.itemSize); d.set(A.array); if (s.attributes[q]) d.set(s.attributes[q].array, n * A.itemSize); g.setAttribute(q, new THREE.BufferAttribute(d, A.itemSize)); }
@@ -37,20 +48,27 @@ const SEATS = (() => {
   const sat = [];
   function rider(v) { if (v === window.GAME?.car || v === car) return GAME.player; if (!v.who) { v.who = makePerson(0, 0); if (v.cop || v.type === "cop" || v.type === "swat") { v.who.cop = 1; v.who.swat = v.type === "swat" ? 1 : 0; } } return v.who; }
   function ride(v, m, i) { if (sat.length < 30 && at[v.type]) sat.push({ v, p: rider(v), M: m.instanceMatrix.array.slice(i * 16, i * 16 + 16) }); }
-  // bends one person to fit one car: back in the seat, feet down, hands on the wheel. q is where each bone points, same as people.js
-  function bend(type, P, B) {
-    const key = type + P.name, old = posed[key]; if (old) return old;
-    const f = at[type], J = b => [P.J[b * 3], P.J[b * 3 + 1], P.J[b * 3 + 2]], len = (a, b) => Math.hypot(...J(a).map((v, i) => v - J(b)[i])), q = new Float32Array(B * 4), LEAN = 0.24, s = Math.min(1.06, (f.E[1] - f.sit) / Math.cos(LEAN) / (P.J[16] - P.J[1] + 0.08));
+  // fits one person in one car. if their head's in the roof they lean back some, and if that's not enough they get a little smaller.
+  // gap says how much room is left over their head (people.js)
+  function bend(type, P, B, gap) {
+    const key = type + P.name; if (posed[key]) return posed[key]; const f = at[type], ROOM = 0.035; let lean = 0.24, big = 1, w, g;
+    for (let i = 0; i < 14; i++) { w = sit(f, P, B, lean, big); g = gap(w, f) - ROOM; if (g >= 0) break; if (lean < 0.4) lean = Math.min(0.4, lean + 0.08); else big *= 1 - clamp(-g / 0.9, 0.01, 0.12); }
+    return posed[key] = w;
+  }
+  // back in the seat, feet down, hands on the wheel. q is where each bone points, same as people.js
+  function sit(f, P, B, LEAN, big) {
+    const J = b => [P.J[b * 3], P.J[b * 3 + 1], P.J[b * 3 + 2]], len = (a, b) => Math.hypot(...J(a).map((v, i) => v - J(b)[i])), q = new Float32Array(B * 4), tall = P.J[16] - P.J[1] + 0.08, s = big * clamp((f.E[1] - f.sit) / Math.cos(0.24) / tall, 0.85, 1.06);
     const set = (b, x, y, z, w) => { const l = 1 / Math.hypot(x, y, z, w); q.set([x * l, y * l, z * l, w * l], b * 4); }, aim = (b, k, arm, to) => { const l = Math.hypot(...to), [x, y, z] = to.map(v => v / l), F = arm ? [k, 0, 0] : [0, -1, 0]; set(b, F[1] * z - F[2] * y, F[2] * x - F[0] * z, F[0] * y - F[1] * x, 1 + F[0] * x + F[1] * y + F[2] * z); };
     for (const b of [0, 1, 2, 3, 6, 11]) set(b, -Math.sin(LEAN / 2), 0, 0, Math.cos(LEAN / 2)); set(4, -0.05, 0, 0, 1); set(5, 0.02, 0, 0, 1);
-    const hip = [f.E[0], f.sit + 0.04, f.E[2] - 0.02], toP = p => [-(p[0] - hip[0]) / s, (p[1] - hip[1]) / s, -(p[2] - hip[2]) / s], c = Math.cos(LEAN), n = Math.sin(LEAN);
+    const hip = [f.E[0], Math.min(f.sit + 0.04, f.E[1] - tall * s * Math.cos(LEAN) + 0.06), f.E[2] - 0.02], toP = p => [-(p[0] - hip[0]) / s, (p[1] - hip[1]) / s, -(p[2] - hip[2]) / s], c = Math.cos(LEAN), n = Math.sin(LEAN);
     for (const [a, l, k] of [[7, 16, 1], [12, 20, -1]]) {
       const d = J(a).map((v, i) => v - J(0)[i]), S = [d[0], d[1] * c + d[2] * n, d[2] * c - d[1] * n], R = [0, 1, 2].map(i => f.hub[i] + (i === 0 ? -k * f.wr * 0.95 : f.up[i] * f.wr * 0.3) + f.ax[i] * 0.03), G = toP(R), L1 = len(a, a + 1), L2 = len(a + 1, a + 2), W = [G[0] + k * 0.03, G[1] - 0.045, G[2] - 0.07];
       let v = W.map((x, i) => x - S[i]), D = Math.hypot(...v), far = Math.min(D, (L1 + L2) * 0.985); v = v.map(x => x / D); const u = (L1 * L1 + far * far - L2 * L2) / (2 * far), h = Math.sqrt(Math.max(0, L1 * L1 - u * u)), hint = [k * 0.55, -1, -0.1], t = hint.reduce((r, x, i) => r + x * v[i], 0); let o = hint.map((x, i) => x - v[i] * t); const ol = Math.hypot(...o); o = o.map(x => x / ol);
       const el = v.map((x, i) => x * u + o[i] * h), wr = v.map(x => x * far); aim(a, k, 1, el); aim(a + 1, k, 1, wr.map((x, i) => x - el[i])); aim(a + 2, k, 1, [-k * 0.35, 0.35, 0.8]); aim(a + 3, k, 1, [-k * 0.8, -0.1, 0.5]);
-      const T1 = len(l, l + 1), T2 = len(l + 1, l + 2), rise = 0.2, knee = (f.sit + 0.02 - f.fl) / s + T1 * rise, down = clamp(knee - 0.09, 0.1, T2 * 0.92) / T2; aim(l, k, 0, [k * 0.16, rise, 1]); aim(l + 1, k, 0, [0, -down, Math.sqrt(1 - down * down)]); set(l + 2, -0.12, 0, 0, 1); set(l + 3, -0.12, 0, 0, 1);
+      const T1 = len(l, l + 1), T2 = len(l + 1, l + 2), leg = rise => { const h = Math.hypot(rise, 1), down = clamp((hip[1] - f.pan) / s + T1 * rise / h - 0.09, 0.1, T2 * 0.92) / T2; return [down, T1 / h + T2 * Math.sqrt(1 - down * down)]; }; let rise = 0.2; while (rise < 1.4 && hip[2] - leg(rise)[1] * s < Math.max(f.toe, f.zL - 0.12)) rise += 0.1;      // knees come up if there's no room for their feet
+      const down = leg(rise)[0]; aim(l, k, 0, [k * 0.16, rise, 1]); aim(l + 1, k, 0, [0, -down, Math.sqrt(1 - down * down)]); set(l + 2, -0.12, 0, 0, 1); set(l + 3, -0.12, 0, 0, 1);
     }
-    return posed[key] = { q, s, hip };
+    return { q, s, hip, fl: f.pan + 0.015, door: f.HW - 0.01, toe: f.toe };
   }
   return { open, ride, rider, bend, at, sat };
 })();
