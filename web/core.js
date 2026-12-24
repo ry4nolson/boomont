@@ -436,6 +436,7 @@ const KEYMAP = { Equal: "Equal", Minus: "Minus", NumpadAdd: "NumpadAdd", NumpadS
                  ArrowRight: "right", KeyD: "right", Space: "hb", ShiftLeft: "run", ShiftRight: "run", ControlLeft: "fire", ControlRight: "fire", KeyC: "behind" };
 const press = [];                                         // functions called with each fresh key code
 addEventListener("keydown", e => {
+  if (e.target && e.target.type === "text") return;      // they're typing their name, not driving
   if (e.metaKey || (e.ctrlKey && /^(Equal|Minus|Numpad)/.test(e.code))) return;          // leave the browser its own zoom
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
   if (!e.repeat) for (const f of press) f(e.code, e);
@@ -470,7 +471,7 @@ function pollPad() {
 }
 
 // ------------------------------------------------------------ saved progress
-const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, fps: false, spots: [], me: "ryan" };
+const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, fps: false, spots: [], me: "ryan", name: "" };
 try {
   Object.assign(SAVE, JSON.parse(localStorage.getItem("gtb-save") || "{}"));
   const old = +localStorage.getItem("gtb-cash"); if (old && !SAVE.cash) SAVE.cash = old;       // from the first versions
