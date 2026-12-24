@@ -298,5 +298,14 @@ const TEX = (() => {
     put("awning", ["brick3"], X, Y, (g, w, h) => lay(g, "brick3", w, h, 1, 1), 1.8);
     put("block", ["plaster"], X, Y, (g, w, h) => { lay(g, "plaster", w, h, 2, 2); up(g => { g.strokeStyle = "rgba(70,64,54,.3)"; g.lineWidth = 1; for (let y = 0, k = 0; y < H; y += 13, k++) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); for (let x = (k % 2) * 13; x < W; x += 26) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 13); g.stroke(); } } })(g); }, 1.3);
   };
+  // HELL, with the two Ls stacked where a third letter would go. blocks instead of a font, so the little Ls come out nearly as heavy as the big letters.
+  // centered on x, y. h is how tall, w is how wide one letter is, gap goes between them. hellWide is how wide the whole thing comes out
+  T.hellWide = (w, gap) => w * 3 + gap * 2;
+  T.hell = (g, x, y, h, w, gap, col) => {
+    const s = w * 0.3, t = h * 0.19, f = h * 0.155, X = x - T.hellWide(w, gap) / 2, Y = y - h / 2, E = X + w + gap, L = E + w + gap, r = (x, y, w, h) => g.fillRect(x, y, w, h), l = h * 0.435; g.fillStyle = col;
+    r(X, Y, s, h); r(X + w - s, Y, s, h); r(X + s - 1, Y + (h - t) / 2, w - s * 2 + 2, t);
+    r(E, Y, s, h); r(E + s - 1, Y, w - s + 1, t); r(E + s - 1, Y + (h - t) / 2, w * 0.9 - s + 1, t); r(E + s - 1, Y + h - t, w - s + 1, t);
+    for (const [y, k] of [[Y, 0.93], [Y + h - l, 1]]) { r(L, y, s, l); r(L + s - 1, y + l - f, w * k - s + 1, f); }
+  };
   return T;
 })();
