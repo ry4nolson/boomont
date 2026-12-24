@@ -5,13 +5,13 @@
 const U = {
   uHeat: { value: 0 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
-  uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 },
+  uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uHole: { value: new THREE.Vector3() },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uPhR: { value: new THREE.Vector4() },
 };
 const GLSL_COMMON = `
 uniform float uHeat, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR;
 uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear, uTar;
-uniform vec3 uLMc, uFog, uFocus, uCam; uniform vec4 uUrbanB;
+uniform vec3 uLMc, uFog, uFocus, uCam, uHole; uniform vec4 uUrbanB;
 varying vec3 vWP;
 uniform sampler2D uPh, uFar; uniform float uPhS, uPhOn; uniform vec4 uFarB, uPhR;
 uniform sampler2D uHt; uniform vec4 uHtB; uniform vec3 uSunL, uSunD;
@@ -80,6 +80,11 @@ vec2 under(vec2 p, bool boot, float len) {
   if (abs(p.x - .33 - .05 * sin(p.y * 9.)) < .024 && p.y > .1 && p.y < c) o = vec2(.13, 1.); if (abs(p.x + .37 + .04 * sin(p.y * 11.)) < .012 && p.y > .12) o = vec2(.15, 1.);      // hoses
   return o;
 }`;
+// the part of a bridge you're under goes away. uHole is where on the ground and how wide, and this works out what spot on the ground it's covering
+const HOLE = `if (uHole.z > 0. && vWP.y > uFocus.y + 2.6 && uCam.y > vWP.y) {
+  float d = length(uCam.xz + (vWP.xz - uCam.xz) * (uCam.y - uFocus.y) / (uCam.y - vWP.y) - uHole.xy);
+  if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= smoothstep(uHole.z * .9, uHole.z, d)) discard;
+}`;
 function patch(mat, o = {}, own = null) {
   mat.customProgramCacheKey = () => JSON.stringify(o);
   const mask = o.mask || null; if (o.mask) o = Object.assign({}, o, { mask: 1 });
@@ -124,6 +129,7 @@ if (vWP.y > uFocus.y + 2.3) {
   float b = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   if (d < r && b > smoothstep(r * .45, r, d) * .9 + .06) discard;
 }`);
+    if (o.up) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${HOLE}`);      // bridges. see under.js
     // ---------------------------------------------------------------- color
     let col = "";
     if (o.ground) col = `
