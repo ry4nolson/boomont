@@ -304,7 +304,11 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 - `marks` and `rules` are lights, stop signs and bigger roads. `conflict` compares two cars' lines at a junction and `rank` says who goes first. lefts wait for oncoming, right on red after a stop.
 - `lanework` gets over before a turn, or around somebody slow. `pass` goes around a wreck or a parked car.
 - nobody shows up or leaves while you're looking. `hiddenSpot` in npc.js asks the real camera, buildings included, so use it for anything you add or take away. way down the road, where there's nowhere to hide, cars grow in over a second or two (`a.show` and `edge` in render3d.js).
-- if two cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends.
+- everybody keeps right. one lane each way, they stay over by the curb. two or more, the left lane is for getting by somebody or turning left (`lanework`).
+- if two traffic cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends. it only ever works on other traffic. yours, a wreck or anything else that isn't driving itself stays solid.
+- can't get by your car? they honk, look for a way around (a little grass is fine), then `turnBack`: back and forth till they're pointed the other way. the ones lined up behind do it too. on a one way they back up and get a run at going around.
+
+`node tools/blockcheck.js` leaves a car in the road in 13 spots and sends traffic at it. nobody's allowed to end up inside it. under a minute.
 
 `node tools/popcheck.js` drives around town in every view, plus the stress test movie, and counts anything that pops in or out in plain sight. it was over 600 before this and a handful of far off specks after. it takes about two minutes, or name a view to do just that one. `--max 5` makes it fail past five.
 
@@ -471,7 +475,7 @@ it's in bump.js. everything is a box that can be turned, and cars check their wh
 
 the yellow posts down the middle of the wide roads are `sticks` in world.js. any two way road 13 m or wider gets them (not mlk), in rows running back from the corners, `STICK` says how many. on a road with a turn lane they stand between it and the cars coming at you. about one in five is already flat or gone when you get there. they cost you 1% of your speed each and never hurt the car. some snap off and fly, some stay bolted down and lie flat. traffic that cuts a corner too close takes them out too.
 
-people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed cars get let through so the road doesn't lock up, so you'll still catch one now and then. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
+people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed traffic gets let through other traffic so the road doesn't lock up, so you'll still catch one now and then. never through your car. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
 
 ## cars coming apart
 

@@ -13,16 +13,16 @@ if (box.__t) for (const { id, box: b } of run("TOWNS.all")) { box.X = (b[0] + b[
 let bad = 0;
 for (const [name, [x, y]] of Object.entries(PLACES)) {
   box.X = x; box.Y = y; run("car = player = Object.assign(makePerson(0, 0), { x: X + 9999, y: Y + 9999 }); camX = X; camY = Y; cars.length = people.length = 0; NPC.warm();");
-  const cars = run("cars"), was = new Map(), hits = new Set(); let n = 0, spin = 0, slide = 0, still = 0, sum = 0, stuck = 0;
+  const cars = run("cars"), was = new Map(), hits = new Set(); let n = 0, spin = 0, slide = 0, still = 0, sum = 0, stuck = 0, right = 0, two = 0;
   for (let k = 0; k < secs * 60; k++) {
     run(`NPC.step(${dt})`); if (k < 60) continue;
     for (const c of cars) {
       if (c.mode !== "lane") continue; const p = was.get(c.id), q = { x: c.x, y: c.y, a: c.a, t: 0, f: p && p.f }; was.set(c.id, q); if (!p) continue;
-      const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy), v = d / dt, da = c.a - p.a; n++; sum += v; if (Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) / dt > 1.7) spin++; if (v > 0.5 && Math.abs(dy * Math.sin(c.a) + dx * Math.cos(c.a)) / d > 0.35) slide++;
+      const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy), v = d / dt, da = c.a - p.a; n++; sum += v; const l = c.legs[c.cur], w = run("NPC").lanes(l.r).length; if (w > 1 && v > 2) { two++; if (l.lane === w - 1) right++; } if (Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) / dt > 1.7) spin++; if (v > 0.5 && Math.abs(dy * Math.sin(c.a) + dx * Math.cos(c.a)) / d > 0.35) slide++;
       if (v < 0.2) { still++; q.t = p.t + dt; if (q.t > 60 && !q.f) { q.f = 1; stuck++; } }
     }
     if (k % 6 === 0) { const l = cars.filter(c => !c.parked); for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) { const a = l[i], b = l[j]; if (Math.abs(a.x - b.x) > 10 || Math.abs(a.y - b.y) > 10 || Math.abs(a.z - b.z) > 2) continue; for (const e of [-0.3, 0, 0.3]) for (const f of [-0.3, 0, 0.3]) if (Math.hypot(a.x + Math.sin(a.a) * a.len * e - b.x - Math.sin(b.a) * b.len * f, a.y - Math.cos(a.a) * a.len * e - b.y + Math.cos(b.a) * b.len * f) < (a.wid + b.wid) * 0.45) hits.add(a.id + "-" + b.id); } }
   }
-  bad += spin + slide + stuck; console.log(name.padEnd(11), "average", (sum / n * 2.237).toFixed(0), "mph, stopped", (still / n * 100).toFixed(0) + "%, spinning", spin, "sliding", slide, "overlapping pairs", hits.size, "stuck", stuck);
+  bad += spin + slide + stuck; console.log(name.padEnd(11), "average", (sum / n * 2.237).toFixed(0), "mph, stopped", (still / n * 100).toFixed(0) + "%, spinning", spin, "sliding", slide, "overlapping pairs", hits.size, "stuck", stuck, "in the right lane", (right / two * 100 || 0).toFixed(0) + "%");
 }
 process.exitCode = bad ? 1 : 0;
