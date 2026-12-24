@@ -260,12 +260,14 @@ const TRAFFIC = K => {
   // roll it d meters with the wheel at w. d under zero is backing up
   function roll(a, p, w, d) { const h = p[2] + d * Math.tan(w) / (a.len * 0.58), k = a.len * REAR, fx = Math.sin(p[2]), fy = -Math.cos(p[2]), gx = Math.sin(h), gy = -Math.cos(h); return [p[0] - fx * k + (fx + gx) / 2 * d + gx * k, p[1] - fy * k + (fy + gy) / 2 * d + gy * k, h]; }
   // how far off the pavement the worst corner is. looks the streets up once
-  function pavement(a) { const segs = query(a.x - 22, a.y - 22, a.x + 22, a.y + 22, "segs").filter(s => carOK(s.r)); return ([x, y, h]) => { let m = 0; for (const [cx, cy] of BUMP.corners(BUMP.carBox(a, x, y, h))) { let b = 99; for (const s of segs) b = Math.min(b, Math.sqrt(segDist2(cx, cy, s.ax, s.ay, s.bx, s.by)) - s.r.w / 2); m = Math.max(m, b); } return m; }; }
+  function pavement(a) { const segs = query(a.x - 22, a.y - 22, a.x + 22, a.y + 22, "segs").filter(s => carOK(s.r)), ends = []; for (const r of new Set(segs.map(s => s.r))) for (const d of [1, -1]) if (!r.o && deadEnd(r, d)) { const n = d > 0 ? r.p.length - 2 : 0; ends.push([r.p[n], r.p[n + 1]]); }      // a dead end's round, there's more room there than the street says
+    return ([x, y, h]) => { let m = 0; for (const [cx, cy] of BUMP.corners(BUMP.carBox(a, x, y, h))) { let b = 99; for (const s of segs) b = Math.min(b, Math.sqrt(segDist2(cx, cy, s.ax, s.ay, s.bx, s.by)) - s.r.w / 2); for (const [ex, ey] of ends) b = Math.min(b, Math.hypot(cx - ex, cy - ey) - 8.5); m = Math.max(m, b); } return m; }; }
   const WHEEL = [-0.62, -0.3, 0, 0.3, 0.62], LONG = 6, BIT = 0.5;
   // looks two moves ahead: every way to turn the wheel, forward and back, how far each one goes before it's in something, and which leaves it best off.
   // it thinks a little at a time, one slice a step, so it never costs a frame
+  // the longer they're stuck the less they care about the grass
   function* plan(a, f) {
-    const hit = BUMP.scene(a, LONG * 2 + 4), off = pavement(a), here = [a.x, a.y, a.a], o0 = Math.max(1.6, off(here)), bad = p => hit(...p) || off(p) > o0 + 0.01;
+    const hit = BUMP.scene(a, LONG * 2 + 4), off = pavement(a), here = [a.x, a.y, a.a], o0 = Math.max(1.6 + clamp((f.t - 6) * 0.2, 0, 3.5), off(here)), bad = p => hit(...p) || off(p) > o0 + 0.01;
     const open = p => { let n = 0; for (; n < 5; n++) if (hit(p[0] + Math.sin(p[2]) * (n + 1), p[1] - Math.cos(p[2]) * (n + 1), p[2])) break; return n; };      // no good being pointed home with your nose on somebody's door
     const worth = p => { const e = Math.abs(angDiff(f.to, p[2])); return -e * 3 + (e < 0.9 ? open(p) * 0.5 : 0); };
     const moves = (from, g0) => { const l = []; for (const g of [1, -1]) if (g !== g0) for (const w of WHEEL) { if (from === here && f.no && f.no.has(g + "," + w)) continue; let p = from; for (let d = BIT; d <= LONG; d += BIT) { const q = roll(a, p, w, g * BIT); if (bad(q)) break; p = q; if (d === 1 || d === 2.5 || d === 4 || d === LONG) l.push({ g, w, go: d, p }); } } return l; };
