@@ -18,13 +18,14 @@
 <body>
 
 <header class="hero">
-  <video id="drive" muted loop playsinline autoplay preload="metadata" poster="img/drive.webp" aria-label="driving through downtown in the game, seen from straight above">
+  <video id="drive" muted loop playsinline autoplay preload="metadata" poster="img/drive.webp" aria-label="bits of the game: the rat rod jumping the interstate, a grocery store called HELL, alligators in tutus, a guy riding a huge dog, a flooded street, a police chase">
     <source src="img/drive.mp4" type="video/mp4">
   </video>
   <div class="hero-in">
     <h1>boomont</h1>
     <p>a small, wrong version of beaumont, texas. drive around in it.</p>
-    <p class="go"><a class="play" href="/play">play it</a> <span>free. runs in your browser.</span></p>
+    <p class="go"><a class="play" href="/play">play it</a> <a class="plain" href="/watch">or watch it play itself</a></p>
+    <p class="small">free. nothing to download. works on your phone.</p>
   </div>
   <button id="hold" hidden>stop the video</button>
 </header>
@@ -33,8 +34,8 @@
   <div class="lane" aria-hidden="true"><div class="car"><img id="car" src="img/car.webp" width="204" height="387" alt=""></div></div>
 
   <section class="wide">
-    <h2>it's the real town, squeezed</h2>
-    <p>the streets, the trees and most of the roof heights come from real maps and laser scans. the good parts got cut out at full size and slid together. it's about three miles across now.</p>
+    <h2>beaumont with the boring parts cut out</h2>
+    <p>the good parts got cut out at full size and shoved together, so it's about three miles across. the streets come from real maps. so do the trees. the rest is our fault.</p>
     <figure><img src="img/hell.webp" width="1600" height="900" alt="the rat rod next to a school bus, driving toward a grocery store with flames on the roof and a big sign that says HELL"><figcaption>groceries. the bus belongs to the boomont insolvent school district.</figcaption></figure>
   </section>
 
@@ -53,15 +54,51 @@
   </section>
 
   <section class="wide">
+    <h2>the gators do ballet</h2>
+    <p>gator dance co is an alligator park. nobody told the alligators. it's out west, on tutu much lane.</p>
+    <figure><img loading="lazy" src="img/gators.webp" width="1600" height="900" alt="a row of alligators in pink tutus dancing in front of a stage with red curtains and a sign that says swamp lake, tonight at 7"><figcaption>swamp lake. tonight at 7. every night, really.</figcaption></figure>
+  </section>
+
+  <section id="radio">
+    <h2>monica's got the radio</h2>
+    <p>she works 911. put the radio on her channel and she'll talk to you all night. here's a few calls.</p>
+    <ul class="calls">
+      <li><button data-call="gator">there's a gator on my porch</button>
+        <p><b>caller</b> there's a gator on my porch.</p><p><b>monica</b> yes ma'am. is he inside the screen or outside the screen?</p><p><b>caller</b> he's ON the screen.</p><p><b>monica</b> okay hon, go sit in the back room. unit 12, gator on felon. be sweet to him.</p></li>
+      <li><button data-call="hell">i'm out at HELL</button>
+        <p><b>unit 7</b> i'm out at HELL.</p><p><b>monica</b> 10-4. unit 7 is in HELL.</p><p><b>unit 7</b> it's packed, monica.</p><p><b>monica</b> i'm praying for you. get me some tortillas.</p></li>
+      <li><button data-call="pizza">let me get two larges</button>
+        <p><b>monica</b> 911, this is monica.</p><p><b>caller</b> yeah let me get two larges.</p><p><b>monica</b> sir, this is 911.</p><p><b>caller</b> how long's the wait?</p><p><b>monica</b> for you? somebody can be there in four minutes.</p></li>
+    </ul>
+  </section>
+
+  <section class="wide">
+    <figure><img loading="lazy" src="img/cops.webp" width="1600" height="900" alt="the rat rod at night with police cars right behind it and a helicopter light on the road"><figcaption>the cops leave you alone till you turn them on in the pause menu. then they don't.</figcaption></figure>
+  </section>
+
+  <section id="friend">
+    <h2>bring a friend</h2>
+    <p>make a link and send it to somebody. whoever opens it lands next to you in the same town, up to 8 people. your cars can hit each other. that's most of the game, honestly.</p>
+    <p class="go"><button class="play" id="link">make a link</button></p>
+    <p class="made" id="made" hidden><code id="url"></code> <span id="said" role="status"></span> <a class="plain" id="in">now get in there yourself</a></p>
+    <noscript><p>in the game, hit pause, then "play with a friend".</p></noscript>
+    <figure><img loading="lazy" src="img/friend.webp" width="1600" height="900" alt="the rat rod and an orange muscle car side by side on a wide road at sunset"></figure>
+  </section>
+
+  <section class="wide">
     <figure><img loading="lazy" src="img/far-left.webp" width="1600" height="900" alt="a purple night sky over a long road, with a pink neon arrow pointing at a bar called the far left"><figcaption>the far left, a little after eight.</figcaption></figure>
   </section>
 
   <section>
     <h2>most of the streets got new names</h2>
     <ul class="blades">
-      <li>felon</li><li>pothead</li><li>college dropout</li><li>washyursister</li><li>downleaux</li><li>11th hour</li><li>lizard breath</li><li>crockpot</li><li>fuhgett about it</li><li>son of a beech</li><li>run forrest run</li><li>15th and tired</li><li>what's that smell</li><li>port-a-john</li><li class="mlk">martin luther king jr</li>
+      <li>felon</li><li>pothead</li><li>college dropout</li><li>washyursister</li><li>downleaux</li><li>11th hour</li><li>lizard breath</li><li>crockpot</li><li>fuhgett about it</li><li>son of a beech</li><li>run forrest run</li><li>15th and tired</li><li>what's that smell</li><li>port-a-john</li><li>pinch-my-ass</li><li class="mlk">martin luther king jr</li>
     </ul>
     <p>mlk kept its name. it's also the one road in town with nothing wrong with it. the rest are tar and potholes, like you'd expect.</p>
+  </section>
+
+  <section class="wide">
+    <figure><img loading="lazy" src="img/pinch.webp" width="1600" height="900" alt="the rat rod on a cracked road with a purple line painted down the lane, at the corner of pinch-my-ass road and balls street"><figcaption>the gps paints the way on the road. it always wants you on pinch-my-ass.</figcaption></figure>
   </section>
 
   <section class="wide">
@@ -84,7 +121,8 @@
   </section>
 
   <section class="wide">
-    <figure><img loading="lazy" src="img/rain.webp" width="1600" height="900" alt="downtown at night in the rain from straight above, headlights on wet pavement"><figcaption>it rains a lot. that part's accurate.</figcaption></figure>
+    <h2>it floods. drive anyway</h2>
+    <figure><img loading="lazy" src="img/flood.webp" width="1600" height="900" alt="a side by side driving through brown water that covers the whole street"><figcaption>that's one of the missions. take the side by side.</figcaption></figure>
   </section>
 
   <section class="last">
@@ -98,6 +136,7 @@
   <p>this is a parody. it isn't connected to the city of beaumont or any business in it.</p>
   <p>map data &copy; <a href="https://www.openstreetmap.org/copyright">openstreetmap contributors</a>, overture maps, microsoft (odbl). aerial photos usda naip and txgio. laser scan usgs and txgio. <a href="https://github.com/ry4nolson/boomont/blob/main/CREDITS.md">everything else</a>.</p>
 </footer>
+<a class="play stick" id="stick" href="/play" hidden>play it</a>
 <script src="drive.js"></script>
 </body>
 </html>

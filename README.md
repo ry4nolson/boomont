@@ -52,7 +52,9 @@ to run it at home: `npx wrangler dev` from the top folder, then open the link in
 
 ## the website
 
-https://boomont.netlify.app. `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the site gets the game's address from one spot, the `/play` redirect in `netlify.toml`.
+https://boomont.netlify.app. `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the site gets the game's address from one spot, the `/play` and `/watch` redirects in `netlify.toml`. `/watch` is the demo, and `/play?with=code` drops somebody in a friend's town. the friend button makes that code the same way `web/net.js` does, so if the rules for a code change there, change `site/drive.js` too.
+
+the video at the top is bits of the demo. the calls in `site/sound/` are recordings from `web/voices/` stuck together, so if monica's lines change, redo those.
 
 to look at it: `cd site && python3 -m http.server 8001`.
 
