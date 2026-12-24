@@ -302,6 +302,8 @@ const R3 = (() => {
     for (const c of cars) { const dx = x - c.x, dy = y - c.y; if (c === me || dx * dx + dy * dy > 49 || h < (c.z || 0) - 0.3 || h > (c.z || 0) + c.spec.ht + 0.5) continue; const sa = Math.sin(c.a), ca = Math.cos(c.a); if (Math.abs(dx * sa - dy * ca) < c.len / 2 + 0.7 && Math.abs(dx * ca + dy * sa) < c.wid / 2 + 0.7) return true; }
     return false;
   }
+  // under a balcony or a motel walkway. they hang out past the wall and nothing else knows about them, so on foot the camera ended up standing on one
+  const eaves = (x, y) => query(x - 2, y - 2, x + 2, y + 2, "buildings").some(b => { if (b.t !== 5 || b.h < 5) return false; const p = b.p, n = p.length; for (let i = 0, j = n - 2; i < n; j = i, i += 2) if (segDist2(x, y, p[j], p[j + 1], p[i], p[i + 1]) < 3.6) return true; return false; });
   function setCamera(dt, focus) {
     FOV = env.lean || 58;
     const h = (Hd / 2) / (Math.tan(FOV * Math.PI / 360) * scale), mode = env.camMode || 0; let sx = 0, sy = 0; if (shake > 0) { sx = (Math.random() - 0.5) * shake / 14; sy = (Math.random() - 0.5) * shake / 14; }
@@ -313,6 +315,7 @@ const R3 = (() => {
       const e0 = Math.atan2(up0, d0), e = clamp(e0 + look.p, 0.03, 1.25), R = Math.hypot(d0, up0), d = R * Math.cos(e), up = R * Math.sin(e);
       let k = 1; for (let t = 0.25; t <= 1; t += 0.125) if (z < 4 && buildingAt(focus.x - fx * d * t, focus.y - fy * d * t)) { k = Math.max(0.25, t - 0.15); break; } k = look.k = k < look.k ? k : look.k + (k - look.k) * Math.min(1, dt * 4);
       camPos.set(focus.x - fx * d * k + sx * 0.3, z + up + (1 - k) * 2.5, focus.y - fy * d * k + sy * 0.3); camPos.y = Math.max(UNDER.lid(dt, focus, camPos.x, camPos.z, camPos.y), groundAt(camPos.x, camPos.z, z).z + 0.5);
+      { const low = focus.isPed && z < 1 && !look.mx && !look.my && camPos.y > 2.3 && eaves(camPos.x, camPos.z) ? 1 : 0; look.o = (look.o || 0) + (low - (look.o || 0)) * Math.min(1, dt * 8); if (look.o > 0.01) camPos.y = lerp(camPos.y, Math.min(camPos.y, 2.3), look.o); }
       const ahead = 6 * clamp((1.25 - e) / (1.25 - e0), 0, 1); camLook.set(focus.x + fx * ahead, z + 1.2 + Math.tan(Math.max(0, 0.03 - e0 - look.p)) * (d + ahead), focus.y + fy * ahead); camera.up.set(0, 1, 0); camera.near = 0.6; camera.far = 2600;
       if (look.mx || look.my) { const to = look.mx * 4 * zm, sg = Math.sign(to); let s = 0; while (s < Math.abs(to) && !blocked(camPos.x - fy * sg * (s + 0.25), camPos.z + fx * sg * (s + 0.25), camPos.y + look.my * 4 * zm, z, focus)) s += 0.25; s = Math.min(s, Math.abs(to)) * sg; s = look.s += (s - look.s) * Math.min(1, dt * (Math.abs(s) < Math.abs(look.s) ? 18 : 9)); const h = Math.max(look.my * 4 * zm, groundAt(camPos.x - fy * s, camPos.z + fx * s, z).z + 0.5 - camPos.y); for (const v of [camPos, camLook]) v.set(v.x - fy * s, v.y + h, v.z + fx * s); }      else look.s = 0;      // slid over or up, without turning. stops short of walls and other cars
       if (mode === 3 && !focus.isPed) { const a = focus.a, hx = Math.sin(a), hy = -Math.cos(a), o = focus.len * 0.2, ey = z + (focus.ht || focus.spec.ht) * 0.86 + (focus.bob || 0); camPos.set(focus.x + hx * o, ey, focus.y + hy * o); camLook.set(focus.x + hx * 30, ey - 0.7 + (focus.pitch || 0) * 26, focus.y + hy * 30); camera.up.set(Math.cos(a) * (focus.roll || 0) * 0.5, 1, Math.sin(a) * (focus.roll || 0) * 0.5); camera.near = 0.25; }

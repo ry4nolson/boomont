@@ -69,8 +69,8 @@ vec3 pose(vec3 p, bool dir) {
 // bent metal. d is how hard the front, back, left and right got hit, 0 to 1. everything moves by where it is and nothing else, so trim stays on the body
 const CAR_VERT = `uniform vec4 uCar, uBay, uBoot; varying vec3 vOP, vCO, vAx; varying vec4 vBent;
 vec3 crush(vec3 p, vec4 d, bool open) {
-  vec3 q = p; float f = clamp(1. - (p.z - uCar.x) / 1.05, 0., 1.), r = clamp(1. - (uCar.y - p.z) / .95, 0., 1.), top = smoothstep(uCar.w * .72, uCar.w * .8, p.y), mid = 1. - min(1., p.x * p.x / (uCar.z * uCar.z));
-  q.z += d.x * f * f * .5 * (.8 + .4 * sin(p.x * 2.3 + d.x * 9.)); q.z -= d.y * r * r * .4 * (.82 + .3 * sin(p.x * 2.1 + d.y * 7.)); q.y -= .06 * (d.x * f * f + d.y * r * r);
+  vec3 q = p; float f = clamp(1. - (p.z - uCar.x) / 1.05, 0., 1.), r = clamp(1. - (uCar.y - p.z - .24) / .9, 0., 1.), top = smoothstep(uCar.w * .72, uCar.w * .8, p.y), mid = 1. - min(1., p.x * p.x / (uCar.z * uCar.z));
+  q.z += d.x * f * f * .5 * (.8 + .4 * sin(p.x * 2.3 + d.x * 9.)); q.z -= d.y * r * r * .34 * (.82 + .3 * sin(p.x * 2.1 + d.y * 7.)); q.y -= .06 * (d.x * f * f + d.y * r * r);
   if (!open) { float a = clamp((p.z - uBay.x) / (uBay.y - uBay.x), 0., 1.), b = clamp((p.z - uBoot.x) / (uBoot.y - uBoot.x), 0., 1.); q.y += top * mid * (d.x * .2 * (1. - abs(a - .5) * 2.) * step(p.z, uBay.y) + d.y * .13 * (1. - abs(b - .5) * 2.) * step(uBoot.x, p.z)); }      // the lids fold up in the middle
   float s = p.x < 0. ? d.z : d.w, z = (p.z - uBay.y - .7) / .75, y = (p.y - .6) / .36; q.x -= sign(p.x) * s * .17 * exp(-z * z - y * y);
   return q;
