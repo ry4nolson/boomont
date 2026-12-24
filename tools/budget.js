@@ -30,7 +30,7 @@ function spy() {
 // one share of the town. also in the page
 async function visit([job, jobs, dice]) {
   const T0 = performance.now(), K = window.__k, stream = WORLD.stream; WORLD.stream = (x, y, r) => stream(x, y, r, 1e9);      // blocks finish loading no matter how slow this machine is
-  K.draw = false; K.step(2); MAIN.play(); SAVE.quality = "fixed"; MAIN.setLevel(1); R3.allCars(); K.step(5);
+  K.draw = false; K.step(2); MAIN.play(); SAVE.quality = "fixed"; MAIN.setLevel(1); R3.allCars(); K.step(5); if (typeof FAR !== "undefined") while (FAR.busy) K.step(1);      // the far view gets built a bit at a time
   for (let i = 0, was = -1, same = 0; i < 60 && same < 4; i++) { const n = CREW.folks.length + CREW.pets.length; same = n && n === was ? same + 1 : 0; was = n; await new Promise(r => setTimeout(r, 500)); }
   const spots = [], seen = new Set(), rows = []; let tex = 0, buf = 0; for (const r of MAP.roads) if (r.c <= 6) for (let i = 0; i < r.p.length; i += 2) { const k = Math.round(r.p[i] / 260) + "," + Math.round(r.p[i + 1] / 260); if (!seen.has(k)) { seen.add(k); spots.push([r.p[i], r.p[i + 1], MAP.names[r.n] ? streetName(MAP.names[r.n]) : ""]); } }
   const col = p => Math.round(p[0] / 260); spots.sort((a, b) => col(a) - col(b) || (col(a) & 1 ? b[1] - a[1] : a[1] - b[1]));      // up one column and down the next, so the next stop is close by

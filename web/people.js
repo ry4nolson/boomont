@@ -85,7 +85,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   // on a pet's back: knees out, hands on the collar, leaning in when it runs
   function aim(b, k, from, to) { const l = Math.hypot(...to), x = to[0] / l * k, y = to[1] / l, z = to[2] / l, f = from ? [k, 0, 0] : [0, -1, 0]; setQ(b, f[1] * z - f[2] * y, f[2] * x - f[0] * z, f[0] * y - f[1] * x, 1 + f[0] * x + f[1] * y + f[2] * z); }
   function ride(p, a, dt) {
-    const m = GAME.S.mount, v = Math.hypot(p.vx, p.vy), go = clamp(v / 16, 0, 1), ph = m ? m.ph : 0, bump = Math.sin(ph * 2) * 0.05 * Math.min(1, v / 4), w = m ? m.k.wide : 0.17, lean = 0.06 + go * 0.3; T.fill(0); for (let b = 0; b < B; b++) T[b * 4 + 3] = 1;
+    const m = p.steed || GAME.S.mount, v = Math.hypot(p.vx, p.vy), go = clamp(v / 16, 0, 1), ph = m ? m.ph : 0, bump = Math.sin(ph * 2) * 0.05 * Math.min(1, v / 4), w = m ? m.k.wide : 0.17, lean = 0.06 + go * 0.3; T.fill(0); for (let b = 0; b < B; b++) T[b * 4 + 3] = 1;
     setQ(0, lean * 0.2, 0, 0, 1); setQ(1, lean * 0.35 + bump * 0.3, 0, 0, 1); setQ(2, lean * 0.45, 0, 0, 1); setQ(3, lean * 0.5 - bump * 0.4, 0, 0, 1); setQ(4, lean * 0.2, 0, 0, 1); setQ(5, bump * 0.4, Math.sin(U.uT.value * 0.5) * 0.12 * (1 - go), 0, 1);
     for (const [s, l, k] of [[6, 16, 1], [11, 20, -1]]) { aim(s + 1, k, 1, [0.42, -0.72, 0.5 + go * 0.15]); aim(s + 2, k, 1, [-0.12, -0.38 + bump, 0.95]); aim(s + 3, k, 1, [-0.2, -0.45, 0.9]); T.copyWithin((s + 4) * 4, (s + 3) * 4, (s + 4) * 4); aim(l, k, 0, [0.95 + w, -0.3, 0.4]); aim(l + 1, k, 0, [0.14, -1, -0.12 - go * 0.3]); setQ(l + 2, 0.1, k * 0.15, 0, 1); T.copyWithin((l + 3) * 4, (l + 2) * 4, (l + 3) * 4); }
     if (a.clip !== "ride") { a.from.set(a.q); a.mix = 0; a.clip = "ride"; } a.mix = Math.min(1, a.mix + dt * 5); if (a.mix < 1) for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, a.mix); a.q.set(T); a.h = [0, 0, 0];
@@ -142,11 +142,11 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
       if (row >= MAX - 4) break; if (p.hidden) continue; const name = who(p), P = data.people.find(q => q.name === name) || data.people[0]; P.leg = P.leg || P.J[1] / data.hips;
       const a = flesh(p, name, P);
       pose(p, a, dt, P); solve(row, P, a.q, a.h); const far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
-      const st = p.perch ? p.seat : 0; place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + GAME.S.mount.bob : 0) + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, 0, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; A.iRow.setXY(n, row, p.gun ? 1 : 0); tint(A, n, p, a, hex); row++;
+      const st = p.perch ? p.seat : 0; place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + (p.steed || GAME.S.mount).bob : 0) + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, 0, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; A.iRow.setXY(n, row, p.gun ? 1 : 0); tint(A, n, p, a, hex); row++;
     }
     row = drivers(row, hex, cam);
     for (const p of env.pets || []) {
-      const P = find(p.n); if (p.hidden || !P || row >= MAX) continue; bend(row, P, p.rot); const s = CREW.size(p), far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 40 + p.big * 40, m = P.m[far ? 1 : 0], n = m.count++; m.A.iRow.setXY(n, row++, 0);
+      const P = find(p.n); if (p.hidden || !P || row >= MAX) continue; bend(row, P, p.rot); const s = CREW.size(p), far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 40 + p.big * 40, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++; m.A.iRow.setXY(n, row++, 0);
       p.lift = (p.lift ?? 0.07) + ((p.up || 0.07) - (p.lift ?? 0.07)) * Math.min(1, dt * 8); place(m, n, p.x, p.y, (p.z || 0) + p.lift + p.bob + (GAME.S.mount === p ? GAME.player.hop || 0 : 0) - P.pet.low * s, p.a + Math.PI, 0, 0, s, 1, 1);
     }
     for (const m of meshes) done(m); tex.needsUpdate = true;

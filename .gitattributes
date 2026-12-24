@@ -1,0 +1,5 @@
+# github skips javascript with long lines because it figures a machine wrote it. we just write long lines.
+# without this it calls the game a python repo. if somebody else's minified library ever goes in, leave it out of the count:
+# path/to/it.js linguist-vendored
+*.js linguist-generated=false
+*.mjs linguist-generated=false
