@@ -326,6 +326,7 @@ const R3 = (() => {
     if (env.cine) { camPos.set(...env.cine.pos); camLook.set(...env.cine.look); camera.up.set(0, 1, 0); camera.near = 1; camera.far = 2600; }
     camera.position.copy(camPos); camera.lookAt(camLook); const wide = mode >= 2 && !focus.isPed ? 58 + Math.min(16, Math.hypot(focus.vx, focus.vy) * 0.32) : mode >= 2 || env.cine ? 55 : FOV; camera.fov += (wide - camera.fov) * (mode >= 2 ? Math.min(1, dt * 4) : 1); if (env.cine && env.cine.fov) camera.fov = env.cine.fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   }
+  let shOdd = false, shX = 1e9, shY = 0;
   function frame(dt, focus) {
     frameDt = dt; ln = pnA = pnB = pnC = 0; U.uT.value = (U.uT.value + dt) % 5000;
     GLIDE.before(camera, focus); setCamera(dt, focus); GLIDE.after(camera, focus, dt, camPos, camLook, FOV);
@@ -363,7 +364,9 @@ const R3 = (() => {
     heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset();
     if (ln || U.uLit.value) { renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam); } U.uLit.value = ln ? 1 : 0;      // no lights on, no light map. shaders.js skips it too
     wetDraw(mirror); if (mirror) { mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)); for (const m of moving) sift(m, false, true); GRASS.hide(true); } COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) { for (const m of moving) sift(m); GRASS.hide(false); }      // the mirrors look the other way, so they get their own pile
-    renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera);
+    // on a rainy night the moon's so dim you can barely find a shadow, so the shadows take turns with the mirrors. a flash of lightning or a jump across town gets fresh ones
+    shOdd = !shOdd; const rest = sun.intensity < 0.15 && Math.hypot(sxx - shX, syy - shY) < 12 && (COCKPIT.on && quality.mir === 2 ? !!mirror : shOdd); if (!rest) { shX = sxx; shY = syy; }
+    renderer.shadowMap.autoUpdate = !rest; renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true;
     // not in the driver's seat. the dash is 40 cm away with its own depth, and that view has the least room to spare
     const occ = occA && !COCKPIT.on; if (occ) { const e = camera.projectionMatrix.elements, q = matOcc.uniforms; q.tD.value = hdr.depthTexture; q.uPx.value.set(1 / occA.width, 1 / occA.height); q.uFull.value.set(hdr.width, hdr.height); q.uNF.value.set(camera.near, camera.far); q.uPr.value.set(1 / e[0], 1 / e[5], 0, 0); q.uFar.value = lo > 0.5 ? 130 : 900; pass(matOcc, occA); matOB.uniforms.tA.value = occA.texture; matOB.uniforms.uPx.value.set(1 / occA.width, 1 / occA.height); pass(matOB, occB); }
     // shafts, when the sun is somewhere ahead. it can be off the screen a little and still reach in
