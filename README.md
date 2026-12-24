@@ -91,6 +91,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `textures.js`, `models.js`, `shaders.js` surfaces, meshes, materials
 - `world.js` builds the city in 250 m blocks as you get near
 - `homes.js` is the places people asked for by name (the school, NotOK, the houses)
+- `dance.js` is gator dance co: the building, the signs and the show
 - `jungle.js` is big mama's plants: the picture sheet they're cut from and how each one grows
 - `photo.js` streams the aerial photos, `yard.js` is the skeleton yard and the house behind it (lights and hats change by month), `bones.js` is the sculpting tools it's made with
 - `render3d.js` lights, camera, weather, particles, the frame itself
@@ -359,6 +360,8 @@ what stands there is in `web/homes.js`: the buildings, the yards (`YARDS` is one
 the skeleton yard is in `web/yard.js`. everything in it is sculpted in code with `web/bones.js`: bent sheets and tubes with smooth normals, no model files. every loose thing is its own prop, so you can run it over, and its lights go out with it. the bulbs are real little bulbs. a color made with `E()` is plain plastic by day and lights up at night, and one made with `C()` is just a color. it's about 250k triangles, so it gets built a piece at a time behind the title screen, and past 70 meters (50 on a phone, 38 on low) the big ones swap for the old blocky versions in `FAR` and the small ones aren't drawn. the carport has no walls, so you can park in it. `getMonth()` picks the outfit: december, october, or neither. the trees stand where the real ones do (`plans/yard-trees.jpg`), and `pear` in models.js is the round kind that's out front.
 
 big mama's plants are in `web/jungle.js`. the trees all share one gray leaf sheet and get colored in later, but these have their own sheet in color, painted at load, so a banana leaf can have a rib and brown edges. each plant is bent strips of it. they're props, so a car flattens them. the oaks still stop you. the whole yard is about 80,000 triangles. `plans/big-mamas-before-after.jpg` is the difference.
+
+gator dance co is in the empty country south of washyursister, on tutu much lane. `tools/gators.py` puts it on the map, it runs after `places.py`. everything else is `web/dance.js`: the gator you walk into, the stage, the pit, the signs (`SAYS` is every joke, they share one picture) and the show. the gators come from `gator.js`. `dress()` stands one up and puts a tutu on it, twice, and the dancers swap between the two on the beat, so nothing bends while the game's running. get in the pit and they bite. the boardwalk's safe. knock down a piece of the fence and they get out, and they go home once you're 190 meters off. hit one with a car and it's on its back for a few seconds. the music's swan lake off a music box, it's in `TUNE`. `plans/gator-dance-co.jpg` is what it looks like.
 
 ## the towns
 

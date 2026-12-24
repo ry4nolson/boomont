@@ -454,6 +454,7 @@ const WORLD = (() => {
     });
     signTex = tex(c); signTex.wrapS = signTex.wrapT = THREE.ClampToEdgeWrapping;
     mats.sign = patch(new THREE.MeshStandardMaterial({ map: signTex, vertexColors: true, roughness: 0.6 }), { sign: 1 }); tw.sign = [1, 1];
+    { const t = tex(DANCE.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.dance = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 1 }); tw.dance = [1, 1]; }
     poleSigns(all); markLand(all);
   }
   // the tall ones out by the road, for whoever's driving. same name stacked on two or three lines so the letters can be big
@@ -597,7 +598,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); REFINERY.place(c, prop); clutter(c, prop);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); REFINERY.place(c, prop); clutter(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);
@@ -815,7 +816,7 @@ const WORLD = (() => {
       for (let i = 0; i + 1 < n; i++) chunkAt((r.p[2 * i] + r.p[2 * i + 2]) / 2, (r.p[2 * i + 1] + r.p[2 * i + 3]) / 2).segs.push({ r, i, ax: r.p[2 * i], ay: r.p[2 * i + 1], bx: r.p[2 * i + 2], by: r.p[2 * i + 3], az: r.z ? r.z[i] : 0, bz: r.z ? r.z[i + 1] : 0 });
       if (r.c <= 8) for (const k of [0, n - 1]) chunkAt(r.p[2 * k], r.p[2 * k + 1]).ends.push([r, k]);
     }
-    for (const b of MAP.buildings) { if (b.lm === "wall" || b.lm === "gate") b.thin = 1; chunkAt(b.cx, b.cy).blds.push(b); }
+    for (const b of MAP.buildings) { if (b.lm === "wall" || b.lm === "gate" || b.lm === "billboard") b.thin = 1; chunkAt(b.cx, b.cy).blds.push(b); }
     MAP._stops = new Map(); for (const s of MAP.stops) { const k = ck(s[0], s[1]); if (!MAP._stops.has(k)) MAP._stops.set(k, []); MAP._stops.get(k).push(s); }
     streets.init(nodes, NK, chunkAt); makeSigns(); shapes.sortOut(MAP);
   }
