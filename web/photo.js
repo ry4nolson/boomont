@@ -13,7 +13,7 @@ const PHOTO = (() => {
     } catch (e) { console.warn("no aerial photo", e); real = null; }
   }
   async function init(renderer) {
-    if (!real) return; rd = renderer; tex = new THREE.DataTexture(new Uint8Array(N * N * PX * PX * 4), N * PX, N * PX, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4; tex.needsUpdate = true;
+    if (!real) return; rd = renderer; tex = new THREE.DataTexture(new Uint8Array(N * N * PX * PX * 4), N * PX, N * PX, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4; tex.needsUpdate = true; tex.onUpdate = () => { tex.onUpdate = null; tex.image.data = null; };      // it starts out blank and the tiles go straight to the graphics chip, so there's no reason to hang on to 16 mb of nothing
     blankT = new THREE.DataTexture(blank, PX, PX, THREE.RGBAFormat); U.uPh.value = tex; U.uPhS.value = N * T;
     const f = real.far; U.uFarB.value.set(f.x, f.y, f.w, f.h);
     try { const im = await createImageBitmap(await (await LOAD.get("far.webp")).blob(), { colorSpaceConversion: "none" }), t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; U.uFar.value = t; U.uPhOn.value = 1; } catch (e) { console.warn("no far photo", e); }

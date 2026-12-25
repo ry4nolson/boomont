@@ -97,9 +97,10 @@ void main() { vec4 v = viewMatrix * vec4(position, 1.); float d = max(1., length
     made = []; scene = R3.scene; const B = MAP.bounds; G.x = Math.floor(B[0] / CH) - 6; G.y = Math.floor(B[1] / CH) - 6; G.w = Math.ceil(B[2] / CH) + 6 - G.x; G.h = Math.ceil(B[3] / CH) + 6 - G.y; grid = new THREE.DataTexture(new Uint8Array(G.w * G.h), G.w, G.h, THREE.RedFormat); grid.unpackAlignment = 1; grid.needsUpdate = true; uF.uBuilt.value = grid; uF.uGrid.value.set(G.x, G.y, G.w, G.h);
     woodsRing(); lights(); yield; yield* town(); yield* plant();
   }
+  // anything past 2600 m is past the end of the camera, so with a few towns loaded most of this doesn't even get looked at
   hooks.frame.push((dt, night) => {
     const low = env.cine ? 1 : GLIDE.low, on = low > 0.003; if (!made) { if (!on) return; job = make(); job.next(); } if (job) { const t = performance.now(); do if (job.next().done) { job = null; break; } while (performance.now() - t < (env.cine ? 8 : 3)); }
-    for (const m of made) m.visible = on && !m.gone; lampsM.visible = night > 0.02; if (!on && !lampsM.visible) return;
+    for (const m of made) { const b = m.geometry.boundingSphere; m.visible = on && !m.gone && (!m.frustumCulled || !b || Math.hypot(b.center.x + m.position.x - R3.camera.position.x, b.center.z + m.position.z - R3.camera.position.z) < 2600 + b.radius); } lampsM.visible = night > 0.02; if (!on && !lampsM.visible) return;
     if (ver !== WORLD.version) { ver = WORLD.version; const d = grid.image.data, n = BIG / CH; d.fill(0); WORLD.standing((i, j) => { const x = i - G.x, y = j - G.y; if (x >= 0 && y >= 0 && x < G.w && y < G.h) d[y * G.w + x] = 255; }); grid.needsUpdate = true;
       for (const m of made) if (m.town) { const x = m.position.x / CH - G.x, y = m.position.z / CH - G.y; let up = 0; for (let k = 0; k < n * n; k++) up += d[(y + (k / n | 0)) * G.w + x + k % n] > 0; m.gone = up === n * n; } }      // nothing left to show if the real ones are all standing
     const d = R3.dayAt(env.hour), over = env.cloudy || 0, k = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) * (1 - night * 0.5); uF.uSky.value.setRGB(...d[3].map((v, i) => v * k + d[7][i] * 0.9)); uF.uGnd.value.setRGB(...d[4].map((v, i) => v * k + d[7][i] * 0.3));

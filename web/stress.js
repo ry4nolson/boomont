@@ -1,10 +1,11 @@
 // the stress test. open the game with ?stress on the end, or hit "stress test" in the pause menu.
 // it plays a movie: the car drives itself around town (movie.js), then a traffic jam piles up till the frame rate breaks. then it prints what it found.
 // ?stress=lab is the boring one. it sits on a corner and goes through every graphics level, then piles on draw calls and triangles too.
+// ?stress=room finds out how much memory the phone's got. it keeps piling up pictures till the browser gives up, so a crash is the answer, not a bug.
 // nothing in here runs in the normal game, it only hooks up the menu button.
 "use strict";
 const STRESS = (() => {
-  const on = /[?&]stress\b/.test(location.search), lab = /[?&]stress=lab\b/.test(location.search);
+  const on = /[?&]stress\b/.test(location.search), lab = /[?&]stress=lab\b/.test(location.search), roomy = /[?&]stress=room\b/.test(location.search);
   addEventListener("DOMContentLoaded", () => { $("b-stress").onclick = () => { location.search = "?stress"; }; });
   if (!on) return { on };
   const pub = { on, paced: false };                       // paced is for the drives. everything else runs flat out, or there'd be nothing to measure
@@ -104,7 +105,7 @@ const STRESS = (() => {
   }
   function warmUp() {
     const c = R3.renderer.getContext(); gl = c; ext = c.getExtension("EXT_disjoint_timer_query_webgl2"); SAVE.quality = "fixed"; SAVE.crime = false; R3.allCars(); $("help").hidden = true; DEF = touch.on ? 1 : 0; MAIN.setLevel(DEF);
-    R3.renderer.domElement.addEventListener("webglcontextlost", () => stop_("the graphics chip gave up and quit. that's worth knowing, so tell me what was on the screen when it happened."));
+    R3.renderer.domElement.addEventListener("webglcontextlost", () => notes_ ? told(notes_, "the graphics chip quit, the browser didn't") : stop_("the graphics chip gave up and quit. that's worth knowing, so tell me what was on the screen when it happened."));
   }
   // how often the screen refreshes. timed before the game's drawing anything heavy, or a slow frame looks like a slow screen
   let hz_ = 99; const framed = window.top !== window; (function clock() { const l = []; let a = 0; const f = t => { if (a) l.push(t - a); a = t; if (l.length < 90) return raf(f); l.sort((x, y) => x - y); if (l[9] < hz_) hz_ = l[9]; }; raf(f); })();
@@ -178,6 +179,27 @@ const STRESS = (() => {
     tick("one more look, to see if it got hot", 0.02); go(BACK); await crowd(...CROWD[0]); keep("again", BACK, await measure(MEASURE, 2)); say("done", 1); finish();
   }
 
+  // ---------------------------------------------------------------- how much room there is
+  // 64 mb of pictures at a time, on top of the game. it writes down every step before it takes it, because the browser might not live through it. come back after a crash and it reads that
+  const ROOM = "gtb-room", STEP = 64, MOST = 3072, notes = () => { try { return JSON.parse(localStorage.getItem(ROOM)); } catch (e) { return null; } }, note = o => { try { o ? localStorage.setItem(ROOM, JSON.stringify(o)) : localStorage.removeItem(ROOM); } catch (e) {} };
+  const heap = () => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1048576) : null;
+  async function fill() {
+    warmUp(); SFX.setVol(0); Object.assign(env, { frozen: true, forced: "clear", hour: 15, cloudy: 0, rain: 0, wet: 0 }); say("waiting on the last few models", 0.01); await models(); go(BACK); await steady();
+    const N = 2048, static_ = new Uint32Array(N * N); let sd = 409; for (let i = 0; i < static_.length; i++) static_[i] = (sd = Math.imul(sd, 1664525) + 1013904223 | 0) | 0xff000000; const px = new Uint8Array(static_.buffer);      // tv static, so the chip can't squeeze it smaller
+    const g = new THREE.PlaneGeometry(0.4, 0.4), o = notes_ = { mb: 0, fps: [], heap: heap(), about: about() }; clear(); extra = new THREE.Group(); R3.scene.add(extra);
+    for (let mb = STEP; mb <= MOST; mb += STEP) {
+      o.next = mb; note(o); say(`${mb} mb extra`, mb / MOST);
+      for (let i = 0; i < 4; i++) { const t = new THREE.DataTexture(px, N, N); t.needsUpdate = true; const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t })), k = extra.children.length; m.position.set(car.x + (k % 16 - 8) * 0.45, 0.4 + (k >> 4) * 0.45, car.y); m.position.x += Math.sin(hold.a) * 14; m.position.z -= Math.cos(hold.a) * 14; m.rotation.y = -hold.a; m.frustumCulled = false; extra.add(m); }      // all of them get drawn every frame, or the phone could quietly put them away
+      const f = (await measure(0.7, 0.4)).fps; if (gl.isContextLost()) return; o.mb = mb; if (mb % 256 === 0) o.fps.push([mb, f]); note(o);
+    }
+    o.next = 0; told(o, "it took all of it");
+  }
+  let notes_ = null;
+  function told(o, how) {
+    note(null); const head = [o.next ? `held ${o.mb} mb extra, quit at ${o.next}` : `held all ${o.mb} mb and never quit`];
+    out.text = ["boomont stress test, the room one", ...o.about, "", ...head, how, `our own code was using ${o.heap ?? "?"} mb`, "", ...o.fps.map(([m, f]) => `+${m} mb: ${isFinite(f) ? f : "under 2"} fps`)].join("\n"); out.done = true; panel(head, out.text);
+  }
+
   // ---------------------------------------------------------------- what to send back
   function about() {
     const dbg = gl.getExtension("WEBGL_debug_renderer_info"), chip = gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER), ua = navigator.userAgent, os = /Android/.test(ua) ? "android" : /iPhone|iPad/.test(ua) ? "ios" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : "something else", name = /; wv\)|Version\/4\.0 Chrome/.test(ua) ? "the browser inside another app, chrome " + (ua.match(/Chrome\/(\d+)/) || [])[1] : /Firefox\/(\d+)/.test(ua) ? "firefox " + RegExp.$1 : /Edg\w*\/(\d+)/.test(ua) ? "edge " + RegExp.$1 : /SamsungBrowser\/(\d+)/.test(ua) ? "samsung's browser " + RegExp.$1 : /Chrome\/(\d+)/.test(ua) ? "chrome " + RegExp.$1 : /Safari/.test(ua) ? "safari" : "no idea which browser";
@@ -200,12 +222,13 @@ const STRESS = (() => {
     p.append(el("div", "font-size:44px;font-weight:800;font-style:italic;", "done"), big, copy); if (navigator.share) p.append(share); p.append(back, pre); document.body.append(p); hold = null; before = null; wantCars = wantPeople = 0; bar.remove(); S.state = "stress over";
   }
   function stop_(why, err) {
-    const e = err || new Error(why); if (out.done) return; console.error(e); out.error = e.message; out.done = true; hold = null; before = reel = null; for (const m of [...document.querySelectorAll(".mv")]) m.remove(); const w = el("div", COVER); const again = el("button", BTN, "run it again"); again.onclick = () => location.reload(); w.append(el("div", "font-size:30px;max-width:26em;", e.message), again); document.body.append(w);
+    const e = err || new Error(why); if (out.done) return; if (notes_) note(null); console.error(e); out.error = e.message; out.done = true; hold = null; before = reel = null; for (const m of [...document.querySelectorAll(".mv")]) m.remove(); const w = el("div", COVER); const again = el("button", BTN, "run it again"); again.onclick = () => location.reload(); w.append(el("div", "font-size:30px;max-width:26em;", e.message), again); document.body.append(w);
   }
   hooks.ready.push(() => {
-    const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", lab ? "the boring one. it piles on cars and people till the game breaks, about three minutes. turn off battery saver and leave this on the screen the whole time." : "sit back. the car drives itself around town for about four minutes while the game gets measured. hold a phone sideways, turn off battery saver, turn the sound up. there's a traffic jam at the end that's supposed to get ugly."), b); document.body.append(p);
+    const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", roomy ? "this one finds out how much your phone can hold. it keeps piling up pictures till something gives, so the page is supposed to crash. when it does, open this same link again and it'll tell you how far it got. close your other apps first. takes about a minute." : lab ? "the boring one. it piles on cars and people till the game breaks, about three minutes. turn off battery saver and leave this on the screen the whole time." : "sit back. the car drives itself around town for about four minutes while the game gets measured. hold a phone sideways, turn off battery saver, turn the sound up. there's a traffic jam at the end that's supposed to get ugly."), b); document.body.append(p);
     bar = el("div", "position:fixed;left:0;right:0;top:0;z-index:9;background:rgba(9,9,12,.8);padding:8px 6vw 10px;font-size:20px;"); bar.append(el("div", "margin-bottom:6px;"), el("div", "height:4px;width:0;background:var(--sodium);"));
-    const start = () => { if (start.did) return; start.did = 1; window.save = () => {}; SAVE.crime = false; document.body.classList.add("calm"); MAIN.play(); p.remove(); if (car === player) inCar(); if (lab) { document.body.append(bar); say("getting ready", 0); } (lab ? run : show_)().catch(e => stop_(e.message, e)); };
+    if (roomy && notes()) { p.remove(); document.body.append(bar); return told(notes(), "the whole page died"); }      // it crashed last time
+    const start = () => { if (start.did) return; start.did = 1; window.save = () => {}; SAVE.crime = false; document.body.classList.add("calm"); MAIN.play(); p.remove(); if (car === player) inCar(); if (lab || roomy) { document.body.append(bar); say("getting ready", 0); } (roomy ? fill : lab ? run : show_)().catch(e => stop_(e.message, e)); };
     b.onclick = start; const t = setInterval(() => { if (S.state === "play") { clearInterval(t); start(); } }, 200);      // a key or a controller button starts the game underneath, so go with it
   });
   return Object.assign(pub, { out, lab });

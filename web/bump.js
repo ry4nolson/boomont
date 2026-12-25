@@ -165,9 +165,9 @@ const BUMP = (() => {
     for (const [x, y] of corners(b)) if (house(x, y)) return quit(a, was); return false;
   }
   function quit(a, was) { Object.assign(a, was, { mode: "free", back: 0, v: 0, vx: 0, vy: 0, av: 0 }); GAME.eject(a); return true; }
-  // runs a traffic car's own driving, then takes the step back if it ended up inside somebody
+  // runs a traffic car's own driving, then takes the step back if it ended up inside somebody. cars have so many fields that { ...a } takes over twice as long as the loop, and this is every car, every step
   function hold(a, run) {
-    const was = { ...a }; run(); if ((a.posts = (a.posts || 0) + 1) % 8 === 0) for (const e of near(a.x, a.y, a.len / 2)) if ((e.k === "stick" || e.o && e.o.wk && e.keep > 0.9) && over(carBox(a), e)) knock(e, a.vx, a.vy);      // cut the corner too close
+    const was = {}; for (const k in a) was[k] = a[k]; run(); if ((a.posts = (a.posts || 0) + 1) % 8 === 0) for (const e of near(a.x, a.y, a.len / 2)) if ((e.k === "stick" || e.o && e.o.wk && e.keep > 0.9) && over(carBox(a), e)) knock(e, a.vx, a.vy);      // cut the corner too close
     if (a.back && a.mode === "lane" && !a.gone && yard(a, was)) return; if (a.dodge > 0 && !(was.dodge > 0) && !room(a)) { a.dodge = 0; a.stuck = 1.5; } if (a.mode !== "lane" || a.gone) return; if (a.ghost > 0) a.ghost -= DT; const now = carBox(a, a.x, a.y, a.a, -0.04), then = carBox(was, was.x, was.y, was.a, -0.04); let by = null;
     for (const o of NPC.near(a.x, a.y, 11)) { if (o === a || o.isPed || o.gone || a.ghost > 0 && o.mode === "lane" || Math.abs((o.z || 0) - a.z) > 2) continue; const b = carBox(o, o.x, o.y, o.a, -0.04), h = over(now, b); if (!h) continue; const h0 = over(then, b); if (!h0 || h[2] > h0[2] + 0.0005) { by = o; break; } }
     if (!by) { a.heldT = Math.max(0, (a.heldT || 0) - DT * 0.5); return; }
