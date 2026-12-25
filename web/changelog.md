@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- keep the radio on the 911 scanner and you might catch carolyn singing with her mic open. that's really her.
 - way more road work. it's about 250 spots now, all over town, and most of the interstate. every one of them is almost done.
 - new mission: clean getaway. the boss at aspartame's needs something picked up at the colonoscopy. don't ask him what it is.
 - there's a basketball court on old downleaux, and the hoa runs it. go play them for it, or do the new mission, past due.
