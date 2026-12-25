@@ -140,6 +140,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
+- `wear.js` ryan's shirts and shorts
 - `cats.js` the cats that live at three of the houses
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
@@ -658,6 +659,10 @@ folsom ("foul drive") is on the map only so there's a corner of foul and odor. i
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`, how they move is `gait`. nothing can hurt them.
 
 they all load after the game's up, about 6.5 mb, through `FOLK.add` in people.js. to add one or change one, `tools/crew/`: `pull.js` opens the glb in a browser and writes plain numbers and one picture, `pack.mjs` puts people on the same 24 bones as everybody else (so they get the same moves), gives the pets bones of their own, and thins it all out.
+
+ryan's clothes change in the pause menu: shirt, what's on it, shorts. it's `web/wear.js`, and friends see it. `DYE` and `SHORTS` are the colors, `PRINT` is the designs, one function each that draws on a 512 square, and it goes big on the back and small on the front. anybody with `"wear": 1` in their json gets it, plus a second picture, `<name>-wear.webp`, that says which spots are shirt, print or shorts (`tools/crew/ink.py` makes it). the clothes in the real picture have to be white or light gray or the colors come out muddy. pick is saved in `SAVE.fit`. picture: `plans/ryan.jpg`.
+
+`ink.py` paints his tattoos on too. `tools/crew/ryan/ryan.json` says where each one goes: which two joints, how far down, how far around, how big. the ponytail is `tools/crew/ponytail.py`, and it swings (`tail` in people.js). it borrows the bone for the left fingers, so his left hand doesn't curl. to rebuild him it's pull.js, ponytail.py, pack.mjs, ink.py, in that order. `palms` in odd.json turns somebody's hands in if they were modeled with them facing ahead, he's 1.2.
 
 ## the cats
 

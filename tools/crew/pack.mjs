@@ -8,7 +8,10 @@ const BONES = ["hips", "spine1", "spine2", "spine3", "neck", "head", "shoulderL"
 const REST = [[0, 0.9167, -0.0501], [0, 1.0505, -0.0156], [0, 1.1736, -0.0004], [0, 1.3148, -0.0049], [0, 1.4876, -0.0105], [0, 1.5687, 0.0051], [0.0188, 1.4579, 0.0714], [0.1919, 1.4408, -0.0654], [0.4663, 1.4408, -0.0701], [0.7389, 1.4408, -0.0654], [0.8605, 1.4412, -0.0602], [-0.0188, 1.4579, 0.0714], [-0.1919, 1.4408, -0.0654], [-0.4663, 1.4408, -0.0701], [-0.7389, 1.4408, -0.0654], [-0.8605, 1.4412, -0.0602], [0.089, 0.9321, 0.0014], [0.089, 0.5318, -0.0014], [0.089, 0.1037, -0.0358], [0.089, 0.0152, 0.1132], [-0.089, 0.9321, 0.0014], [-0.089, 0.5318, -0.0014], [-0.089, 0.1037, -0.0358], [-0.089, 0.0152, 0.1132]];
 const LIMB = side => ({ [side + "Shoulder"]: "shoulder", [side + "Arm"]: "upper", [side + "ForeArm"]: "fore", [side + "Elbow"]: "fore", [side + "Hand"]: "hand", [side + "Wrist"]: "hand", [side + "UpLeg"]: "thigh", [side + "Thigh"]: "thigh", [side + "Leg"]: "shin", [side + "Shin"]: "shin", [side + "Foot"]: "foot", [side + "ToeBase"]: "toe" });
 const MAP = { Hips: "hips", LowerSpine: "spine1", Spine: "spine2", Chest: "spine3", neck: "neck", Head: "head", head_end: "head", headfront: "head" }; for (const s of ["Left", "Right"]) for (const [k, v] of Object.entries(LIMB(s))) MAP[k] = v + s[0];
-// anything odd about one of them goes in odd.json next to the pulled files: { name: { map: { their bone: ours }, headYaw } }
+// meshy's newer rigs name everything mixamorig and count the back from the bottom. they come with fingers too, those all go on one bone and the thumb stays with the hand
+const MIX = { mixamorigHips: "hips", mixamorigSpine: "spine1", mixamorigSpine1: "spine2", mixamorigSpine2: "spine3", mixamorigNeck: "neck", mixamorigHead: "head" }; for (const s of ["Left", "Right"]) { for (const [k, v] of Object.entries(LIMB(s))) MIX["mixamorig" + k] = v + s[0]; for (const i of [1, 2, 3]) { MIX[`mixamorig${s}HandThumb${i}`] = "hand" + s[0]; for (const f of ["Middle", "Index", "Ring", "Pinky"]) MIX[`mixamorig${s}Hand${f}${i}`] = "fingers" + s[0]; } }
+// palms is for somebody modeled with their hands facing ahead instead of in, how far to turn them, in radians
+// anything odd about one of them goes in odd.json next to the pulled files: { name: { map: { their bone: ours }, headYaw, palms } }
 const ODD = fs.existsSync(`${src}/odd.json`) ? JSON.parse(fs.readFileSync(`${src}/odd.json`)) : {};
 // the hand clip from the aiming move, so a gun points straight ahead
 const AIM = (() => { const c = JSON.parse(fs.readFileSync(`${out}/../people.json`)).clips.aim, b = Buffer.from(c.q, "base64"); return [0, 1, 2, 3].map(k => b.readInt16LE((14 * 4 + k) * 2) / 32767); })();
@@ -24,15 +27,16 @@ function gun(J, A) {
 }
 
 function person(n, d) {
-  const odd = ODD[n] || {}, map = Object.assign({}, MAP, d.bones.Spine02 && { Spine02: "spine1", Spine01: "spine2", Spine: "spine3" }, odd.map), J = [], id = b => BONES.indexOf(b); for (const k in d.bones) if (map[k]) J[id(map[k])] = d.bones[k];
+  const odd = ODD[n] || {}, map = Object.assign({}, MAP, MIX, d.bones.Spine02 && { Spine02: "spine1", Spine01: "spine2", Spine: "spine3" }, odd.map), J = [], id = b => BONES.indexOf(b); for (const k in d.bones) if (map[k] && !/Hand(Thumb|Index|Ring|Pinky|Middle[23])/.test(k)) J[id(map[k])] = d.bones[k];
   if (!J[1]) J[1] = lerp(J[0], J[3], 0.35); if (!J[2]) J[2] = lerp(J[0], J[3], 0.68); if (!J[4]) J[4] = lerp(J[3], J[5], 0.6);
-  for (const [s, k] of [[6, 1], [11, -1]]) { if (!J[s]) J[s] = lerp(J[3], J[s + 1], 0.25); J[s + 4] = J[s + 3].map((v, i) => v + (v - J[s + 2][i]) * 0.4); } for (const s of [16, 20]) if (!J[s + 3]) J[s + 3] = [J[s + 2][0], 0.02, J[s + 2][2] + 0.13];
-  const A = BONES.map(() => [0, 0, 0, 1]); for (const s of [6, 11]) for (const b of [s + 1, s + 2, s + 3]) { const p = b > s + 1 ? A[b - 1] : [0, 0, 0, 1]; A[b] = qm(between(qr(p, sub(J[b + 1], J[b])), sub(REST[b + 1], REST[b])), p); } A[10] = A[9]; A[15] = A[14];
+  for (const [s, k] of [[6, 1], [11, -1]]) { if (!J[s]) J[s] = lerp(J[3], J[s + 1], 0.25); J[s + 4] ||= J[s + 3].map((v, i) => v + (v - J[s + 2][i]) * 0.4); } for (const s of [16, 20]) if (!J[s + 3]) J[s + 3] = [J[s + 2][0], 0.02, J[s + 2][2] + 0.13];
+  const A = BONES.map(() => [0, 0, 0, 1]); for (const s of [6, 11]) for (const b of [s + 1, s + 2, s + 3]) { const p = b > s + 1 ? A[b - 1] : [0, 0, 0, 1]; A[b] = qm(between(qr(p, sub(J[b + 1], J[b])), sub(REST[b + 1], REST[b])), p); } if (odd.palms) for (const s of [6, 11]) for (const [b, k] of [[s + 2, 0.5], [s + 3, 1]]) A[b] = qm([Math.sin(odd.palms * k / 2), 0, 0, Math.cos(odd.palms * k / 2)], A[b]); A[10] = A[9]; A[15] = A[14];
   for (const s of [16, 20]) for (const b of [s, s + 1]) { const p = b > s ? A[b - 1] : [0, 0, 0, 1]; A[b] = qm(between(qr(p, sub(J[b + 1], J[b])), sub(REST[b + 1], REST[b])), p); }
   if (odd.headYaw) { A[5] = [0, Math.sin(odd.headYaw / 2), 0, Math.cos(odd.headYaw / 2)]; A[4] = [0, Math.sin(odd.headYaw / 4), 0, Math.cos(odd.headYaw / 4)]; }
   const spine = [0, 1, 2, 3], up = y => { let i = 0; while (i < 3 && J[i + 1][1] < y) i++; if (i === 3 || y < J[0][1]) return [[i, 1]]; const t = (y - J[i][1]) / (J[i + 1][1] - J[i][1]); return [[spine[i], 1 - t], [spine[i + 1], t]]; };
   // capes, coats and robes had bones of their own for swinging. here they hang off whatever part of the back is at that height. a beard goes with the chin up top and the chest down low
-  const pull = (name, p) => { const m = map[name]; if (m) return [[id(m), 1]]; if (name.startsWith("Beard")) { const t = Math.min(1, Math.max(0, (J[5][1] - 0.02 - p[1]) / 0.35)); return [[5, 1 - t * 0.75], [3, t * 0.75]]; } if (name.startsWith("Locks")) { const t = Math.min(1, Math.max(0, (J[5][1] - p[1]) / 0.3)); return [[5, 1 - t], [3, t]]; } if (/Bell/.test(name)) return [[/Left/.test(name) ? 8 : 13, 1]];
+  // a ponytail (ponytail.py) needs a bone and there's no spare, so it takes the left fingers' and they go with the hand
+  const pull = (name, p) => { if (name === "Tail") return [[10, 1]]; const m = d.tail && map[name] === "fingersL" ? "handL" : map[name]; if (m) return [[id(m), 1]]; if (name.startsWith("Beard")) { const t = Math.min(1, Math.max(0, (J[5][1] - 0.02 - p[1]) / 0.35)); return [[5, 1 - t * 0.75], [3, t * 0.75]]; } if (name.startsWith("Locks")) { const t = Math.min(1, Math.max(0, (J[5][1] - p[1]) / 0.3)); return [[5, 1 - t], [3, t]]; } if (/Bell/.test(name)) return [[/Left/.test(name) ? 8 : 13, 1]];
     if (/Skirt|KneeFold/.test(name)) { const t = Math.min(1, Math.max(0, p[0] / 0.2 + 0.5)), k = 0.5 * Math.min(1, Math.max(0, (J[0][1] - p[1]) / 0.25)); return k ? [[0, 1 - k], [16, k * t], [20, k * (1 - t)]] : up(p[1]); } return up(p[1]); };
   return { J, A, weigh: (m, i, p) => { const w = new Float64Array(24); for (let k = 0; k < 4; k++) if (m.wt[i * 4 + k]) for (const [b, v] of pull(m.names[m.bone[i * 4 + k]], p)) w[b] += v * m.wt[i * 4 + k]; return w; }, gun: gun(J, A), near: odd.near || 9000, far: odd.far || 2200 };
 }
@@ -72,6 +76,6 @@ for (const n of names) {
     });
     lod.push({ n: nv, t: I.length / 3, pos: b64(a), nor: b64(nr), uv: b64(uv), bone: b64(bn), wt: b64(wt), idx: b64(new Uint16Array(I)) });
   }
-  fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ name: n, J: R.J.flat().map(x => +x.toFixed(4)), A: R.A.flat().map(x => +x.toFixed(5)), pet: R.pet, lod })); fs.copyFileSync(`${src}/${n}.webp`, `${out}/${n}.webp`);
+  fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ name: n, tail: d.tail, J: R.J.flat().map(x => +x.toFixed(4)), A: R.A.flat().map(x => +x.toFixed(5)), pet: R.pet, lod })); fs.copyFileSync(`${src}/${n}.webp`, `${out}/${n}.webp`);
   console.log(n, lod.map(l => l.t + " tris " + l.n + " verts").join(", "), Math.round((fs.statSync(`${out}/${n}.json`).size + fs.statSync(`${out}/${n}.webp`).size) / 1024) + " KB");
 }

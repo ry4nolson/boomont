@@ -28,7 +28,7 @@ const HELD = (() => {
   };
   // where the grip goes, from the wrist, once the hand's lined up with the barrel: right, up, ahead, and how big. townspeople all have the same hand,
   // so theirs goes by its length. the crew's hands are all different, so those are by eye
-  const GRIP = { ryan: [-0.01, 0.04, 0.15, 1.3], adam: [0, 0.03, 0.11, 1.1], madi: [0.02, 0.03, 0.09, 1.05], louis: [0.018, 0.015, 0.045, 0.8], daryl: [0.005, 0, 0.075, 1] };
+  const GRIP = { adam: [0, 0.03, 0.11, 1.1], madi: [0.02, 0.03, 0.09, 1.05], louis: [0.018, 0.015, 0.045, 0.8], daryl: [0.005, 0, 0.075, 1] };
   const meshes = {}, M = new THREE.Matrix4(), H = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
   function init(inst) { const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.5 }), { veh: 1, inst: 1, held: 1 }); for (const k in MAKE) { const m = new Mesh3(); MAKE[k](m); meshes[k] = inst(m.geometry(), mat, 48, [["iCol", 3], ["iSt", 4]]); } }
   // how the gun sits in somebody's hand before any bones move. aim is which way the hand turns in the aiming move, so that's when it points dead ahead

@@ -44,7 +44,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     buf = new Float32Array(W * MAX * 4); tex = new THREE.DataTexture(buf, W, MAX, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = dress;
     make = p => {
-      const map = new THREE.Texture(p.img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true;
+      const map = new THREE.Texture(p.img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; if (p.wear) WEAR.add(p.name, map, p.img);
       const mat = patch(new THREE.MeshStandardMaterial({ map, roughness: 0.82, alphaTest: 0.4, side: THREE.DoubleSide }), p.skin ? { folk: 1, skin: 1 } : { folk: 1 }), was = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { was(sh, r); dress(sh); if (p.skin) p.skin(sh); };
       p.m = p.lod.map(l => { const g = new THREE.BufferGeometry(), P4 = new Int16Array(un(l.pos)), P3 = new Int16Array(l.n * 3), G = new Uint8Array(l.n); for (let i = 0; i < l.n; i++) { P3.set(P4.subarray(i * 4, i * 4 + 3), i * 3); G[i] = P4[i * 4 + 3]; }
         const at = (n, a, s, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, norm)); at("position", P3, 3); at("grp", G, 1); at("normal", new Int8Array(un(l.nor)), 4, true); at("uv", new Uint16Array(un(l.uv)), 2, true); at("skI", new Uint8Array(un(l.bone)), 4); at("skW", new Uint8Array(un(l.wt)), 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(un(l.idx)), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
@@ -139,6 +139,15 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
       for (let r = 0; r < 3; r++) buf[m + r * 4 + 3] = Pw[j + r] - buf[m + r * 4] * J[j] - buf[m + r * 4 + 1] * J[j + 1] - buf[m + r * 4 + 2] * J[j + 2];
     }
   }
+  // a ponytail. it hangs off the head, straight down, and lags behind when they speed up, turn, or bounce. it borrows the left fingers' bone (pack.mjs).
+  // tx is how far it's swung out sideways, tz front to back, both in radians
+  function tail(row, P, a, dt, go, turn) {
+    const o = row * W * 4, m = o + 10 * 12, h = o + 5 * 12, c = o + 3 * 12, [X, Y, Z] = P.tail, k = a.tail || (a.tail = { x: 0, z: 0, vx: 0, vz: 0, go, turn }), n = Math.min(4, Math.ceil(dt / 0.016)) || 0;
+    if (n) { const s = dt / n, push = clamp((go - k.go) / dt, -30, 30), whip = clamp((turn - k.turn) / dt, -60, 60), bob = Math.sin(a.t / (clips[a.clip] || clips.idle).dur * TAU) * Math.min(1, go / 3), hop = Math.min(1, go / 7); k.go = go; k.turn = turn;
+      for (let i = 0; i < n; i++) { k.vx += (-52 * k.x - 4.2 * k.vx + bob * 13 - whip * 0.35 + turn * 2.2) * s; k.vz += (-52 * k.z - 4.2 * k.vz - push * 1.1 - hop * 16 + Math.abs(bob) * hop * 12) * s; k.x = clamp(k.x + k.vx * s, -1, 1); k.z = clamp(k.z + k.vz * s, -1.3, 0.05); } }
+    const p = [0, 1, 2].map(r => buf[h + r * 4] * X + buf[h + r * 4 + 1] * Y + buf[h + r * 4 + 2] * Z + buf[h + r * 4 + 3]), lean = Math.max(0, Math.atan2(buf[c + 9], buf[c + 10])), sx = Math.sin(k.x), cx = Math.cos(k.x), sz = Math.sin(lean - k.z), cz = Math.cos(lean - k.z);
+    const R = [cx, -sx, 0, cz * sx, cz * cx, -sz, sz * sx, sz * cx, cz]; for (let r = 0; r < 3; r++) { for (let e = 0; e < 3; e++) buf[m + r * 4 + e] = R[r * 3 + e]; buf[m + r * 4 + 3] = p[r] - R[r * 3] * X - R[r * 3 + 1] * Y - R[r * 3 + 2] * Z; }
+  }
   // what they're made of besides the picture: hair, hat, and clothes that suit them
   function flesh(p, name, P) {
     let a = p.body; if (!a) { const s = Math.random(), lk = LOCKS[OF[name] || "dark"]; a = p.body = { up: 0.07, lift: 0.07, v: 0, t: 0, mix: 1, seed: s, clip: "", gait: Math.random() < 0.5 ? "walk" : "stroll", q: new Float32Array(B * 4), from: new Float32Array(B * 4), h: [0, 0, 0], fh: [0, 0, 0], hair: pick(lk), hat: pick(HATS) }; if (P.sex === "female" && !p.isPlayer && Math.random() < 0.65) p.shirt = pick(HER); if ((name === "tank" || name === "track") && !p.isPlayer) p.pants = pick(["#17181a", "#1f2230", "#2a2f38"]); if (DENIM.includes(name) && !p.isPlayer && Math.random() < 0.75) p.pants = pick(["#3a4d6e", "#2b3850", "#5a708f", "#465c80", "#23293a"]); }
@@ -148,7 +157,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   const CM = new THREE.Matrix4(), SM = new THREE.Matrix4(), SV = new THREE.Vector3(), DQ = new Float32Array(B * 4), NONE = [0, 0, 0];
   // how much room there is between the top of somebody and the roof of the car they're sat in
   function gap(row, P, w, f) {
-    const g = P.m[0].geometry.attributes, p = g.position.array, I = g.skI.array, K = g.skW.array, J = P.J, o = row * W * 4; solve(row, P, w.q, NONE); let least = 9;
+    const g = P.m[0].geometry.attributes, p = g.position.array, I = g.skI.array, K = g.skW.array, J = P.J, o = row * W * 4; solve(row, P, w.q, NONE); if (P.tail) tail(row, P, { t: 0 }, 0, 0, 0); let least = 9;
     if (!P.top) { P.top = []; for (let i = 0; i < g.grp.count; i++) if (g.grp.array[i] < 4.5 && p[i * 3 + 1] / 12000 > J[13]) P.top.push(i); }      // neck and up
     for (const i of P.top) { const r = [0, 0, 0]; for (let k = 0; k < 4; k++) { const h = K[i * 4 + k] / 255, m = o + I[i * 4 + k] * 12; if (h) for (let e = 0; e < 3; e++) r[e] += h * (buf[m + e * 4] * p[i * 3] / 12000 + buf[m + e * 4 + 1] * p[i * 3 + 1] / 12000 + buf[m + e * 4 + 2] * p[i * 3 + 2] / 12000 + buf[m + e * 4 + 3]); }
       least = Math.min(least, f.over(w.hip[0] + (J[0] - r[0]) * w.s, w.hip[2] + (J[2] - r[2]) * w.s) - w.hip[1] - (r[1] - J[1]) * w.s); }
@@ -156,11 +165,11 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   }
   // the ones behind a wheel. they hang on the car's own matrix, so they lean when it leans
   const cm = v => clamp(Math.round(v * 100), 10, 255);
-  function drivers(row, hex, cam) {
+  function drivers(row, hex, cam, dt) {
     for (const { v, p, M } of SEATS.sat) {
       const bike = v.spec.bike;      if (row >= MAX - 4) break; const name = who(p), P = find(name) || data.people[0], a = flesh(p, name, P), m = P.m[P.one || Math.hypot(M[12] - cam.x, M[13] - cam.y, M[14] - cam.z) < (bike ? 13 : 5.5) ? 0 : 1], n = m.count; if (n >= m.max) continue; const w = bike ? BIKES.pose(v, P) : SEATS.bend(v.type, P, B, (w, f) => gap(row, P, w, f)); DQ.set(bike ? w.q.subarray(0, B * 4) : w.q);      // the crew's simple models look like crumpled foil up close
       const t = U.uT.value + a.seed * 50, y = clamp(-(v.wheel || 0) * 0.5 + Math.sin(t * 0.31) * Math.sin(t * 0.83 + 1) * 0.25, -0.5, 0.5); v.gaze = y * 0.6; if (!bike) DQ[5 * 4 + 1] = Math.sin(y / 2); if (!bike) DQ[5 * 4 + 3] = Math.cos(y / 2);      // looking where they're going, mostly
-      solve(row, P, DQ, NONE); if (bike && BIKES.rides(v) && v === car) bald(row, P); SM.makeRotationY(Math.PI).scale(SV.setScalar(w.s)).setPosition(w.hip[0] + P.J[0] * w.s, w.hip[1] - P.J[1] * w.s, w.hip[2] + P.J[2] * w.s); m.setMatrixAt(n, CM.fromArray(M).multiply(SM)); m.count++; if (bike) { if (p !== GAME.player && !P.one) lid(row, P, p); m.A.iRow.setXY(n, row++, 0); tint(m.A, n, p, a, hex); continue; } m.A.iRow.setXY(n, row++, cm(P.J[1] + (w.fl - w.hip[1]) / w.s + 1) + cm(P.J[0] + (w.hip[0] + w.door) / w.s) * 256 + cm(P.J[2] + (w.hip[2] - w.toe) / w.s) * 65536); tint(m.A, n, p, a, hex);      // the car's floor, door and front wheel, so boots and robes don't hang out. three numbers in one, in cm
+      solve(row, P, DQ, NONE); if (P.tail) tail(row, P, a, dt, 0, clamp(v.av || 0, -3, 3)); if (bike && BIKES.rides(v) && v === car) bald(row, P); SM.makeRotationY(Math.PI).scale(SV.setScalar(w.s)).setPosition(w.hip[0] + P.J[0] * w.s, w.hip[1] - P.J[1] * w.s, w.hip[2] + P.J[2] * w.s); m.setMatrixAt(n, CM.fromArray(M).multiply(SM)); m.count++; if (bike) { if (p !== GAME.player && !P.one) lid(row, P, p); m.A.iRow.setXY(n, row++, 0); tint(m.A, n, p, a, hex); continue; } m.A.iRow.setXY(n, row++, cm(P.J[1] + (w.fl - w.hip[1]) / w.s + 1) + cm(P.J[0] + (w.hip[0] + w.door) / w.s) * 256 + cm(P.J[2] + (w.hip[2] - w.toe) / w.s) * 65536); tint(m.A, n, p, a, hex);      // the car's floor, door and front wheel, so boots and robes don't hang out. three numbers in one, in cm
     }
     return row;
   }
@@ -184,10 +193,10 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     for (const p of list) {
       if (row >= MAX - 4) break; if (p.hidden) continue; const name = who(p), P = data.people.find(q => q.name === name) || data.people[0]; P.leg = P.leg || P.J[1] / data.hips;
       const a = flesh(p, name, P);
-      pose(p, a, dt, P); solve(row, P, a.q, a.h); const far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
+      pose(p, a, dt, P); solve(row, P, a.q, a.h); if (P.tail) { const w = dt > 0 ? clamp(angDiff(p.a, a.yaw ?? p.a) / dt, -9, 9) : 0; a.yaw = p.a; tail(row, P, a, dt, a.v, w); } const far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
       const flat = p.perch ? 0 : a.flat || 0, st = p.perch ? p.seat : -0.95 * flat, on = p.perch ? p.steed || GAME.S.mount : null, sink = deep(p, on ? CREW.size(on) * on.k.back * 0.62 : lerp(1.34 * (p.tall || 1), 0.3, flat)); place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + on.bob : 0) - sink + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, 1.33 * flat, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; if (p.gun && !p.perch) { m.getMatrixAt(n, CM); HELD.put(p.gun, P, clips.aim.q.subarray(56, 60), CM, buf, row * W * 4); } A.iRow.setXY(n, row, 0); tint(A, n, p, a, hex); row++;
     }
-    row = drivers(row, hex, cam);
+    row = drivers(row, hex, cam, dt);
     for (const p of env.pets || []) {
       const P = find(p.n); if (p.hidden || !P || row >= MAX) continue; bend(row, P, p.rot); const s = CREW.size(p), far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 40 + p.big * 40, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++; m.A.iRow.setXY(n, row++, 0);
       p.lift = (p.lift ?? 0.07) + ((p.up || 0.07) - (p.lift ?? 0.07)) * Math.min(1, dt * 8); place(m, n, p.x, p.y, (p.z || 0) + p.lift + p.bob + (GAME.S.mount === p ? GAME.player.hop || 0 : 0) - P.pet.low * s - deep(p, s * p.k.back * 0.62), p.a + Math.PI, 0, 0, s, 1, 1);
