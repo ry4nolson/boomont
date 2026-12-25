@@ -7,7 +7,7 @@ const WORKS = (() => {
   // big: share of the interstate stretches. street and block: closest together two of them can be, in meters, on the big streets and in the neighborhoods
   const HOW_MUCH = { big: 0.85, street: 230, block: 150 };
   // spots tools/workcheck.js said no to. the number it prints, and why
-  const SKIP = { "-1928,-2096": "ramp comes in too close, barrels get clipped", "587,669b": "same, on a bend", "-2795,-366": "gps line cuts the bend over a cone", "-2501,1084b": "same", "3102,-2186": "same" };
+  const SKIP = { "-1928,-2096": "ramp comes in too close, barrels get clipped", "587,669b": "same, on a bend", "-2795,-366": "gps line cuts the bend over a cone", "-2501,1084b": "same", "3102,-2186": "same", "-2526,-373": "same", "617,1288b": "two cars got into each other" };
   const rng = s => () => (s = s * 16807 % 2147483647) / 2147483647, ORANGE = 0xff6a12, list = [], heading = (x, y) => Math.atan2(x, -y);
 
   // ---------------------------------------------------------------- where the barrels go
