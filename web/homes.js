@@ -16,6 +16,19 @@ const HOMES = (() => {
     tub(m) { m.cyl(0, 0.3, 0, 0.62, 0.6, "y", P.chrome, 16); m.cyl(0, 0.61, 0, 0.56, 0.03, "y", P.wood, 14); m.cyl(0, 1.6, 0, 0.05, 2, "y", P.wood, 6); m.blob(0, 2.9, 0, 0.75, P.paint, 1, 1.1, 0.15); },
     carcover(m) { m.loft([[-2.3, 0.5, 0.75], [-1.4, 0.92, 0.95], [-0.7, 0.8, 1.4], [0.9, 0.8, 1.42], [1.6, 0.92, 1.05], [2.3, 0.8, 0.85]].map(([z, w, y]) => [[-w - 0.06, 0.08, z], [-w, y * 0.7, z], [-w * 0.75, y, z], [w * 0.75, y, z], [w, y * 0.7, z], [w + 0.06, 0.08, z]]), P.black); },
   });
+  // what big mama asked for: string lights all over, and an eight foot wood fence around the back. everything's measured from the middle of her house.
+  // fence is where it runs, poles hold the lights up, runs are the strings: from, to, how much they droop, and which pole they come down with
+  const GLAM = (() => {
+    const [X, Y] = AT.mama, w = 7, d = 9, h = 3.48, q = 3.9, runs = [];
+    const fence = [[-4, -8.5], [-4, -18.6], [-18.6, -18.6], [-18.6, 17.4], [-4, 17.4], [-4, 8.5]], poles = [[-17.6, -12], [-17.6, 0], [-17.6, 11.5], [18.6, -17.4], [18.6, -4.4], [18.6, 6.6], [18.6, 15.4]];
+    // around the eaves, tacked up every couple of meters
+    const l = [[-w, -d], [w, -d], [w, d], [-w, d]]; l.forEach((a, i) => { const b = l[(i + 1) % 4], n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 2.2); for (let k = 0; k < n; k++) runs.push([lerp(a[0], b[0], k / n), lerp(a[1], b[1], k / n), h, lerp(a[0], b[0], (k + 1) / n), lerp(a[1], b[1], (k + 1) / n), h, 0.2, -1]); });
+    // back and forth over the yard, then along the sidewalk, and in over the driveway
+    poles.slice(0, 3).forEach(([x, y], i) => { for (const e of [-1, 0, 1]) runs.push([-w, clamp(y * 0.55 + e * 2.6, -d, d), h, x, y, q, 0.6, i]); });
+    for (const i of [3, 4, 5]) runs.push([...poles[i], q, ...poles[i + 1], q, 0.5, i]); for (const [i, y] of [[4, -6], [5, 7]]) runs.push([w, y, h, ...poles[i], q, 0.5, i]);
+    const dots = ([a, b, c, d, e, f, sag]) => { const n = Math.max(3, Math.round(Math.hypot(d - a, e - b) / 0.62)); return Array.from({ length: n }, (_, i) => { const t = (i + 0.5) / n; return [X + lerp(a, d, t), Y + lerp(b, e, t), lerp(c, f, t) - Math.sin(t * Math.PI) * sag]; }); };
+    return { X, Y, q, runs, dots, fence, poles };
+  })();
   const PATH = -2.6;      // where her front walk comes out, north or south of the middle of the house
   let seed = 7; const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   // everything that stands in a yard: [kind, x, y, angle, color, size, height off the ground]. trees too
@@ -33,7 +46,7 @@ const HOMES = (() => {
     for (const [x, y, s] of [[14.6, -14.4, 1.15], [13.6, 5.4, 0.95], [8.6, -13, 1.35], [-10, -9, 1.4], [-9, 8, 1.5], [-1, -14.5, 1.3], [1, 15.5, 1.3], [-12, 0, 1.3]]) { p("oak", mx + x, my + y, R() * 7, 0, s); plant("creeper", x, y, s); } for (const [x, y] of [[10.4, 4.6], [10, -10.8]]) p("palm", mx + x, my + y, 0, 0, 1);
     for (const [x, y, a] of [[6.6, -7.4, Math.PI / 2], [-6.6, -5, -Math.PI / 2], [-6.6, 2.4, -Math.PI / 2], [-3, -8.6, 0], [3, -8.6, 0], [2.4, 8.6, Math.PI]]) p("vinewall", mx + x, my + y, a, 0xffffff, 1);
     p("orangetree", mx + 17.4, my + 13, 0, 0xffffff, 1.05); p("carcover", mx + 11.5, my + 9.7, -Math.PI / 2, 0, 1); for (const y of [-16, -8, 0]) { p("planter", mx + 20, my + y, 0, 0x5a7a3a, 1); plant("fern", 20, y, 0.75, 0.45); }
-    for (let i = 0; i < 12; i++) p("fence", mx + 20 - i * 2.4 - 1.2, my - 18.6, 0, 0x7d7468, 1);
+    for (let i = 0; i < 10; i++) p("fence", mx + 20 - i * 2.4 - 1.2, my - 18.6, 0, 0x7d7468, 1);
     // the lab
     const [lx, ly] = AT.methica; p("hoop", lx + 11.4, ly - 16, Math.PI / 2 + 0.3, 0, 1); p("grill", lx + 7.4, ly - 8.4, 0.4, 0, 1); p("boat", lx + 14.5, ly - 7.5, 0.25, 0xb8bcc0, 0.9); p("palm", lx - 9, ly - 13, 0, 0, 0.9); p("palm", lx - 9.4, ly - 12.6, 2, 0, 0.6); for (const [x, y] of [[13.4, -13.6], [16, -12], [17.6, -9]]) p("tub", lx + x, ly + y, 0, 0x4a7a30, 1);
     for (let i = 0; i < 5; i++) p("fence", lx - 10.8 - i * 2.4, ly - 5, 0, 0x6f5a45, 1); for (let i = 0; i < 9; i++) p("fence", lx + 19.6, ly - 9 + i * 2.4, Math.PI / 2, 0x7d7468, 1); for (const x of [-10.4, -11.6, -12.8]) p("propane", lx + x, ly + 2.4, 0, 0xffffff, 1); p("barrel", lx - 10.3, ly - 0.4, 0, 0x2f5f9a, 1); p("barrel", lx - 11.1, ly - 0.2, 0, 0x2f5f9a, 1); p("logs", lx + 11, ly + 3, 0, 0xffffff, 1);
@@ -46,6 +59,8 @@ const HOMES = (() => {
     // school supplies
     const [sx, sy] = AT.school; for (const x of [-50, -30, 30, 50]) p("bench", sx + x, sy + 17.4, 0, 0xffffff, 1); for (const x of [-56, -20, 20, 56]) p("oak", sx + x, sy + 34, 0, 0, 0.9); p("barrel", sx + 21, sy + 19, 0, 0xd9541a, 1); p("cone", sx + 23, sy + 19.4, 0, 0xd9541a, 1); p("cone", sx + 19.4, sy + 20, 0, 0xd9541a, 1); p("umbrella", sx - 40, sy - 20, 0, 0x14305e, 1); p("table", sx - 44, sy - 20, 0, 0xffffff, 1);
   }
+  // hers is eight feet tall. it's the regular fence, a third bigger
+  GLAM.fence.forEach((a, i, l) => { const b = l[i + 1]; if (!b) return; const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(L / 3.14); for (let k = 0; k < n; k++) { const t = (k + 0.5) / n; YARDS.push(["fence", GLAM.X + lerp(a[0], b[0], t), GLAM.Y + lerp(a[1], b[1], t), Math.atan2(b[1] - a[1], b[0] - a[0]), 0xa87547, 1.31]); } });
   KINDS.push("ranch"); window.YARD_BUILD.ranch = m => { for (const y of [0.35, 0.75, 1.15]) m.box(0, y, 0, 2.5, 0.14, 0.05, P.paint); m.box(-1.25, 0, 0, 0.13, 1.35, 0.13, P.paint); };
   // buses and trucks that are always parked there
   const PARKED = [...[0, 1, 2, 3, 4, 5].map(i => ({ x: AT.school[0] + 104 - i * 0, y: 0, i })).map(q => ({ x: -3985 + q.i * 4.1, y: 292, a: 0, t: "bus" })), { x: -1041, y: 1226, a: Math.PI / 2, t: "bus" }, { x: -1041, y: 1231, a: Math.PI / 2, t: "bus" }, { x: -1121, y: 1512, a: 0.1, t: "truck" }, { x: -1116.6, y: 1513, a: 0, t: "truck" }, { x: -1183, y: 1492, a: 1.2, t: "truck" }];
@@ -56,15 +71,19 @@ const HOMES = (() => {
     for (const [k, x, y, a, col, s, z = 0] of YARDS) { if (!here(x, y)) continue; if (k === "oak" || k === "palm" || k === "bush") c.trees.push({ k, x, y, a, s, col: k === "palm" ? [0.25, 0.35, 0.12] : [[0.16, 0.3, 0.09], [0.2, 0.33, 0.1], [0.13, 0.25, 0.08]][Math.abs(Math.round(x * 3 + y)) % 3] }); else if (k === "fence") c.fences.push({ k, x, y, z: 0, a, col, hit: 0, pr: 0, s }); else { prop(k, x, y, z, a, col); c.props[c.props.length - 1].s = s; } }
     for (const q of PARKED) if (here(q.x, q.y)) (c.autoSpots = c.autoSpots || []).unshift({ ...q, used: false });
     if (here(...AT.fortress)) { const [x, y] = AT.fortress; for (const [i, j] of [[-21, -14], [-21, 14], [-6, -20], [-6, 20], [-14, 0], [10, 0]]) c.lamps.push({ x: x + i, y: y + j, z: 5.8, wall: 24, lot: 1, rgb: [2.2, 2.3, 2.5] }); }
+    if (here(GLAM.X, GLAM.Y)) { const L = c.strings = c.strings || [], pole = GLAM.poles.map(([x, y]) => { let t; return { get hit() { t = t && c.things.includes(t) ? t : (c.things || []).find(q => q.k === "lightpole" && Math.hypot(q.x0 - GLAM.X - x, q.y0 - GLAM.Y - y) < 0.2); return !t || t.hit; } }; }); for (const r of GLAM.runs) GLAM.dots(r).forEach(([x, y, z], i, l) => L.push({ x, y, z, size: 0.085, c: [1, 0.72, 0.36], spill: i === l.length >> 1 ? 5 : 0, i: L.length, p: pole[r[7]] })); }      // a pole goes down, its lights go out
     if (here(...AT.methica)) c.lamps.push({ x: AT.methica[0] - 4, y: AT.methica[1] - 7.5, z: 1.6, wall: 9, rgb: [0.5, 2.6, 0.6] });
   }
   function build(T) {
     const { K, loose, kit, bump, post, lean, band, gablet, windw, tube, rail, roof, rects, at, pt, proud, flat, box, walls, bucket, mul, deck, shopfront, backs, CELL, trimC, W1, house, blk, slab, beam, start, NEON } = T, Y = K.Y, UP = [0, 1, 0];
     const side = (S, nx, ny) => S.Es.reduce((a, e) => e.nx * nx + e.ny * ny > a.nx * nx + a.ny * ny ? e : a), line = (x0, y0, x1, y1, w, col = [1, 1, 1], h = Y.paint) => { const L = Math.hypot(x1 - x0, y1 - y0) || 1, a = -(y1 - y0) / L * w / 2, b = (x1 - x0) / L * w / 2; bucket("paint").quad([x0 - a, h, y0 - b, 0, 0], [x1 - a, h, y1 - b, 1, 0], [x1 + a, h, y1 + b, 1, 1], [x0 + a, h, y0 + b, 0, 1], UP, col); };
     const slabs = (x0, y0, x1, y1, col = [0.98, 0.96, 0.92], h = Y.drive + 0.006) => flat([x0, y0, x1, y0, x1, y1, x0, y1], [], h, "concrete", col), tarp = (x, z, w, d, y, col = [0.05, 0.16, 0.42]) => bucket("tarp").quad([x - w / 2, y, z - d / 2, 0, 0], [x + w / 2, y + 0.05, z - d / 2 + 0.3, w / 8, 0], [x + w / 2 - 0.2, y, z + d / 2, w / 8, d / 8], [x - w / 2 + 0.3, y + 0.04, z + d / 2, 0, d / 8], [0, 1, 0], col);
+    // wire and little bulbs. each pole takes its own strings with it
+    const strung = () => { const go = i => { for (const r of GLAM.runs) if (r[7] === i) { const l = GLAM.dots(r), e = [[GLAM.X + r[0], GLAM.Y + r[1], r[2]], ...l, [GLAM.X + r[3], GLAM.Y + r[4], r[5]]]; for (let k = 0; k + 1 < e.length; k += 2) { const a = e[k], b = e[Math.min(k + 2, e.length - 1)]; beam([a[0], a[2], a[1]], [b[0], b[2], b[1]], 0.018, [0.05, 0.05, 0.05]); } for (const [x, y, z] of l) box(x, z - 0.09, y, 0.055, 0.08, 0.055, 0.6, "kit", [6, 4.2, 1.9]); } }; go(-1); GLAM.poles.forEach(([x, y], i) => loose("lightpole", GLAM.X + x, GLAM.Y + y, 0, 0.09, 0.09, GLAM.q + 0.1, () => { box(GLAM.X + x, 0, GLAM.Y + y, 0.13, GLAM.q + 0.1, 0.13, 0, "kit", [0.5, 0.33, 0.2]); go(i); }, { keep: 0.9, hard: 2, col: [0.5, 0.33, 0.2] })); };
+    const PURPLE = [0.36, 0.16, 0.62];
     return {
       // you can hear her in there. you just can't see her
-      mama(b, S) { S.wall = "siding"; S.wc = [0.86, 0.88, 0.8]; house(b, S); const [x, y] = AT.mama; { const l = []; for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, c = Math.cos(a), s = Math.sin(a), k = 1 / Math.max(Math.abs(c) / (c > 0 ? 18.9 : 12.5), Math.abs(s) / 16.4), w = c > 0.3 && Math.abs(s) < 0.72 ? 1 : 0.9 + 0.09 * Math.sin(i * 2.7); l.push(x + c * k * w, y + s * k * w); } flat(l, [], Y.drive + 0.002, "lawn", [0.62, 0.48, 0.32]); }      // nothing grows on the ground in there. it doesn't get any sun
+      mama(b, S) { S.wall = "siding"; S.wc = PURPLE; house(b, S); strung(); const [x, y] = AT.mama; { const l = []; for (let i = 0; i < 44; i++) { const a = i / 44 * TAU, c = Math.cos(a), s = Math.sin(a), k = 1 / Math.max(Math.abs(c) / (c > 0 ? 18.9 : 12.5), Math.abs(s) / 16.4), w = c > 0.3 && Math.abs(s) < 0.72 ? 1 : 0.9 + 0.09 * Math.sin(i * 2.7); l.push(x + c * k * w, y + s * k * w); } flat(l, [], Y.drive + 0.002, "lawn", [0.62, 0.48, 0.32]); }      // nothing grows on the ground in there. it doesn't get any sun
         slabs(x + 6.6, y + 7.9, x + 21.8, y + 11.2, [0.74, 0.68, 0.56]); { const legs = [[5.4, 7.8], [9.9, 7.8], [5.4, 11.4], [9.9, 11.4]]; loose("carport", x + 7.65, y + 9.6, 0, 2.3, 1.8, 2.6, () => { box(x + 7.6, 2.5, y + 9.6, 5, 0.12, 4, 0, "tarp", [0.1, 0.12, 0.12]); for (const [i, j] of legs) box(x + i, 0, y + j, 0.1, 2.5, 0.1, 0, "kit", [0.2, 0.2, 0.2]); }, { keep: 0.9, hard: 2, legs: legs.map(([i, j]) => [i - 7.65, j - 9.6, 0.08, 0.08]) }); } tarp(x + 18.4, y + 4.2, 2.4, 2, 0.7, [0.1, 0.36, 0.16]); },
       // brick, bars, and more brick
       fortress(b, S) {
@@ -129,5 +148,5 @@ const HOMES = (() => {
   }
   // get close to the fortress and it lets everybody know
   let t = 0, rang = 0; hooks.step.push(dt => { if ((t -= dt) > 0) return; t = 3.7; const d = Math.hypot(car.x - AT.fortress[0], car.y - AT.fortress[1]); if (d > 60) { rang = 0; return; } if (d < 34 && rang < 4) { if (!rang) HUD.toast("you've been seen. step away from the fortress", 3.4); rang++; SFX.alarm({ x: AT.fortress[0] - 10, y: AT.fortress[1] }); } });
-  return { AT, LABELS, KINDS, place, build, letters, alarm: () => rang };
+  return { AT, GLAM, LABELS, KINDS, place, build, letters, alarm: () => rang };
 })();

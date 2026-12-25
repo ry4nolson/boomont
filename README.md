@@ -423,6 +423,10 @@ it says itself what breaks off: anything made inside `m.piece("front", ...)` lea
 
 ryan's utv, off two photos of the real one. it lives in `web/sxs.js`, and traffic never spawns it. about 12,500 triangles up close. same idea as the rat rod: meters, z is minus at the nose, `both` mirrors the right side to the left. `hood` is the height of the hood anywhere on it, so the stripes laid on top follow it. `cage` is the bent tube, `cab` is a shape nobody sees that the windshield gets cut from and the seats get measured off of. the bumper and the tailgate break off, nothing else does. no names or badges on it, keep it that way.
 
+## the golf cart
+
+green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at the science fair. traffic never spawns it. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
+
 it's open, so `open: 1` in its `CABIN` line (cockpit.js) means no doors, no roof lining, no wipers, one bench, and the cabin doesn't get hollowed out. from the driver's seat the cage and roof you see are the outside of the thing. the windshield's scratched: seam numbers past 30 on the glass do that in shaders.js, `uOld` does it from the inside.
 
 `dirt: 1` in `VEH` is what makes it an off road rig. grass and mud don't cost it any grip or speed, standing water barely slows it down, and it throws dirt. it does about 63 on the street and on grass, where the rat rod, the sedan and the lifted truck top out around 56. any car can have it.
@@ -526,7 +530,7 @@ it comes out of the water by itself and waits on the road you left. you swim to 
 
 any other time it isn't with you, it's parked in its spot, fixed, ready to take. that goes for after a mission, a wreck, getting busted, or leaving it somewhere. it stays where you parked it until you're 250 meters off (60 for a wreck), and it never moves while you're looking at it or at the spot. there's only ever one.
 
-`KEPT` in game.js is the list of cars that do this: `[type, color, { x, y, a }]`, one line each. color 0 is the car's usual one. `node tools/keptcheck.js` tests both of them.
+`KEPT` in game.js is the list of cars that do this: `[type, color, { x, y, a }]`, one line each. color 0 is the car's usual one. `node tools/keptcheck.js` tests all of them.
 
 ## streets that end
 
@@ -575,6 +579,8 @@ the giant, his skull carport and the sand worm are in `web/colossus.js`. each on
 to start the game in one spot, put `?at=x,y` on the end of the address, in map meters. good for showing somebody one thing.
 
 big mama's plants are in `web/jungle.js`. the trees all share one gray leaf sheet and get colored in later, but these have their own sheet in color, painted at load, so a banana leaf can have a rib and brown edges. each plant is bent strips of it. they're props, so a car flattens them. the oaks still stop you. the whole yard is about 80,000 triangles. `plans/big-mamas-before-after.jpg` is the difference.
+
+the house is purple, with string lights and an eight foot fence around the back, because she asked. that's `GLAM` in `web/homes.js`: where the fence runs, where the light poles stand, and every string of lights. knock a pole over and its lights go with it.
 
 gator dance co is in the empty country south of washyursister, on tutu much lane. `tools/gators.py` puts it on the map, it runs after `places.py`. everything else is `web/dance.js`: the gator you walk into, the stage, the pit, the signs (`SAYS` is every joke, they share one picture) and the show. the gators come from `gator.js`. `dress()` stands one up and puts a tutu on it, twice, and the dancers swap between the two on the beat, so nothing bends while the game's running. get in the pit and they bite. the boardwalk's safe. knock down a piece of the fence and they get out, and they go home once you're 190 meters off. hit one with a car and it's on its back for a few seconds. the music's swan lake off a music box, it's in `TUNE`. `plans/gator-dance-co.jpg` is what it looks like.
 
