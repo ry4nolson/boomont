@@ -78,9 +78,9 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   }
   function pose(p, a, dt, person) {
     const dx = p.x - (a.x ?? p.x), dy = p.y - (a.y ?? p.y), d = Math.hypot(dx, dy); a.x = p.x; a.y = p.y; if (dt > 0 && d < 3) a.v += (d / dt - a.v) * Math.min(1, dt * 9); if (p.amp < 0.05) a.v = Math.min(a.v, 0.2);
-    if (p.perch) { a.v = 0; return ride(p, a, dt); }
+    if (p.perch) { a.v = 0; return ride(p, a, dt); } const wet = p.wade && !p.hop && !p.down; a.flat = (a.flat || 0) + ((wet && !(p.pose > 0.5) ? clamp((a.v - 0.5) / 1.2, 0, 1) : 0) - (a.flat || 0)) * Math.min(1, dt * 4); if (wet) return swim(p, a, dt);
     let want = p.down ? "die" : a.v > 4.1 ? "sprint" : a.v > 2.1 ? "jog" : a.v > 0.22 ? a.gait : p.smoke || p.dug ? "use" : p.party ? "dance" : p.chat || p.job === "stand" && !p.push ? "talk" : "idle";
-    if (want !== a.clip) { if (a.clip) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } const g = GAIT[want] && GAIT[a.clip]; a.t = g ? a.t / clips[a.clip].dur * clips[want].dur : want === "die" ? 0 : a.seed * clips[want].dur; a.clip = want; }
+    if (want !== a.clip) { if (a.clip) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } const g = GAIT[want] && GAIT[a.clip]; if (a.clip === "swim") a.t = 0; a.t = g ? a.t / clips[a.clip].dur * clips[want].dur : want === "die" ? 0 : a.seed * clips[want].dur; a.clip = want; }
     a.t += dt * (GAIT[want] ? clamp(a.v / GAIT[want] / person.leg, 0.5, 1.7) : 1); if (a.mix < 1) a.mix = Math.min(1, a.mix + dt * (want === "die" ? 9 : 5));
     if (want === "idle" || want === "talk") { stand(a); hT[0] = hT[1] = hT[2] = 0; if (want === "talk") sample("talk", a.t, T, null, true, ARMS, 0.7); } else sample(want, a.t, T, hT, want !== "die"); const ps = p.pose || 0;
     if (!p.down) {
@@ -104,6 +104,20 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     setQ(0, lean * 0.2, 0, 0, 1); setQ(1, lean * 0.35 + bump * 0.3, 0, 0, 1); setQ(2, lean * 0.45, 0, 0, 1); setQ(3, lean * 0.5 - bump * 0.4, 0, 0, 1); setQ(4, lean * 0.2, 0, 0, 1); setQ(5, bump * 0.4, Math.sin(U.uT.value * 0.5) * 0.12 * (1 - go), 0, 1);
     for (const [s, l, k] of [[6, 16, 1], [11, 20, -1]]) { aim(s + 1, k, 1, [0.42, -0.72, 0.5 + go * 0.15]); aim(s + 2, k, 1, [-0.12, -0.38 + bump, 0.95]); aim(s + 3, k, 1, [-0.2, -0.45, 0.9]); T.copyWithin((s + 4) * 4, (s + 3) * 4, (s + 4) * 4); aim(l, k, 0, [0.95 + w, -0.3, 0.4]); aim(l + 1, k, 0, [0.14, -1, -0.12 - go * 0.3]); setQ(l + 2, 0.1, k * 0.15, 0, 1); T.copyWithin((l + 3) * 4, (l + 2) * 4, (l + 3) * 4); }
     if (a.clip !== "ride") { a.from.set(a.q); a.mix = 0; a.clip = "ride"; } a.mix = Math.min(1, a.mix + dt * 5); if (a.mix < 1) for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, a.mix); a.q.set(T); a.h = [0, 0, 0];
+  }
+  // in the water. moving, they're laid out flat doing the crawl. not moving, they stay up with their arms out and their legs going around.
+  // a.flat is how laid out they are, draw() tips the whole body over with it. so here up is ahead of them and back is out of the water
+  function swim(p, a, dt) {
+    const f = a.flat; a.t += dt * (0.55 + a.v * 0.13) * TAU; const c = a.t, idle = c * 1.1; T.fill(0); for (let b = 0; b < B; b++) T[b * 4 + 3] = 1;
+    const roll = Math.sin(c) * 0.22 * f, lie = (x, y, z, X, Y, Z) => [lerp(x, X, f), lerp(y, Y, f), lerp(z, Z, f)];
+    setQ(1, 0, roll * 0.3, 0, 1); setQ(2, -0.04 * f, roll * 0.6, 0, 1); setQ(3, -0.06 * f, roll, 0, 1); setQ(4, -0.2 * f, roll * 0.5, 0, 1); setQ(5, -0.38 * f, Math.max(0, Math.sin(c)) * 0.35 * f + Math.sin(U.uT.value * 0.7) * 0.15 * (1 - f), 0, 1);
+    for (const [s, l, k] of [[6, 16, 1], [11, 20, -1]]) {
+      const h = c + (k > 0 ? 0 : Math.PI), over = Math.max(0, -Math.sin(h)), w = Math.sin(idle), kick = Math.sin(c * 3 + (k > 0 ? 0 : Math.PI)) * 0.24, g = idle * 1.2 + (k > 0 ? 0 : Math.PI);      // over: that arm's out of the water, coming back around with the elbow bent
+      aim(s + 1, k, 1, lie(0.8, -0.35, 0.45 + w * 0.2, 0.22 + over * 0.45, Math.cos(h), Math.sin(h))); aim(s + 2, k, 1, lie(0.55 + w * 0.5, 0.05, 0.7, 0.1, Math.cos(h) + over * 0.9, Math.sin(h) + over * 0.5)); T.copyWithin((s + 3) * 4, (s + 2) * 4, (s + 3) * 4); T.copyWithin((s + 4) * 4, (s + 2) * 4, (s + 3) * 4);
+      aim(l, k, 0, lie(0.3 + Math.sin(g) * 0.12, -0.85, 0.45 + Math.cos(g) * 0.3, 0.06, -1, kick)); aim(l + 1, k, 0, lie(0.05 - Math.sin(g) * 0.2, -1, -0.45 + Math.cos(g) * 0.25, 0.04, -1, kick - 0.18)); T.copyWithin((l + 2) * 4, (l + 1) * 4, (l + 2) * 4); T.copyWithin((l + 3) * 4, (l + 1) * 4, (l + 2) * 4);
+    }
+    if (p.gun && p.pose > 0.5 && p.pose < 3) sample("aim", a.t, T, null, true, UP);
+    if (a.clip !== "swim") { a.from.set(a.q); a.mix = 0; a.clip = "swim"; } a.mix = Math.min(1, a.mix + dt * 4); if (a.mix < 1) for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, a.mix); a.q.set(T); a.h = [0, 0, 0];
   }
   // a pet's bones bend from the one before, not from the world like people's do
   function bend(row, P, R) {
@@ -165,13 +179,13 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { p.body.up = footing(p.x, p.y, p.z || 0, p.walk || p.isPlayer ? 0.075 : 0.055); p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick
     for (const p of env.pets || []) if (!p.hidden && (tick & 7) === 0) p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0;
     const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now;
-    // how far down in the river they are. people are in it to the shoulders, a pet to the top of its back, and whoever's riding one goes down with it
+    // how far down in the river they are. people are in it to the shoulders, or laid out along the top when they're swimming, a pet to the top of its back, and whoever's riding one goes down with it
     const deep = (p, full) => { p.sunk = (p.sunk || 0) + ((p.wade && !p.hop ? full : 0) - (p.sunk || 0)) * Math.min(1, dt * 5); return p.sunk && p.sunk - Math.sin(now * 2.6 + p.x) * 0.05 * p.sunk; }; for (const m of meshes) m.count = 0; let row = 0;
     for (const p of list) {
       if (row >= MAX - 4) break; if (p.hidden) continue; const name = who(p), P = data.people.find(q => q.name === name) || data.people[0]; P.leg = P.leg || P.J[1] / data.hips;
       const a = flesh(p, name, P);
       pose(p, a, dt, P); solve(row, P, a.q, a.h); const far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
-      const st = p.perch ? p.seat : 0, on = p.perch ? p.steed || GAME.S.mount : null, sink = deep(p, on ? CREW.size(on) * on.k.back * 0.62 : 1.15 * (p.tall || 1)); place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + on.bob : 0) - sink + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, sink && !on ? -0.4 * (p.amp || 0) * p.sunk : 0, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; if (p.gun && !p.perch) { m.getMatrixAt(n, CM); HELD.put(p.gun, P, clips.aim.q.subarray(56, 60), CM, buf, row * W * 4); } A.iRow.setXY(n, row, 0); tint(A, n, p, a, hex); row++;
+      const flat = p.perch ? 0 : a.flat || 0, st = p.perch ? p.seat : -0.95 * flat, on = p.perch ? p.steed || GAME.S.mount : null, sink = deep(p, on ? CREW.size(on) * on.k.back * 0.62 : lerp(1.34 * (p.tall || 1), 0.3, flat)); place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + on.bob : 0) - sink + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, 1.33 * flat, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; if (p.gun && !p.perch) { m.getMatrixAt(n, CM); HELD.put(p.gun, P, clips.aim.q.subarray(56, 60), CM, buf, row * W * 4); } A.iRow.setXY(n, row, 0); tint(A, n, p, a, hex); row++;
     }
     row = drivers(row, hex, cam);
     for (const p of env.pets || []) {
