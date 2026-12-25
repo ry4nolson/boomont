@@ -484,14 +484,16 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 
 the whole game's an ad for texas beard co. nobody finds out till they win.
 
-before that there are only hints: five orange billboards that say "itchy?" and won't say why, and the cart guy telling the oils lady that some guy with a beard bought all of it. win, close the "you win" screen, and `web/beard.js` plays the reveal. after that the billboards own up to it.
+before that there are only hints: five orange billboards that say "itchy?" and won't say why, the cart guy telling the oils lady that some guy with a beard bought all of it, a 13 meter bottle by the interstate with a mustache and a question mark on it, orange yard signs, beards on about one car in seven, mustaches on half the police, and an "itchy?" shirt. win, close the "you win" screen, and `web/beard.js` plays the reveal. after that the billboards, the yard signs and the bottle own up to it, and there's a texas beard co shirt to wear.
 
 it's ryan's real company, so it's the one real business name in the game. what the last card says is off the real site. don't add claims that aren't on there. the link only opens if you press it.
 
 - `?ad` on the end of the address plays it without winning.
 - the billboards are `AT` in `beard.js`: x, y, and which way the road goes there. they fall over like everything else.
+- the bottle is `BIG`. yard signs place themselves (`yard`), never on mlk. `FACE` is how high the beard goes on each kind of car, and a kind that isn't in there doesn't get one.
+- signs, bottle and billboards share one picture (`mats.beard`).
 - it starts from `hooks.won`, which runs when the win screen closes.
-- `node tools/beardcheck.js` tests it, about 20 seconds. picture: `plans/beard.jpg`.
+- `node tools/beardcheck.js` tests it, about 20 seconds. pictures: `plans/beard.jpg` and `plans/beard-town.jpg`.
 
 ## getting the rat rod back
 

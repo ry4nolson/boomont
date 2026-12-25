@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- some of the cars grew beards. half the police have mustaches. there's also a giant bottle by the interstate and nobody will say what's in it.
 - the game calls you with jobs now. tap the button and you're on it, or ignore it and keep driving. do all 11 and you win, for real, with fireworks. the ones you already did count.
 - somebody put up orange billboards by the highways. all they say is "itchy?"
 - there's a guy selling crawfish on the side of 11th hour. two pounds is $12 and they do what the tacos do. don't ask him what month it is.
