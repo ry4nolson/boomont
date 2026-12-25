@@ -737,7 +737,7 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 
 ## the crew, maloo and moon
 
-`web/crew.js` and `web/crew/`. ryan, adam, madi, louis, daryl and sara each have one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
+`web/crew.js` and `web/crew/`. ryan, adam, madi, louis, daryl and sara each have one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
 
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`, how they move is `gait`. nothing can hurt them.
 

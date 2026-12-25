@@ -29,7 +29,11 @@ before that the body shell, top and glass were based on "Honda S2000" (https://s
 
 ## the crew and the pets
 
-everything in `web/crew/` (ryan, adam, madi, louis, daryl, sara, maloo, moon) is ry4nolson's own art, shrunk by `tools/crew/`. the mit license doesn't cover it, all rights reserved. ask before you use it in anything else. so are the four made up locals in there (boss, oils, hoa, crawdad) and six of the people on the street (`people-skirt`, `dad`, `gym`, `polo`, `jeans` and `tank` in `web/p/`, and their bodies in `web/people.json`), which he made in meshy. nobody real. the way the people move is the same cc0 quaternius set as everybody else. ryan's tattoo drawings in `tools/crew/ryan/` are the same deal. the cursive one is lettered in yellowtail, sil open font license.
+adam, madi, louis and daryl each made their own character and let ry4nolson use it in this game. those belong to whoever made them. that ok was for ry4nolson, it doesn't pass on to anybody else. if you fork this, take those four out unless whoever made them says yes.
+
+ryan, sara, maloo and moon are ry4nolson's own art. so are the four made up locals in `web/crew/` (boss, oils, hoa, crawdad) and six of the people on the street (`people-skirt`, `dad`, `gym`, `polo`, `jeans` and `tank` in `web/p/`, and their bodies in `web/people.json`), which he made in meshy. nobody real. the way the people move is the same cc0 quaternius set as everybody else. ryan's tattoo drawings in `tools/crew/ryan/` are his too. the cursive one is lettered in yellowtail, sil open font license.
+
+the mit license doesn't cover any of the characters, pets or tattoo drawings above, no matter who made them. all rights reserved by whoever did. ask before you use any of it in anything else. `tools/crew/` shrunk the models to fit the game.
 
 ## texas beard co
 
