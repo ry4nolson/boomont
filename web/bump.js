@@ -172,7 +172,7 @@ const BUMP = (() => {
     for (const o of NPC.near(a.x, a.y, 11)) { if (o === a || o.isPed || o.gone || a.ghost > 0 && o.mode === "lane" || Math.abs((o.z || 0) - a.z) > 2) continue; const b = carBox(o, o.x, o.y, o.a, -0.04), h = over(now, b); if (!h) continue; const h0 = over(then, b); if (!h0 || h[2] > h0[2] + 0.0005) { by = o; break; } }
     if (!by) { a.heldT = Math.max(0, (a.heldT || 0) - DT * 0.5); return; }
     const v = Math.hypot(was.vx, was.vy), T = (a.heldT || 0) + DT; Object.assign(a, was, { heldT: T, brake: 1 });
-    if (by.mode !== "lane" && v > 4) { a.mode = "free"; a.slick = 0.6; a.idle = a.stuck = a.jerk = 0; return; }      // too fast to stop. that's a wreck, let the crash code have it
+    if ((by.mode !== "lane" || (a.nuts || by.nuts) && Math.hypot(was.vx - by.vx, was.vy - by.vy) > 3) && v > 4) { a.mode = "free"; a.slick = 0.6; a.idle = a.stuck = a.jerk = 0; return; }      // too fast to stop. that's a wreck, let the crash code have it
     a.v = a.vx = a.vy = 0; if (by.mode !== "lane") { if (T > 1 + (1 - a.temper) * 1.5) { a.heldT = 0; if (by !== car && unseen(a)) a.gone = 1; else NPC.turnBack(a); } return; }      // it's not going to move, so go around or go home. never through
     if ((T > 4 && (by.heldT > 1 || by.stuck > 2.5) && (a.id > by.id || by.lead && by.lead.who === a) || T > 24)) { a.heldT = 0; if (unseen(a)) a.gone = 1; else { a.ghost = 1.5; stats.ghost++; } }      // locked up for good. one of them has to give
   }
