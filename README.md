@@ -140,6 +140,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
+- `purse.js` sara's disco ball purse, and her lawn chair at HELL
 - `wear.js` ryan's shirts and shorts
 - `cats.js` the cats that live at three of the houses
 - `aliens.js` the saucer, who's in it, and the ones already living here
@@ -654,11 +655,13 @@ folsom ("foul drive") is on the map only so there's a corner of foul and odor. i
 
 ## the crew, maloo and moon
 
-`web/crew.js` and `web/crew/`. ryan, adam, madi, louis and daryl each stand in one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town.
+`web/crew.js` and `web/crew/`. ryan, adam, madi, louis, daryl and sara each have one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town.
 
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`, how they move is `gait`. nothing can hurt them.
 
-they all load after the game's up, about 6.5 mb, through `FOLK.add` in people.js. to add one or change one, `tools/crew/`: `pull.js` opens the glb in a browser and writes plain numbers and one picture, `pack.mjs` puts people on the same 24 bones as everybody else (so they get the same moves), gives the pets bones of their own, and thins it all out.
+sara's purse is `web/purse.js`. `OWN` says who carries one. punch swings it, slower than a fist, and it gets everybody in front of you. after dark it throws spots of light on the ground. `CHAIR` is where she sits at HELL, `raise` builds the chair and the backup purses, and `lounge` is how she sits. run `node tools/pursecheck.js` after touching any of it.
+
+they all load after the game's up, about 7.8 mb, through `FOLK.add` in people.js. to add one or change one, `tools/crew/`: `pull.js` opens the glb in a browser and writes plain numbers and one picture, `pack.mjs` puts people on the same 24 bones as everybody else (so they get the same moves), gives the pets bones of their own, and thins it all out. it takes meshy's old bone names and the newer mixamo ones.
 
 ryan's clothes change in the pause menu: shirt, what's on it, shorts. it's `web/wear.js`, and friends see it. `DYE` and `SHORTS` are the colors, `PRINT` is the designs, one function each that draws on a 512 square, and it goes big on the back and small on the front. anybody with `"wear": 1` in their json gets it, plus a second picture, `<name>-wear.webp`, that says which spots are shirt, print or shorts (`tools/crew/ink.py` makes it). the clothes in the real picture have to be white or light gray or the colors come out muddy. pick is saved in `SAVE.fit`. picture: `plans/ryan.jpg`.
 
