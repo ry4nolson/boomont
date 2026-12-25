@@ -18,7 +18,7 @@ const FOLK = (() => {
   // who you are comes down with the rest of the game, everybody else's friends wait until it's up. otherwise you start out as somebody else
   const parts = n => Promise.all([get(`crew/${n}.json`).then(r => r.json()), pic(`crew/${n}.webp`, matchMedia("(pointer: coarse)").matches ? 0.5 : 1)]); let mine = null;
   async function load() {
-    if (/^[a-z]+$/.test(SAVE.me) && !PICK.is(SAVE.me)) { mine = [SAVE.me, parts(SAVE.me)]; mine[1].catch(() => {}); }
+    const me = PICK.soon; if (/^[a-z]+$/.test(me) && !PICK.is(me)) { mine = [me, parts(me)]; mine[1].catch(() => {}); }
     try { const d = await (await get("people.json")).json(); clips = d.clips; for (const k in clips) { const c = clips[k], q = new Int16Array(un(c.q)); c.q = Float32Array.from(q, v => v / 32767); c.h = new Float32Array(un(c.h)); }
       const small = matchMedia("(pointer: coarse)").matches;      // a phone gets quarter size pictures, 25 MB instead of 100
       await Promise.all(d.people.map(async p => { try { p.img = await pic(`p/people-${p.name}.webp`, small ? 0.5 : 1); } catch (e) { console.warn("couldn't load " + p.name, e); } })); d.people = d.people.filter(p => p.img); if (!d.people.length) throw "no pictures"; data = d; } catch (e) { console.warn("no people, using the old ones", e); data = null; }
