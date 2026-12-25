@@ -21,13 +21,19 @@ const BOOTH = (() => {
   // ---------------------------------------------------------------- what's standing there
   // before the map gets indexed: no parking on this end of the lot
   function build(map) { const [a, b, c, d] = LOT; map.areas.push({ k: "clear", p: [a, b, c, b, c, d, a, d], own: 1 }); }
-  function place(c, { loose, box, bucket }) {
-    if (c.i !== Math.floor(AT.x / 250) || c.j !== Math.floor(AT.y / 250)) return; const [x0, y0, x1, y1] = LOT, near = s => s.x > x0 - 2.5 && s.x < x1 + 2.5 && s.y > y0 && s.y < y1 + 2.5; for (const k of ["autoSpots", "lotSpots"]) if (c[k]) c[k] = c[k].filter(s => !near(s));
-    const { x, y } = AT, UP = [0, 1, 0], kit = bucket("kit"), pk = [0.95, 0.16, 0.42], yl = [1, 0.66, 0.1], wt = [0.95, 0.93, 0.9], bk = [0.05, 0.045, 0.06], st = [0.55, 0.57, 0.6];
+  const mine = c => c.i === Math.floor(AT.x / 250) && c.j === Math.floor(AT.y / 250), bulb = i => { const a = i / 20 * TAU; return [AT.x + Math.cos(a) * (R - 0.17), AT.y + Math.sin(a) * (R - 0.17)]; };
+  // once a block: who can't park here, and the lights. raise is what's built, and that happens again every time you come back
+  function place(c) {
+    if (!mine(c)) return; const { x, y } = AT, [x0, y0, x1, y1] = LOT, near = s => s.x > x0 - 2.5 && s.x < x1 + 2.5 && s.y > y0 && s.y < y1 + 2.5; for (const k of ["autoSpots", "lotSpots"]) if (c[k]) c[k] = c[k].filter(s => !near(s));
+    const L = c.strings = c.strings || []; for (let i = 0; i < 20; i++) { const q = bulb(i); L.push({ x: q[0], y: q[1], z: 0.14, size: 0.11, c: i % 2 ? [1, 0.75, 0.3] : [1, 0.3, 0.6], spill: i % 5 ? 0 : 5, i }); }
+    for (const e of [-1, 1]) c.lamps.push({ x: x + e * 4, y: y + WALL - 1.6, z: 4.4, wall: 13, lot: 1, rgb: e < 0 ? [2.2, 0.6, 1.4] : [1.4, 0.9, 2.2] });
+  }
+  function raise(c, { loose, box, bucket }) {
+    if (!mine(c)) return; const { x, y } = AT, UP = [0, 1, 0], kit = bucket("kit"), pk = [0.95, 0.16, 0.42], yl = [1, 0.66, 0.1], wt = [0.95, 0.93, 0.9], bk = [0.05, 0.045, 0.06], st = [0.55, 0.57, 0.6];
     const ring = (r0, r1, h, n, col) => { for (let i = 0; i < n; i++) { const P = (r, k) => { const a = (i + k) / n * TAU; return [x + Math.cos(a) * r, h, y + Math.sin(a) * r, 0.125, 0.875]; }; kit.quad(P(r0, 0), P(r1, 0), P(r1, 1), P(r0, 1), UP, col(i)); } };
     ring(0, R - 0.35, 0.075, 48, i => (i >> 1) % 3 === 0 ? pk : (i >> 1) % 3 === 1 ? wt : yl); ring(0, 1.1, 0.085, 24, () => bk); ring(R - 0.35, R, 0.08, 48, () => bk); ring(RAIL - 0.24, RAIL + 0.24, 0.06, 64, i => i % 8 ? st : bk);
     for (let i = 0; i < 48; i++) { const a = (i + 0.5) / 48 * TAU, n = [Math.cos(a), 0, Math.sin(a)], P = (k, h) => { const b = (i + k) / 48 * TAU; return [x + Math.cos(b) * R, h, y + Math.sin(b) * R, 0.125, 0.875]; }; kit.quad(P(0, 0), P(1, 0), P(1, 0.08), P(0, 0.08), n, pk); }
-    const L = c.strings = c.strings || []; for (let i = 0; i < 20; i++) { const a = i / 20 * TAU, q = [x + Math.cos(a) * (R - 0.17), y + Math.sin(a) * (R - 0.17)]; kit.quad(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [q[0] + u * 0.1, 0.09, q[1] + v * 0.1, 0.125, 0.875]), UP, [3.4, 2.6, 1.2]); L.push({ x: q[0], y: q[1], z: 0.14, size: 0.11, c: i % 2 ? [1, 0.75, 0.3] : [1, 0.3, 0.6], spill: i % 5 ? 0 : 5, i }); }
+    for (let i = 0; i < 20; i++) { const q = bulb(i); kit.quad(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([u, v]) => [q[0] + u * 0.1, 0.09, q[1] + v * 0.1, 0.125, 0.875]), UP, [3.4, 2.6, 1.2]); }
     // a sign facing the platform. k is which one, u is how far right of the middle you are looking at it
     const sign = (k, cx, cy, a, w, h0) => { if (!home) return; const [X, Y, W, H] = CELL[k], e = 0.8, [hx, hy, s] = home, u0 = hx + (X + e) * s, u1 = hx + (X + W - e) * s, v1 = 1 - hy - (Y + e) * s, v0 = 1 - hy - (Y + H - e) * s, nx = Math.sin(a), ny = -Math.cos(a), rx = -Math.cos(a), ry = -Math.sin(a), h = w * H / W, P = (i, z, u, v) => [cx + rx * i * w / 2 + nx * 0.03, z, cy + ry * i * w / 2 + ny * 0.03, u, v]; bucket("sign2").quad(P(-1, h0, u0, v0), P(1, h0, u1, v0), P(1, h0 + h, u1, v1), P(-1, h0 + h, u0, v1), [nx, 0, ny], [0.95, 0.95, 0.95]); };
     // the curtain. shiny on purpose
@@ -39,7 +45,6 @@ const BOOTH = (() => {
     for (const e of [-1, 1]) { const fx = x + e * 7.6, fy = y + 6.4, a = -e * 0.87; loose("fan", fx, fy, a, 0.75, 0.3, 2.3, () => { const s = Math.sin(a), k = Math.cos(a); box(fx, 0, fy, 1, 0.1, 0.7, a, "kit", bk); box(fx, 0.1, fy, 0.1, 0.7, 0.1, a, "kit", st); box(fx, 0.75, fy, 1.5, 1.5, 0.34, a, "kit", wt); for (const o of [0.19, -0.19]) { box(fx + s * o, 0.85, fy - k * o, 1.3, 1.3, 0.03, a, "kit", bk); for (let i = 0; i < 6; i++) box(fx + s * o * 1.1, 0.95 + i * 0.2, fy - k * o * 1.1, 1.3, 0.05, 0.04, a, "kit", st); } }, { keep: 0.95, hard: 1, col: [0.9, 0.9, 0.86] }); }
     { const tx = x - 9.4, ty = y - 1.5; loose("propstable", tx, ty, 0, 0.5, 1.4, 1.3, () => { box(tx, 0.72, ty, 0.9, 0.07, 2.7, 0, "kit", wt); for (const i of [-1, 1]) for (const j of [-1, 1]) box(tx + i * 0.38, 0, ty + j * 1.2, 0.06, 0.72, 0.06, 0, "kit", st); for (const j of [-0.17, 0.17]) box(tx, 0.79, ty - 0.9 + j, 0.05, 0.24, 0.28, 0, "kit", pk); box(tx, 0.92, ty - 0.9, 0.06, 0.05, 0.7, 0, "kit", pk); box(tx, 0.79, ty, 0.5, 0.06, 0.5, 0, "kit", yl); box(tx, 0.85, ty, 0.28, 0.26, 0.28, 0, "kit", yl); box(tx, 0.79, ty + 0.8, 0.2, 0.45, 0.32, 0, "kit", [0.1, 0.5, 0.2]); box(tx, 1.24, ty + 0.72, 0.16, 0.3, 0.09, 0, "kit", [0.1, 0.5, 0.2]); }, { keep: 0.96, hard: 0.8, col: [0.9, 0.4, 0.6] }); }
     for (const [k, sx, sy, a] of [["still", x - 7.4, y - 7.2, -0.5], ["wind", x + 9.6, y + 3, -1.5], ["money", x + 7.6, y - 7.2, 0.5]]) loose("sign", sx, sy, a, 0.95, 0.1, 1.5, () => { const n = Math.sin(a), k2 = Math.cos(a); box(sx, 0.55, sy, 1.98, 0.82, 0.07, a, "kit", bk); for (const e of [-0.8, 0.8]) box(sx + k2 * e, 0, sy + n * e, 0.07, 0.6, 0.4, a, "kit", bk); sign(k, sx + n * 0.04, sy - k2 * 0.04, a, 1.9, 0.6); sign(k, sx - n * 0.04, sy + k2 * 0.04, a + Math.PI, 1.9, 0.6); }, { keep: 0.96, hard: 0.8, col: [0.9, 0.7, 0.3] });
-    for (const e of [-1, 1]) c.lamps.push({ x: x + e * 4, y: by - 1.6, z: 4.4, wall: 13, lot: 1, rgb: e < 0 ? [2.2, 0.6, 1.4] : [1.4, 0.9, 2.2] });
   }
 
   // ---------------------------------------------------------------- the arm and the money. both move, so they aren't in the block's mesh
@@ -108,5 +113,5 @@ const BOOTH = (() => {
     const c = Math.cos(turn), s = Math.sin(turn), x = AT.x + c * RAIL, y = AT.y + s * RAIL; arm.count = 1; R3.place(arm, 0, x, y, 0.02, turn - Math.PI / 2, 0, 0, 1); R3.done(arm); bills.forEach((b, i) => R3.place(cash, i, b.x, b.y, b.z, b.a, b.p, b.r, 1)); cash.count = bills.length; R3.done(cash);
     if (night > 0.05) { const lx = x - c * 0.72, ly = y - s * 0.72; R3.light(x - c * 2.4, y - s * 2.4, 7, 1.5 * night, 1.4 * night, 1.25 * night); R3.glow(lx, ly, 2.2, 0.3, 1.6 * night, 1.5 * night, 1.4 * night); }
   });
-  return { NAME, AT, build, place, spare, shoot, pose, get on() { return !!cam; }, get kept() { return kept; }, get loose() { return bills.reduce((n, b) => n + (b.real ? 1 : 0), 0); }, get bills() { return bills.length; } };
+  return { NAME, AT, build, place, raise, spare, shoot, pose, get on() { return !!cam; }, get kept() { return kept; }, get loose() { return bills.reduce((n, b) => n + (b.real ? 1 : 0), 0); }, get bills() { return bills.length; } };
 })();
