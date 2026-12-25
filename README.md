@@ -460,7 +460,7 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 `web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells) or famished hamish's, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
 
-- the crawfish guy (`web/crawdad.js`) is a food place with a person. he's on 11th hour from 8 in the morning to 9:30 at night, and if you run him off nobody's selling. same $12, same two minutes. he's made up, no name. his signs are in the picture of tall signs, and they're painted `[1.02, 1.02, 1.02]` because anything over 1 on a sign means don't light it up at night. new food place: push one into `GAME.places` with `go: PERKS.eat`, `what` and `said`.
+- the crawfish guy (`web/crawdad.js`) is a food place with a person. he's on 11th hour from 8 in the morning to 9:30 at night, and if you run him off nobody's selling. same $12, same two minutes. he's made up, no name. his signs are in the picture of tall signs, and they're painted `[1.02, 1.02, 1.02]` because anything over 1 on a sign means don't light it up at night. he's in `PAINT` and not `LOOK` (places.js) on purpose: the picture of tall signs is full, and one more in `LOOK` knocks out every small sign, the hoops ones too. new food place: push one into `GAME.places` with `go: PERKS.eat`, `what` and `said`.
 - tacos: full health, and for two minutes you run about half again as fast and hits take 40% less. pull up in the car or walk up.
 - a wash: the car's 18% quicker for two minutes, less if you drive it through the grass. it doesn't fix anything, that's olson's.
 - HELL on wheels is one you drive through. the map had it as a solid building, so `sortOut` in builds.js opens it up. suds & duds you just stop at.
@@ -668,7 +668,7 @@ folsom ("foul drive") is on the map only so there's a corner of foul and odor. i
 
 `web/pick.js`. the first time you hit start it asks. everybody you can be is lined up in the lot by the start, and the one you're on walks out to you. after that start just starts, and it's behind a button on the title and "you are" in the pause menu. arrows, a swipe, the names along the bottom, tapping somebody in the picture, or a controller all work.
 
-the crew comes out of `web/crew/list.json`, so somebody new shows up in the line by themselves. the regulars are `TOWN` in pick.js: a body from people.json, a name, a line, and what color everything is. your friends see who you picked (net.js sends the name). `SAVE.picked` is whether you've been asked. until then it starts on ryan (`START`), whatever the save says.
+the crew comes out of `web/crew/list.json`, so somebody new shows up in the line by themselves. the regulars are `TOWN` in pick.js: a body from people.json, a name, a line, and what color everything is. your friends see who you picked (net.js sends the name). `SAVE.picked` is 2 once you've been asked. until then start always asks, and it starts on ryan (`START`), whatever the save says and however you got there (an update, a friend's link). a 1 is from the first night, when a double tap could pick for you, so those get asked again.
 
 the lot is the real map with the cars moved out of the way. `open` puts everybody and everything nearby in a drawer and `close` puts it back, so nothing about your drive changes. `MAIN.play()` skips the question, which is what the checks use. `node tools/pickcheck.js` goes through all of it.
 
@@ -688,7 +688,7 @@ ryan's clothes change in the pause menu: shirt, what's on it, shorts. it's `web/
 
 ## the cats
 
-30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at methica's lab. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
+30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at the science fair. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
 
 they sleep, loaf, wash, wander off, climb on things and get out of the rain. cars scare them and nothing can hurt them. stand still on foot and the friendly ones come over. they only exist when you're within about 150 meters, and every player's game runs its own, so a friend sees the same cats in different spots.
 

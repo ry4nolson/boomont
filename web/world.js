@@ -504,7 +504,7 @@ const WORLD = (() => {
   }
   // what the map labels. the way in is the street its tall sign is on, a little short of it so you see it when you land
   function markLand(all) {
-    for (const [nm, x, y] of [...HOMES.LABELS, ...ELEVENTH.LABELS]) { const q = snapToRoad(x, y, 220, 8); landmarks.push({ n: nm, x, y, gx: q.x, gy: q.y, k: 8, look: SPOTS.LOOK[nm] }); }      // on the map, but nobody hangs a sign on their own house
+    for (const [nm, x, y] of [...HOMES.LABELS, ...ELEVENTH.LABELS, [CRAWDAD.NAME, CRAWDAD.C.x, CRAWDAD.C.y]]) { const q = snapToRoad(x, y, 220, 8); landmarks.push({ n: nm, x, y, gx: q.x, gy: q.y, k: 8, look: SPOTS.LOOK[nm] || SPOTS.PAINT[nm] }); }      // on the map, but nobody hangs a sign on their own house
     const l = all.filter(s => s.big && !/^welcome to /.test(s.nm)).sort((a, b) => (a.at ? a.at.d : 1e4) - (b.at ? b.at.d : 1e4));
     for (const s of l) { if (landmarks.some(q => q.n === s.nm && Math.hypot(q.x - s.px, q.y - s.py) < 400)) continue;
       const a = s.at; let k = a ? Math.max(6, a.r.c) : 6, q = a ? snapToRoad(a.x - a.ux * 38, a.y - a.uy * 38, 60, k) : snapToRoad(s.px, s.py, 200, k); if (a && q.r !== a.r) q = snapToRoad(a.x, a.y, 60, k); if (!a && Math.hypot(q.x - s.px, q.y - s.py) > 120) q = snapToRoad(s.px, s.py, 200, k = 7);
