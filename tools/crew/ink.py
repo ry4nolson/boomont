@@ -26,11 +26,25 @@ for l in reversed(d["lod"]):      # the far away one first, so the close one win
         POS[ys, xs] = w @ P[t]; NOR[ys, xs] = w @ N[t]; BON[ys, xs] = bi[t[np.argmax(w, 1)], 0]; GOT[ys, xs] = True
 print(f"{GOT.mean() * 100:.0f}% of the picture is used")
 
-kinds = list(cfg["colors"]); soft = np.asarray(pic.filter(ImageFilter.MedianFilter(5))).astype(np.float32); near = np.stack([np.min([np.linalg.norm(soft - np.array(c, np.float32), axis=-1) for c in cfg["colors"][k]], 0) for k in kinds]).argmin(0)
-out = np.zeros((H, W, 3), np.uint8); mask = {}
+kinds = list(cfg["colors"]); near = np.stack([np.min([np.linalg.norm(T - np.array(c, np.float32), axis=-1) for c in cfg["colors"][k]], 0) for k in kinds]).argmin(0)
+out = np.zeros((H, W, 3), np.uint8); mask = {}; grow = lambda m, n: np.asarray(Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(n))) > 127; shrink = lambda m, n: ~grow(~m, n)
 for k in ("shirt", "shorts"):
-    q = cfg[k]; m = GOT & (near == kinds.index(k)) & np.isin(BON, [BONES.index(b) for b in q["bones"]]) & (POS[..., 1] > q["y"][0]) & (POS[..., 1] < q["y"][1])
-    im = Image.fromarray((m * 255).astype(np.uint8)); mask[k] = np.asarray(im.filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(3))) > 127; print(k, f"{mask[k].mean() * 100:.1f}%")
+    q = cfg[k]; m = GOT & (near == kinds.index(k)) & np.isin(BON, [BONES.index(b) for b in q["bones"]]) & (POS[..., 1] > q["y"][0]) & (POS[..., 1] < q["y"][1]); core = grow(shrink(m, 5), 5); m = m & grow(core, 7)      # specks don't count, edges do
+    if k == "shirt": m |= GOT & grow(m, 11) & (T.min(-1) > 150) & (T.max(-1) - T.min(-1) < 26)      # where a white hem blurs into whatever's next to it
+    mask[k] = shrink(grow(m, 5), 5) ; print(k, f"{mask[k].mean() * 100:.1f}%")
+mask["shorts"] &= ~mask["shirt"]
+# hems and edges the painter left white. anything that light touching the cloth is cloth
+pale = (T.min(-1) > 115) & (T.max(-1) - T.min(-1) < 32)
+for n in range(16):
+    for k in ("shirt", "shorts"): mask[k] |= grow(mask[k], 3) & pale & ~mask["shirt"] & ~mask["shorts"]
+# past the edge of each piece the picture's blank, and blurring from far away drags that in as a light seam. so the cloth runs on a few spots into the blank
+for n in range(5):
+    taken = GOT | mask["shirt"] | mask["shorts"]
+    for k in ("shirt", "shorts"):
+        g = grow(mask[k], 3) & ~taken; ys, xs = np.nonzero(g)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, -1), (1, -1), (-1, 1)):
+            y2, x2 = np.clip(ys + dy, 0, H - 1), np.clip(xs + dx, 0, W - 1); ok = mask[k][y2, x2]; POS[ys[ok], xs[ok]] = POS[y2[ok], x2[ok]]; NOR[ys[ok], xs[ok]] = NOR[y2[ok], x2[ok]]; BON[ys[ok], xs[ok]] = BON[y2[ok], x2[ok]]; T[ys[ok], xs[ok]] = T[y2[ok], x2[ok]]
+        mask[k] = mask[k] | g; taken |= g
 out[mask["shorts"], 0] = 200; s = mask["shirt"]; out[s, 0] = 50
 for code, k, sg in ((100, "front", 1), (150, "back", -1)):
     q = cfg[k]; u = sg * (POS[..., 0] - q["at"][0]) / q["size"][0] + .5; v = (q["at"][1] - POS[..., 1]) / q["size"][1] + .5; m = s & (NOR[..., 2] * sg > .15) & (u > 0) & (u < 1) & (v > 0) & (v < 1) & ~np.isin(BON, [7, 8, 12, 13]); out[m] = np.stack([np.full(m.sum(), code), u[m] * 255, v[m] * 255], -1).astype(np.uint8)
