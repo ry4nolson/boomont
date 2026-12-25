@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 25, 2026
+
+- the lineup starts on ryan now, even if you'd been playing as somebody else before it started asking. sara's right next to him.
+
 ## december 24, 2026
 
 - everybody on the street got better looking. bellies, wrinkled shirts, sunburned noses, glasses, and they stand around like people now. arms crossed, hands on hips, waiting on something.
