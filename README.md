@@ -146,7 +146,9 @@ plain scripts, loaded in this order, all in `web/`:
 - `cats.js` the cats that live at three of the houses
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
+- `crawdad.js` the crawfish guy and his stand
 - `oils.js` the lady who can't believe they're sold out of essential oils
+- `four.js` the big 409s on the roofs, and 4:09
 - `update.js` updates and the what's new list, `changelog.md` is the list
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
@@ -459,6 +461,7 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 `web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells) or famished hamish's, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
 
+- the crawfish guy (`web/crawdad.js`) is a food place with a person. he's on 11th hour from 8 in the morning to 9:30 at night, and if you run him off nobody's selling. same $12, same two minutes. he's made up, no name. his signs are in the picture of tall signs, and they're painted `[1.02, 1.02, 1.02]` because anything over 1 on a sign means don't light it up at night. he's in `PAINT` and not `LOOK` (places.js) on purpose: the picture of tall signs is full, and one more in `LOOK` knocks out every small sign, the hoops ones too. new food place: push one into `GAME.places` with `go: PERKS.eat`, `what` and `said`.
 - tacos: full health, and for two minutes you run about half again as fast and hits take 40% less. pull up in the car or walk up.
 - a wash: the car's 18% quicker for two minutes, less if you drive it through the grass. it doesn't fix anything, that's olson's.
 - HELL on wheels is one you drive through. the map had it as a solid building, so `sortOut` in builds.js opens it up. suds & duds you just stop at.
@@ -720,3 +723,16 @@ it stays away during missions, except it's the saucer at the end of "not my barr
 the bodies are sculpted by `tools/aliens/grow.mjs` into `web/crew/grey.json` and `tourist.json`, on the same 24 bones as everybody else, so they get everybody's moves. there's no picture, the skin is worked out in the shader (`HIDE`). `FOLK.add(name, { img, skin })` is how you'd add somebody else that way.
 
 run `node tools/aliencheck.js` after touching them.
+
+## 409
+
+it's the area code, and it was the name of the game for a while, so it's all over town. where they are now:
+
+- painted on ten flat roofs, big enough to read from straight up. `ROOFS` in `web/four.js` is where, they line up with the wall on their own
+- 4:09, am and pm. everybody close to you leans on the horn, and the first one pays $409
+- a shirt in the pause menu
+- on the dash, every car but the rat rod has 409 thousand and something miles. the cruiser is unit 409
+- signs: hoops (form 409), the photo booth and the whispering overpass (phone numbers), road work (next 409 miles)
+- the comic shop, twice, and the number plate on the dirt bikes
+
+putting a phone number on a sign? 409-555-0100 to 0199. those are set aside for making things up, so nobody real gets called.

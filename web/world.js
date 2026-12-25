@@ -480,7 +480,7 @@ const WORLD = (() => {
     const c = TEX.canvas(2048, 2048, g => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, [x, y, w]] of cell2) {
-        if (LOCKEDUP.spare(g, nm, x, y, w, 2048) || BRUTUS.spare(g, nm, x, y, w, 2048) || ELEVENTH.spare(g, nm, x, y, w, 2048) || BOOTH.spare(g, nm, x, y, w, 2048) || HOOPS.spare(g, nm, x, y, w, 2048) || COLON.spare(g, nm, x, y, w) || CROWBAR.spare(g, nm, x, y, w, 2048)) continue;
+        if (LOCKEDUP.spare(g, nm, x, y, w, 2048) || BRUTUS.spare(g, nm, x, y, w, 2048) || ELEVENTH.spare(g, nm, x, y, w, 2048) || BOOTH.spare(g, nm, x, y, w, 2048) || HOOPS.spare(g, nm, x, y, w, 2048) || COLON.spare(g, nm, x, y, w) || CROWBAR.spare(g, nm, x, y, w, 2048) || CRAWDAD.spare(g, nm, x, y, w, 2048)) continue;
         const h = w / 2, k = w / 512, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], ink = L ? L[1] : col === "#d9b21c" ? "#1c1a14" : "#fff8e6", F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`;
         g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 1, y + 1, w - 2, h - 2); g.fillStyle = col; g.fillRect(x + 9 * k, y + 9 * k, w - 18 * k, h - 18 * k);
         if (nm === "HELL") for (let i = 0; i < 22; i++) { const fx = x + 20 + i * 22.4, fh = 60 + hashS("f" + i) % 90, gr = g.createLinearGradient(0, y + h - 9, 0, y + h - 9 - fh); gr.addColorStop(0, "#d81e08"); gr.addColorStop(1, "rgba(255,150,20,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(fx - 15, y + h - 9); g.quadraticCurveTo(fx - 9, y + h - 20 - fh * 0.4, fx + 3, y + h - 9 - fh); g.quadraticCurveTo(fx + 7, y + h - 22 - fh * 0.2, fx + 15, y + h - 9); g.fill(); }
@@ -494,7 +494,7 @@ const WORLD = (() => {
     const used = [];
     for (const s of all.sort((a, b) => b.big - a.big || (b.nm === "HELL") - (a.nm === "HELL") || (b.b ? Math.abs(polyArea(b.b.p)) : 0) - (a.b ? Math.abs(polyArea(a.b.p)) : 0))) {
       const hello = /^welcome to /.test(s.nm);
-      if (!cell2.has(s.nm) && !BRAWL.own(s.nm) || s.pole && hello || s.nm === CROWBAR.NAME) continue;
+      if (!cell2.has(s.nm) && !BRAWL.own(s.nm) || s.pole && hello || s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME) continue;
       const nr = [[150, 4], [110, 6], ...s.big ? [[240, 4], [220, 7]] : []].map(([d, k]) => nearestRoad(s.px, s.py, d, false, k)).find(q => q && q.s.r.c > 1 && q.s.r.c !== 5 && !(q.s.az > 0.3)); if (!nr) continue;
       const r = nr.s, L = Math.hypot(r.bx - r.ax, r.by - r.ay) || 1, ux = (r.bx - r.ax) / L, uy = (r.by - r.ay) / L, t0 = segT(s.px, s.py, r.ax, r.ay, r.bx, r.by) * L, side = (s.px - r.ax) * -uy + (s.py - r.ay) * ux > 0 ? 1 : -1, w = s.nm === "HELL" ? 15 : s.big ? 11 : 6.4, top = s.nm === "HELL" ? 21 : s.big ? 15 : 8.6;
       const edge = r.r.w / 2 + walkW(r.r); let at = null;
@@ -504,7 +504,7 @@ const WORLD = (() => {
   }
   // what the map labels. the way in is the street its tall sign is on, a little short of it so you see it when you land
   function markLand(all) {
-    for (const [nm, x, y] of [...HOMES.LABELS, ...ELEVENTH.LABELS]) { const q = snapToRoad(x, y, 220, 8); landmarks.push({ n: nm, x, y, gx: q.x, gy: q.y, k: 8, look: SPOTS.LOOK[nm] }); }      // on the map, but nobody hangs a sign on their own house
+    for (const [nm, x, y] of [...HOMES.LABELS, ...ELEVENTH.LABELS, [CRAWDAD.NAME, CRAWDAD.C.x, CRAWDAD.C.y]]) { const q = snapToRoad(x, y, 220, 8); landmarks.push({ n: nm, x, y, gx: q.x, gy: q.y, k: 8, look: SPOTS.LOOK[nm] || SPOTS.PAINT[nm] }); }      // on the map, but nobody hangs a sign on their own house
     const l = all.filter(s => s.big && !/^welcome to /.test(s.nm)).sort((a, b) => (a.at ? a.at.d : 1e4) - (b.at ? b.at.d : 1e4));
     for (const s of l) { if (landmarks.some(q => q.n === s.nm && Math.hypot(q.x - s.px, q.y - s.py) < 400)) continue;
       const a = s.at; let k = a ? Math.max(6, a.r.c) : 6, q = a ? snapToRoad(a.x - a.ux * 38, a.y - a.uy * 38, 60, k) : snapToRoad(s.px, s.py, 200, k); if (a && q.r !== a.r) q = snapToRoad(a.x, a.y, 60, k); if (!a && Math.hypot(q.x - s.px, q.y - s.py) > 120) q = snapToRoad(s.px, s.py, 200, k = 7);
@@ -533,7 +533,7 @@ const WORLD = (() => {
     for (const e of [-1, 1]) { const nx = -uy * e, ny = ux * e, w = Math.min(L * 0.5, 8), H = w * 0.166, P = (i, z, a, c) => [x + nx * (D / 2 + 0.14) + ny * i * w / 2, z, y + ny * (D / 2 + 0.14) - nx * i * w / 2, a, c]; b.quad(P(-1, top + 0.25 - H, u, v), P(1, top + 0.25 - H, u + 0.25, v), P(1, top + 0.25, u + 0.25, v + dv), P(-1, top + 0.25, u, v + dv), [nx, 0, ny], WHITE); box(x + nx * (D / 2 + 0.03), top + 0.19 - H, y + ny * (D / 2 + 0.03), w + 0.12, H + 0.12, 0.16, Math.atan2(uy, ux), "metal", [0.3, 0.3, 0.32]); }
   }
   function sign(s) {
-    if (s.nm === CROWBAR.NAME) return;      // it's on the tent
+    if (s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME) return;      // it's on the tent
     if (s.pole && s.at && !s.big) return;      // the tall one out front is plenty
     if (s.pole) loose("bigsign", s.x, s.y, 0, 0.12, 0.12, s.h + s.w * 0.1, () => sign2(s), { keep: 0.75, hard: 3, legs: [-0.4, 0.4].map(e => [e * s.w, -s.w * 0.166 * 0.31, 0.12, 0.12]) }); else sign2(s);
   }
@@ -622,7 +622,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); CRAWDAD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
     WORKS.place(c, CH, r => Y.road + LIFT(r));
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
@@ -744,6 +744,7 @@ const WORLD = (() => {
     // weeds and dirt against the walls, trash behind the stores, tar and drains on the flat roofs
     for (const b of c.blds) { const p = b.p, n = p.length / 2, st = b.t || 0;
       for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = p[2 * j] - p[2 * i], dy = p[2 * j + 1] - p[2 * i + 1], l = Math.hypot(dx, dy), a = Math.atan2(dy, dx); for (let t = 1.5; t < l - 1; t += 2.6 + R() * 3) { const x = p[2 * i] + dx / l * t + dy / l * 0.35, y = p[2 * i + 1] + dy / l * t - dx / l * 0.35; if (R() < (st === 2 ? 0.15 : 0.5) && free(x, y)) dec(x, y, a, 2.4 + R() * 2.4, 1 + R() * 0.9, R() < 0.7 ? K.weedline : K.wash, WHITE, 0.147); if (st && R() < 0.07) { const e = 1.2 + R() * 2, X = p[2 * i] + dx / l * t + dy / l * e, Z = p[2 * i + 1] + dy / l * t - dx / l * e; if (free(X, Z) && clearOfRoads(X, Z, 0.5)) dec(X, Z, R() * 7, 1.7, 1.7, R() < 0.6 ? K.trash : R() < 0.5 ? K.box : K.spill, WHITE, 0.148); } } }
+      if (b.flatY) FOUR.roof(b, bucket);
       if (b.flatY) { const A = Math.abs(polyArea(p)), ang = Math.atan2(p[3] - p[1], p[2] - p[0]); for (let k = 0, m = Math.min(26, A / 55); k < m; k++) { const x = lerp(b.bb[0], b.bb[2], R()), y = lerp(b.bb[1], b.bb[3], R()), z = R(), w = 1.5 + R() * 5, l = 1 + R() * 3.5; if (![[-w, -l], [w, -l], [w, l], [-w, l]].every(q => inPoly(x + q[0] * 0.7, y + q[1] * 0.7, p))) continue; dec(x, y, ang, z < 0.4 ? w : 3.6, z < 0.4 ? l : 3.6, z < 0.4 ? K.roofpatch : z < 0.75 ? K.drain : K.spill, WHITE, b.flatY + 0.03); } } }
     for (const [x, y] of c.auto || []) for (let k = 0; k < 5; k++) { const X = x + (R() - 0.5) * 24, Z = y + (R() - 0.5) * 24, t = R(); if (!free(X, Z) || !clearOfRoads(X, Z, 0.5)) continue; const g = 1 + R() * 2; const tw_ = t >= 0.8; dec(X, Z, R() * 7, tw_ ? 2.4 + R() * 2.6 : g, tw_ ? 2 + R() * 2.4 : g, t < 0.3 ? K.leaves : t < 0.5 ? K.trash : t < 0.7 ? K.weeds : t < 0.8 || R() < 0.45 ? K.patch : K.tires, WHITE, 0.136); }
   }
@@ -815,7 +816,7 @@ const WORLD = (() => {
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
     BOOTH.raise(c, { loose, box, bucket }); PURSE.raise(c, { loose, box }); COLON.raise(c, { loose, box, bucket });      // anything loose() has to go up in here, every time the block does. in scatter it'd be too late, and it'd turn up in some other block
-    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket });
+    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket });
     BRAWL.raise(c, { loose, box, bucket }); REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); WORKS.pave(c, CH, r => Y.road + LIFT(r), (q, col) => { const [w, h] = tw.dirt; bucket("dirt").quad(...q.map(([x, y, z]) => [x, y, z, x / w, -z / h]), UP, col); }); yield;
     c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
