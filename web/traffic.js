@@ -104,7 +104,10 @@ const TRAFFIC = K => {
   // work zones on the way, as [from, to, how fast]. straight road has no points on it to hang a speed on, so this puts some there
   function roadwork(L, P) {
     const out = []; for (let j = 0; j < L.length; j++) { const l = L[j]; if (!l.r._wk) continue; const q = WORKS.ahead([l], 0, [0], 0, 1e4), s0 = P.start[j]; if (q && s0 !== undefined) { const to = s0 + q.z.c - WORKS.from(l), a = s0 + q.z.a - WORKS.from(l); if (!out.length || out[out.length - 1][3] !== q.z) out.push([a, to, q.z.pace, q.z]); else out[out.length - 1][1] = to; } }
-    const { X, Y, Z, S } = P; for (const [a, b] of out) for (const s of [a, b]) { let i = 0; while (i + 1 < S.length && S[i + 1] < s) i++; if (s <= S[0] || i + 1 >= S.length || s - S[i] < 1 || S[i + 1] - s < 1) continue; const t = (s - S[i]) / (S[i + 1] - S[i]); X.splice(i + 1, 0, lerp(X[i], X[i + 1], t)); Y.splice(i + 1, 0, lerp(Y[i], Y[i + 1], t)); Z.splice(i + 1, 0, lerp(Z[i], Z[i + 1], t)); S.splice(i + 1, 0, s); } return out;
+    const { X, Y, Z, S } = P; for (const [a, b, , z] of out) for (const s of z.n ? [a, b] : [a - 8, a + 6, b, b + 12]) { let i = 0; while (i + 1 < S.length && S[i + 1] < s) i++; if (s <= S[0] || i + 1 >= S.length || s - S[i] < 1 || S[i + 1] - s < 1) continue; const t = (s - S[i]) / (S[i + 1] - S[i]); X.splice(i + 1, 0, lerp(X[i], X[i + 1], t)); Y.splice(i + 1, 0, lerp(Y[i], Y[i + 1], t)); Z.splice(i + 1, 0, lerp(Z[i], Z[i + 1], t)); S.splice(i + 1, 0, s); }
+    // one lane each way and a hole by the curb. lean over toward the middle till you're past it
+    for (const [a, b, , z] of out) if (!z.n) { const by = z.keep - z.w[0], n = X.length, mv = []; for (let i = 0; i < n; i++) { const k = Math.min(clamp((S[i] - a + 8.5) / 14, 0, 1), clamp((b + 12.5 - S[i]) / 12, 0, 1)); if (k <= 0.05) continue; const p = Math.max(0, i - 1), q = Math.min(n - 1, i + 1), dx = X[q] - X[p], dy = Y[q] - Y[p], l = Math.hypot(dx, dy) || 1; mv.push([i, -dy / l * by * k, dx / l * by * k]); } for (const [i, x, y] of mv) { X[i] += x; Y[i] += y; } }
+    return out;
   }
   // every place on the way with a rule: lights, stop signs, bigger roads. line is where your front bumper goes
   function marks(a, L, P, cut) {
