@@ -29,7 +29,7 @@ before that the body shell, top and glass were based on "Honda S2000" (https://s
 
 ## the crew and the pets
 
-everything in `web/crew/` (ryan, adam, madi, louis, daryl, maloo, moon) is ry4nolson's own art, shrunk by `tools/crew/`. the mit license doesn't cover it, all rights reserved. ask before you use it in anything else. the way the people move is the same cc0 quaternius set as everybody else. ryan's tattoo drawings in `tools/crew/ryan/` are the same deal. the cursive one is lettered in yellowtail, sil open font license.
+everything in `web/crew/` (ryan, adam, madi, louis, daryl, sara, maloo, moon) is ry4nolson's own art, shrunk by `tools/crew/`. the mit license doesn't cover it, all rights reserved. ask before you use it in anything else. the way the people move is the same cc0 quaternius set as everybody else. ryan's tattoo drawings in `tools/crew/ryan/` are the same deal. the cursive one is lettered in yellowtail, sil open font license.
 
 ## the people
 
