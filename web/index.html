@@ -101,6 +101,15 @@
   #n-get { align-self: flex-start; margin-top: 18px; min-height: 48px; padding: 6px 18px 8px; border-radius: 4px; background: rgba(255,176,58,.92); color: #17120a; font-size: 22px; font-weight: 800; } #title #n-get:focus-visible { color: #17120a; outline: 3px solid var(--ink); } body.demo :is(#news, #n-get) { display: none; } #pause #b-update { white-space: nowrap; color: var(--sodium); }
   @media (max-height: 560px) { #news { width: 40vw; transform: translateY(-43%); padding: 9px 14px 2px; } #news > b { font-size: 20px; } #news ul { margin-top: 2px; font-size: 16px; line-height: 1.15; } #news li { padding: 3px 0; } #n-get { margin-top: 8px; min-height: 44px; font-size: 19px; } }
   @media (max-width: 639px) { body:not(.demo) #title { padding-bottom: 128px; } #news { position: static; transform: none; width: auto; margin-top: 20px; padding: 10px 14px 4px; } #news ul { font-size: 17px; } #title:has(#news:not([hidden])) :is(p, #go) { margin-top: 18px; } }
+  /* who do you want to be. the people are the picture, this is just the words */
+  #pick { position: fixed; inset: 0; touch-action: none; display: grid; grid-template-rows: 1fr auto auto; align-content: end; gap: 16px; padding: calc(20px + var(--st)) 0 calc(16px + var(--sb)); background: linear-gradient(90deg, rgba(8,8,12,.74), rgba(8,8,12,.3) 42%, transparent 60%), linear-gradient(0deg, rgba(8,8,12,.6), transparent 26%); }
+  #p-me { align-self: end; padding: 0 calc(5vw + var(--sr)) 0 calc(5vw + var(--sl)); max-width: 50vw; text-shadow: 0 2px 14px rgba(0,0,0,.6); } #pick p { margin: 0; font-size: 22px; text-wrap: balance; } #p-me p:first-child { color: var(--sodium); } #p-name { margin: 2px 0 10px; font-size: clamp(48px, 7.6vw, 108px); font-weight: 800; font-style: italic; line-height: .88; text-wrap: balance; }
+  #p-do { display: flex; gap: 10px; padding-left: calc(5vw + var(--sl)); } #p-do button { min-width: 56px; height: 56px; border-radius: 6px; background: rgba(10,10,12,.72); font-size: 40px; font-weight: 800; line-height: 1; padding: 0 0 6px; } #pick #p-go { background: rgba(255,176,58,.94); color: #17120a; font-size: 26px; padding: 0 28px 3px; }
+  #p-line { position: relative; display: flex; gap: 8px; overflow-x: auto; touch-action: pan-x; scrollbar-width: none; padding: 2px calc(5vw + var(--sr)) 2px calc(5vw + var(--sl)); } #p-line::-webkit-scrollbar { display: none; } #p-line button { flex: none; min-height: 44px; padding: 4px 14px 6px; border-radius: 4px; background: rgba(10,10,12,.72); font-size: 19px; white-space: nowrap; } #p-line button[aria-pressed=true] { background: var(--ink); color: #17120a; font-weight: 800; }
+  #p-back { position: absolute; left: calc(5vw - 14px + var(--sl)); top: calc(12px + var(--st)); min-height: 44px; padding: 4px 14px 6px; font-size: 20px; font-weight: 800; } #pick button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  #b-who { align-self: flex-start; margin-top: 14px; min-height: 44px; padding: 4px 0 6px; font-size: 21px; font-weight: 800; color: var(--sodium); text-align: left; } body.demo #b-who { display: none; }
+  @media (max-height: 560px) { #pick { gap: 10px; padding-bottom: calc(10px + var(--sb)); } #pick p { font-size: 19px; } #p-name { font-size: clamp(40px, 6.6vw, 64px); margin-bottom: 6px; } #p-do button { height: 48px; } #b-who { margin-top: 4px; font-size: 19px; } }
+  @media (max-aspect-ratio: 23/20) { #pick { background: linear-gradient(0deg, rgba(8,8,12,.86), rgba(8,8,12,.55) 36%, transparent 54%); } #p-me { max-width: none; } #p-name { font-size: clamp(48px, 13vw, 96px); } }
   #log { position: fixed; inset: 0; overflow: auto; overscroll-behavior: contain; background: #0d0e12; outline: none; } #log > div { max-width: 720px; padding: max(7vh, 26px) calc(6vw + var(--sr)) 60px calc(6vw + var(--sl)); } #log h2 { margin: 0 0 8px; font-size: clamp(46px, 8vw, 72px); font-weight: 800; font-style: italic; line-height: .9; } #log p { margin: 0; color: var(--dim); } #log h3 { margin: 30px 0 4px; font-size: 26px; font-weight: 800; color: var(--sodium); } #log ul { margin: 0; padding: 0; list-style: none; font-size: 20px; } #log li { padding: 6px 0; text-wrap: pretty; } #log li.new { color: var(--sodium); } #log-x { position: fixed; right: calc(18px + var(--sr)); top: calc(14px + var(--st)); min-height: 46px; padding: 8px 16px; font-size: 22px; font-weight: 800; border-radius: 4px; background: #24262d; }
   #load { position: fixed; inset: 0; background: #0c0d10; display: grid; align-content: end; padding: 0 6vw 12vh; } #load h2 { font-size: clamp(44px, 8vw, 104px); font-weight: 800; font-style: italic; line-height: .85; margin: 0 0 24px; } #load div { height: 5px; background: #26272c; } #bar { display: block; height: 100%; width: 0; background: var(--sodium); transition: width .2s; } #loadt { margin: 12px 0 0; color: var(--dim); min-height: 1.3em; }
 
@@ -170,9 +179,11 @@
   <p>boomont, texas. the good parts, closer together. go drive around.</p>
   <p id="tnote" hidden></p>
   <div id="go">press anything</div><script>if (matchMedia("(pointer: coarse)").matches) document.getElementById("go").textContent = "tap anywhere";</script>
+  <button id="b-who">pick who you are</button>
   <button id="n-get" hidden></button><div id="news" hidden><b>new since last time</b><ul id="n-list"></ul><button id="n-all"></button></div>
   <footer>map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap contributors</a>, overture maps, microsoft. aerial photos usda naip and txgio. laser scan usgs and txgio. voices by <a href="https://elevenlabs.io" target="_blank" rel="noopener">elevenlabs.io</a>. parody. the folks with names said yes, nobody else in here is real.</footer>
 </div>
+<div id="pick" hidden><div id="p-me" aria-live="polite"><p>who are you?</p><h2 id="p-name"></h2><p id="p-say"></p></div><div id="p-do"><button id="p-prev" aria-label="the one before">&lsaquo;</button><button id="p-go">that's me</button><button id="p-next" aria-label="the next one">&rsaquo;</button></div><div id="p-line"></div><button id="p-back">back</button></div>
 <button id="b-full" hidden aria-label="full screen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6"/></svg><span>full screen</span></button>
 <div id="bigmap" hidden><canvas id="bigc"></canvas><div id="spots" hidden></div><div id="mapgo" hidden><span id="mapwhere"></span><button id="b-jump"><i>a </i>jump there</button><button id="b-save"><i>x </i>save this spot</button></div><p id="maphelp">tap a place to jump there or get directions. drag, pinch or scroll to look around.</p><button id="b-zin" aria-label="zoom in">+</button><button id="b-zout" aria-label="zoom out">&minus;</button><button id="b-closemap">close</button></div>
 <div id="pause" hidden><section>
@@ -250,6 +261,7 @@
 <script src="perks.js"></script>
 <script src="oils.js"></script>
 <script src="aliens.js"></script>
+<script src="pick.js"></script>
 <script src="net.js"></script>
 <script src="wear.js"></script>
 <script src="awake.js"></script>

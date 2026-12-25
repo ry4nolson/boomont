@@ -1,0 +1,76 @@
+// who do you want to be. everybody you can be, lined up in the lot across from where you start, and you walk down the line.
+// it comes up by itself the first time you hit start, and after that it's behind "you are" on the title and in the pause menu.
+// crew/list.json is where the ones with names come from (crew.js). add somebody there and they're in the line, nothing to do here.
+"use strict";
+const PICK = (() => {
+  const S = GAME.S, GAP = 1.4, STEP = 1.1;
+  // the regulars. the names are bodies in people.json, "" is whoever you were before you were anybody. shirt, pants, hair and hat are dye, skin is your hands on the wheel
+  const TOWN = {
+    "": { n: "nobody special", say: "white shirt, blue jeans. no priors, that you know of.", shirt: "#e8e4d8", pants: "#26324a", hair: "#6e4e2c", skin: "#c98f62" },
+    overall: { n: "the overalls", say: "can fix anything. give it a week or nine.", shirt: "#d3611c", pants: "#26324a", hair: "#9a9690", hat: "#2c2f33", skin: "#c98f62" },
+    skirt: { n: "the grandma", say: "bingo's at seven. it's 6:58.", shirt: "#2f6b6a", pants: "#26324a", hair: "#c4c0b8", skin: "#d2a07c" },
+    plant: { n: "the plant guy", say: "off the clock since friday. still has the vest on.", shirt: "#f08a1d", pants: "#3b352c", hair: "#4a3220", hat: "#dba628", skin: "#c98f62" },
+    track: { n: "the leggings", say: "nine pairs. hasn't found the gym yet.", shirt: "#a3231f", pants: "#17181a", hair: "#4a3220", skin: "#cf9a72" },
+    suit: { n: "the suit", say: "says he's a lawyer. there's a billboard and everything.", shirt: "#1c2333", pants: "#1c2333", hair: "#120e0c", skin: "#5b3a29" },
+    shorts: { n: "the jogger", say: "five miles a day. four if there's a dog.", shirt: "#7d2f4a", pants: "#2b3850", hair: "#120e0c", skin: "#5b3a29" },
+    sunday: { n: "the gown", say: "overdressed for HELL. doesn't care.", shirt: "#7d2f4a", pants: "#26324a", hair: "#7a3a1c", skin: "#d2a07c" },
+  };
+  const is = n => typeof n === "string" && n !== "" && Object.hasOwn(TOWN, n), friend = n => CREW.folks.find(f => f.n === n), name = n => TOWN[n] ? TOWN[n].n : friend(n) || n && !CREW.done ? n : TOWN[""].n;
+  // the same clothes in the line, in the game and on your friend's phone. n is who they are, crew come as they are
+  function dress(p, n) { const l = is(n) ? TOWN[n] : TOWN[""]; p.shirt = l.shirt; p.pants = l.pants; p.skin = l.skin; if (p.body) { p.body.hair = l.hair; if (l.hat) p.body.hat = l.hat; } }
+
+  let on = false, line = [], at = null, x = 0, was = null, t = 0, stickT = 0, stickD = 0, down = null; const box = $("pick"), show = (id, y) => { $(id).hidden = !y; };
+  const spot = () => TOWNS.start ? { x: TOWNS.start.x, y: TOWNS.start.y } : { x: 78, y: 288.2 };
+  // the crew goes off to the left as they load, everybody else is on the right, so nobody has to scoot over when somebody shows up late
+  function add(n, slot) {
+    const o = spot(), px = o.x + slot * GAP, p = makePerson(px, o.y, { z: groundAt(px, o.y).z, a: Math.PI, who: n || "tee", you: n ? 1 : 2, tall: 1, wide: 1, crew: 1 }), q = { n, slot, p, b: document.createElement("button") };
+    q.b.textContent = name(n); q.b.onclick = e => { e.stopPropagation(); q.b.blur(); choose(q); }; line.push(q); line.sort((a, b) => a.slot - b.slot); people.push(p); $("p-line").insertBefore(q.b, (line[line.indexOf(q) + 1] || {}).b || null); return q;
+  }
+  function late() { CREW.folks.forEach((f, i) => { if (!line.some(q => q.n === f.n)) { const q = add(f.n, -1 - i); if (f.n === SAVE.me && !at.moved) choose(q, true); else show_(); } }); }
+  function show_() { const f = friend(at.n); $("p-name").textContent = name(at.n); $("p-say").textContent = f ? f.say || "new in town." : TOWN[at.n].say; for (const q of line) q.b.setAttribute("aria-pressed", q === at); $("p-line").scrollTo({ left: at.b.offsetLeft - ($("p-line").clientWidth - at.b.offsetWidth) / 2, behavior: "smooth" }); }
+  function choose(q, quiet) { if (!q) return; if (!quiet) { q.moved = 1; if (q !== at) SFX.tick(); } at = q; if (quiet) x = q.slot * GAP; show_(); }
+  const step = d => { const n = line.length; choose(line[(line.indexOf(at) + d + n) % n]); };
+
+  function open() {
+    if (on) return; on = true; t = 0; const env_ = {}; for (const k of ["hour", "cloudy", "rain", "wet", "flood", "flash", "grey", "cine"]) env_[k] = env[k];
+    was = { env: env_, people: people.slice(), cars: cars.slice(), from: S.state }; const o = spot();
+    people.length = 0; for (let i = cars.length - 1; i >= 0; i--) if (Math.hypot(cars[i].x - o.x, cars[i].y - o.y) < 26) cars.splice(i, 1);
+    line = []; at = null; $("p-line").textContent = ""; Object.keys(TOWN).forEach((n, i) => add(n, i)); at = line.find(q => q.n === SAVE.me) || line[0]; x = at.slot * GAP; late(); at.p.y += STEP;
+    box.hidden = false; show("title", false); show("pause", false); show("hud", false); $("b-full").style.visibility = "hidden"; HUD.fade(); choose(at, true); if (document.activeElement) document.activeElement.blur();
+  }
+  // anybody a friend's phone added while the line was up stays
+  const back = (l, old, mine) => { const more = l.filter(e => !old.includes(e) && !mine(e)); l.length = 0; l.push(...old, ...more); };
+  function close() {
+    if (!on) return; on = false; back(people, was.people, p => line.some(q => q.p === p)); back(cars, was.cars, () => false); Object.assign(env, was.env); if (!env.cine) GLIDE.go(); line = []; down = null;
+    box.hidden = true; $("b-full").style.visibility = ""; if (was.from === "title") show("title", true); else { show("hud", true); show("pause", true); $("o-me").focus({ preventScroll: true }); } HUD.fade(); HUD.dirty();
+  }
+  function be(n) { SAVE.me = n; SAVE.picked = 1; save(); dress(player, n); player.wear = null; CREW.ui(); WEAR.look(); WEAR.ui(); NET.hello(); ui(); }
+  function go() { if (!on || t < 0.3) return; const title = was.from === "title"; const n = at.moved || CREW.done ? at.n : SAVE.me; be(n); close(); if (title) MAIN.play(); }
+  function key(c, e) {
+    if (/^(ArrowLeft|KeyA|PadLeft)$/.test(c)) step(-1); else if (/^(ArrowRight|KeyD|PadRight)$/.test(c)) step(1); else if (/^(Escape|KeyP|PadB|PadMenu)$/.test(c)) close();
+    else if (/^(Enter|Space|PadA)$/.test(c) && !(e && e.code && box.contains(document.activeElement))) go();      // on a button, the browser presses it
+  }
+
+  // ---------------------------------------------------------------- the picture
+  function frame(dt) {
+    t += dt; late(); const o = spot(), d = Math.abs(pad.x) > 0.5 ? Math.sign(pad.x) : 0; if (d !== stickD) { stickD = d; stickT = 0.4; if (d) step(d); } else if (d && (stickT -= dt) <= 0) { stickT = 0.16; step(d); }
+    // whoever you're looking at walks out to meet you. everybody else goes and gets back in line
+    for (const { p, slot, n } of line) { const me = at.n === n, y = o.y + (me ? STEP : 0), go = y - p.y, s = clamp(go, -dt * 1.5, dt * 1.5), far = Math.abs(go) > 0.12; p.y += s; p.vy = dt ? s / dt : 0; p.amp = Math.abs(go) > 0.01 ? 0.5 : 0; p.x = o.x + slot * GAP; p.a += angDiff(far && go < 0 ? 0 : Math.PI + Math.sin(slot * 7) * 0.06, p.a) * Math.min(1, dt * 7); p.chat = me && !far; }
+    x += (at.slot * GAP - x) * Math.min(1, dt * 7); const wide = innerWidth / innerHeight, side = wide > 1.15, r = side ? 5 : 6.6, fov = side ? 34 : 40, half = Math.tan(fov * Math.PI / 360) * r, z = groundAt(o.x + x, o.y).z, dx = side ? -half * wide * 0.4 : 0, h = side ? z + 0.98 : z + 0.96 - half * 0.42;
+    Object.assign(env, { hour: 16, cloudy: 0, rain: 0, wet: 0, flood: 0, flash: 0, grey: 0, cine: { pos: [o.x + x + dx, h + 0.35, o.y + STEP + r], look: [o.x + x + dx, h, o.y + STEP], fov } }); R3.frame(dt, { x: o.x + x, y: o.y + STEP, z, vx: 0, vy: 0, len: 4 });
+  }
+
+  // ---------------------------------------------------------------- the rest of the page
+  function ui() { $("b-who").textContent = SAVE.picked ? `you're ${name(SAVE.me)}. be somebody else` : "pick who you are"; }
+  const tap = (id, f) => $(id).addEventListener("click", e => { e.stopPropagation(); $(id).blur(); f(); }); tap("p-prev", () => step(-1)); tap("p-next", () => step(1)); tap("p-go", go); tap("p-back", close); tap("b-who", open); tap("o-me", open);
+  // swipe the picture, or tap on somebody in it
+  box.addEventListener("pointerdown", e => { down = e.target.closest("button, #p-line") ? null : [e.clientX, e.clientY]; });
+  box.addEventListener("pointerup", e => {
+    if (!down || !on) return; const dx = e.clientX - down[0]; down = null; if (Math.abs(dx) > 36) return step(dx < 0 ? 1 : -1); let b = null, bd = innerHeight * 0.13;
+    for (const q of line) { const [px, py, front] = R3.project(q.p.x, q.p.y, q.p.z + 1), d = Math.abs(px - e.clientX); if (front && d < bd && Math.abs(py - e.clientY) < innerHeight * 0.4) { bd = d; b = q; } } if (b) choose(b);
+  });
+  hooks.ready.push(() => { dress(player, SAVE.me); ui(); });
+  // the first time, start means pick. somebody coming back from an update already knows who they are
+  const first = () => !SAVE.picked && !UPDATE.waiting;
+  return { open, close, go, key, frame, dress, is, name, first, step, ui, choose: n => choose(line.find(q => q.n === n)), TOWN, get on() { return on; }, get at() { return at && at.n; }, get line() { return line.map(q => q.n); } };
+})();
