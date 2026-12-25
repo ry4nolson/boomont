@@ -57,10 +57,10 @@ const UPDATE = (() => {
     if (going) return; const title = S.state === "title", no = title ? "" : MAIN.busy(); if (no) { MAIN.pause(false); return HUD.toast(no); }
     going = true; ui(); const ok = await look(); going = false;      // no signal means a reload that never comes back, so ask first
     if (!ok) { for (const b of [$("b-update"), $("n-get")]) b.textContent = "can't get to it. try again in a minute"; return; }
-    // nothing to pack on the title. if there's one waiting from the last update, it waits a little longer
-    try { const q = title ? waiting() : pack(); if (q) localStorage.setItem(KEY, JSON.stringify({ ...q, t: Date.now() })); } catch (e) { console.error(e); }
-    save(); location.reload();
+    keep(); location.reload();
   }
+  // nothing to pack on the title. if there's one waiting from the last update, it waits a little longer
+  function keep() { try { const q = S.state === "title" || S.state === "load" ? waiting() : pack(); if (q) localStorage.setItem(KEY, JSON.stringify({ ...q, t: Date.now() })); } catch (e) { console.error(e); } save(); }
 
   // ---------------------------------------------------------------- what it looks like
   function list(box, l, most = 1e9) { box.replaceChildren(...l.slice(0, most).map(t => { const e = document.createElement("li"); e.textContent = t; return e; })); }
@@ -87,5 +87,5 @@ const UPDATE = (() => {
   function seen() { if (mine && SAVE.seen !== mine.n) { SAVE.seen = mine.n; save(); } $("news").hidden = true; }
   hooks.ready.push(() => { if (waiting()) $("go").textContent = matchMedia("(pointer: coarse)").matches ? "updated. tap to keep going" : "updated. press anything to keep going"; });
   look();      // right away, so it's the list that came with this copy
-  return { look, maybe, resume, seen, key, go, pack, get open() { return !log.hidden; }, get ready() { return ready(); }, get mine() { return mine; }, get waiting() { return !!waiting(); } };
+  return { look, maybe, resume, seen, key, go, keep, pack, get open() { return !log.hidden; }, get ready() { return ready(); }, get mine() { return mine; }, get waiting() { return !!waiting(); } };
 })();

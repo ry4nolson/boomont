@@ -13,7 +13,7 @@ git clone https://github.com/ry4nolson/boomont.git
 cd boomont/web && python3 -m http.server 8000
 ```
 
-`git pull` gets whatever's new. there's nothing to install or build, but it does need the internet for three.js. opening index.html straight from the folder won't work, it has to come from a server.
+`git pull` gets whatever's new. there's nothing to install or build, and it doesn't need the internet once you've got it. opening index.html straight from the folder won't work, it has to come from a server.
 
 open http://localhost:8000. press anything to start.
 
@@ -74,6 +74,19 @@ to look at it: `cd site && python3 -m http.server 8001`.
 - traffic, weather that's halfway through and what you broke start over.
 
 `node tools/updatecheck.js` plays the game, puts out a new version, takes the update and checks all of that came back. a bit over a minute. run it after touching update.js, `SAVE`, or what a mission's checkpoint keeps.
+
+## when it won't load
+
+one file that never showed up used to leave you on the black screen forever, with nothing saying why. now the page has its own little script (`LOAD`, right in index.html so it can't go missing) that watches everything come down.
+
+- anything the game needs before the title comes through `LOAD.get`, not `fetch`. it gives up on a file after 15 seconds of nothing at all, tries three times, and goes around the browser's saved copy after the first. use it for anything you add that boot waits on.
+- a web page where a file should be (a router's sign in page, say) counts as not getting it.
+- if a script or the map can't be had, it says which one and puts up a try again button. the button gets fresh copies of every script first, because a refresh can hand you the same broken one.
+- pictures, people and photos can be missing. the game starts without them, like before.
+- if the graphics card quits while you're playing, it packs up where you were, the same way an update does, and the button puts you back.
+- three.js and the letters live in `web/lib/` and `web/fonts/`. they used to come from other sites, and if one of those was slow you got a plain black page.
+
+`node tools/loadcheck.js` breaks it all of those ways, about two minutes.
 
 ## how to help
 

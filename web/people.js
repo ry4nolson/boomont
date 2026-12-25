@@ -7,8 +7,7 @@ const FOLK = (() => {
   const HATS = ["#7a2620", "#23395c", "#c9c2ae", "#8a7a52", "#2c2f33", "#b05a20", "#33472f"], HER = ["#7d2f4a", "#2f6b6a", "#c9a23f", "#5a4a86", "#d8d2c6", "#a8433a", "#36557f", "#1f2022"];
   const DENIM = ["tee", "gym", "dad", "long", "stripes", "plant", "jeans", "shorts"];
   const un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
-  // a file, tried a few times. one bad download used to turn the whole town blocky
-  async function get(u) { for (let i = 0; ; i++) try { const r = await fetch(u); if (!r.ok) throw r.status; return r; } catch (e) { if (i > 2 || e === 404) throw e; await new Promise(f => setTimeout(f, 300 * 3 ** i)); } }
+  const get = LOAD.get;      // a few tries each. one bad download used to turn the whole town blocky
   // a picture, k times its size. it has to come through fetch and not new Image(). if the host sends you somewhere else for the file (the try it
   // links do), the browser won't let a plain image into webgl and everybody goes invisible
   async function pic(u, k = 1) {

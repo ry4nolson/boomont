@@ -80,7 +80,7 @@ const MAIN = (() => {
   // ---------------------------------------------------------------- the loop
   let dotWas = false, home = [60, 190]; const playing = () => S.state === "play" && !HUD.mapOpen, looking = () => env.camMode >= 2 && playing();
   function frame(t) {
-    requestAnimationFrame(frame); if (early(t - last)) return; const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); watchPace(raw * 1000, t); countFps(raw); NET.frame(raw); pollPad(); padUI(); if (touch.on && !DEMO.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (pad.down && Math.abs(pad.ry) > 0.3 ? -pad.ry : 0) + (touch.z || 0); if (z && playing() && !DEMO.on) zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
+    if (LOAD.over) return; requestAnimationFrame(frame); if (early(t - last)) return; const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); watchPace(raw * 1000, t); countFps(raw); NET.frame(raw); pollPad(); padUI(); if (touch.on && !DEMO.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (pad.down && Math.abs(pad.ry) > 0.3 ? -pad.ry : 0) + (touch.z || 0); if (z && playing() && !DEMO.on) zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
     if (!playing()) look.held = false; const dot = SAVE.crime && looking() && ((mouse.on || touch.on && car === player && S.gun !== "fist") && look.held || pad.on && car === player && pad.brake > 0.3); if (dot !== dotWas) show("dot", dotWas = dot);
     if (BEARD.on) return BEARD.frame(dt); if (PICK.on) return PICK.frame(dt); if (DEMO.on) DEMO.frame(raw); if (S.state === "title") { if (!UPDATE.open) DEMO.idle(raw); titleT += dt; const a = titleT * 0.045 + 2.3, r = 235, [hx, hy] = home; env.cine = { pos: [hx + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, hy + Math.sin(a) * r], look: [hx - 20, 24, hy - 20] }; camX = hx; camY = hy; scale = 4; NPC.step(dt); R3.frame(dt, { x: hx, y: hy, z: 0, vx: 0, vy: 0, len: 4 }); return; }
     if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") { if (pad.ry) $("pause").scrollTop += pad.ry * dt * 900; menuStick(dt); return; } HUD.mapPad(dt); SFX.update(dt); return; }
@@ -228,18 +228,27 @@ const MAIN = (() => {
     if (touch.b) { touch.gas = -1; touch.out = 0; }
   }
 
+  function broke(e) {
+    console.error(e); const m = e && e.message || String(e);
+    LOAD.fail(/WebGL/i.test(m) ? "the browser won't let the game use the graphics card. it does that after the card crashes. close every browser window and open it again. if that doesn't fix it, restart the computer." : /didn't get here/.test(m) ? m : "couldn't start: " + m);
+  }
+  // the card can quit in the middle of a drive (a driver crash, a laptop going to sleep). a reload brings it back, and you're put where you were
+  function quit() { if (LOAD.over || STRESS.on) return; if (S.state === "play") pause(true); UPDATE.keep(); LOAD.fail("the graphics card quit on us. your money's saved and so is your spot. if this keeps coming back, close every browser window and open it again.", "keep going"); }
   async function boot() {
-    const bar = $("bar"), say = (t, k) => { $("loadt").textContent = t; bar.style.width = k * 100 + "%"; }, breathe = () => new Promise(r => setTimeout(r, 16));
+    const bar = $("bar"), say = (t, k) => { LOAD.say(t); bar.style.width = k * 100 + "%"; }, breathe = () => new Promise(r => setTimeout(r, 16));
     try {
-      if (typeof THREE === "undefined") throw new Error("the 3d library didn't load. check the connection and reload.");
+      if (LOAD.over) return;
       const fonts = document.fonts ? Promise.race([Promise.all([document.fonts.load('800 40px "Barlow Condensed"'), document.fonts.load('600 20px "Barlow Condensed"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0;
-      const res = await fetch("map.json"); if (!res.ok) throw new Error("map.json " + res.status); let got = 0; const parts = [], rd = res.body.getReader(); for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); got += value.length; say("pulling 2,500 buildings off the truck", Math.min(0.6, got / 0.83e6 * 0.6)); }
-      const map = JSON.parse(await new Blob(parts).text()); await fonts; await Promise.all([PHOTO.load(), TEX.scans(), PLANTS.load(), FOLK.load(), COCKPIT.load()]); say("pouring concrete", 0.66); await breathe(); await TOWNS.load(map); SPOTS.build(map); prepare(map); say("planting pines", 0.78); await breathe(); R3.init(); if (PICK.soon) await FOLK.add(PICK.soon); say("starting the refinery", 0.9); await breathe(); for (const f of hooks.ready) f(); HUD.init();
+      const truck = n => say("pulling 2,500 buildings off the truck", Math.min(0.2, n / 0.86e6 * 0.2)), map = await (await LOAD.get("map.json", truck)).json();
+      const mb = setInterval(() => { if (LOAD.got !== was) say(`pulling everybody else off the truck. ${(LOAD.got / 1e6).toFixed(1)} mb so far`, 0.2 + 0.45 * (1 - Math.exp(-(was = LOAD.got) / 6e6))); }, 250); let was = LOAD.got;
+      await fonts; await Promise.all([PHOTO.load(), TEX.scans(), PLANTS.load(), FOLK.load(), COCKPIT.load()]).finally(() => clearInterval(mb)); say("pouring concrete", 0.66); await breathe(); await TOWNS.load(map); SPOTS.build(map); prepare(map); say("planting pines", 0.78); await breathe(); R3.init(); R3.renderer.domElement.addEventListener("webglcontextlost", quit); if (PICK.soon) await FOLK.add(PICK.soon); say("starting the refinery", 0.9); await breathe(); for (const f of hooks.ready) f(); HUD.init();
       const st = snapToRoad(77, 244), spot = GAME.curb({ x: 77, y: 262 }, -1.1); Object.assign(player, { x: spot.x + Math.cos(st.a) * 2.6, y: spot.y + Math.sin(st.a) * 2.6, a: st.a }); if (buildingAt(player.x, player.y)) { player.x = st.x; player.y = st.y; } if (TOWNS.start) { const q = TOWNS.start, c = Math.cos(q.a), s = Math.sin(q.a); home = [q.x, q.y]; Object.assign(spot, q); Object.assign(st, q); Object.assign(player, { x: q.x + c * 2.6, y: q.y + s * 2.6, a: q.a }); }
       if (TOWNS.note) { $("preview").textContent = $("tnote").textContent = TOWNS.note; show("preview", true); show("tnote", true); }
       S.lastSafe = [st.x, st.y, 0]; cars.push(makeVehicle("ratrod", spot.x, spot.y, spot.a, { lock: 0, keep: 1 }));
-      camX = player.x; camY = player.y; env.camMode = 0; zoomMul = SAVE.zoom || 1; wire(); setQual(SAVE.quality); setFps(SAVE.fps); setCrime(SAVE.crime); setCam(VIEWS.includes(SAVE.view) ? SAVE.view : 0); WORLD.stream(...home, 420, 4000); NPC.warm(); say("", 1); S.state = "title"; show("load", false); show("title", true); requestAnimationFrame(t => { last = t; frame(t); });
-    } catch (e) { console.error(e); $("loadt").textContent = "couldn't start: " + e.message; }
+      camX = player.x; camY = player.y; env.camMode = 0; zoomMul = SAVE.zoom || 1; wire(); setQual(SAVE.quality); setFps(SAVE.fps); setCrime(SAVE.crime); setCam(VIEWS.includes(SAVE.view) ? SAVE.view : 0); WORLD.stream(...home, 420, 4000); NPC.warm();
+      // the first picture is where the graphics card puts all its programs together. windows can take a while at it and the page is frozen till it's done, so say so first
+      say("warming up the graphics card. the first time can take a minute", 1); await new Promise(r => setTimeout(r, 60)); LOAD.done(); S.state = "title"; show("load", false); show("title", true); requestAnimationFrame(t => { last = t; try { frame(t); } catch (e) { broke(e); } });
+    } catch (e) { broke(e); }
   }
   addEventListener("DOMContentLoaded", boot);
   // what the sky's doing, so friends in the same room get the same day
