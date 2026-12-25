@@ -64,11 +64,32 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     if (h) for (let e = 0; e < 3; e++) h[e] = c.h[i * 3 + e] * (1 - u) + c.h[i * 3 + 3 + e] * u;
   }
   // standing around like a person: arms down, a breath, a look around. the game clips all stand like they want to fight
-  function stand(a) {
+  // P is whose body it is. everybody leans on one leg and swaps now and then. way is what their arms are up to: 0 down, 1 hands on their hips, 2 crossed, 3 one hand on a hip
+  function stand(a, P, arms) {
     T.fill(0); for (let b = 0; b < B; b++) T[b * 4 + 3] = 1; const t = U.uT.value + a.seed * 50, br = Math.sin(t * 1.5) * 0.012, sw = Math.sin(t * 0.37) * 0.025, lk = Math.sin(t * 0.31) * Math.sin(t * 0.83 + 1) * 0.45;
     setQ(2, br, 0, sw, 1); setQ(3, br * 2, lk * 0.12, sw * 0.6, 1); setQ(4, 0.03, lk * 0.5, 0, 1); setQ(5, 0.04, lk, sw, 1);
     for (const [b, k] of [[6, 1], [11, -1]]) { hang(b + 1, k, 1.46 + br, 0.06 + a.seed * 0.1); hang(b + 2, k, 1.5, 0.2 + a.seed * 0.25, 0.2); hang(b + 3, k, 1.5, 0.25 + a.seed * 0.2, 0.4); hang(b + 4, k, 1.95, 0.3, 0.4); }
+    if (!P) return; const J = P.J, g = P.build || (P.build = build(P)), k0 = J[1] / data.hips, sh = a.lean * (0.03 + a.seed * 0.02) + sw * 0.3, dy = -0.012, on = a.lean > 0 ? 1 : -1, tip = a.lean * -0.05; hT[0] = sh / k0; hT[1] = dy / k0; hT[2] = 0;
+    setQ(0, 0, 0, tip * 0.5, 1); setQ(1, 0, 0, tip * 0.2, 1); setQ(2, br, 0, sw - tip * 0.3, 1); setQ(3, br * 2, lk * 0.12, sw * 0.6 - tip * 0.5, 1);
+    for (const [l, k] of [[16, 1], [20, -1]]) {
+      const i = l * 3, n = i + 3, f = i + 6, L1 = dist3(J, i, n), L2 = dist3(J, n, f), free = k === on ? 0 : Math.abs(a.lean), hx = J[0] + sh + (J[i] - J[0]) - tip * (J[i + 1] - J[1]), hy = J[1] + dy + tip * (J[i] - J[0]) + J[i + 1] - J[1], hz = J[i + 2];
+      two(l, [hx, hy, hz], [k * (Math.max(0.085, Math.abs(J[i]) * 0.95) + a.seed * 0.03 + free * 0.035), J[f + 1], J[f + 2] + free * 0.05], L1, L2, [k * (0.15 + free * 0.5), 0, 1], 0); setQ(l + 2, 0, k * (0.12 + free * 0.16), 0, 1); T.copyWithin((l + 3) * 4, (l + 2) * 4, (l + 3) * 4);
+    }
+    if (arms) for (const [b, k] of [[6, 1], [11, -1]]) {
+      const i = (b + 1) * 3, n = i + 3, w = i + 6, L1 = dist3(J, i, n), L2 = dist3(J, n, w), S = [J[i] + sh, J[i + 1] + dy, J[i + 2]], y = J[1];
+      if (a.way === 1 || a.way === 3 && k === on) { two(b + 1, S, [k * (g.side + 0.035) + sh, y + 0.1, g.mid + 0.02], L1, L2, [k, -0.1, -0.45], k); aim(b + 3, k, 1, [-0.55, -0.55, 0.62]); aim(b + 4, k, 1, [-0.75, -0.45, 0.45]); }
+      else if (a.way === 2) { const hi = k > 0 ? 0.045 : 0; two(b + 1, S, [-k * 0.03 + sh, J[i + 1] - 0.27 + hi, g.front + 0.045 + hi], L1, L2, [k * 0.8, -1, 0.1], k); aim(b + 3, k, 1, [-0.93, 0.25, -0.12]); aim(b + 4, k, 1, [-0.9, 0.2, -0.4]); }
+    }
   }
+  const dist3 = (J, a, b) => Math.hypot(J[a] - J[b], J[a + 1] - J[b + 1], J[a + 2] - J[b + 2]);
+  // two bones from S to E, bent toward pole. k is 0 for a leg, or which arm
+  function two(b, S, E, L1, L2, pole, k) {
+    let x = E[0] - S[0], y = E[1] - S[1], z = E[2] - S[2]; const d = Math.min(Math.hypot(x, y, z), (L1 + L2) * 0.9995), l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; const p = pole[0] * x + pole[1] * y + pole[2] * z; let u = pole[0] - p * x, v = pole[1] - p * y, w = pole[2] - p * z; const m = Math.hypot(u, v, w) || 1; u /= m; v /= m; w /= m;
+    const c = (d * d + L1 * L1 - L2 * L2) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - c * c)), up = [x * c + u * h, y * c + v * h, z * c + w * h], lo = [x * d - up[0], y * d - up[1], z * d - up[2]], q = k || 1;
+    aim(b, q, k, [up[0] * q, up[1], up[2]]); aim(b + 1, q, k, [lo[0] * q, lo[1], lo[2]]);
+  }
+  // how far their waist sticks out, so hands land on them and not in them
+  function build(P) { const g = P.m[0].geometry.attributes, p = g.position.array, G = g.grp.array, I = g.skI.array, J = P.J, r = { side: 0.1, front: 0.05, mid: J[2] }; for (let i = 0; i < G.length; i++) { const b = I[i * 4], x = Math.abs(p[i * 3] / 12000), y = p[i * 3 + 1] / 12000, z = p[i * 3 + 2] / 12000; if (G[i] > 4 || b > 3) continue; if (Math.abs(y - J[1] - 0.1) < 0.06) r.side = Math.max(r.side, x); if (y > J[1] + 0.12 && y < J[13] - 0.12 && x < 0.16) r.front = Math.max(r.front, z); } return r; }
   function hang(b, k, z, x, tw = 0) { const s = -Math.sin(z / 2) * k, c = Math.cos(z / 2), S_ = -Math.sin(x / 2), C_ = Math.cos(x / 2); const r = [S_ * c, -S_ * s, C_ * s, C_ * c], e = Math.sin(tw / 2), f = Math.cos(tw / 2); setQ(b, r[0] * f + r[3] * e, r[1] * f + r[2] * e, r[2] * f - r[1] * e, r[3] * f - r[0] * e); }
   const TMP = new Float32Array(4), UP = new Array(B).fill(0).map((_, i) => i >= 2 && i < 16 ? 1 : 0), ARMS = UP.map((_, i) => i >= 6 && i < 16 ? 1 : 0);
   const GAIT = { walk: 1.25, stroll: 1.25, jog: 2.9, sprint: 5.2 };
@@ -82,7 +103,9 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     let want = p.down ? "die" : a.v > 4.1 ? "sprint" : a.v > 2.1 ? "jog" : a.v > 0.22 ? a.gait : p.smoke || p.dug ? "use" : p.party ? "dance" : p.chat || p.job === "stand" && !p.push ? "talk" : "idle";
     if (want !== a.clip) { if (a.clip) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } const g = GAIT[want] && GAIT[a.clip]; if (a.clip === "swim") a.t = 0; a.t = g ? a.t / clips[a.clip].dur * clips[want].dur : want === "die" ? 0 : a.seed * clips[want].dur; a.clip = want; }
     a.t += dt * (GAIT[want] ? clamp(a.v / GAIT[want] / person.leg, 0.5, 1.7) : 1); if (a.mix < 1) a.mix = Math.min(1, a.mix + dt * (want === "die" ? 9 : 5));
-    if (want === "idle" || want === "talk") { stand(a); hT[0] = hT[1] = hT[2] = 0; if (want === "talk") sample("talk", a.t, T, null, true, ARMS, 0.7); } else sample(want, a.t, T, hT, want !== "die"); const ps = p.pose || 0;
+    if (want === "idle" || want === "talk") {
+      if ((a.shift = (a.shift ?? 0) - dt) < 0) { if (a.shift > -1 && a.lean !== undefined && a.mix >= 1) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } a.shift = 7 + Math.random() * 14; a.lean = (a.lean > 0 ? -1 : 1) * (0.6 + Math.random() * 0.4); const r = Math.random(); a.way = p.isPlayer || p.push || p.smoke ? 0 : r < 0.5 ? 0 : r < 0.68 ? 1 : r < 0.84 ? 2 : 3; }
+      hT[0] = hT[1] = hT[2] = 0; const busy = p.bend || p.gun || p.stance || p.jolt !== undefined || p.pose || p.pet; stand(a, p.bend || p.alien ? null : person, want === "idle" && !busy); if (want === "talk") sample("talk", a.t, T, null, true, ARMS, 0.7); } else sample(want, a.t, T, hT, want !== "die"); const ps = p.pose || 0;
     if (!p.down) {
       if (p.stance && ps < 3) sample("idle", a.t, T, null, true, UP);      // fists up
       if (p.jolt !== undefined) sample("hit", p.jolt * clips.hit.dur, T, null, false, UP);

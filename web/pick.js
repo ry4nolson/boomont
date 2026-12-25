@@ -13,7 +13,7 @@ const PICK = (() => {
     track: { n: "the leggings", say: "nine pairs. hasn't found the gym yet.", shirt: "#a3231f", pants: "#17181a", hair: "#4a3220", skin: "#cf9a72" },
     suit: { n: "the suit", say: "says he's a lawyer. there's a billboard and everything.", shirt: "#1c2333", pants: "#1c2333", hair: "#120e0c", skin: "#5b3a29" },
     shorts: { n: "the jogger", say: "five miles a day. four if there's a dog.", shirt: "#7d2f4a", pants: "#2b3850", hair: "#120e0c", skin: "#5b3a29" },
-    sunday: { n: "the gown", say: "overdressed for HELL. doesn't care.", shirt: "#7d2f4a", pants: "#26324a", hair: "#7a3a1c", skin: "#d2a07c" },
+    sunday: { n: "the sundress", say: "overdressed for HELL. doesn't care.", shirt: "#7d2f4a", pants: "#26324a", hair: "#7a3a1c", skin: "#d2a07c" },
   };
   const is = n => typeof n === "string" && n !== "" && Object.hasOwn(TOWN, n), friend = n => CREW.folks.find(f => f.n === n), name = n => TOWN[n] ? TOWN[n].n : friend(n) || n && !CREW.done ? n : TOWN[""].n;
   // the same clothes in the line, in the game and on your friend's phone. n is who they are, crew come as they are

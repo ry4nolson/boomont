@@ -5,6 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from cast import CAST
+import light
 MH, WD, VM, ANIM, TMP, WEB = sys.argv[1:7]; ONLY = sys.argv[7:]
 os.makedirs(TMP, exist_ok=True)
 lin = lambda s: np.where(s <= .04045, s / 12.92, ((s + .055) / 1.055) ** 2.4)
@@ -168,15 +169,15 @@ def gray(a, mask):                 # clothes that get a color per person: keep t
     l = lin(a[..., :3]) @ np.array([.3, .55, .15]); m = l[mask].mean() if mask.any() else .3; g = np.clip(.5 * (l / max(m, .02)) ** .85, 0, 1); a[mask, :3] = srgb(g[mask])[:, None]
 
 # which part of a one piece outfit is pants: (faces' middle on the picture, y down) -> group
-def group(item, c, ft):
+def group(item, c, ft, tall):
     from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
-    n = ft.max() + 1; e = np.concatenate([ft[:, [0, 1]], ft[:, [1, 2]]]); _, lab = cc(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), False); lab = lab[ft[:, 0]]; m = np.array([np.bincount(lab, c[:, k]) for k in (0, 1)]) / np.maximum(np.bincount(lab), 1); c = m.T[lab]      # judge whole pieces of cloth, not single faces
+    n = ft.max() + 1; e = np.concatenate([ft[:, [0, 1]], ft[:, [1, 2]]]); _, lab = cc(coo_matrix((np.ones(len(e)), (e[:, 0], e[:, 1])), (n, n)), False); lab = lab[ft[:, 0]]; m = np.array([np.bincount(lab, q) for q in (c[:, 0], c[:, 1], tall)]) / np.maximum(np.bincount(lab), 1); c = m.T[lab]      # judge whole pieces of cloth, not single faces
     x, y = c[:, 0], c[:, 1]; S, P = np.ones(len(c), int), np.full(len(c), 2)
     if item in ("male_casualsuit04", "male_casualsuit02", "male_casualsuit06", "female_casualsuit01", "female_casualsuit02", "female_sportsuit01"): return np.where((y > .5) & (x < .745), 2, 1)
-    if item == "male_casualsuit03": return np.where((y < .6) & (x < .9) & (x > .07), 2, 0)
+    if item == "male_casualsuit03": return np.where(c[:, 2] < 0, 2, 1)
     if item == "male_worksuit01": return np.where((y < .42) & (x > .28) & (x < .74), 1, 0)
     if item in ("toigo_wool_pants", "crude_leggings"): return P
-    if item in ("namuhekam_male_polo_shirt", "bth_shirtwhite", "toigo_basic_tucked_t-shirt", "toigo_fisherman_sweater", "shift_dress"): return S
+    if item in ("namuhekam_male_polo_shirt", "bth_shirtwhite", "toigo_basic_tucked_t-shirt", "toigo_fisherman_sweater", "shift_dress", "crude_female_tshirt", "camisole_dress_with_full_skirt", "kneelength_halter_dress"): return S
     return S * 0
 
 def build(k, c):
@@ -189,6 +190,8 @@ def build(k, c):
             for q, qw in mix(wt):
                 V += target(f"macrodetails/universal-{sex}-{a}-{m}muscle-{q}weight") * w * mw * qw
                 if ht: V += target(f"macrodetails/height/{sex}-{a}-{m}muscle-{q}weight-{'max' if ht > 0 else 'min'}height") * w * mw * qw * abs(ht) * .4
+    for t, w in c.get("shape", {}).items():      # bellies, chins, noses. a name with l- in it does both sides
+        for n in ([t, t.replace("/l-", "/r-")] if "/l-" in t else [t]): V += target(n) * w
     parts, gone, atlas = [], set(), np.zeros((AT, AT, 4), np.float32)
     def put(slot, a):
         x, y, w, h = SLOT[slot]; im = Image.fromarray((np.clip(a, 0, 1) * 255).astype(np.uint8)).resize((w, h), Image.LANCZOS); atlas[y:y + h, x:x + w] = np.asarray(im).astype(np.float32) / 255
@@ -198,15 +201,15 @@ def build(k, c):
     def norms(p, f): n = np.zeros_like(p); fn = np.cross(p[f[:, 1]] - p[f[:, 0]], p[f[:, 2]] - p[f[:, 0]]); [np.add.at(n, f[:, j], fn) for j in range(3)]; return n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-9)
     def add(p, w, vt, f, ft, slot, grp, tris, uvbox=None):
         x, y, sw, sh = SLOT[slot]; b = uvbox or (0, 0, 1, 1); q = 1.5; uv = vt.copy(); uv[:, 1] = 1 - uv[:, 1]; uv = (uv - b[:2]) / (np.array(b[2:]) - b[:2]); uv = np.clip(uv, 0, 1); uv = (np.array([x + q, y + q]) + uv * [sw - 2 * q, sh - 2 * q]) / AT
-        parts.append(dict(p=p * .1, n=norms(p, f), w=w, uv=uv, f=f, ft=ft, g=grp, tris=tris))
+        parts.append(dict(p=p * .1, n=norms(p, f), w=w, uv=uv, f=f, ft=ft, g=grp, tris=tris, slot=slot))
     def load(folder, item): b = next(iter(glob.glob(f"{WD}/{folder}/{item}/*.mhclo"))); m = mhclo(b); return m, *obj(glob.glob(f"{WD}/{folder}/{item}/*.obj")[0])
     where = lambda item: next(f for f in ("outfit", "top", "bottom", "dress") if os.path.isdir(f"{WD}/{f}/{item}"))
     # clothes
     CL = []; J0 = joints(V); floor = V[BF].reshape(-1, 3)[:, 1].min()
     for n, item in enumerate(c["wear"]):
-        m, _, vt, f, ft = load(where(item), item); p, w = fit(m); gone |= m["delete"]; a = tex(where(item), item); a[..., 3] = 1; mid = vt[ft].mean(1); mid[:, 1] = 1 - mid[:, 1]; g = group(item, mid, ft)
-        if c.get("paint") and n == 0:
-            g = np.where(g == 1, 1, g)
+        m, _, vt, f, ft = load(where(item), item); p, w = fit(m); gone |= m["delete"]; a = tex(where(item), item); a[..., 3] = 1; mid = vt[ft].mean(1); mid[:, 1] = 1 - mid[:, 1]; g = group(item, mid, ft, p[f][:, :, 1].mean(1) - J0[0][1])
+        if c.get("short") and (g == 2).any():      # shorts are pants cut off at the knee, let out a little
+            cut = J0[BONES.index("shinL")][1] + c["short"]; leg = np.zeros(len(p), bool); leg[f[g == 2].ravel()] = True; keep = ~((p[f][:, :, 1] < cut).all(1) & (g == 2)); f, ft, g = f[keep], ft[keep], g[keep]; top_ = J0[BONES.index("thighL")][1]; out_ = norms(p, f) * [1, 0, 1]; k_ = np.clip((top_ - p[:, 1]) / (top_ - cut), 0, 1); p = np.where(leg[:, None], p + out_ * (k_ * c.get("flare", .2))[:, None], p); p[:, 1] = np.where(leg, np.maximum(p[:, 1], cut), p[:, 1]); gone = {i for i in gone if i >= len(V) or V[i, 1] > cut + .5}
         for gi in (1, 2):
             if (g == gi).any(): mk = np.zeros((1024, 1024), bool); raster(mk, vt[ft[g == gi]], np.zeros((int((g == gi).sum()), 3, 1)), lambda im, px, _, t: im.__setitem__(px, True)); gray(a, mk)
         look = c.get("paint")
@@ -217,17 +220,23 @@ def build(k, c):
                 new = ~seen[px]; seen[px] = True; px = (px[0][new], px[1][new]); q = q[new]
                 if not len(q): return
                 y = q[:, 1]; X = q[:, 0]; fr = q[:, 5]; col = im[px][:, :3].copy()
-                if look == "hivis" and g[t] == 1:
-                    col = srgb(lin(col) * 2 * np.array([.95, .22, .02])); 
-                    if tor[t]: band = (abs(y - (wai + .55)) < .28) | (abs(y - (wai + 1.75)) < .28) | ((abs(abs(X) - .95) < .24) & (y > wai + .55)); col[band] = [.86, .87, .8]
-                if look in ("cop", "swat") and tor[t] and abs(y.mean() - wai + .05) < 1.2: band = abs(y - (wai - .15)) < .32; col[band] = [.05, .05, .055]; bk = band & (abs(X) < .3) & (fr > .5); col[bk] = [.6, .55, .4]
+                if look == "hivis" and g[t] == 1:      # a vest over a t-shirt. the armholes and the neck are drawn on
+                    z_ = q[:, 2]; arm = abs(J0[BONES.index("upperL")][0]); vest = (abs(X) < arm * .8 + arm * .4 * np.clip((che - .5 - y) / 1.1, 0, 1)) & ((fr < 0) | (abs(X) > (y - (che - 1.9)) * .36)) ; dark_ = srgb(lin(col) * np.array([.16, .2, .3])); col = srgb(lin(col) * 2 * np.array([.95, .22, .02])); band = (abs(y - (wai + .55)) < .28) | (abs(y - (wai + 1.75)) < .28) | ((abs(abs(X) - .95) < .24) & (y > wai + .55)); col[band] = [.86, .87, .8]; col[~vest] = dark_[~vest]
+                if look == "cop" and g[t] == 1: col = srgb(lin(col) * 2 * np.array([.021, .032, .066]))
+                if look in ("cop", "swat") and tor[t]: band = abs(y - (wai - .15)) < .32; col[band] = [.05, .05, .055]; bk = band & (abs(X) < .3) & (fr > .5); col[bk] = [.6, .55, .4]
                 if look == "cop" and g[t] == 1 and tor[t]:
                     bd = (fr > .3) & (((X - .75) / .2) ** 2 + ((y - (che - 1.0)) / .26) ** 2 < 1); col[bd] = [.95, .8, .4]; tp = (fr > .3) & (abs(X + .75) < .28) & (abs(y - (che - .85)) < .07); col[tp] = [.95, .8, .4]
                     pk = (fr > .3) & (abs(abs(X) - .75) < .34) & (abs(y - (che - 1.45)) < .3) & (abs(y - (che - 1.45)) > .25); col[pk] *= .55; pl = (fr > .4) & (abs(X) < .06); col[pl] *= .6
                 im[px[0], px[1], :3] = col
             raster(a, vt[ft], vals, ink)
-            if look == "hivis": g = np.where(g == 1, 0, g)
-        put("top" if n == 0 else "bottom", a); p = p + norms(p, f) * (.05 if n == 0 else .02); CL.append((p, f)); add(p, w, vt, f, ft, "top" if n == 0 else "bottom", g, 1500 if len(c["wear"]) == 1 else 850)
+            if look in ("hivis", "cop") and n == 0: a[~seen, :3] = [.13, .17, .26] if look == "cop" else [.32, .35, .43]
+            if look in ("hivis", "cop"): g = np.where(g == 1, 0, g)
+        if c.get("fade") and n == c["fade"][0]: a[..., :3] = a[..., :3] * (1 - c["fade"][1]) + np.array(c["fade"][2]) * c["fade"][1]      # a loud print, washed a few hundred times
+        if n == 1 and not c.get("tuck"):      # the shirt hangs over the waistband, so the waistband gets out of the way
+            q = CL[0][0]; hem = np.percentile(q[(abs(q[:, 0]) < abs(J0[BONES.index("upperL")][0]) * .7), 1], 2); p = p - norms(p, f) * (.32 * np.clip((p[:, 1] - hem - .05) / .35, 0, 1))[:, None]
+            from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components as cc
+            e_ = np.concatenate([f[:, [0, 1]], f[:, [1, 2]]]); _, lab = cc(coo_matrix((np.ones(len(e_)), (e_[:, 0], e_[:, 1])), (len(p), len(p))), False); keep = (p[f][:, :, 1].min(1) < hem + .35) & ((np.bincount(lab[f[:, 0]], minlength=len(p))[lab[f[:, 0]]] > 300) | (p[f][:, :, 1].min(1) < hem - 1.2)); f, ft, g = f[keep], ft[keep], g[keep]      # what's all the way under there is gone, and so's the button
+        put("top" if n == 0 else "bottom", a); p = p + norms(p, f) * (.05 if n == 0 else .02); CL.append((p, f)); add(p, w, vt, f, ft, "top" if n == 0 else "bottom", g, 1900 if len(c["wear"]) == 1 else 950)
         if look == "swat":         # a plate carrier: the shirt's middle again, blown up a little
             keep = (w[f].mean(1)[:, [2, 3]].sum(1) > .8) & (p[f][:, :, 1].mean(1) < che + .35); nr = norms(p, f); flat = np.zeros_like(vt); flat[:] = [.1, .5]; add(p + nr * .38, w, flat, f[keep], ft[keep], "flat", np.zeros(int(keep.sum()), int), 260)
     # shoes
@@ -256,7 +265,7 @@ def build(k, c):
     # eyes
     ep = f"{MH}/eyes/low-poly/low-poly"; m = mhclo(ep + ".mhclo"); _, vt, f, ft = obj(ep + ".obj"); p, w = fit(m); put("eye", np.asarray(Image.open(f"{VM}/web/assets/textures/eye_{'brown' if race != 'caucasian' or num % 2 else 'blue'}.jpg").convert("RGBA")).astype(np.float32) / 255); w = w * 0; w[:, 5] = 1; add(p, w, vt, f, ft, "eye", np.zeros(len(f), int), 60)
     # hat line: sits on the brow, a little higher in front
-    hv = V[BF[(BW[BF].mean(1)[:, 5] > .9)].ravel()]; top = hv[:, 1].max(); eye = p[:, 1].mean(); cut = eye + (top - eye) * .42; sk = hv[hv[:, 1] > cut]; cx, cz = 0, (sk[:, 2].max() + sk[:, 2].min()) / 2; rx, rz = abs(sk[:, 0]).max(), (sk[:, 2].max() - sk[:, 2].min()) / 2
+    hv = V[BF[(BW[BF].mean(1)[:, 5] > .9)].ravel()]; top = hv[:, 1].max(); eye = p[:, 1].mean(); cut = eye + (top - eye) * (.3 if hatted == "cap" else .36); sk = hv[hv[:, 1] > cut]; cx, cz = 0, (sk[:, 2].max() + sk[:, 2].min()) / 2; rx, rz = abs(sk[:, 0]).max(), (sk[:, 2].max() - sk[:, 2].min()) / 2
     def hairy(folder, item, slot, tris):
         m, _, vt, f, ft = load(folder, item); p, w = fit(m); im = next(x for x in (f"{VM}/web/assets/textures/{item}.webp", next(iter(sorted(glob.glob(f"{WD}/{folder}/{item}/*.webp"))), "")) if os.path.exists(x)); a = np.asarray(Image.open(im).convert("RGBA").resize((1024, 1024), Image.LANCZOS)).astype(np.float32) / 255; al = a[..., 3]; gray(a, al > .3)
         base = np.median(a[al > .5][:, :3], 0); a[..., :3] = np.where(al[..., None] < .3, base, a[..., :3])
@@ -272,27 +281,51 @@ def build(k, c):
     for i, col in enumerate(([.055, .058, .065], [.5, .5, .5], [.93, .9, .82], [.035, .04, .06], [.75, .6, .25], [.02, .02, .02], [.95, .72, .06], [.3, .3, .3])): sw[:, i * 36:(i + 1) * 36, :3] = col
     put("flat", sw); SW = lambda i: [(i + .5) / 8, .5]
     if hatted:
-        kind = hatted; H, R, rows = top - cut, 24, 7; o_ = dict(cap=.16, hard=.42, cop=.2, helmet=.42)[kind]; P_, U_, F_, Gq = [], [], [], []
+        kind = hatted; BE = []; H, R, rows = top - cut, 24, 7; o_ = dict(cap=.16, hard=.42, cop=.2, helmet=.42)[kind]; P_, U_, F_, Gq = [], [], [], []
         def ring(rr, y, zoff=0, sx=1, sz=1): b = len(P_); [P_.append([cx + np.sin(t) * (rx + rr) * sx, y, cz + zoff + np.cos(t) * (rz + rr) * sz]) for t in np.linspace(0, 2 * np.pi, R, False)]; return b
         def band(a, b, s_, g_):
             for i in range(R): j = (i + 1) % R; F_.extend([[a + i, a + j, b + j], [a + i, b + j, b + i]]); Gq.extend([(s_, g_)] * 2)
         ms, mg = dict(cap=(1, 4), hard=(6, 0), cop=(3, 0), helmet=(0, 0))[kind]
-        if kind != "cop":
+        if kind == "cap":      # tall in front, seams, a button, and a bill that's been bent
+            rows = 8; back = lambda th: .5 - .5 * np.cos(th); prev = None; tt = np.linspace(0, 2 * np.pi, R, False)
+            for i in range(rows + 1):
+                t = 1 - (1 - i / rows) ** 2; b = len(P_); q = (1 - t ** 2.6) ** .5 if i < rows else .04
+                for th in tt: lean_ = .1 * (1 - back(th)) * np.sin(t * np.pi); P_.append([cx + np.sin(th) * (rx + .13) * q, cut - .12 * back(th) + t * (H + .34) - .1 * back(th) * np.sin(t * np.pi), cz + np.cos(th) * (rz + .14 + lean_) * q])
+                if prev is not None:
+                    for i_ in range(R): j_ = (i_ + 1) % R; pan = (2, 0) if hatted == "cap" and i < rows - 1 and min(i_, R - 1 - i_) < 3 else (ms, mg); F_.extend([[prev + i_, prev + j_, b + j_], [prev + i_, b + j_, b + i_]]); Gq.extend([pan] * 2)      # trucker hats: the front's white
+                prev = b
+        elif kind != "cop":
             low = cut - (1.0 if kind == "helmet" else .05); prev = ring(o_, low)
             for i in range(0 if kind != "helmet" else 0, rows + 1):
                 t = i / rows * np.pi / 2 * .97; e = .85; b = len(P_); q = np.cos(t) ** e
                 ring(0, cut + np.sin(t) ** 1.0 * (H + o_ * .8), 0, q * (rx + o_) / rx, q * (rz + o_) / rz); band(prev, b, ms, mg); prev = b
         else:
-            a1 = ring(.14, cut - .1); a2 = ring(.16, cut + .35); band(a1, a2, 5, 0); a3 = ring(.62, cut + .85, -.05); band(a2, a3, ms, mg); a4 = ring(.45, cut + 1.05, -.1); band(a3, a4, ms, mg); a5 = ring(0, cut + 1.0, -.1, .02, .02); band(a4, a5, ms, mg)
+            a1 = ring(.14, cut - .1); a2 = ring(.16, cut + .35); band(a1, a2, 5, 0); a3 = ring(.44, cut + .85, -.05); band(a2, a3, ms, mg); a4 = ring(.3, cut + 1.05, -.1); band(a3, a4, ms, mg); a5 = ring(0, cut + 1.0, -.1, .02, .02); band(a4, a5, ms, mg)
             b = len(P_); [P_.append(q) for q in ([-.16, cut + .1, cz + rz + .2], [.16, cut + .1, cz + rz + .2], [.2, cut + .6, cz + rz + .55], [-.2, cut + .6, cz + rz + .55])]; F_.extend([[b, b + 1, b + 2], [b, b + 2, b + 3]]); Gq.extend([(4, 0)] * 2)
-        if kind in ("cap", "cop", "hard"):       # the bill
+        if kind == "cap":
+            n, m_ = 12, 4; b = len(P_)
+            for z_ in range(m_ + 1):
+                for i in range(n + 1): t = i / n * 2 - 1; th = t * .98; l = z_ / m_ * .92 * (1 - abs(t) ** 3.2) ** .5; x_ = np.sin(th) * (rx + .12) * (1 - .05 * z_ / m_); P_.append([x_, cut + .1 - (abs(t) ** 2) * (.16 + .1 * z_ / m_) - .1 * z_ / m_, cz + np.cos(th) * (rz + .16) + l])
+            for z_ in range(m_):
+                for i in range(n): u_ = b + z_ * (n + 1) + i; v_ = u_ + n + 1; F_.extend([[u_, v_, v_ + 1], [u_, v_ + 1, u_ + 1]]); Gq.extend([(ms, mg)] * 2)
+        if kind in ("cop", "hard"):       # the bill
             n = 12; L_ = dict(cap=.95, cop=.5, hard=.32)[kind]; wide = dict(cap=.95, cop=1.0, hard=1.45)[kind]; base = cut - (.1 if kind == "cop" else 0); b = len(P_)
             for z_ in (0, 1):
                 for i in range(n + 1): t = (i / n * 2 - 1) * wide; l = z_ * L_ * np.cos(t / wide * np.pi / 2) ** .6; P_.append([np.sin(t) * (rx + o_ + l * .35), base - z_ * (.3 if kind == "cap" else .16) * np.cos(t), cz + np.cos(t) * (rz + o_) + l])
             for i in range(n): F_.extend([[b + i, b + n + 1 + i, b + n + 2 + i], [b + i, b + n + 2 + i, b + i + 1]]); Gq.extend([(5 if kind == "cop" else ms, 0 if kind == "cop" else mg)] * 2)
         P_, F_ = np.array(P_), np.array(F_); w = np.zeros((len(P_), 24)); w[:, 5] = 1; vt = np.array([SW(i) for i in range(8)]); ft = np.repeat(np.array([q[0] for q in Gq])[:, None], 3, 1); add(P_, w, vt, F_, ft, "flat", np.array([q[1] for q in Gq]), 0)
+    if c.get("glasses"): m, _, vt, f, ft = load("glasses", c["glasses"]); p, w = fit(m); w = w * 0; w[:, 5] = 1; add(p, w, np.tile([5.5 / 8, .5], (len(vt), 1)), f, ft, "flat", np.zeros(len(f), int), 260)
     J = (joints(V) - [0, lowest, 0]) * .1; A = align(J, V)
     for q in parts: q["p"] = q["p"] - [0, lowest * .1, 0]
+    # light and wrinkles, in one go over the whole picture
+    solid = np.concatenate([q["p"][q["f"]] for q in parts if q["slot"] not in ("hair", "beard", "eye")] + [np.array([[[-3, 0, -3], [3, 0, 3], [3, 0, -3]], [[-3, 0, -3], [-3, 0, 3], [3, 0, 3]]], float)]); at, Pt, Nt, gt, st = [], [], [], [], []
+    for q in parts:
+        if q["slot"] in ("flat", "hair", "beard"): continue
+        nm = np.full((AT, AT), -1, np.int32); buf_ = np.zeros((AT, AT, 6), np.float32); uv = q["uv"][q["ft"]].copy(); uv[..., 1] = 1 - uv[..., 1]
+        def hit(im, px, v, t): im[px] = v; nm[px] = q["g"][t]
+        raster(buf_, uv, np.concatenate([q["p"][q["f"]], q["n"][q["f"]]], -1), hit); ys, xs = np.nonzero(nm >= 0); at.append((ys, xs)); Pt.append(buf_[ys, xs, :3]); Nt.append(buf_[ys, xs, 3:]); gt.append(nm[ys, xs]); st.append(np.full(len(ys), q["slot"]))
+    at = tuple(np.concatenate([q[i] for q in at]) for i in (0, 1)); Nt = np.concatenate(Nt).astype(float); Nt /= np.maximum(np.linalg.norm(Nt, axis=1, keepdims=True), 1e-9); rgb = atlas[..., :3].copy(); bd = [q["p"][np.unique(q["f"])] for q in parts if q["slot"] == "beard"]
+    light.paint(rgb, at, np.concatenate(Pt).astype(float), Nt, np.concatenate(gt), np.concatenate(st), solid, J, BONES, dict(c.get("light", {}), eye=np.array([0, eye * .1 - lowest * .1, 0]), dark="african" in c["skin"], stubble=0 if sex == "female" else c.get("stubble", .35), beard=bd[0] if bd else [])); atlas[..., :3] = rgb
     # something to hold. laid out so it points straight ahead once the arm is up
     R, _ = solve(J, A, MOVES["aim"][1][0]); hq = R[14]; g, gf = [], []
     for x0, x1, y0, y1, z0, z1 in ((-.014, .014, .02, .055, -.03, .17), (-.013, .013, -.075, .02, -.03, .015)):
