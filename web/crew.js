@@ -16,13 +16,13 @@ const CREW = (() => {
     for (const f of l.people || []) if (await FOLK.add(f.name)) { const q = spot(f); folks.push(Object.assign({ n: f.name, near: 0, back: 0, p: null }, q)); ui(); }
   });
   // on the sidewalk out front, looking at the street
-  function spot(f) { const p = SPOTS.AT[f.at] ? { x: SPOTS.AT[f.at][0], y: SPOTS.AT[f.at][1] } : { x: f.at[0], y: f.at[1] }; for (const o of [1.6, 1.1, 2.4]) { const q = GAME.curb(p, o); if (!buildingAt(q.x, q.y)) { const r = snapToRoad(q.x, q.y, 60, 6); return { x: q.x, y: q.y, z: q.z || 0, a: Math.atan2(r.x - q.x, -(r.y - q.y)) }; } } return Object.assign({ z: 0, a: 0 }, p); }
+  function spot(f) { if (f.at === "chair") return { ...PURSE.CHAIR, z: groundAt(PURSE.CHAIR.x, PURSE.CHAIR.y, 0).z, sit: 1 }; const p = SPOTS.AT[f.at] ? { x: SPOTS.AT[f.at][0], y: SPOTS.AT[f.at][1] } : { x: f.at[0], y: f.at[1] }; for (const o of [1.6, 1.1, 2.4]) { const q = GAME.curb(p, o); if (!buildingAt(q.x, q.y)) { const r = snapToRoad(q.x, q.y, 60, 6); return { x: q.x, y: q.y, z: q.z || 0, a: Math.atan2(r.x - q.x, -(r.y - q.y)) }; } } return Object.assign({ z: 0, a: 0 }, p); }
   function stepFolks(dt) {
     for (const f of folks) {
       const d = dist(f, car), me = SAVE.me === f.n || NET.is(f.n); let p = f.p; if (p && !people.includes(p)) p = f.p = null;
       if (p && (me || d > 170 || p.down && p.downT > 25 && !NPC.inView(p.x, p.y, 4))) { people.splice(people.indexOf(p), 1); f.p = null; f.near = 0; continue; }
       if (!p) { if (!me && d < 150 && (d > 60 || !f.back || !NPC.inView(f.x, f.y, 3))) { f.back = 1; p = f.p = makePerson(f.x, f.y, { z: f.z, a: f.a, who: f.n, tall: 1, wide: 1, crew: 1, hp: 60 }); people.push(p); } continue; }
-      if (p.down) { p.downT = (p.downT || 0) + dt; continue; } const close = d < (car === player ? 7 : 11) && Math.hypot(car.vx, car.vy) < 9, look = close ? Math.atan2(car.x - p.x, -(car.y - p.y)) : f.a; p.a += angDiff(look, p.a) * Math.min(1, dt * 4); p.amp = 0; p.chat = close;
+      if (p.down) { p.downT = (p.downT || 0) + dt; continue; } const close = d < (car === player ? 7 : 11) && Math.hypot(car.vx, car.vy) < 9, sit = f.sit && PURSE.chair(), look = close && !sit ? Math.atan2(car.x - p.x, -(car.y - p.y)) : f.a; p.a += angDiff(look, p.a) * Math.min(1, dt * 4); p.amp = 0; p.chat = close && !sit; p.bend = sit ? PURSE.lounge : null; if (sit) { p.x = f.x; p.y = f.y; p.eye = close ? clamp(angDiff(Math.atan2(car.x - p.x, -(car.y - p.y)), p.a), -1.1, 1.1) : 0; }
       if (close && !f.near) HUD.toast("that's " + f.n, 2.2); f.near = close || (f.near && d < 25);
     }
   }

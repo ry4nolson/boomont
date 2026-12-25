@@ -184,7 +184,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     for (const p of list) {
       if (row >= MAX - 4) break; if (p.hidden) continue; const name = who(p), P = data.people.find(q => q.name === name) || data.people[0]; P.leg = P.leg || P.J[1] / data.hips;
       const a = flesh(p, name, P);
-      pose(p, a, dt, P); solve(row, P, a.q, a.h); const far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
+      pose(p, a, dt, P); if (PURSE.has(name)) PURSE.grip(p, a.q); solve(row, P, a.q, a.h); const far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
       const flat = p.perch ? 0 : a.flat || 0, st = p.perch ? p.seat : -0.95 * flat, on = p.perch ? p.steed || GAME.S.mount : null, sink = deep(p, on ? CREW.size(on) * on.k.back * 0.62 : lerp(1.34 * (p.tall || 1), 0.3, flat)); place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + on.bob : 0) - sink + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, 1.33 * flat, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; if (p.gun && !p.perch) { m.getMatrixAt(n, CM); HELD.put(p.gun, P, clips.aim.q.subarray(56, 60), CM, buf, row * W * 4); } if (PURSE.has(name) && !p.perch && !a.flat) { m.getMatrixAt(n, CM); PURSE.put(p, P, CM, buf, row * W * 4); } A.iRow.setXY(n, row, 0); tint(A, n, p, a, hex); row++;
     }
     row = drivers(row, hex, cam);

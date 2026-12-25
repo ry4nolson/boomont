@@ -814,7 +814,7 @@ const WORLD = (() => {
     }
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
-    BOOTH.raise(c, { loose, box, bucket }); COLON.raise(c, { loose, box, bucket });      // anything loose() has to go up in here, every time the block does. in scatter it'd be too late, and it'd turn up in some other block
+    BOOTH.raise(c, { loose, box, bucket }); PURSE.raise(c, { loose, box }); COLON.raise(c, { loose, box, bucket });      // anything loose() has to go up in here, every time the block does. in scatter it'd be too late, and it'd turn up in some other block
     HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket });
     BRAWL.raise(c, { loose, box, bucket }); REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); WORKS.pave(c, CH, r => Y.road + LIFT(r), (q, col) => { const [w, h] = tw.dirt; bucket("dirt").quad(...q.map(([x, y, z]) => [x, y, z, x / w, -z / h]), UP, col); }); yield;
     c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);

@@ -223,7 +223,7 @@ const COCKPIT = (() => {
   }
   const lin = (h, o) => { const f = v => Math.pow(v / 255, 2.2); return o.set(f(h >> 16 & 255) + 0.018, f(h >> 8 & 255) + 0.018, f(h & 255) + 0.0185, 0); };
   // what you're wearing. nobody special gets the player's own colors
-  const SLEEVE = { ryan: 0x17181a, adam: 0x2b3340, madi: 0x3a3540, louis: 0x2f3a33, daryl: 0x39434d };
+  const SLEEVE = { ryan: 0x17181a, adam: 0x2b3340, madi: 0x3a3540, louis: 0x2f3a33, daryl: 0x39434d, sara: 0xa9c4ad };
   function dress(v) { const look = cur.cfg.look || {}; TAGS.forEach((k, i) => { const q = look[k] || BASE[k], o = U2.uPal.value[i]; lin(q[0], o); o.w = q[1]; }); const hx = s => typeof s === "number" ? s : parseInt(String(s).slice(1), 16); if (v.color !== undefined && !look.paint) lin(hx(v.color), U2.uPal.value[T.paint]).w = 0.6; const me = SLEEVE[SAVE.me]; lin(me === undefined ? hx(player.shirt) : me, U2.uPal.value[T.sleeve]).w = 0.03; lin(hx(player.skin), U2.uPal.value[T.skin]).w = 0.22; }
 
   // ---------------------------------------------------------------- the pictures on the dash

@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- sara's in town. she's in a lawn chair out front of HELL with her purses, and you can play as her. she swings a disco ball purse and it throws light all over the street at night.
 - the boomont crowbar club. they're protesting a gold statue across from the courthouse, honk at them. new mission too: leverage. bring people, bring a crowbar.
 - you can really swim now, as long as you want. put a car in the river and you climb out and swim, and the rat rod turns up back on the road.
 - there's a lady out front of HELL who can't believe they're sold out of essential oils. she's tried the other stores too. go listen.
