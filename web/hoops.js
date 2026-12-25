@@ -7,9 +7,9 @@ const HOOPS = (() => {
   const H = { x: C.x, y: C.y - 12.3 }, FAR = { x: C.x, y: C.y + 12.3 }, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), fwd = a => [Math.sin(a), -Math.cos(a)], face = (p, t) => Math.atan2(t.x - p.x, p.y - t.y);
   // run is how fast they are without the ball, drive with it. aim is how often a wide open shot goes in, hands is steals, up is blocks
   const CREW = [
-    { n: "the treasurer", who: "polo", shirt: "#2f7a78", pants: "#c9b894", tall: 0.93, wide: 1.45, run: 3.7, drive: 3.4, aim: 0.42, hands: 0.1, up: 0.3, to: 3, hair: "#6f6b66" },
-    { n: "the secretary", who: "track", shirt: "#2f7a78", pants: "#23262c", tall: 1, wide: 0.92, run: 5.1, drive: 4.7, aim: 0.5, hands: 0.24, up: 0.45, to: 4, hair: "#7a3a1c" },
-    { n: "the president", who: "suit", shirt: "#23262c", pants: "#23262c", tall: 1.24, wide: 1.05, run: 4.5, drive: 4.2, aim: 0.56, hands: 0.16, up: 0.75, to: 5, hair: "#120e0c" },
+    { n: "the treasurer", who: "polo", shirt: "#2f7a78", pants: "#c9b894", tall: 0.93, wide: 1.45, run: 3.7, drive: 3.4, aim: 0.38, hands: 0.1, up: 0.3, to: 3, hair: "#6f6b66" },
+    { n: "the secretary", who: "track", shirt: "#2f7a78", pants: "#23262c", tall: 1, wide: 0.92, run: 5.1, drive: 4.7, aim: 0.45, hands: 0.24, up: 0.45, to: 4, hair: "#7a3a1c" },
+    { n: "the president", who: "suit", shirt: "#23262c", pants: "#23262c", tall: 1.24, wide: 1.05, run: 4.5, drive: 4.2, aim: 0.5, hands: 0.16, up: 0.75, to: 5, hair: "#120e0c" },
   ];
   const SAID = {
     hi: ["your dues are late and so's your jumper.", "let the minutes show you got cooked.", "that hoop's four inches over code. so am i."],
@@ -66,7 +66,7 @@ const HOOPS = (() => {
 
   // ---------------------------------------------------------------- what moves: the ball, the nets, the hoa
   let ballM = null, netM = null, mob = [], g = null, me = null, spin = 0, swish = [0, 0], mad = false, still = 0, quit = 0, streak = 0, told = 0, up = 0, taught = 0;
-  const b = { x: C.x, y: C.y - 2, z: BALL, vx: 0, vy: 0, vz: 0, own: null, fly: null, rest: true, last: null, no: 0 };
+  const b = { x: C.x, y: C.y - 2, z: BALL, vx: 0, vy: 0, vz: 0, own: null, fly: null, rest: true, last: null, no: 0, dt: 0.016, how: "", ph: 0, top: 1, side: -1, want: -1, mix: 1, from: null };
   function make() {
     const patchy = o => patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, ...o }), { fade: 1 });
     { const q = new THREE.SphereGeometry(BALL, 28, 20).toNonIndexed(), p = q.attributes.position, c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i += 3) { const m = k => (p[k](i) + p[k](i + 1) + p[k](i + 2)) / 3 / BALL, X = m("getX"), Y = m("getY"), Z = m("getZ"), dark = Math.abs(Y) < 0.07 || Math.abs(X) < 0.07 || Math.abs(Math.hypot(X - 1.05, Y) - 0.72) < 0.06 || Math.abs(Math.hypot(X + 1.05, Y) - 0.72) < 0.06; for (let e = 0; e < 3; e++) c.set(dark ? [0.05, 0.035, 0.03] : [0.86, 0.26, 0.05], (i + e) * 3); } q.setAttribute("color", new THREE.BufferAttribute(c, 3)); ballM = R3.inst(q, patchy({}), 1, []); }
@@ -79,25 +79,37 @@ const HOOPS = (() => {
   function gather() { for (const p of mob) { const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); } mob = CREW.map((k, i) => { const s = spot(i), p = makePerson(s.x, s.y, { who: k.who, shirt: k.shirt, pants: k.pants, tall: k.tall, wide: k.wide, hp: 60, hoa: i, bend: arms, a: Math.PI / 2 }); people.push(p); return p; }); mad = false; }
   function scatter() { for (const p of mob) { const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); } mob = []; mad = false; }
 
-  // ---------------------------------------------------------------- arms. k is 1 for the left one and -1 for the right. x is out to the side, y is up, z is ahead
-  function arms(p, a, setQ, aim) {
-    const has = b.own === p, two = (up, fore) => { for (const [n, k] of [[6, 1], [11, -1]]) { aim(n + 1, k, 1, up); for (const e of [2, 3, 4]) aim(n + e, k, 1, fore); } };
-    if (p.wind > 0 || has && g && g.dunk && p === player) two([0.18, 0.8, 0.55], [-0.12, 0.95, 0.3]); else if (p.shot > 0) two([0.12, 0.9, 0.42], [0, 0.75, 0.65]);
-    else if (has) { const d = Math.abs(Math.cos(spin)); aim(12, -1, 1, [0.35, -0.75 + d * 0.15, 0.5]); for (const e of [13, 14, 15]) aim(e, -1, 1, [0.05, -0.5 + d * 0.5, 0.85]); }
-    else if (g && g.on && (p === player || p === g.foe)) p.hop > 0.05 ? two([0.2, 0.95, 0.25], [0, 1, 0.1]) : two([0.85, -0.12, 0.4], [0.6, 0.35, 0.7]);
+  // ---------------------------------------------------------------- what everybody's doing right now. ballin.js turns it into arms and legs
+  function arms(p, a, setQ, aim, K) { BALLIN.pose(p, a, K, doing(p)); }
+  function doing(p) {
+    const M = BALLIN.move, B = () => BALLIN.into(p, b), it = p === player, in_ = g && (it || p === g.foe), o = in_ && (it ? g.foe : player); if (!in_ && b.own !== p && !(p.shot > 0) && !p.hang) return null;
+    if (p.hang) { const e = p.hang.h === H ? 1 : -1; return M.hang(BALLIN.into(p, { x: p.hang.h.x, y: p.hang.h.y + e * 0.28, z: RIM }), p.hang.t, p.hang.k); } if (it && me.dunk && b.own === p) return M.dunk(B(), me.dunk.t, me.dunk.k);
+    if (b.own === p) { if (p.wind > 0) return M.shoot(B(), p.wind, p.rel ? p.rel.t : 0); return M.dribble(B(), b.side > 0 ? 1 : -1, Math.hypot(p.vx || 0, p.vy || 0), o && D(p, o) < 2.4); }
+    if (p.shot > 0) return M.follow(1 - p.shot / 0.6); if (!in_) return null;
+    if (g.phase === "check") { const k = g.t / 1.25; return g.next !== p ? k < 0.78 ? k > 0.24 ? M.carry(B(), 0) : M.ready() : M.carry([0, 1.12, 0.55], 1) : k > 0.6 ? M.ready() : null; }
+    if (g.phase === "dead" || g.phase === "over") return p.hop > 0.04 ? M.follow(0) : g.t < 0.15 ? null : p === g.next ? M.lost() : M.got();
+    if (p.pose >= 3) return M.swipe(B(), p.pose - 3, B()[0] > 0 ? 1 : -1); if (p.hop > 0.04) return M.jump(b.own !== o && !(b.fly && b.fly.p === o && b.fly.t < 0.4));
+    if (b.own === o) return o.wind > 0 && D(p, o) < 2.6 ? M.contest() : D(p, o) < 4.5 ? M.guard(D(p, o) < 1.8, U.uT.value + (it ? 0 : 2)) : null; if (!b.own && D(p, b) < 1.6 && b.z < 2.6) return M.ready(); return null;
   }
 
   // ---------------------------------------------------------------- the ball
   const reach = p => 2.05 * (p.tall || 1) + (p.hop || 0);
-  function give(p) { b.own = p; b.fly = null; b.vx = b.vy = b.vz = 0; b.rest = false; b.last = p; if (p) p.wind = 0; }
+  function give(p) { b.own = p; b.fly = null; b.vx = b.vy = b.vz = 0; b.rest = false; b.last = p; b.how = ""; if (p) p.wind = 0; }
   function free(vx, vy, vz) { Object.assign(b, { own: null, fly: null, rest: false, vx, vy, vz }); }
+  // the ball's in somebody's hands, or on its way down and back up to one. going from one thing to the next it gets there in a sixth of a second and doesn't pop
   function put(p) {
-    const [fx, fy] = fwd(p.a), rx = Math.cos(p.a), ry = Math.sin(p.a), up = p.wind > 0 || g && g.dunk && p === player; b.vx = p.vx || 0; b.vy = p.vy || 0; b.x = p.x + (up ? fx * 0.22 : fx * 0.42 + rx * 0.3); b.y = p.y + (up ? fy * 0.22 : fy * 0.42 + ry * 0.3);
-    if (up) { b.z = reach(p) + 0.12; return; } const was = Math.sin(spin); spin += b.dt * 7.6; b.z = BALL + 0.8 * Math.abs(Math.sin(spin)); if (was * Math.sin(spin) < 0) SFX.bounce(b.x, b.y, 0.7);
+    const dk = p === player && me && me.dunk, how = dk ? "dunk" : p.wind > 0 ? "shot" : "drib", dt = b.dt; if (b.how !== how) { b.how = how; b.mix = 0; b.from = { x: b.x, y: b.y, z: b.z }; if (how === "drib") { b.ph = b.z > 0.6 ? 0 : 0.55; b.top = 1; } } b.vx = p.vx || 0; b.vy = p.vy || 0; let q;
+    if (dk) q = BALLIN.out(p, BALLIN.dunk(dk.t, dk.k)); else if (how === "shot") q = BALLIN.out(p, BALLIN.shot(p.wind, p.rel ? p.rel.t : 0)); else {
+      // keeps it on the side you're not on. it goes across in front, low
+      const o = g && (p === player ? g.foe : player), v = Math.hypot(b.vx, b.vy), L = o && !o.down && D(p, o) < 2.6 ? BALLIN.into(p, { x: o.x, y: o.y, z: 1 })[0] : 0; if ((b.sw = (b.sw || 0) - dt) < 0 && L * b.want > 0.12) { b.want *= -1; b.sw = 1.1; } if (b.ph > 0.1 && b.ph < 0.9) b.side += clamp(b.want - b.side, -dt * 6, dt * 6);
+      const low = Math.abs(b.side) < 0.9 ? 0.72 : 1, was = b.ph; b.top += (low - b.top) * Math.min(1, dt * 8); b.ph = (b.ph + dt / (v > 2 ? 0.46 : 0.54)) % 1; if (was < 0.5 && b.ph >= 0.5) SFX.bounce(b.x, b.y, 0.7); spin += dt * 9;
+      const s = BALLIN.size(p)[0], c = 1 - Math.abs(b.ph * 2 - 1), h = 1 - Math.pow(c, 1.7), top = 0.76 * s * b.top; q = BALLIN.out(p, [b.side * 0.33, 0, 0.36 + Math.min(0.24, v * 0.05) + (1 - Math.abs(b.side)) * 0.1]); q.z = (p.z || 0) + BALL + Math.max(0, top - BALL) * h;
+    }
+    b.mix = Math.min(1, b.mix + dt / 0.17); const k = b.mix * b.mix * (3 - 2 * b.mix); if (k < 1) { b.from.x += b.vx * dt; b.from.y += b.vy * dt; } b.x = lerp(b.from.x, q.x, k); b.y = lerp(b.from.y, q.y, k); b.z = lerp(b.from.z, q.z, k);
   }
   // off the hand and up. in is decided when you let go, the flight just shows you. a miss aims for the iron
   function throwIt(p, h, goes, two) {
-    const d = Math.max(0.4, D(b, h)), T = 0.62 + d * 0.058, a = Math.random() * TAU, off = goes ? 0 : 0.3, tx = h.x + Math.cos(a) * off, ty = h.y + Math.sin(a) * off, tz = goes ? RIM : RIM + BALL; b.own = null; b.rest = false; b.last = p; p.wind = 0; p.shot = 0.45;
+    const d = Math.max(0.4, D(b, h)), T = 0.62 + d * 0.058, a = Math.random() * TAU, off = goes ? 0 : 0.3, tx = h.x + Math.cos(a) * off, ty = h.y + Math.sin(a) * off, tz = goes ? RIM : RIM + BALL; b.own = null; b.rest = false; b.last = p; p.wind = 0; p.rel = null; p.shot = 0.6;
     b.fly = { t: 0, T, x: b.x, y: b.y, z: b.z, vx: (tx - b.x) / T, vy: (ty - b.y) / T, vz: (tz - b.z + G * T * T / 2) / T, goes, h, p, two, a }; SFX.swing();
   }
   function flyBall(dt) {
@@ -121,9 +133,9 @@ const HOOPS = (() => {
     if (!mob.length || mob.some(p => p.down)) gather(); const k = CREW[who], foe = mob[who]; stop(true); player.bend = arms; g = { on: 1, who, k, foe, me: 0, it: 0, done, first: who, seenX: player.x, seenY: player.y, think: 0, stealT: 0, slow: 0 }; mad = false; GAME.S.gun = "fist"; HUD.toast(`${k.n}: ${SAID.hi[who]}`, 4); check(player); return true;
   }
   // check it up top. whoever's got the ball is out past the line, the other one's in front of them
-  function check(p) { g.phase = "check"; g.t = 0; g.shot = g.dunk = null; g.hold = 0; g.armed = false; g.clear = true; g.next = p; b.own = null; b.fly = null; b.rest = true; player.wind = g.foe.wind = 0; g.from = [player, g.foe].map(q => ({ x: q.x, y: q.y })); g.b0 = { x: b.x, y: b.y, z: b.z }; label(); }
+  function check(p) { g.phase = "check"; g.t = 0; g.pass = null; g.shot = g.dunk = null; g.hold = 0; g.armed = false; g.clear = true; g.next = p; b.own = null; b.fly = null; b.rest = true; player.wind = g.foe.wind = 0; player.rel = g.foe.rel = null; g.held = 0; g.from = [player, g.foe].map(q => ({ x: q.x, y: q.y })); g.b0 = { x: b.x, y: b.y, z: b.z }; label(); }
   function stop(quiet) {
-    if (player.bend === arms) player.bend = undefined; player.wind = player.shot = 0; if (g && g.dunk) GAME.S.hopV = -1; if (g || b.own === player) label(true); if (g) { const s = g; if (!s.foe.down) s.foe.wind = s.foe.hop = 0; g = null; if (!quiet && s.done) s.done(-1); } if (b.own) free(0, 0, 0); show(0);
+    player.wind = player.shot = 0; player.rel = player.hang = null; if (g && g.dunk) GAME.S.hopV = -1; if (g || b.own === player) label(true); if (g) { const s = g; if (!s.foe.down) s.foe.wind = s.foe.hop = s.foe.shot = 0; s.foe.rel = null; g = null; if (!quiet && s.done) s.done(-1); } if (b.own) free(0, 0, 0); show(0);
   }
   function bucketOf(f) {
     const mine = f.p === player, n = f.two ? 2 : 1; if (!g) { if (mine) { streak++; HUD.toast(streak > 2 ? `${streak} in a row` : f.two ? "from downtown boomont" : pick(["good", "all net", "still got it"]), 1.6); } return; } if (!g.on) return;
@@ -139,36 +151,39 @@ const HOOPS = (() => {
   function crowd(h, o) { if (!g || !g.on || o.down) return 0; const d = D(player, o); return clamp(1 - (d - 0.8) / 1.5, 0, 1) * (o.hop > 0.2 ? 1 : 0.55); }
   function mine(dt, btn) {
     const h = g ? H : D(player, H) < D(player, FAR) ? H : FAR, d = D(player, h), any = btn.act || btn.hop, s = me; if (!any) s.armed = true;
-    if (s.dunk) { const q = s.dunk, t = q.t = Math.min(1, q.t + dt / 0.62), e = h === H ? 1 : -1; player.x = lerp(q.x, h.x, t * t * (3 - 2 * t)); player.y = lerp(q.y, h.y + e * 0.52, t * t * (3 - 2 * t)); player.hop = q.z + Math.sin(t * Math.PI * 0.62) * 1.42; player.a = face(player, h); player.vx = player.vy = 0; GAME.S.hopV = 0; put(player);
-      if (t >= 1) { const o = g && g.foe, stuffed = o && !o.down && o.hop > 0.3 && D(o, player) < 1.8 && Math.random() < 0.7; s.dunk = null; if (g) g.dunk = null; GAME.S.hopV = -0.5; if (stuffed) { const a = Math.random() * TAU; free(Math.cos(a) * 4, Math.sin(a) * 4, 2); b.last = o; HUD.toast(pick(SAID.block), 2); SFX.slap(b.x, b.y, 18); } else { b.x = h.x; b.y = h.y; b.z = RIM; free(0, 0, -5); swish[h === H ? 0 : 1] = 1.6; shake = Math.max(shake, 5); SFX.clank(h.x, h.y); SFX.swish(h.x, h.y); bucketOf({ p: player, two: 0 }); } } return; }
+    if (s.dunk) { const q = s.dunk, t = q.t = Math.min(1, q.t + dt / 0.86), e = h === H ? 1 : -1, s1 = BALLIN.size(player)[0], up = Math.max(0, (t - 0.24) / 0.76), tall_ = RIM + 0.02 - 0.07 - 1.98 * s1, k = t * (1.55 - 0.55 * t);      // a step and a half, then up. how high comes from how tall you are
+      player.x = lerp(q.x, h.x, k); player.y = lerp(q.y, h.y + e * 0.55, k); player.hop = Math.max(q.z * (1 - up), Math.sin(up * Math.PI * 0.56) / Math.sin(Math.PI * 0.56) * tall_); player.a += angDiff(face(player, h), player.a) * Math.min(1, dt * 18); if (t > 0.24 && !q.up) { q.up = 1; SFX.swing(); } player.vx = player.vy = 0; GAME.S.hopV = 0; put(player);
+      if (t >= 1) { const o = g && g.foe, stuffed = o && !o.down && o.hop > 0.3 && D(o, player) < 1.8 && Math.random() < 0.7; s.dunk = null; if (g) g.dunk = null; GAME.S.hopV = -0.5; if (!stuffed) player.hang = { t: 0, h, k: q.k, x: player.x, y: player.y, z: player.hop }; if (stuffed) { const a = Math.random() * TAU; free(Math.cos(a) * 4, Math.sin(a) * 4, 2); b.last = o; HUD.toast(pick(SAID.block), 2); SFX.slap(b.x, b.y, 18); } else { b.x = h.x; b.y = h.y; b.z = RIM; free(0, 0, -5); swish[h === H ? 0 : 1] = 1.6; shake = Math.max(shake, 5); SFX.clank(h.x, h.y); SFX.swish(h.x, h.y); bucketOf({ p: player, two: 0 }); } } return; }
     if (g && !g.clear) { if (d > ARC + 0.2) { g.clear = true; HUD.toast("ok. now score.", 1.4); } }
+    if (player.rel) { const r = player.rel; r.t = Math.min(1, r.t + dt / 0.13); put(player); if (r.t >= 1) { s.hold = 0; throwIt(player, r.h, r.goes, r.two); } return; }      // it leaves your hands a hair after you let go, once your arms are up
     if (s.hold > 0) {
-      player.wind = 1; player.a += angDiff(face(player, h), player.a) * Math.min(1, dt * 16); s.hold += dt / 0.72; const z = green(d); show(s.hold, z);
-      if (!any || s.hold > 1.12) { const off = Math.abs(s.hold - z.at), good = off < z.w, q = good ? 1 : clamp(1 - (off - z.w) / 0.34, 0, 1), c = crowd(h, g && g.foe), p = (good ? 0.98 : 0.6 * q) - c * (good ? 0.3 : 0.4) - Math.max(0, d - 8.5) * 0.09; s.hold = 0; s.armed = false; put(player); throwIt(player, h, Math.random() < p, d > ARC); if (!player.hop) GAME.S.hopV = 3.4; show(0); }
+      player.wind = Math.min(1, s.hold); player.a += angDiff(face(player, h), player.a) * Math.min(1, dt * 16); s.hold += dt / 0.72; const z = green(d); show(s.hold, z);
+      if (!any || s.hold > 1.12) { const off = Math.abs(s.hold - z.at), good = off < z.w, q = good ? 1 : clamp(1 - (off - z.w) / 0.34, 0, 1), c = crowd(h, g && g.foe), p = (good ? 0.98 : 0.6 * q) - c * (good ? 0.3 : 0.4) - Math.max(0, d - 8.5) * 0.09; s.armed = false; player.rel = { t: 0, h, goes: Math.random() < p, two: d > ARC }; if (!player.hop) GAME.S.hopV = 3.6; show(0); }
       return;
     }
     if (!any || !s.armed) return; if (g && !g.clear) { if (!(s.nag > 0)) HUD.toast("take it out past the line first", 1.6); s.nag = 1.5; return; }
-    if (d < 2.9) { s.armed = false; s.dunk = { t: 0, x: player.x, y: player.y, z: player.hop || 0 }; if (g) g.dunk = 1; SFX.swing(); return; } if (d > 15) return; s.armed = false; s.hold = 0.001;
+    if (d < 2.9) { s.armed = false; s.dunk = { t: 0, x: player.x, y: player.y, z: player.hop || 0, k: Math.random() < 0.55 ? "one" : "two" }; if (g) g.dunk = 1; return; } if (d > 15) return; s.armed = false; s.hold = 0.001;
   }
   function guard(dt, btn) {
     const s = me; if (!btn.act) s.armed = true; else if (s.armed && !(s.reachT > 0)) { s.armed = false; s.reachT = 0.85; player.pose = 3; SFX.swing(); const o = g.foe; if (b.own === o && D(player, o) < 1.75) { if (Math.random() < (o.wind > 0 ? 0.2 : 0.3)) { SFX.slap(b.x, b.y, 12); give(player); g.clear = false; g.slow = 0; HUD.toast("got it. take it back out past the line.", 2.2); label(); } else g.slow = 0.7; } }
   }
 
   // ---------------------------------------------------------------- theirs
-  const step = (p, x, y, v, dt) => { const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); if (d < 0.05) { p.vx = p.vy = 0; return true; } const k = Math.min(d, v * dt) / d; p.x += dx * k; p.y += dy * k; p.vx = dx / d * v; p.vy = dy / d * v; p.a += angDiff(Math.atan2(dx, -dy), p.a) * Math.min(1, dt * 10); p.phase += dt * v * 2.5; p.amp = v > 3 ? 1 : 0.6; return d < 0.3; };
+  const step = (p, x, y, v, dt, look_) => { const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); if (d < 0.05) { p.vx = p.vy = 0; return true; } const q = Math.min(v, d * 7), k = Math.min(1, dt * 11); p.vx = (p.vx || 0) + (dx / d * q - (p.vx || 0)) * k; p.vy = (p.vy || 0) + (dy / d * q - (p.vy || 0)) * k; p.x += p.vx * dt; p.y += p.vy * dt; if (!look_) p.a += angDiff(Math.atan2(dx, -dy), p.a) * Math.min(1, dt * 10); p.phase += dt * v * 2.5; p.amp = v > 3 ? 1 : 0.6; return d < 0.3; };
   function guardMe(dt) {      // stays between you and the hoop, a third of a second late
-    const o = g.foe, k = g.k; g.seenX += (player.x - g.seenX) * Math.min(1, dt * 3.4); g.seenY += (player.y - g.seenY) * Math.min(1, dt * 3.4); const s = { x: g.seenX, y: g.seenY }, d = D(s, H) || 1, gap = Math.min(d * 0.5, me.hold > 0 ? 0.9 : 1.5), tx = s.x + (H.x - s.x) / d * gap, ty = s.y + (H.y - s.y) / d * gap; step(o, tx, ty, k.run, dt); o.a += angDiff(face(o, player), o.a) * Math.min(1, dt * 14);
-    if (me.hold > 0 && !g.saw && D(o, player) < 2.2) { g.saw = 1; g.leap = Math.random() < k.up ? rand(0.2, 0.75) : 0; } if (!(me.hold > 0) && !me.dunk) g.saw = 0; if (me.dunk && !g.saw) { g.saw = 1; g.leap = (D(o, H) < 2.4 || D(o, player) < 1.5) && Math.random() < k.up ? 0.16 : 0; } if (g.leap > 0 && (g.leap -= dt) <= 0 && !o.hop) o.hv = 5;
+    const o = g.foe, k = g.k; g.seenX += (player.x - g.seenX) * Math.min(1, dt * 3.4); g.seenY += (player.y - g.seenY) * Math.min(1, dt * 3.4); const s = { x: g.seenX, y: g.seenY }, d = D(s, H) || 1, gap = Math.min(d * 0.5, me.hold > 0 ? 0.9 : 1.5), tx = s.x + (H.x - s.x) / d * gap, ty = s.y + (H.y - s.y) / d * gap; const shut = D(o, player) < 5; step(o, tx, ty, k.run, dt, shut); if (shut) o.a += angDiff(face(o, player), o.a) * Math.min(1, dt * 12);
+    if (me.hold > 0 && !g.saw && D(o, player) < 2.2) { g.saw = 1; g.leap = Math.random() < k.up ? rand(0.3, 0.85) : 0; } if (!(me.hold > 0) && !me.dunk) g.saw = 0; if (me.dunk && !g.saw) { g.saw = 1; g.leap = (D(o, H) < 2.4 || D(o, player) < 1.5) && Math.random() < k.up ? 0.4 : 0; } if (g.leap > 0 && (g.leap -= dt) <= 0 && !o.hop) o.hv = 5;
     if (D(o, player) < 1.35 && !(me.hold > 0) && !me.dunk && (g.stealT -= dt) < 0) { g.stealT = 0.5; if (Math.random() < k.hands * (Math.hypot(player.vx, player.vy) < 1 ? 1 : 0.4)) { o.pose = 3; SFX.slap(b.x, b.y, 12); give(o); g.clear = false; g.think = 0; HUD.toast(`${k.n} took it`, 1.6); label(); } }
   }
   function attack(dt) {
     const o = g.foe, k = g.k, d = D(o, H), near_ = D(o, player);
-    if (o.wind > 0) { o.vx = o.vy = 0; o.a += angDiff(face(o, H), o.a) * Math.min(1, dt * 14); o.wind -= dt; if (o.wind <= 0) { const c = clamp(1 - (near_ - 0.8) / 1.5, 0, 1) * (player.hop > 0.2 ? 1 : 0.5), p = (d < 2.6 ? 0.88 : k.aim - Math.max(0, d - 4) * 0.02) - c * 0.42; o.wind = 0; o.hv = d < 2.6 ? 4.6 : 3.4; put(o); b.z = reach(o) + 0.1; throwIt(o, H, Math.random() < p, d > ARC); } return; }
+    if (o.rel) { o.vx = o.vy = 0; if ((o.rel.t += dt / 0.13) >= 1) { put(o); throwIt(o, H, o.rel.goes, o.rel.two); } return; }
+    if (o.wind > 0) { o.vx = o.vy = 0; o.a += angDiff(face(o, H), o.a) * Math.min(1, dt * 14); g.wind -= dt; o.wind = clamp(1 - g.wind / g.windT, 0.01, 1) * 0.95; if (g.wind <= 0) { const c = clamp(1 - (near_ - 0.8) / 1.5, 0, 1) * (player.hop > 0.2 ? 1 : 0.5), p = (d < 2.6 ? 0.88 : k.aim - Math.max(0, d - 4) * 0.02) - c * 0.42; o.hv = d < 2.6 ? 4.6 : 3.4; o.rel = { t: 0, goes: Math.random() < p, two: d > ARC }; } return; }
     if (!g.clear) { const a = Math.atan2(o.y - H.y, o.x - H.x), q = clamp(a, 0.5, Math.PI - 0.5); step(o, H.x + Math.cos(q) * (ARC + 0.8), H.y + Math.sin(q) * (ARC + 0.8), k.drive, dt); if (d > ARC + 0.2) { g.clear = true; g.think = 0; } return; }
     // pick a side, go around you, pull up when there's room
     if (g.think <= 0) { g.think = rand(0.7, 1.3); g.plan = (g.plan || 0) + 1; const side = o.x > player.x ? 1 : -1, go = Math.random() < 0.68 || g.plan > 3; g.goX = go ? H.x + side * rand(0.4, 1.6) : clamp(o.x + (Math.random() < 0.5 ? -1 : 1) * rand(1.5, 3), C.x - 6.5, C.x + 6.5); g.goY = go ? H.y + rand(1, 1.8) : clamp(o.y + rand(-2, 1), H.y + 2, H.y + 9); } g.think -= dt;
     let tx = g.goX, ty = g.goY; const dx = tx - o.x, dy = ty - o.y, l = Math.hypot(dx, dy) || 1, ax = player.x - o.x, ay = player.y - o.y, on = (ax * dx + ay * dy) / l; if (near_ < 1.7 && on > 0) { const s = Math.sign(dx * ay - dy * ax) || 1; tx = o.x + (dx / l * 0.45 + dy / l * s) * 2; ty = o.y + (dy / l * 0.45 - dx / l * s) * 2; } step(o, clamp(tx, C.x - 7, C.x + 7), clamp(ty, H.y + 0.8, C.y - 0.5), k.drive * (g.slow > 0 ? 1.25 : near_ < 1.3 ? 0.72 : 1), dt);
-    g.had += dt; if (d < 2.4 || g.had > 1.2 && near_ > 2.2 && d < 7.4 && Math.random() < dt * 1.6 || g.had > 5.5) { o.wind = d < 2.4 ? 0.34 : 0.5; g.had = 0; g.plan = 0; if (taught < 2) { taught++; HUD.toast(touch.on && !pad.on ? "block. now." : pad.on ? "a to block. now." : "space to block. now.", 1); } }
+    g.had += dt; if (d < 2.4 || g.had > 1.2 && near_ > 2.2 && d < 7.4 && Math.random() < dt * 1.6 || g.had > 5.5) { o.wind = 0.01; g.wind = g.windT = d < 2.4 ? 0.38 : 0.54; g.had = 0; g.plan = 0; if (taught < 2) { taught++; HUD.toast(touch.on && !pad.on ? "block. now." : pad.on ? "a to block. now." : "space to block. now.", 1); } }
   }
   function chase(dt) {
     const run = Math.hypot(car.vx, car.vy); mob.forEach((o, i) => { if (o.down) return; const d = D(o, car); o.hitT = (o.hitT || 0) - dt; if (o.pose >= 3 && (o.pose += dt * 3) >= 4) o.pose = 0; if (D(o, C) > 75) { o.vx = o.vy = 0; o.amp = 0; o.pose = 2; return; }
@@ -202,6 +217,10 @@ const HOOPS = (() => {
     if (g) game(dt); else shootaround(dt, foot && !bad);
     if (b.own) put(b.own); else if (b.fly) flyBall(dt); else loose(dt); label(!g && b.own !== player); tally();
     if (!(me.hold > 0)) show(0);
+    if (player.hang) { const h = player.hang, S_ = GAME.S; if ((h.t += dt / 0.42) >= 1 || !foot) { player.hang = null; S_.hopV = -0.5; } else { player.x = h.x; player.y = h.y; player.vx = player.vy = 0; player.hop = h.z - 0.1 * Math.min(1, h.t * 4); S_.hopV = 0; } }      // hold on a second. you earned it
+    if (player.bend === arms && !g && b.own !== player && !(player.shot > 0) && !player.hang && !(player.mv && player.mv.all > 0.02)) player.bend = undefined;
+    // stay square to who's got it, and to the hoop when you're standing there with it
+    if (foot && g && g.phase === "live" && b.own === g.foe && D(player, g.foe) < 5) { GAME.S.aimT = Math.max(GAME.S.aimT || 0, 0.1); player.a += angDiff(face(player, g.foe), player.a) * Math.min(1, dt * 11); } else if (foot && b.own === player && !me.dunk && Math.hypot(player.vx, player.vy) < 0.6) player.a += angDiff(face(player, g || D(player, H) < D(player, FAR) ? H : FAR), player.a) * Math.min(1, dt * 7);
     // from behind, the camera stays on the hoop unless you're looking around yourself. strafing used to swing it
     { const to = env.camMode >= 2 && foot && g ? 0.34 : 0, d = clamp(to - up, -dt * 0.6, dt * 0.6); up += d; look.p += d; }      // and it's up a little higher, so you can see who's in front of you
     if (env.camMode >= 2 && foot && g && look.t > 0.6) { const t = D(player, H) > 2 ? clamp(angDiff(face(player, H), 0), -0.7, 0.7) : camBase; camBase += angDiff(t, camBase) * Math.min(1, dt * 4); }
@@ -211,10 +230,11 @@ const HOOPS = (() => {
     if (g.phase === "check") {
       const off = g.next === player, T = 1.25, k = Math.min(1, g.t / T), e = k * k * (3 - 2 * k), A = [{ x: H.x, y: H.y + 7.6 }, { x: H.x, y: H.y + 5.7 }], to = off ? A : [A[1], A[0]];
       [player, o].forEach((p, i) => { const f = g.from[i]; p.x = lerp(f.x, to[i].x, e); p.y = lerp(f.y, to[i].y, e); p.vx = p.vy = 0; const d = Math.hypot(to[i].x - f.x, to[i].y - f.y); p.a += angDiff(k < 0.8 && d > 1 ? Math.atan2(to[i].x - f.x, f.y - to[i].y) : face(p, i ? player : o), p.a) * Math.min(1, dt * 10); p.amp = d > 1 && k < 0.95 ? 1 : 0; p.phase += dt * 12; });
-      const q = g.next; b.x = lerp(g.b0.x, q.x, e); b.y = lerp(g.b0.y, q.y, e); b.z = lerp(g.b0.z, 1.1, e) + Math.sin(k * Math.PI) * 1.3; if (k >= 1) { give(q); me = { armed: false, hold: 0 }; g.phase = "live"; g.had = 0; g.think = 0; g.seenX = player.x; g.seenY = player.y; g.stealT = 1; label(); if (g.who === g.first && !g.me && !g.it && !told) { told = 1; HUD.toast(touch.on && !pad.on ? "hold shoot and let go in the green. run in close to dunk." : pad.on ? "hold x, let go in the green. get in close to dunk." : "hold space, let go in the green. get in close to dunk.", 5); } }
+      // whoever's not getting it picks it up, and bounces it over
+      const q = g.next, c = q === player ? o : player, hand = BALLIN.out(c, [0, 1.12, 0.36]); if (k < 0.24) { const m = k / 0.24; b.x = lerp(g.b0.x, hand.x, m); b.y = lerp(g.b0.y, hand.y, m); b.z = lerp(g.b0.z, hand.z, m) + Math.sin(m * Math.PI) * 0.7; } else if (k < 0.76) Object.assign(b, hand); else { const m = (k - 0.76) / 0.24, to_ = BALLIN.out(q, [0, 1.1, 0.4]); if (!g.pass) g.pass = { ...hand }; b.x = lerp(g.pass.x, to_.x, m); b.y = lerp(g.pass.y, to_.y, m); b.z = m < 0.55 ? lerp(g.pass.z, BALL, m / 0.55) : lerp(BALL, to_.z, 1 - Math.max(0, 1 - (m - 0.55) / 0.45) ** 1.6); if (m > 0.55 && !g.pass.hit) { g.pass.hit = 1; SFX.bounce(b.x, b.y, 0.8); } } spin += dt * 3; if (k >= 1) { give(q); me = { armed: false, hold: 0 }; g.phase = "live"; g.had = 0; g.think = 0; g.seenX = player.x; g.seenY = player.y; g.stealT = 1; label(); if (g.who === g.first && !g.me && !g.it && !told) { told = 1; HUD.toast(touch.on && !pad.on ? "hold shoot and let go in the green. run in close to dunk." : pad.on ? "hold x, let go in the green. get in close to dunk." : "hold space, let go in the green. get in close to dunk.", 5); } }
       return;
     }
-    if (g.phase === "dead" || g.phase === "over") { o.vx = o.vy = 0; o.amp = 0; if (g.t > (g.phase === "over" ? 1.8 : 0.9)) return g.phase === "over" ? over() : check(g.next); return; }
+    if (g.phase === "dead" || g.phase === "over") { o.vx = o.vy = 0; o.amp = 0; if (g.t > (g.phase === "over" ? 1.9 : 1.25) && !(player.hop > 0) && !player.hang) return g.phase === "over" ? over() : check(g.next); return; }
     if (b.own === player) { mine(dt, btn); if (g && g.phase === "live" && !o.down) guardMe(dt); } else { me.hold = 0; me.dunk = null; if (g.dunk) g.dunk = null; guard(dt, btn); if (b.own === o) attack(dt); else if (b.fly) { if (b.fly.p === o) { o.vx = o.vy = 0; } else step(o, H.x + (b.fly.goes ? 0 : 1), H.y + 1.6, g.k.run, dt); } }
     if (g && !b.own && !b.fly && g.phase === "live") {      // it's anybody's
       step(o, b.x, b.y, g.k.run * 0.92, dt); if (!o.hop && D(o, b) < 1.4 && b.z > 2.2 && b.z < 3.2 && b.vz < 0) o.hv = 4.6; const l = b.last; b.no = Math.max(0, b.no - dt); const get = p => D(p, b) < (p === player ? 1.05 : 0.8) && b.z < reach(p) + 0.25, mineIs = get(player), itsIs = get(o);
@@ -226,7 +246,7 @@ const HOOPS = (() => {
     const d = D(player, o); if (d < 0.8 && !me.dunk && d > 0.01) { const k = (0.8 - d) / d; player.x += (player.x - o.x) * k; player.y += (player.y - o.y) * k; }      // you can't walk through them. go around
   }
   function shootaround(dt, ok) {
-    if (b.own === player) { player.gun = 0; player.bend = arms; mine(dt, Btn()); if (b.own === player && D(player, C) > 32) { stop(true); HUD.toast("the ball stays here", 2); } } else { me.hold = 0; if (b.no > 0) b.no -= dt; if (ok && !b.fly && b.no <= 0 && !GAME.S.stars && !mad && D(player, b) < 1 && b.z < 2.2) { give(player); me = { armed: false, hold: 0 }; if (!taught) HUD.toast(touch.on && !pad.on ? "hold shoot, let go in the green" : pad.on ? "hold x, let go in the green" : "hold space, let go in the green", 3); } if (b.fly) b.no = 0.35; if (player.bend === arms && !(player.shot > 0)) player.bend = undefined; }
+    if (b.own === player) { player.gun = 0; player.bend = arms; mine(dt, Btn()); if (b.own === player && D(player, C) > 32) { stop(true); HUD.toast("the ball stays here", 2); } } else { me.hold = 0; if (b.no > 0) b.no -= dt; if (ok && !b.fly && b.no <= 0 && !GAME.S.stars && !mad && D(player, b) < 1 && b.z < 2.2) { give(player); me = { armed: false, hold: 0 }; if (!taught) HUD.toast(touch.on && !pad.on ? "hold shoot, let go in the green" : pad.on ? "hold x, let go in the green" : "hold space, let go in the green", 3); } if (b.fly) b.no = 0.35; }
   }
 
   // ---------------------------------------------------------------- the spot in the middle. stand on it and you've got next
