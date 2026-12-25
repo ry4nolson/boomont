@@ -18,7 +18,7 @@ const FOLK = (() => {
   // who you are comes down with the rest of the game, everybody else's friends wait until it's up. otherwise you start out as somebody else
   const parts = n => Promise.all([get(`crew/${n}.json`).then(r => r.json()), pic(`crew/${n}.webp`, matchMedia("(pointer: coarse)").matches ? 0.5 : 1)]); let mine = null;
   async function load() {
-    if (/^[a-z]+$/.test(SAVE.me)) { mine = [SAVE.me, parts(SAVE.me)]; mine[1].catch(() => {}); }
+    if (/^[a-z]+$/.test(SAVE.me) && !PICK.is(SAVE.me)) { mine = [SAVE.me, parts(SAVE.me)]; mine[1].catch(() => {}); }
     try { const d = await (await get("people.json")).json(); clips = d.clips; for (const k in clips) { const c = clips[k], q = new Int16Array(un(c.q)); c.q = Float32Array.from(q, v => v / 32767); c.h = new Float32Array(un(c.h)); }
       const small = matchMedia("(pointer: coarse)").matches;      // a phone gets quarter size pictures, 25 MB instead of 100
       await Promise.all(d.people.map(async p => { try { p.img = await pic(`p/people-${p.name}.webp`, small ? 0.5 : 1); } catch (e) { console.warn("couldn't load " + p.name, e); } })); d.people = d.people.filter(p => p.img); if (!d.people.length) throw "no pictures"; data = d; } catch (e) { console.warn("no people, using the old ones", e); data = null; }
@@ -174,7 +174,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   // what they're made of besides the picture: hair, hat, and clothes that suit them
   function flesh(p, name, P) {
     let a = p.body; if (!a) { const s = Math.random(), lk = LOCKS[OF[name] || "dark"]; a = p.body = { up: 0.07, lift: 0.07, v: 0, t: 0, mix: 1, seed: s, clip: "", gait: Math.random() < 0.5 ? "walk" : "stroll", q: new Float32Array(B * 4), from: new Float32Array(B * 4), h: [0, 0, 0], fh: [0, 0, 0], hair: pick(lk), hat: pick(HATS) }; if (P.sex === "female" && !p.isPlayer && Math.random() < 0.65) p.shirt = pick(HER); if ((name === "tank" || name === "track") && !p.isPlayer) p.pants = pick(["#17181a", "#1f2230", "#2a2f38"]); if (DENIM.includes(name) && !p.isPlayer && Math.random() < 0.75) p.pants = pick(["#3a4d6e", "#2b3850", "#5a708f", "#465c80", "#23293a"]); }
-    if (p.wear !== name) { p.wear = name; if (p.cop) a.hair = "#1b1410"; } return a;
+    if (p.wear !== name) { p.wear = name; if (p.cop) a.hair = "#1b1410"; if (p.isPlayer || p.you) PICK.dress(p, name); } return a;
   }
   const tint = (A, n, p, a, hex) => { A.iShirt.setXYZ(n, ...hex(p.shirt)); A.iPants.setXYZ(n, ...hex(p.pants)); A.iHair.setXYZ(n, ...hex(a.hair)); A.iHat.setXYZ(n, ...hex(a.hat)); };
   const CM = new THREE.Matrix4(), SM = new THREE.Matrix4(), SV = new THREE.Vector3(), DQ = new Float32Array(B * 4), NONE = [0, 0, 0];
