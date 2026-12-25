@@ -256,7 +256,9 @@ the scenes are a list at the bottom of `web/movie.js`: a few spots to drive thro
 
 `?stress=lab` is the old one with no movie, for finding out what costs what. every graphics level, behind the car again with contact shadows on, no glow, half the pixels and no grass, a wet night, then cars and people, draw calls and triangles till it breaks, then a drive. it slows down behind traffic and swings around anybody who won't move.
 
-**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. it unloads far off blocks between spots, so where it was before doesn't change the numbers. in the real game they hang around a while.
+`?stress=room` finds out how much memory a phone has. it piles up 64 mb of pictures at a time till the page dies. it's supposed to crash. open the same link again and it says how far it got.
+
+**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. shapes in memory is the most you could have at once: everything that's always loaded, every kind of car and prop, plus every block the game could still be holding at the worst spot. it comes out the same every time. `--weigh 1` says where it goes.
 
 ```
 npm install --no-save playwright three@0.158.0
@@ -269,6 +271,8 @@ node tools/budget.js
 **an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time. if a camera can't hold 30 either, it draws a tenth fewer pixels each way for a minute or so, and only goes down a graphics level if that isn't enough.
 
 **hitches and flicker.** new blocks load in bites of about 4 ms a frame. if you add something slow to `buildChunk`, make it a generator and `yield` inside it. flat things at the same height flicker (streets are handled, see `lay` further down). lines are always a full pixel wide, so far off power wires thin out (`mats.wire`) or they'd shimmer on the horizon. don't skip redrawing shadows on some frames to save time either. your own car's shadow jumps back and forth.
+
+**memory.** blocks get dropped once you're 350 m past where they stop being drawn (`WORLD.keep` in world.js). windowsills and rails go sooner. pictures get drawn on a canvas, sent to the graphics chip, and then the canvas gets emptied, because holding both costs double. so don't read a `TEX` canvas after it's been on the screen, and if you need to paint on one again later, pass `keep`.
 
 it only counts. it can't tell you if the javascript got slow or a shader got heavier, there's no graphics chip on those machines. that's what the stress test is for, so run it again after anything big.
 

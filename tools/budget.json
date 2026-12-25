@@ -1,6 +1,6 @@
 {
   "about": "the most an update can ask of a phone. tools/budget.js checks these on every pull request. raise one only on purpose, and say why in the pull request.",
-  "from": "ryan's android phone in the stress test, 2026-12-23. the target is a steady 30 with looks first, ryan's call. parked on the busiest corner it did 36 behind the car, and another million triangles costs about 3 or 4 ms, so these leave some room before it drops under 30. thousands of extra draw calls did nothing. shapes went from 100 to 110 on 2026-12-24: main was at 97 after the smooth curves, and the refinery plus a small copy of the whole town for the far view is 6. it's a third of what the pictures take. download went from 7 to 7.7 on 2026-12-25: three.js and the letters (0.7 mb) moved into the repo. everybody was already downloading them from other sites, where this couldn't count them.",
+  "from": "ryan's android phone in the stress test, 2026-12-23. the target is a steady 30 with looks first, ryan's call. parked on the busiest corner it did 36 behind the car, and another million triangles costs about 3 or 4 ms, so these leave some room before it drops under 30. thousands of extra draw calls did nothing. download went from 7 to 7.7 on 2026-12-25: three.js and the letters (0.7 mb) moved into the repo. everybody was already downloading them from other sites, where this couldn't count them. shapes went from 110 to 205 on 2026-12-25 because it counts something else now. it used to count what happened to be loaded, so it came out different every time and missed the blocks still hanging around behind you. now it's the most you could ever have at once. the same day's main came out at 292 that way and the update that changed it got it down to 182. pictures (330) and shapes are numbers we picked, not what a phone can hold. ?stress=room finds that out.",
   "limits": {
     "calls_down": 350,
     "calls_behind": 650,
@@ -10,7 +10,7 @@
     "tris_seat": 1.75,
     "sent": 0.5,
     "textures": 330,
-    "shapes": 110,
+    "shapes": 205,
     "download": 7.7
   }
 }
