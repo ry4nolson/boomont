@@ -32,6 +32,7 @@ run these on your own machine before you send it. github's copy is only there to
 | road work | `node tools/workcheck.js` | every line says ok |
 | traffic and parked cars | `node tools/blockcheck.js` | nobody drives through a car you left in the road |
 | missions, cops | `node tools/missioncheck.js` | every one of them can be won |
+| nudge.js, or a new mission | `node tools/nudgecheck.js` | the game calls you with it, and you can still win |
 | getting in and out, dying, cars that come back | `node tools/keptcheck.js` | no line says BAD |
 | the cats, or the yards they live in | `node tools/catcheck.js` | no line says BAD |
 | the big map, tags.js, a new landmark | `node tools/mapcheck.js` | no line says BAD |

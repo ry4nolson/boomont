@@ -134,7 +134,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `game.js` driving, walking, guns, cops, shops
 - `bikes.js` dirt bikes, quads, and whoever's sitting on one. `riders.js` is where they ride
 - `detour.js` the gps that keeps sending you down pinch-my-ass
-- `audio.js`, `hud.js`, `missions.js`
+- `audio.js`, `hud.js`, `missions.js`, `nudge.js`
 - `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
 - `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. it's glowing orange for everything. on the minimap purple is a spot you picked and yellow is a job. if a place is in a parking lot or down a dirt road, the route goes in after it, but only close to the end, so nobody gets sent through a lot as a shortcut
 - `bump.js` what's solid, what breaks, and how things fall over
@@ -611,6 +611,17 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
 
 `node tools/missioncheck.js` has a robot play all eleven start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+
+### getting called, and winning
+
+`web/nudge.js` pushes you at the jobs one at a time, in the order they're in `DEFS`. drive around for 45 seconds (15 with missions already on) and somebody calls: a line on the screen and a "take the job" button that turns on cops and missions if they're off and puts you right on it. t and d-pad up work too. ignore it and it waits 3 minutes, then 6, then 9, up to 10. finish one and the next one calls right away, with a gps line to it. blow the same one three times and somebody else calls first. it's in the pause menu too, "next job".
+
+- who's calling is `call` on the mission. every new one needs it.
+- do them all and you win: `win()` puts you back in the lot where you started with a crowd and fireworks. `SAVE.won` is how many missions there were when you won, so adding a mission means there's one more to do and then you win again. "watch the ending again" is in the pause menu.
+- `hooks.won` runs when the win screen closes. push a function on it to add something after. it gets true the first time and false on a rewatch.
+- the crowd is everybody in the crew plus random townspeople. picture: `plans/you-win.jpg`.
+
+`node tools/nudgecheck.js` starts as somebody new, takes every job and checks the ending. about two minutes. the missions themselves are skipped, missioncheck plays those.
 
 ## what's solid and what breaks
 

@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- the game calls you with jobs now. tap the button and you're on it, or ignore it and keep driving. do all 11 and you win, for real, with fireworks. the ones you already did count.
 - the lineup starts on ryan and stays there till you pick. tapping twice used to grab whoever was under your thumb. sara's right next to him.
 - the game's called boomont now. it was 409. your money and everything else you had is still there.
 
