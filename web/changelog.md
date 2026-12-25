@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- three tattoo shops. one's on felon, one's in old town, one's downtown. walk up to the door, pick something dumb, pick where it goes, and you're stuck with it. one of them can't spell. there's a laser if you chicken out.
 - the game can't get stuck on the black screen anymore. if a file won't come down it tries again, and if it still won't, it says why and gives you a button. if your graphics card quits, you go right back to where you were.
 - some of the cars grew beards. half the police have mustaches. there's also a giant bottle by the interstate and nobody will say what's in it.
 - the game calls you with jobs now. tap the button and you're on it, or ignore it and keep driving. do all 11 and you win, for real, with fireworks. the ones you already did count.

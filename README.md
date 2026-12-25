@@ -482,6 +482,18 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 a place with a `go` in `GAME.places` runs that when you're on it, and whatever text it gives back is the hint. `node tools/perkcheck.js` tests all of it in about ten seconds.
 
+## tattoo shops
+
+`web/ink.js`. three of them, made up names, in buildings that were already on the map with nothing in them: **spell chek tatoos** on felon, **hold still tattoo** on libre in old town, **that's permanent** on newish orleans downtown. walk up to the door on foot and it asks. left and right picks the drawing, up and down (or the buttons) picks where. $60 with cops and missions on, free without. the laser's $40.
+
+- what you get goes in `SAVE.ink`, one list for each person you can be, and friends see it.
+- the drawings are in `ART`, drawn by code, 100 tall. to add one: draw it there and put its name in a shop's `what`. the sheet's full (8 square, 6 wide), so make it bigger in `sheet` and `CELL` first.
+- a tattoo is a thin piece of that person's own skin with the drawing on it, cut out the first time it's needed. so it bends with them, works on everybody, and nobody's picture gets touched. on dark skin the black lines go light so you can read them.
+- it only offers spots that are bare skin. it looks at their picture to tell, and at the model for hair or a skirt hanging over it. `TAKEN` is for people who already have real ones there. ryan does, those don't get inked over.
+- doesn't show on your arms in the driver's seat view, or past about 34 meters.
+- the signs use spare rows in the wall sign picture, so the shops cost nothing in picture memory. the sheet of drawings doesn't get made till somebody's got one.
+- `node tools/inkcheck.js`, 15 seconds. picture: plans/tattoos.jpg
+
 ## essential oils
 
 `web/oils.js`. she's out front of HELL, marked casket, wahblues or one open register, whichever you're closest to, letting the cart guy have it. there's only ever one of her. walk up or pull up slow and you hear it. ryan got the first line off the tv, the rest is ours.

@@ -59,6 +59,7 @@ const SFX = (() => {
     clear() { play(undefined, 0, 0, (o, t) => { for (const [i, f] of [392, 494, 587].entries()) tone(o, t + i * 0.1, 0.3, "triangle", f, f, 0.16); }); },
     fail() { play(undefined, 0, 0, (o, t) => { tone(o, t, 1.8, "sawtooth", 110, 38, 0.3); tone(o, t, 2, "sine", 73, 30, 0.7); burst(o, t, 1.4, "lowpass", 900, 60, 0.4); }); },
     win() { play(undefined, 0, 0, (o, t) => { const ch = [[261, 330, 392], [349, 440, 523], [392, 494, 587, 784]]; ch.forEach((c, i) => c.forEach(f => { tone(o, t + i * 0.24, i === 2 ? 1.6 : 0.3, "sawtooth", f, f, 0.075, 0.02); tone(o, t + i * 0.24, i === 2 ? 1.6 : 0.3, "triangle", f / 2, f / 2, 0.12, 0.02); })); }); },
+    needle() { play(undefined, 0, 0, (o, t) => { tone(o, t, 0.24, "sawtooth", 118 + Math.random() * 10, 112, 0.09, 0.02); tone(o, t, 0.24, "square", 236, 228, 0.035, 0.02); burst(o, t, 0.22, "bandpass", 2600, 2300, 0.05); }); },      // the tattoo machine
     spray() { play(undefined, 0, 0, (o, t) => { burst(o, t, 0.5, "highpass", 4000, 6000, 0.3); burst(o, t + 0.6, 0.5, "highpass", 4000, 6000, 0.3); }); },
     thunder(d) { if (!ac) return; const o = out(); burst(o.g, now() + d, 3.2, "lowpass", 420, 40, 0.9); burst(o.g, now() + d, 0.5, "lowpass", 1500, 200, 0.4); },
     engineOn(v) { engineOn(v); }, engineOff() { if (!eng) return; const e = eng; eng = null; e.g.gain.setTargetAtTime(0, now(), 0.12); setTimeout(() => { for (const o of e.o) o.stop(); }, 700); api.radio(-1); },
