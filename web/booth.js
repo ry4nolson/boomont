@@ -13,7 +13,7 @@ const BOOTH = (() => {
     g.fillStyle = INK; g.fillRect(0, 0, 512, 256); g.save(); g.beginPath(); g.rect(0, 0, 512, 150); g.clip(); g.translate(256, 75);
     for (let i = 0; i < 28; i++) { g.fillStyle = i % 2 ? "#3a1238" : "#24102c"; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 300, i / 28 * TAU, (i + 1) / 28 * TAU); g.fill(); } g.restore();
     for (const [t, y, col] of [["ALL YOUR", 42, YEL], ["BAD SIDES", 108, "#ffffff"]]) { line(g, t, 260, y + 5, 80, 470, PINK); line(g, t, 256, y, 80, 470, col); }
-    g.fillStyle = PINK; g.fillRect(0, 150, 512, 40); line(g, "360 photo booth. we get every one of them", 256, 172, 30, 490, "#ffffff");
+    g.fillStyle = PINK; g.fillRect(0, 150, 512, 40); line(g, "360 photo booth. to complain, 409-555-0109", 256, 172, 30, 490, "#ffffff");
     for (const [k, bg, ink, a, b] of [["still", YEL, INK, "hold still", "or don't"], ["wind", "#38d6e8", INK, "hair by", "two box fans"], ["money", "#8fd672", INK, "money gun", "money's fake"]]) { const [x, y, w, h] = CELL[k]; g.fillStyle = bg; g.fillRect(x, y, w, h); line(g, a, x + w / 2, y + 21, 32, w - 16, ink); line(g, b, x + w / 2, y + 49, 26, w - 16, ink); }
   }
   function spare(g, nm, x, y, w, W) { if (nm !== NAME) return false; g.save(); g.translate(x, y); g.scale(w / 512, w / 512); g.textAlign = "center"; g.textBaseline = "middle"; panel(g); g.restore(); home = [x / W, y / W, w / 512 / W]; return true; }

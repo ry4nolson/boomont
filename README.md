@@ -147,6 +147,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `oils.js` the lady who can't believe they're sold out of essential oils
+- `four.js` the big 409s on the roofs, and 4:09
 - `update.js` updates and the what's new list, `changelog.md` is the list
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
@@ -709,3 +710,16 @@ it stays away during missions, except it's the saucer at the end of "not my barr
 the bodies are sculpted by `tools/aliens/grow.mjs` into `web/crew/grey.json` and `tourist.json`, on the same 24 bones as everybody else, so they get everybody's moves. there's no picture, the skin is worked out in the shader (`HIDE`). `FOLK.add(name, { img, skin })` is how you'd add somebody else that way.
 
 run `node tools/aliencheck.js` after touching them.
+
+## 409
+
+it's the area code, and it was the name of the game for a while, so it's all over town. where they are now:
+
+- painted on ten flat roofs, big enough to read from straight up. `ROOFS` in `web/four.js` is where, they line up with the wall on their own
+- 4:09, am and pm. everybody close to you leans on the horn, and the first one pays $409
+- a shirt in the pause menu
+- on the dash, every car but the rat rod has 409 thousand and something miles. the cruiser is unit 409
+- signs: hoops (form 409), the photo booth and the whispering overpass (phone numbers), road work (next 409 miles)
+- the comic shop, twice, and the number plate on the dirt bikes
+
+putting a phone number on a sign? 409-555-0100 to 0199. those are set aside for making things up, so nobody real gets called.

@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 25, 2026
 
 - the lineup starts on ryan and stays there till you pick. tapping twice used to grab whoever was under your thumb. sara's right next to him.
+- 409s everywhere. roofs, signs, a shirt, the miles on every car. keep an eye on the clock too, around 4:09.
 - the game's called boomont now. it was 409. your money and everything else you had is still there.
 
 ## december 24, 2026
