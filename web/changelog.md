@@ -6,7 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
-- the lineup starts on ryan now, even if you'd been playing as somebody else before it started asking. sara's right next to him.
+- the lineup starts on ryan and stays there till you pick. tapping twice used to grab whoever was under your thumb. sara's right next to him.
 
 ## december 24, 2026
 
