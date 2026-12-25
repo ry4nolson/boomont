@@ -31,6 +31,10 @@ before that the body shell, top and glass were based on "Honda S2000" (https://s
 
 everything in `web/crew/` (ryan, adam, madi, louis, daryl, sara, maloo, moon) is ry4nolson's own art, shrunk by `tools/crew/`. the mit license doesn't cover it, all rights reserved. ask before you use it in anything else. so are the four made up locals in there (boss, oils, hoa, crawdad) and six of the people on the street (`people-skirt`, `dad`, `gym`, `polo`, `jeans` and `tank` in `web/p/`, and their bodies in `web/people.json`), which he made in meshy. nobody real. the way the people move is the same cc0 quaternius set as everybody else. ryan's tattoo drawings in `tools/crew/ryan/` are the same deal. the cursive one is lettered in yellowtail, sil open font license.
 
+## texas beard co
+
+the logo (`web/beard.svg`), the name and the bottle in `web/beard.js` belong to texas beard company, used with permission, since it's ryan's. the mit license doesn't cover them. if you fork this, take them out.
+
 ## the people
 
 `web/people.json` and `web/p/people-*.webp`, made by `tools/people/`. all of it but the six above is cc0, so no credit is needed, but here it is.

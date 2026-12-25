@@ -10,7 +10,7 @@ const SPOTS = (() => {
   });
   // before the map gets indexed: the bar goes up, and the lab gets its brick
   function build(map) {
-    REFINERY.build(map); BOOTH.build(map); HOOPS.build(map); BRAWL.build(map); CROWBAR.build(map); CRAWDAD.build(map);
+    REFINERY.build(map); BOOTH.build(map); HOOPS.build(map); BRAWL.build(map); CROWBAR.build(map); CRAWDAD.build(map); BEARD.build(map);
     const [x, y] = AT.bar; map.buildings.push({ p: [x - 15, y - 8, x + 15, y - 8, x + 15, y + 5, x - 15, y + 5], h: 4.4, t: 1, c: 0x4a4038, m: "siding", mc: [0.34, 0.2, 0.17] }, { p: [x - 15, y - 13, x - 5, y - 13, x - 5, y - 8, x - 15, y - 8], h: 3.2, t: 1, c: 0x4a4038, m: "siding", mc: [0.3, 0.19, 0.16] });
     const near = ([px, pz]) => map.buildings.reduce((b, q) => { let cx = 0, cy = 0; for (let i = 0; i < q.p.length; i += 2) { cx += q.p[i]; cy += q.p[i + 1]; } const d = Math.hypot(cx / q.p.length * 2 - px, cy / q.p.length * 2 - pz); return d < b.d ? { d, q } : b; }, { d: 1e9 }).q;
     Object.assign(near(AT.labs), { m: "brick", mc: [0.86, 0.74, 0.68], f: 0, c: 0x4a4744, t: 1, lab: 1 }); Object.assign(near(AT.garage), { m: "corrugated", mc: [0.8, 0.88, 0.95] });

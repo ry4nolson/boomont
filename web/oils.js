@@ -12,6 +12,7 @@ const OILS = (() => {
   ];
   const BITS = [
     ["her:what am i supposed to put on it now?", "him:on what?", "her:ALL of it."],
+    ["him:some guy with a beard bought all of it.", "her:ALL of it?", "him:he brought a truck."],
     ["him:we've got vegetable oil.", "her:for my temples?", "him:for, like, fries."],
     ["him:we've got motor oil.", "her:is it organic?", "him:it's 10w-30."],
     ["her:do you know how many people i've got under me?", "him:no ma'am.", "her:nine. it was eleven."],
