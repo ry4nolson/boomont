@@ -108,7 +108,7 @@ const R3 = (() => {
   }
 
   // ---------------------------------------------------------------- particles: smoke, sparks, fire, water, and glow sprites
-  const PMAX = 1400, parts = []; let pnA = 0, pnB = 0, pnC = 0, pA, pB, pC, wetOn = false, wetY = 0;
+  const PMAX = 1700, parts = []; let pnA = 0, pnB = 0, pnC = 0, pA, pB, pC, wetOn = false, wetY = 0;
   // o: {x,y,z, vx,vy,vz, life, size, grow, r,g,b, a, drag, grav, add}
   // the shader fades these when they're right up on the camera, or one gun going off next to it whites out the screen
   function puff(o) { if (parts.length > 1100) parts.shift(); o.t = 0; o.rot = Math.random() * 7; parts.push(o); }

@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- big mama wanted more lights. there's three times as many now, in every color: on the roof, down the fence, around the trees and all through the jungle out front. go at night.
 - big mama's house is purple now, with string lights all over it and an eight foot wood fence around the back. she asked for it.
 - there's a jacked up green golf cart in the driveway at the science fair. take it. it's always back when you come back.
 - the game can't get stuck on the black screen anymore. if a file won't come down it tries again, and if it still won't, it says why and gives you a button. if your graphics card quits, you go right back to where you were.
