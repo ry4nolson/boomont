@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- there's a guy selling crawfish on the side of 11th hour. two pounds is $12 and they do what the tacos do. don't ask him what month it is.
 - the lineup starts on ryan and stays there till you pick. tapping twice used to grab whoever was under your thumb. sara's right next to him.
 - the game's called boomont now. it was 409. your money and everything else you had is still there.
 
