@@ -152,7 +152,7 @@ const COCKPIT = (() => {
     put("part", Array.from({ length: k }, (_, i) => h.w[i * 4] === 4 ? T.skin : T.sleeve), 1); put("position", h.p, 3); put("normal", h.n, 3); put("seam", h.s, 2); put("whl", h.w, 4); const ix = new Uint32Array(g.index.count + h.i.length); ix.set(g.index.array); h.i.forEach((v, i) => ix[g.index.count + i] = v + n); g.setIndex(new THREE.BufferAttribute(ix, 1)); return g;
   }
   let HAND = null, handT = null;
-  async function load() { try { const un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, r = await fetch("hands.json"); if (!r.ok) throw r.status; const d = await r.json(); handT = await new THREE.TextureLoader().loadAsync("p/hand.webp"); handT.colorSpace = THREE.SRGBColorSpace; handT.anisotropy = 4; HAND = { ...d, v: new Int16Array(un(d.v)), i: new Uint16Array(un(d.i)) }; } catch (e) { console.warn("no hands", e); } }
+  async function load() { try { const un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, d = await (await LOAD.get("hands.json")).json(), pic = URL.createObjectURL(await (await LOAD.get("p/hand.webp")).blob()); handT = await new THREE.TextureLoader().loadAsync(pic); URL.revokeObjectURL(pic); handT.colorSpace = THREE.SRGBColorSpace; handT.anisotropy = 4; HAND = { ...d, v: new Int16Array(un(d.v)), i: new Uint16Array(un(d.i)) }; } catch (e) { console.warn("no hands", e); } }
 
   // ---------------------------------------------------------------- what it looks like
   // it gets drawn last with its own depth, so a dash 40 cm from your face and a tower a mile off can share a picture

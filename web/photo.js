@@ -8,7 +8,7 @@ const PHOTO = (() => {
   const inflate = async b64 => { const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); };
   async function load() {                        // the small stuff, once, at boot
     try {
-      const j = await (await fetch("real.json")).json(); j.packs = new Set(j.packs); bits = await inflate(j.pave.d); j.treeB = await inflate(j.trees.d);
+      const j = await (await LOAD.get("real.json")).json(); j.packs = new Set(j.packs); bits = await inflate(j.pave.d); j.treeB = await inflate(j.trees.d);
       const off = new Map(); let o = 0; for (const [k, n] of j.trees.i) { off.set(k, [o, n]); o += n * 3; } j.treeI = off; real = j;
     } catch (e) { console.warn("no aerial photo", e); real = null; }
   }
@@ -16,12 +16,12 @@ const PHOTO = (() => {
     if (!real) return; rd = renderer; tex = new THREE.DataTexture(new Uint8Array(N * N * PX * PX * 4), N * PX, N * PX, THREE.RGBAFormat); tex.colorSpace = THREE.SRGBColorSpace; tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.generateMipmaps = true; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.anisotropy = 4; tex.needsUpdate = true;
     blankT = new THREE.DataTexture(blank, PX, PX, THREE.RGBAFormat); U.uPh.value = tex; U.uPhS.value = N * T;
     const f = real.far; U.uFarB.value.set(f.x, f.y, f.w, f.h);
-    try { const im = await createImageBitmap(await (await fetch("far.webp")).blob(), { colorSpaceConversion: "none" }), t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; U.uFar.value = t; U.uPhOn.value = 1; } catch (e) { console.warn("no far photo", e); }
+    try { const im = await createImageBitmap(await (await LOAD.get("far.webp")).blob(), { colorSpaceConversion: "none" }), t = new THREE.Texture(im); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; U.uFar.value = t; U.uPhOn.value = 1; } catch (e) { console.warn("no far photo", e); }
   }
   async function pack(key, tiles) {
     busy++;
     try {
-      let b = blobs.get(key); if (!b) { const r = await fetch("p/" + key + ".webp"); if (!r.ok) throw new Error(r.status); b = await r.blob(); blobs.set(key, b); if (blobs.size > 10) blobs.delete(blobs.keys().next().value); }
+      let b = blobs.get(key); if (!b) { b = await (await LOAD.get("p/" + key + ".webp")).blob(); blobs.set(key, b); if (blobs.size > 10) blobs.delete(blobs.keys().next().value); }
       const im = await createImageBitmap(b, { premultiplyAlpha: "none", colorSpaceConversion: "none" }), pi = +key.split("_")[0], pj = +key.split("_")[1];
       for (const [i, j] of tiles) queue.push({ i, j, im: await createImageBitmap(im, (i - pi * PK) * PX, (j - pj * PK) * PX, PX, PX, { premultiplyAlpha: "none", colorSpaceConversion: "none" }) }); im.close();
     } catch (e) { console.warn("photo tile", key, e); for (const [i, j] of tiles) queue.push({ i, j, im: null }); }

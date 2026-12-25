@@ -32,7 +32,7 @@ const TOWNS = (() => {
     return top;
   }
   async function load(map) {
-    const get = async f => { const r = await fetch("towns/" + f); if (!r.ok) throw new Error(f + " " + r.status); return r.json(); };
+    const get = async f => { return (await LOAD.get("towns/" + f)).json(); };
     let ids = []; try { ids = await get("list.json"); } catch (e) { console.warn("no towns", e); }
     const done = ids.slice(), asked = (new URLSearchParams(location.search).get("town") || "").toLowerCase().split(",").map(x => x.trim()).filter(x => /^[a-z0-9-]+$/.test(x));
     for (const x of asked) if (!ids.includes(x)) ids.push(x);

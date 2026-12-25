@@ -8,7 +8,7 @@ const PLANTS = (() => {
   const pics = {}, D = { value: 1 }, sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   async function load() {
     for (const [k, n] of [["leaves", 1024], ["bark", 512], ["turf", 1024]]) try {
-      const r = await fetch("m/" + k + ".webp"); if (!r.ok) throw r.status; const im = await createImageBitmap(await r.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }), t = new THREE.Texture(im);
+      const r = await LOAD.get("m/" + k + ".webp"), im = await createImageBitmap(await r.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }), t = new THREE.Texture(im);
       t.flipY = false; t.wrapS = t.wrapT = k === "leaves" ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; if (k === "turf") t.wrapT = THREE.ClampToEdgeWrapping; t.anisotropy = k === "bark" ? 4 : 2; t.needsUpdate = true; pics[k] = t;
     } catch (e) { console.warn("no picture of " + k, e); return; }
   }

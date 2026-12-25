@@ -53,6 +53,8 @@ the other cars, tree shapes, dogs and props are our own code.
 
 map: openstreetmap contributors, overture maps, microsoft (odbl). aerial photos: usda naip and txgio. laser scan: usgs and txgio.
 
+the 3d: three.js r158 by the three.js authors, mit, license in web/lib/three-LICENSE.txt. the letters in the game are barlow condensed, sil open font license 1.1, copy in web/fonts/OFL.txt.
+
 ## the website
 
 the letters are barlow and barlow condensed by the barlow project authors (https://github.com/jpt/barlow), sil open font license 1.1, copy in site/fonts/OFL.txt. the concrete is the gravel_concrete_03 scan from the table up top. the pictures and the video are the game, so everything above covers what's in them.

@@ -15,9 +15,10 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="a black rat rod outrunning the cops past a giant sign that says HELL">
 <meta name="twitter:card" content="summary_large_image">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&display=swap">
 <style>
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url(fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: italic; font-display: swap; src: url(fonts/barlow-condensed-latin-800-italic.woff2) format("woff2"); }
   :root { --ink: #f6f0e2; --dim: #c9c0ac; --sodium: #ffb03a; --bad: #ff5a3c; --cash: #8fd672; --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px); --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
@@ -123,7 +124,7 @@
   #w-go { align-self: flex-start; margin-top: auto; min-height: 50px; padding: 8px 26px 11px; border-radius: 6px; background: rgba(255,176,58,.94); color: #17120a; text-shadow: none; font-size: 25px; font-weight: 800; pointer-events: none; } #won.d #w-go { pointer-events: auto; } #w-go:focus-visible { color: #17120a; outline: 3px solid var(--ink); }
   @media (max-aspect-ratio: 23/20) { #won { align-items: center; text-align: center; } #won h2 { font-size: 25vw; } #w-go { align-self: center; } }
   #log { position: fixed; inset: 0; overflow: auto; overscroll-behavior: contain; background: #0d0e12; outline: none; } #log > div { max-width: 720px; padding: max(7vh, 26px) calc(6vw + var(--sr)) 60px calc(6vw + var(--sl)); } #log h2 { margin: 0 0 8px; font-size: clamp(46px, 8vw, 72px); font-weight: 800; font-style: italic; line-height: .9; } #log p { margin: 0; color: var(--dim); } #log h3 { margin: 30px 0 4px; font-size: 26px; font-weight: 800; color: var(--sodium); } #log ul { margin: 0; padding: 0; list-style: none; font-size: 20px; } #log li { padding: 6px 0; text-wrap: pretty; } #log li.new { color: var(--sodium); } #log-x { position: fixed; right: calc(18px + var(--sr)); top: calc(14px + var(--st)); min-height: 46px; padding: 8px 16px; font-size: 22px; font-weight: 800; border-radius: 4px; background: #24262d; }
-  #load { position: fixed; inset: 0; background: #0c0d10; display: grid; align-content: end; padding: 0 6vw 12vh; } #load h2 { font-size: clamp(44px, 8vw, 104px); font-weight: 800; font-style: italic; line-height: .85; margin: 0 0 24px; } #load div { height: 5px; background: #26272c; } #bar { display: block; height: 100%; width: 0; background: var(--sodium); transition: width .2s; } #loadt { margin: 12px 0 0; color: var(--dim); min-height: 1.3em; }
+  #load { position: fixed; inset: 0; background: #0c0d10; display: grid; align-content: end; padding: 0 6vw 12vh; } #load h2 { font-size: clamp(44px, 8vw, 104px); font-weight: 800; font-style: italic; line-height: .85; margin: 0 0 24px; } #load div { height: 5px; background: #26272c; } #bar { display: block; height: 100%; width: 0; background: var(--sodium); transition: width .2s; } #loadt { margin: 12px 0 0; color: var(--dim); min-height: 1.3em; } #loadt { max-width: 34em; text-wrap: balance; } #load #l-go { justify-self: start; margin-top: 18px; min-height: 48px; padding: 6px 20px 9px; border-radius: 4px; background: rgba(255,176,58,.92); color: #17120a; font-size: 22px; font-weight: 800; }
 
   #tc { display: none; } body.touch #tc { display: block; } body.touch #help, body.pad #help { display: none; } body.pad #tc { display: none; } #tc > * { position: absolute; pointer-events: auto; touch-action: none; }
   #dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px rgba(0,0,0,.45); }
@@ -209,8 +210,53 @@
 <div id="log" hidden tabindex="-1"><div><h2>what's new</h2><p id="log-t"></p><div id="log-l"></div></div><button id="log-x">close</button></div>
 <div id="ad" hidden role="dialog" aria-label="one more thing"></div>
 <div id="fade"></div>
-<div id="load"><h2>boomont</h2><div><b id="bar"></b></div><p id="loadt">unfolding the map</p></div>
-<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
+<div id="load"><h2>boomont</h2><div><b id="bar"></b></div><p id="loadt">unfolding the map</p><button id="l-go" hidden>try again</button></div>
+<script>
+// getting the game onto your computer. it's right here on the page and not in a file of its own, so it still works when the files don't show up.
+// everything the game needs before the title comes through LOAD.get, which doesn't wait forever. nothing sits on this screen without saying why.
+"use strict";
+const LOAD = (() => {
+  const QUIET = 15, SAY = 8, el = id => document.getElementById(id), waiting = new Set(), bad = new Set(), NET = "the internet's cutting out, or something on this computer (a blocker, an antivirus, a virus) is stopping it.";
+  let quiet = 0, up = false, over = false, slow = false, going = false, got = 0, files = 0;
+  const said = (t, go) => { el("loadt").textContent = t; el("l-go").hidden = !go; };
+  // done for. the game's not coming up without a reload
+  function fail(t, go = "try again") { if (over) return; over = true; el("load").hidden = false; el("l-go").textContent = go; said(t, true); el("l-go").focus(); let was = true; setInterval(() => { const d = [...navigator.getGamepads ? navigator.getGamepads() : []].some(g => g && g.buttons[0] && g.buttons[0].pressed); if (d && !was) el("l-go").click(); was = d; }, 60); }
+  const ours = u => { try { return new URL(u).origin === location.origin; } catch (e) { return false; } }, short = u => u.split("?")[0].split("/").pop();
+  // a script that never came, or came back as something that isn't a script (a sign in page from a router does that)
+  addEventListener("error", e => { if (up) return; if (e.target.tagName === "SCRIPT") bad.add(e.target.src); else if (/SyntaxError/.test(e.message) && ours(e.filename)) bad.add(e.filename); }, true);
+  const missing = () => fail(`part of the game didn't get here (${[...bad].slice(0, 2).map(short).join(", ")}). ${NET}`);
+  document.addEventListener("DOMContentLoaded", () => { quiet = 0; if (bad.size) missing(); });
+  // seconds since anything showed up. counted in ticks and not on the clock, so a computer that's just busy doesn't look like a dead connection
+  setInterval(() => {
+    if (over) return; const n = document.scripts.length; if (n !== files) { files = n; quiet = 0; } quiet++;
+    if (!up && slow === false && quiet >= SAY && (waiting.size || document.readyState === "loading")) { slow = el("loadt").textContent; said("nothing's coming down. still trying. " + NET, true); }
+    if (quiet > QUIET) { quiet = 0; for (const s of [...waiting]) s.abort(); }
+  }, 1000);
+  function came(n) { quiet = 0; got += n; if (slow !== false && !over) { said(slow, false); slow = false; } }
+  // a file, all of it. three tries, and the later ones go around whatever the browser saved. see gets told how much has come so far
+  async function get(u, see) {
+    for (let n = 0; ; n++) {
+      const stop = new AbortController(); waiting.add(stop); quiet = 0;
+      try {
+        const r = await fetch(u, { signal: stop.signal, cache: n ? "reload" : "default" }), type = r.headers.get("content-type") || ""; if (!r.ok) throw r.status; if (/text\/html/.test(type)) throw new Error("got a web page instead");
+        const parts = [], rd = r.body.getReader(); let all = 0; for (;;) { const { done, value } = await rd.read(); if (done) break; parts.push(value); all += value.length; came(value.length); if (see) see(all); }
+        return new Response(new Blob(parts, { type }), { headers: { "content-type": type } });
+      } catch (e) { if (n > 1 || e === 404) throw typeof e === "number" ? e : new Error(`${short(u)} didn't get here. ${NET}`); }
+      finally { waiting.delete(stop); }
+      await new Promise(f => setTimeout(f, 400 * 3 ** n));
+    }
+  }
+  // the game's own keys are still listening under here, so they don't get any of these
+  addEventListener("keydown", e => { if (!over || e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key)) return; e.stopImmediatePropagation(); if (!e.repeat && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); el("l-go").click(); } }, true);
+  // a plain reload can hand you the same broken file back out of the browser's memory, so get new ones first
+  el("l-go").addEventListener("click", async () => {
+    if (going) return; going = true; said("trying again", false); if (up) return location.reload(); const all = [...document.scripts].map(s => s.src).filter(ours);
+    await Promise.race([Promise.allSettled(all.map(u => fetch(u, { cache: "reload" }).then(r => r.blob()))), new Promise(f => setTimeout(f, 10000))]); location.reload();
+  });
+  return { get, fail, say(t) { if (over) return; slow = false; said(t, false); }, done() { up = true; }, get over() { return over; }, get got() { return got; } };
+})();
+</script>
+<script src="lib/three.min.js"></script>
 <script src="names.js"></script>
 <script src="streets.js"></script>
 <script src="core.js"></script>

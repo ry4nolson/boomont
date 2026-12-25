@@ -279,7 +279,7 @@ const TEX = (() => {
   // ------------------------------------------------------------ photos of real stuff
   // scans from poly haven (cc0, list in CREDITS.md) go under the windows and paint lines drawn here. if they don't load, the drawn ones above stay
   T.scans = async () => {
-    const im = {}; await Promise.all("asphalt grass grass2 concrete shingle tar brick brick2 brick3 brick4 clad plaster iron".split(" ").map(async n => { try { const r = await fetch("m/" + n + ".webp"); if (!r.ok) throw r.status; im[n] = await createImageBitmap(await r.blob()); } catch (e) { console.warn("no scan", n, e); } }));
+    const im = {}; await Promise.all("asphalt grass grass2 concrete shingle tar brick brick2 brick3 brick4 clad plaster iron".split(" ").map(async n => { try { im[n] = await createImageBitmap(await (await LOAD.get("m/" + n + ".webp")).blob()); } catch (e) { console.warn("no scan", n, e); } }));
     const lay = (g, n, w, h, nx, ny) => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) g.drawImage(im[n], i * w / nx, j * h / ny, w / nx, h / ny); };
     const put = (name, need, w, h, draw, bump, mask) => { if (need.every(n => im[n])) add(name, w, h, draw, bump, mask); };
     put("asphalt", ["asphalt"], 1024, 1024, (g, w, h) => lay(g, "asphalt", w, h, 3, 3), 1.8);
