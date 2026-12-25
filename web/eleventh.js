@@ -18,7 +18,7 @@ const ELEVENTH = (() => {
     grill: [RED, (g, w, h) => line(g, "bar & grill & regret", w / 2, h / 2 + 2, 30, w - 16, CREAM)],
     kilt: [CREAM, (g, w, h) => line(g, "thursday is kilt night. sit right.", w / 2, h / 2 + 2, 26, w - 14, RED)],
     home: ["#6b4a30", (g, w, h) => { for (let i = 0; i < 5; i++) { g.fillStyle = i % 2 ? "rgba(0,0,0,.12)" : "rgba(255,230,190,.07)"; g.fillRect(0, i * h / 5, w, h / 5 - 1.5); } g.strokeStyle = CREAM; g.lineWidth = 2; g.strokeRect(4, 4, w - 8, h - 8); line(g, "whispering overpass", w / 2, 28, 38, w - 24, CREAM); line(g, "apartments. quiet hours start when the trucks stop.", w / 2, 56, 18, w - 22, GOLD); }],
-    lease: ["#1d4f9c", (g, w, h) => line(g, "now leasing. still.", w / 2, h / 2 + 2, 28, w - 14, "#fff")],
+    lease: ["#1d4f9c", (g, w, h) => line(g, "now leasing. 409-555-0140", w / 2, h / 2 + 2, 28, w - 14, "#fff")],
     pool: ["#f2efe6", (g, w, h) => line(g, "pool's closed. look at it.", w / 2, h / 2 + 2, 24, w - 14, RED)],
     free: [GOLD, two("first month free*", "*of hot water", INK, RED)],
     eat: [INK, two("all you can eat", "we've seen you eat", GOLD, CREAM)],

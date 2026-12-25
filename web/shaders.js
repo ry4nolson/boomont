@@ -389,7 +389,7 @@ if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id +
   if (P == 5.) totalEmissiveRadiance += vec3(9., .1, .1) * step(.5, bl) * step(0., sin(uT * 17.));
   if (P == 6.) totalEmissiveRadiance += vec3(.1, .6, 10.) * step(.5, bl) * step(0., -sin(uT * 17.)); }`;
     if (o.kit) glow += "\nif (max(vColor.r, max(vColor.g, vColor.b)) > 3.) totalEmissiveRadiance += vColor.rgb * (.03 + .42 * uNight);";
-    if (o.sign) glow += "\ntotalEmissiveRadiance += diffuseColor.rgb * uNight * " + (o.sign === 1 ? 1.7 : o.sign).toFixed(2) + ";";
+    if (o.sign) glow += "\ntotalEmissiveRadiance += diffuseColor.rgb * uNight * (vColor.r > 1.005 ? .1 : " + (o.sign === 1 ? 1.7 : o.sign).toFixed(2) + ");";      // painted a hair over white means it's a piece of plywood, nobody's plugged it in
     // a little moon on everybody, more from way up top, or in a dark yard you can't find yourself. up close it backs off, and the edge only catches what faces the sky.
     // it used to go by the angle and not how far, so looking down at yourself from right there you glowed like a ghost
     if (o.folk || o.held) glow += "\n{ float e = 1. - abs(dot(normalize(vViewPosition), normal)), far_ = smoothstep(9., 30., length(vViewPosition)), up_ = .3 + .7 * max(0., inverseTransformDirection(normal, viewMatrix).y); totalEmissiveRadiance += uNight * (diffuseColor.rgb * mix(.12, .07, far_) + vec3(.10, .13, .20) * e * e * e * mix(.34 * up_, 1., far_)) * (1. + 2.5 * abs(viewMatrix[1].z) * far_); }";
