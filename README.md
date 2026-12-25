@@ -456,7 +456,7 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 
 ## getting the rat rod back
 
-it comes out of the water by itself, you still in it. "bring it here" in the pause menu parks it next to you from anywhere, fixed (`bringRod` in game.js). it says no while cops are after you.
+it comes out of the water by itself and waits on the road you left. you swim to it. "bring it here" in the pause menu parks it next to you from anywhere, fixed (`bringRod` in game.js). it says no while cops are after you.
 
 any other time it isn't with you, it's parked in its spot, fixed, ready to take. that goes for after a mission, a wreck, getting busted, or leaving it somewhere. it stays where you parked it until you're 250 meters off (60 for a wreck), and it never moves while you're looking at it or at the spot. there's only ever one.
 
@@ -475,6 +475,8 @@ elevate() in core.js lifts every freeway point to RISE (1.4 m, about four and a 
 ## water
 
 you sink where the water is drawn and nowhere else. inWater() in core.js uses the same corners strip() in world.js draws the canals with, so change them together. sinksAt() is the one to ask if something should go under. it says no on a street, a sidewalk, a footpath or the train tracks. anything under 10 m wide is a ditch and only looks wet.
+
+nothing in the water hurts you. on foot you swim as long as you want: `S.swim` in game.js is how many seconds you've been in, and run and sprint work the same as on land. no guns while you're in it, unless you're on a pet. a car goes down and lets you out on top after a second or so, or sooner with the get out button (`swimOut`). any car but the rat rod is gone for good. the crawl and the treading water are `swim` in people.js, made up in code like `ride`, and `p.wade` turns it on for anybody, friends and cops too. `node tools/swimcheck.js` tests all of it in about 20 seconds.
 
 ## merges, splits and crossings
 

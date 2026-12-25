@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- you can really swim now, as long as you want. put a car in the river and you climb out and swim, and the rat rod turns up back on the road.
 - hoops doesn't look so dumb now. real dribbling, real jump shots, and you can hang on the rim after a dunk. the hoa learned how to guard too.
 - bad drivers. about one in eight is speeding, looking at their phone, or lost with the blinker on. they wreck without your help now.
 - the parking lot by the river downtown doesn't run into the water anymore. no more floating cars.
