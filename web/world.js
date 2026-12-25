@@ -448,11 +448,11 @@ const WORLD = (() => {
       if (b && nm in SPOTS.LOOK && !b.lm) { b.lm = nm; b.lmAt = [p.x, p.y]; } if (strip) b.signs = (b.signs || 0) + 1; if (b && b.signed && !strip) continue; if (b && !strip) b.signed = 1;
       p.sign = nm; if (strip) add(nm, p.x, p.y, { cx: p.x, cy: p.y, h: b.h, bb: [0, 0, nm in SPOTS.LOOK ? 22 : 15] }, 15); else add(nm, p.x, p.y, b, nm in SPOTS.LOOK ? SPOTS.LOOK[nm][3] : 15);
     }
-    for (const k in BRAWL.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); BRAWL.rows = signRow;
+    for (const k in BRAWL.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); BRAWL.rows = signRow; for (const k in INK.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); INK.rows = signRow; INK.doors();
     const c = TEX.canvas(2048, 2048, (g, W) => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, i] of signRow) {
-        if (BRAWL.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85)) continue; const x = (i % 4) * 512, y = Math.floor(i / 4) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
+        if (BRAWL.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85) || INK.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85)) continue; const x = (i % 4) * 512, y = Math.floor(i / 4) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
         g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 2, y + 2, 508, 81); g.fillStyle = col; g.fillRect(x + 8, y + 7, 496, 71);
         let fs = 68; g.font = `800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (TEX.nameWide(g, nm, fs) > 470) g.font = `800 ${--fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
         if (nm === "HELL") {                     // flames up from the bottom
@@ -476,7 +476,7 @@ const WORLD = (() => {
   // the tall ones out by the road, for whoever's driving. same name stacked on two or three lines so the letters can be big
   const landmarks = [], cell2 = new Map();
   function poleSigns(all) {
-    const names = [...new Set(all.map(s => s.nm))].filter(n => !BRAWL.own(n)).sort((a, b) => (b in SPOTS.LOOK) - (a in SPOTS.LOOK)); let x = 0, y = 0, was = 0;
+    const names = [...new Set(all.map(s => s.nm))].filter(n => !BRAWL.own(n) && !INK.shop(n)).sort((a, b) => (b in SPOTS.LOOK) - (a in SPOTS.LOOK)); let x = 0, y = 0, was = 0;
     for (const nm of names) { const w = nm in SPOTS.LOOK ? 512 : 256; if (was && w !== was && x) { x = 0; y += was / 2; } was = w; if (y + w / 2 > 2048) break; cell2.set(nm, [x, y, w]); x += w; if (x >= 2048) { x = 0; y += w / 2; } }
     const c = TEX.canvas(2048, 2048, g => {
       g.textAlign = "center"; g.textBaseline = "middle";
@@ -499,7 +499,7 @@ const WORLD = (() => {
       const nr = [[150, 4], [110, 6], ...s.big ? [[240, 4], [220, 7]] : []].map(([d, k]) => nearestRoad(s.px, s.py, d, false, k)).find(q => q && q.s.r.c > 1 && q.s.r.c !== 5 && !(q.s.az > 0.3)); if (!nr) continue;
       const r = nr.s, L = Math.hypot(r.bx - r.ax, r.by - r.ay) || 1, ux = (r.bx - r.ax) / L, uy = (r.by - r.ay) / L, t0 = segT(s.px, s.py, r.ax, r.ay, r.bx, r.by) * L, side = (s.px - r.ax) * -uy + (s.py - r.ay) * ux > 0 ? 1 : -1, w = s.nm === "HELL" ? 15 : s.big ? 11 : 6.4, top = s.nm === "HELL" ? 21 : s.big ? 15 : 8.6;
       const edge = r.r.w / 2 + walkW(r.r); let at = null;
-      for (const off of [w / 2 + 0.8, w / 4 + 1, 1.3]) { for (const d of [0, 9, -9, 18, -18, 28, -28, 40, -40, 55, -55, ...s.big ? [75, -75, 100, -100, 125, -125] : []]) { const o = (edge + off) * side, x = r.ax + ux * (t0 + d) - uy * o, y = r.ay + uy * (t0 + d) + ux * o; if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => buildingAt(x + a * 1.4, y + b * 1.4)) || !clearOfRoads(x, y, 0.5) || inWater(x, y) || [-0.5, 0.5].some(e => { const b = buildingAt(x - uy * w * e, y + ux * w * e); return b && b.h > top - w / 2 - 1; }) || used.some(q => Math.hypot(q[0] - x, q[1] - y) < (s.big && q[2] ? 14 : 22))) continue; at = [x, y]; break; } if (at) break; }
+      for (const off of [w / 2 + 0.8, w / 4 + 1, 1.3]) { for (const d of [0, 9, -9, 18, -18, 28, -28, 40, -40, 55, -55, ...s.big ? [75, -75, 100, -100, 125, -125] : []]) { const o = (edge + off) * side, x = r.ax + ux * (t0 + d) - uy * o, y = r.ay + uy * (t0 + d) + ux * o; if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => buildingAt(x + a * 1.4, y + b * 1.4)) || INK.door(x, y) || !clearOfRoads(x, y, 0.5) || inWater(x, y) || [-0.5, 0.5].some(e => { const b = buildingAt(x - uy * w * e, y + ux * w * e); return b && b.h > top - w / 2 - 1; }) || used.some(q => Math.hypot(q[0] - x, q[1] - y) < (s.big && q[2] ? 14 : 22))) continue; at = [x, y]; break; } if (at) break; }
       if (!at) continue; used.push([...at, s.big]); s.at = { x: at[0], y: at[1], r: r.r, ux, uy, d: Math.hypot(at[0] - s.px, at[1] - s.py) }; chunkAt(...at).posts.push({ x: at[0], y: at[1], s: 1.5, ux, uy, w, top, nm: s.nm });
     }
   }
@@ -623,7 +623,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); CRAWDAD.place(c); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); INK.place(c); CRAWDAD.place(c); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
     WORKS.place(c, CH, r => Y.road + LIFT(r));
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
@@ -775,7 +775,7 @@ const WORLD = (() => {
   // the junk that stands up
   function clutter(c, prop) {
     const R = rng(c.i * 911 + c.j * 3307 + 4), open = (x, y, r = 0.6) => !COLON.busy(x, y) && !buildingAt(x, y) && !buildingAt(x + r, y) && !buildingAt(x - r, y) && !buildingAt(x, y + r) && !buildingAt(x, y - r) && clearOfRoads(x, y, 0.4) && !inWater(x, y) && !c.props.some(q => Math.abs(q.x - x) < 1.6 && Math.abs(q.y - y) < 1.6) && !(c.lotSpots || []).some(q => Math.abs(q.x - x) < 2.8 && Math.abs(q.y - y) < 2.8) && !(c.autoSpots || []).some(q => Math.abs(q.x - x) < 2.8 && Math.abs(q.y - y) < 2.8);
-    for (const b of c.blds) { const p = b.p, n = p.length / 2, st = b.t || 0, A = Math.abs(polyArea(p)), ang = Math.atan2(p[3] - p[1], p[2] - p[0]); if (Math.hypot(b.cx - YARD.AT.x, b.cy - YARD.AT.y) < 48) continue;
+    for (const b of c.blds) { const p = b.p, n = p.length / 2, st = b.t || 0, A = Math.abs(polyArea(p)), ang = Math.atan2(p[3] - p[1], p[2] - p[0]); if (Math.hypot(b.cx - YARD.AT.x, b.cy - YARD.AT.y) < 48 || INK.shop(b.lm)) continue;
       if (b.flatY) { const ins = (x, y, r) => inPoly(x - r, y - r, p) && inPoly(x + r, y - r, p) && inPoly(x + r, y + r, p) && inPoly(x - r, y + r, p), used = []; for (let k = 0, m = Math.min(16, 1 + A / 95); k < m; k++) { const x = lerp(b.bb[0], b.bb[2], R()), y = lerp(b.bb[1], b.bb[3], R()), t = R(); if (!ins(x, y, 2) || used.some(q => Math.hypot(q[0] - x, q[1] - y) < 4)) continue; used.push([x, y]); prop(t < 0.42 ? "roofac" : t < 0.78 ? "roofvent" : t < 0.9 ? "roofhatch" : "satdish", x, y, b.flatY, ang + (R() < 0.5 ? 0 : Math.PI / 2), [0xc9c8c0, 0xb4b3aa, 0xa7a08e][R() * 3 | 0]); } }
       const wall = (e, t, off) => { const j = (e + 1) % n, dx = p[2 * j] - p[2 * e], dy = p[2 * j + 1] - p[2 * e + 1], l = Math.hypot(dx, dy) || 1; return [p[2 * e] + dx * t + dy / l * off, p[2 * e + 1] + dy * t - dx / l * off, Math.atan2(dy, dx), l]; };
       const put = (k, off, col, r = 0.6) => { for (let i = 0; i < 4; i++) { const [x, y, a, l] = wall(R() * n | 0, 0.15 + R() * 0.7, off); if (l < 3 || !open(x, y, r * 0.7)) continue; prop(k, x, y, 0, a, col); return; } };
