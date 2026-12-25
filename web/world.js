@@ -77,6 +77,11 @@ const WORLD = (() => {
     if (query(x, y, x, y, "segs").some(s => s.r.c <= 7 && Math.min(s.az, s.bz) < 2 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 0.2) ** 2)) return;
     cur.solids.push({ x, y, c: Math.cos(a), s: Math.sin(a), hw, hl, z0, z1 });
   }
+  // the ones you stand on. p is its corners, y0 to y1 is how tall it is. anything skinny is a sill or a rail, and anything taller is furniture. nothing loose, that stuff moves
+  function floor(p, y0, y1) {
+    if (!cur || held || y1 < 0.08 || y1 > 0.5 || y0 > 0.2 || Math.abs(polyArea(p)) < 0.3) return; const n = p.length; let thin = Infinity; if (n === 8) for (let i = 0; i < 4; i += 2) thin = Math.min(thin, Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1])); if (thin < 0.35) return;
+    cur.floors.push(addFloor(p, y1));
+  }
   // draw is whatever puts it in the block's mesh. this remembers which triangles those were, so they can get up and leave.
   // o.legs is for anything you can drive under: [x, y, half wide, half long] for each one, from the middle
   function loose(k, x, y, a, hw, hl, ht, draw, o = {}) {
@@ -102,7 +107,7 @@ const WORLD = (() => {
     try { return [THREE.ShapeUtils.triangulateShape(c, hs), c.concat(...hs)]; } catch (e) { return [[], []]; }
   };
   function flat(outer, holes, y, mat, col = WHITE) {
-    const [w, h] = tw[mat], [tris, all] = tri2(outer, holes), b = bucket(mat);
+    const [w, h] = tw[mat], [tris, all] = tri2(outer, holes), b = bucket(mat); floor(outer, 0, y);
     for (const t of tris) { const v = t.map(i => [all[i].x, y, all[i].y, all[i].x / w, -all[i].y / h]); b.tri(v[0], v[1], v[2], UP, col); }
   }
   function strip(p, half, y, mat, col = WHITE) {
@@ -356,7 +361,7 @@ const WORLD = (() => {
     const c = Math.cos(a), s = Math.sin(a), [tx, ty] = tw[mat], pt = (u, v) => [x + u * c - v * s, z + u * s + v * c], kit = mat === "kit", U = kit ? () => 0.125 : v => v, V = kit ? () => 0.875 : v => v;      // the kit's first square is plain paint
     const q = [pt(-w / 2, -l / 2), pt(w / 2, -l / 2), pt(w / 2, l / 2), pt(-w / 2, l / 2)], b = bucket(mat);
     for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4], n = [(A[0] + B[0]) / 2 - x, 0, (A[1] + B[1]) / 2 - z], len = Math.hypot(B[0] - A[0], B[1] - A[1]) / tx, d = Math.hypot(n[0], n[2]) || 1; n[0] /= d; n[2] /= d; b.quad([A[0], y, A[1], U(0), V(0)], [B[0], y, B[1], U(len), V(0)], [B[0], y + h, B[1], U(len), V(h / ty)], [A[0], y + h, A[1], U(0), V(h / ty)], n, col); }
-    solid(x, z, w / 2, l / 2, a, y, y + h); const [ux, uy] = tw[top], T = q.map(v => [v[0], y + h, v[1], U(v[0] / ux), V(-v[1] / uy)]); bucket(top).quad(T[0], T[1], T[2], T[3], UP, col);
+    solid(x, z, w / 2, l / 2, a, y, y + h); floor(q.flat(), y, y + h); const [ux, uy] = tw[top], T = q.map(v => [v[0], y + h, v[1], U(v[0] / ux), V(-v[1] / uy)]); bucket(top).quad(T[0], T[1], T[2], T[3], UP, col);
   }
   function disc(x, z, r, y, h, mat, col = WHITE, gx = 0, gz = 0) {
     const [w, t] = tw[mat], b = bucket(mat), N = 20;
@@ -422,7 +427,7 @@ const WORLD = (() => {
     }
   }
   function spire(x, y, z, r, h) { const b = bucket("shingle"), c = [0.4, 0.44, 0.5]; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + TAU / 8, e = a + TAU / 4, m = a + TAU / 8; b.tri([x + Math.cos(a) * r * 1.41, y, z + Math.sin(a) * r * 1.41, 0, 0], [x + Math.cos(e) * r * 1.41, y, z + Math.sin(e) * r * 1.41, 0.5, 0], [x, y + h, z, 0.25, 1.5], [Math.cos(m) * 0.96, 0.28, Math.sin(m) * 0.96], c); } }
-  const shapes = BUILDS({ loose, solid, chunkAt, bucket, tw, box, flat, inset, slope, walls, strip, spire, rng, toned, SHING, Y, polyArea: p => polyArea(p), clearOfRoads: (...a) => clearOfRoads(...a) });
+  const shapes = BUILDS({ loose, solid, floor, chunkAt, bucket, tw, box, flat, inset, slope, walls, strip, spire, rng, toned, SHING, Y, polyArea: p => polyArea(p), clearOfRoads: (...a) => clearOfRoads(...a) });
   const streets = STREETS({ loose, bucket, tw, box, tex, patch, mats, rng, Y, clearOfRoads: (...a) => clearOfRoads(...a) });
   function polyArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
 
@@ -603,7 +608,7 @@ const WORLD = (() => {
     }
     for (const b of c.blds) {
       if (b.drive && k3(b.cx, b.cy) % 2) { const nr = nearestRoad(b.drive.x, b.drive.y, 30, false, 6); if (nr) { const t = segT(b.drive.x, b.drive.y, nr.s.ax, nr.s.ay, nr.s.bx, nr.s.by), x = lerp(nr.s.ax, nr.s.bx, t), y = lerp(nr.s.ay, nr.s.by, t), d = Math.hypot(b.drive.x - x, b.drive.y - y) || 1, q = nr.s.r.w / 2 + 1.1; prop("mailbox", x + (b.drive.x - x) / d * q - (b.drive.y - y) / d * 2.4, y + (b.drive.y - y) / d * q + (b.drive.x - x) / d * 2.4, 0, b.drive.a, [0x26292c, 0xd8d6cf, 0x7c1417][k3(b.cx, b.cy) % 3]); } }
-      if (b.t === 1 && R() < 0.5) { const x = b.bb[0] - 1.6, y = lerp(b.bb[1], b.bb[3], R()); if (clearOfRoads(x, y, 1) && !buildingAt(x, y)) prop("dumpster", x, y, 0, Math.PI / 2, [0x1f5136, 0x27466e, 0x4a4d50][R() * 3 | 0]); }
+      if (b.t === 1 && R() < 0.5) { const x = b.bb[0] - 1.6, y = lerp(b.bb[1], b.bb[3], R()); if (clearOfRoads(x, y, 1) && !buildingAt(x, y) && !inWater(x, y)) prop("dumpster", x, y, 0, Math.PI / 2, [0x1f5136, 0x27466e, 0x4a4d50][R() * 3 | 0]); }
     }
     yield;
     // light off the buildings: shop fronts, a porch light on most houses, one over the back door everywhere else, and whatever color the sign is
@@ -635,7 +640,7 @@ const WORLD = (() => {
   function* layout(a) {
     const p = a.p, n = p.length / 2; let best = [], bl = 0, ang = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(p[2 * j] - p[2 * i], p[2 * j + 1] - p[2 * i + 1]); if (l > bl) { bl = l; ang = Math.atan2(p[2 * j + 1] - p[2 * i + 1], p[2 * j] - p[2 * i]); } }
     const cx = (a.bb[0] + a.bb[2]) / 2, cy = (a.bb[1] + a.bb[3]) / 2, H = Math.hypot(a.bb[2] - a.bb[0], a.bb[3] - a.bb[1]) / 2, big = H > 160;
-    for (const an of [ang, ang + Math.PI / 2]) { const c = Math.cos(an), s = Math.sin(an); for (let o = 0; o < 18; o += big ? 4.25 : 2.1) { const l = []; for (let g = Math.floor(-H / 18); g * 18 < H; g++) { yield; for (const [dv, f] of [[2.5, 0], [14.5, Math.PI]]) { const v = g * 18 + o + dv; for (let k = Math.floor(-H / 2.75); k * 2.75 < H; k++) { const u = k * 2.75, x = cx + u * c - v * s, y = cy + u * s + v * c, fx = -s * 2, fy = c * 2; if (!inPoly(x + fx, y + fy, p) || !inPoly(x - fx, y - fy, p) || buildingAt(x, y) || !clearOfRoads(x, y, 1.9) || inWater(x, y)) continue; l.push({ x, y, a: an + f, g: g + "," + f, k, row: dv }); } } } if (l.length > best.length * 1.04) best = l; } }
+    for (const an of [ang, ang + Math.PI / 2]) { const c = Math.cos(an), s = Math.sin(an); for (let o = 0; o < 18; o += big ? 4.25 : 2.1) { const l = []; for (let g = Math.floor(-H / 18); g * 18 < H; g++) { yield; for (const [dv, f] of [[2.5, 0], [14.5, Math.PI]]) { const v = g * 18 + o + dv; for (let k = Math.floor(-H / 2.75); k * 2.75 < H; k++) { const u = k * 2.75, x = cx + u * c - v * s, y = cy + u * s + v * c, fx = -s * 2, fy = c * 2; if (!inPoly(x + fx, y + fy, p) || !inPoly(x - fx, y - fy, p) || buildingAt(x, y) || !clearOfRoads(x, y, 1.9) || [-3, 0, 3].some(d => inWater(x - s * d, y + c * d))) continue; l.push({ x, y, a: an + f, g: g + "," + f, k, row: dv }); } } } if (l.length > best.length * 1.04) best = l; } }
     yield; return best.filter(q => !buildingAt(q.x + 1.6, q.y) && !buildingAt(q.x - 1.6, q.y) && !buildingAt(q.x, q.y + 1.6) && !buildingAt(q.x, q.y - 1.6) && clearOfRoads(q.x - Math.sin(q.a) * 2.2, q.y + Math.cos(q.a) * 2.2, 0.2) && clearOfRoads(q.x + Math.sin(q.a) * 2.2, q.y - Math.cos(q.a) * 2.2, 0.2));
   }
   const line2 = (x, y, a, w, l, col, mat = "paint", h = Y.paint - 0.06) => { const c = Math.cos(a), s = Math.sin(a), P = (u, v, tu, tv) => [x + u * c - v * s, h, y + u * s + v * c, tu, tv]; bucket(mat).quad(P(-w / 2, -l / 2, 0, 0), P(w / 2, -l / 2, 1, 0), P(w / 2, l / 2, 1, 1), P(-w / 2, l / 2, 0, 1), UP, col); };
@@ -708,7 +713,8 @@ const WORLD = (() => {
       const nr = nearestRoad(x, y, 60, false, 6); if (!nr || nr.s.az > 0.2) continue;
       const a = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), ca = Math.cos(a), sa = Math.sin(a), P = (u, v) => [x + u * ca - v * sa, y + u * sa + v * ca], hw = 9, hl = 8; let ok = !taken.some(t => Math.hypot(t[0] - x, t[1] - y) < 19);
       for (let u = -1; u <= 1 && ok; u += 0.5) for (let v = -1; v <= 1 && ok; v++) { const [qx, qy] = P(u * (hw + 0.5), v * (hl + 0.5)); if (buildingAt(qx, qy) || !clearOfRoads(qx, qy, 0.4) || urbanAt(qx, qy) < 0.4) ok = false; }
-      if (!ok || inWater(x, y) || query(x, y, x, y, "areas").some(q => (q.own || q.k === "clear" || q.k === "park" || q.k === "lot" || q.k === "pitch" || q.k === "cem") && inPoly(x, y, q.p))) continue;
+      for (let u = -1; u <= 1 && ok; u += 0.25) for (let v = -1; v <= 1 && ok; v += 0.25) if (inWater(...P(u * (hw + 2), v * (hl + 2)))) ok = false;      // all of it on dry land, not just the middle. that's how cars ended up parked in the river
+      if (!ok || query(x, y, x, y, "areas").some(q => (q.own || q.k === "clear" || q.k === "park" || q.k === "lot" || q.k === "pitch" || q.k === "cem") && inPoly(x, y, q.p))) continue;
       taken.push([x, y]); const V = (u, v) => { const [qx, qy] = P(u, v); return [qx, Y.lot, qy, (u + hw) / 6, -(v + hl) / 16]; }, t = 0.86 + R() * 0.3;
       if (real) { if (R() > 0.92) continue; for (let k = 0; k <= 6; k++) for (const v of [2.4, 8.4]) bucket("paint").quad(...[[-0.05, -2.4], [0.05, -2.4], [0.05, 2.4], [-0.05, 2.4]].map(q => { const p = V(-hw + k * 3 + q[0], -hl + v + q[1]); p[1] = Y.paint - 0.06; return p; }), UP, [0.55, 0.55, 0.52]); for (let k = 0; k < 6; k++) for (const v of [2.4, 8.4]) if (R() < 0.7) { const [qx, qy] = P(-hw + 1.5 + k * 3 + (R() - 0.5) * 0.7, -hl + v + (R() - 0.5)); line2(qx, qy, a, 1 + R(), 1.4 + R() * 1.4, [0.25 + R() * 0.45, 0, 0], "stain", Y.paint - 0.07); } }
       else bucket("lot").quad(V(-hw, -hl), V(hw, -hl), V(hw, hl), V(-hw, hl), UP, [t, t, t * 0.98]);
@@ -794,7 +800,7 @@ const WORLD = (() => {
   }
   // done in small bites so a new block doesn't hitch the game. it stops at every yield if the frame's time is up
   function* buildChunk(c) {
-    cur = c; c.solids = []; c.things = []; c.broke = c.broke || new Set(); let k0 = 0; for (const s of c.segs) { segGeom(s); if (++k0 % 12 === 0) yield; }
+    cur = c; (c.floors || []).forEach(dropFloor); c.floors = []; c.solids = []; c.things = []; c.broke = c.broke || new Set(); let k0 = 0; for (const s of c.segs) { segGeom(s); if (++k0 % 12 === 0) yield; }
     yield;
     for (const [r, k] of c.ends) {
       const { x, z, h, ww, q, wide, rad, gx, gz, drawn } = roundEnd(r, k), lift = LIFT(r);
@@ -814,7 +820,7 @@ const WORLD = (() => {
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
     c.built = true; BUMP.index(c);
   }
-  function dropChunk(c) { BUMP.clear(c); c.wire = null; for (const m of c.meshes) { scene.remove(m); m.geometry.dispose(); } c.meshes = c.fine = null; c.built = false; }
+  function dropChunk(c) { BUMP.clear(c); c.floors.forEach(dropFloor); c.floors = []; c.wire = null; for (const m of c.meshes) { scene.remove(m); m.geometry.dispose(); } c.meshes = c.fine = null; c.built = false; }
 
   let version = 0, lastSweep = 0, job = null;        // job is the block that's half built
   // build what's near (closest first). returns true if anything changed

@@ -37,8 +37,8 @@ let held=false,wasHeld=false,J=false,seen=0,go=1;function hoops(){const g=HOOPS.
  if(b.own===player){if(HOOPS.hold>0){const z=HOOPS.green(d);held=HOOPS.hold<z.at+aimOff;return;}
   if(!g.clear){const a=Math.max(0.6,Math.min(2.5,Math.atan2(player.y-H.y,player.x-H.x)));return to(clamp(H.x+Math.cos(a)*7.2,H.x-6,H.x+6),H.y+Math.max(2.5,Math.sin(a)*7.2));}
   seen+=1/60;if(seen>1.1){seen=0;go=player.x>o.x?1:-1;if(Math.random()<0.4)go=-go;}
-  if(d<3||gap>1.9&&d<7||g.hadIt>6){held=true;aimOff=(Math.random()-0.5)*0.24;return;}const blocked=gap<2&&(o.x-player.x)*(H.x-player.x)+(o.y-player.y)*(H.y-player.y)>0;if(Math.abs(player.x-HOOPS.C.x)>6)go=player.x>HOOPS.C.x?-1:1;return blocked?to(player.x+go*2,player.y-1.3):to(H.x,H.y);}
- if(b.own===o){const l=D(o,H)||1,k=Math.min(1.1,l/2);if(o.wind>0){if(o.wind<0.22)J=true;return to(o.x,o.y);}if(gap<1.5&&Math.random()<0.03)held=true;return to(o.x+(H.x-o.x)/l*k,o.y+(H.y-o.y)/l*k);}
+  if(d<3||gap>1.9&&d<7||g.hadIt>6){held=!wasHeld;aimOff=(Math.random()-0.5)*0.24;return;}const blocked=gap<2&&(o.x-player.x)*(H.x-player.x)+(o.y-player.y)*(H.y-player.y)>0;if(Math.abs(player.x-HOOPS.C.x)>6)go=player.x>HOOPS.C.x?-1:1;return blocked?to(player.x+go*2,player.y-1.3):to(H.x,H.y);}
+ if(b.own===o){const l=D(o,H)||1,k=Math.min(1.1,l/2);if(o.wind>0){if(g.wind<0.1)J=true;return to(o.x,o.y);}if(gap<1.5&&Math.random()<0.03)held=true;return to(o.x+(H.x-o.x)/l*k,o.y+(H.y-o.y)/l*k);}
  if(b.fly)return to(H.x,H.y+2);to(b.x,b.y);}let aimOff=0;
 function act(){held=J=false;act2();const h=opt.how;if(held||wasHeld){if(h==="keys")keys.fire=held;else if(h==="behind"||h==="touch")touch.fire=held;else pad.punch=held;}if(J)GAME.jump();if(J||jp){if(h==="keys")keys.hb=J;else if(h==="behind"||h==="touch")touch.jp=J;else pad.hb=J;}jp=J;wasHeld=held;}let jp=false;
 function act2(){const m=MISSIONS.cur,S=GAME.S;doorT-=1/60;pad.x=pad.y=pad.gas=pad.brake=0;pad.hb=false;if(!m||S.dead||S.busted||S.enter)return;const s=m.steps[m.i];let t=MISSIONS.target;

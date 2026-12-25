@@ -92,7 +92,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
       else if (ps > 0.5) p.gun ? sample("aim", a.t, T, null, true, UP) : sample("push", a.t, T, null, true, ARMS);
       else if (p.gun) sample("hold", a.t, T, null, true, ARMS, want === "idle" ? 1 : 0.5);
       else if (p.push && !p.push.still) for (const [b, k] of [[6, 1], [11, -1]]) { hang(b + 1, k, 1.46, 0.5); hang(b + 2, k, 1.55, 1.2); hang(b + 3, k, 1.55, 1.3); hang(b + 4, k, 1.7, 0.9); }
-      if (p.bend) p.bend(p, a, setQ, aim);
+      if (p.bend) p.bend(p, a, setQ, aim, { T, P: person, h: hT, dt });
     }
     if (a.mix < 1) { const k = a.mix * a.mix * (3 - 2 * a.mix); for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, k); for (let e = 0; e < 3; e++) hT[e] = a.fh[e] * (1 - k) + hT[e] * k; }
     a.q.set(T); a.h = [...hT];
@@ -162,7 +162,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   function skull(P) { const g = P.m[0].geometry.attributes, p = g.position.array, I = g.skI.array, K = g.skW.array, lo = [9, 9, 9], hi = [-9, -9, -9]; for (let i = 0; i < g.grp.count; i++) { if (g.grp.array[i] > 4.5) continue; let w = 0; for (let k = 0; k < 4; k++) if (I[i * 4 + k] === 5) w += K[i * 4 + k] / 255; if (w > 0.9) for (let e = 0; e < 3; e++) { const v = p[i * 3 + e] / 12000; lo[e] = Math.min(lo[e], v); hi[e] = Math.max(hi[e], v); } } return [(lo[0] + hi[0]) / 2, hi[1] - 0.115, (lo[2] + hi[2]) / 2, clamp((hi[0] - lo[0]) / 0.20, 0.95, 1.25)]; }
   function draw(list, place, hex, done, cam, low) {
     if (BIKES.lids) BIKES.lids.count = 0; HELD.clear();
-    tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { const k = (p.z || 0) < 0.5 ? kerbAt(p.x, p.y) : 0; p.body.up = k ? lerp(0.075, 0.105 + CURB, k) : groundAt(p.x, p.y, p.z || 0).road ? 0.105 : p.walk || p.isPlayer ? 0.075 : 0.055; p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick
+    tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { p.body.up = footing(p.x, p.y, p.z || 0, p.walk || p.isPlayer ? 0.075 : 0.055); p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick
     for (const p of env.pets || []) if (!p.hidden && (tick & 7) === 0) p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0;
     const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now;
     // how far down in the river they are. people are in it to the shoulders, a pet to the top of its back, and whoever's riding one goes down with it

@@ -234,6 +234,29 @@ function kerbAt(x, y, thru = false) {
   for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) { const a = _near[i], b = _near[j]; if (a.r !== b.r && Math.abs(a.x * b.y - a.y * b.x) > 0.45) cut = Math.min(cut, clamp((Math.hypot(a.e, b.e) - 1) / 1.8, 0, 1)); }
   best *= cut; return best * best * (3 - 2 * best);      // no corners on the ramps either
 }
+// ------------------------------------------------------------ porches
+// porches, steps, patios and pads: anything low and flat that got poured on top of the ground. world.js puts them in here while it builds a block and takes them out when it drops it.
+// floorAt(x, y) is how high the top of it is, or 0. it reaches STEP past the edge, so a foot's already up when it gets there instead of going through the front
+const STEP = 0.22, floors = new Map();
+function addFloor(p, y) {
+  const bb = [Infinity, Infinity, -Infinity, -Infinity], f = { p, y, bb, at: [] }; for (let i = 0; i < p.length; i += 2) { bb[0] = Math.min(bb[0], p[i] - STEP); bb[1] = Math.min(bb[1], p[i + 1] - STEP); bb[2] = Math.max(bb[2], p[i] + STEP); bb[3] = Math.max(bb[3], p[i + 1] + STEP); }
+  for (let i = Math.floor(bb[0] / 8); i <= Math.floor(bb[2] / 8); i++) for (let j = Math.floor(bb[1] / 8); j <= Math.floor(bb[3] / 8); j++) { const k = cellKey(i, j), l = floors.get(k); if (l) l.push(f); else floors.set(k, [f]); f.at.push(k); }
+  return f;
+}
+function dropFloor(f) { for (const k of f.at) { const l = floors.get(k), i = l ? l.indexOf(f) : -1; if (i >= 0) l.splice(i, 1); if (l && !l.length) floors.delete(k); } }
+function floorAt(x, y) {
+  const l = floors.get(cellKey(Math.floor(x / 8), Math.floor(y / 8))); let best = 0; if (!l) return 0;
+  for (const { p, y: h, bb } of l) {
+    if (h <= best || x < bb[0] || y < bb[1] || x > bb[2] || y > bb[3]) continue; let on = inPoly(x, y, p);
+    for (let i = 0, n = p.length; i < n && !on; i += 2) on = segDist2(x, y, p[i], p[i + 1], p[(i + 2) % n], p[(i + 3) % n]) < STEP * STEP; if (on) best = h;
+  }
+  return best;
+}
+// how high somebody's feet go at (x, y), on top of p.z. dirt is how thick the plain ground is there
+function footing(x, y, z, dirt) {
+  if (z >= 0.5) return groundAt(x, y, z).road ? 0.105 : dirt; const k = kerbAt(x, y);
+  return Math.max(k ? lerp(0.075, 0.105 + CURB, k) : groundAt(x, y, z).road ? 0.105 : dirt, floorAt(x, y));
+}
 // how far out each slope runs. shorter where a street, a ramp or a building is in the way
 function banks(roads) {
   for (const r of roads) {

@@ -7,6 +7,10 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 24, 2026
 
 - the ground got smoothed out. ramps, overpasses and the grass next to the interstate are round now, no more hard corners. the curbs are still curbs.
+- hoops doesn't look so dumb now. real dribbling, real jump shots, and you can hang on the rim after a dunk. the hoa learned how to guard too.
+- bad drivers. about one in eight is speeding, looking at their phone, or lost with the blinker on. they wreck without your help now.
+- the parking lot by the river downtown doesn't run into the water anymore. no more floating cars.
+- feet stay on top of porches, steps and patios now. everybody used to stand in them up to the shins. maloo, moon and the cats too.
 - keep the radio on the 911 scanner and you might catch carolyn singing with her mic open. that's really her.
 - way more road work. it's about 250 spots now, all over town, and most of the interstate. every one of them is almost done.
 - new mission: clean getaway. the boss at aspartame's needs something picked up at the colonoscopy. don't ask him what it is.

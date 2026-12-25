@@ -295,7 +295,7 @@ const GAME = (() => {
   function finishEnter() {
     const v = S.enter.v; S.enter = null; if (v.dead || dist(v, player) > 7) return;
     if (v.driver) { const c = v.cop || v.type === "cop"; eject(v, true); crime(c ? 1.3 : 0.4); SFX.scream(v); } else if (v.type === "cop" && !v.mission) crime(0.8); else if (v.lock && v.parked && !v.mission) { SFX.alarm(v); crime(0.15); }
-    v.parked = null; v.driver = 1; v.mode = "player"; v.trip = null; v.wild = v.halt = 0; v.idle = 0; v.cop = 0; player.hidden = 1; v.sig = 0; S.run = S.hopV = player.hop = 0; car = v; S.last = v; HUD.carName(v.spec.name); SFX.engineOn(v); fire("enter", v);
+    v.parked = null; v.driver = 1; v.mode = "player"; v.trip = null; v.wild = v.halt = v.nuts = 0; v.idle = 0; v.cop = 0; player.hidden = 1; v.sig = 0; S.run = S.hopV = player.hop = 0; car = v; S.last = v; HUD.carName(v.spec.name); SFX.engineOn(v); fire("enter", v);
   }
   // lights, blinkers and a hop. gta 6 has buttons for all three
   function lights() { if (car !== player) { car.lamp = car.lit ? 0 : 1; SFX.tick(); } }

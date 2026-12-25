@@ -121,6 +121,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `booth.js` is all your bad sides, the 360 photo booth, and the camera move that goes with it
 - `colon.js` is the colonoscopy, the strip mall with the columns, and aspartame's downtown, where the boss eats
 - `hoops.js` is wilco park: the court, the ball, the hoa and the game you play against them
+- `ballin.js` is how everybody moves with a basketball, down to which way their palms face
 - `brawl.js` is the two bars, lil' woozy's and poor decisions, and the fights in their parking lots
 - `dance.js` is gator dance co: the building, the signs and the show
 - `jungle.js` is big mama's plants: the picture sheet they're cut from and how each one grows
@@ -330,6 +331,14 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 `node tools/curbcheck.js` hits a curb with five cars at every speed and angle and says if one ever acts like a wall. run it after touching drive(), the curbs or the shape of the roads.
 
+## porches
+
+![before and after](plans/porches-before-after.jpg)
+
+`floorAt(x, y)` in core.js is how high the porch, step, patio or slab is at that spot, or 0. you don't have to list anything: `box`, `bump` and `flat` add whatever they pour while a block's being built, as long as it's low (8 to 50 cm), wide enough to stand on and not `loose`. something bent by hand has to say so with `floor(corners, 0, height)`, like the gator's jaw at gator dance co.
+
+`footing(x, y, z, dirt)` is the one to ask for where somebody's feet go. it takes the highest of the ground, the road, the curb and the porch. people, pets and cats all use it. it's only how they're drawn, `z` stays 0 up there, and cars don't know about porches.
+
 ## how traffic drives
 
 `web/traffic.js`. each car plans a few blocks ahead, turns that into one line down real lanes with a curve through every corner (`build`), and steers along it. nothing sets a car's position or heading directly. it only gets a steering angle and a speed, so it can't slide sideways or spin in place.
@@ -340,6 +349,7 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 - `lanework` gets over before a turn, or around somebody slow. `pass` goes around a wreck or a parked car.
 - nobody shows up or leaves while you're looking. `hiddenSpot` in npc.js asks the real camera, buildings included, so use it for anything you add or take away. way down the road, where there's nowhere to hide, cars grow in over a second or two (`a.show` and `edge` in render3d.js).
 - everybody keeps right. one lane each way, they stay over by the curb. two or more, the left lane is for getting by somebody or turning left (`lanework`).
+- some of them are bad at it. `BAD` in traffic.js is how many (about 1 in 8, no buses or big trucks) and `a.nuts` is what's wrong with them. `late` goes half again too fast, tailgates, honks, runs the end of the yellow and swings around you on a two lane (`swing`). `phone` wanders in the lane and looks down for a few seconds (`eyes`), and about 1 look in 5 it doesn't look up in time. `lost` is slow, brakes for nothing and never turns the blinker off. they always see people on foot. when one of them hits another traffic car at more than 3 m/s it's a real wreck, not the usual step back (`hold` in bump.js). none in the stress test or its movie, so those stay the same every time. they do show up in missions.
 - if two traffic cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends. it only ever works on other traffic. yours, a wreck or anything else that isn't driving itself stays solid.
 - can't get by your car? they honk, look for a way around (a little grass is fine), then `turnBack`. `plan` looks two moves ahead, every way to turn the wheel, forward and back, and picks what leaves them best off. it does that every time they stop, so they keep working at it instead of sitting there. it thinks a slice at a time so it never costs a frame. the longer they're stuck the less they care about the grass. whoever's on their bumper backs up (`giveRoom`). on a one way they back up and get a run at going around.
 
@@ -524,7 +534,7 @@ a place like that has two halves. `place(c)` runs once and does the lights, stri
 
 wilco park is a basketball court on old downleaux, and the hoa thinks it's theirs. park and hoa are both made up. walk onto the ball and you can shoot around. stand still in the middle and you play them one at a time, the treasurer to 3, the secretary to 4, the president to 5. inside is 1, past the arc is 2. any action button shoots: hold it, let go in the green. close to the rim it's a dunk. on defense the same buttons steal, and jump blocks. new ball means taking it back out past the line first. walk off and that's a forfeit. it works with missions off, and past due is the same three games plus getting out of there after.
 
-all of it is `web/hoops.js`, no map tool to run. how good each one is lives in `CREW` and what they say is in `SAID`. whether a shot goes in gets decided when you let go, and the ball just flies there. everything falls over, hoops too, and nobody plays till the block comes back if you run over the north one. `raise` builds what can fall over every time the block gets built, `place` only does the lights. `plans/hoops.jpg` is what it looks like.
+all of it is `web/hoops.js`, no map tool to run. how good each one is lives in `CREW` and what they say is in `SAID`. whether a shot goes in gets decided when you let go, and the ball just flies there. `doing` picks the move (dribble, shot, dunk, guard) and `web/ballin.js` works out the arms and legs from where the ball is, so hands stay on it on anybody, any size. everything falls over, hoops too, and nobody plays till the block comes back if you run over the north one. `raise` builds what can fall over every time the block gets built, `place` only does the lights. `plans/hoops.jpg` is what it looks like.
 
 pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
