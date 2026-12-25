@@ -142,6 +142,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `cats.js` the cats that live at three of the houses
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
+- `oils.js` the lady who can't believe they're sold out of essential oils
 - `update.js` updates and the what's new list, `changelog.md` is the list
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
@@ -454,6 +455,17 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 a place with a `go` in `GAME.places` runs that when you're on it, and whatever text it gives back is the hint. `node tools/perkcheck.js` tests all of it in about ten seconds.
 
+## essential oils
+
+`web/oils.js`. she's out front of HELL, marked casket, wahblues or one open register, whichever you're closest to, letting the cart guy have it. there's only ever one of her. walk up or pull up slow and you hear it. ryan got the first line off the tv, the rest is ours.
+
+- she always opens with `QUOTE`, then the store's own `bit` the first time you're there, then one of `BITS`. `her:` and `him:` say who's talking. keep it short, it has to fit on a phone.
+- to add a store, add a line to `SPOTS`: where they stand, `a` is which way the store is.
+- cars, guns and fists send them running, then they walk back and pick it up again. they keep quiet on a mission or with cops on you, and go home at 10:30.
+- it's captions only, nobody's recorded it.
+
+`node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
+
 ## getting the rat rod back
 
 it comes out of the water by itself and waits on the road you left. you swim to it. "bring it here" in the pause menu parks it next to you from anywhere, fixed (`bringRod` in game.js). it says no while cops are after you.
@@ -471,6 +483,16 @@ anything that still can't reach a street straight ahead takes the closest clear 
 ## the interstate and jumping it
 
 elevate() in core.js lifts every freeway point to RISE (1.4 m, about four and a half feet) and grades the ramps down from there. anything raised less than BANK gets grass slopes (banks() works out how far each one can run, bank() in world.js draws it), anything higher keeps its walls and rails. groundAt() knows about the slopes, and drive() in game.js keeps whatever climb you had when you run out of slope. 45 mph lands you on the freeway, 65 or so clears the whole thing.
+
+## no corners in the ground
+
+everything that goes up or down is a curve. three pieces, all in core.js:
+
+- `round()` takes the straight ramps elevate() makes and rounds off the top and the bottom over about `ROUND` meters each way. anything that has to be a certain height stays level for `FLAT` meters past it first, so the rounding doesn't eat the headroom under a bridge. `tidy()` then drops the points that didn't end up mattering, so there's no more road to draw than before.
+- `hill()` is the shape of every grass slope, level at the top and level at the bottom. groundAt() and bank() in world.js both use it, so change it there and nowhere else. past BANK the grass doesn't just stop, it sinks away along the wall (`t` and `on` in `r.bank`), and the wall comes up out of the road the same way.
+- the walks, the grass behind them and the ramps at driveways go through the same curve at the end of `kerbAt()`. the curb itself is still a curb.
+
+a car leaves the ground when the slope drops away a good bit faster than it would fall, so jumps still work off a round hill.
 
 ## water
 
