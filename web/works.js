@@ -1,19 +1,13 @@
 // road work. real spots, closed lanes, barrels, signs, machines, and one guy digging while the rest look at the hole.
-// ZONES says where. traffic.js asks which lanes are shut and gets over, guide.js keeps the gps line out of them, and everything standing in one falls over
-// like anything else in town. nothing here ever closes a whole road.
+// HOW_MUCH says how much. traffic.js asks which lanes are shut and gets over, guide.js keeps the gps line out of them, and everything standing in one falls over
+// like anything else in town. nothing here ever closes a whole road, and nothing's ever finished.
 "use strict";
 const WORKS = (() => {
-  // from and to are any two spots along the road, in the direction you'd be driving. side is which lanes are shut, 1 is the right and -1 is the left. n is how many of them.
-  // start is how many meters past from the barrels begin to angle in, and long is how much road is torn up. keep it all between two junctions, with 60 m to spare up front
-  const ZONES = [
-    { id: "i10", from: [-1337.2, 545.5], to: [-1296.7, 1100], side: 1, n: 2, start: 100, long: 190, big: 1, crane: 1 },
-    { id: "eastex", from: [-1267, -620], to: [-1299.3, -1723], side: -1, n: 1, start: 330, long: 170 },
-    { id: "cardinal", from: [1117.6, 2507], to: [1998.2, 2777.7], side: 1, n: 2, start: 330, long: 200, big: 1 },
-    { id: "feeder", from: [-1192.8, -710], to: [-1077, -1379.3], side: 1, n: 1, start: 260, long: 110 },
-    { id: "north 11th", from: [-959.4, -13.7], to: [-955, -220.3], side: 1, n: 1, start: 62, long: 84 },
-    { id: "major", from: [-3059.2, 223.2], to: [-3060.7, 47], side: 1, n: 1, start: 55, long: 68 },
-    { id: "south major", from: [-4113.1, -2371.1], to: [-4120.6, -2640.6], side: 1, n: 1, start: 90, long: 100 },
-  ];
+  // nobody picks the spots by hand. every road gets cut into the stretches between its corners, and this is how much of that gets torn up:
+  // big: share of the interstate stretches. street and block: closest together two of them can be, in meters, on the big streets and in the neighborhoods
+  const HOW_MUCH = { big: 0.85, street: 230, block: 150 };
+  // spots tools/workcheck.js said no to. the number it prints, and why
+  const SKIP = { "-1928,-2096": "ramp comes in too close, barrels get clipped", "587,669b": "same, on a bend", "-2795,-366": "gps line cuts the bend over a cone", "-2501,1084b": "same", "3102,-2186": "same" };
   const rng = s => () => (s = s * 16807 % 2147483647) / 2147483647, ORANGE = 0xff6a12, list = [], heading = (x, y) => Math.atan2(x, -y);
 
   // ---------------------------------------------------------------- where the barrels go
@@ -24,19 +18,39 @@ const WORKS = (() => {
     const r = z.r, D = measure(r), n = D.length, s = clamp(z.d > 0 ? u : D[n - 1] - u, 0, D[n - 1]); let i = 0; while (i < n - 2 && D[i + 1] < s) i++; const t = (s - D[i]) / (D[i + 1] - D[i] || 1), o = r._wo || (r._wo = offsets(r.p)), v = (k, j) => lerp(r.p[2 * i + j] + o[2 * i + j] * k, r.p[2 * i + 2 + j] + o[2 * i + 2 + j] * k, t), k = z.flip * off;
     return { x: v(k, 0), y: v(k, 1), z: r.z ? lerp(r.z[i], r.z[i + 1], t) : 0, a: heading((r.p[2 * i + 2] - r.p[2 * i]) * z.d, (r.p[2 * i + 3] - r.p[2 * i + 1]) * z.d) };
   }
+  // stretches of a road with nobody pulling out into the middle of them, as [from, to] in meters
+  function stretches(r, meet) { const D = measure(r), out = []; let u = 0; for (let i = 1; i < D.length; i++) if (i === D.length - 1 || meet.get(r.p[2 * i] + "," + r.p[2 * i + 1]) > 1) { out.push([u, D[i]]); u = D[i]; } return out; }
+  const perfect = r => /martin luther king/i.test(MAP.names[r.n] || "");      // mlk's done. it's the only one
   hooks.ready.push(() => {
-    for (const q of ZONES) {
-      const hit = nearestRoad(...q.from, 12, false, 6), r = hit && query(q.from[0] - 20, q.from[1] - 20, q.from[0] + 20, q.from[1] + 20, "roads").find(r => near(r, q.from) && near(r, q.to)); if (!r) continue;      // some other town
-      const d = r.o || along(r, 1, ...q.to) > along(r, 1, ...q.from) ? 1 : -1, z = { ...q, r, d, flip: 1 }, L = NPC.lanes(r), n = L.length; if (n <= q.n) continue;
-      const o = offsets(r.p), ux = r.p[2] - r.p[0], uy = r.p[3] - r.p[1]; z.flip = (o[0] * -uy + o[1] * ux > 0 ? 1 : -1) * d;      // which way the road's own sideways points
-      z.first = q.side > 0 ? n - q.n : 0; z.last = q.side > 0 ? n - 1 : q.n - 1; z.to = q.side > 0 ? z.first - 1 : q.n; z.edge = q.side * r.w / 2; const mid = (L[z.to] + L[q.side > 0 ? z.first : z.last]) / 2; z.line = mid + q.side * 0.5;
-      z.fast = r.c <= 1; z.taper = z.fast ? 45 * q.n : r.c === 3 && r.o ? 35 : 24; z.a = along(r, d, ...q.from) + q.start; z.b = z.a + z.taper; z.c = z.b + q.long; z.pace = z.fast ? 17 : 9.5;
-      // how far along the angled row gets in each lane's way
-      z.neck = L.map((l, k) => k < z.first || k > z.last ? null : z.a + z.taper * clamp((l + q.side * 1.3 - z.edge) / (z.line - z.edge), 0, 1)); z.wide = Math.abs(z.edge - z.line); z.w = L; const m = at(z, (z.b + z.c) / 2, (z.edge + z.line) / 2); z.x = m.x; z.y = m.y; z.reach = (z.c - z.a) / 2;
-      (r._wk = r._wk || []).push(z); list.push(z); lay(z);
+    const big = [], street = [], block = [], meet = new Map();      // how many roads touch each spot
+    for (const r of MAP.roads) if (r.c <= 9 && r.c !== 8) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + "," + r.p[i + 1]; meet.set(k, (meet.get(k) || 0) + 1); }
+    for (const r of MAP.roads) {
+      if (r.c > 6 || perfect(r)) continue; const L = NPC.lanes(r), n = L.length, len = measure(r)[r.p.length / 2 - 1];
+      for (const [s0, s1] of stretches(r, meet)) for (const d of r.o ? [1] : [1, -1]) {
+        const u0 = d > 0 ? s0 : len - s1, u1 = d > 0 ? s1 : len - s0, l = u1 - u0, q = at({ r, d, flip: 1 }, (u0 + u1) / 2, 0), R = rng(1 + Math.abs(Math.round(q.x * 7 + q.y * 13 + d * 31))); for (let i = 0; i < 3; i++) R();
+        const z = { r, d, w: L, x: q.x, y: q.y, u0, u1, R, luck: R() }; if (r.c <= 1) { z.n = n > 3 && R() < 0.65 ? 2 : 1; if (n > 2 && l > 230 + z.n * 45) big.push(z); } else if (n > 1) { z.n = 1; if (l > (r.o ? 165 : 135)) street.push(z); } else if (!r.o && r.w >= 7 && l > 75 && q.z < 0.3) { z.n = 0; block.push(z); }
+      }
     }
+    const got = [], pick = (l, gap) => { for (const z of l.sort((a, b) => a.luck - b.luck)) if (!got.some(o => Math.hypot(o.x - z.x, o.y - z.y) < gap)) got.push(z); };
+    const miles = big.filter(z => z.luck < HOW_MUCH.big); pick(street, HOW_MUCH.street); pick(block, HOW_MUCH.block);
+    const mine = [...(typeof HOMES === "undefined" ? [] : Object.values(HOMES.AT).map(q => ({ x: q[0], y: q[1] }))), ...(typeof YARD === "undefined" ? [] : [YARD.AT])];      // the houses somebody built by hand stay clear
+    for (const z of [...miles, ...got]) if (!mine.some(q => Math.hypot(q.x - z.x, q.y - z.y) < 170)) dig(z);
   });
-  const near = (r, p) => { for (let i = 0; i + 3 < r.p.length; i += 2) if (segDist2(...p, r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]) < 9) return true; return false; };
+  // side is which lanes are shut, 1 is the right and -1 is the left. n is how many of them. none means it's one lane each way, so there's just a hole by the curb and you squeeze by
+  function dig(z) {
+    const { r, d, w: L, n: N, u0, u1, R } = z, n = L.length, l = u1 - u0, o = offsets(r.p), ux = r.p[2] - r.p[0], uy = r.p[3] - r.p[1]; z.flip = (o[0] * -uy + o[1] * ux > 0 ? 1 : -1) * d;      // which way the road's own sideways points
+    z.fast = r.c <= 1; const S = z.side = z.fast ? R() < 0.4 ? 1 : -1 : r.o && R() < 0.35 ? -1 : 1; z.edge = S * r.w / 2;
+    if (N) {
+      z.first = S > 0 ? n - N : 0; z.last = S > 0 ? n - 1 : N - 1; z.to = S > 0 ? z.first - 1 : N; z.keep = L[z.to]; z.line = (L[z.to] + L[S > 0 ? z.first : z.last]) / 2 + S * 0.5; z.taper = z.fast ? 45 * N : r.o ? 35 : 24; const lead = z.fast ? 90 : 55, tail = z.fast ? 40 : 25;
+      const most = l - lead - tail - z.taper, long = z.fast ? most : Math.min(most, 60 + R() * 130), slack = most - long; z.a = u0 + lead + slack * R();
+      z.c = z.a + z.taper + long; z.pace = z.fast ? 17 : 9.5;
+    } else { z.first = 0; z.last = -1; z.to = 0; z.keep = Math.max(1.1, L[0] - 1.2); z.line = z.keep + 1.65; z.taper = 10; const long = Math.min(l - 52, 22 + R() * 26); z.a = u0 + 24 + (l - 52 - long) * R(); z.c = z.a + z.taper + long; z.pace = 6.5; }
+    z.b = z.a + z.taper; z.id = Math.round(z.x) + "," + Math.round(z.y) + (d > 0 ? "" : "b"); if (SKIP[z.id]) return;
+    // how far along the angled row gets in each lane's way
+    z.neck = L.map((l, k) => k < z.first || k > z.last ? null : z.a + z.taper * clamp((l + S * 1.3 - z.edge) / (z.line - z.edge), 0, 1)); z.wide = Math.abs(z.edge - z.line);
+    lay(z); z.bb = [1e9, 1e9, -1e9, -1e9]; for (const q of z.items) { z.bb[0] = Math.min(z.bb[0], q.x); z.bb[1] = Math.min(z.bb[1], q.y); z.bb[2] = Math.max(z.bb[2], q.x); z.bb[3] = Math.max(z.bb[3], q.y); }
+    (r._wk = r._wk || []).push(z); list.push(z);
+  }
 
   // ---------------------------------------------------------------- what drivers want to know
   // the next work zone on somebody's route, within look meters of their bumper. shut: they're in a lane that ends. at: how far down their line it ends
@@ -48,35 +62,45 @@ const WORKS = (() => {
   }
   const from = l => { const D = l.r._wu; return l.d > 0 ? D[l.i] : D[D.length - 1] - D[l.i]; };      // where a leg starts, in the same meters
   // the closest thing to off that isn't behind a barrel. for lines that get laid down a lane
-  function open(r, d, x, y, off, pad = 25) { if (!r._wk) return off; const u = along(r, d, x, y); for (const z of r._wk) if (z.d === d && u > z.a - pad && u < z.c + 8) { const k = z.w[z.to]; if (z.side > 0 ? off > k : off < k) return k; } return off; }
+  function open(r, d, x, y, off, pad = 25) { if (!r._wk) return off; const u = along(r, d, x, y); for (const z of r._wk) if (z.d === d && u > z.a - pad && u < z.c + 8) { const k = z.keep; if (z.side > 0 ? off > k : off < k) return k; } return off; }
   // spots along one piece of road where the answer to that changes
   const cuts = (r, d) => (r._wk || []).filter(z => z.d === d).flatMap(z => [z.a - 25, z.c + 8]);
 
   // ---------------------------------------------------------------- what's in one
+  let count = 0; const TALK = ["wboard", "wdelay", "wsoon"];
   function lay(z) {
-    const S = z.side, R = rng(1 + Math.abs(Math.round(z.x * 3 + z.y * 7))), out = z.items = [], C = [], mid = (z.line + z.edge) / 2 + S * 0.3, face = Math.PI, put = (k, u, off, turn = 0, o = {}) => { const q = at(z, u, off); out.push({ k, x: q.x, y: q.y, z: q.z, a: q.a + turn, col: 0xffffff, ...o }); return q; };
-    const drum = (u, off) => put("wbarrel", u, off, R() * 7, { col: ORANGE }), post = z.edge + S * (z.fast ? 0.75 : 1.1);
-    // the warnings, and nobody reads them
-    put("wsahead", z.a - (z.fast ? 95 : 48), post, face); put(z.fast ? S > 0 ? "wsright" : "wsleft" : "wsmaybe", z.a - (z.fast ? 50 : 24), post, face); put("wsend", z.c + 9, post, face);
-    if (z.fast || z.r.o) put("wboard", z.a - 14, z.edge - S * 0.3, face, { col: ORANGE, blink: 3 });
-    // the row that angles in, then the long one
-    for (let u = z.a, st = z.taper / Math.round(z.taper / (z.fast ? 8 : 4)); u < z.b - 0.1; u += st) drum(u, lerp(z.edge - S * 0.3, z.line, (u - z.a) / z.taper)); for (let u = z.b; u < z.c; u += z.fast ? 10 : 7) if (R() < 0.95) (z.fast || R() < 0.7 ? drum : (u, o) => put("cone", u, o, 0, { col: ORANGE }))(u, z.line + (R() - 0.5) * 0.16); for (let i = 1; i < 4; i++) drum(z.c + i * 2, lerp(z.line, z.edge, i / 4));
-    put(S > 0 ? "warrowl" : "warrowr", z.a + z.taper * 0.82, (z.edge + lerp(z.edge, z.line, 0.82)) / 2, face, { col: ORANGE, blink: 0.8 });
-    for (let i = 0, n = Math.max(1, Math.floor(z.wide / 2.7)); i < n; i++) put("wgate", z.b + 3, z.line + S * (z.wide * (i + 0.5) / n + 0.2), face, { col: ORANGE });
-    // the work. h is where the hole is, everybody ends up there
-    const h = z.h = (z.b + z.c) / 2, crew = (u, off, o = {}) => C.push({ ...at(z, u, off), ...o });
-    if (z.big) {
-      put("wdigger", h - 9, mid, 0.12 * S); put("wpipes", z.b + 22, mid + S * 1.4); put("wroller", z.c - 24, mid - S, 0.05); put("wtower", h + 8, z.edge - S * 0.9, Math.PI / 2 * S, { lamp: 1 }); put("wjohn", h + 17, z.edge - S * 0.9, S > 0 ? -Math.PI / 2 : Math.PI / 2, { col: 0x2c6ea8 }); put("wrebar", h + 24, mid); put("wdirt", h - 2, z.edge - S * 1.7, 1); put("wdirt", z.c - 40, mid + S, 2.2); put("wdirt", z.c - 36, mid + S * 1.5, 0.4, { s: 0.8 }); put("wboss", z.a - 35, post, face);
-      for (let i = 0; i < 9; i++) put("wwall", z.b + 34 + i * 2.05, z.line + S * 0.95, 0, { col: i % 2 ? 0xe9e6dc : 0xff8c3a }); if (z.crane) put("wcrane", z.c - 58, mid + S, 0.4, { col: 0xc8451c });
-      z.spots = [["truck", z.c - 12, mid, 0], ["pickup", z.b + 12, z.edge - S * 1.4, 0.04]];
-    } else {
-      put("wtower", h + 11, z.edge - S * 0.9, Math.PI / 2 * S, { lamp: 1 }); put("wdirt", h - 5, mid + S * 0.3, 1, { s: 0.75 }); put("wjohn", h + 15, z.edge - S * 0.8, S > 0 ? -Math.PI / 2 : Math.PI / 2, { col: 0x2c6ea8 }); put(z.long > 95 ? "wdigger" : "wroller", z.long > 95 ? h - 13 : z.c - 14, mid + S * 0.1, 0.03); put("wpipes", z.b + 11, mid + S * 0.2); z.spots = [["pickup", z.c - 24, mid, 0]];
+    const S = z.side, R = z.R, out = z.items = [], len = measure(z.r)[z.r.p.length / 2 - 1], mid = (z.line + z.edge) / 2 + S * 0.3, face = Math.PI, i = count++; z.sites = []; z.spots = [];
+    const put = (k, u, off, turn = 0, o = {}) => { if (u < 1 || u > len - 1) return; const q = at(z, u, off); out.push({ k, x: q.x, y: q.y, z: q.z, a: q.a + turn, col: 0xffffff, ...o }); };
+    const drum = (u, off) => put("wbarrel", u, off, R() * 7, { col: ORANGE }), cone = (u, off) => put("cone", u, off, 0, { col: ORANGE }), post = z.edge + S * (z.fast ? 0.75 : 1.1), john = (u, off) => put("wjohn", u, off, S > 0 ? -Math.PI / 2 : Math.PI / 2, { col: 0x2c6ea8 }), tower = (u, off) => put("wtower", u, off, Math.PI / 2 * S, { lamp: 1 });
+    const crew = (h, w, l, dig = 1) => { const C = l.map(([du, dv]) => at(z, h + du, mid + dv * w)), q = at(z, h, mid); z.sites.push({ x: q.x, y: q.y, h, crew: C.map((c, i) => ({ ...c, dig: dig && !i, look: i || !dig ? heading(q.x - c.x, q.y - c.y) : c.a + 0.3 })) }); };
+    if (!z.n) {      // a hole by the curb
+      put(["wsahead", "wsmaybe", "wshole"][i % 3], z.a - 9, post, face); for (let u = z.a; u < z.b; u += 2.5) cone(u, lerp(z.edge, z.line, (u - z.a) / z.taper)); for (let u = z.b; u < z.c; u += 4.5) (R() < 0.6 ? cone : drum)(u, z.line + (R() - 0.5) * 0.12); cone(z.c + 1.5, (z.line + z.edge) / 2);
+      const h = z.h = (z.b + z.c) / 2; put("wgate", z.b + 1.5, z.edge + S * 0.1, face, { col: ORANGE, s: 0.8 }); put("wdirt", h + 3.4, z.edge + S * 0.5, R() * 7, { s: 0.6 }); if (i % 3) put("wdigger", h - 5.2, z.edge + S * 0.25, 0.05, { s: 0.55 }); else put("wpipes", h - 4.5, z.edge + S * 0.3, 0, { s: 0.6 }); if (i % 4 === 1) john(z.c - 1.5, z.edge + S * 1.2);
+      if (i % 5 < 4) crew(h, 1, [[0, 0], [1.8, 0.3], [-1.7, 0.6], [1.1, 1.2]].slice(0, 2 + i % 3)); else z.sites.push({ ...at(z, h, mid), h, crew: [] }); return;
     }
-    const w = Math.min(2, z.wide / 2 - 0.5); crew(h, mid, { dig: 1, turn: 0.3 }); for (const [du, dv] of z.big ? [[2, 0.6], [1.6, -1], [-1.9, 0.9], [0.3, 1.9], [2.7, -0.4]] : [[1.9, 0.5], [1.4, -0.8], [2.8, 0.2]]) crew(h + du, mid + dv * w * 0.7);
-    z.crew = C.map((q, i) => ({ ...q, look: i ? heading(C[0].x - q.x, C[0].y - q.y) : q.a + q.turn }));
+    // the warnings, and nobody reads them
+    put(z.fast && i % 3 === 1 ? "wsmiles" : "wsahead", z.a - (z.fast ? 95 : 48), post, face); put(z.fast ? S > 0 ? "wsright" : "wsleft" : "wsmaybe", z.a - (z.fast ? 50 : 24), post, face); put("wsend", z.c + 9, post, face);
+    if (z.fast || z.r.o) put(TALK[i % 3], z.a - 14, z.edge - S * 0.3, face, { col: ORANGE, blink: 3 }); if (z.fast && i % 3 === 0) put("wboss", z.a - 35, post, face);
+    // the row that angles in, then the long one
+    for (let u = z.a, st = z.taper / Math.round(z.taper / (z.fast ? 8 : 4)); u < z.b - 0.1; u += st) drum(u, lerp(z.edge - S * 0.3, z.line, (u - z.a) / z.taper)); for (let u = z.b; u < z.c; u += z.fast ? 11 : 7) if (R() < 0.95) (z.fast || R() < 0.7 ? drum : cone)(u, z.line + (R() - 0.5) * 0.16); for (let i = 1; i < 4; i++) drum(z.c + i * 2, lerp(z.line, z.edge, i / 4));
+    put(S > 0 ? "warrowl" : "warrowr", z.a + z.taper * 0.82, (z.edge + lerp(z.edge, z.line, 0.82)) / 2, face, { col: ORANGE, blink: 0.8 });
+    // a long one's got a few jobs in it, and nobody's at half of them
+    const jobs = Math.max(1, Math.floor((z.c - z.b) / 190)), step = (z.c - z.b) / jobs, w = Math.min(2, z.wide / 2 - 0.5), wide = Math.max(1, Math.floor(z.wide / 2.7));
+    for (let j = 0; j < jobs; j++) {
+      const b = z.b + j * step, c = Math.min(b + 190, b + step), h = (b + c) / 2; for (let k = 0; k < wide; k++) put("wgate", b + 3, z.line + S * (z.wide * (k + 0.5) / wide + 0.2), face, { col: ORANGE });
+      if (jobs > 1 && (i + j) % 2) { put((i + j) % 4 === 1 ? "wroller" : "wdigger", h, mid, 0.1); put("wdirt", h + 20, mid, R() * 7, { s: 0.8 }); john(h - 14, z.edge - S * 0.9); z.sites.push({ ...at(z, h, mid), h: h - 8, crew: [] }); continue; }
+      if (z.n > 1 && c - b > 110) {
+        put("wdigger", h - 9, mid, 0.12 * S); put("wpipes", b + 22, mid + S * 1.4); put("wroller", c - 24, mid - S, 0.05); tower(h + 8, z.edge - S * 0.9); john(h + 17, z.edge - S * 0.9); put("wrebar", h + 24, mid); put("wdirt", h - 2, z.edge - S * 1.7, 1); put("wdirt", c - 40, mid + S, 2.2); put("wdirt", c - 36, mid + S * 1.5, 0.4, { s: 0.8 });
+        for (let i = 0; i < 9; i++) put("wwall", b + 34 + i * 2.05, z.line + S * 0.95, 0, { col: i % 2 ? 0xe9e6dc : 0xff8c3a }); if ((i + j) % 4 === 0) put("wcrane", c - 58, mid + S, 0.4, { col: 0xc8451c });
+        z.spots.push(["truck", c - 12, mid, 0], ["pickup", b + 12, z.edge - S * 1.4, 0.04]); crew(h, w * 0.7, [[0, 0], [2, 0.6], [1.6, -1], [-1.9, 0.9], [0.3, 1.9], [2.7, -0.4]]);
+      } else {
+        const l = c - b; tower(h + 11, z.edge - S * 0.9); put("wdirt", h - 5, mid + S * 0.3, 1, { s: 0.75 }); john(h + 15, z.edge - S * 0.8); put(l > 95 ? "wdigger" : "wroller", l > 95 ? h - 13 : c - 14, mid + S * 0.1, 0.03); put("wpipes", b + 11, mid + S * 0.2); z.spots.push(["pickup", c - 24, mid, 0]); crew(h, w * 0.7, [[0, 0], [1.9, 0.5], [1.4, -0.8], [2.8, 0.2]]);
+      }
+    }
+    z.h = z.sites[0].h;
   }
   // one block's share of it. top is how high a road's surface gets drawn
-  const here = (c, CH) => [q => Math.floor(q.x / CH) === c.i && Math.floor(q.y / CH) === c.j, list.filter(z => Math.abs(z.x - (c.i + 0.5) * CH) < CH * 1.5 && Math.abs(z.y - (c.j + 0.5) * CH) < CH * 1.5)];
+  const here = (c, CH) => [q => Math.floor(q.x / CH) === c.i && Math.floor(q.y / CH) === c.j, list.filter(z => z.bb[0] < (c.i + 1) * CH + 9 && z.bb[2] > c.i * CH - 9 && z.bb[1] < (c.j + 1) * CH + 9 && z.bb[3] > c.j * CH - 9)];
   function place(c, CH, top) {
     const [mine, zs] = here(c, CH); for (const z of zs) {
       const T = top(z.r);
@@ -89,7 +113,7 @@ const WORKS = (() => {
     const [mine, zs] = here(c, CH); for (const z of zs) {
       const T = top(z.r), S = z.side;
       const strip = (u0, u1, o0, o1, col, up) => { for (let u = u0; u < u1 - 0.01; u += 6) { const v = Math.min(u1, u + 6), m = at(z, (u + v) / 2, (o0 + o1) / 2); if (mine(m)) quad([[u, o0], [u, o1], [v, o1], [v, o0]].map(([a, b]) => { const q = at(z, a, b); return [q.x, q.z + T + up, q.y]; }), col); } };
-      const i0 = z.line + S * 0.75, i1 = z.edge - S * 0.1; strip(z.b + 6, z.c - 5, i0, i1, [0.98, 0.93, 0.85], 0.036); strip(z.h - 7, z.h + 4, i0 + S * 0.25, i1 - S * 0.25, [0.6, 0.47, 0.34], 0.042); strip(z.h - 1.3, z.h + 0.5, (i0 + i1) / 2 - 0.8, (i0 + i1) / 2 + 0.8, [0.05, 0.04, 0.035], 0.048);
+      const i0 = z.line + S * (z.n ? 0.75 : 0.3), i1 = z.edge - S * 0.1; strip(z.b + (z.n ? 6 : 1), z.c - (z.n ? 5 : 1), i0, i1, [0.98, 0.93, 0.85], 0.036); for (const { h } of z.sites) { const w = z.n ? 1 : 0.45; strip(h - 7 * w, h + 4 * w, i0 + S * 0.25 * w, i1 - S * 0.25 * w, [0.6, 0.47, 0.34], 0.042); strip(h - 1.3 * w, h + 0.5, (i0 + i1) / 2 - 0.8 * w, (i0 + i1) / 2 + 0.8 * w, [0.05, 0.04, 0.035], 0.048); }
     }
   }
 
@@ -97,8 +121,8 @@ const WORKS = (() => {
   let lookT = 0, lx = 0, ly = 0; const day = () => env.rain < 0.35;
   hooks.step.push(dt => {
     if ((lookT -= dt) > 0) return; lookT = 0.4; const jump = Math.hypot(camX - lx, camY - ly) > 80; lx = camX; ly = camY;
-    for (const z of list) {
-      const m = Math.hypot(z.x - camX, z.y - camY); if (m > 260 + z.reach) { z.out = null; continue; } if (m > 190 || !day()) continue; const up = z.out || (z.out = []);
+    for (const o of list) for (const z of o.sites) {
+      const m = Math.hypot(z.x - camX, z.y - camY); if (m > 260) { z.out = null; continue; } if (m > 190 || !day()) continue; const up = z.out || (z.out = []);
       z.crew.forEach((q, i) => { if (up[i] || !jump && m < 150 && !NPC.hiddenSpot(q.x, q.y, 3)) return; up[i] = 1; people.push(makePerson(q.x, q.y, { z: q.z, job: "stand", look: q.look, a: q.look, who: "plant", crew: q, dig: q.dig, speed: 1.4 + i * 0.1 })); });
     }
   });
@@ -128,10 +152,10 @@ const WORKS = (() => {
     wbarrel(m) { ring(m, 0, 0.09, 0.37, 0.35, P.black); lid(m, 0.09, 0.35, P.black); for (let i = 0; i < 4; i++) ring(m, 0.05 + i * 0.24, 0.29 + i * 0.24, 0.29 - i * 0.012, 0.28 - i * 0.012, i % 2 ? CREAM : OR); lid(m, 1.01, 0.24, OR); m.box(0, 1.01, 0, 0.2, 0.06, 0.05, P.black); },
     wgate(m) { for (const k of [-0.95, 0.95]) { m.box(k, 0, 0, 0.07, 1.6, 0.07, CREAM); m.box(k, 0, 0, 0.09, 0.07, 1.3, CREAM); } for (const y of [0.45, 0.9, 1.35]) { m.box(0, y, -0.05, 2.5, 0.22, 0.035, CREAM); for (let i = 0; i < 4; i++) { const x = -1.12 + i * 0.6, z = -0.072; m.quad([x, y, z], [x + 0.28, y, z], [x + 0.42, y + 0.22, z], [x + 0.14, y + 0.22, z], P.paint, [0, y, 1]); } } },
     wwall(m) { m.loft([-1, 1].map(z => [[-0.3, 0, z], [0.3, 0, z], [0.28, 0.2, z], [0.12, 0.45, z], [0.09, 0.95, z], [-0.09, 0.95, z], [-0.12, 0.45, z], [-0.28, 0.2, z]]), P.paint); },
-    wsahead: m => diamond(m, ["ROAD", "WORK", "AHEAD"]), wsright: m => diamond(m, ["RIGHT", "LANES", "GONE"]), wsleft: m => diamond(m, ["LEFT", "LANE", "GONE"]), wsmaybe: m => diamond(m, ["DONE", "WHEN IT'S", "DONE"], 0.15),
+    wsahead: m => diamond(m, ["ROAD", "WORK", "AHEAD"]), wsmiles: m => diamond(m, ["ROAD WORK", "NEXT", "409 MILES"], 0.15), wshole: m => diamond(m, ["THIS", "IS A", "HOLE"]), wsright: m => diamond(m, ["RIGHT", "LANES", "GONE"]), wsleft: m => diamond(m, ["LEFT", "LANE", "GONE"]), wsmaybe: m => diamond(m, ["DONE", "WHEN IT'S", "DONE"], 0.15),
     wsend(m) { for (const k of [-0.5, 0.5]) m.box(k, 0, 0.05, 0.05, 1.3, 0.05, STEEL); board(m, 1.2, 1.5, 0.95, OR); say(m, ["END WORK", "FOR NOW"], 1.68, -0.05, 0.2, P.black); },
     wboss(m) { for (const k of [-1.2, 1.2]) m.box(k, 0, 0.05, 0.1, 1.3, 0.1, P.wood); board(m, 1.2, 3.3, 1.7, GREEN); say(m, ["YOUR TAXES", "TAKING THEIR TIME", "TXDON'T"], 2.05, -0.05, 0.24, CREAM, 1.8); },
-    wboard: words(["OPEN IN", "2030"]), wboard2: words(["NOT", "A TYPO"]), warrowl: arrow(1)(1), warrowl2: arrow(0)(1), warrowr: arrow(1)(-1), warrowr2: arrow(0)(-1),
+    wboard: words(["OPEN IN", "2030"]), wboard2: words(["NOT", "A TYPO"]), wdelay: words(["EXPECT", "DELAYS"]), wdelay2: words(["ALWAYS"]), wsoon: words(["ALMOST", "DONE"]), wsoon2: words(["LOL"]), warrowl: arrow(1)(1), warrowl2: arrow(0)(1), warrowr: arrow(1)(-1), warrowr2: arrow(0)(-1),
     wtower(m) { trailer(m, 1.6); m.box(0, 0.76, 0.1, 0.8, 0.5, 1.2, P.yellow); m.cyl(0, 3.6, -0.4, 0.06, 5.8, "y", STEEL, 6, 0.045); m.box(0, 6.3, -0.4, 1.5, 0.07, 0.07, STEEL); for (const k of [-0.55, 0.55]) for (const y of [6.38, 5.95]) { m.box(k, y, -0.45, 0.42, 0.32, 0.12, P.black); m.box(k, y + 0.03, -0.52, 0.36, 0.26, 0.02, P.head); } },
     wjohn(m) { m.box(0, 0, 0, 1.15, 2.1, 1.15, P.paint); m.box(0, 0.12, -0.585, 0.75, 1.75, 0.03, CREAM); m.box(0.27, 1, -0.61, 0.06, 0.12, 0.03, P.black); m.box(0, 2.1, 0, 1.2, 0.16, 1.2, CREAM, 0.82); m.cyl(0.42, 2.3, 0.42, 0.05, 0.4, "y", P.black, 6); },
     wpipes(m) { for (const [i, y] of [[-1, 0], [0, 0], [1, 0], [-0.5, 1], [0.5, 1]]) { const x = i * 0.64, h = 0.32 + y * 0.55; m.cyl(x, h, 0, 0.31, 4.4, "z", PIPE, 9, 0.31, P.black); } for (const z of [-1.4, 1.4]) m.box(0, 0, z, 2.3, 0.06, 0.12, P.wood); },

@@ -346,17 +346,20 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 ## road work
 
-seven spots are torn up, all of them open sometime around 2030: i-10 by 11th, the eastex, cardinal, the i-10 feeder, north 11th, and north and south major. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
+the whole city's torn up and all of it opens sometime around 2030. there are about 250 work zones: 14 miles of interstate, spots on the big streets, and holes by the curb all through the neighborhoods. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
 
 ![road work](plans/road-work.jpg)
 
-- `ZONES` at the top is the list. a new one is two spots on the road, which side is shut, how many lanes, and how long. barrels, signs, machines, dirt and the crew lay themselves out from that. keep it between two junctions with 60 meters to spare in front, and never shut every lane.
-- nothing on mlk, ever, and nothing by anybody's house.
+- nobody places these by hand. when the game loads, every road gets cut into the stretches between its corners, and the ones with room get a work zone. same ones every time.
+- `HOW_MUCH` at the top is the knob. how much of the interstate, and how close together they get on big streets and in neighborhoods. smaller numbers, more misery.
+- `SKIP` is for a spot that doesn't work out. the number to put in there is what the test prints.
+- mlk's finished. it's the only one.
+- three kinds. the interstate and big streets lose a lane or two, never all of them. on a street with one lane each way there's a hole by the curb and everybody squeezes by it.
 - traffic gets over when there's room. if there isn't, they wait at the barrels till somebody in the open lane lets one in. the gps line stays in the open lane too.
 - all of it falls over. barrels don't cost you anything, a digger does. the water filled walls are full of water. the trucks parked in there are real, so you can take one.
-- one guy digs and the rest look at the hole. they run if you come through the barrels, then walk back when it's quiet.
+- one guy digs and the rest look at the hole. they run if you come through the barrels, then walk back when it's quiet. half the jobs on the interstate have nobody at them.
 - the signs are letters made out of flat strips (`STROKES` in models.js), so they don't use any picture memory.
-- after touching it run `node tools/workcheck.js`. it drives traffic through every zone and says who got stuck, who hit a barrel and whether the gps line goes over one.
+- after touching it, or a road, run `node tools/workcheck.js 45`. it drives traffic through every zone and says who got stuck, who hit a barrel and whether the gps line goes over one. all of them takes about 10 minutes. `node tools/workcheck.js 45 1 street` does one kind.
 
 ## the cars
 

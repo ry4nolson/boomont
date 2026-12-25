@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- way more road work. it's about 250 spots now, all over town, and most of the interstate. every one of them is almost done.
 - there's a basketball court on old downleaux, and the hoa runs it. go play them for it, or do the new mission, past due.
 - two new bars, lil' woozy's on felon and poor decisions on mullet creek. after about 9 there's a fight in the parking lot. watch, or walk in the circle and you're next.
 - road work. seven spots around town, with lanes shut, barrels, a digger and four guys looking at a hole. done in 2030. you can drive through all of it.
