@@ -42,7 +42,7 @@ const PICK = (() => {
     if (on) return; on = true; t = 0; loose = false; const env_ = {}; for (const k of ["hour", "cloudy", "rain", "wet", "flood", "flash", "grey", "cine"]) env_[k] = env[k];
     was = { env: env_, people: people.slice(), cars: cars.slice(), from: S.state }; const o = spot();
     people.length = 0; for (let i = cars.length - 1; i >= 0; i--) if (Math.hypot(cars[i].x - o.x, cars[i].y - o.y) < 26) cars.splice(i, 1);
-    line = []; at = null; $("p-line").textContent = ""; want = SAVE.picked ? SAVE.me : START; Object.keys(TOWN).forEach((n, i) => add(n, i)); late(); at = line.find(q => q.n === want) || line.find(q => q.n === ""); x = at.slot * GAP; at.p.y += STEP;
+    line = []; at = null; $("p-line").textContent = ""; want = first() ? START : SAVE.me; Object.keys(TOWN).forEach((n, i) => add(n, i)); late(); at = line.find(q => q.n === want) || line.find(q => q.n === ""); x = at.slot * GAP; at.p.y += STEP;
     box.hidden = false; show("title", false); show("pause", false); show("hud", false); $("b-full").style.visibility = "hidden"; HUD.fade(); choose(at, true); if (document.activeElement) document.activeElement.blur();
   }
   // anybody a friend's phone added while the line was up stays
@@ -51,7 +51,7 @@ const PICK = (() => {
     if (!on) return; on = false; back(people, was.people, p => line.some(q => q.p === p)); back(cars, was.cars, () => false); Object.assign(env, was.env); if (!env.cine) GLIDE.go(); line = []; down = null;
     box.hidden = true; $("b-full").style.visibility = ""; if (was.from === "title") show("title", true); else { show("hud", true); show("pause", true); $("o-me").focus({ preventScroll: true }); } HUD.fade(); HUD.dirty();
   }
-  function be(n) { SAVE.me = n; SAVE.picked = 1; save(); dress(player, n); player.wear = null; CREW.ui(); WEAR.look(); WEAR.ui(); NET.hello(); ui(); }
+  function be(n) { SAVE.me = n; SAVE.picked = 2; save(); dress(player, n); player.wear = null; CREW.ui(); WEAR.look(); WEAR.ui(); NET.hello(); ui(); }
   function go() { if (!awake()) return; const title = was.from === "title"; const n = at.moved || CREW.done ? at.n : want; be(n); close(); if (title) MAIN.play(); }
   function key(c, e) {
     if (/^(Escape|KeyP|PadB|PadMenu)$/.test(c)) return close(); if (!awake()) return;
@@ -69,7 +69,7 @@ const PICK = (() => {
   }
 
   // ---------------------------------------------------------------- the rest of the page
-  function ui() { $("b-who").textContent = SAVE.picked ? `you're ${name(SAVE.me)}. be somebody else` : "pick who you are"; }
+  function ui() { $("b-who").textContent = first() ? "pick who you are" : `you're ${name(SAVE.me)}. be somebody else`; }
   const tap = (id, f) => $(id).addEventListener("click", e => { e.stopPropagation(); $(id).blur(); f(); }); tap("p-prev", () => awake() && step(-1)); tap("p-next", () => awake() && step(1)); tap("p-go", go); tap("p-back", close); tap("b-who", open); tap("o-me", open);
   // swipe the picture, or tap on somebody in it
   box.addEventListener("pointerdown", e => { down = !awake() || e.target.closest("button, #p-line") ? null : [e.clientX, e.clientY]; });
@@ -78,8 +78,9 @@ const PICK = (() => {
     for (const q of line) { const [px, py, front] = R3.project(q.p.x, q.p.y, q.p.z + 1), d = Math.abs(px - e.clientX); if (front && d < bd && Math.abs(py - e.clientY) < innerHeight * 0.4) { bd = d; b = q; } } if (b) choose(b);
   });
   hooks.ready.push(() => { dress(player, SAVE.me); ui(); });
-  // the first time, start means pick. somebody coming back from an update already knows who they are
-  const first = () => !SAVE.picked && !UPDATE.waiting;
+  // the first time, start means pick, no matter how you got here: an old save, an update, a friend's link. 2 is somebody who's been asked since the lineup quit
+  // picking for people. a 1 is from before that, and it might not be who they meant, so they get asked once more
+  const first = () => !(SAVE.picked >= 2);
   // whose files to get first: whoever's about to be on the screen
   return { get soon() { return first() ? START : SAVE.me; }, open, close, go, key, frame, dress, is, name, first, step, ui, choose: n => choose(line.find(q => q.n === n)), TOWN, get on() { return on; }, get at() { return at && at.n; }, get line() { return line.map(q => q.n); } };
 })();
