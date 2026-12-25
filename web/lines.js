@@ -50,6 +50,8 @@ const LINES = (() => {
     [[K, "monica, did you eat?"], [M, "i had a cracker."], [K, "unit 4, bring monica a plate."]],
     [[K, "all units, somebody left a boat on {road}."], ["unit 3", "on a trailer?"], [K, "no."]],
     [[M, "carolyn, who's that on i-10 with his head out the window?"], [K, "monica. that's your son."], [M, "oh no."]],
+    // the singing is really her, she recorded it for the game. those two aren't elevenlabs, see "sung" in tools/voices/cast.json
+    [[K, "(singing amazing grace)"], ["unit 4", "carolyn, your mic's open. don't stop."], [K, "(still singing)"], [M, "all units, hold your traffic. she's got another verse."]],
   ];
   const NIGHT = [[[M, "it's a quiet one tonight. don't anybody say it."], ["unit 4", "say what?"], [M, "unit 4. i said don't."]], [["unit 9", "how late are you on, monica?"], [M, "till everybody's home."]]];
   const RAIN = [[[M, "it's coming down, y'all. if the road's under water, turn around. i don't want to meet your mama that way."]], [[C, "there's water in my yard."], [M, "is it in the house, hon?"], [C, "it's looking at the house."], [M, "put your shoes and your papers up high. unit 8's coming to sit with you."]]];

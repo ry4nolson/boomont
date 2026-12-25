@@ -43,6 +43,8 @@ everything in `web/crew/` (ryan, adam, madi, louis, daryl, maloo, moon) is ry4no
 
 the voices on the 911 radio (`web/voices/`, and a few calls in `site/sound/`): made with elevenlabs.io on a paid plan, stock and library voices, never a copy of anybody in the game. mit doesn't cover them. if you want your own, `tools/voices.js` records them.
 
+the singing on the open mic (`web/voices/carolyn-sings-*.mp3`): that's carolyn, really singing amazing grace, recorded for this game. it's hers, mit doesn't cover it, and don't use it anywhere else or to copy her voice.
+
 the other cars, tree shapes, dogs and props are our own code.
 
 map: openstreetmap contributors, overture maps, microsoft (odbl). aerial photos: usda naip and txgio. laser scan: usgs and txgio.

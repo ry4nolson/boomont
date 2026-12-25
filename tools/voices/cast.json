@@ -20,6 +20,7 @@
     "fella": { "want": "raspy old timer", "name": "Jessie", "id": "KgUSWQPFmuiZ5ycRbnty" },
     "guy": { "want": "southern man", "name": "Cowboy Chris", "id": "o3VpiaQ9JcGIFpOrkHHf" }
   },
+  "sung": { "carolyn: (singing amazing grace)": "carolyn-sings-1.mp3", "carolyn: (still singing)": "carolyn-sings-2.mp3" },
   "callers": {
     "there's a gator on my porch.": "lady", "he's ON the screen.": "lady",
     "somebody died in the parking lot at marked casket.": "gal", "my suburban.": "gal",
