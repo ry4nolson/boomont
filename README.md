@@ -140,6 +140,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
+- `pick.js` who you are, and the screen that asks
 - `wear.js` ryan's shirts and shorts
 - `cats.js` the cats that live at three of the houses
 - `aliens.js` the saucer, who's in it, and the ones already living here
@@ -652,9 +653,17 @@ the roof over the pumps is a building on the real map (type 6). `sortOut` in web
 
 folsom ("foul drive") is on the map only so there's a corner of foul and odor. it's in LATE in tools/layout.py, which runs after all the loose ends are tied up so it can't move anything else. famous corners (FAMOUS in web/streets.js) get two big signs with both names turned at the driver. rerunning shrink.py can shuffle which bits of freeway count as a bridge, so keep the old freeway roads when only streets changed.
 
+## who you are
+
+`web/pick.js`. the first time you hit start it asks. everybody you can be is lined up in the lot by the start, and the one you're on walks out to you. after that start just starts, and it's behind a button on the title and "you are" in the pause menu. arrows, a swipe, the names along the bottom, tapping somebody in the picture, or a controller all work.
+
+the crew comes out of `web/crew/list.json`, so somebody new shows up in the line by themselves. the regulars are `TOWN` in pick.js: a body from people.json, a name, a line, and what color everything is. your friends see who you picked (net.js sends the name). `SAVE.picked` is whether you've been asked.
+
+the lot is the real map with the cars moved out of the way. `open` puts everybody and everything nearby in a drawer and `close` puts it back, so nothing about your drive changes. `MAIN.play()` skips the question, which is what the checks use. `node tools/pickcheck.js` goes through all of it.
+
 ## the crew, maloo and moon
 
-`web/crew.js` and `web/crew/`. ryan, adam, madi, louis and daryl each stand in one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town.
+`web/crew.js` and `web/crew/`. ryan, adam, madi, louis and daryl each stand in one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
 
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`, how they move is `gait`. nothing can hurt them.
 

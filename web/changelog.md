@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- you don't have to be ryan anymore. it asks who you are when you start, and there's seven new people to pick, like the grandma and the suit.
 - ryan got a makeover. no more dwarf. it's a t-shirt, shorts, flip flops, a ponytail and his tattoos now, and you can pick the shirt, what's on it and the shorts in the pause menu.
 - the boomont crowbar club. they're protesting a gold statue across from the courthouse, honk at them. new mission too: leverage. bring people, bring a crowbar.
 - you can really swim now, as long as you want. put a car in the river and you climb out and swim, and the rat rod turns up back on the road.

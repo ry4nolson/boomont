@@ -1,10 +1,10 @@
 {
   "people": [
-    { "name": "ryan", "at": "garage" },
-    { "name": "adam", "at": "labs" },
-    { "name": "madi", "at": [-3416.5, 432] },
-    { "name": "louis", "at": [-3692, 400] },
-    { "name": "daryl", "at": [-1742, 106] }
+    { "name": "ryan", "at": "garage", "say": "t-shirt, flip flops, no plan." },
+    { "name": "adam", "at": "labs", "say": "escaped prisoner. don't bring it up around monica." },
+    { "name": "madi", "at": [-3416.5, 432], "say": "star mage. the magic's real, the license isn't." },
+    { "name": "louis", "at": [-3692, 400], "say": "three halflings in one coat. one bus fare." },
+    { "name": "daryl", "at": [-1742, 106], "say": "elf lord. of what, nobody's asked." }
   ],
   "pets": ["maloo", "moon"]
 }

@@ -2,7 +2,7 @@
 // crew/list.json says who's in and where they stand. a name that isn't in there never gets loaded. models come from tools/crew/
 "use strict";
 const CREW = (() => {
-  const S = GAME.S, folks = [], pets = env.pets = []; let near_ = null, t = 0, uiT = 0;
+  const S = GAME.S, folks = [], pets = env.pets = []; let near_ = null, t = 0, uiT = 0, all = false;
   const fwd = a => [Math.sin(a), -Math.cos(a)], dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   // back: how high the back is, seat: how far forward you sit, both in the model's own size. s: walking around size, big: riding size. leg: hip to paw
   const KIND = {
@@ -11,9 +11,11 @@ const CREW = (() => {
   };
   // the models are 3 or 4 mb, so they load once the game's already up
   hooks.ready.push(async () => {
-    let l; try { l = await (await FOLK.get("crew/list.json")).json(); } catch (e) { return; }
+    let l; try { l = await (await FOLK.get("crew/list.json")).json(); } catch (e) { all = true; return PICK.ui(); }
+    const person = async f => { if (!await FOLK.add(f.name)) return; const q = spot(f); folks.push(Object.assign({ n: f.name, say: f.say, near: 0, back: 0, p: null }, q)); ui(); PICK.ui(); }, me = (l.people || []).find(f => f.name === SAVE.me); if (me) await person(me);      // you first, so you're already standing there when it asks who you are
     for (const n of l.pets || []) if (KIND[n] && await FOLK.add(n)) { const k = KIND[n]; pets.push({ n, k, x: 0, y: 0, z: 0, a: 0, v: 0, ph: Math.random() * 6, big: 0, hidden: 1, rot: new Float32Array(72), wag: 0, side: pets.length ? 1 : -1, seed: Math.random() * 9 }); }
-    for (const f of l.people || []) if (await FOLK.add(f.name)) { const q = spot(f); folks.push(Object.assign({ n: f.name, near: 0, back: 0, p: null }, q)); ui(); }
+    for (const f of l.people || []) if (f !== me) await person(f);
+    all = true; ui(); PICK.ui();
   });
   // on the sidewalk out front, looking at the street
   function spot(f) { const p = SPOTS.AT[f.at] ? { x: SPOTS.AT[f.at][0], y: SPOTS.AT[f.at][1] } : { x: f.at[0], y: f.at[1] }; for (const o of [1.6, 1.1, 2.4]) { const q = GAME.curb(p, o); if (!buildingAt(q.x, q.y)) { const r = snapToRoad(q.x, q.y, 60, 6); return { x: q.x, y: q.y, z: q.z || 0, a: Math.atan2(r.x - q.x, -(r.y - q.y)) }; } } return Object.assign({ z: 0, a: 0 }, p); }
@@ -73,10 +75,9 @@ const CREW = (() => {
   // words on the buttons that already exist
   function ui() {
     if (touch.on && car === player) { $("t-door").textContent = S.mount ? "hop off" : near_ && !GAME.nearestCar() ? "ride" : "get in"; } $("t-radio").textContent = touch.tray && car !== player ? "lights" : S.mount && pets.length > 1 ? "swap" : "radio";
-    const l = ["nobody special", ...folks.map(f => f.n)]; $("o-me").textContent = l.includes(SAVE.me) ? SAVE.me : l[0];
+    $("o-me").textContent = PICK.name(SAVE.me);
   }
-  $("o-me").onclick = () => { const l = ["", ...folks.map(f => f.n)]; SAVE.me = l[(l.indexOf(SAVE.me) + 1) % l.length]; save(); ui(); WEAR.look(); WEAR.ui(); NET.hello(); };
   hooks.step.push(dt => { stepPets(dt); if ((t -= dt) < 0) { t = 0.05; stepFolks(0.05); } if ((uiT -= dt) < 0) { uiT = 0.15; near_ = S.mount || car !== player ? null : pick_(); ui(); } });
   // only nags you about it the first few times
-  return { on, off, swap, say, size, sit, lend, get hint() { return near_ && !HOOPS.on && !S.carry && !BRAWL.foe && !BRAWL.out && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, pets };
+  return { on, off, ui, swap, say, size, sit, lend, get hint() { return near_ && !HOOPS.on && !S.carry && !BRAWL.foe && !BRAWL.out && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, get done() { return all; }, pets };
 })();
