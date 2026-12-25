@@ -96,7 +96,7 @@ const NPC = (() => {
       let t = Math.random() * cand.reduce((s, r) => s + CLASS_W[r.c], 0), r = cand[0]; for (const c of cand) if ((t -= CLASS_W[c.c]) <= 0) { r = c; break; }
       const n = lastIdx(r); if (n < 1) continue;
       const i = Math.floor(Math.random() * n), d = r.o || Math.random() < 0.5 ? 1 : -1, a = makeVehicle(type || pickType(), 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random() }), at = d === 1 ? i : i + 1;
-      DRIVE.start(a, r, at, d, Math.random() * segDir(r, at, d)[2]); const { x, y } = a;
+      if (!type && !env.frozen) DRIVE.oddball(a); DRIVE.start(a, r, at, d, Math.random() * segDir(r, at, d)[2]); const { x, y } = a;
       if ((!warm && (env.camMode < 2 ? inView(x, y, 8) : Math.hypot(x - camX, y - camY) < 100)) || Math.hypot(x - camX, y - camY) > most || near(x, y, 13).some(o => !o.isPed) || cars.some(o => Math.hypot(o.x - x, o.y - y) < (o.mode === "lane" ? 13 : 8)) || (warm && Math.hypot(x - car.x, y - car.y) < 14)) continue;
       if (!warm && !hiddenSpot(x, y, 8)) { if (--looks) continue; return; }      // looking takes a while, so only a few a turn
       cars.push(a); return a;
