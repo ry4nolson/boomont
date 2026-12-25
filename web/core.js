@@ -2,7 +2,7 @@
 // the game is 2d map meters: x east, y south, z up.
 "use strict";
 const $ = id => document.getElementById(id);
-const hooks = { ready: [], step: [], frame: [], screen: [], bigmap: [], hud: [] };
+const hooks = { won: [], ready: [], step: [], frame: [], screen: [], bigmap: [], hud: [] };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
