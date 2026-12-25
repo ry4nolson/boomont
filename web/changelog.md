@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 25, 2026
+
+- the game's called boomont now. it was 409. your money and everything else you had is still there.
+
 ## december 24, 2026
 
 - new people, and they look like actual people. six regulars around town, the boss in a hawaiian shirt, the essential oils lady with a belt full of oils, and the hoa president, suit on top and gym shorts on the bottom.
