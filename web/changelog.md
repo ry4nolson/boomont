@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- the boomont crowbar club. they're protesting a gold statue across from the courthouse, honk at them. new mission too: leverage. bring people, bring a crowbar.
 - you can really swim now, as long as you want. put a car in the river and you climb out and swim, and the rat rod turns up back on the road.
 - there's a lady out front of HELL who can't believe they're sold out of essential oils. she's tried the other stores too. go listen.
 - the ground got smoothed out. ramps, overpasses and the grass next to the interstate are round now, no more hard corners. the curbs are still curbs.
