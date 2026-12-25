@@ -75,7 +75,7 @@ const CREW = (() => {
     if (touch.on && car === player) { $("t-door").textContent = S.mount ? "hop off" : near_ && !GAME.nearestCar() ? "ride" : "get in"; } $("t-radio").textContent = touch.tray && car !== player ? "lights" : S.mount && pets.length > 1 ? "swap" : "radio";
     const l = ["nobody special", ...folks.map(f => f.n)]; $("o-me").textContent = l.includes(SAVE.me) ? SAVE.me : l[0];
   }
-  $("o-me").onclick = () => { const l = ["", ...folks.map(f => f.n)]; SAVE.me = l[(l.indexOf(SAVE.me) + 1) % l.length]; save(); ui(); NET.hello(); };
+  $("o-me").onclick = () => { const l = ["", ...folks.map(f => f.n)]; SAVE.me = l[(l.indexOf(SAVE.me) + 1) % l.length]; save(); ui(); WEAR.look(); WEAR.ui(); NET.hello(); };
   hooks.step.push(dt => { stepPets(dt); if ((t -= dt) < 0) { t = 0.05; stepFolks(0.05); } if ((uiT -= dt) < 0) { uiT = 0.15; near_ = S.mount || car !== player ? null : pick_(); ui(); } });
   // only nags you about it the first few times
   return { on, off, swap, say, size, sit, lend, get hint() { return near_ && !HOOPS.on && !S.carry && !BRAWL.foe && !BRAWL.out && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, pets };

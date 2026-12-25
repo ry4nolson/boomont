@@ -1,0 +1,17 @@
+{
+  "colors": { "shirt": [[245, 246, 252], [225, 226, 235], [205, 207, 216]], "shorts": [[139, 138, 141], [120, 119, 122], [100, 100, 104], [155, 155, 160]], "other": [[200, 125, 110], [160, 105, 85], [225, 150, 135], [90, 65, 50], [60, 45, 35], [175, 95, 50], [145, 125, 105], [25, 22, 20]] },
+  "shirt": { "bones": ["hips", "spine1", "spine2", "spine3", "neck", "shoulderL", "shoulderR", "upperL", "upperR", "foreL", "foreR", "head"], "y": [0.78, 1.46] },
+  "shorts": { "bones": ["hips", "spine1", "thighL", "thighR", "shinL", "shinR"], "y": [0.44, 0.92] },
+  "front": { "at": [0, 1.08], "size": [0.36, 0.36] },
+  "back": { "at": [0, 1.04], "size": [0.35, 0.35] },
+  "ink": [
+    { "png": "eclipse.png", "from": "shinL", "to": "footL", "t": 0.36, "turn": 180, "w": 0.14 },
+    { "png": "bat.png", "from": "shinR", "to": "footR", "t": 0.38, "turn": 180, "w": 0.115 },
+    { "png": "piston.png", "from": "foreL", "to": "handL", "t": 0.5, "turn": 150, "w": 0.065 },
+    { "png": "moss.png", "from": "foreL", "to": "handL", "t": 0.5, "turn": -15, "w": 0.06 },
+    { "png": "amps.png", "from": "upperL", "to": "foreL", "t": 0.82, "turn": 95, "w": 0.15 },
+    { "png": "boom.png", "from": "foreR", "to": "handR", "t": 0.48, "turn": 15, "w": 0.075 },
+    { "png": "pi.png", "from": "foreR", "to": "handR", "t": 0.34, "turn": 210, "w": 0.075 },
+    { "png": "texas.png", "from": "foreR", "to": "handR", "t": 0.7, "turn": 210, "w": 0.07 }
+  ]
+}

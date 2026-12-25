@@ -169,21 +169,23 @@ const COCKPIT = (() => {
     cv = document.createElement("canvas"); cv.width = 512; cv.height = 384; g2 = cv.getContext("2d"); tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.generateMipmaps = false; tex.minFilter = THREE.LinearFilter;
     mirT = new THREE.WebGLRenderTarget(640, 176, { type: THREE.HalfFloatType, samples: 2 }); mirCam = new THREE.PerspectiveCamera(26, 640 / 176, 0.5, 420);
     const v = x => ({ value: x }), n3 = () => v(new THREE.Vector3()), n4 = () => v(new THREE.Vector4());
-    Object.assign(U2, { uNoise: U.uNoise, uT: U.uT, uSunC: n3(), uSunD: n3(), uSky: n3(), uGnd: n3(), uLampC: n3(), uLampD: n3(), uGlowC: n3(), uGlowP: n3(), uRoof: n4(), uBelt: n4(), uHub: n3(), uUp: n3(), uAx: n3(), uHk: n3(), uSt: v(0), uWr: v(0.18), uSw: v(0), uEye: n3(), uTex: v(tex), uMir: v(mirT.texture), uMirK: v(1), uPal: v(TAGS.map(() => new THREE.Vector4())), uScr: v(1), uDrop: v(0), uWp: v(-1), uW0: n4(), uW1: n4(), uFogC: U.uFog, uHand: v(handT), uSp: v(0), uOld: v(0) });
+    Object.assign(U2, { uBare: { value: 0 }, uNoise: U.uNoise, uT: U.uT, uSunC: n3(), uSunD: n3(), uSky: n3(), uGnd: n3(), uLampC: n3(), uLampD: n3(), uGlowC: n3(), uGlowP: n3(), uRoof: n4(), uBelt: n4(), uHub: n3(), uUp: n3(), uAx: n3(), uHk: n3(), uSt: v(0), uWr: v(0.18), uSw: v(0), uEye: n3(), uTex: v(tex), uMir: v(mirT.texture), uMirK: v(1), uPal: v(TAGS.map(() => new THREE.Vector4())), uScr: v(1), uDrop: v(0), uWp: v(-1), uW0: n4(), uW1: n4(), uFogC: U.uFog, uHand: v(handT), uSp: v(0), uOld: v(0) });
     const mat = new THREE.ShaderMaterial({ uniforms: U2, side: THREE.DoubleSide, transparent: true, blending: THREE.NoBlending,
-      vertexShader: `attribute float part; attribute vec2 seam; attribute vec4 whl; uniform vec3 uHub, uUp, uAx, uHk; uniform float uSt, uWr, uSw; varying vec3 vP, vN, vS; varying vec2 vU; varying vec2 vA; flat varying float vT;
+      vertexShader: `attribute float part; attribute vec2 seam; attribute vec4 whl; uniform vec3 uHub, uUp, uAx, uHk; uniform float uSt, uWr, uSw, uBare; varying vec3 vP, vN, vS; varying vec2 vU; varying vec2 vA; flat varying float vT;
         vec3 turn(vec3 q, float s) { vec3 X = vec3(1., 0., 0.); float a = dot(q, X), b = dot(q, uUp), c = dot(q, uAx); return X * (a * cos(s) + b * sin(s)) + uUp * (b * cos(s) - a * sin(s)) + uAx * c; }
-        void main() { vec3 p = position, n = normal; vS = p; vT = part; vU = seam; vA = whl.x > 3.5 ? whl.zw : vec2(1., 0.); if (whl.x > .5 && whl.x < 2.5 || whl.x > 3.5) { float w = whl.x > 3.5 ? whl.y : 1.; float s = whl.x > 3.5 ? uSt * .75 : uSt; p = mix(p, uHub + turn(p - uHub, s), w); n = normalize(mix(n, turn(n, s), w)); }      // the wheel slides through your hands a little
+        void main() { vec3 p = position, n = normal; vS = p; vT = part; vU = seam; vA = whl.x > 3.5 ? whl.zw : vec2(1., 0.); if (whl.x > 4.5 && uBare > 0.) { p -= n * .017 * (1. - smoothstep(.05, .5, seam.y)); vA.x = 1.; } if (whl.x > .5 && whl.x < 2.5 || whl.x > 3.5) { float w = whl.x > 3.5 ? whl.y : 1.; float s = whl.x > 3.5 ? uSt * .75 : uSt; p = mix(p, uHub + turn(p - uHub, s), w); n = normalize(mix(n, turn(n, s), w)); }      // the wheel slides through your hands a little
           else if (whl.x > 2.5) { vec3 q = p - uHk; float c = cos(uSw), s = sin(uSw); p = uHk + vec3(q.x * c - q.y * s, q.x * s + q.y * c, q.z); }
           vP = p; vN = n; ${NEAR} }`,
-      fragmentShader: `${LIGHT} uniform sampler2D uNoise, uTex, uMir, uHand; uniform vec4 uPal[${TAGS.length}]; uniform vec3 uEye; uniform float uMirK, uScr; varying vec3 vP, vN, vS; varying vec2 vU; varying vec2 vA; flat varying float vT;
+      fragmentShader: `${LIGHT} uniform sampler2D uNoise, uTex, uMir, uHand; uniform vec4 uPal[${TAGS.length}]; uniform vec3 uEye; uniform float uMirK, uScr, uBare; varying vec3 vP, vN, vS; varying vec2 vU; varying vec2 vA; flat varying float vT;
         void main() { int t = int(vT + .5); vec4 m = uPal[t]; vec3 V = normalize(uEye - vP), n = normalize(vN); if (dot(n, V) < 0.) n = -n; vec3 col = m.rgb; float gl = m.a;
           if (t == ${T.mirror}) { vec3 c = texture2D(uMir, vec2(1. - vU.x, vU.y)).rgb; gl_FragColor = vec4(mix(uSky * .4, c * .82, uMirK), 1.); return; }
           vec3 a3 = abs(n); vec2 q = a3.y > .6 ? vS.xz : a3.x > .6 ? vS.zy : vS.xy; float gr = texture2D(uNoise, q * 5.).r * .5 + texture2D(uNoise, q * 23.).g * .5;      // grain
           if (t < 2 || t == ${T.pillar} || t == ${T.head} || t == ${T.wheel}) col *= .8 + .4 * gr; else if (t == ${T.seat} || t == ${T.seat2} || t == ${T.floor} || t == ${T.sleeve}) col *= .7 + .6 * gr;
           if (t == ${T.seat}) { float l = abs(fract(vS.x * 14.) - .5); col *= .72 + .28 * smoothstep(.0, .09, l); } if (t == ${T.wood}) col *= .6 + .8 * texture2D(uNoise, vec2(q.x * 1.3, q.y * 16.)).r;
-          float sk = 0.; if (t == ${T.skin}) { vec3 h = mix(texture2D(uHand, vU).rgb, vec3(.5), vA.y); float l = dot(h, vec3(.33)); sk = 1.; vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, n), r2 = cross(n, dx); float dt = dot(dx, r1); n = normalize(n - .0022 * sign(dt) * (dFdx(l) * r1 + dFdy(l) * r2) / max(abs(dt), 1e-9));      // creases and knuckles push the light around
-            col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, .86) * .74 * pow(h * 2., vec3(1.9)) * mix(vec3(.62, .34, .27), vec3(1.), vA.x); gl *= .8 + .5 * gr; } if (t == ${T.sleeve}) { col *= .35 + .65 * vA.x; col *= .86 + .14 * sin(vU.x * 6.2832 * 60.) * step(vU.y, .07); }
+          float sk = 0.; if (t == ${T.sleeve} && vU.y < uBare) { sk = 1.; col = uPal[${T.skin}].rgb; col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, .86) * .74; gl = .2 * gr; }      // short sleeves
+          else if (t == ${T.sleeve}) { col *= .35 + .65 * vA.x; col *= .86 + .14 * sin(vU.x * 6.2832 * 60.) * step(vU.y, .07); }
+          if (t == ${T.skin}) { vec3 h = mix(texture2D(uHand, vU).rgb, vec3(.5), vA.y); float l = dot(h, vec3(.33)); sk = 1.; vec3 dx = dFdx(vP), dy = dFdy(vP), r1 = cross(dy, n), r2 = cross(n, dx); float dt = dot(dx, r1); n = normalize(n - .0022 * sign(dt) * (dFdx(l) * r1 + dFdy(l) * r2) / max(abs(dt), 1e-9));      // creases and knuckles push the light around
+            col = mix(vec3(dot(col, vec3(.3, .6, .1))), col, .86) * .74 * pow(h * 2., vec3(1.9)) * mix(vec3(.62, .34, .27), vec3(1.), vA.x); gl *= .8 + .5 * gr; }
           float ao = mix(.22, 1., smoothstep(uBelt.x - .62, uBelt.x + .06, vP.y)); vec3 F = vec3(0., .25, -.97);
           float win = .42 + .58 * max(0., dot(n, F)) + .25 * max(0., n.y) + .2 * abs(n.x); vec3 amb = mix(uGnd, uSky, n.y * .5 + .5) * ao * win * 3.4 * mix(.4, 1., vA.x);
           float s = open(vP + n * .012, uSunD); vec3 L = amb + uSunC * s * max(dot(n, uSunD), 0.);
@@ -223,8 +225,13 @@ const COCKPIT = (() => {
   }
   const lin = (h, o) => { const f = v => Math.pow(v / 255, 2.2); return o.set(f(h >> 16 & 255) + 0.018, f(h >> 8 & 255) + 0.018, f(h & 255) + 0.0185, 0); };
   // what you're wearing. nobody special gets the player's own colors
+<<<<<<< HEAD
   const SLEEVE = { ryan: 0x17181a, adam: 0x2b3340, madi: 0x3a3540, louis: 0x2f3a33, daryl: 0x39434d, sara: 0xa9c4ad };
   function dress(v) { const look = cur.cfg.look || {}; TAGS.forEach((k, i) => { const q = look[k] || BASE[k], o = U2.uPal.value[i]; lin(q[0], o); o.w = q[1]; }); const hx = s => typeof s === "number" ? s : parseInt(String(s).slice(1), 16); if (v.color !== undefined && !look.paint) lin(hx(v.color), U2.uPal.value[T.paint]).w = 0.6; const me = SLEEVE[SAVE.me]; lin(me === undefined ? hx(player.shirt) : me, U2.uPal.value[T.sleeve]).w = 0.03; lin(hx(player.skin), U2.uPal.value[T.skin]).w = 0.22; }
+=======
+  const SLEEVE = { ryan: 0x17181a, adam: 0x2b3340, madi: 0x3a3540, louis: 0x2f3a33, daryl: 0x39434d };
+  function dress(v) { const look = cur.cfg.look || {}; TAGS.forEach((k, i) => { const q = look[k] || BASE[k], o = U2.uPal.value[i]; lin(q[0], o); o.w = q[1]; }); const hx = s => typeof s === "number" ? s : parseInt(String(s).slice(1), 16); if (v.color !== undefined && !look.paint) lin(hx(v.color), U2.uPal.value[T.paint]).w = 0.6; const me = WEAR.sleeve || SLEEVE[SAVE.me]; lin(me === undefined ? hx(player.shirt) : me, U2.uPal.value[T.sleeve]).w = 0.03; U2.uBare.value = WEAR.sleeve ? 0.8 : 0; lin(hx(player.skin), U2.uPal.value[T.skin]).w = 0.22; }
+>>>>>>> origin/main
 
   // ---------------------------------------------------------------- the pictures on the dash
   const TAU2 = Math.PI * 2, F_ = (s, w = 800) => `${w} ${s}px "Barlow Condensed", "Arial Narrow", sans-serif`;
