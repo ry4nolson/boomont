@@ -1,6 +1,6 @@
 // can the missions be won? a robot plays the real game start to finish and says what happened, using a controller, the keyboard or touch. behind is touch from behind the car, where the stick is a steering wheel.
 // node tools/missioncheck.js [gator,k9,tv] [--with pad,keys,touch,behind,chase] [--seeds 1,2] [--jobs 4] [--talk] [--flop]
-// all ten once on a controller takes a couple of minutes. --talk prints everything it was told to do. --flop blows it on purpose at every checkpoint and picks it back up. fails if a mission can't be won on any try.
+// all eleven once on a controller takes a couple of minutes. --talk prints everything it was told to do. --flop blows it on purpose at every checkpoint and picks it back up. fails if a mission can't be won on any try.
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright");
 const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : process.argv[i + 1]; }, talk = process.argv.includes("--talk"), flop = process.argv.includes("--flop"), WEB = path.join(__dirname, "../web");

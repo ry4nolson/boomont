@@ -92,7 +92,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - paint shops clear your stars. pawn shops sell guns. both sit where osm says those businesses are.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
-- ten missions. seven come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels. action shots, past due and clean getaway are made up. how they work is under "the missions".
+- eleven missions. eight come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage. action shots, past due and clean getaway are made up. how they work is under "the missions".
 - three radio stations, engines, sirens and rain, all synthesized.
 
 ## the code
@@ -120,6 +120,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `eleventh.js` is the corner of 11th hour and i-10: famished hamish's and the whispering overpass apartments
 - `booth.js` is all your bad sides, the 360 photo booth, and the camera move that goes with it
 - `colon.js` is the colonoscopy, the strip mall with the columns, and aspartame's downtown, where the boss eats
+- `crowbar.js` is the boomont crowbar club: the picket line, the gold statue, the crown and prying it off
 - `hoops.js` is wilco park: the court, the ball, the hoa and the game you play against them
 - `ballin.js` is how everybody moves with a basketball, down to which way their palms face
 - `brawl.js` is the two bars, lil' woozy's and poor decisions, and the fights in their parking lots
@@ -544,6 +545,12 @@ the camera part works anywhere: `BOOTH.shoot({ secs, turns, slow, r, up, done })
 
 the colonoscopy is the l shaped strip on felon at downleaux with hyena's in it, and aspartame's is the old three story place downtown at boobie and no parkin'. both buildings were already on the map, so there's no tool to run. `web/colon.js` puts up the columns and the walk roof, the table out front, the big sax and the signs. the columns come down if you hit them. clean getaway goes to both. on the big map their names wait till you zoom in a little (`late` in world.js), there's no room for them all the way out. `plans/clean-getaway.jpg` is what it looks like.
 
+the boomont crowbar club is a protest club across pearl clutcher from the courthouse. every day from 7 to 8:30 at night they walk a circle around a gold statue effoff put up of its own boss. honk and they love you. drive at them, shoot or hit somebody and they're gone before you get there, back in about a minute. nobody gets run over at the protest, that's on purpose. the jokes are on the refinery, the county and the roads, not on them. the club, the statue and the mission are made up, and nobody real is in it.
+
+the mission is leverage: give six people a ride, climb the scaffold, pry the crown off (hold, let go in the green, five times) and drop it in the biggest pothole on libre. win it and the crown stays in the road for good, and the statue gets a traffic cone.
+
+all of it is `web/crowbar.js`, no map tool to run. what the signs say is `SIGNS`, how hard the prying is is `green`. everything with words on it is one panel in the tall signs picture, and all the signs people carry are one mesh, so it costs next to nothing. anybody in the line has `p.picket`. `mend` in world.js puts a block back together, so the mission works even if you just ran the statue over. `plans/crowbar.jpg` is what it looks like.
+
 a place like that has two halves. `place(c)` runs once and does the lights, strings and parking. `raise(c, { loose, box, bucket })` runs every time the block gets built and does anything with a shape. put a `loose` in `place` and it's too late: it won't fall over, and it gets built into some other block.
 
 wilco park is a basketball court on old downleaux, and the hoa thinks it's theirs. park and hoa are both made up. walk onto the ball and you can shoot around. stand still in the middle and you play them one at a time, the treasurer to 3, the secretary to 4, the president to 5. inside is 1, past the arc is 2. any action button shoots: hold it, let go in the green. close to the rim it's a dunk. on defense the same buttons steal, and jump blocks. new ball means taking it back out past the line first. walk off and that's a forfeit. it works with missions off, and past due is the same three games plus getting out of there after.
@@ -598,7 +605,7 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 - **what it says on screen:** on a phone the clock and the meter share a line up top, and the radio, the job and little messages stack under them. the radio is one line at a time there, like subtitles, in step with the recording (`oneLine` in hud.js). a computer gets the whole call at once. a job over 45 letters goes away after ten seconds of driving (`objFade` in hud.js). stop, or open the menu, and it's back.
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
 
-`node tools/missioncheck.js` has a robot play all ten start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+`node tools/missioncheck.js` has a robot play all eleven start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
 
 ## what's solid and what breaks
 
