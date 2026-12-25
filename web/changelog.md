@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- big mama's house is purple now, with string lights all over it and an eight foot wood fence around the back. she asked for it.
+- there's a jacked up green golf cart in the driveway at the science fair. take it. it's always back when you come back.
 - the game can't get stuck on the black screen anymore. if a file won't come down it tries again, and if it still won't, it says why and gives you a button. if your graphics card quits, you go right back to where you were.
 - some of the cars grew beards. half the police have mustaches. there's also a giant bottle by the interstate and nobody will say what's in it.
 - the game calls you with jobs now. tap the button and you're on it, or ignore it and keep driving. do all 11 and you win, for real, with fireworks. the ones you already did count.

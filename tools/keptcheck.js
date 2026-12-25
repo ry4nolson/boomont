@@ -1,4 +1,4 @@
-// do the rat rod and the side by side always come back? opens the real game and loses each one every way there is: missions, wrecks, jail, the hospital, walking off.
+// do the rat rod, the side by side and the golf cart always come back? opens the real game and loses each one every way there is: missions, wrecks, jail, the hospital, walking off.
 // node tools/keptcheck.js
 // also checks it never moves while you're near it or looking, that there's only ever one, that a friend's is left alone, and that you can drive it out. about half a minute.
 // needs: npm install --no-save playwright three@0.158.0
@@ -24,7 +24,7 @@ function run(which) {
   { const f = makeVehicle(type, 300, 300, 0, { away: 1, keep: 1, mode: "away" }); cars.push(f); step(1.5); say("a friend's is left alone", f.x === 300 && f.y === 300 && home()); cars.splice(cars.indexOf(f), 1); }
   { reset(); const b = makeVehicle("van", at.x, at.y, 0, { keep: 1 }); cars.push(b); stand(700, 300); step(1.5); say("somebody's in the spot, so it's right next to it", rods().length === 1 && far(rod(), at) < 8 && far(rod(), b) > 4, far(rod(), b).toFixed(1) + " m"); cars.splice(cars.indexOf(b), 1); stand(...town); step(0.5); }
   { reset(); stand(700, 300); step(1.5); MAIN.warp(at.x - 40, at.y); step(1); say("it's there when you jump over", home()); step(2); const v = rod(); say("and there's nothing on top of it", v.hp === v.spec.hp && far(v, at) < 0.3);
-    stand(v.x + (which ? 1.7 : -1.7), v.y); step(0.2); say("it's the car you'd get in", GAME.nearestCar() === v); GAME.useDoor(); step(1); say("get in, no alarm, no cops", car === v && !S.stars); const hp = v.hp, path = [[at.x, 776], [-2566, 782], [-2590, 786], [-2603, 786]]; let k = 0, t = 0; for (; k < path.length && t < 40; t += 1 / 60) { const [x, y] = path[k], d = Math.hypot(x - v.x, y - v.y); if (d < 3.5) { k++; continue; } const h = angDiff(Math.atan2(x - v.x, -(y - v.y)), v.a); keys.right = h > 0.08; keys.left = h < -0.08; keys.up = Math.hypot(v.vx, v.vy) < 6; __k.step(1); } keys.up = keys.left = keys.right = false; say("you can drive it out to the street", k === path.length, `${t.toFixed(0)} s, ${Math.round(hp - v.hp)} damage`); }
+    stand(v.x + (which ? 1.7 : -1.7), v.y); step(0.2); say("it's the car you'd get in", GAME.nearestCar() === v); GAME.useDoor(); step(1); say("get in, no alarm, no cops", car === v && !S.stars); const hp = v.hp, path = type === "cart" ? [[-1840, -712], [-1842, -740], [-1845, -765]] : [[at.x, 776], [-2566, 782], [-2590, 786], [-2603, 786]]; let k = 0, t = 0; for (; k < path.length && t < 40; t += 1 / 60) { const [x, y] = path[k], d = Math.hypot(x - v.x, y - v.y); if (d < 3.5) { k++; continue; } const h = angDiff(Math.atan2(x - v.x, -(y - v.y)), v.a); keys.right = h > 0.08; keys.left = h < -0.08; keys.up = Math.hypot(v.vx, v.vy) < 6; __k.step(1); } keys.up = keys.left = keys.right = false; say("you can drive it out to the street", k === path.length, `${t.toFixed(0)} s, ${Math.round(hp - v.hp)} damage`); }
   return out;
 }
 (async () => {
@@ -35,7 +35,7 @@ function run(which) {
     await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(setup); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 });
     return p.evaluate(run, k);
   };
-  const all = await Promise.all([0, 1].map(one)); await browser.close(); srv.close();
-  all.forEach((l, k) => { console.log(k ? "\nthe side by side" : "the rat rod"); for (const [what, ok, more] of l) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`); });
+  const all = await Promise.all([0, 1, 2].map(one)); await browser.close(); srv.close();
+  all.forEach((l, k) => { console.log(["the rat rod", "\nthe side by side", "\nthe golf cart"][k]); for (const [what, ok, more] of l) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`); });
   for (const e of broke) console.log("error in the game: " + e); process.exit(all.flat().every(r => r[1]) && !broke.size ? 0 : 1);
 })();
