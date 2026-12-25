@@ -190,11 +190,11 @@ const WORLD = (() => {
     const put = (f, by, mat, n, col) => { const b = bucket(mat); for (const g of carve(f, by)) for (let j = 1; j + 1 < g.length; j++) b.tri(g[0], g[j], g[j + 1], n, col); }, cutTop = [...road, ...tops], cutGrass = [...road, ...walks];
     const W = r.nice ? [1.16, 1.14, 1.08] : WHITE, bands = r.nice ? [[0.25, 0.75, "concrete", W], [0.75, 1.95, "brick", [1.15, 1.02, 0.95]], [1.95, ww, "concrete", W]] : [[0.25, ww, "concrete", W]], d0 = r._d[i];
     for (const k of [1, -1]) {
-      const at = beside(r, i, k), n = Math.max(1, Math.ceil(L / 1.2)), F = Array.from({ length: n + 1 }, (_, j) => [0.3, ww - 0.02, ww + SKIRT * 0.3, ww + SKIRT * 0.7, ww + SKIRT].map(o => kerbAt(...at(j / n, hw + o), true))), same = (a, b) => (a[0] === 1 && a[1] === 1 || a[0] === 0 && a[1] === 0) && a[0] === b[0] && b[1] === a[1] && a[4] === 0 && b[4] === 0;
+      const at = beside(r, i, k), n = Math.max(1, Math.ceil(L / 1.2)), F = Array.from({ length: n + 1 }, (_, j) => [0.3, ww - 0.02, ww + SKIRT * 0.35, ww + SKIRT].map(o => kerbAt(...at(j / n, hw + o), true))), same = (a, b) => (a[0] === 1 && a[1] === 1 || a[0] === 0 && a[1] === 0) && a[0] === b[0] && b[1] === a[1] && a[3] === 0 && b[3] === 0;
       for (let j = 0; j < n;) { let e = j + 1; while (e < n && same(F[j], F[e]) && same(F[e], F[e + 1])) e++; if (e > j + 1 && !same(F[j], F[j + 1])) e = j + 1;
         const a = F[j], b = F[e], t0 = j / n, t1 = e / n, y = (f, o) => walkY(lerp(f[0], f[1], clamp((o - 0.3) / (ww - 0.32), 0, 1)));
         for (const [o0, o1, mat, col] of bands) { const [w, h] = tw[mat], V = (t, f, o) => { const [x, z] = at(t, hw + o); return mat === "brick" ? [x, y(f, o), z, (d0 + t * L) / w, o / h] : [x, y(f, o), z, x / w, -z / h]; }; put([V(t0, a, o0), V(t1, b, o0), V(t1, b, o1), V(t0, a, o1)], cutTop, mat, UP, col); }
-        if (a[1] + b[1] > 0.04) { const O = [0, 0.3, 0.7, 1], G = (t, f, m) => { const [x, z] = at(t, hw + ww + O[m] * SKIRT); return [x, lerp(-0.04, Y.road + CURB, f[1 + m]), z, x / 14, -z / 14]; }, [x0, z0] = at(0.5, 0), [x1, z1] = at(0.5, 1); for (let m = 0; m < 3; m++) { const q = m === 1 ? 0.13 : 0.07; put([G(t0, a, m), G(t1, b, m), G(t1, b, m + 1), G(t0, a, m + 1)], cutGrass, "bank", [(x1 - x0) * q, 0.99, (z1 - z0) * q], WHITE); } }
+        if (a[1] + b[1] > 0.04) { const O = [0, 0.35, 1], G = (t, f, m) => { const [x, z] = at(t, hw + ww + O[m] * SKIRT); return [x, lerp(-0.04, Y.road + CURB, f[1 + m]), z, x / 14, -z / 14]; }, [x0, z0] = at(0.5, 0), [x1, z1] = at(0.5, 1); for (let m = 0; m < 2; m++) { const q = m ? 0.12 : 0.07; put([G(t0, a, m), G(t1, b, m), G(t1, b, m + 1), G(t0, a, m + 1)], cutGrass, "bank", [(x1 - x0) * q, 0.99, (z1 - z0) * q], WHITE); } }
         j = e; }
     }
   }
@@ -320,7 +320,7 @@ const WORLD = (() => {
   // is this bit of road under somebody else's lanes? then their paint wins
   function covered(x, z, y, r) { for (const s of query(x, z, x, z, "segs")) { const q = s.r; if (q === r || q.c > 5 || (q.n && q.n === r.n && q.o === r.o) || q.c > r.c || (q.c === r.c && q.w <= r.w)) continue; if (Math.abs(lerp(s.az, s.bz, 0.5) - (y - Y.paint)) > 1.5) continue; if (segDist2(x, z, s.ax, s.ay, s.bx, s.by) < (q.w / 2 - 0.5) ** 2) return true; } return false; }
   // grass slopes down from anything raised only a little, and up against the bottom of the walls. same shape as hill() in core.js, cut in strips and shaded round
-  const STRIPS = [0, 0.14, 0.32, 0.5, 0.68, 0.86, 1];
+  const STRIPS = [0, 0.22, 0.5, 0.78, 1];
   function bank(r, i) {
     const B = r.bank, o = r._o, p = r.p, b = bucket("bank");
     for (const k of [1, -1]) {
