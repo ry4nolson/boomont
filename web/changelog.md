@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- there's a lady out front of HELL who can't believe they're sold out of essential oils. she's tried the other stores too. go listen.
 - the ground got smoothed out. ramps, overpasses and the grass next to the interstate are round now, no more hard corners. the curbs are still curbs.
 - hoops doesn't look so dumb now. real dribbling, real jump shots, and you can hang on the rim after a dunk. the hoa learned how to guard too.
 - bad drivers. about one in eight is speeding, looking at their phone, or lost with the blinker on. they wreck without your help now.
