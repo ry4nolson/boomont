@@ -43,7 +43,7 @@ const WRECK = (() => {
       if (k) { const B = box[k] || (box[k] = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]); for (const i of [a, b, c]) for (let e = 0; e < 3; e++) { B[e] = Math.min(B[e], p[i * 3 + e]); B[e + 3] = Math.max(B[e + 3], p[i * 3 + e]); } }
     }
     V.forEach((A, q) => { const s = size[q], d = new Float32Array(next * s); d.set(A); src.forEach(([i], k) => { for (let e = 0; e < s; e++) d[(n + k) * s + e] = A[i * s + e]; }); geo.setAttribute(names[q], new THREE.BufferAttribute(d, s)); });
-    const zz = new Float32Array(next); zz.set(zone); src.forEach(([, k], q) => { zz[n + q] = k; }); geo.setAttribute("zone", new THREE.BufferAttribute(zz, 1)); geo.setIndex(new THREE.BufferAttribute(next < 65536 ? new Uint16Array(ids) : new Uint32Array(ids), 1));
+    const zz = new Uint8Array(next); zz.set(zone); src.forEach(([, k], q) => { zz[n + q] = k; }); geo.setAttribute("zone", new THREE.BufferAttribute(zz, 1)); geo.setIndex(new THREE.BufferAttribute(next < 65536 ? new Uint16Array(ids) : new Uint32Array(ids), 1));
     // how high the body is along the front and back edge of an opening, out by the fender. scoops and such don't count
     const rim = (r, z) => { let y = 0; if (r) for (let i = 0; i < n; i++) if (Math.abs(p[i * 3 + 2] - z) < 0.06 && Math.abs(Math.abs(p[i * 3]) - hw) < 0.03) y = Math.max(y, p[i * 3 + 1]); return y || y0; }, H = R.find(r => r[0] === Z.hood), K = R.find(r => r[0] === Z.trunk);
     if (!BOX[type]) BOX[type] = { uCar: { value: new THREE.Vector4(z0, z1, hw, y0) }, uBay: { value: H ? new THREE.Vector4(H[5], H[6], rim(H, H[5]), rim(H, H[6])) : new THREE.Vector4(z0 + 0.2, g0, y0, y0) }, uBoot: { value: K ? new THREE.Vector4(K[5], K[6], rim(K, K[5]), rim(K, K[6])) : new THREE.Vector4(g1, z1, y0, y0) } };
