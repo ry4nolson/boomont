@@ -29,11 +29,11 @@ before that the body shell, top and glass were based on "Honda S2000" (https://s
 
 ## the crew and the pets
 
-everything in `web/crew/` (ryan, adam, madi, louis, daryl, sara, maloo, moon) is ry4nolson's own art, shrunk by `tools/crew/`. the mit license doesn't cover it, all rights reserved. ask before you use it in anything else. the way the people move is the same cc0 quaternius set as everybody else. ryan's tattoo drawings in `tools/crew/ryan/` are the same deal. the cursive one is lettered in yellowtail, sil open font license.
+everything in `web/crew/` (ryan, adam, madi, louis, daryl, sara, maloo, moon) is ry4nolson's own art, shrunk by `tools/crew/`. the mit license doesn't cover it, all rights reserved. ask before you use it in anything else. so are the four made up locals in there (boss, oils, hoa, crawdad) and six of the people on the street (`people-skirt`, `dad`, `gym`, `polo`, `jeans` and `tank` in `web/p/`, and their bodies in `web/people.json`), which he made in meshy. nobody real. the way the people move is the same cc0 quaternius set as everybody else. ryan's tattoo drawings in `tools/crew/ryan/` are the same deal. the cursive one is lettered in yellowtail, sil open font license.
 
 ## the people
 
-`web/people.json` and `web/p/people-*.webp`, made by `tools/people/`. all of it is cc0, so no credit is needed, but here it is.
+`web/people.json` and `web/p/people-*.webp`, made by `tools/people/`. all of it but the six above is cc0, so no credit is needed, but here it is.
 
 - bodies, faces, skeleton, eyes: makehuman (https://github.com/makehumancommunity/makehuman, LICENSE.ASSETS.md). skins are makehuman's, by way of https://github.com/ffunch/vrm-avatar-maker (ASSETS.md), which also made the short beard, the goatee and the t-shirts with the logo covered up.
 - clothes, shoes, hair, eyebrows: makehuman community items, by way of https://github.com/lohanidamodar/makehuman-threejs. each item's own file says cc0. from the makehuman team (casual suits, worksuit, sportsuit, shoes01 to 06, short01, short02, short04, bob02, long01, ponytail01, afro01), toigo (suit, t-shirt, sweater, wool pants, long skirt, shift dress, mary janes, bobs), namuhekam (polo), crude (women's t-shirt), spamrakuen (glasses), culturalibre (hair 05). the camisole dress too. that repo also has items marked agpl and cc by. don't use those.

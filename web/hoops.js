@@ -9,7 +9,7 @@ const HOOPS = (() => {
   const CREW = [
     { n: "the treasurer", who: "polo", shirt: "#2f7a78", pants: "#c9b894", tall: 0.93, wide: 1.45, run: 3.7, drive: 3.4, aim: 0.38, hands: 0.1, up: 0.3, to: 3, hair: "#6f6b66" },
     { n: "the secretary", who: "track", shirt: "#2f7a78", pants: "#23262c", tall: 1, wide: 0.92, run: 5.1, drive: 4.7, aim: 0.45, hands: 0.24, up: 0.45, to: 4, hair: "#7a3a1c" },
-    { n: "the president", who: "suit", shirt: "#23262c", pants: "#23262c", tall: 1.24, wide: 1.05, run: 4.5, drive: 4.2, aim: 0.5, hands: 0.16, up: 0.75, to: 5, hair: "#120e0c" },
+    { n: "the president", who: "hoa", shirt: "#23262c", pants: "#23262c", tall: 1.2, wide: 1.05, run: 4.5, drive: 4.2, aim: 0.5, hands: 0.16, up: 0.75, to: 5, hair: "#120e0c" },
   ];
   const SAID = {
     hi: ["your dues are late and so's your jumper.", "let the minutes show you got cooked.", "that hoop's four inches over code. so am i."],
@@ -259,6 +259,7 @@ const HOOPS = (() => {
     ballM.count = 1; const r = b.own ? spin : (b.x + b.y) / BALL; R3.place(ballM, 0, b.x, b.y, b.z + 0.05, b.own ? b.own.a : Math.atan2(b.vx, -b.vy), b.rest ? 0.4 : -r, 0, 1); R3.done(ballM);
     let n = 0; [H, FAR].forEach((h, i) => { if (!upright(h)) return; const w = swish[i], t = U.uT.value * 22; R3.place(netM, n, h.x, h.y, RIM, 0, Math.sin(t) * w * 0.22, Math.cos(t * 0.8) * w * 0.16, 1 + w * 0.08); n++; }); netM.count = n; R3.done(netM);
   });
+  hooks.ready.push(() => FOLK.lend("hoa", "suit", () => C));
   return { NAME, C, H, CREW, build, place, raise, spare, start, stop, gather, no, get on() { return !!g || b.own === player; }, get game() { return g; }, get ball() { return b; }, get hold() { return me ? me.hold : 0; }, green, get mob() { return mob; }, angry(k) { mad = k; if (k) for (const p of mob) { p.hitT = 0.6; p.chat = 0; } }, get mad() { return mad; },
     get pace() { return g ? (g.slow > 0 ? 0.35 : me && me.hold > 0 ? 0.22 : b.own === player ? 0.8 : 0.88) : me && me.hold > 0 ? 0.22 : 1; },
     hop: () => !!g && (b.own === player || g.phase !== "live") || b.own === player };
