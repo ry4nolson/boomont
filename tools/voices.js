@@ -10,6 +10,7 @@
 //   --keep folder/name.mp3                use that take in the game
 // node tools/voices.js --find "southern woman"      look through the voice library for ids to put in tools/voices/cast.json
 // what gets said is web/lines.js, how it's read is tools/voices/acting.txt, who reads it is tools/voices/cast.json.
+// "sung" in cast.json is a real person's own recording. this never makes, changes or deletes those.
 // needs: ffmpeg, and ELEVENLABS_API_KEY in your shell. never put the key in a file in here. behind a proxy, NODE_USE_ENV_PROXY=1.
 const fs = require("fs"), path = require("path"), vm = require("vm"), { createHash } = require("crypto"), { execFileSync } = require("child_process");
 const WEB = path.join(__dirname, "../web"), OUT = path.join(WEB, "voices"), LIST = path.join(OUT, "list.json"), RAW = path.join(__dirname, "../data/raw/voices"), API = "https://api.elevenlabs.io";
@@ -27,7 +28,7 @@ const acting = new Map(fs.readFileSync(path.join(__dirname, "voices/acting.txt")
 const sound = t => t.replace(/\bi-10\b/gi, "I-10").replace(/\bus 69\b/i, "U.S. sixty-nine").replace(/\bfm 364\b/i, "F.M. three sixty-four").replace(/\bmlk\b/i, "M.L.K.").replace(/\bk c so-so\b/i, "K.C. so-so").replace(/\bpd\b/i, "P.D.").replace(/\bv8\b/i, "V8").replace(/\bgt\b/i, "G.T.").replace(/\b4x4\b/, "four by four").replace(/\b1500\b/, "fifteen hundred");
 const say = new Map(), fill = (t, k, v) => t.split(`{${k}}`).join(v);
 for (const [who, line] of LINES.all) for (const piece of line.split("|").map(p => p.trim())) {
-  const k = plain(piece), how = acting.get(k) || piece; used.add(k); let l = [[piece, how]];
+  if (CAST.sung[`${who}: ${piece}`]) continue; const k = plain(piece), how = acting.get(k) || piece; used.add(k); let l = [[piece, how]];
   for (const slot of ["st", "car", "way", "mph", "road"]) if (piece.includes(`{${slot}}`)) l = l.flatMap(([p, h]) => (slot === "road" ? LINES.roads.get(line) : VALUES[slot]).map(v => [fill(p, slot, v), fill(h, slot, sound(String(v)))]));
   const as = who === LINES.C ? CAST.callers[piece] : who; if (!CAST.voices[as]) die(`nobody's cast for ${who}: ${piece}`);
   for (const [p, h] of l) say.set(`${who}: ${p}`, { as, how: `${CAST.voices[as].lead || ""} ${h[0].toUpperCase() + h.slice(1)}`.trim(), piece });
@@ -61,6 +62,6 @@ const pack = (from, to) => { const cut = "silenceremove=start_periods=1:start_th
   const hand = async () => { for (let w; (w = todo.shift());) { const [k, s, take] = w, f = file(s); try { if (test) { const to = path.join(test, f.replace(".mp3", `-${take}.mp3`)); await record(s, to, take); console.log(`${to}  ${k}`); } else { const raw = path.join(RAW, f); if (!fs.existsSync(raw)) { if (spent >= cap) { todo.length = 0; return; } spent += await record(s, raw); } pack(raw, path.join(OUT, f)); } if (++n % 25 === 0) console.log(n + " done"); } catch (e) { bad.push(k); console.error(`${k}\n  ${e.message}`); if (/said 40[13]/.test(e.message)) todo.length = 0; } } };
   await Promise.all([1, 2].map(hand)); if (test) return;
   // the list is every line that has a file, and files nobody asks for anymore go away
-  const now = {}; for (const [k, s] of [...say].sort((a, b) => a[0] < b[0] ? -1 : 1)) if (there(file(s))) now[k] = file(s); fs.writeFileSync(LIST, JSON.stringify(now, null, 0).replace(/","/g, '",\n"')); const keep = new Set(Object.values(now)); for (const f of fs.readdirSync(OUT)) if (f.endsWith(".mp3") && !keep.has(f)) fs.unlinkSync(path.join(OUT, f));
-  console.log(`${keep.size} files in web/voices, ${spent} credits. ${say.size - Object.keys(now).length} lines still have no voice`); if (bad.length) process.exit(1);
+  const now = {}; for (const [k, f] of [...[...say].map(([k, s]) => [k, file(s)]), ...Object.entries(CAST.sung)].sort((a, b) => a[0] < b[0] ? -1 : 1)) if (there(f)) now[k] = f; fs.writeFileSync(LIST, JSON.stringify(now, null, 0).replace(/","/g, '",\n"')); const keep = new Set(Object.values(now)); for (const f of fs.readdirSync(OUT)) if (f.endsWith(".mp3") && !keep.has(f)) fs.unlinkSync(path.join(OUT, f));
+  console.log(`${keep.size} files in web/voices, ${spent} credits. ${[...say.values()].filter(s => !there(file(s))).length} lines still have no voice`); if (bad.length) process.exit(1);
 })().catch(e => die(e.message));
