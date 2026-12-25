@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>409</title>
+<title>boomont</title>
 <meta name="claude:search" content="A small, drivable parody of Beaumont, Texas in the browser, built from its real streets and houses, traffic, day and night, storms, radio stations and a gps map. Seen from above like the early GTA games, with touch controls and controller support. Cops and nine missions if you turn them on.">
 <meta name="description" content="a small, wrong version of beaumont, texas that you can drive around in. free, in your browser.">
 <meta property="og:title" content="boomont">
@@ -73,17 +73,17 @@
   #fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .35s; } #fade.on { opacity: 1; transition: none; }
 
   #title { position: fixed; inset: 0; cursor: pointer; background: linear-gradient(90deg, rgba(8,8,12,.72), rgba(8,8,12,.12) 62%, transparent); display: flex; flex-direction: column; justify-content: center; padding: 24px calc(6vw + var(--sr)) 24px calc(6vw + var(--sl)); }
-  #title h1 { margin: 0; font-size: clamp(130px, 25vw, 330px); font-weight: 800; font-style: italic; line-height: .8; text-shadow: 0 6px 30px rgba(0,0,0,.5); } #title h1 span { display: block; } #title h1 span:last-child { color: var(--sodium); }
+  #title h1 { margin: 0; font-size: clamp(72px, 22vw, 300px); font-weight: 800; font-style: italic; line-height: .8; text-shadow: 0 6px 30px rgba(0,0,0,.5); } #title h1 span { display: block; } #title h1 span:last-child { color: var(--sodium); }
   #title p { font-size: clamp(20px, 2.2vw, 28px); margin: 30px 0 0; max-width: 27em; text-wrap: balance; } #go { margin-top: 34px; font-size: 26px; font-weight: 800; animation: bl 1.6s ease-in-out infinite; } @keyframes bl { 50% { opacity: .35; } }
   /* the demo that plays when nobody's touching anything. same title screen, out of the way of the picture */
-  body.demo #title { background: none; } #demo { position: fixed; inset: 0; background: linear-gradient(0deg, rgba(8,8,12,.62), transparent 34%); pointer-events: none; } body.demo #title :is(p, footer), body.demo #b-full { display: none; } body.demo #title h1 { position: absolute; left: calc(5vw + var(--sl)); top: calc(20px + var(--st)); font-size: clamp(44px, 7vw, 84px); transition: font-size .9s; } body.demo.last #title h1 { font-size: clamp(130px, 25vw, 330px); } body.demo #title #go { position: absolute; right: calc(5vw + var(--sr)); bottom: calc(26px + var(--sb)); margin: 0; font-size: clamp(22px, 2.8vw, 34px); text-shadow: 0 2px 12px rgba(0,0,0,.8); }
+  body.demo #title { background: none; } #demo { position: fixed; inset: 0; background: linear-gradient(0deg, rgba(8,8,12,.62), transparent 34%); pointer-events: none; } body.demo #title :is(p, footer), body.demo #b-full { display: none; } body.demo #title h1 { position: absolute; left: calc(5vw + var(--sl)); top: calc(20px + var(--st)); font-size: clamp(44px, 7vw, 84px); transition: font-size .9s; } body.demo.last #title h1 { font-size: clamp(72px, 22vw, 300px); } body.demo #title #go { position: absolute; right: calc(5vw + var(--sr)); bottom: calc(26px + var(--sb)); margin: 0; font-size: clamp(22px, 2.8vw, 34px); text-shadow: 0 2px 12px rgba(0,0,0,.8); }
   #dk { position: fixed; inset: 0; background: #000; opacity: 0; transition: opacity .3s; pointer-events: none; } #dk.on { opacity: 1; } #dsay { position: fixed; left: calc(5vw + var(--sl)); bottom: calc(76px + var(--sb)); max-width: min(74vw, 15em); font-size: clamp(38px, 7.4vw, 92px); font-weight: 800; font-style: italic; line-height: .9; text-wrap: balance; text-shadow: 0 3px 22px rgba(0,0,0,.65); opacity: 0; transition: opacity .35s; pointer-events: none; } #dsay.on { opacity: 1; }
   #dradio { position: fixed; left: calc(5vw + var(--sl)); bottom: calc(76px + var(--sb)); max-width: min(62vw, 620px); background: rgba(8,14,12,.8); border-left: 3px solid #6fe0a8; border-radius: 3px; padding: 8px 16px 9px; font-size: clamp(19px, 2.4vw, 28px); line-height: 1.2; text-wrap: balance; pointer-events: none; } #dradio b { color: #6fe0a8; font-weight: 800; margin-right: 6px; } #dradio.other b { color: var(--dim); }
  
   @media (max-width: 639px) { body.demo #title #go { right: auto; } #dsay, #dradio { bottom: calc(84px + var(--sb)); max-width: 88vw; } #dsay { font-size: 52px; } }
   #dstars { position: fixed; right: calc(5vw + var(--sr)); top: calc(24px + var(--st)); display: flex; gap: 3px; pointer-events: none; } #dstars svg { width: clamp(26px, 4vw, 44px); height: auto; fill: var(--sodium); stroke: #2a1a04; stroke-width: 1.4; }
   #title footer { position: absolute; left: calc(6vw + var(--sl)); bottom: calc(20px + var(--sb)); font-size: 15px; color: var(--dim); } a { color: inherit; }
-  @media (max-height: 560px) { body:not(.demo) #title { padding-bottom: 72px; } body:not(.demo) #title h1 { font-size: min(25vw, 42vh); } #title p { margin-top: 16px; } #go { margin-top: 14px; } #title footer { bottom: calc(12px + var(--sb)); font-size: 13px; } }      /* a phone held sideways. the credits were on top of "tap anywhere" */
+  @media (max-height: 560px) { body:not(.demo) #title { padding-bottom: 72px; } body:not(.demo) #title h1 { font-size: min(22vw, 42vh); } #title p { margin-top: 16px; } #go { margin-top: 14px; } #title footer { bottom: calc(12px + var(--sb)); font-size: 13px; } }      /* a phone held sideways. the credits were on top of "tap anywhere" */
 
   #pause { position: fixed; inset: 0; background: rgba(9,9,12,.8); overflow: auto; } #pause section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px 7vw; padding: max(9vh, 28px) 6vw 40px; max-width: 1200px; }
   #pause h2 { font-size: 72px; line-height: .9; font-weight: 800; font-style: italic; margin: 0 0 8px; } #pause footer { padding: 0 6vw 24px; font-size: 15px; color: var(--dim); } #done { color: var(--sodium); font-size: 22px; margin-bottom: 22px; }
@@ -175,8 +175,8 @@
 </div>
 <div id="demo" hidden><div id="dk"></div><div id="dsay"></div><div id="dradio" hidden><b></b> <span></span></div><div id="dstars" hidden></div></div>
 <div id="title" hidden>
-  <h1><span>409</span></h1>
-  <p>boomont, texas. the good parts, closer together. go drive around.</p>
+  <h1><span>boomont</span></h1>
+  <p>the good parts of town, closer together. go drive around.</p>
   <p id="tnote" hidden></p>
   <div id="go">press anything</div><script>if (matchMedia("(pointer: coarse)").matches) document.getElementById("go").textContent = "tap anywhere";</script>
   <button id="b-who">pick who you are</button>
@@ -195,7 +195,7 @@
 </section><footer><span id="ver"></span>map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap contributors</a>, overture maps, microsoft. aerial photos usda naip and txgio. laser scan usgs and txgio. voices by <a href="https://elevenlabs.io" target="_blank" rel="noopener">elevenlabs.io</a>. odbl. controllers work too.</footer></div>
 <div id="log" hidden tabindex="-1"><div><h2>what's new</h2><p id="log-t"></p><div id="log-l"></div></div><button id="log-x">close</button></div>
 <div id="fade"></div>
-<div id="load"><h2>409</h2><div><b id="bar"></b></div><p id="loadt">unfolding the map</p></div>
+<div id="load"><h2>boomont</h2><div><b id="bar"></b></div><p id="loadt">unfolding the map</p></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
 <script src="names.js"></script>
 <script src="streets.js"></script>
