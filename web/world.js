@@ -77,6 +77,11 @@ const WORLD = (() => {
     if (query(x, y, x, y, "segs").some(s => s.r.c <= 7 && Math.min(s.az, s.bz) < 2 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 0.2) ** 2)) return;
     cur.solids.push({ x, y, c: Math.cos(a), s: Math.sin(a), hw, hl, z0, z1 });
   }
+  // the ones you stand on. p is its corners, y0 to y1 is how tall it is. anything skinny is a sill or a rail, and anything taller is furniture. nothing loose, that stuff moves
+  function floor(p, y0, y1) {
+    if (!cur || held || y1 < 0.08 || y1 > 0.5 || y0 > 0.2 || Math.abs(polyArea(p)) < 0.3) return; const n = p.length; let thin = Infinity; if (n === 8) for (let i = 0; i < 4; i += 2) thin = Math.min(thin, Math.hypot(p[i + 2] - p[i], p[i + 3] - p[i + 1])); if (thin < 0.35) return;
+    cur.floors.push(addFloor(p, y1));
+  }
   // draw is whatever puts it in the block's mesh. this remembers which triangles those were, so they can get up and leave.
   // o.legs is for anything you can drive under: [x, y, half wide, half long] for each one, from the middle
   function loose(k, x, y, a, hw, hl, ht, draw, o = {}) {
@@ -102,7 +107,7 @@ const WORLD = (() => {
     try { return [THREE.ShapeUtils.triangulateShape(c, hs), c.concat(...hs)]; } catch (e) { return [[], []]; }
   };
   function flat(outer, holes, y, mat, col = WHITE) {
-    const [w, h] = tw[mat], [tris, all] = tri2(outer, holes), b = bucket(mat);
+    const [w, h] = tw[mat], [tris, all] = tri2(outer, holes), b = bucket(mat); floor(outer, 0, y);
     for (const t of tris) { const v = t.map(i => [all[i].x, y, all[i].y, all[i].x / w, -all[i].y / h]); b.tri(v[0], v[1], v[2], UP, col); }
   }
   function strip(p, half, y, mat, col = WHITE) {
@@ -355,7 +360,7 @@ const WORLD = (() => {
     const c = Math.cos(a), s = Math.sin(a), [tx, ty] = tw[mat], pt = (u, v) => [x + u * c - v * s, z + u * s + v * c], kit = mat === "kit", U = kit ? () => 0.125 : v => v, V = kit ? () => 0.875 : v => v;      // the kit's first square is plain paint
     const q = [pt(-w / 2, -l / 2), pt(w / 2, -l / 2), pt(w / 2, l / 2), pt(-w / 2, l / 2)], b = bucket(mat);
     for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4], n = [(A[0] + B[0]) / 2 - x, 0, (A[1] + B[1]) / 2 - z], len = Math.hypot(B[0] - A[0], B[1] - A[1]) / tx, d = Math.hypot(n[0], n[2]) || 1; n[0] /= d; n[2] /= d; b.quad([A[0], y, A[1], U(0), V(0)], [B[0], y, B[1], U(len), V(0)], [B[0], y + h, B[1], U(len), V(h / ty)], [A[0], y + h, A[1], U(0), V(h / ty)], n, col); }
-    solid(x, z, w / 2, l / 2, a, y, y + h); const [ux, uy] = tw[top], T = q.map(v => [v[0], y + h, v[1], U(v[0] / ux), V(-v[1] / uy)]); bucket(top).quad(T[0], T[1], T[2], T[3], UP, col);
+    solid(x, z, w / 2, l / 2, a, y, y + h); floor(q.flat(), y, y + h); const [ux, uy] = tw[top], T = q.map(v => [v[0], y + h, v[1], U(v[0] / ux), V(-v[1] / uy)]); bucket(top).quad(T[0], T[1], T[2], T[3], UP, col);
   }
   function disc(x, z, r, y, h, mat, col = WHITE, gx = 0, gz = 0) {
     const [w, t] = tw[mat], b = bucket(mat), N = 20;
@@ -421,7 +426,7 @@ const WORLD = (() => {
     }
   }
   function spire(x, y, z, r, h) { const b = bucket("shingle"), c = [0.4, 0.44, 0.5]; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + TAU / 8, e = a + TAU / 4, m = a + TAU / 8; b.tri([x + Math.cos(a) * r * 1.41, y, z + Math.sin(a) * r * 1.41, 0, 0], [x + Math.cos(e) * r * 1.41, y, z + Math.sin(e) * r * 1.41, 0.5, 0], [x, y + h, z, 0.25, 1.5], [Math.cos(m) * 0.96, 0.28, Math.sin(m) * 0.96], c); } }
-  const shapes = BUILDS({ loose, solid, chunkAt, bucket, tw, box, flat, inset, slope, walls, strip, spire, rng, toned, SHING, Y, polyArea: p => polyArea(p), clearOfRoads: (...a) => clearOfRoads(...a) });
+  const shapes = BUILDS({ loose, solid, floor, chunkAt, bucket, tw, box, flat, inset, slope, walls, strip, spire, rng, toned, SHING, Y, polyArea: p => polyArea(p), clearOfRoads: (...a) => clearOfRoads(...a) });
   const streets = STREETS({ loose, bucket, tw, box, tex, patch, mats, rng, Y, clearOfRoads: (...a) => clearOfRoads(...a) });
   function polyArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
 
@@ -793,7 +798,7 @@ const WORLD = (() => {
   }
   // done in small bites so a new block doesn't hitch the game. it stops at every yield if the frame's time is up
   function* buildChunk(c) {
-    cur = c; c.solids = []; c.things = []; c.broke = c.broke || new Set(); let k0 = 0; for (const s of c.segs) { segGeom(s); if (++k0 % 12 === 0) yield; }
+    cur = c; (c.floors || []).forEach(dropFloor); c.floors = []; c.solids = []; c.things = []; c.broke = c.broke || new Set(); let k0 = 0; for (const s of c.segs) { segGeom(s); if (++k0 % 12 === 0) yield; }
     yield;
     for (const [r, k] of c.ends) {
       const { x, z, h, ww, q, wide, rad, gx, gz, drawn } = roundEnd(r, k), lift = LIFT(r);
@@ -813,7 +818,7 @@ const WORLD = (() => {
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
     c.built = true; BUMP.index(c);
   }
-  function dropChunk(c) { BUMP.clear(c); c.wire = null; for (const m of c.meshes) { scene.remove(m); m.geometry.dispose(); } c.meshes = c.fine = null; c.built = false; }
+  function dropChunk(c) { BUMP.clear(c); c.floors.forEach(dropFloor); c.floors = []; c.wire = null; for (const m of c.meshes) { scene.remove(m); m.geometry.dispose(); } c.meshes = c.fine = null; c.built = false; }
 
   let version = 0, lastSweep = 0, job = null;        // job is the block that's half built
   // build what's near (closest first). returns true if anything changed

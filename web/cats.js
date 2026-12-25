@@ -147,7 +147,7 @@ vec3 coat() {
 
   // ---------------------------------------------------------------- what's on their mind
   let home = null, checkT = 0, meowT = 3, still = 0; const cats = [], pick1 = l => l[Math.random() * l.length | 0], fine = (x, y) => !buildingAt(x, y) && !inWater(x, y);
-  const ground = (x, y, g = 0.06) => { const k = kerbAt(x, y); return k ? 0.105 + CURB * k : groundAt(x, y, 0).road ? 0.105 : g; };
+  const ground = (x, y, g = 0.06) => footing(x, y, 0, g);
   const wet = () => env.rain > 0.25, spotAt = (h, s) => ({ x: h.x + s[0], y: h.y + s[1], z: s[2], ...(s[3] || {}), s, r_: Math.random() + (s[3] && s[3].dry && !wet() ? 0.55 : 0) });
   const standing = s => !s.on || YARD.KINDS.includes(s.on) && !BUMP.DIM[s.on] || BUMP.near(s.x, s.y, s.r || 0.3).some(e => e.k === s.on), free = (c, s) => !cats.some(o => o !== c && o.spot && o.spot.s === s.s) && standing(s) && (!wet() || s.dry);
   const rest = (c, s) => pick1(s.flat ? ["sit", "sit", "loaf", "wash"] : env.hour < 6 || env.hour > 22 ? ["curl", "loaf", "sit", "sphinx"] : home.busy ? ["sit", "wash", "stretch", "sphinx", "sit"] : ["curl", "curl", "flop", "flop", "loaf", "sit", "sit", "wash", "sphinx"]);
