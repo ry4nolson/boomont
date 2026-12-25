@@ -11,6 +11,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- new people, and they look like actual people. six regulars around town, the boss in a hawaiian shirt, the essential oils lady with a belt full of oils, and the hoa president, suit on top and gym shorts on the bottom.
 - everybody on the street got better looking. bellies, wrinkled shirts, sunburned noses, glasses, and they stand around like people now. arms crossed, hands on hips, waiting on something.
 - you don't have to be ryan anymore. it asks who you are when you start, and there's seven new people to pick, like the grandma and the suit.
 - sara's in town. she's in a lawn chair out front of HELL with her purses, and you can play as her. she swings a disco ball purse and it throws light all over the street at night.

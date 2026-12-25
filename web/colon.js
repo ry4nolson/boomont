@@ -65,5 +65,6 @@ const COLON = (() => {
       box(SAX.x + U_[0] * 0.3, 0, SAX.y + U_[1] * 0.3, 1.5, 0.24, 0.8, A, "kit", bk);
     }, { keep: 0.8, hard: 2.5, col: [1, 0.7, 0.2], low: 0.1 });
   }
+  hooks.ready.push(() => FOLK.lend("boss", "suit", () => BOSS));
   return { NAME, CLUB, TABLE, BOSS, SEAT, GUYS, LOT, GATE, N, U: U_, out, busy, spare, place, raise };
 })();

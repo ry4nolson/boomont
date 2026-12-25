@@ -447,6 +447,10 @@ all the mirrors share one small picture of what's behind you. `mir` in `Q` (main
 
 `light.py` paints the shading into those pictures: how much sky each spot can see, wrinkles where cloth really bunches up (armpits, elbows, belly, knees, ankles), red noses, stubble. it's all in the picture, so it costs the phone nothing.
 
+six of them (skirt, dad, gym, polo, jeans, tank) aren't from there anymore, ryan made them in meshy. they kept the old names so saves and missions don't notice. the order is `tools/crew/pull.js` with `SIZE=2048`, `locals.py`, `pack.mjs`, `swap.py`. in meshy, ask for a plain white shirt and light gray pants. `locals.py` works out which is which and puts it in the picture's alpha, and the shader dyes it (`dye` in shaders.js). it also paints over real logos, meshy puts them on shoes, so look at the feet and the hats every time. if you rebake everybody, run `swap.py` again after.
+
+the boss, the oils lady, the hoa president and the crawfish guy are too big to have around all the time. `FOLK.lend(name, stand in, where)` gets them when you're within 170 m and throws them out past 260, and the stand in covers till they show up.
+
 parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 the old gun (never drawn now), 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. they lean on one leg and switch every so often, and some cross their arms or put a hand on a hip. `build` measures each body's waist and chest, so the hands land on the outside of a belly and not in it. if people.json doesn't load, the old drawn ones come back.
 
 guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pistol", "smg", "shotgun") or 0. the crew's hands are all different sizes, so `GRIP` says where the grip goes for each of them. add somebody to the crew and check theirs from both sides, or it ends up inside the hand like ryan's did.
