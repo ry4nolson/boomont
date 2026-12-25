@@ -27,7 +27,7 @@ const NET = (() => {
     again = setTimeout(open, Math.min(20000, 700 * 1.8 ** tries++) * (0.8 + Math.random() * 0.4)); ui();
   }
   const say = o => { if (up && ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
-  const hello = () => ({ t: "me", v: V, u: uid, name: clean(SAVE.name), me: String(SAVE.me || "") });
+  const hello = () => ({ t: "me", v: V, u: uid, name: clean(SAVE.name), me: String(SAVE.me || ""), fit: SAVE.fit });
   function words(m) {
     if (m === "pong") { asked = false; trips.push(clamp((now() - pinged) / 1000, 0, 2)); if (trips.length > 8) trips.shift(); rtt = Math.min(...trips); return; }      // the quickest of the last few. a slow one is mostly the phone being busy, not the wire
     const q = JSON.parse(m), f = all.get(q.id);
@@ -48,7 +48,7 @@ const NET = (() => {
     let f = all.get(q.id); if (f && f.u !== q.u) { drop(f); f = null; } for (const o of [...all.values()]) if (o.u === q.u && o.id !== q.id) drop(o);
     if (!f) { const id = num(q.id, 1, 8) | 0; f = { id, u: String(q.u).slice(0, 24), col: COLS[id - 1], x: 0, y: 0, n: 0, off: null, v: null, left: null, body: null, pet: null, tag: document.createElement("span") }; f.tag.style.color = f.col; f.tag.hidden = true; $("tags").append(f.tag); all.set(id, f); if (!old) f.fresh = true; }
     if (q.v !== V && !told) { told = 1; if (q.v > V) UPDATE.look(); HUD.toast(q.v > V ? "you've got an old copy of the game. get the update in the menu" : "they've got an old copy of the game. tell them to get the update in the menu", 6); }
-    f.v_ = q.v; f.name = clean(q.name) || (all.size > 1 ? "friend " + f.id : "your friend"); f.me = String(q.me); f.tag.textContent = f.name; if (f.fresh) { f.fresh = false; HUD.toast(f.name + " showed up", 3); } ui();
+    f.v_ = q.v; f.name = clean(q.name) || (all.size > 1 ? "friend " + f.id : "your friend"); f.me = String(q.me); f.fit = q.fit; f.tag.textContent = f.name; if (f.fresh) { f.fresh = false; HUD.toast(f.name + " showed up", 3); } ui();
   }
   const boss = () => Math.min(me, ...all.keys());      // whoever's been here longest, more or less. their weather and their clock
   function away(f) { for (const k of ["v", "left"]) if (f[k]) { const i = cars.indexOf(f[k]); if (i >= 0) cars.splice(i, 1); f[k] = null; } if (f.body) { const i = people.indexOf(f.body); if (i >= 0) people.splice(i, 1); f.body = null; } unpet(f); f.tag.hidden = true; f.n = 0; f.off = null; }
