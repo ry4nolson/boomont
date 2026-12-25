@@ -142,7 +142,7 @@ const NET = (() => {
     for (const f of all.values()) { const b = document.createElement("button"); b.textContent = "go to " + f.name; b.style.color = f.col; b.onclick = () => { MAIN.pause(false); const no = pullUp(f); if (no && no !== "no") HUD.toast(no); }; box.append(b); }
   }
   async function send() {
-    const url = link(); try { if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: "409", text: "come drive around boomont with me", url }); return; } } catch (e) { if (e.name === "AbortError") return; }
+    const url = link(); try { if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: "boomont", text: "come drive around boomont with me", url }); return; } } catch (e) { if (e.name === "AbortError") return; }
     try { await navigator.clipboard.writeText(url); $("b-send").textContent = "copied. paste it to them"; } catch (e) { $("w-say").textContent = "send them this: " + url; $("b-send").textContent = "couldn't copy it. it's right up there"; } setTimeout(() => { $("b-send").textContent = "send them the link"; }, 4000);
   }
   $("b-with").onclick = () => { join(code(10)); send(); }; $("b-send").onclick = send; $("b-alone").onclick = () => { leave(); HUD.toast("just you now", 2); };

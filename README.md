@@ -1,4 +1,4 @@
-# 409
+# boomont
 
 drive around boomont, a small parody of beaumont, tx. the real neighborhoods, cut out at full size and slid together. the camera looks straight down, like gta 1 and 2, and everything leans and throws shadows so it feels taller than it is. real streets, real aerial photos on the ground, real building heights and real trees.
 
