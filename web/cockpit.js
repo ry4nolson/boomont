@@ -25,12 +25,14 @@ const COCKPIT = (() => {
     swat: { eye: [-0.5, 0.68, 0.5], wheel: [0.21, 0.6, 0.4, 0.48], g: "truck", look: { head: [0x3a3c3f, 0.05], pillar: [0x2a2c2f, 0.1], seat: [0x1b1c1f, 0.12], seat2: [0x1b1c1f, 0.12] }, spokes: 3, mir: 0, bits: "swat" },
     bus: { eye: [-0.62, 0.62, 0.95], wheel: [0.25, 0.85, 0.46, 0.5], g: "truck", look: { head: [0xc9c7bd, 0.1], pillar: [0xc58a10, 0.3], face: [0x2f3032, 0.12], seat: [0x2f4631, 0.2], seat2: [0x2f4631, 0.2], accent: [0x2a2a2a, 0.3] }, spokes: 3, mir: 0, bits: "bus" },
     // no doors and no roof lining. what you see around you is the outside of it, so all this makes is the dash, the bench and the windshield
-    sxs: { eye: [-0.34, 0.235, 0.42], wheel: [0.175, 0.62, 0.36, 0.44], g: "analog", look: { top: [0x232426, 0.1], face: [0x2b2c2e, 0.12], accent: [0x3a3b3d, 0.3], seat: [0x1b1b1d, 0.2], seat2: [0x161617, 0.2], floor: [0x1c1b1a, 0.02] }, spokes: 3, column: 1, open: 1 },
+    sxs: { eye: [-0.34, 0.235, 0.42], wheel: [0.175, 0.62, 0.36, 0.44], g: "analog", look: { top: [0x232426, 0.1], face: [0x2b2c2e, 0.12], accent: [0x3a3b3d, 0.3], seat: [0x1b1b1d, 0.2], seat2: [0x161617, 0.2], floor: [0x1c1b1a, 0.02] }, spokes: 3, column: 1, open: 0.45 },
+    cart: { eye: [-0.27, 0.33, 0.55], wheel: [0.165, 0.9, 0.42, 0.47], g: "analog", look: { top: [0x2b2c2d, 0.1], face: [0x2b2c2d, 0.12], accent: [0x3a3b3d, 0.3], seat: [0xb79a70, 0.2], seat2: [0x7d6442, 0.2], floor: [0x232324, 0.02] }, spokes: 3, column: 1, open: CART.FLOOR },      // open is how high the floor is
   };
   // the bus wasn't made with a cab() of its own, so here's one the right size. the rat rod's is the same one it wears outside, with fewer pieces
   const OWN = {
     ratrod: m => RATROD.cab(m),
     sxs: m => SXS.cab(m),
+    cart: m => CART.cab(m),
     bus: m => CARS.cab(m, { zf: -3.5, zr: 4.95, w: 1.19, Rf: 0.1, Rr: 0.1, nf: 9, nr: 9, bot: () => 1.5, top: () => 2.74, front: [[0, 0], [0.72, 0.03], [1, 0.1]], rear: [[0, 0], [1, 0.05]], side: [[0, 0], [0.7, 0.02], [0.9, 0.08], [1, 0.3]], g0: 0.08, g1: 0.72, wins: Array.from({ length: 9 }, (_, i) => [-3.3 + i * 0.9, -2.52 + i * 0.9, -3.3 + i * 0.9, -2.52 + i * 0.9, "G", "p"]), rx: 0.6, wx: 0.95, wipe: [] }),
   };
   const SIDEM = { bus: [1.36, 1.86, -3.6, 0.1, 0.17], van: [1.13, 1.42, -1.3, 0.1, 0.17], truck: [1.2, 1.77, -2.67, 0.065, 0.17], swat: [1.29, 1.79, -1.36, 0.045, 0.14], ratrod: [0.888, 0.905, -0.285, 0.085, 0.055] };
@@ -45,7 +47,7 @@ const COCKPIT = (() => {
     const ws0 = sh.pt(0, g0), ws1 = sh.pt(0, g1), x = c.eye[0], roof = sh.top(ws1[2] + 0.4), E = [x, roof - c.eye[1], ws1[2] + c.eye[2]], HW = sh.pt(1.2, g0)[0] - 0.035, back = Math.min(sh.pt(3, g0)[2] - 0.05, E[2] + (type === "bus" ? 9 : 2.4)), belt = z => { const p = sh.pt(sh.z(z, g0), g0); return [p[0] - 0.03, p[1]]; };
     const cowl = X => { let a = 0, b = 1.02; for (let i = 0; i < 18; i++) { const h = (a + b) / 2; sh.pt(h, g0)[0] < X ? a = h : b = h; } return sh.pt(a, g0); };
     const [wr, tilt, wy, wz] = c.wheel, hub = [x, E[1] - wy, E[2] - wz], ax = [0, Math.sin(tilt), Math.cos(tilt)], up = [0, Math.cos(tilt), -Math.sin(tilt)];
-    const yT = Math.min(ws0[1] + 0.02, E[1] - 0.2), zL = hub[2] - 0.17, fl = c.open ? 0.45 : Math.min(...[ws0[1] - 0.62, E[1] - 0.95]);
+    const yT = Math.min(ws0[1] + 0.02, E[1] - 0.2), zL = hub[2] - 0.17, fl = c.open || Math.min(...[ws0[1] - 0.62, E[1] - 0.95]);
     const prof = X => { const w = cowl(Math.min(Math.abs(X), HW)), y0 = Math.min(w[1], yT), z0 = Math.min(w[2], zL - 0.12); return [crv([[0, z0 - 0.02], [0.12, z0 + 0.04], [0.4, mix(z0, zL, 0.6)], [0.52, zL - 0.05], [0.6, zL - 0.005], [0.68, zL + 0.01], [0.8, zL - 0.02], [1, zL - 0.16]]), crv([[0, y0 - 0.025], [0.12, y0 - 0.005], [0.4, yT], [0.52, yT - 0.003], [0.6, yT - 0.022], [0.68, yT - 0.08], [0.8, yT - 0.2], [1, yT - 0.4]])]; }, dash = (X, v) => { const [z, y] = prof(X); return [X, y(v), z(v)]; };
     return fits[type] = { q, ws0, ws1, x, roof, E, HW, back, belt, cowl, wr, tilt, wy, wz, hub, ax, up, yT, zL, fl, dash, low: Math.min(ws0[1], belt(E[2])[1]) };
   }
