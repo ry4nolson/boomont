@@ -25,6 +25,8 @@ const WEAR = (() => {
       path(g, "M160 176 a22 22 0 1 0 44 0 a22 22 0 1 0 -44 0Z", "#ffe08a", ink, 6); path(g, "M184 162 V190", null, "#111", 7); path(g, "M110 188 L132 66 H214 L236 160Z M70 186 Q170 130 270 168", "#1b1b1e", ink, 9); g.fillStyle = ink; line(g, "GATOR DANCE CO", 424, 84, 470); line(g, "HE LEADS", 482, 54, 180);
     },
     "crowbar club"(g, ink) { for (const k of [-1, 1]) { g.save(); g.translate(256, 190); g.scale(k, 1); g.rotate(0.7); path(g, "M0 170 L0 -120 Q0 -172 46 -164 Q70 -158 72 -128", null, ink, 26); path(g, "M0 160 L-14 196", null, ink, 26); g.restore(); } g.fillStyle = ink; line(g, "BOOMONT CROWBAR CLUB", 432, 76, 480); line(g, "PRY HARDER", 490, 54, 230); },
+    "itchy?"(g, ink) { g.fillStyle = "#f39f41"; g.fillRect(16, 130, 480, 220); g.fillStyle = "#0b0b0c"; line(g, "itchy?", 296, 200, 420); },
+    "texas beard co"(g, ink) { BEARD.mark(g, 76, 34, 360, ink); },      // you get this one for winning
     "road work"(g, ink) { path(g, "M256 20 L448 212 L256 404 L64 212Z", "#f08a1d", "#17171a", 12); g.fillStyle = "#17171a"; line(g, "ROAD WORK", 190, 74, 250); line(g, "NEXT 40 YEARS", 256, 66, 250); path(g, "M226 340 L250 280 H262 L286 340Z", "#17171a"); g.fillStyle = ink; line(g, "BOOMONT, TEXAS", 478, 66, 400); },
     "hot dog"(g, ink) {      // he sat for this
       g.fillStyle = "#4d5358"; g.fillRect(96, 16, 320, 380); g.fillStyle = "#70777b"; g.beginPath(); g.ellipse(256, 190, 130, 165, 0, 0, 7); g.fill(); path(g, "M150 396 V210 Q150 120 206 120 Q240 120 240 200 V396Z M272 396 V200 Q272 120 306 120 Q362 120 362 210 V396Z", "#d29a55", "#3a2412", 6); path(g, "M200 396 V130 Q200 46 256 46 Q312 46 312 130 V396Z", "#a94a2c", "#3a1a10", 6);
@@ -59,10 +61,10 @@ const WEAR = (() => {
   }
   // whoever's being that person picks. nobody is, they're in what they always wear
   const look = () => { for (const [n, q] of all) { const f = NET.friends.find(f => f.me === n); paint(q, good(SAVE.me === n ? SAVE.fit : f ? f.fit : null)); } };
-  let t = 0, shown = ""; const next = (o, k) => { const l = Object.keys(o); return l[(l.indexOf(k) + 1) % l.length]; }, mine = () => SAVE.fit = good(SAVE.fit);
+  let t = 0, shown = ""; const next = (o, k) => { const l = Object.keys(o).filter(n => n !== "texas beard co" || SAVE.won > 0); return l[(l.indexOf(k) + 1) % l.length]; }, mine = () => SAVE.fit = good(SAVE.fit);
   function ui() { const f = mine(), on = all.has(SAVE.me), s = on + str(f); if (s === shown) return; shown = s; $("wear").hidden = !on; $("o-shirt").textContent = f.shirt; $("o-print").textContent = f.print; $("o-shorts").textContent = f.shorts; }
   for (const [id, k, o] of [["o-shirt", "shirt", DYE], ["o-print", "print", PRINT], ["o-shorts", "shorts", SHORTS]]) $(id).onclick = () => { const f = mine(); f[k] = next(o, f[k]); save(); look(); ui(); NET.hello(); };
   hooks.step.push(dt => { if ((t -= dt) < 0) { t = 0.4; look(); ui(); } });
   // the color of your shirt, for the arms you see from the driver's seat
-  return { add, look, ui, PRINT, DYE, SHORTS, get sleeve() { return all.has(SAVE.me) ? DYE[mine().shirt] : null; } };
+  return { add, look, again() { for (const q of all.values()) q.on = ""; look(); }, ui, PRINT, DYE, SHORTS, get sleeve() { return all.has(SAVE.me) ? DYE[mine().shirt] : null; } };
 })();

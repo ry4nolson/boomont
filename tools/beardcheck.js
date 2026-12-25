@@ -19,6 +19,11 @@ async function run() {
     const legs = [-4, 4].map(e => [bx - Math.sin(r) * e, by + Math.cos(r) * e]), road = Math.min(...legs.flatMap(([x, y]) => query(x - 60, y - 60, x + 60, y + 60, "segs").map(s => Math.sqrt(segDist2(x, y, s.ax, s.ay, s.bx, s.by)) - s.r.w / 2)));
     say(`billboard at ${bx}, ${by} is up, and not in the road`, t.length === 1 && road > 1 && !legs.some(l => buildingAt(...l)), road.toFixed(1) + " m");
   }
+  const gap = (x, y) => Math.min(99, ...query(x - 60, y - 60, x + 60, y + 60, "segs").map(s => Math.sqrt(segDist2(x, y, s.ax, s.ay, s.bx, s.by)) - s.r.w / 2)), up1 = (x, y, k) => { Object.assign(player, { x: x + 12, y: y + 12, z: 0 }); camX = x; camY = y; step(1); return WORLD.near(x, y, 5, 1).flatMap(c => c.things || []).filter(q => q.k === k).length; };
+  const [gx, gy] = BEARD.BIG; say("the giant bottle's up, and not in the road", up1(gx, gy, "bigbottle") === 1 && gap(gx, gy) > 3 && !buildingAt(gx, gy), gap(gx, gy).toFixed(1) + " m"); const Y = BEARD.yard();
+  say("yard signs, none in a road or a building", Y.length > 20 && Y.every(s => gap(s[0], s[1]) > 1 && !buildingAt(s[0], s[1])), Y.length + " of them"); say("the first few got put out", Y.slice(0, 4).every(s => up1(s[0], s[1], "yardsign") === 1));
+  const fuzz = t => { let n = 0; for (let i = 0; i < 200; i++) if (BEARD.hair(makeVehicle(t, 0, 0, 0, {}))) n++; return n / 200; }, some = [fuzz("sedan"), fuzz("cop")]; say("some cars have beards, more cops have mustaches", some[0] > 0.05 && some[0] < 0.3 && some[1] > 0.35 && some[1] < 0.65, some.join(", "));
+  const prints = () => { const l = new Set(), b = document.getElementById("o-print"); for (let i = 0; i < 40; i++) { b.onclick(); l.add(SAVE.fit.print); } return l; }; SAVE.won = 0; const a0 = prints(); SAVE.won = 11; const a1 = prints(); say("the texas beard co shirt's only for people who won", a0.has("itchy?") && !a0.has("texas beard co") && a1.has("texas beard co"));
   return out;
 }
 (async () => {
