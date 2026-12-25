@@ -35,6 +35,7 @@ run these on your own machine before you send it. github's copy is only there to
 | getting in and out, dying, cars that come back | `node tools/keptcheck.js` | no line says BAD |
 | the cats, or the yards they live in | `node tools/catcheck.js` | no line says BAD |
 | the big map, tags.js, a new landmark | `node tools/mapcheck.js` | no line says BAD |
+| the ad at the end, beard.js | `node tools/beardcheck.js` | no line says BAD |
 | places you stop at, perks.js | `node tools/perkcheck.js` | no line says BAD |
 | what gets saved, update.js, checkpoints | `node tools/updatecheck.js` | no line says BAD |
 | keys and mouse | `node tools/keycheck.js` | no line says BAD |
