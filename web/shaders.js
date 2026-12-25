@@ -136,7 +136,7 @@ wp_ = instanceMatrix * wp_;
 vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd.xy; vRi = rd.zw;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") +
-      (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : ""));
+      (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : "") + (o.dye ? "varying vec3 vTop, vLeg;\n" : ""));
     if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
@@ -225,7 +225,7 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
   if (uHtB.w > .5) { vec2 hu = (vWP.xz - gn.xz * 1.1 - uHtB.xy) / (2. * uHtB.z) + .5; if (min(min(hu.x, hu.y), min(1. - hu.x, 1. - hu.y)) > 0.) { float top = textureLod(uHt, hu, 0.).g - y; if (top > -.3 && top < 9.) { float s1 = texture2D(uNoise, vec2(al * .37, y * .03)).b, s2 = texture2D(uNoise, vec2(al * .083, .3)).r;
     diffuseColor.rgb *= 1. - .34 * smoothstep(.5, .74, s1) * smoothstep(.42, .6, s2) * smoothstep(3.6 * s2 + .6, .2, top); diffuseColor.rgb *= 1. - .22 * smoothstep(.5, .0, top); } } }
   float sp = smoothstep(.75 + b2.r * .9, .0, y); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(.6, .54, .45), sp * .7); diffuseColor.rgb *= 1. - .25 * smoothstep(.22, .0, y); } }`;
-    if (o.ped) col = "\ndiffuseColor.rgb = vTint;"; if (o.folk) col = "\ndiffuseColor.rgb *= vTint;";
+    if (o.ped) col = "\ndiffuseColor.rgb = vTint;"; if (o.folk) col = o.dye ? "\n{ float w = diffuseColor.a - .8; diffuseColor.rgb *= mix(vec3(1.), 2. * vTop, clamp(w * 5., 0., 1.)) * mix(vec3(1.), 2. * vLeg, clamp(w * -5., 0., 1.)); diffuseColor.a = 1.; }" : "\ndiffuseColor.rgb *= vTint;";      // dye: the picture's alpha says what's shirt and what's pants (tools/crew/locals.py)
     if (o.leaf) col = `
 { vec3 lf = vCol * .16; if (vLeaf > .5 && vLeaf < 1.5) { vec2 u = vWP.xz * .55 + vWP.y * vec2(.37, .29); vec4 t = textureGrad(map, fract(u) * .42 + vec2(.04, .54), dFdx(u) * .42, dFdy(u) * .42); lf = vCol * (.05 + .3 * t.r * t.a); }      // the inside of the crown, leaves in the shade
   if (vLeaf > 1.5) { vec4 t = texture2D(map, vLU); float lod = log2(max(length(dFdx(vLU)), length(dFdy(vLU))) * 1024. + 1e-4); if (t.a * (1. + max(0., lod) * .16) < .5) discard;      // mips thin the leaves out, this puts them back

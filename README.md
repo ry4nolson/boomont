@@ -447,6 +447,10 @@ all the mirrors share one small picture of what's behind you. `mir` in `Q` (main
 
 `light.py` paints the shading into those pictures: how much sky each spot can see, wrinkles where cloth really bunches up (armpits, elbows, belly, knees, ankles), red noses, stubble. it's all in the picture, so it costs the phone nothing.
 
+six of them (skirt, dad, gym, polo, jeans, tank) aren't from there anymore, ryan made them in meshy. they kept the old names so saves and missions don't notice. the order is `tools/crew/pull.js` with `SIZE=2048`, `locals.py`, `pack.mjs`, `swap.py`. in meshy, ask for a plain white shirt and light gray pants. `locals.py` works out which is which and puts it in the picture's alpha, and the shader dyes it (`dye` in shaders.js). it also paints over real logos, meshy puts them on shoes, so look at the feet and the hats every time. if you rebake everybody, run `swap.py` again after.
+
+the boss, the oils lady, the hoa president and the crawfish guy are too big to have around all the time. `FOLK.lend(name, stand in, where)` gets them when you're within 170 m and throws them out past 260, and the stand in covers till they show up.
+
 parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 the old gun (never drawn now), 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. they lean on one leg and switch every so often, and some cross their arms or put a hand on a hip. `build` measures each body's waist and chest, so the hands land on the outside of a belly and not in it. if people.json doesn't load, the old drawn ones come back.
 
 guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pistol", "smg", "shotgun") or 0. the crew's hands are all different sizes, so `GRIP` says where the grip goes for each of them. add somebody to the crew and check theirs from both sides, or it ends up inside the hand like ryan's did.
@@ -673,7 +677,7 @@ folsom ("foul drive") is on the map only so there's a corner of foul and odor. i
 
 `web/pick.js`. the first time you hit start it asks. everybody you can be is lined up in the lot by the start, and the one you're on walks out to you. after that start just starts, and it's behind a button on the title and "you are" in the pause menu. arrows, a swipe, the names along the bottom, tapping somebody in the picture, or a controller all work.
 
-the crew comes out of `web/crew/list.json`, so somebody new shows up in the line by themselves. the regulars are `TOWN` in pick.js: a body from people.json, a name, a line, and what color everything is. your friends see who you picked (net.js sends the name). `SAVE.picked` is whether you've been asked. until then it starts on ryan (`START`), whatever the save says.
+the crew comes out of `web/crew/list.json`, so somebody new shows up in the line by themselves. the regulars are `TOWN` in pick.js: a body from people.json, a name, a line, and what color everything is. your friends see who you picked (net.js sends the name). `SAVE.picked` is 2 once you've been asked. until then start always asks, and it starts on ryan (`START`), whatever the save says and however you got there (an update, a friend's link). a 1 is from the first night, when a double tap could pick for you, so those get asked again.
 
 the lot is the real map with the cars moved out of the way. `open` puts everybody and everything nearby in a drawer and `close` puts it back, so nothing about your drive changes. `MAIN.play()` skips the question, which is what the checks use. `node tools/pickcheck.js` goes through all of it.
 
@@ -693,7 +697,7 @@ ryan's clothes change in the pause menu: shirt, what's on it, shorts. it's `web/
 
 ## the cats
 
-30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at methica's lab. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
+30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at the science fair. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
 
 they sleep, loaf, wash, wander off, climb on things and get out of the rain. cars scare them and nothing can hurt them. stand still on foot and the friendly ones come over. they only exist when you're within about 150 meters, and every player's game runs its own, so a friend sees the same cats in different spots.
 

@@ -174,7 +174,7 @@ const MISSIONS = (() => {
       run(m) {
         const C = COLON, HAVE = 8, KEEP = 3, home = m.at, there = snapToRoad(-2101, 286.4, 60, 3), v = spawnCar("sedan", { x: there.x, y: there.y, z: there.z, a: there.a }, { color: 0x2a0f1c }), wall = Math.atan2(C.N[0], -C.N[1]);
         const stand = (p, a, who, o = {}) => { const q = makePerson(p.x, p.y, { a, who, tall: 1, wide: 1, ...o }); q.home = { x: p.x, y: p.y, a }; people.push(q); m.folks.push(q); return q; };
-        const boss = stand(C.BOSS, wall, "suit", { wide: 1.2, tall: 1.02 }), guys = C.GUYS.map((g, i) => stand(g, Math.PI / 2, ["dad", "polo", "track"][i])), box = item("crate", { x: C.GUYS[2].x + 1, y: C.GUYS[2].y - 1.3 }, { a: 0.2 }), jugs = Array.from({ length: HAVE }, () => item("jug", box, { hide: 1, col: 0xf2f4ec }));
+        const boss = stand(C.BOSS, wall, "boss", { tall: 1.03 }), guys = C.GUYS.map((g, i) => stand(g, Math.PI / 2, ["dad", "polo", "track"][i])), box = item("crate", { x: C.GUYS[2].x + 1, y: C.GUYS[2].y - 1.3 }, { a: 0.2 }), jugs = Array.from({ length: HAVE }, () => item("jug", box, { hide: 1, col: 0xf2f4ec }));
         m.vital = v; m.t = m.c = m.got = m.cool = 0; S.cap = S.slip = 2; v.armorK = 0.35; const left = () => jugs.filter(j => j.on), sick = [];
         // nobody wanders off in the middle of a sentence. whoever's talking looks at you
         const hold = (dt, talking) => { for (const p of m.folks) { if (p.down || p.off) continue; Object.assign(p, { x: p.home.x, y: p.home.y, vx: 0, vy: 0, amp: 0, chat: p === talking ? 1 : 0 }); p.a = p === talking || D(p, car) < 6 ? Math.atan2(car.x - p.x, p.y - car.y) : p.home.a; } if (boss.down) fail("you killed the boss. there's no version of this where you get paid."); };

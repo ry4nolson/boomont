@@ -21,11 +21,12 @@ const OILS = (() => {
     ["her:i want to talk to somebody who knows about oil.", "him:the refinery's right down the road.", "her:do they do frankincense?"],
     ["her:what's your name?", "him:i just do the carts.", "her:i'm writing down \"carts.\""],
   ];
+  FOLK.lend("oils", "track", () => SPOTS.reduce((a, b) => Math.hypot(b.x - camX, b.y - camY) < Math.hypot(a.x - camX, a.y - camY) ? b : a));
   let pair = null, bag = [], play = null, rest = 0, lookT = 0, lx = 0, ly = 0, jump = 0, met = new Set();
   const here = p => people.includes(p) && !p.down, drop = () => { if (pair) for (const p of [pair.her, pair.him]) { const i = people.indexOf(p); if (i >= 0 && !p.down) people.splice(i, 1); } pair = null; play = null; };
   function put(s) {
     const cx = Math.cos(s.a), cy = Math.sin(s.a), one = (k, o) => { const p = makePerson(s.x + cx * k * 0.7, s.y + cy * k * 0.7, { job: "stand", look: s.a - k * Math.PI / 2, a: s.a - k * Math.PI / 2, ...o }); p.home = [p.x, p.y]; p.was = p.hp; people.push(p); return p; };
-    rest = 0; pair = { s, her: one(-1, { who: "track", oils: "her", pants: "#2a2530" }), him: one(1, { who: "polo", oils: "him", shirt: s.shirt, pants: "#5a4a38" }) };
+    rest = 0; pair = { s, her: one(-1, { who: "oils", oils: "her", pants: "#2a2530" }), him: one(1, { who: "polo", oils: "him", shirt: s.shirt, pants: "#5a4a38" }) };
   }
   // standing there going at it. a car, a gun or a fist and they run for it, then they walk back and pick it up again
   function work(p, dt, turn) {

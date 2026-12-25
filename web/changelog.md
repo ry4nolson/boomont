@@ -7,11 +7,14 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 25, 2026
 
 - the game calls you with jobs now. tap the button and you're on it, or ignore it and keep driving. do all 11 and you win, for real, with fireworks. the ones you already did count.
+- everybody has to say who they are before their first drive, no skipping it. if you already picked it'll ask one more time, then it leaves you alone.
+- the brown house with all the vents has a new name. it's the science fair now.
 - the lineup starts on ryan and stays there till you pick. tapping twice used to grab whoever was under your thumb. sara's right next to him.
 - the game's called boomont now. it was 409. your money and everything else you had is still there.
 
 ## december 24, 2026
 
+- new people, and they look like actual people. six regulars around town, the boss in a hawaiian shirt, the essential oils lady with a belt full of oils, and the hoa president, suit on top and gym shorts on the bottom.
 - everybody on the street got better looking. bellies, wrinkled shirts, sunburned noses, glasses, and they stand around like people now. arms crossed, hands on hips, waiting on something.
 - you don't have to be ryan anymore. it asks who you are when you start, and there's seven new people to pick, like the grandma and the suit.
 - sara's in town. she's in a lawn chair out front of HELL with her purses, and you can play as her. she swings a disco ball purse and it throws light all over the street at night.
