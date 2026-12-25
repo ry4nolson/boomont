@@ -331,6 +331,14 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 `node tools/curbcheck.js` hits a curb with five cars at every speed and angle and says if one ever acts like a wall. run it after touching drive(), the curbs or the shape of the roads.
 
+## porches
+
+![before and after](plans/porches-before-after.jpg)
+
+`floorAt(x, y)` in core.js is how high the porch, step, patio or slab is at that spot, or 0. you don't have to list anything: `box`, `bump` and `flat` add whatever they pour while a block's being built, as long as it's low (8 to 50 cm), wide enough to stand on and not `loose`. something bent by hand has to say so with `floor(corners, 0, height)`, like the gator's jaw at gator dance co.
+
+`footing(x, y, z, dirt)` is the one to ask for where somebody's feet go. it takes the highest of the ground, the road, the curb and the porch. people, pets and cats all use it. it's only how they're drawn, `z` stays 0 up there, and cars don't know about porches.
+
 ## how traffic drives
 
 `web/traffic.js`. each car plans a few blocks ahead, turns that into one line down real lanes with a curve through every corner (`build`), and steers along it. nothing sets a car's position or heading directly. it only gets a steering angle and a speed, so it can't slide sideways or spin in place.
