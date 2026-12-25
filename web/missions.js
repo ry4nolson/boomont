@@ -1,7 +1,7 @@
 // missions, each built from a real southeast texas news story, except the ones with a tale instead of a story. nobody real is named and the brands are knockoffs.
 "use strict";
 const MISSIONS = (() => {
-  const S = GAME.S, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), speed = v => Math.hypot(v.vx, v.vy); let cur = null, wait = 0, list = [], target = null, last = null, lastT = 0, saved = null;
+  const S = GAME.S, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), speed = v => Math.hypot(v.vx, v.vy); let cur = null, wait = 0, list = [], target = null, last = null, lastT = 0, saved = null, fresh = null;
 
   // ---------------------------------------------------------------- finding real places
   function street(re, x, y) { let b = null, bd = 1e9; for (const r of MAP.roads) if (r.n !== undefined && r.c <= 6 && re.test(MAP.names[r.n])) for (let i = 0; i < r.p.length; i += 2) { const d = Math.hypot(r.p[i] - x, r.p[i + 1] - y); if (d < bd) { bd = d; b = { x: r.p[i], y: r.p[i + 1] }; } } return b || snapToRoad(x, y); }
@@ -35,7 +35,7 @@ const MISSIONS = (() => {
 
   // ---------------------------------------------------------------- the missions
   const DEFS = [
-    { id: "gator", letter: "g", name: "porch gator", story: "june 2024. a young gator showed up on a doormat near the port.", pay: 500,
+    { id: "gator", letter: "g", name: "porch gator", call: "animal control's short a driver.", story: "june 2024. a young gator showed up on a doormat near the port.", pay: 500,
       at: () => road({ x: 330, y: 1160 }),
       run(m) {
         const vet = road({ x: 333, y: 298 }), h = house(700, 980), porch = h ? yard(h, 0.8) : { x: 700, y: 980 }, bayou = road({ x: 560, y: -95 }), spot = curbSpot(m.at), truck = spawnCar("pickup", spot, { color: 0xe8e6e0 }), g = item("gator", porch, { col: 0x4a5c28, a: 2 }); m.mad = 15; m.t = 0;
@@ -46,7 +46,7 @@ const MISSIONS = (() => {
           save(goTo(bayou, `hook's out. ${waterName("hillebrandt")}'s too far. turn it loose at the ${waterName("neches")}.`, { need: truck, tick: angry, r: 7, after: () => { m.bonus = Math.max(0, Math.round((60 - m.mad) * 10)); } }), m => { m.mad = Math.min(m.mad, 25); })];
       }, end: "gator's home. it didn't say thanks." },
 
-    { id: "k9", letter: "k", name: "good boy", story: "2016. a guy stole a k9 unit during a traffic stop. the dog was still in the back.", pay: 1200,
+    { id: "k9", letter: "k", name: "good boy", call: "somebody left a cop car running. nobody's in it.", story: "2016. a guy stole a k9 unit during a traffic stop. the dog was still in the back.", pay: 1200,
       at: () => road(street(/^laurel/i, -600, 300)),
       run(m) {
         const q = curbSpot(m.at, 14), v = spawnCar("cop", q, { siren: 1 }), end = road(tail(/^(south )?dowlen/i) || { x: -2190, y: 1000 }); m.vital = v; v.armorK = 0.5; S.copK = 0; m.run = 0; S.cap = 2; S.slip = 2; S.lockSpray = "nobody's painting a cop car."; let bark = 0; m.dog = 100; m.crash = n => { if (car === v && n > 3) { m.dog -= Math.min(12, n * 0.5); SFX.shout(v); } };
@@ -56,7 +56,7 @@ const MISSIONS = (() => {
         return [getIn(v, "that cruiser's running and nobody's in it. perfect."), Object.assign(lose("there's a dog in the back. lose the cops. don't hurt the dog."), { enter: () => { GAME.setStars(2); HUD.toast("something in the back seat is breathing"); }, tick: dog }), save(goTo(end, "take him down to the south end of downleaux. somebody'll find him.", { need: v, tick: again, after: () => { m.bonus = Math.round(m.dog * 6); v.siren = 0; } }), m => { m.dog = Math.max(m.dog, 60); })];
       }, end: "he's fine. he's a good boy. you're not." },
 
-    { id: "tv", letter: "t", name: "under the limit", story: "a guy ran from police with a stolen tv and never once broke the speed limit.", pay: 1500,
+    { id: "tv", letter: "t", name: "under the limit", call: "there's a 65 inch tv that needs a ride home.", story: "a guy ran from police with a stolen tv and never once broke the speed limit.", pay: 1500,
       at: () => { const w = MAP.pois.filter(p => /wal-?mart/i.test(p.n)).sort((a, b) => a.y - b.y)[0] || poi(/department_store|supermarket/); const b = buildingAt(w.x, w.y) || nearB(w.x, w.y, 120, () => true)[0]; return b ? yard(b, 5) : road(w); },
       run(m) {
         const v = spawnCar("sedan", Object.assign({}, m.at, { x: m.at.x + 7, y: m.at.y + 4, a: 0 }), { color: 0x6d7278 }), tv = item("tv", { x: m.at.x - 5, y: m.at.y + 1 }, { a: 0.3 }), apt = flats(-1940, 0) || house(-1940, 0), door = reach(yard(apt, 1.2)), stop = road(door); m.sus = 0; m.vital = v; const LIM = [65, 55, 45, 40, 35, 40, 30, 20]; m.crash = n => { if (car === v && tv.on) m.sus += n * 1.6; };
@@ -64,7 +64,7 @@ const MISSIONS = (() => {
         return [grab(tv, "65 inches, wide open doors, nobody looking. grab it."), putIn(v, "it goes in the car. it doesn't fit. it goes in the car."), getIn(v, "drive it home. do not speed."), save(goTo(stop, "take the tv home. do not break the speed limit.", { need: v, tick: watch, r: 8, after: () => { HUD.meter("", null); GAME.setStars(2); } })), save({ text: "they found you anyway. get out and take the tv.", target: () => v, done: () => car === player && D(player, v) < 5, after: () => { tv.on = null; S.carry = tv; } }), goTo(Object.assign(door, { r: 1.6 }), "run it to the apartment", { foot: 1, r: 2.2, fast: 1, after: () => { S.carry = null; tv.x = door.x; tv.y = door.y; GAME.setStars(0); } })];
       }, end: "picture's great. there's a crack in it now." },
 
-    { id: "copper", letter: "c", name: "copper season", story: "oct 2024. three people cut the copper out of an apartment complex.", pay: 1800,
+    { id: "copper", letter: "c", name: "copper season", call: "some apartments have more copper than they need.", story: "oct 2024. three people cut the copper out of an apartment complex.", pay: 1800,
       at: () => road({ x: -2340, y: 280 }),
       run(m) {
         const v = spawnCar("pickup", curbSpot(m.at, 8), { color: 0xb3261e }), bs = nearB(m.at.x, m.at.y, 330, b => b.t === 5 || b.t === 1 || b.t === 0).sort((a, b) => (b.t === 5) - (a.t === 5)).slice(0, 40), picks = []; for (const b of bs) { const y = yard(b, 1); if (picks.length < 3 && picks.every(p => D(p, y) > 26) && D(y, m.at) > 16) picks.push(y); } m.vital = v; const ind = MAP.areas.filter(a => a.k === "ind").map(a => ({ x: (a.bb[0] + a.bb[2]) / 2, y: (a.bb[1] + a.bb[3]) / 2 })).filter(p => D(p, m.at) > 1800).sort((a, b) => D(a, m.at) - D(b, m.at))[0] || { x: 1200, y: 1800 }, yardP = road(ind);
@@ -72,7 +72,7 @@ const MISSIONS = (() => {
         steps.push(save(getIn(v, "that's all of it. go.")), goTo(yardP, "scrap yard. they're all looking for a red pickup. outrun them, or get it painted at a green s on the map. $100.", { need: v, r: 7, enter: () => { GAME.setStars(2); S.copK = 0.9; S.lockHeat = 1; env.trafficMul = 0.6; m.spray = () => { S.lockHeat = 0; HUD.toast("what red truck"); }; } })); return steps;
       }, end: "$4 a pound. crime pays, barely." },
 
-    { id: "wheel", letter: "p", name: "pop the wheel", story: "a 30 minute low speed chase in a stolen car, with the county helicopter overhead the whole way.", pay: 2000,
+    { id: "wheel", letter: "p", name: "pop the wheel", call: "there's a car with the column already popped.", story: "a 30 minute low speed chase in a stolen car, with the county helicopter overhead the whole way.", pay: 2000,
       at: () => road(street(/^jimmy simmons/i, -330, 1700)),
       run(m) {
         const v = spawnCar("compact", curbSpot(m.at, 9), { color: 0x9a9fa3, spec: { ...VEH.compact, top: 28 } }); let end = road(street(/martin luther king|mlk/i, 300, 1750)); m.vital = v; v.armorK = 0.4; S.copK = 0; S.cap = 2; S.slip = 2; m.t = 100; let cough = 4;
@@ -89,7 +89,7 @@ const MISSIONS = (() => {
         return [getIn(v, "the column's already popped. usb cable's on the floor."), { text: "the helicopter's got you and this car won't do 65. outlast it.", target: () => null, enter: () => { GAME.setStars(1); S.lockHeat = 1; S.forceHeli = 1; S.lockSpray = "that car isn't worth paint."; }, tick: dt => { air(dt); HUD.timer(m.t -= dt); if (!m.hot && m.t < 80) { m.hot = 1; S.copK = 0.5; env.trafficMul = 0.6; GAME.setStars(2); } }, done: () => m.t <= 0, after: () => { HUD.timer(null); HUD.toast("helicopter's low on fuel"); S.forceHeli = 0; S.lockHeat = 0; GAME.setStars(1); } }, save({ text: "it's leaving. dump the car on south mlk.", need: v, target: () => end, enter: drop, tick: air, done: () => D(v, end) < 7 && speed(v) < 4.5 && car === v, after: () => GAME.setStars(0) })];
       }, end: "you parked it better than you stole it." },
 
-    { id: "harvey", letter: "h", name: "dry town", story: "august 2017. harvey flooded the pump station. 120,000 people, no running water.", pay: 2500,
+    { id: "harvey", letter: "h", name: "dry town", call: "the whole town's thirsty and you know how to drive.", story: "august 2017. harvey flooded the pump station. 120,000 people, no running water.", pay: 2500,
       at: () => road(street(/^pine/i, 330, 0)),
       // people stuck on top of their cars, all the way around old town. you're the water truck. throw it to them on the way by and don't slow down
       run(m) {
@@ -111,7 +111,7 @@ const MISSIONS = (() => {
         steps.push(save(goTo(civic, "last of it goes to the civic center. slide it in.", { need: v, r: 9, fast: 1, tick: wet, after: () => { m.bonus = Math.max(0, m.cases) * 100 + Math.round(Math.max(0, m.t) * 10); } }), m => { m.t = Math.max(m.t, 18 + leg(v, civic)); })); return steps;
       }, end: "you did a nice thing. don't make it weird." },
 
-    { id: "drums", letter: "b", name: "not my barrels", story: "2017. a local company dumped its waste under its own storage sheds so it wouldn't have to pay to get rid of it. the fine was $22,312.", pay: 2200,
+    { id: "drums", letter: "b", name: "not my barrels", call: "the boss needs some barrels moved. don't ask.", story: "2017. a local company dumped its waste under its own storage sheds so it wouldn't have to pay to get rid of it. the fine was $22,312.", pay: 2200,
       at: () => road({ x: 717, y: 1659 }),
       // the boss buried some barrels in the 80s and the state's on the way. drive by close and they hop in the truck. it runs better on every one, which is the problem
       run(m) {
@@ -148,7 +148,7 @@ const MISSIONS = (() => {
         return steps;
       }, end: "that's $22,312 the boss didn't have to pay. you got some of it." },
 
-    { id: "booth", letter: "a", name: "action shots", tale: "the photo booth's sick of birthday parties. it wants you to do something stupid.", pay: 1800,
+    { id: "booth", letter: "a", name: "action shots", call: "the photo booth wants you to do something stupid.", tale: "the photo booth's sick of birthday parties. it wants you to do something stupid.", pay: 1800,
       at: () => road({ x: -1478, y: 374 }),
       // three pictures nobody should be able to take, then one on the platform. somebody loaded the money gun out of the wrong bag
       run(m) {
@@ -168,7 +168,7 @@ const MISSIONS = (() => {
           { text: "that's the rent money. grab all you can before somebody notices.", target: () => null, tick: dt => { HUD.timer(m.t -= dt); HUD.meter(`$${BOOTH.kept * 10}`, BOOTH.kept / 1.3); }, done: () => m.t <= 0 || m.t < 14 && !BOOTH.loose, after: () => { m.bonus = BOOTH.kept * 10; HUD.timer(null); HUD.meter("", null); } }];
       }, end: "every one of them came out blurry. they love it." },
 
-    { id: "clean", letter: "d", name: "clean getaway", tale: "the boss needs something picked up. he won't say what it is, and he won't look at you when he says it.", pay: 2000,
+    { id: "clean", letter: "d", name: "clean getaway", call: "the boss needs something picked up. he won't say what.", tale: "the boss needs something picked up. he won't say what it is, and he won't look at you when he says it.", pay: 2000,
       at: () => { const q = snapToRoad(COLON.SEAT.x, COLON.SEAT.y, 60, 6); return { x: q.x, y: q.y, z: q.z, a: q.a }; },
       // meet the boss, find the right guy at the strip mall, drive it back. one of the wrong guys was a cop. the stuff works fast, so let a cop get close behind you and a jug rolls out
       run(m) {
@@ -208,7 +208,7 @@ const MISSIONS = (() => {
           save(Object.assign(goTo(home, "the shirt guy's a cop. drive it to the boss.", { need: v, r: 8, enter: () => { env.trafficMul = 0.6; jugs.forEach(j => { if (j.on) j.hide = 0; }); if (m.away) heat(); else HUD.toast("the lids are loose. if one gets close behind you, that's his problem.", 5); }, tick: chase, after: () => { m.bonus = Math.round(Math.max(0, m.t) * 8) + m.got * 100; S.lockHeat = 0; S.copK = 0; GAME.setStars(0); HUD.timer(null); HUD.meter("", null); HUD.fade(); } }), { target: () => { if (!m.away && D(v, C.LOT) > 80) { m.away = 1; heat(); } return m.away ? home : C.GATE; } }), m => { m.t = Math.max(m.t, 25 + drivetime(v, home, 12)); }),
           scene([[0.4, "you: it got all over the cops. what is this stuff?", 2.8], [3.4, "boss: it's for tomorrow. 8 am. i'm 45 now.", 3], [6.6, "you: the pickup at the colonoscopy was for a colonoscopy?", 3], [9.8, "boss: a gallon of it. tonight. pray for me.", 3]], 12.8)];
       }, end: "he's fine. if you're 45, go get yours. that part's not a joke." },
-    { id: "dues", letter: "u", name: "past due", tale: "the hoa took over the court at wilco park. nobody plays without a form.", pay: 1600,
+    { id: "dues", letter: "u", name: "past due", call: "the hoa took over the basketball court.", tale: "the hoa took over the court at wilco park. nobody plays without a form.", pay: 1600,
       at: () => road({ x: -2617, y: HOOPS.C.y + 64 }),
       // three games, one for each officer (hoops.js), then they call a vote and you leave in the president's car
       run(m) {
@@ -218,7 +218,7 @@ const MISSIONS = (() => {
           save(Object.assign(getIn(ride, "they called a vote and you lost. take the president's car."), { foot: 1, enter: () => { m.vital = ride; HOOPS.angry(true); SFX.shout(player); HUD.toast("the president: all in favor of beating them up?", 3.5); } })),
           goTo(out, "go. it's up the road and out of the neighborhood.", { need: ride, fast: 1, r: 14, after: () => { HOOPS.angry(false); } })];
       }, end: "the court's yours. so's the car. the lien isn't." },
-    { id: "lever", letter: "l", name: "leverage", story: "june 2025. no kings protests all over the country, and one of them was in a park right here.", pay: 1900,
+    { id: "lever", letter: "l", name: "leverage", call: "effoff put up a statue. somebody's got a crowbar.", story: "june 2025. no kings protests all over the country, and one of them was in a park right here.", pay: 1900,
       at: () => road(CROWBAR.at(-3, 15)),
       // round up the picket line, pry the crown off the statue, and get it to a pothole before the cops get it back. everything at the square is in crowbar.js
       run(m) {
@@ -271,18 +271,19 @@ const MISSIONS = (() => {
     c.items.forEach((o, i) => { const it = m.items[i] || item(o.k, v); it.on = o.on ? v : null; if (o.on) it.slot = o.slot; else if (it.k === "crate" || it.k === "jug") it.hide = 1; }); v.load = c.items.filter(o => o.on).length; Object.assign(m, c.nums); m.steps[m.i].save(m); Object.assign(player, { x: v.x, y: v.y, z: v.z }); GAME.enterNow(v); GAME.setStars(c.stars);
   }
   function cleanup() { if (cur && env.cine && !BOOTH.on) env.cine = null; HOOPS.stop(true); HOOPS.angry(false); CROWBAR.stop(); S.lockHeat = S.lockSpray = S.forceHeli = S.cap = 0; S.slip = 1; S.copK = 1; S.carry = null; env.forced = null; env.floodTo = 0; env.trafficMul = 1; HUD.meter("", null); HUD.timer(null); HUD.objective(""); if (cur) { for (const v of cur.ents) { v.keep = 0; v.mission = 0; v.boost = 0; v.armorK = 0; } for (const i of cur.items) { const k = GAME.items.indexOf(i); if (k >= 0) GAME.items.splice(k, 1); } for (const p of cur.folks) { const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); } } HUD.dirty(); }
-  function win() { const d = cur.d, first = !SAVE.done[d.id], pay = Math.round((d.pay + cur.bonus) * (first ? 1 : 0.4)); SAVE.done[d.id] = 1; saved = null; const n = Object.keys(SAVE.done).length; cleanup(); cur = null; wait = 5; GAME.pay(pay); SFX.win(); HUD.big("mission passed", "#8fd672", `$${pay.toLocaleString("en-US")}  ·  ${d.end}${n === list.length && first ? "  ·  that's all of them. for now." : ""}`, 5); }
-  function fail(why) { if (!cur) return; cleanup(); cur = null; wait = 4; lastT = 25; SFX.fail(); if (!S.dead && !S.busted) { HUD.big("mission failed", "#ff5a3c", why, 4.5); GAME.setStars(Math.min(S.stars, 1)); } }
+  function win() { const d = cur.d, first = !SAVE.done[d.id], pay = Math.round((d.pay + cur.bonus) * (first ? 1 : 0.4)); SAVE.done[d.id] = 1; saved = null; cleanup(); cur = null; wait = 5; fresh = d; GAME.pay(pay); SFX.win(); HUD.big("mission passed", "#8fd672", `$${pay.toLocaleString("en-US")}  ·  ${d.end}`, 5); }
+  function fail(why) { if (!cur) return; NUDGE.flop(cur.d); cleanup(); cur = null; wait = 4; lastT = 25; SFX.fail(); if (!S.dead && !S.busted) { HUD.big("mission failed", "#ff5a3c", why, 4.5); GAME.setStars(Math.min(S.stars, 1)); } }
   // back to the last checkpoint, or to where it started if you didn't get to one. over = from the top no matter what
   const again = () => !cur && SAVE.crime && lastT > 0 && !S.dead && !S.busted && !S.enter ? last : null;
-  function retry(any, over) { const d = any ? last : again(), c = over ? null : saved; if (!d || S.dead || S.busted || S.enter) return false; if (cur) fail(""); if (S.mount) CREW.off(); for (const l of [cars, people]) for (let i = l.length - 1; i >= 0; i--) if (l[i].cop && l[i] !== car) l.splice(i, 1); GAME.setStars(0); GAME.clearHeli(); if (car !== player) GAME.leave(true); player.hp = 100; const p = c ? c.at : d.at; MAIN.warp(p.x, p.y, 7); start(d, c); return true; }
+  function retry(any, over) { return go(any ? last : again(), over ? null : saved); }
+  function go(d, c) { if (!d || S.dead || S.busted || S.enter) return false; if (cur) fail(""); if (S.mount) CREW.off(); for (const l of [cars, people]) for (let i = l.length - 1; i >= 0; i--) if (l[i].cop && l[i] !== car) l.splice(i, 1); GAME.setStars(0); GAME.clearHeli(); if (car !== player) GAME.leave(true); player.hp = 100; const p = c ? c.at : d.at; MAIN.warp(p.x, p.y, 7); start(d, c); return true; }
   GAME.on.death.push(() => { if (cur) fail(""); }); GAME.on.crash.push(n => { if (cur && cur.crash) cur.crash(n); }); GAME.on.exit.push(v => { if (v.spray && cur && cur.spray) { cur.spray(); cur.spray = null; } });
   // what's in the bed. two across, three deep, then another layer, so nothing hangs out the tailgate. a tv rides on the roof and a gator gets the whole bed
   function trunk(it, v, f, n) { const o = -v.len * (0.37 + (n >> 2) * 0.062), w = (n % 4 - 1.5) * 0.34; it.x = v.x + f[0] * o - f[1] * w; it.y = v.y + f[1] * o + f[0] * w; it.z = v.z + 1; it.a = v.a; }      // jugs go on the trunk lid, four across. they don't fit in it
   function ride(it, v) { const f = [Math.sin(v.a), -Math.cos(v.a)], b = v.type === "pickup" ? 0.68 : v.type === "lifted" ? 1.24 : 1.43, bed = v.type === "pickup" || v.type === "lifted", big = it.k === "gator", n = it.slot || 0; if (it.k === "jug") return trunk(it, v, f, n); const o = !bed ? 0 : big ? -v.len * 0.32 : -v.len * 0.17 - (n >> 1) % 3 * 0.66, w = !bed || big ? 0 : (n & 1 ? 0.37 : -0.37); it.x = v.x + f[0] * o - f[1] * w; it.y = v.y + f[1] * o + f[0] * w; it.z = v.z + b + (bed && !big ? Math.floor(n / 6) * 0.47 : 0); it.a = v.a + (it.wig || 0); }
   hooks.step.push(dt => {
     if (wait > 0) wait -= dt; if (lastT > 0 && !S.dead && !S.busted) lastT -= dt; target = null;
-    if (!cur) { if (!SAVE.crime || wait > 0 || S.stars || S.dead || S.busted) return; for (const d of list) if (D(d.at, car) < 4 && speed(car) < 4) return start(d); return; }
+    if (!cur) { if (!SAVE.crime || wait > 0 || S.stars || S.dead || S.busted) return; if (fresh && D(fresh.at, car) > 12) fresh = null; for (const d of list) if (d !== fresh && D(d.at, car) < 4 && speed(car) < 4) return start(d); return; }      // fresh is the one you just finished. it won't start over till you've driven off
     const m = cur; if (m.vital && (m.vital.dead || m.vital.sinking > 1 || m.vital.gone)) return fail("you wrecked the ride"); const s = m.steps[m.i]; if (s.tick) s.tick(dt); if (cur !== m) return;
     if (s.need && car !== s.need) { target = { x: s.need.x, y: s.need.y, z: s.need.z, r: 3.4 }; if (!m.nag) { m.nag = 1; HUD.objective("get back in"); } } else { if (m.nag) { m.nag = 0; HUD.objective(s.text); } target = s.target ? s.target() : null; } if (s.done()) next();
     if (S.carry) { const [x, y] = [Math.sin(player.a), -Math.cos(player.a)]; Object.assign(S.carry, { x: player.x + x * 0.55, y: player.y + y * 0.55, z: player.z + (S.carry.k === "gator" ? 1.37 : 0.75), a: player.a + (S.carry.k === "gator" ? Math.PI / 2 : 0) }); }
@@ -293,5 +294,5 @@ const MISSIONS = (() => {
   // for an update (update.js): the last job and its checkpoint, in a shape that fits in localStorage, and back again
   const keep = () => last ? { id: last.id, at: saved && { ...saved, d: 0, nums: Object.fromEntries(Object.entries(saved.nums).filter(e => Number.isFinite(e[1]))) } } : null;
   function bring(q) { const d = q && list.find(o => o.id === q.id); if (!d) return; last = d; saved = q.at ? { ...q.at, d } : null; }
-  return { keep, bring, open: () => cur || !SAVE.crime ? [] : list, get cur() { return cur; }, get target() { return target; }, start, fail, again, retry, get last() { return last; }, get saved() { return saved; }, get list() { return list; }, next };
+  return { keep, bring, take: d => go(d, null), open: () => cur || !SAVE.crime ? [] : list, get cur() { return cur; }, get target() { return target; }, start, fail, again, retry, get last() { return last; }, get saved() { return saved; }, get list() { return list; }, next };
 })();
