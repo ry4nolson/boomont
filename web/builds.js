@@ -3,7 +3,7 @@
 // doors, windows and plain painted boards all come out of one picture (the kit, in textures.js), so a whole block is still one draw
 "use strict";
 const BUILDS = K => {
-  const { loose, solid, bucket, tw, box, flat, inset, slope, walls, polyArea, rng, strip, spire, clearOfRoads } = K, W1 = [1, 1, 1], UP = [0, 1, 0], DOWN = [0, -1, 0];
+  const { loose, solid, floor, bucket, tw, box, flat, inset, slope, walls, polyArea, rng, strip, spire, clearOfRoads } = K, W1 = [1, 1, 1], UP = [0, 1, 0], DOWN = [0, -1, 0];
   const CELL = { plain: 0, sash: 1, wide: 2, shop: 3, door: 4, shopdoor: 5, garage: 6, rollup: 7, steel: 8, vent: 9, planks: 10, arch: 11, strip: 12, fan: 13, gridwin: 14, sky: 15 };
   const uvK = (cell, r = 0) => { const c = cell & 3, w = cell >> 2, e = 0.006; return [r + c / 4 + e, 1 - (w + 1) / 4 + e, r + (c + 1) / 4 - e, 1 - w / 4 - e]; };
   const PL = uvK(0), pu = (PL[0] + PL[2]) / 2, pv = (PL[1] + PL[3]) / 2;
@@ -19,6 +19,7 @@ const BUILDS = K => {
   function bump(E, u0, u1, y0, y1, d0, d1, col = trimC, mat = "kit", top = mat) {
     const fine = mat === "kit" && y1 - y0 < 1.5 && [u1 - u0, y1 - y0, d1 - d0].sort((a, b) => a - b)[1] < 0.32;      // sills, rails and the like. no shadow, and gone when the block is far off
     if (d1 > 0.45 && y0 < 0.8) { const d = Math.max(0, d0), [x, z] = at(E, (u0 + u1) / 2, (d + d1) / 2); solid(x, z, (u1 - u0) / 2, (d1 - d) / 2, E.a ?? Math.atan2(E.uy, E.ux), y0, y1); }      // sticks out far enough to walk into
+    if (y1 <= 0.5 && d1 > 0.3) floor([[u0, d0], [u1, d0], [u1, d1], [u0, d1]].flatMap(([u, d]) => at(E, u, d)), y0, y1);
     const b = bucket(fine ? "kit2" : mat), k = mat === "kit", [tx, ty] = tw[mat] || [1, 1], q = (u, d, y, a, c) => [...pt(E, u, d, y), k ? pu : a / tx, k ? pv : c / ty], N = [E.nx, 0, E.ny], S = [E.ux, 0, E.uy];
     b.quad(q(u0, d1, y0, u0, y0), q(u1, d1, y0, u1, y0), q(u1, d1, y1, u1, y1), q(u0, d1, y1, u0, y1), N, col);
     b.quad(q(u0, d0, y0, d0, y0), q(u0, d1, y0, d1, y0), q(u0, d1, y1, d1, y1), q(u0, d0, y1, d0, y1), [-S[0], 0, -S[2]], col); b.quad(q(u1, d0, y0, d0, y0), q(u1, d1, y0, d1, y0), q(u1, d1, y1, d1, y1), q(u1, d0, y1, d0, y1), S, col);
@@ -277,7 +278,7 @@ const BUILDS = K => {
   // ---------------------------------------------------------------- who gets what
   const KIND = [house, store, office, shop, church, flats, house];
   function build(b, S) { S.Es = edges(b); if (b.p.length < 6) return; if (b.lm && LAND[b.lm]) LAND[b.lm](b, S); else if (b.unit) refinery(b, S); else KIND[b.t || 0](b, S); }
-  const LAND = typeof LANDMARKS !== "undefined" ? LANDMARKS({ K, loose, clamp, kit, bump, post, lean, band, gablet, windw, tube, tank, tower2, shopfront, backs, fuel, store, house, shop, spire, uvK, plain: [pu, pv], clear: (x, y, r) => !buildingAt(x, y) && clearOfRoads(x, y, r) && !inWater(x, y), awning, unit, rail, roof, rects, frontOf, clearOut, at, pt, proud, flat, box, walls, bucket, mul, deck, CELL, trimC, W1, ring }) : {};
+  const LAND = typeof LANDMARKS !== "undefined" ? LANDMARKS({ K, loose, floor, clamp, kit, bump, post, lean, band, gablet, windw, tube, tank, tower2, shopfront, backs, fuel, store, house, shop, spire, uvK, plain: [pu, pv], clear: (x, y, r) => !buildingAt(x, y) && clearOfRoads(x, y, r) && !inWater(x, y), awning, unit, rail, roof, rects, frontOf, clearOut, at, pt, proud, flat, box, walls, bucket, mul, deck, CELL, trimC, W1, ring }) : {};
   function canopy(b, col) {
     const Es = edges(b), E = [...Es].sort((x, y) => y.l - x.l)[0], q = [], p = b.p; for (let i = 0; i < p.length; i += 2) { const x = p[i] - E.x, y = p[i + 1] - E.y; q.push([x * E.ux + y * E.uy, x * E.nx + y * E.ny]); }
     const us = q.map(v => v[0]), ds = q.map(v => v[1]), u0 = Math.min(...us), u1 = Math.max(...us), d0 = Math.min(...ds), d1 = Math.max(...ds), F = { ...E, l: u1 - u0 }, L = u1 - u0, D = d1 - d0, white = [1.2, 1.2, 1.17], y0 = 4.55, y1 = 5.5; [F.x, F.y] = at(E, u0, 0);
