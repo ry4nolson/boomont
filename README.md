@@ -142,6 +142,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `cats.js` the cats that live at three of the houses
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
+- `oils.js` the lady who can't believe they're sold out of essential oils
 - `update.js` updates and the what's new list, `changelog.md` is the list
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
@@ -453,6 +454,17 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 - HELL on wheels is one you drive through. the map had it as a solid building, so `sortOut` in builds.js opens it up. suds & duds you just stop at.
 
 a place with a `go` in `GAME.places` runs that when you're on it, and whatever text it gives back is the hint. `node tools/perkcheck.js` tests all of it in about ten seconds.
+
+## essential oils
+
+`web/oils.js`. she's out front of HELL, marked casket, wahblues or one open register, whichever you're closest to, letting the cart guy have it. there's only ever one of her. walk up or pull up slow and you hear it. ryan got the first line off the tv, the rest is ours.
+
+- she always opens with `QUOTE`, then the store's own `bit` the first time you're there, then one of `BITS`. `her:` and `him:` say who's talking. keep it short, it has to fit on a phone.
+- to add a store, add a line to `SPOTS`: where they stand, `a` is which way the store is.
+- cars, guns and fists send them running, then they walk back and pick it up again. they keep quiet on a mission or with cops on you, and go home at 10:30.
+- it's captions only, nobody's recorded it.
+
+`node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
 
 ## getting the rat rod back
 
