@@ -65,9 +65,9 @@ const GAME = (() => {
     const sp = v.spec, [fx, fy] = fwd(v.a), rx = -fy, ry = fx, g = groundAt(v.x, v.y, v.z); let vf = v.vx * fx + v.vy * fy, vr = v.vx * rx + v.vy * ry; if (sp.bike) { v.vx0 = v.vx; v.vy0 = v.vy; }
     const walkUp = curbs(v, vf, dt); vf *= v.ks; const road = g.road, seg = g.seg, off = !road && !walkUp && WORLD.urbanAt(v.x, v.y) < 0.5, mud = off && sp !== VEH.lifted && sp !== VEH.pickup && !sp.dirt ? 1 : 0, wet = env.wet * 0.24, flood = (env.flood || 0) > 0.05 && v.z < 0.5 ? (v.type === "lifted" || sp.dirt ? 0.9 : 0.42) : 1;
     v.road = road; v.sinking = v.sinking || 0;
-    // up a bank and off the top: whatever climb you had, you keep
+    // up a bank and off the top: the grass rounds off, and once it drops away a good bit faster than you'd fall, you're flying. whatever climb you had, you keep
     const climb = v.vx * g.gx + v.vy * g.gy, bank = g.bank, tipG = Math.atan(g.gx * rx + g.gy * ry), noseG = Math.atan(g.gx * fx + g.gy * fy); let grip = 1, lift = null;
-    if (!v.air && !v.sinking && ((v.climb || 0) > 1.1 && climb < v.climb - 0.8 || v.z > g.z + 0.2)) { v.air = 0.001; v.vz = Math.min(8.5, v.climb || 0); if (v.vz > 1) v.z = Math.max(v.z, g.z); }
+    if (!v.air && !v.sinking && ((v.climb || 0) > 1.1 && v.climb - climb > Math.min(0.8, 18 * dt) || v.z > g.z + 0.2)) { v.air = 0.001; v.vz = Math.min(8.5, (v.climb || 0) * 0.86); if (v.vz > 1) v.z = Math.max(v.z, g.z); }
     if (v.air) {
       v.air += dt; v.vz -= 9.81 * dt; v.z += v.vz * dt; grip = 0;
       if (v.z <= g.z && v.vz > climb) v.z = g.z; else if (v.z <= g.z) { const hit = climb - v.vz; v.z = g.z; v.air = v.vz = 0; grip = 1; if (hit > 2.5) { v.squash = Math.min(0.16, hit * 0.018); if (v === car) { shake = Math.max(shake, Math.min(11, hit)); SFX.crash(v.x, v.y, Math.min(5, hit * 0.45)); } for (let i = 0; i < 8; i++) smoke(v.x + rand(-1, 1), v.y + rand(-1, 1), v.z + 0.1, 0.25, 0.5, 0.5); if (hit > 6) sparks(v.x, v.y, v.z + 0.15, 10); } if (hit > 9) hurtCar(v, (hit - 9) * 4, null); }

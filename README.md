@@ -462,6 +462,16 @@ anything that still can't reach a street straight ahead takes the closest clear 
 
 elevate() in core.js lifts every freeway point to RISE (1.4 m, about four and a half feet) and grades the ramps down from there. anything raised less than BANK gets grass slopes (banks() works out how far each one can run, bank() in world.js draws it), anything higher keeps its walls and rails. groundAt() knows about the slopes, and drive() in game.js keeps whatever climb you had when you run out of slope. 45 mph lands you on the freeway, 65 or so clears the whole thing.
 
+## no corners in the ground
+
+everything that goes up or down is a curve. three pieces, all in core.js:
+
+- `round()` takes the straight ramps elevate() makes and rounds off the top and the bottom over about `ROUND` meters each way. anything that has to be a certain height stays level for `FLAT` meters past it first, so the rounding doesn't eat the headroom under a bridge. `tidy()` then drops the points that didn't end up mattering, so there's no more road to draw than before.
+- `hill()` is the shape of every grass slope, level at the top and level at the bottom. groundAt() and bank() in world.js both use it, so change it there and nowhere else. past BANK the grass doesn't just stop, it sinks away along the wall (`t` and `on` in `r.bank`), and the wall comes up out of the road the same way.
+- the walks, the grass behind them and the ramps at driveways go through the same curve at the end of `kerbAt()`. the curb itself is still a curb.
+
+a car leaves the ground when the slope drops away a good bit faster than it would fall, so jumps still work off a round hill.
+
 ## water
 
 you sink where the water is drawn and nowhere else. inWater() in core.js uses the same corners strip() in world.js draws the canals with, so change them together. sinksAt() is the one to ask if something should go under. it says no on a street, a sidewalk, a footpath or the train tracks. anything under 10 m wide is a ditch and only looks wet.

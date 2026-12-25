@@ -50,12 +50,12 @@ const WORLD = (() => {
   // ---------------------------------------------------------------- geometry collector
   class Bucket {
     constructor(rd) { this.pos = []; this.nor = []; this.uv = []; this.col = []; this.rd = rd ? [] : null; }
-    tri(a, b, c, n, col) {                       // corners are [x, y, z, u, v], and roads add [across, along, half width, kind and lanes and age]; winding is flipped to face along n
+    tri(a, b, c, n, col, N) {                       // corners are [x, y, z, u, v], and roads add [across, along, half width, kind and lanes and age]; winding is flipped to face along n
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-      if ((uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2] < 0) { const t = b; b = c; c = t; }
-      for (const v of [a, b, c]) { this.pos.push(v[0], v[1], v[2]); this.nor.push(n[0], n[1], n[2]); this.uv.push(v[3], v[4]); this.col.push(col[0], col[1], col[2]); if (this.rd) this.rd.push(v[5] || 0, v[6] || 0, v[7] || 0, v[8] || 0); }
+      if ((uy * vz - uz * vy) * n[0] + (uz * vx - ux * vz) * n[1] + (ux * vy - uy * vx) * n[2] < 0) { const t = b; b = c; c = t; if (N) N = [N[0], N[2], N[1]]; }
+      let i = 0; for (const v of [a, b, c]) { const m = N ? N[i++] : n; this.pos.push(v[0], v[1], v[2]); this.nor.push(m[0], m[1], m[2]); this.uv.push(v[3], v[4]); this.col.push(col[0], col[1], col[2]); if (this.rd) this.rd.push(v[5] || 0, v[6] || 0, v[7] || 0, v[8] || 0); }
     }
-    quad(a, b, c, d, n, col) { this.tri(a, b, c, n, col); this.tri(a, c, d, n, col); }
+    quad(a, b, c, d, n, col, N) { this.tri(a, b, c, n, col, N && [N[0], N[1], N[2]]); this.tri(a, c, d, n, col, N && [N[0], N[2], N[3]]); }      // N is a direction for every corner, for things that are round
     geometry() {
       const g = new THREE.BufferGeometry();
       g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nor, 3));
@@ -190,11 +190,11 @@ const WORLD = (() => {
     const put = (f, by, mat, n, col) => { const b = bucket(mat); for (const g of carve(f, by)) for (let j = 1; j + 1 < g.length; j++) b.tri(g[0], g[j], g[j + 1], n, col); }, cutTop = [...road, ...tops], cutGrass = [...road, ...walks];
     const W = r.nice ? [1.16, 1.14, 1.08] : WHITE, bands = r.nice ? [[0.25, 0.75, "concrete", W], [0.75, 1.95, "brick", [1.15, 1.02, 0.95]], [1.95, ww, "concrete", W]] : [[0.25, ww, "concrete", W]], d0 = r._d[i];
     for (const k of [1, -1]) {
-      const at = beside(r, i, k), n = Math.max(1, Math.ceil(L / 1.2)), F = Array.from({ length: n + 1 }, (_, j) => [0.3, ww - 0.02, ww + SKIRT].map(o => kerbAt(...at(j / n, hw + o), true))), same = (a, b) => (a[0] === 1 && a[1] === 1 || a[0] === 0 && a[1] === 0) && a[0] === b[0] && b[1] === a[1] && a[2] === 0 && b[2] === 0;
+      const at = beside(r, i, k), n = Math.max(1, Math.ceil(L / 1.2)), F = Array.from({ length: n + 1 }, (_, j) => [0.3, ww - 0.02, ww + SKIRT * 0.3, ww + SKIRT * 0.7, ww + SKIRT].map(o => kerbAt(...at(j / n, hw + o), true))), same = (a, b) => (a[0] === 1 && a[1] === 1 || a[0] === 0 && a[1] === 0) && a[0] === b[0] && b[1] === a[1] && a[4] === 0 && b[4] === 0;
       for (let j = 0; j < n;) { let e = j + 1; while (e < n && same(F[j], F[e]) && same(F[e], F[e + 1])) e++; if (e > j + 1 && !same(F[j], F[j + 1])) e = j + 1;
         const a = F[j], b = F[e], t0 = j / n, t1 = e / n, y = (f, o) => walkY(lerp(f[0], f[1], clamp((o - 0.3) / (ww - 0.32), 0, 1)));
         for (const [o0, o1, mat, col] of bands) { const [w, h] = tw[mat], V = (t, f, o) => { const [x, z] = at(t, hw + o); return mat === "brick" ? [x, y(f, o), z, (d0 + t * L) / w, o / h] : [x, y(f, o), z, x / w, -z / h]; }; put([V(t0, a, o0), V(t1, b, o0), V(t1, b, o1), V(t0, a, o1)], cutTop, mat, UP, col); }
-        if (a[1] + b[1] > 0.04) { const G = (t, f, o) => { const [x, z] = at(t, hw + ww + o * SKIRT); return [x, lerp(-0.04, Y.road + CURB, f[1 + o]), z, x / 14, -z / 14]; }, [x0, z0] = at(0.5, 0), [x1, z1] = at(0.5, 1), m = 0.17; put([G(t0, a, 0), G(t1, b, 0), G(t1, b, 1), G(t0, a, 1)], cutGrass, "bank", [(x1 - x0) * m, 0.985, (z1 - z0) * m], WHITE); }
+        if (a[1] + b[1] > 0.04) { const O = [0, 0.3, 0.7, 1], G = (t, f, m) => { const [x, z] = at(t, hw + ww + O[m] * SKIRT); return [x, lerp(-0.04, Y.road + CURB, f[1 + m]), z, x / 14, -z / 14]; }, [x0, z0] = at(0.5, 0), [x1, z1] = at(0.5, 1); for (let m = 0; m < 3; m++) { const q = m === 1 ? 0.13 : 0.07; put([G(t0, a, m), G(t1, b, m), G(t1, b, m + 1), G(t0, a, m + 1)], cutGrass, "bank", [(x1 - x0) * q, 0.99, (z1 - z0) * q], WHITE); } }
         j = e; }
     }
   }
@@ -286,7 +286,7 @@ const WORLD = (() => {
     const line_ = outline(r, i); if (!line_) return; const T = line_.T, mat = dirt ? "dirt" : "asphalt";
     { const [w, h] = tw[mat], q = (e, a) => { const g = k => [...P(k, a, Y.road + lift, w, h), a, r._d[i + k], ...info], u = T ? T[a > 0 ? 0 : 1][e] : e; if (u === e) return g(e); const A = g(0), B = g(1); return A.map((v, n) => lerp(v, B[n], u)); }, v = [q(0, half), q(0, -half), q(1, -half), q(1, half)];
       lay(r, i, 0, [[v[0], v[1], v[2]], [v[0], v[2], v[3]]], mat, r.k ? toned(r.k, mat, dirt ? 1 : 0.8) : dirt ? [1.1, 1, 0.85] : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE); }
-    if (up) { if (Math.max(za, zb) <= BANK) bank(r, i, za, zb); else deck(s, half + ww, za, zb, P); }
+    if (up) { if (Math.max(za, zb) <= BANK) bank(r, i); else { deck(s, half + ww, za, zb, P); if (r.bank.on[i]) bank(r, i); } }
     const mall = made(r) >= 6000 && r.w > 8; if (r.c > 5 && !mall) return;
     // paint, skipping junctions
     const d0 = r._d[i], d1 = r._d[i + 1], L = d1 - d0; if (L < 0.2) return;
@@ -319,13 +319,14 @@ const WORLD = (() => {
   }
   // is this bit of road under somebody else's lanes? then their paint wins
   function covered(x, z, y, r) { for (const s of query(x, z, x, z, "segs")) { const q = s.r; if (q === r || q.c > 5 || (q.n && q.n === r.n && q.o === r.o) || q.c > r.c || (q.c === r.c && q.w <= r.w)) continue; if (Math.abs(lerp(s.az, s.bz, 0.5) - (y - Y.paint)) > 1.5) continue; if (segDist2(x, z, s.ax, s.ay, s.bx, s.by) < (q.w / 2 - 0.5) ** 2) return true; } return false; }
-  // grass slopes down from anything raised only a little
-  function bank(r, i, za, zb) {
+  // grass slopes down from anything raised only a little, and up against the bottom of the walls. same shape as hill() in core.js, cut in strips and shaded round
+  const STRIPS = [0, 0.14, 0.32, 0.5, 0.68, 0.86, 1];
+  function bank(r, i) {
     const B = r.bank, o = r._o, p = r.p, b = bucket("bank");
     for (const k of [1, -1]) {
-      const R = k > 0 ? B.l : B.r, v = (n, t) => { const z = n === i ? za : zb, m = Math.hypot(o[2 * n], o[2 * n + 1]) || 1, d = (B.half * m + R[n] * t) * k / m, x = p[2 * n] + o[2 * n] * d, y = p[2 * n + 1] + o[2 * n + 1] * d; return [x, t ? -0.04 : z + 0.085, y, x / 14, -y / 14]; };
-      const s = Math.max(za, zb) / Math.max(0.5, (R[i] + R[i + 1]) / 2), l = Math.hypot(1, s), n = [o[2 * i] * k * s / l, 1 / l, o[2 * i + 1] * k * s / l], q = [v(i, 0), v(i, 1), v(i + 1, 1), v(i + 1, 0)];
-      if (k > 0) b.quad(q[1], q[0], q[3], q[2], n, WHITE); else b.quad(q[0], q[1], q[2], q[3], n, WHITE);
+      const R = k > 0 ? B.l : B.r, V = [], N = []; for (const n of [i, i + 1]) { const m = Math.hypot(o[2 * n], o[2 * n + 1]) || 1, vs = [], ns = [], T = B.t[n];
+        for (const u of STRIPS) { const d = (B.half + R[n] * u / m) * k, x = p[2 * n] + o[2 * n] * d, y = p[2 * n + 1] + o[2 * n + 1] * d, s = T * hillD(u) / Math.max(0.5, R[n]), l = Math.hypot(1, s); vs.push([x, T * hill(u) + lerp(0.085, -0.04, u), y, x / 14, -y / 14]); ns.push([o[2 * n] / m * k * s / l, 1 / l, o[2 * n + 1] / m * k * s / l]); } V.push(vs); N.push(ns); }
+      for (let j = 0; j + 1 < STRIPS.length; j++) b.quad(V[0][j], V[0][j + 1], V[1][j + 1], V[1][j], N[0][j], WHITE, [N[0][j], N[0][j + 1], N[1][j + 1], N[1][j]]);
     }
   }
   // the sides, rails and legs of anything off the ground
@@ -334,16 +335,16 @@ const WORLD = (() => {
     for (const k of [1, -1]) {
       const n = [-dz / L * k, 0, dx / L * k], q = (e, off, y) => { const v = P(e, off * k, y, 3, 3); return [v[0], v[1], v[2], (e ? L : 0) / 3, v[1] / 3]; };
       for (const [t0, t1] of railsOf(s.r, s.i, k)) {
-        const w = (t, off, y) => { const a = q(0, off, y), c = q(1, off, y); return a.map((v, m) => lerp(v, c[m], t)); }, lo = t => hi ? -1.1 : -lerp(za, zb, t);
-        b.quad(w(t0, hw, 0.95), w(t1, hw, 0.95), w(t1, hw, lo(t1)), w(t0, hw, lo(t0)), n, C);
-        b.quad(w(t0, hw, 0.95), w(t1, hw, 0.95), w(t1, hw - 0.28, 0.95), w(t0, hw - 0.28, 0.95), UP, [1.1, 1.1, 1.06]);
-        b.quad(w(t0, hw - 0.28, 0.95), w(t1, hw - 0.28, 0.95), w(t1, hw - 0.28, 0.1), w(t0, hw - 0.28, 0.1), n.map(v => -v), C);
+        const w = (t, off, y) => { const a = q(0, off, y), c = q(1, off, y); return a.map((v, m) => lerp(v, c[m], t)); }, lo = t => hi ? -1.1 : -lerp(za, zb, t), up = t => 0.1 + 0.85 * clamp((lerp(za, zb, t) - BANK) / 0.5 + 0.1, 0, 1);      // the wall comes up out of the road, it doesn't start at full height
+        b.quad(w(t0, hw, up(t0)), w(t1, hw, up(t1)), w(t1, hw, lo(t1)), w(t0, hw, lo(t0)), n, C);
+        b.quad(w(t0, hw, up(t0)), w(t1, hw, up(t1)), w(t1, hw - 0.28, up(t1)), w(t0, hw - 0.28, up(t0)), UP, [1.1, 1.1, 1.06]);
+        b.quad(w(t0, hw - 0.28, up(t0)), w(t1, hw - 0.28, up(t1)), w(t1, hw - 0.28, 0.1), w(t0, hw - 0.28, 0.1), n.map(v => -v), C);
       }
     }
     if (hi) {
       const q = (e, off) => { const v = P(e, off, -1.1, 3, 3); return v; };
       b.quad(q(0, hw), q(0, -hw), q(1, -hw), q(1, hw), [0, -1, 0], [0.5, 0.5, 0.5]);
-      if (L > 8 || s.i % 3 === 0) {
+      if (Math.floor(s.r._d[s.i] / 12) !== Math.floor(s.r._d[s.i + 1] / 12)) {      // a pair of legs every 12 meters or so
         const mx = (s.ax + s.bx) / 2, mz = (s.ay + s.by) / 2, top = (za + zb) / 2 - 1.1;
         for (const k of hw > 5 ? [-0.6, 0.6] : [0]) { const px = mx - dz / L * hw * k, pz = mz + dx / L * hw * k; if (!inRoad(px, pz, top)) box(px, 0, pz, 1.1, top, 1.1, Math.atan2(dx, -dz), "concrete", [0.8, 0.79, 0.76]); }
       }
