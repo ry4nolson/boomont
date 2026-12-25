@@ -58,6 +58,8 @@ https://boomont.netlify.app. `site/` is the page about the game, plain html and 
 
 the video at the top is bits of the demo. the calls in `site/sound/` are recordings from `web/voices/` stuck together, so if monica's lines change, redo those.
 
+the picture people see when they share a link is `site/img/share-hell.jpg`. the site and the game both point at it, at the top of `site/index.html` and `web/index.html`. if you change the picture, give the file a new name, because facebook and everybody else hang on to the old one.
+
 to look at it: `cd site && python3 -m http.server 8001`.
 
 ## updates
