@@ -27,7 +27,7 @@ const NET = (() => {
     again = setTimeout(open, Math.min(20000, 700 * 1.8 ** tries++) * (0.8 + Math.random() * 0.4)); ui();
   }
   const say = o => { if (up && ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
-  const hello = () => ({ t: "me", v: V, u: uid, name: clean(SAVE.name), me: String(SAVE.me || ""), fit: SAVE.fit });
+  const hello = () => ({ t: "me", v: V, u: uid, name: clean(SAVE.name), me: String(SAVE.me || ""), fit: SAVE.fit, ink: INK.own() });
   function words(m) {
     if (m === "pong") { asked = false; trips.push(clamp((now() - pinged) / 1000, 0, 2)); if (trips.length > 8) trips.shift(); rtt = Math.min(...trips); return; }      // the quickest of the last few. a slow one is mostly the phone being busy, not the wire
     const q = JSON.parse(m), f = all.get(q.id);
@@ -48,7 +48,7 @@ const NET = (() => {
     let f = all.get(q.id); if (f && f.u !== q.u) { drop(f); f = null; } for (const o of [...all.values()]) if (o.u === q.u && o.id !== q.id) drop(o);
     if (!f) { const id = num(q.id, 1, 8) | 0; f = { id, u: String(q.u).slice(0, 24), col: COLS[id - 1], x: 0, y: 0, n: 0, off: null, v: null, left: null, body: null, pet: null, tag: document.createElement("span") }; f.tag.style.color = f.col; f.tag.hidden = true; $("tags").append(f.tag); all.set(id, f); if (!old) f.fresh = true; }
     if (q.v !== V && !told) { told = 1; if (q.v > V) UPDATE.look(); HUD.toast(q.v > V ? "you've got an old copy of the game. get the update in the menu" : "they've got an old copy of the game. tell them to get the update in the menu", 6); }
-    f.v_ = q.v; f.name = clean(q.name) || (all.size > 1 ? "friend " + f.id : "your friend"); f.me = String(q.me); f.fit = q.fit; f.tag.textContent = f.name; if (f.fresh) { f.fresh = false; HUD.toast(f.name + " showed up", 3); } ui();
+    f.v_ = q.v; f.name = clean(q.name) || (all.size > 1 ? "friend " + f.id : "your friend"); f.me = String(q.me); f.fit = q.fit; f.ink = INK.good(q.ink, f.me); f.tag.textContent = f.name; if (f.fresh) { f.fresh = false; HUD.toast(f.name + " showed up", 3); } ui();
   }
   const boss = () => Math.min(me, ...all.keys());      // whoever's been here longest, more or less. their weather and their clock
   function away(f) { for (const k of ["v", "left"]) if (f[k]) { const i = cars.indexOf(f[k]); if (i >= 0) cars.splice(i, 1); f[k] = null; } if (f.body) { const i = people.indexOf(f.body); if (i >= 0) people.splice(i, 1); f.body = null; } unpet(f); f.tag.hidden = true; f.n = 0; f.off = null; }
@@ -70,7 +70,7 @@ const NET = (() => {
     // their clock isn't ours. the fastest message we've seen says how far apart they are, and anything slower than that was just late
     const gap = t / 1000 - sent; f.off = f.off === null || gap < f.off || gap > f.off + 3 ? gap : f.off + 0.0004; f.seen = t; const trip = Math.min(0.4, d.getUint8(o + 1) / 1000 + rtt / 2), s = { at: sent + f.off - trip, x, y, z, a, vx: d.getInt16(o + 22) / 200, vy: d.getInt16(o + 24) / 200, av: 0, vz: 0 };
     let e; if (kind === 3) {
-      if (f.on) f.on = 0; e = f.body; if (!e) { e = f.body = makePerson(x, y, { away: 1, crew: 1, z, a, hp: 100, wear: "" }); } const named = CREW.folks.some(q => q.n === f.me) && f.me !== SAVE.me && ![...all.values()].some(q => q !== f && q.me === f.me && q.id < f.id); const reg = PICK.is(f.me); if (named || reg) e.who = f.me; else if (e.you || CREW.folks.some(q => q.n === e.who)) e.who = null; e.you = reg ? 1 : 0; e.tall = named ? 1 : e.tall;
+      if (f.on) f.on = 0; e = f.body; if (!e) { e = f.body = makePerson(x, y, { away: 1, crew: 1, z, a, hp: 100, wear: "" }); } const named = CREW.folks.some(q => q.n === f.me) && f.me !== SAVE.me && ![...all.values()].some(q => q !== f && q.me === f.me && q.id < f.id); const reg = PICK.is(f.me); if (named || reg) e.who = f.me; else if (e.you || CREW.folks.some(q => q.n === e.who)) e.who = null; e.you = reg ? 1 : 0; e.tall = named ? 1 : e.tall; e.ink = f.ink;
       e.pose = d.getUint8(o + 26) / 50; e.amp = d.getUint8(o + 27) / 200; const ph = d.getFloat32(o + 28); if (Number.isFinite(ph)) e.phase = ph; e.hop = d.getUint8(o + 32) / 80; const b = d.getUint8(o + 33); e.gun = b & 1 ? HELD.KINDS[b >> 2 & 3] || "pistol" : 0; const down = b & 2 ? 1 : 0; if (down && !e.down) e.downT = 0; e.down = down;
       const n = MOUNTS[d.getUint8(o + 34)] || ""; if (n !== (f.pet ? f.pet.n : "")) { unpet(f); e.perch = e.seat = 0; e.steed = null; const p = n && CREW.lend(n); if (p) { f.pet = e.steed = p; CREW.pets.push(p); } }
       if (f.v) { const i = cars.indexOf(f.v); if (f.left) take(f.left); f.left = f.v; f.v = null; if (i < 0) f.left = null; } }
