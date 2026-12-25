@@ -85,6 +85,13 @@
   #title footer { position: absolute; left: calc(6vw + var(--sl)); bottom: calc(20px + var(--sb)); font-size: 15px; color: var(--dim); } a { color: inherit; }
   @media (max-height: 560px) { body:not(.demo) #title { padding-bottom: 72px; } body:not(.demo) #title h1 { font-size: min(22vw, 42vh); } #title p { margin-top: 16px; } #go { margin-top: 14px; } #title footer { bottom: calc(12px + var(--sb)); font-size: 13px; } }      /* a phone held sideways. the credits were on top of "tap anywhere" */
 
+  /* the ad, after you win. beard.js */
+  #ad { position: fixed; inset: 0; z-index: 9; display: grid; place-content: center; padding: calc(16px + var(--st)) calc(24px + var(--sr)) calc(12px + var(--sb)) calc(24px + var(--sl)); background: #0b0b0c; color: #fff; text-align: center; cursor: pointer; overflow: auto; } #ad p { margin: 0; } body.ad #tc { visibility: hidden; }
+  #ad > p { font-size: clamp(32px, 5.6vw, 72px); font-weight: 800; line-height: 1.02; max-width: 15em; text-wrap: balance; animation: ad .5s ease-out; } #ad > p.big { font-size: clamp(48px, 10vw, 150px); font-style: italic; line-height: .9; color: #f39f41; } @keyframes ad { 0% { opacity: 0; } }
+  #ad.end { background: #f39f41; color: #0b0b0c; cursor: auto; place-content: stretch; grid-template-rows: 1fr auto; gap: 10px; } #ad-end { display: flex; align-items: center; justify-content: center; gap: 5vw; text-align: left; min-height: 0; } #ad-end > svg { height: min(74vh, 620px); width: auto; flex: none; }
+  #ad-end > div { max-width: 23em; font-size: clamp(16px, min(2.4vw, 4.6vh), 30px); text-wrap: balance; } #ad #ad-n { font-size: 2.9em; font-weight: 800; line-height: .9; text-transform: uppercase; margin-bottom: .2em; } #ad #ad-r { font-weight: 800; font-size: 1.25em; margin: .5em 0 .8em; }
+  #ad-do { display: flex; gap: 12px; white-space: nowrap; } #ad-do > * { display: flex; align-items: center; min-height: 48px; padding: 2px 20px 5px; border-radius: 5px; font: inherit; font-size: clamp(19px, 1.15em, 28px); font-weight: 800; text-decoration: none; color: #0b0b0c; box-shadow: inset 0 0 0 3px #0b0b0c; } #ad-do #ad-go { background: #0b0b0c; color: #fff; } #ad-do > :focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+  #ad small { font-size: 13px; line-height: 1.2; } @media (max-aspect-ratio: 1/1) { #ad-end { flex-direction: column; text-align: center; gap: 22px; } #ad-end > svg { height: 40vh; } #ad-end > div { font-size: clamp(16px, 5vw, 30px); } #ad-do { justify-content: center; flex-wrap: wrap; } }
   #pause { position: fixed; inset: 0; background: rgba(9,9,12,.8); overflow: auto; } #pause section { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 32px 7vw; padding: max(9vh, 28px) 6vw 40px; max-width: 1200px; }
   #pause h2 { font-size: 72px; line-height: .9; font-weight: 800; font-style: italic; margin: 0 0 8px; } #pause footer { padding: 0 6vw 24px; font-size: 15px; color: var(--dim); } #done { color: var(--sodium); font-size: 22px; margin-bottom: 22px; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; } #pause button { display: block; font-size: 32px; font-weight: 800; padding: 6px 0; min-height: 46px; text-align: left; } #pause button:hover, button:focus-visible { color: var(--sodium); outline: none; }
@@ -194,6 +201,7 @@
     <dl class="padkeys"><dt>controller</dt><dd></dd><dt>left stick</dt><dd>move, steer</dd><dt>rt, lt</dt><dd>gas, brake. on foot, shoot and aim</dd><dt>rb</dt><dd>shoot from the car</dd><dt>hold lb</dt><dd>change guns. keep holding to go through them. y does it too while you aim</dd><dt>tap lb</dt><dd>put your gun away or pull it out</dd><dt>x</dt><dd>punch. guns and punching need cops and missions on</dd><dt>a</dt><dd>handbrake. on foot, jump</dd><dt>y</dt><dd>get in, get out, take someone's car, ride a pet</dd><dt>b</dt><dd>headlights</dd><dt>right stick</dt><dd>look around. from up top, slide the view</dd><dt>right stick in</dt><dd>hold it to look back. while you aim, look closer</dd><dt>left stick in</dt><dd>horn, or siren if you earned one. on foot, click to run, again to sprint. on a pet, gallop (so does rt)</dd><dt>tap d-pad down</dt><dd>switch the camera</dd><dt>hold d-pad down</dt><dd>right stick zooms. x goes close, middle, far or in the car</dd><dt>d-pad left, right</dt><dd>blinkers. on a pet, left swaps, right talks</dd><dt>hold d-pad left</dt><dd>radio</dd><dt>hold d-pad right</dt><dd>right stick moves the camera over</dd><dt>d-pad up</dt><dd>try a mission again right after you blow it</dd><dt>view</dt><dd>map. left stick moves it, right stick zooms, a jumps there, x saves the spot, b closes it</dd><dt>menu</dt><dd>pause. d-pad picks, a presses, right stick scrolls, b goes back</dd><dt>in a shop</dt><dd>d-pad picks, a buys</dd></dl></div>
 </section><footer><span id="ver"></span>map data &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">openstreetmap contributors</a>, overture maps, microsoft. aerial photos usda naip and txgio. laser scan usgs and txgio. voices by <a href="https://elevenlabs.io" target="_blank" rel="noopener">elevenlabs.io</a>. odbl. controllers work too.</footer></div>
 <div id="log" hidden tabindex="-1"><div><h2>what's new</h2><p id="log-t"></p><div id="log-l"></div></div><button id="log-x">close</button></div>
+<div id="ad" hidden role="dialog" aria-label="one more thing"></div>
 <div id="fade"></div>
 <div id="load"><h2>boomont</h2><div><b id="bar"></b></div><p id="loadt">unfolding the map</p></div>
 <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"></script>
@@ -260,6 +268,7 @@
 <script src="cats.js"></script>
 <script src="perks.js"></script>
 <script src="oils.js"></script>
+<script src="beard.js"></script>
 <script src="aliens.js"></script>
 <script src="pick.js"></script>
 <script src="net.js"></script>

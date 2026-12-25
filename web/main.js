@@ -82,7 +82,7 @@ const MAIN = (() => {
   function frame(t) {
     requestAnimationFrame(frame); if (early(t - last)) return; const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); watchPace(raw * 1000, t); countFps(raw); NET.frame(raw); pollPad(); padUI(); if (touch.on && !DEMO.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (pad.down && Math.abs(pad.ry) > 0.3 ? -pad.ry : 0) + (touch.z || 0); if (z && playing() && !DEMO.on) zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
     if (!playing()) look.held = false; const dot = SAVE.crime && looking() && ((mouse.on || touch.on && car === player && S.gun !== "fist") && look.held || pad.on && car === player && pad.brake > 0.3); if (dot !== dotWas) show("dot", dotWas = dot);
-    if (PICK.on) return PICK.frame(dt); if (DEMO.on) DEMO.frame(raw); if (S.state === "title") { if (!UPDATE.open) DEMO.idle(raw); titleT += dt; const a = titleT * 0.045 + 2.3, r = 235, [hx, hy] = home; env.cine = { pos: [hx + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, hy + Math.sin(a) * r], look: [hx - 20, 24, hy - 20] }; camX = hx; camY = hy; scale = 4; NPC.step(dt); R3.frame(dt, { x: hx, y: hy, z: 0, vx: 0, vy: 0, len: 4 }); return; }
+    if (BEARD.on) return BEARD.frame(dt); if (PICK.on) return PICK.frame(dt); if (DEMO.on) DEMO.frame(raw); if (S.state === "title") { if (!UPDATE.open) DEMO.idle(raw); titleT += dt; const a = titleT * 0.045 + 2.3, r = 235, [hx, hy] = home; env.cine = { pos: [hx + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, hy + Math.sin(a) * r], look: [hx - 20, 24, hy - 20] }; camX = hx; camY = hy; scale = 4; NPC.step(dt); R3.frame(dt, { x: hx, y: hy, z: 0, vx: 0, vy: 0, len: 4 }); return; }
     if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") { if (pad.ry) $("pause").scrollTop += pad.ry * dt * 900; menuStick(dt); return; } HUD.mapPad(dt); SFX.update(dt); return; }
     const g = dt * S.slow; for (let i = 0; i < 2; i++) GAME.tick(g / 2); weather(g); moveCamera(DEMO.on ? g : dt); if (helpT > 0 && (helpT -= dt) <= 0) $("help").classList.add("gone");
     R3.frame(g, car); NET.tags(); GUIDE.sign(dt); HUD.update(dt); SFX.update(dt);
@@ -119,7 +119,7 @@ const MAIN = (() => {
     return { PadY: "KeyE", PadView: "KeyM", PadMenu: "KeyP", PadUp: "KeyT" }[c] || "";
   }
   press.push((c, e) => {
-    if (UPDATE.open) return UPDATE.key(c); if (PICK.on) return PICK.key(c, e);
+    if (BEARD.on) return BEARD.key(c, e); if (UPDATE.open) return UPDATE.key(c); if (PICK.on) return PICK.key(c, e);
     if (S.state === "play" && !HUD.mapOpen && !DEMO.on && HUD.shopPad(c)) { armed = ""; return; }
     const dp = /^Pad(Down|Left|Right)(Tap|Hold)?$/.exec(c); if (dp && !dp[2]) armed = S.state === "play" && !HUD.mapOpen ? dp[1] : ""; else if (dp) { const ok = armed === dp[1]; if (ok) armed = ""; if (!ok || S.state !== "play" || HUD.mapOpen) return; }
     if (DEMO.on && c === "Escape") return DEMO.stop(); if (S.state === "title" || DEMO.on) { if (!/^(Meta|Alt|Tab)/.test(c)) start(); return; } if (S.state === "pause") { if (c === "Escape" || c === "KeyP" || c === "PadMenu" || c === "PadB") pause(false); else if (!e.code) menuPad(c); else if (MENUKEY[c] && !(c === "Enter" && menuList().includes(document.activeElement))) menuPad(MENUKEY[c]); return; } if (S.state !== "play") return;

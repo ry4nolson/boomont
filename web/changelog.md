@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- somebody put up orange billboards by the highways. all they say is "itchy?"
 - everybody has to say who they are before their first drive, no skipping it. if you already picked it'll ask one more time, then it leaves you alone.
 - the brown house with all the vents has a new name. it's the science fair now.
 - the lineup starts on ryan and stays there till you pick. tapping twice used to grab whoever was under your thumb. sara's right next to him.

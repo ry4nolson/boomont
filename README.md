@@ -147,6 +147,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `oils.js` the lady who can't believe they're sold out of essential oils
+- `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
 - `update.js` updates and the what's new list, `changelog.md` is the list
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
@@ -475,6 +476,19 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 - it's captions only, nobody's recorded it.
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
+
+## the ad (spoilers)
+
+the whole game's an ad for texas beard co. nobody finds out till they win.
+
+before that there are only hints: five orange billboards that say "itchy?" and won't say why, and the cart guy telling the oils lady that some guy with a beard bought all of it. win, close the "you win" screen, and `web/beard.js` plays the reveal. after that the billboards own up to it.
+
+it's ryan's real company, so it's the one real business name in the game. what the last card says is off the real site. don't add claims that aren't on there. the link only opens if you press it.
+
+- `?ad` on the end of the address plays it without winning.
+- the billboards are `AT` in `beard.js`: x, y, and which way the road goes there. they fall over like everything else.
+- it starts from `hooks.won`, which runs when the win screen closes.
+- `node tools/beardcheck.js` tests it, about 20 seconds. picture: `plans/beard.jpg`.
 
 ## getting the rat rod back
 
