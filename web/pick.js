@@ -6,7 +6,7 @@ const PICK = (() => {
   const S = GAME.S, START = "ryan", GAP = 1.4, STEP = 1.1;
   // the regulars. the names are bodies in people.json, "" is whoever you were before you were anybody. shirt, pants, hair and hat are dye, skin is your hands on the wheel
   const TOWN = {
-    "": { n: "nobody special", say: "white shirt, blue jeans. no priors, that you know of.", shirt: "#e8e4d8", pants: "#26324a", hair: "#6e4e2c", skin: "#c98f62" },
+    "": { n: "nobody special", say: "white shirt, blue shorts. no priors, that you know of.", shirt: "#e8e4d8", pants: "#26324a", hair: "#6e4e2c", skin: "#c98f62" },
     overall: { n: "the overalls", say: "can fix anything. give it a week or nine.", shirt: "#d3611c", pants: "#26324a", hair: "#9a9690", hat: "#2c2f33", skin: "#c98f62" },
     skirt: { n: "the grandma", say: "bingo's at seven. it's 6:58.", shirt: "#2f6b6a", pants: "#26324a", hair: "#c4c0b8", skin: "#d2a07c" },
     plant: { n: "the plant guy", say: "off the clock since friday. still has the vest on.", shirt: "#f08a1d", pants: "#3b352c", hair: "#4a3220", hat: "#dba628", skin: "#c98f62" },
