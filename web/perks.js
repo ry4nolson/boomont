@@ -8,7 +8,7 @@ const PERKS = (() => {
   // on foot or in the car, they'll bring it out
   function eat(p, now) {
     if (S.dead || S.busted || S.enter || !stopped() || p.used > now) return ""; if (player.hp >= 100 && S.fed > FED - 40) return "you're stuffed. give it a minute."; const no = broke(p, 12); if (no) return no;
-    p.used = now + 6; if (cost(12)) GAME.pay(-12); player.hp = 100; S.fed = FED; ate = p.n === ELEVENTH.NAME ? "that plate" : "the tacos"; SFX.pickup(); HUD.toast(`${p.n}. ${pick(p.n === ELEVENTH.NAME ? PLATE : ATE)}`, 3.5); return "";
+    p.used = now + 6; if (cost(12)) GAME.pay(-12); player.hp = 100; S.fed = FED; ate = p.what || (p.n === ELEVENTH.NAME ? "that plate" : "the tacos"); SFX.pickup(); HUD.toast(`${p.n}. ${pick(p.said || (p.n === ELEVENTH.NAME ? PLATE : ATE))}`, 3.5); return "";
   }
   // the drive through one goes off while you roll. at the other one you stop and somebody hoses it down
   function wash(p, now) {
@@ -29,5 +29,5 @@ const PERKS = (() => {
     if (foamT > 0) { foamT -= dt; for (let i = 0; i < 3; i++) if (Math.random() < dt * 30) R3.puff({ ...spot(), z: car.z + rand(0.5, car.ht), vx: car.vx * 0.7 + rand(-1, 1), vy: car.vy * 0.7 + rand(-1, 1), vz: rand(0.2, 1.4), life: rand(0.6, 1.3), size: rand(0.16, 0.4), grow: 0.25, r: 0.9, g: 0.94, b: 1, a: 0.75, grav: 2.5 }); }
     else if (car.shine > 0 && (glint -= dt) < 0) { glint = rand(0.15, 0.5); R3.puff({ ...spot(), z: car.z + car.ht * rand(0.6, 1), vx: car.vx, vy: car.vy, vz: 0, life: 0.22, size: 0.16, grow: 0, r: 3, g: 3, b: 2.6, a: 1, add: 1 }); }
   });
-  return { FED, SHINE };
+  return { FED, SHINE, eat };
 })();

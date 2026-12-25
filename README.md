@@ -146,6 +146,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `cats.js` the cats that live at three of the houses
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
+- `crawdad.js` the crawfish guy and his stand
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `four.js` the big 409s on the roofs, and 4:09
 - `update.js` updates and the what's new list, `changelog.md` is the list
@@ -460,6 +461,7 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 `web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells) or famished hamish's, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
 
+- the crawfish guy (`web/crawdad.js`) is a food place with a person. he's on 11th hour from 8 in the morning to 9:30 at night, and if you run him off nobody's selling. same $12, same two minutes. he's made up, no name. his signs are in the picture of tall signs, and they're painted `[1.02, 1.02, 1.02]` because anything over 1 on a sign means don't light it up at night. he's in `PAINT` and not `LOOK` (places.js) on purpose: the picture of tall signs is full, and one more in `LOOK` knocks out every small sign, the hoops ones too. new food place: push one into `GAME.places` with `go: PERKS.eat`, `what` and `said`.
 - tacos: full health, and for two minutes you run about half again as fast and hits take 40% less. pull up in the car or walk up.
 - a wash: the car's 18% quicker for two minutes, less if you drive it through the grass. it doesn't fix anything, that's olson's.
 - HELL on wheels is one you drive through. the map had it as a solid building, so `sortOut` in builds.js opens it up. suds & duds you just stop at.

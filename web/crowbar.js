@@ -30,8 +30,8 @@ const CROWBAR = (() => {
     for (const [u, n, z, rgb] of [[0, 3.6, 0.5, [2.6, 1.9, 0.9]], [TENT[0], TENT[1], 2.5, [1.7, 1.4, 1]]]) c.lamps.push({ ...at(u, n), z, wall: 9, lot: 1, rgb });      // he's lit up all night. guess who gets the bill
   }
   // round things. all of it's in his own corner of the world: u across, h up, n out toward the street
-  function shaper(b) {
-    const P = (u, h, n) => { const q = at(u, n); return [q.x, h, q.y, ...UV]; }, V = (u, h, n) => { const l = Math.hypot(u, h, n) || 1; return [(U_[0] * u + N[0] * n) / l, h / l, (U_[1] * u + N[1] * n) / l]; };
+  function shaper(b, to = at, U = U_, M = N) {
+    const P = (u, h, n) => { const q = to(u, n); return [q.x, h, q.y, ...UV]; }, V = (u, h, n) => { const l = Math.hypot(u, h, n) || 1; return [(U[0] * u + M[0] * n) / l, h / l, (U[1] * u + M[1] * n) / l]; };
     const quad = (p, n, col) => { const m = [0, 1, 2].map(e => n[0][e] + n[1][e] + n[2][e] + n[3][e]); b.quad(...p, m, col, n); };
     const blob = (u, h, n, a, e, d, col, K = 14, J = 9) => { const f = (i, j) => { const t = i / K * TAU, s = j / J * Math.PI, x = Math.sin(s) * Math.cos(t), y = Math.cos(s), z = Math.sin(s) * Math.sin(t); return [P(u + x * a, h + y * e, n + z * d), V(x / a, y / e, z / d)]; }; for (let i = 0; i < K; i++) for (let j = 0; j < J; j++) { const q = [f(i, j), f(i + 1, j), f(i + 1, j + 1), f(i, j + 1)]; if (j === 0) b.tri(q[0][0], q[2][0], q[3][0], q[2][1], col, [q[0][1], q[2][1], q[3][1]]); else if (j === J - 1) b.tri(q[0][0], q[1][0], q[3][0], q[1][1], col, [q[0][1], q[1][1], q[3][1]]); else quad(q.map(r => r[0]), q.map(r => r[1]), col); } };
     const limb = (p, q, r0, r1, col, K = 10) => { const d = q.map((v, i) => v - p[i]), l = Math.hypot(...d), t = d.map(v => v / l), a = Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], x = cross(t, a), k = Math.hypot(...x), e = x.map(v => v / k), f = cross(t, e), R = (i, o, r) => { const w = i / K * TAU, n = e.map((v, j) => v * Math.cos(w) + f[j] * Math.sin(w)); return [P(...o.map((v, j) => v + n[j] * r)), V(...n)]; }; for (let i = 0; i < K; i++) { const s = [R(i, p, r0), R(i + 1, p, r0), R(i + 1, q, r1), R(i, q, r1)]; quad(s.map(v => v[0]), s.map(v => v[1]), col); } };
@@ -186,7 +186,7 @@ const CROWBAR = (() => {
     if (!head && ok && a && SAVE.done.lever && !mission()) { coneM.count = 1; R3.place(coneM, 0, C.x, C.y, HEAD.z - 0.06, OUT, 0.06, 0.1, 1); R3.done(coneM); } else off(coneM);      // it's a tradition somewhere
     if (job) { const r = bar(), h = BALLIN.out(player, [0, r.h, 0.38]); barM.count = 1; R3.place(barM, 0, h.x, h.y, h.z, OUT, r.pitch, 0, 1); R3.done(barM); } else off(barM); holeM.visible = b; wave();
   });
-  return { NAME, C, HOST, HOLE, LADDER, CHANT, at, OUT, build, place, raise, spare, bare, scare, scatter, honk, loud, mend, pull, green, toss, load, up, where,
+  return { NAME, C, shaper, HOST, HOLE, LADDER, CHANT, at, OUT, build, place, raise, spare, bare, scare, scatter, honk, loud, mend, pull, green, toss, load, up, where,
     // the mission's people. ride puts one in the back of a truck, join puts them in the picket line
     ride(p, v, slot) { if (!guests.includes(p)) guests.push(sit(p)); p.card = (slot * 3 + 1) % SIGNS.length; p.aboard = { v, slot, t: 0, x: p.x, y: p.y }; }, wait(p, slot) { this.ride(p, null, slot); }, join(p, x, y) { if (!guests.includes(p)) guests.push(sit(p)); p.card = p.card ?? 0; p.picket = 1; p.aboard = null; p.x = x; p.y = y; p.z = 0; },
     stop() { quit(); crown = null; for (const p of guests) { p.aboard = null; drop(p); } guests = []; if (host) host.talk = 0; }, talk(k) { if (host) host.talk = host.chat = k ? 1 : 0; }, get job() { return job; }, get line() { return line; }, get host() { return host; } };

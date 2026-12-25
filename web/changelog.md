@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- there's a guy selling crawfish on the side of 11th hour. two pounds is $12 and they do what the tacos do. don't ask him what month it is.
 - everybody has to say who they are before their first drive, no skipping it. if you already picked it'll ask one more time, then it leaves you alone.
 - the brown house with all the vents has a new name. it's the science fair now.
 - the lineup starts on ryan and stays there till you pick. tapping twice used to grab whoever was under your thumb. sara's right next to him.
