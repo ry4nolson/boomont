@@ -31,7 +31,16 @@ const FOLK = (() => {
       const [p, img] = await (o ? get(`crew/${n}.json`).then(async r => [await r.json(), o.img]) : mine && mine[0] === n ? mine[1] : parts(n)); if (!o) mine = null; if (find(n)) return true; p.img = img; p.one = 1; Object.assign(p, o); make(p); data.people.push(p); return true;
     } catch (e) { console.warn("couldn't load " + n, e); return false; }
   }
-  const find = n => data.people.find(q => q.name === n);
+  const find = n => data.people.find(q => q.name === n), look = n => find(n) || LENT[n] && find(LENT[n].sub) || data.people[0];
+  // made up people with one spot in town (the oils lady, the hoa president, the boss, the crawfish guy). they come down when you get close and go away again when you leave,
+  // so having a lot of them costs a phone nothing. sub is who stands in till they're here. at says where they'd be right now, or nothing
+  const LENT = {}; let lendT = 0;
+  function lend(n, sub, at) { LENT[n] = { sub, at, on: 0 }; }
+  function lending(x, y, dt) {
+    if ((lendT -= dt) > 0) return; lendT = 0.5;
+    for (const n in LENT) { const l = LENT[n], q = l.at(), d = q ? Math.hypot(q.x - x, q.y - y) : 1e9; if (!l.on && d < 170) { l.on = 1; add(n).then(ok => { l.on = ok ? 2 : 0; if (!ok) l.at = () => null; }); } else if (l.on === 2 && d > 260) { l.on = 0; drop(n); } }
+  }
+  function drop(n) { const p = find(n); if (!p) return; data.people.splice(data.people.indexOf(p), 1); for (const m of p.m) { meshes.splice(meshes.indexOf(m), 1); m.parent.remove(m); m.geometry.dispose(); m.dispose(); } const t = p.m[0].material; t.map.dispose(); t.dispose(); }
   // ---------------------------------------------------------------- drawing them
   const VERT = `
 attribute float grp; attribute vec4 skI, skW; attribute vec2 iRow; attribute vec3 iShirt, iPants, iHair, iHat; varying vec3 vTint; uniform sampler2D uBones;
@@ -45,7 +54,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = dress;
     make = p => {
       const map = new THREE.Texture(p.img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; if (p.wear) WEAR.add(p.name, map, p.img);
-      const mat = patch(new THREE.MeshStandardMaterial({ map, roughness: 0.82, alphaTest: 0.4, side: THREE.DoubleSide }), p.skin ? { folk: 1, skin: 1 } : { folk: 1 }), was = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { was(sh, r); dress(sh); if (p.skin) p.skin(sh); };
+      const mat = patch(new THREE.MeshStandardMaterial({ map, roughness: 0.82, alphaTest: 0.4, side: THREE.DoubleSide }), p.skin ? { folk: 1, skin: 1 } : p.dye ? { folk: 1, dye: 1 } : { folk: 1 }), was = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { was(sh, r); dress(sh); if (p.dye) sh.vertexShader = sh.vertexShader.replace("varying vec3 vTint;", "varying vec3 vTint, vTop, vLeg;").replace("vTint = grp", "vTop = iShirt; vLeg = iPants; vTint = grp"); if (p.skin) p.skin(sh); };
       p.m = p.lod.map(l => { const g = new THREE.BufferGeometry(), P4 = new Int16Array(un(l.pos)), P3 = new Int16Array(l.n * 3), G = new Uint8Array(l.n); for (let i = 0; i < l.n; i++) { P3.set(P4.subarray(i * 4, i * 4 + 3), i * 3); G[i] = P4[i * 4 + 3]; }
         const at = (n, a, s, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, norm)); at("position", P3, 3); at("grp", G, 1); at("normal", new Int8Array(un(l.nor)), 4, true); at("uv", new Uint16Array(un(l.uv)), 2, true); at("skI", new Uint8Array(un(l.bone)), 4); at("skW", new Uint8Array(un(l.wt)), 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(un(l.idx)), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
         const m = inst(g, mat, p.many || (p.one ? 2 : 40), [["iRow", 2], ["iShirt", 3], ["iPants", 3], ["iHair", 3], ["iHat", 3]]); m.customDepthMaterial = depth; return m; });
@@ -190,7 +199,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   const cm = v => clamp(Math.round(v * 100), 10, 255);
   function drivers(row, hex, cam, dt) {
     for (const { v, p, M } of SEATS.sat) {
-      const bike = v.spec.bike;      if (row >= MAX - 4) break; const name = who(p), P = find(name) || data.people[0], a = flesh(p, name, P), m = P.m[P.one || Math.hypot(M[12] - cam.x, M[13] - cam.y, M[14] - cam.z) < (bike ? 13 : 5.5) ? 0 : 1], n = m.count; if (n >= m.max) continue; const w = bike ? BIKES.pose(v, P) : SEATS.bend(v.type, P, B, (w, f) => gap(row, P, w, f)); DQ.set(bike ? w.q.subarray(0, B * 4) : w.q);      // the crew's simple models look like crumpled foil up close
+      const bike = v.spec.bike;      if (row >= MAX - 4) break; const name = who(p), P = look(name), a = flesh(p, name, P), m = P.m[P.one || Math.hypot(M[12] - cam.x, M[13] - cam.y, M[14] - cam.z) < (bike ? 13 : 5.5) ? 0 : 1], n = m.count; if (n >= m.max) continue; const w = bike ? BIKES.pose(v, P) : SEATS.bend(v.type, P, B, (w, f) => gap(row, P, w, f)); DQ.set(bike ? w.q.subarray(0, B * 4) : w.q);      // the crew's simple models look like crumpled foil up close
       const t = U.uT.value + a.seed * 50, y = clamp(-(v.wheel || 0) * 0.5 + Math.sin(t * 0.31) * Math.sin(t * 0.83 + 1) * 0.25, -0.5, 0.5); v.gaze = y * 0.6; if (!bike) DQ[5 * 4 + 1] = Math.sin(y / 2); if (!bike) DQ[5 * 4 + 3] = Math.cos(y / 2);      // looking where they're going, mostly
       solve(row, P, DQ, NONE); if (P.tail) tail(row, P, a, dt, 0, clamp(v.av || 0, -3, 3)); if (bike && BIKES.rides(v) && v === car) bald(row, P); SM.makeRotationY(Math.PI).scale(SV.setScalar(w.s)).setPosition(w.hip[0] + P.J[0] * w.s, w.hip[1] - P.J[1] * w.s, w.hip[2] + P.J[2] * w.s); m.setMatrixAt(n, CM.fromArray(M).multiply(SM)); m.count++; if (bike) { if (p !== GAME.player && !P.one) lid(row, P, p); m.A.iRow.setXY(n, row++, 0); tint(m.A, n, p, a, hex); continue; } m.A.iRow.setXY(n, row++, cm(P.J[1] + (w.fl - w.hip[1]) / w.s + 1) + cm(P.J[0] + (w.hip[0] + w.door) / w.s) * 256 + cm(P.J[2] + (w.hip[2] - w.toe) / w.s) * 65536); tint(m.A, n, p, a, hex);      // the car's floor, door and front wheel, so boots and robes don't hang out. three numbers in one, in cm
     }
@@ -210,11 +219,11 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     if (BIKES.lids) BIKES.lids.count = 0; HELD.clear(); PURSE.clear();
     tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { p.body.up = footing(p.x, p.y, p.z || 0, p.walk || p.isPlayer ? 0.075 : 0.055); p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick
     for (const p of env.pets || []) if (!p.hidden && (tick & 7) === 0) p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0;
-    const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now;
+    const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now; lending(cam.x, cam.z, dt);
     // how far down in the river they are. people are in it to the shoulders, or laid out along the top when they're swimming, a pet to the top of its back, and whoever's riding one goes down with it
     const deep = (p, full) => { p.sunk = (p.sunk || 0) + ((p.wade && !p.hop ? full : 0) - (p.sunk || 0)) * Math.min(1, dt * 5); return p.sunk && p.sunk - Math.sin(now * 2.6 + p.x) * 0.05 * p.sunk; }; for (const m of meshes) m.count = 0; let row = 0;
     for (const p of list) {
-      if (row >= MAX - 4) break; if (p.hidden) continue; const name = who(p), P = data.people.find(q => q.name === name) || data.people[0]; P.leg = P.leg || P.J[1] / data.hips;
+      if (row >= MAX - 4) break; if (p.hidden) continue; const name = who(p), P = look(name); P.leg = P.leg || P.J[1] / data.hips;
       const a = flesh(p, name, P);
       pose(p, a, dt, P); if (PURSE.has(name)) PURSE.grip(p, a.q); solve(row, P, a.q, a.h); if (P.tail) { const w = dt > 0 ? clamp(angDiff(p.a, a.yaw ?? p.a) / dt, -9, 9) : 0; a.yaw = p.a; tail(row, P, a, dt, a.v, w); } const far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
       const flat = p.perch ? 0 : a.flat || 0, st = p.perch ? p.seat : -0.95 * flat, on = p.perch ? p.steed || GAME.S.mount : null, sink = deep(p, on ? CREW.size(on) * on.k.back * 0.62 : lerp(1.34 * (p.tall || 1), 0.3, flat)); place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + on.bob : 0) - sink + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, 1.33 * flat, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); const A = m.A; if (p.gun && !p.perch) { m.getMatrixAt(n, CM); HELD.put(p.gun, P, clips.aim.q.subarray(56, 60), CM, buf, row * W * 4); } if (PURSE.has(name) && !p.perch && !a.flat) { m.getMatrixAt(n, CM); PURSE.put(p, P, CM, buf, row * W * 4); } A.iRow.setXY(n, row, 0); tint(A, n, p, a, hex); row++;
@@ -226,5 +235,5 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     }
     for (const m of meshes) done(m); if (BIKES.lids) done(BIKES.lids); HELD.done(done); PURSE.done(done); tex.needsUpdate = true;
   }
-  return { load, init, draw, add, get, hips: p => { const P = data && find(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
+  return { load, init, draw, add, lend, get, hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
 })();

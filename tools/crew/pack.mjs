@@ -11,7 +11,7 @@ const MAP = { Hips: "hips", LowerSpine: "spine1", Spine: "spine2", Chest: "spine
 // meshy's newer rigs name everything mixamorig and count the back from the bottom. they come with fingers too, those all go on one bone and the thumb stays with the hand
 const MIX = { mixamorigHips: "hips", mixamorigSpine: "spine1", mixamorigSpine1: "spine2", mixamorigSpine2: "spine3", mixamorigNeck: "neck", mixamorigHead: "head" }; for (const s of ["Left", "Right"]) { for (const [k, v] of Object.entries(LIMB(s))) MIX["mixamorig" + k] = v + s[0]; for (const i of [1, 2, 3]) { MIX[`mixamorig${s}HandThumb${i}`] = "hand" + s[0]; for (const f of ["Middle", "Index", "Ring", "Pinky"]) MIX[`mixamorig${s}Hand${f}${i}`] = "fingers" + s[0]; } }
 // palms is for somebody modeled with their hands facing ahead instead of in, how far to turn them, in radians
-// anything odd about one of them goes in odd.json next to the pulled files: { name: { map: { their bone: ours }, headYaw, palms } }
+// anything odd about one of them goes in odd.json next to the pulled files: { name: { map: { their bone: ours }, headYaw, palms, near, far, face } }. near and far are how many triangles, face is how much more a face counts when it's getting thinned out, uv is the same for sliding around on the picture (too low and specks of the next piece show up at the seams)
 const ODD = fs.existsSync(`${src}/odd.json`) ? JSON.parse(fs.readFileSync(`${src}/odd.json`)) : {};
 // the hand clip from the aiming move, so a gun points straight ahead
 const AIM = (() => { const c = JSON.parse(fs.readFileSync(`${out}/../people.json`)).clips.aim, b = Buffer.from(c.q, "base64"); return [0, 1, 2, 3].map(k => b.readInt16LE((14 * 4 + k) * 2) / 32767); })();
@@ -63,7 +63,7 @@ for (const n of names) {
   for (const want of [R.near, R.far]) {
     const V = [], I = []; let nv = 0;
     for (const m of d.meshes) {
-      const pos = new Float32Array(m.pos), cnt = pos.length / 3; let idx = new Uint32Array(m.idx); const at = new Float32Array(cnt * 5); for (let i = 0; i < cnt; i++) at.set([m.nor[i * 3], m.nor[i * 3 + 1], m.nor[i * 3 + 2], m.uv[i * 2] * 4, m.uv[i * 2 + 1] * 4], i * 5);
+      const pos = new Float32Array(m.pos), cnt = pos.length / 3; let idx = new Uint32Array(m.idx); const at = new Float32Array(cnt * 5); const head = odd.face && m.names ? m.names.findIndex(b => /Head$/.test(b)) : -1; for (let i = 0; i < cnt; i++) { let f = 1; if (head >= 0) for (let k = 0; k < 4; k++) if (m.bone[i * 4 + k] === head) f += m.wt[i * 4 + k] * (odd.face - 1); at.set([m.nor[i * 3] * f, m.nor[i * 3 + 1] * f, m.nor[i * 3 + 2] * f, m.uv[i * 2] * 4 * f * (odd.uv || 1), m.uv[i * 2 + 1] * 4 * f * (odd.uv || 1)], i * 5); }
       const share = d.meshes.length > 1 ? (idx.length / 3 / total) ** 0.6 / d.meshes.reduce((s, q) => s + (q.idx.length / 3 / total) ** 0.6, 0) : 1, goal = Math.floor(want * share) * 3;
       if (idx.length > goal) { const thin = o => S.simplifyWithAttributes(idx, pos, 3, at, 5, [0.25, 0.25, 0.25, 0.5, 0.5], null, goal, 0.3, o)[0]; let r = odd.loose ? thin(["Permissive"]) : thin([]); if (r.length > goal * 1.3) r = S.simplify(idx, pos, 3, goal, 0.6, [])[0]; if (r.length > goal * 1.6) r = thin(["Permissive"]); idx = r; }
       const seen = new Map(); for (const i of idx) { if (!seen.has(i)) { seen.set(i, nv++); V.push([m, i]); } I.push(seen.get(i)); }
@@ -76,6 +76,6 @@ for (const n of names) {
     });
     lod.push({ n: nv, t: I.length / 3, pos: b64(a), nor: b64(nr), uv: b64(uv), bone: b64(bn), wt: b64(wt), idx: b64(new Uint16Array(I)) });
   }
-  fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ name: n, tail: d.tail, J: R.J.flat().map(x => +x.toFixed(4)), A: R.A.flat().map(x => +x.toFixed(5)), pet: R.pet, lod })); fs.copyFileSync(`${src}/${n}.webp`, `${out}/${n}.webp`);
+  fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ name: n, tail: d.tail, dye: d.dye, J: R.J.flat().map(x => +x.toFixed(4)), A: R.A.flat().map(x => +x.toFixed(5)), pet: R.pet, lod })); fs.copyFileSync(`${src}/${n}.webp`, `${out}/${n}.webp`);
   console.log(n, lod.map(l => l.t + " tris " + l.n + " verts").join(", "), Math.round((fs.statSync(`${out}/${n}.json`).size + fs.statSync(`${out}/${n}.webp`).size) / 1024) + " KB");
 }
