@@ -442,9 +442,11 @@ all the mirrors share one small picture of what's behind you. `mir` in `Q` (main
 
 ## the people
 
-18 of them, in `tools/people/cast.py` (body, clothes, hair, hat). `bake.py` shapes the makehuman body, fits the clothes, paints one picture each and carries the quaternius moves over to 24 bones. `pack.mjs` thins them out to about 4,500 triangles close up and 1,500 far away. paths to the source repos are arguments, the repos are in CREDITS.md. run bake.py with a name or two to redo only those, but pack.mjs needs everybody.
+18 of them, in `tools/people/cast.py` (body, clothes, hair, hat). `bake.py` shapes the makehuman body (`shape` is where the bellies and the faces come from), fits the clothes, paints one picture each and carries the quaternius moves over to 24 bones. `pack.mjs` thins them out to about 4,500 triangles close up and 1,500 far away. paths to the source repos are arguments, the repos are in CREDITS.md. run bake.py with a name or two to redo only those, but pack.mjs needs everybody. bake.py wants numpy, scipy, pillow, trimesh and embreex.
 
-parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 the old gun (never drawn now), 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. if people.json doesn't load, the old drawn ones come back.
+`light.py` paints the shading into those pictures: how much sky each spot can see, wrinkles where cloth really bunches up (armpits, elbows, belly, knees, ankles), red noses, stubble. it's all in the picture, so it costs the phone nothing.
+
+parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 the old gun (never drawn now), 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. they lean on one leg and switch every so often, and some cross their arms or put a hand on a hip. `build` measures each body's waist and chest, so the hands land on the outside of a belly and not in it. if people.json doesn't load, the old drawn ones come back.
 
 guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pistol", "smg", "shotgun") or 0. the crew's hands are all different sizes, so `GRIP` says where the grip goes for each of them. add somebody to the crew and check theirs from both sides, or it ends up inside the hand like ryan's did.
 

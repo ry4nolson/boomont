@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 24, 2026
 
+- everybody on the street got better looking. bellies, wrinkled shirts, sunburned noses, glasses, and they stand around like people now. arms crossed, hands on hips, waiting on something.
 - sara's in town. she's in a lawn chair out front of HELL with her purses, and you can play as her. she swings a disco ball purse and it throws light all over the street at night.
 - ryan got a makeover. no more dwarf. it's a t-shirt, shorts, flip flops, a ponytail and his tattoos now, and you can pick the shirt, what's on it and the shorts in the pause menu.
 - the boomont crowbar club. they're protesting a gold statue across from the courthouse, honk at them. new mission too: leverage. bring people, bring a crowbar.
