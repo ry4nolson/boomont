@@ -7,7 +7,7 @@ const U = {
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uNear: { value: 0 }, uHole: { value: new THREE.Vector3() }, uKeen: { value: 70 },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTopC: { value: new THREE.Color() }, uPhR: { value: new THREE.Vector4() },
-  uLD: { value: null }, uEnvH: { value: new THREE.Vector3(1, 1, 1) }, uEnvT: { value: new THREE.Vector3(1, 1, 1) }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: new THREE.Vector4() },
+  uLD: { value: null }, uEnvH: { value: new THREE.Vector3(1, 1, 1) }, uEnvT: { value: new THREE.Vector3(1, 1, 1) }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: new THREE.Vector4() }, uNigh: { value: null }, uNighM: { value: new THREE.Matrix4() }, uNighK: { value: 0 },
 };
 // bump pictures only carry red and green (bumps in world.js). the blue is whatever's left over, the arrow's always 1 long
 THREE.ShaderChunk.normal_fragment_maps = THREE.ShaderChunk.normal_fragment_maps.replace("vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;", "vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2. - 1., 0.); mapN.z = sqrt(max(0., 1. - dot(mapN.xy, mapN.xy)));");
@@ -43,7 +43,7 @@ uniform vec3 uLMc, uFog, uFocus, uCam, uHole; uniform vec4 uUrbanB;
 varying vec3 vWP;
 uniform sampler2D uPh, uFar; uniform float uPhS, uPhOn; uniform vec4 uFarB, uPhR;
 uniform sampler2D uHt; uniform vec4 uHtB; uniform vec3 uSunL, uSunD, uTopC;
-uniform sampler2D uLD, uMir; uniform mat4 uMirM; uniform vec4 uMirK;
+uniform highp sampler2DShadow uNigh; uniform mat4 uNighM; uniform float uNighK; uniform sampler2D uLD, uMir; uniform mat4 uMirM; uniform vec4 uMirK;
 // beams stack up. three cop cars behind you put ten times a street light on one spot, so the more there is the less each one adds.
 // it tops out a little over 1. let it go higher and concrete and white paint both come out as a white blob
 vec3 tame(vec3 L) { return L / (1. + max(L.r, max(L.g, L.b)) * .9); }
@@ -121,6 +121,9 @@ const HOLE = `if (uHole.z > 0. && vWP.y > uFocus.y + 2.6 && uCam.y > vWP.y) {
 // what bounces off the sky, scaled to the time of day. H is down by the horizon and T is up top. see bounce() in render3d.js
 const BOUNCE = THREE.ShaderChunk.envmap_physical_pars_fragment.replace("return PI * envMapColor.rgb * envMapIntensity;", "return PI * envMapColor.rgb * envMapIntensity * mix(uEnvH, uEnvT, .5 * clamp(worldNormal.y, 0., 1.));")
   .replace("return envMapColor.rgb * envMapIntensity;", "return envMapColor.rgb * envMapIntensity * mix(uEnvH, uEnvT, clamp(reflectVec.y * 1.8, 0., 1.) * (1. - .5 * roughness));");
+// the sun's shadow, off the sharp picture when you're close to it and the big one the rest of the way. only one of them gets read, except right where they meet
+const SHADE = THREE.ShaderChunk.lights_fragment_begin.replace(/(directLight\.color \*= [^;]*?\? )(getShadow\( directionalShadowMap[^;]*\))( : 1\.0;)/, (_, a, big, z) => `vec3 nq = (uNighM * vec4(vWP + inverseTransformDirection(normalize(vNormal), viewMatrix) * .035, 1.)).xyz; vec2 na = abs(nq.xy * 2. - 1.); float ne = uNighK > .5 ? max(na.x, na.y) : 9.;
+		${a}(ne < .8 ? getShadow(uNigh, vec2(textureSize(uNigh, 0)), -.00006, 1., vec4(nq, 1.)) : ne < 1. ? mix(getShadow(uNigh, vec2(textureSize(uNigh, 0)), -.00006, 1., vec4(nq, 1.)), ${big}, smoothstep(.8, 1., ne)) : ${big})${z}`);
 function patch(mat, o = {}, own = null) {
   mat.customProgramCacheKey = () => JSON.stringify(o);
   const mask = o.mask || null; if (o.mask) o = Object.assign({}, o, { mask: 1 });
@@ -161,7 +164,7 @@ vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd.xy; vRi = rd.zw;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") +
       (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : "") + (o.dye ? "varying vec3 vTop, vLeg;\n" : ""));
-    f = f.replace("#include <envmap_physical_pars_fragment>", BOUNCE); if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+    f = f.replace("#include <lights_fragment_begin>", SHADE).replace("#include <envmap_physical_pars_fragment>", BOUNCE); if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
   float d = length(vWP - uCam - D * t), r = uFadeR * (.35 + .65 * t);
