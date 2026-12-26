@@ -160,7 +160,7 @@ const BRAWL = (() => {
   }
 
   // ---------------------------------------------------------------- your side of it
-  const can = b => car === player && !out && !S().dead && !S().busted && !S().enter && !S().up && !S().mount && !S().carry && !S().stars && !MISSIONS.cur && (player.z || 0) < 1 && b.phase;
+  const can = b => car === player && !CREW.no() && !out && !S().dead && !S().busted && !S().enter && !S().up && !S().mount && !S().carry && !S().stars && !MISSIONS.cur && (player.z || 0) < 1 && b.phase;
   function start(b, p) {
     if (foe || out || !can(b)) return; if (!p) p = b.f.find(q => !q.down) || pickOne(b); if (!p) return; for (const o of b.f) if (o !== p && !o.down) { o.pose = o.stance = 0; o.jolt = undefined; o.brawl.swing = 0; } b.f = [p]; round = 0; if (S().gun !== "fist") { S().drawn = S().gun; S().gun = "fist"; } next(b, p, 1.3);
   }
@@ -190,7 +190,7 @@ const BRAWL = (() => {
   let left = true;      // you have to step out before the circle takes you again
 
   hooks.ready.push(() => { for (const b of BARS) GAME.places.push({ kind: "fight", n: b.n, x: b.x, y: b.y, z: 0, r: R + 5, go }); });
-  function go(p) { const b = BARS.find(q => q.n === p.n); if (foe || out || MISSIONS.cur) return ""; if (!b.phase) return late() ? S().stars ? "nobody fights with the cops here" : b.shut > 0 ? "everybody left. give it a minute." : "" : "they fight out here after 9. nobody's proud of it."; if (b.phase === "next") return "next one's coming. step out if you're done."; return car === player ? D(b, player) > R - 0.5 ? "watch, or step in the circle" : "" : "get out if you want some of this"; }
+  function go(p) { const b = BARS.find(q => q.n === p.n); if (foe || out || MISSIONS.cur) return ""; if (CREW.no()) return D(p, car) < R + 2 ? "the guy at the door says no. he says it nice." : ""; if (!b.phase) return late() ? S().stars ? "nobody fights with the cops here" : b.shut > 0 ? "everybody left. give it a minute." : "" : "they fight out here after 9. nobody's proud of it."; if (b.phase === "next") return "next one's coming. step out if you're done."; return car === player ? D(b, player) > R - 0.5 ? "watch, or step in the circle" : "" : "get out if you want some of this"; }
   hooks.step.push(dt => {
     const s = S(); if (quiet()) { for (const b of BARS) if (b.phase) clear(b); return; }
     const jump = wasX !== null && Math.hypot(car.x - wasX, car.y - wasY) > 60; wasX = car.x; wasY = car.y;
