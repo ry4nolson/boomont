@@ -26,12 +26,14 @@ const NUM = { "nine one one": "911", "ten-four": "10-4", two: "2", three: "3", f
 const acting = new Map(fs.readFileSync(path.join(__dirname, "voices/acting.txt"), "utf8").split("\n").filter(l => l.trim() && l[0] !== "#").map(l => [plain(l), l.trim()])), used = new Set();
 // spelled how it sounds. a street all by itself has to be said like you're reading it off a sign
 const sound = t => t.replace(/\bi-10\b/gi, "I-10").replace(/\bus 69\b/i, "U.S. sixty-nine").replace(/\bfm 364\b/i, "F.M. three sixty-four").replace(/\bmlk\b/i, "M.L.K.").replace(/\bk c so-so\b/i, "K.C. so-so").replace(/\bpd\b/i, "P.D.").replace(/\bv8\b/i, "V8").replace(/\bgt\b/i, "G.T.").replace(/\b4x4\b/, "four by four").replace(/\b1500\b/, "fifteen hundred");
+// some things are letters, never a word, in every line and every name (ryan asked, hoa)
+const letters = t => t.replace(/\bhoa\b/gi, "H.O.A.");
 const say = new Map(), fill = (t, k, v) => t.split(`{${k}}`).join(v);
 for (const [who, line] of LINES.all) for (const piece of line.split("|").map(p => p.trim())) {
   if (CAST.sung[`${who}: ${piece}`]) continue; const k = plain(piece), how = acting.get(k) || piece; used.add(k); let l = [[piece, how]];
   for (const slot of ["st", "car", "way", "mph", "road"]) if (piece.includes(`{${slot}}`)) l = l.flatMap(([p, h]) => (slot === "road" ? LINES.roads.get(line) : VALUES[slot]).map(v => [fill(p, slot, v), fill(h, slot, sound(String(v)))]));
   const as = who === LINES.C ? CAST.callers[piece] : who; if (!CAST.voices[as]) die(`nobody's cast for ${who}: ${piece}`);
-  for (const [p, h] of l) say.set(`${who}: ${p}`, { as, how: `${CAST.voices[as].lead || ""} ${h[0].toUpperCase() + h.slice(1)}`.trim(), piece });
+  for (const [p, h] of l) say.set(`${who}: ${p}`, { as, how: `${CAST.voices[as].lead || ""} ${letters(h[0].toUpperCase() + h.slice(1))}`.trim(), piece });
 }
 for (const l of acting.values()) if (/\[[^\]]*(whisper|soft|quiet|hush|gentl|tender|sooth|breath)/i.test(l)) die(`that comes out as whispering, and nobody can hear it over the car:\n  ${l}`);
 for (const [k, l] of acting) if (!used.has(k)) die(`this line in tools/voices/acting.txt doesn't match anything in web/lines.js:\n  ${l}`);
