@@ -1,7 +1,7 @@
 // everything on the glass: title, minimap with gps, stars, health, money, objectives, the pause menu.
 "use strict";
 const HUD = (() => {
-  const el = {}, id = n => el[n] || (el[n] = $(n)); let ctx, mc, bigOpen = false, mini, miniS = 0.17, toastT = 0, bigT = 0, objT = 0, small = false, read = false, waypoint = null, route = null, routeT = 0, cashShown = SAVE.cash;
+  const el = {}, id = n => el[n] || (el[n] = $(n)); let ctx, mc, bigOpen = false, mini, miniS = 0.17, toastT = 0, bigT = 0, objT = 0, small = false, cut = false, read = false, waypoint = null, route = null, routeT = 0, cashShown = SAVE.cash;
   const hide = (n, h) => { const e = id(n); if (e.hidden !== h) e.hidden = h; }, text = (n, t) => { const e = id(n); if (e._t !== t) { e._t = t; e.textContent = t; } };
 
   const roadName = n => streetName(n);
@@ -172,9 +172,11 @@ const HUD = (() => {
       c.addEventListener("pointerdown", down); c.addEventListener("pointermove", move); c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up); c.addEventListener("wheel", e => zoomMap(e.deltaY > 0 ? 0.87 : 1.15, e.clientX, e.clientY), { passive: true });
       id("b-jump").onclick = () => pick && MAIN.jump(pick.x, pick.y, pick.k); id("b-zin").onclick = () => zoomMap(1.5); id("b-zout").onclick = () => zoomMap(1 / 1.5);
       id("b-save").onclick = () => { if (!pick) return; const n = pick.n || streetAt(pick.x, pick.y); if (!SAVE.spots.some(q => Math.hypot(q.x - pick.x, q.y - pick.y) < 15)) { SAVE.spots.push({ n, x: Math.round(pick.x), y: Math.round(pick.y), k: pick.k }); if (SAVE.spots.length > 6) SAVE.spots.shift(); save(); } spots(); drawBig(); }; },
-    toast(t, s = 2.6) { text("toast", t); id("toast").classList.add("on"); toastT = s; small = false; },
+    toast(t, s = 2.6) { cut = small && toastT > 1; text("toast", t); id("toast").classList.add("on"); toastT = s; small = false; },
     // somebody talking, or something you'd be fine not knowing. it won't knock out a real one, and it's off if you asked for fewer popups
-    chat(t, s) { if (POPS.few() || toastT > 0 && !small) return; api.toast(t, s); small = true; },
+    // true if it got said. with more than one line, wait for that before you go on to the next one
+    chat(t, s) { if (POPS.few() || toastT > 0 && !small) return false; small = false; api.toast(t, s); return small = true; },
+    get cut() { return cut; },      // the last chat got knocked out before you could read it, so say it again
     hush() { toastT = 0; id("toast").classList.remove("on"); }, gotIt() { read = true; hide("obj", true); },
     big(t, col = "#ffb03a", sub = "", s = 3.4) { text("bigt", t); text("bigs", sub); id("bigt").style.color = col; id("big").classList.add("on"); document.body.classList.add("cine"); bigT = s; },
     stars(n) { id("stars").innerHTML = [0, 1, 2, 3, 4].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? "on" : ""}"><path d="M12 1.8l3.1 6.7 7.3.8-5.4 5 1.5 7.2L12 17.9l-6.5 3.6L7 14.3l-5.4-5 7.3-.8z"/></svg>`).join(""); },
