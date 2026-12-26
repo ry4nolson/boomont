@@ -1,11 +1,12 @@
 // the stress test. open the game with ?stress on the end, or hit "stress test" in the pause menu.
 // it plays a movie: the car drives itself around town (movie.js), then a traffic jam piles up till the frame rate breaks. then it prints what it found.
 // ?stress=lab is the boring one. it sits on a corner and goes through every graphics level, then piles on draw calls and triangles too.
+// ?stress=flip turns things on and off right after each other and says what each one costs. three or four minutes.
 // ?stress=room finds out how much memory the phone's got. it keeps piling up pictures till the browser gives up, so a crash is the answer, not a bug.
 // nothing in here runs in the normal game, it only hooks up the menu button.
 "use strict";
 const STRESS = (() => {
-  const on = /[?&]stress\b/.test(location.search), lab = /[?&]stress=lab\b/.test(location.search), roomy = /[?&]stress=room\b/.test(location.search);
+  const on = /[?&]stress\b/.test(location.search), lab = /[?&]stress=lab\b/.test(location.search), roomy = /[?&]stress=room\b/.test(location.search), flips = /[?&]stress=flip\b/.test(location.search);
   addEventListener("DOMContentLoaded", () => { $("b-stress").onclick = () => { location.search = "?stress"; }; });
   if (!on) return { on };
   const pub = { on, paced: false };                       // paced is for the drives. everything else runs flat out, or there'd be nothing to measure
@@ -190,6 +191,22 @@ const STRESS = (() => {
     tick("one more look, to see if it got hot", 0.02); go(BACK); await crowd(...CROWD[0]); keep("again", BACK, await measure(MEASURE, 2)); out.phone.push(phone()); say("done", 1); finish();
   }
 
+  // ---------------------------------------------------------------- on and off
+  // the lab goes through things one at a time, and traffic and heat move the numbers more than most of what it's looking for. this one only flips things on and off, right after each other, and says the difference
+  async function flipAll() {
+    warmUp(); const def = DEF; Object.assign(env, { frozen: true, forced: "clear", hour: 15, cloudy: 0, rain: 0, wet: 0 }); say("waiting on the last few models", 0.02); await models(); out.phone = [phone()]; out.flips = [];
+    // the shaders with a piece left out get made once and kept, so flipping them doesn't mean making them again
+    const cut = async (k, on) => { if (!!CUT[k] === on) return; CUT[k] = on; R3.scene.traverse(o => { for (const m of [o.material].flat()) if (m && m.isMeshStandardMaterial) m.needsUpdate = true; }); await wait(0.2); await steady(12); for (const p of R3.renderer.info.programs) if (!p.kept) { p.kept = 1; p.usedTimes++; } };
+    const L = [["sharp shadow code in every shader", on => cut("nigh", !on), VIEWS], ["the black square check", on => cut("bad", !on), VIEWS], ["sharp shadows", on => R3.setQuality({ nigh: on ? 1024 : 0 })], ["simple versions far away", on => { LOD.on = on; }], ["cheap pixels far away", on => R3.setQuality({ keen: on ? 90 : 1e6 })], ["glow", on => R3.setQuality({ bloom: on })], ["grass", on => { GRASS.off = !on; }]], all = L.reduce((n, l) => n + (l[2] || [BACK]).length, 0); let k = 0;
+    for (const cam of VIEWS) { go(cam); await crowd(...CROWD[0]); await wait(1.5); await steady();
+      for (const [n, set, where = [BACK]] of L) { if (!where.includes(cam)) continue; MAIN.setLevel(def); const r = { n, cam, on: [], off: [] }; k++;
+        for (let i = 0; i < 8; i++) { const on = i % 4 === 0 || i % 4 === 3; say(`${NAME[cam]}, ${n}, ${on ? "on" : "off"}`, (k - 1 + i / 8) / all); await set(on); r[on ? "on" : "off"].push(r1(1000 / (await measure(1.2, 0.5)).fps)); }
+        await set(true); out.flips.push(r); } }
+    MAIN.setLevel(def); out.phone.push(phone()); say("done", 1);
+    const T = out.flips.map(r => { const mid = l => { const q = l.slice().sort((x, y) => x - y); return (q[1] + q[2]) / 2; }, a = mid(r.on), b = mid(r.off), d = Math.abs(a - b), sure = d > 0.3 && (Math.min(...r.on) > b || Math.max(...r.on) < b) && (Math.min(...r.off) > a || Math.max(...r.off) < a); return `${NAME[r.cam]}, ${r.n}: ${sure ? "" : "too close to call. "}${a > b ? "costs" : "saves"} ${r1(d)} ms. on ${r.on.join(" ")}, off ${r.off.join(" ")}`; }), P = out.phone;
+    out.text = ["boomont stress test, on and off", ...about(), `the phone by itself: chip ${P[0].chip} ms at the start, ${P[1].chip} at the end. code ${P[0].js} ms at the start, ${P[1].js} at the end`, "", ...T].join("\n"); out.done = true; panel(["got it"], out.text);
+  }
+
   // ---------------------------------------------------------------- how much room there is
   // 64 mb of pictures at a time, on top of the game. it writes down every step before it takes it, because the browser might not live through it. come back after a crash and it reads that
   const ROOM = "gtb-room", STEP = 64, MOST = 3072, notes = () => { try { return JSON.parse(localStorage.getItem(ROOM)); } catch (e) { return null; } }, note = o => { try { o ? localStorage.setItem(ROOM, JSON.stringify(o)) : localStorage.removeItem(ROOM); } catch (e) {} };
@@ -237,10 +254,10 @@ const STRESS = (() => {
     const e = err || new Error(why); if (out.done) return; if (notes_) note(null); console.error(e); out.error = e.message; out.done = true; hold = null; before = reel = null; for (const m of [...document.querySelectorAll(".mv")]) m.remove(); const w = el("div", COVER); const again = el("button", BTN, "run it again"); again.onclick = () => location.reload(); w.append(el("div", "font-size:30px;max-width:26em;", e.message), again); document.body.append(w);
   }
   hooks.ready.push(() => {
-    const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", roomy ? "this one finds out how much your phone can hold. it keeps piling up pictures till something gives, so the page is supposed to crash. when it does, open this same link again and it'll tell you how far it got. close your other apps first. takes about a minute." : lab ? "the boring one. it piles on cars and people till the game breaks, about three minutes. turn off battery saver and leave this on the screen the whole time." : "sit back. the car drives itself around town for about four minutes while the game gets measured. hold a phone sideways, turn off battery saver, turn the sound up. there's a traffic jam at the end that's supposed to get ugly."), b); document.body.append(p);
+    const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", roomy ? "this one finds out how much your phone can hold. it keeps piling up pictures till something gives, so the page is supposed to crash. when it does, open this same link again and it'll tell you how far it got. close your other apps first. takes about a minute." : flips ? "this one turns one thing off and back on over and over, so it can tell what each one costs. looks like nothing's happening. about four minutes. turn off battery saver and leave this on the screen the whole time." : lab ? "the boring one. it piles on cars and people till the game breaks, about three minutes. turn off battery saver and leave this on the screen the whole time." : "sit back. the car drives itself around town for about four minutes while the game gets measured. hold a phone sideways, turn off battery saver, turn the sound up. there's a traffic jam at the end that's supposed to get ugly."), b); document.body.append(p);
     bar = el("div", "position:fixed;left:0;right:0;top:0;z-index:9;background:rgba(9,9,12,.8);padding:8px 6vw 10px;font-size:20px;"); bar.append(el("div", "margin-bottom:6px;"), el("div", "height:4px;width:0;background:var(--sodium);"));
     if (roomy && notes()) { p.remove(); document.body.append(bar); return told(notes(), "the whole page died"); }      // it crashed last time
-    const start = () => { if (start.did) return; start.did = 1; window.save = () => {}; SAVE.crime = false; document.body.classList.add("calm"); MAIN.play(); p.remove(); if (car === player) inCar(); if (lab || roomy) { document.body.append(bar); say("getting ready", 0); } (roomy ? fill : lab ? run : show_)().catch(e => stop_(e.message, e)); };
+    const start = () => { if (start.did) return; start.did = 1; window.save = () => {}; SAVE.crime = false; document.body.classList.add("calm"); MAIN.play(); p.remove(); if (car === player) inCar(); if (lab || roomy || flips) { document.body.append(bar); say("getting ready", 0); } (roomy ? fill : flips ? flipAll : lab ? run : show_)().catch(e => stop_(e.message, e)); };
     b.onclick = start; const t = setInterval(() => { if (S.state === "play") { clearInterval(t); start(); } }, 200);      // a key or a controller button starts the game underneath, so go with it
   });
   return Object.assign(pub, { out, lab });
