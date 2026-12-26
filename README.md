@@ -570,6 +570,8 @@ you sink where the water is drawn and nowhere else. inWater() in core.js uses th
 
 nothing in the water hurts you. on foot you swim as long as you want: `S.swim` in game.js is how many seconds you've been in, and run and sprint work the same as on land. no guns while you're in it, unless you're on a pet. a car goes down and lets you out on top after a second or so, or sooner with the get out button (`swimOut`). any car but the rat rod is gone for good. the crawl and the treading water are `swim` in people.js, made up in code like `ride`, and `p.wade` turns it on for anybody, friends and cops too. `node tools/swimcheck.js` tests all of it in about 20 seconds.
 
+the river past downtown used to be a big fake lake, left over from cutting the city up. `tools/river.py` runs after `eleventh.py` and turns it back into a river, with woods where the lake was: on the aerial photo, and real trees standing on it. `RIVER` in there is the middle of the river and how wide it is, `KEEP` is the old water that's really there. rebuild with shrink.py and you have to run it again.
+
 ## merges, splits and crossings
 
 elevate() decides three things. where two roads cross without a corner, one goes over: the freeway, unless only the street is a real bridge. where pavement overlaps because two roads merge or split, they're glued to the same height. then everything runs downhill from the high spots at GRADE. railsOf() draws a wall only where there's no other pavement at that height, so merges stay open.
