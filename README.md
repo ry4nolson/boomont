@@ -114,7 +114,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
 - eleven missions. eight come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage. action shots, past due and clean getaway are made up. how they work is under "the missions".
-- three radio stations, engines, sirens and rain, all synthesized.
+- three radio stations with real songs, and real recordings of engines, tires, sirens, crashes and rain.
 
 ## the code
 
@@ -177,6 +177,9 @@ plain scripts, loaded in this order, all in `web/`:
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `corky.js` the councilman, his posts, and where he stands
+- `ron.js` the mayor, his truck and his ribbons
+- `hat.js` what those two wear
+- `boards.js` the message boards over the interstate
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
 - `four.js` the big 409s on the roofs, and 4:09
 - `update.js` updates and the what's new list, `changelog.md` is the list
@@ -562,21 +565,28 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
 
-## corky crankface
+## corky crankface and mayor ron south
 
-![corky filming a hole, and one of his posts](plans/corky.jpg)
+![corky filming, the mayor at a ribbon, the mayor in his truck, and a message board](plans/corky.jpg)
 
-`web/corky.js`. he's on the city council and he posts about everything that's wrong with it. break something and a few seconds later there's a post about it, with the street you did it on. he also stands around at the road work filming holes. walk up or pull up slow and he'll tell you about it.
+`web/corky.js`. corky's on the city council. big hat, big mustache, likes everybody, can't stand a pothole. break something and a few seconds later there's a post about it, with the street you did it on. he also stands around at the road work filming holes. walk up or pull up slow and he'll tell you about it.
 
-- `POSTS` is what he says, by what happened. `{st}` is the street, `{car}` is what you're in, `{mph}` is how fast. keep it short, it has to fit on a phone held sideways.
-- `KIND` says which broken thing gets which posts. when two things happen at once, `RANK` picks.
-- anything else in the game can set him off: `CORKY.post("train")`. the name has to be in `POSTS`.
-- one post every 38 seconds at most, five minutes before the same thing gets another one, and none on a job. on a phone only one thing's up at a time, so they never stack up.
-- he picks his own spots off the road work list, one every 420 meters or so, never on the interstate. 65 of them. you can't hurt him, he runs and comes back.
-- city problems only. streets, ditches, lights, water, trash. no parties, no elections, no national anything, and he's never crooked.
+`web/ron.js`. ron's the mayor. he films himself in his parked truck in a full suit, and he cuts ribbons on things nobody else would. when corky posts about a problem, a lot of the time the mayor answers that it's going great.
+
+- `POSTS` in each file is what they say, by what happened. `{st}` is the street, `{car}` is what you're in, `{mph}` is how fast, `{sign}` is the last message board you went under. keep it short, it has to fit on a phone held sideways.
+- `BACK` in ron.js is his answers to corky's, by the same names. he answers about 6 in 10.
+- `KIND` in corky.js says which broken thing gets which posts. when two things happen at once, `RANK` picks.
+- anything else in the game can set them off: `CORKY.post("train")`, or `CORKY.post("truck", "ron")`. the name has to be in that one's `POSTS`.
+- one post every 38 seconds at most (the mayor's answer comes right after and doesn't count), five minutes before the same thing gets another one, and none on a job. on a phone only one thing's up at a time, so they never stack up.
+- corky picks his own spots off the road work list, one every 420 meters or so, never on the interstate. the ribbons do the same, farther apart and never by corky. you can't hurt either one, they run and come back.
+- `PARK` in ron.js is where he parks. he takes the closest parking spot. you can have the truck, he's fine with it. drive through the ribbon, he's fine with that too.
+- city problems only. streets, ditches, lights, water, trash. no parties, no elections, no national anything, and nobody's crooked or bad at their job.
+- what they wear is `web/hat.js`, drawn in code on top of a regular person. put `kit: "corky"` or `kit: "ron"` on somebody and that's them. no pictures.
 - `safe` on a person means they can't get hurt, and `prop` is something in their hand that isn't a gun.
 
-`node tools/corkycheck.js`, under a minute.
+the orange message boards over the interstate are `web/boards.js`. `RHYMES` is what they say, three lines, 16 letters each at most. the spots come off the map, never near one of the green signs.
+
+`node tools/corkycheck.js` does all of it, about a minute.
 
 ## the tamale truck
 
@@ -873,6 +883,16 @@ folsom ("foul drive") is on the map only so there's a corner of foul and odor. i
 the crew comes out of `web/crew/list.json`, so somebody new shows up in the line by themselves. the regulars are `TOWN` in pick.js: a body from people.json, a name, a line, and what color everything is. your friends see who you picked (net.js sends the name). `SAVE.picked` is 2 once you've been asked. until then start always asks, and it starts on ryan (`START`), whatever the save says and however you got there (an update, a friend's link). a 1 is from the first night, when a double tap could pick for you, so those get asked again.
 
 the lot is the real map with the cars moved out of the way. `open` puts everybody and everything nearby in a drawer and `close` puts it back, so nothing about your drive changes. `MAIN.play()` skips the question, which is what the checks use. `node tools/pickcheck.js` goes through all of it.
+
+## the sounds
+
+`web/sounds/` is the recordings, `web/sounds/radio/` is the songs, and `web/audio.js` plays them. who made each one is in CREDITS.md, and every one has to be cc0, public domain or cc by, because anybody can play this and the repo's public.
+
+- **loading.** about 700 kb, after you press start, so the title doesn't wait on it. until one's here you get the made up version from before, and if it never shows up you keep that. `hit` plays a one shot and says false if it hasn't got it, which is when the old one gets made.
+- **adding one.** put the original in a folder, add a line to `LIST` in `tools/sounds/make.py`, run `python3 tools/sounds/make.py thatfolder name`, then `hit(o, t, "name", volume)` in audio.js. the originals aren't in the repo.
+- **loops** have a little extra on both ends and `list.json` says where the real start and end are. without that you hear a click every time an mp3 goes around.
+- **engines** are one motor recorded holding still at three speeds (`MOTORS`). `turn` fades between the closest two and bends them to match. trucks, cops and the swindletop use the same one turning slower. anything with handlebars, the side by sides and the golf carts are still made up: drop in `two-a`, `two-b` and `two-c` and they switch over by themselves.
+- **the radio** plays off one audio tag, because a whole song unpacked is 60 mb of memory. a station remembers where it was. if two songs in a row won't load, that station goes back to the music the game makes up.
 
 ## the crew, maloo and moon
 

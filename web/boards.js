@@ -39,7 +39,7 @@ const BOARDS = (() => {
   function draw(x, y) { if (!scene) return; for (const s of list) { const on = Math.abs(s.x - x) < SEE && Math.abs(s.y - y) < SEE; if (on && !s.m) s.m = build(s); if (s.m) s.m.visible = on; } }
   // you went under one. on the feeder down below doesn't count
   let t = 0; hooks.step.push(dt => {
-    if ((t -= dt) > 0) return; t = 0.2; for (const s of list) { const dx = car.x - s.x, dy = car.y - s.y; if (Math.abs(dx) > 40 || Math.abs(dy) > 40) continue; const c = Math.cos(s.a), n = Math.sin(s.a), on = dx * c + dy * n; if (s === last || on < 0 || on > 25 || Math.abs(dy * c - dx * n) > ROAD / 2 || Math.abs((car.z || 0) - s.z) > 3 || car.vx * c + car.vy * n < 5) continue; last = s; said = s.say.join(" ").replace(/[?.]$/, ""); fresh = 1; }
+    if ((t -= dt) > 0) return; t = 0.2; for (const s of list) { const dx = car.x - s.x, dy = car.y - s.y; if (Math.abs(dx) > 40 || Math.abs(dy) > 40) continue; const c = Math.cos(s.a), n = Math.sin(s.a), on = dx * c + dy * n; if (s === last || on < 0 || on > 25 || Math.abs(dy * c - dx * n) > ROAD / 2 || Math.abs((car.z || 0) - s.z) > 3 || car.vx * c + car.vy * n < 5) continue; last = s; said = (s.say[0] + (/[?]$/.test(s.say[0]) ? " " : ", ") + s.say[1] + " " + s.say[2]); fresh = 1; }
     if (last && Math.hypot(car.x - last.x, car.y - last.y) > 400) last = null;
   });
   return { init, draw, RHYMES, FONT, get list() { return list; }, get said() { return said; }, get fresh() { return fresh; }, set fresh(v) { fresh = v; } };
