@@ -178,6 +178,10 @@ const SFX = (() => {
   function voice(t, f, dur, type, vol, cut, det = 0, att = 0.01) { const g = ac.createGain(), l = ac.createBiquadFilter(); l.type = "lowpass"; l.frequency.setValueAtTime(cut, t); l.frequency.exponentialRampToValueAtTime(Math.max(120, cut * 0.4), t + dur); l.Q.value = 2; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.setValueAtTime(vol * 0.8, t + dur * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + dur); l.connect(g).connect(music); for (const d of det ? [-det, det] : [0]) { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = d; o.connect(l); o.start(t); o.stop(t + dur + 0.03); } }
   const rs = n => { const x = Math.sin(n * 127.1 + songSeed * 311.7) * 43758.5453; return x - Math.floor(x); };      // repeatable "random" so riffs repeat
   // songs are the real ones, in web/sounds/radio (credits in CREDITS.md). play() is the made up one, for when a song won't load
+  // songs from local bands: { file, title, by }. tools/sounds/song.py makes the file and the line. nobody's on here till everybody on the song said yes in
+  // writing, README has how. while it's empty the station isn't on the dial
+  const LOCALS = [
+  ];
   const STATIONS = [
     { name: "k-gator 94.1  ·  swamp pop", songs: ["river-valley", "whiskey", "bama"], bpm: 148, play(s, t, q) {
       const bar = s >> 4, c = [0, 0, 5, 5, 0, 0, 7, 7, 5, 5, 0, 0, 7, 7, 0, 7][bar % 16], k = s % 16, root = 43 + c; if (k % 8 === 0) kick(t); if (k % 8 === 4) snare(t, 0.7); hat(t, k % 4 === 2 ? 1 : 0.4); if (k % 4 === 3) burst(music, t, 0.05, "bandpass", 4200, 4200, 0.16, 3);
@@ -191,10 +195,12 @@ const SFX = (() => {
       const mi = [0, 3, 7, 12, 15, 12, 7, 3], ma = [0, 4, 7, 12, 16, 12, 7, 4]; voice(t, mt(root + 24 + (c === 0 || c === 3 && false ? mi : ma)[k % 8]), q * 1.3, "square", 0.045, 1500 + 900 * Math.sin(s / 64), 6); if (k === 0 && bar % 2 === 0) for (const n of c === 0 ? [12, 15, 19] : [12, 16, 19]) voice(t, mt(root + n), q * 31, "sawtooth", 0.034, 1300, 16, 0.5);
       if (bar % 16 > 7 && k % 4 === 0 && rs(s % 128 + 3) < 0.7) voice(t, mt(69 + [0, 3, 5, 7, 10, 12][rs(s % 128) * 6 | 0]), q * 3.6, "sawtooth", 0.08, 2800, 10, 0.03); } },
     { name: "boomont 911 scanner  ·  monica's shift", bpm: 60, scan: 1, play(s, t, q) { if (s % 8 === 0) burst(music, t, q * 8, "bandpass", 1900, 1700, 0.006, 0.7); } },
-  ]; cur = clamp(SAVE.radio ?? 3, 0, STATIONS.length);
+  ];
+  // saved as 5, because 4's been "radio off" in everybody's save since before this was here
+  const local = LOCALS.length ? STATIONS.push({ name: "the carport 88.1  ·  nobody but locals", songs: LOCALS.map(l => l.file), who: LOCALS, bpm: 60, play() {} }) - 1 : -1; cur = SAVE.radio === 5 && local > 0 ? local : (SAVE.radio ?? 3) > 3 ? STATIONS.length : Math.max(0, SAVE.radio ?? 3);
   // a song streams off one audio tag instead of loading whole, because three minutes of music is 60 mb once it's unpacked. a station keeps your place while
   // you're out of the car or on another one
-  let tape = null, tapeG = null, on = -1; const spot = STATIONS.map(s => ({ n: s.songs ? Math.random() * s.songs.length | 0 : 0, t: 0, bad: 0 }));
+  let tape = null, tapeG = null, on = -1, told = -1; const spot = STATIONS.map(s => ({ n: s.songs ? Math.random() * s.songs.length | 0 : 0, t: 0, bad: 0 }));
   function tune(i) {
     if (i === on) return; if (tape && on >= 0 && STATIONS[on].songs) { spot[on].t = tape.currentTime || 0; tape.pause(); } on = i; if (i < 0 || !STATIONS[i].songs || spot[i].bad > 2) return;
     put();
@@ -202,13 +208,13 @@ const SFX = (() => {
   // made when you press start, because an iphone only lets a tag play if it got played once from a tap. so it plays a blip of nothing first
   function deck() {
     tape = new Audio(); tape.crossOrigin = "anonymous"; tapeG = ac.createGain(); tapeG.gain.value = 1.5; ac.createMediaElementSource(tape).connect(tapeG).connect(music); tape.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=="; go();
-    tape.onended = () => { if (on >= 0) { spot[on].n++; spot[on].t = 0; put(); } }; tape.onplaying = () => { if (on >= 0) spot[on].bad = 0; };
+    tape.onended = () => { if (on >= 0) { spot[on].n++; spot[on].t = 0; put(); } }; tape.onplaying = () => { if (on < 0) return; const p = spot[on], s = STATIONS[on], l = s.who; p.bad = 0; if (l && told !== p.n && typeof HUD !== "undefined") { told = p.n; const n = `${l[p.n % l.length].title}  ·  ${l[p.n % l.length].by}`; HUD.station(n); if (touch.on) HUD.toast(n, 3); } };
     tape.onerror = () => { if (on < 0) return; const p = spot[on]; p.n++; p.t = 0; if (++p.bad <= 2) put(); };
   }
   function put() { const p = spot[on], l = STATIONS[on].songs; if (!l) return; tape.src = `sounds/radio/${l[p.n % l.length]}.mp3`; if (p.t) tape.currentTime = p.t; go(); }
   function go() { const q = tape.play(); if (q) q.catch(() => {}); }
   const real = () => play_ >= 0 && STATIONS[play_].songs && spot[play_].bad <= 2;
   function band() { tune(play_); if (play_ < 0 || real()) return; const s = STATIONS[play_], q = 60 / s.bpm / 4; if (nextT < now()) nextT = now() + 0.05; while (nextT < now() + 0.22) { s.play(step, nextT + (step % 2 ? q * 0.08 : 0), q); step++; nextT += q; } }
-  function nextStation() { cur = (cur + 1) % (STATIONS.length + 1); SAVE.radio = cur; save(); step = 0; songSeed = Math.random() * 90 | 0; const off = cur === STATIONS.length; api.radio(off || !eng || eng.v.spec.bike ? -1 : cur); api.tick(); if (touch.on) HUD.toast(off ? "radio off" : STATIONS[cur].name, 1.8); HUD.station(off ? "radio off" : STATIONS[cur].name); }
+  function nextStation() { cur = (cur + 1) % (STATIONS.length + 1); told = -1; SAVE.radio = cur === local ? 5 : cur === STATIONS.length ? 4 : cur; save(); step = 0; songSeed = Math.random() * 90 | 0; const off = cur === STATIONS.length; api.radio(off || !eng || eng.v.spec.bike ? -1 : cur); api.tick(); if (touch.on) HUD.toast(off ? "radio off" : STATIONS[cur].name, 1.8); HUD.station(off ? "radio off" : STATIONS[cur].name); }
   return api;
 })();

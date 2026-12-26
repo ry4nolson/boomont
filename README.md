@@ -870,6 +870,9 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 - **loops** have a little extra on both ends and `list.json` says where the real start and end are. without that you hear a click every time an mp3 goes around.
 - **engines** are one motor recorded holding still at three speeds (`MOTORS`). `turn` fades between the closest two and bends them to match. trucks, cops and the swindletop use the same one turning slower. anything with handlebars, the side by sides and the golf carts are still made up: drop in `two-a`, `two-b` and `two-c` and they switch over by themselves.
 - **the radio** plays off one audio tag, because a whole song unpacked is 60 mb of memory. a station remembers where it was. if two songs in a row won't load, that station goes back to the music the game makes up.
+- **local bands** get their own station, the carport 88.1. it's not on the dial till there's a song on it. `python3 tools/sounds/song.py song.wav short-name "title" "who it's by"` makes the file and the line for `LOCALS` in audio.js, and the name comes up on the screen when it plays.
+  - everybody who wrote it or played on it has to say yes in writing first, plus the label if there is one. no covers. they're saying yes to it playing in a free game anybody can open, to it being in videos of the game, and to the file sitting in a public repo where people can download it.
+  - the song stays theirs. it's not under this repo's license, and CREDITS.md says so next to the credit, worded how they want it. they can have it taken out any time, but a copy stays in the repo's history unless somebody scrubs it, so tell them that too.
 
 ## the crew, maloo and moon
 
