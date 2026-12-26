@@ -53,6 +53,60 @@ the voices on the 911 radio (`web/voices/`, and a few calls in `site/sound/`): m
 
 the singing on the open mic (`web/voices/carolyn-sings-*.mp3`): that's carolyn, really singing amazing grace, recorded for this game. it's hers, mit doesn't cover it, and don't use it anywhere else or to copy her voice.
 
+## the sounds
+
+everything in `web/sounds/`, cut down by `tools/sounds/make.py`. all of it's cc0, public domain or cc by. everything on this list was changed: trimmed, evened out, mixed to one channel, and some of it looped. if you add one, only use those three licenses, and put it on here.
+
+cc by 3.0 is https://creativecommons.org/licenses/by/3.0/ and cc by 4.0 is https://creativecommons.org/licenses/by/4.0/
+
+the radio, all by kevin macleod (https://incompetech.com), cc by 4.0. made quieter or louder so they match, two of them shortened with a fade:
+
+- k-gator 94.1: "river valley breakdown" (shortened), "whiskey on the mississippi", "bama country"
+- slab 97.9: "lewis and dekalb", "slow jam" (shortened), "griphop"
+- neon refinery 102.5: "newer wave", "laser groove", "voltaic"
+
+the rest:
+
+| file | who made it | license | where it's from |
+| --- | --- | --- | --- |
+| four-a, four-b | mike koenig | cc by 3.0 | supertuxkart, http://soundbible.com/804-Engine-Rev-Inside-Car.html |
+| four-c | snapjunkie or speedjunkie, it's spelled both ways | cc by 3.0 | supertuxkart, http://soundbible.com/1456-Car-Accelerating.html |
+| siren, yelp | lezer, a real one in washington dc | public domain | https://commons.wikimedia.org/wiki/File:American_police_siren_i.ogg |
+| skid | tom "audible-edge" haigh, iwan "qubodup" gabovitch | cc by 3.0 | supertuxkart, https://freesound.org/people/audible-edge/sounds/71739/ |
+| horn | mike koenig, marianne gagnon, magne djupvik | cc by 3.0 | supertuxkart, http://soundbible.com/1048-Horn-Honk.html |
+| rain | mike koenig, dawid gan | cc by 3.0 | supertuxkart, soundbible.com |
+| thunder | mike koenig, marianne gagnon | cc by 3.0 | supertuxkart, http://soundbible.com/318-Lightning-Strike-Summer-Storm.html |
+| clang | daddoit, mike koenig, marianne gagnon | cc by 3.0 | supertuxkart, https://freesound.org/people/dADDoiT/sounds/49977/ |
+| cheer | jordiroquer | cc by 3.0 | supertuxkart, https://freesound.org/people/jordiroquer/sounds/148153/ |
+| clap | mike koenig | cc by 3.0 | supertuxkart, http://soundbible.com/989-10-Second-Applause.html |
+| talk | alcappuccino | cc0 | supertuxkart, https://freesound.org/people/Alcappuccino/sounds/263528/ |
+| gravel, wind, crash-0 | kougloff | cc0 | trigger rally |
+| crash-1, crash-2, hard | kmoon | cc by 3.0 | c-dogs sdl, https://freesound.org/people/kMoon/sounds/90782/ |
+| glass | spookymodem | cc by 3.0 | c-dogs sdl, "breaking bottle" on opengameart |
+| pistol | michel baradari | cc by 3.0 | c-dogs sdl, "chaingun, pistol, rifle, shotgun shots" on opengameart |
+| shotgun | duesto | cc0 | c-dogs sdl, https://freesound.org/people/duesto/sounds/156904/ |
+| pump | paul368 | cc0 | c-dogs sdl, https://freesound.org/people/Paul368/sounds/200966/ |
+| ping | rakurka | cc0 | c-dogs sdl, https://freesound.org/people/rakurka/sounds/187533/ |
+| boom | readeonly | cc0 | c-dogs sdl, https://freesound.org/people/ReadeOnly/sounds/186951/ |
+| fire | shastrocks | cc0 | c-dogs sdl, https://freesound.org/people/shastrocks/sounds/182119/ |
+| hiss | davidou | cc0 | c-dogs sdl, https://freesound.org/people/davidou/sounds/88495/ |
+| punch | cgeffex | cc by 4.0 | c-dogs sdl, https://freesound.org/people/CGEffex/sounds/98341/ |
+| body | toxicwafflezz | cc by 3.0 | c-dogs sdl, https://freesound.org/people/toxicwafflezz/sounds/150839/ |
+| step | swuing | cc by 3.0 | c-dogs sdl, https://freesound.org/people/swuing/sounds/38873/ |
+| wade | eminyildirim (cc by 4.0), swuing (cc by 3.0) | both | c-dogs sdl, https://freesound.org/people/EminYILDIRIM/sounds/608663/ |
+| bounce | ayavaron | cc0 | c-dogs sdl, https://freesound.org/people/Ayavaron/sounds/126501/ |
+| open, shut | jberkuta14 | cc0 | c-dogs sdl, https://freesound.org/people/jberkuta14/sounds/134894/ |
+| bark | scousemousejb | cc0 | c-dogs sdl, https://freesound.org/people/apolloaiello/sounds/276267/ |
+| yell | johnsonbrandediting | cc0 | c-dogs sdl, https://freesound.org/people/JohnsonBrandEditing/sounds/173944/ |
+| shriek | tcrocker68, pushkin, archeos | cc0 | c-dogs sdl, https://freesound.org/people/tcrocker68/sounds/235595/ |
+| hey | davdud101 (cc0), adam_n (cc0), iceofdoom (cc by 4.0) | see left | c-dogs sdl, https://freesound.org/people/Iceofdoom/sounds/411086/ |
+
+the ones from supertuxkart, trigger rally and c-dogs sdl came out of ubuntu's packages (`supertuxkart-data`, `trigger-rally-data`, `cdogs-sdl-data`). their copyright files say who made each one and under what. plenty of other sounds in those games are sharealike or gpl, so check before you take another.
+
+anything not on this list, like the bikes and golf carts, the trains, the cats, the helicopter, the saucer and the little menu sounds, is made up in `web/audio.js`.
+
+## everything else
+
 the other cars, tree shapes, dogs and props are our own code.
 
 map: openstreetmap contributors, overture maps, microsoft (odbl). aerial photos: usda naip and txgio. laser scan: usgs and txgio.

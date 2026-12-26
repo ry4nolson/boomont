@@ -204,7 +204,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   // what they're made of besides the picture: hair, hat, and clothes that suit them
   function flesh(p, name, P) {
     let a = p.body; if (!a) { const s = Math.random(), lk = LOCKS[OF[name] || "dark"]; a = p.body = { up: 0.07, lift: 0.07, v: 0, t: 0, mix: 1, seed: s, clip: "", gait: Math.random() < 0.5 ? "walk" : "stroll", q: new Float32Array(B * 4), from: new Float32Array(B * 4), h: [0, 0, 0], fh: [0, 0, 0], hair: pick(lk), hat: pick(HATS) }; if (P.sex === "female" && !p.isPlayer && Math.random() < 0.65) p.shirt = pick(HER); if ((name === "tank" || name === "track") && !p.isPlayer) p.pants = pick(["#17181a", "#1f2230", "#2a2f38"]); if (DENIM.includes(name) && !p.isPlayer && Math.random() < 0.75) p.pants = pick(["#3a4d6e", "#2b3850", "#5a708f", "#465c80", "#23293a"]); }
-    if (p.wear !== name) { p.wear = name; if (p.cop) a.hair = "#1b1410"; if (p.isPlayer || p.you) PICK.dress(p, name); } return a;
+    if (p.wear !== name) { p.wear = name; p.her = P.sex === "female"; if (p.cop) a.hair = "#1b1410"; if (p.isPlayer || p.you) PICK.dress(p, name); } return a;
   }
   const tint = (A, n, p, a, hex) => { A.iShirt.setXYZ(n, ...hex(p.shirt)); A.iPants.setXYZ(n, ...hex(p.pants)); A.iHair.setXYZ(n, ...hex(a.hair)); A.iHat.setXYZ(n, ...hex(a.hat)); };
   const CM = new THREE.Matrix4(), SM = new THREE.Matrix4(), SV = new THREE.Vector3(), DQ = new Float32Array(B * 4), NONE = [0, 0, 0];

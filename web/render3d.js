@@ -158,7 +158,7 @@ const R3 = (() => {
   }
 
   // ---------------------------------------------------------------- tire marks, scorch and blood: a ring of flat quads
-  const DMAX = 2600; let dg, dp, dc, di = 0, dLo = DMAX, dHi = 0;
+  const DMAX = 2600; let dg, dp, dc, di = 0, dLo = DMAX, dHi = 0, dTop = 0;
   function initDecals() {
     dg = new THREE.BufferGeometry(); dp = new THREE.BufferAttribute(new Float32Array(DMAX * 18), 3); dc = new THREE.BufferAttribute(new Float32Array(DMAX * 24), 4); const uv = new Float32Array(DMAX * 12);
     for (let i = 0; i < DMAX; i++) uv.set([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1], i * 12);
@@ -201,6 +201,16 @@ const R3 = (() => {
     }
     for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.count = s + v; m.shown = m.hide && !(all && FLOOD.y) ? 0 : m.count; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
     B.forEach((b, k) => { const q = b.itemSize, d = b.array, f = m.src[k]; for (let i = 0; i < m.count; i++) { let o = order[i] * q, t = i * q; for (let j = 0; j < q; j++) d[t++] = f[o++]; } b.updateRange.offset = 0; b.updateRange.count = m.count * q; b.needsUpdate = true; });
+  }
+  // what a thing looks like to its shadow. one dot of the shadow picture is about 9 cm on the ground when you're down low, so corners closer
+  // together than that get pulled into one and whatever goes flat gets left out. it's the same model with a shorter list of triangles, so it's
+  // nearly free to keep. your own car and the ones next to you stay finer. leaves are cut out of a picture, so they can't do this
+  function plain(m) {
+    const g = m.geometry, A = g.attributes, folk = A.grp && A.skI; if (m.customDepthMaterial && !folk) return null; const p = A.position, ix = g.index, n = ix ? ix.count : p.count; if (n < 300) return null;
+    const c = (folk ? 12000 * 0.05 : A.zone && m.material.side === THREE.DoubleSide ? 0.06 : 0.1), first = new Map(), to = new Int32Array(p.count).fill(-1), out = [], had = new Set();
+    const of = i => { if (to[i] >= 0) return to[i]; let k = ((Math.round(p.getX(i) / c) + 1024) * 2048 + Math.round(p.getY(i) / c) + 1024) * 2048 + Math.round(p.getZ(i) / c) + 1024; if (folk) k = (k * 256 + folk.getX(i)) * 8 + A.grp.getX(i); const j = first.get(k); if (j === undefined) first.set(k, i); return to[i] = j ?? i; };
+    for (let t = 0; t < n; t += 3) { let a = of(ix ? ix.getX(t) : t), b = of(ix ? ix.getX(t + 1) : t + 1), d = of(ix ? ix.getX(t + 2) : t + 2); if (a === b || b === d || a === d) continue; while (a > b || a > d) [a, b, d] = [b, d, a]; const k = (a * p.count + b) * p.count + d; if (!had.has(k)) { had.add(k); out.push(a, b, d); } }
+    return out.length > n * 0.8 ? null : new THREE.BufferAttribute(p.count < 65536 ? new Uint16Array(out) : new Uint32Array(out), 1);
   }
   // the pile's finished for now. keep a copy, since the sorting shuffles it
   function done(m) { if (!m.src) { m.bufs = [m.instanceMatrix, ...Object.values(m.A)]; m.src = m.bufs.map(b => new Float32Array(b.array.length)); m.order = new Uint16Array(m.max); moving.push(m); } m.n = m.count; m.bufs.forEach((b, k) => { const e = m.n * b.itemSize, d = m.src[k], f = b.array; for (let i = 0; i < e; i++) d[i] = f[i]; }); sift(m); }
@@ -273,7 +283,7 @@ const R3 = (() => {
   // ---------------------------------------------------------------- setup
   function init() {
     renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-    renderer.shadowMap.enabled = true; { const f = renderer.shadowMap.render; renderer.shadowMap.render = (...a) => { for (const m of moving) m.count = m.casts; f.apply(renderer.shadowMap, a); for (const m of moving) m.count = m.shown; }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
+    renderer.shadowMap.enabled = true; { const f = renderer.shadowMap.render; renderer.shadowMap.render = (...a) => { const swap = [], dot = sun.shadow.camera.right * 2 / quality.shadow; let n = 0; for (const m of moving) { m.count = m.casts; const g = m.geometry; if (!m.casts || dot < 0.07 || g.plain === null) continue; if (!g.plain) { if (n++ > 2) continue; g.plain = plain(m); if (!g.plain) continue; } swap.push(g, g.index); g.index = g.plain; } f.apply(renderer.shadowMap, a); for (let i = 0; i < swap.length; i += 2) swap[i].index = swap[i + 1]; for (const m of moving) m.count = m.shown; }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
     $("gl").appendChild(renderer.domElement);
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 3000);
     hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target); for (const l of [hemi, sun]) l.layers.enable(4); shadowRoom();
@@ -394,6 +404,7 @@ const R3 = (() => {
     for (const [P, n] of [[pA, pnA], [pB, pnB], [pC, pnC]]) { P.g.instanceCount = Math.min(PMAX, n); P.p.needsUpdate = P.c.needsUpdate = P.k.needsUpdate = true; }
     pB.m.uniforms.uPxH.value = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; pA.m.uniforms.uAmb.value.setRGB(...d[3]).multiplyScalar(0.5 + d[2] * 0.12);
     // only send the new skid marks, not all 2600. if the last batch never went out, send that too
+    dTop = Math.max(dTop, dHi); dg.setDrawRange(0, dTop * 6);
     if (dHi) { for (const [b, n] of [[dp, 18], [dc, 24]]) { const u = b.updateRange, w = u.count > 0, lo = w ? Math.min(u.offset, dLo * n) : dLo * n, hi = Math.max(w ? u.offset + u.count : 0, dHi * n); u.offset = lo; u.count = hi - lo; b.needsUpdate = true; } dLo = DMAX; dHi = 0; }
     lmMesh.geometry.instanceCount = ln; lPos.needsUpdate = lCol.needsUpdate = lDir.needsUpdate = lCut.needsUpdate = true;
     rainMesh.visible = env.rain > 0.02; rainMesh.material.uniforms.uA.value = env.rain * (far ? 0.5 : 0.75); rainMesh.material.uniforms.uF.value.set(far ? camera.position.x : cx, 0, far ? camera.position.z : cy, far ? 60 : span * 1.8);
@@ -515,6 +526,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { inst, place, done, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { inst, place, done, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, names() { for (const [w, l] of [["far car", veh], ["car", vehNear], ["glass", vehGlass], ["parts", vehLoose], ["prop", props], ["tree", trees]]) for (const t in l) if (l[t]) l[t].name = w + " " + t; }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();

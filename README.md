@@ -114,7 +114,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
 - eleven missions. eight come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage. action shots, past due and clean getaway are made up. how they work is under "the missions".
-- three radio stations, engines, sirens and rain, all synthesized.
+- three radio stations with real songs, and real recordings of engines, tires, sirens, crashes and rain.
 
 ## the code
 
@@ -243,7 +243,7 @@ wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from 
 
 `uHt` is a height map of whatever's near the camera, drawn from above every frame. it darkens ground next to tall things and stops street lights at walls. `TEX.litter` is one sheet of 16 flat things (manholes, leaves, weeds, patches). `litter()` in world.js lays them down, `clutter()` and `extras()` do the things that stand up. cars and people get `iMo` (steer, wheel spin, driver) per instance.
 
-what a pixel costs matters most, because every view pays it and `tools/budget.js` can't see it. shadows get read four times a pixel, not three.js's 16 (top of shaders.js, `shadowRoom` in render3d.js), and it's the same picture. `uLit` is 0 when no lamp is on, so nobody works out street lights at noon. keep new shader work behind a check like that when it's only for night, rain or up close.
+what a pixel costs matters most, because every view pays it and `tools/budget.js` can't see it. shadows get read four times a pixel, not three.js's 16 (top of shaders.js, `shadowRoom` in render3d.js), and it's the same picture. from down low, cars, people and props use a simpler copy for their shadow (`plain` in render3d.js), without anything too small to show up in one. it makes itself, so a new car or prop doesn't need anything. `uLit` is 0 when no lamp is on, so nobody works out street lights at noon. keep new shader work behind a check like that when it's only for night, rain or up close.
 
 `Q` in main.js is the list of graphics levels. auto goes down one when it can't hold 30, never to go faster than that. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
 
@@ -273,7 +273,7 @@ the scenes are a list at the bottom of `web/movie.js`: a few spots to drive thro
 
 `?stress=room` finds out how much memory a phone has. it piles up 64 mb of pictures at a time till the page dies. it's supposed to crash. open the same link again and it says how far it got.
 
-**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. shapes in memory is the most you could have at once: everything that's always loaded, every kind of car and prop, plus every block the game could still be holding at the worst spot. it comes out the same every time. `--weigh 1` says where it goes. pictures work the same way: everything that isn't a town's, plus every town the game could be holding at the worst spot. `--pictures 40` lists the 40 biggest ones.
+**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. shapes in memory is the most you could have at once: everything that's always loaded, every kind of car and prop, plus every block the game could still be holding at the worst spot. it comes out the same every time. `--weigh 1` says where it goes. pictures work the same way: everything that isn't a town's, plus every town the game could be holding at the worst spot. `--pictures 40` lists the 40 biggest ones. `--at -912,344` goes to one spot and says what every triangle there is for.
 
 ```
 npm install --no-save playwright three@0.158.0
@@ -862,6 +862,16 @@ folsom ("foul drive") is on the map only so there's a corner of foul and odor. i
 the crew comes out of `web/crew/list.json`, so somebody new shows up in the line by themselves. the regulars are `TOWN` in pick.js: a body from people.json, a name, a line, and what color everything is. your friends see who you picked (net.js sends the name). `SAVE.picked` is 2 once you've been asked. until then start always asks, and it starts on ryan (`START`), whatever the save says and however you got there (an update, a friend's link). a 1 is from the first night, when a double tap could pick for you, so those get asked again.
 
 the lot is the real map with the cars moved out of the way. `open` puts everybody and everything nearby in a drawer and `close` puts it back, so nothing about your drive changes. `MAIN.play()` skips the question, which is what the checks use. `node tools/pickcheck.js` goes through all of it.
+
+## the sounds
+
+`web/sounds/` is the recordings, `web/sounds/radio/` is the songs, and `web/audio.js` plays them. who made each one is in CREDITS.md, and every one has to be cc0, public domain or cc by, because anybody can play this and the repo's public.
+
+- **loading.** about 700 kb, after you press start, so the title doesn't wait on it. until one's here you get the made up version from before, and if it never shows up you keep that. `hit` plays a one shot and says false if it hasn't got it, which is when the old one gets made.
+- **adding one.** put the original in a folder, add a line to `LIST` in `tools/sounds/make.py`, run `python3 tools/sounds/make.py thatfolder name`, then `hit(o, t, "name", volume)` in audio.js. the originals aren't in the repo.
+- **loops** have a little extra on both ends and `list.json` says where the real start and end are. without that you hear a click every time an mp3 goes around.
+- **engines** are one motor recorded holding still at three speeds (`MOTORS`). `turn` fades between the closest two and bends them to match. trucks, cops and the swindletop use the same one turning slower. anything with handlebars, the side by sides and the golf carts are still made up: drop in `two-a`, `two-b` and `two-c` and they switch over by themselves.
+- **the radio** plays off one audio tag, because a whole song unpacked is 60 mb of memory. a station remembers where it was. if two songs in a row won't load, that station goes back to the music the game makes up.
 
 ## the crew, maloo and moon
 
