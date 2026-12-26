@@ -25,9 +25,16 @@ const FAR = (() => {
     const pitch = st === 0 && !b.unit || st === 4 || st === 6; if (pitch) { const y = h + Math.min(3.4, Math.sqrt(Math.abs(ar) / 2) * 0.24); for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = p[2 * i], az = p[2 * i + 1], bx = p[2 * j], bz = p[2 * j + 1], l = Math.hypot(bx - ax, bz - az) || 1, s = ar > 0 ? 1 : -1, nx = (bz - az) / l * s * 0.5, nz = -(bx - ax) / l * s * 0.5; T.ix.push(v(ax, h - 0.2, az, nx, 0.86, nz, roof, 0, 0), v(bx, h - 0.2, bz, nx, 0.86, nz, roof, 0, 0), v(b.cx, y, b.cy, nx, 0.86, nz, roof, 0, 0)); } }
     else { const o = []; for (let i = 0; i < n; i++) o.push(new THREE.Vector2(p[2 * i], p[2 * i + 1])); let f = []; try { f = THREE.ShapeUtils.triangulateShape(o, []); } catch (e) { return; } const v0 = o.map(q => v(q.x, h, q.y, 0, 1, 0, roof, 0, 0)); for (const [a, q, c] of f) T.ix.push(v0[a], v0[q], v0[c]); }
   }
+  // water towers. tall.js has the real one, this is the same rings with fewer sides
+  function spun([x, y, kind], tiles) {
+    const T = tile(tiles, x, y), q = TALL.KIND[kind], n = 12, v = (px, h, py, nx, ny, nz, c) => { T.p.push((px - T.x) / STEP, h / STEP, (py - T.y) / STEP, 0); T.n.push(nx * 127, ny * 127, nz * 127, 0); T.c.push(...c.map(k => clamp(k * 0.75, 0, 1) * 255), 0); T.h.push((x - T.x) / STEP, (y - T.y) / STEP); return T.p.length / 4 - 1; };
+    const ring = (cx, cy, l, c, n) => { const N = TALL.slopes(l), at = l.map(([r, h], j) => Array.from({ length: n + 1 }, (_, i) => { const a = i / n * TAU, s = Math.cos(a), t = Math.sin(a); return v(cx + s * r, h, cy + t * r, s * N[j][0], N[j][1], t * N[j][0], c); })); for (let j = 0; j + 1 < l.length; j++) for (let i = 0; i < n; i++) T.ix.push(at[j][i], at[j][i + 1], at[j + 1][i + 1], at[j][i], at[j + 1][i + 1], at[j + 1][i]); };
+    ring(x, y, q.tank, q.col, n); if (q.stem) ring(x, y, q.stem.slice(1), q.col, 5); for (let i = 0; i < q.legs; i++) { const a = (i + 0.5) / q.legs * TAU, r = TALL.wide(q.tank, q.top), f = kind === "tin" ? 0.25 : 0.5, w = (d, h, s) => v(x + Math.cos(a) * d - Math.sin(a) * s, h, y + Math.sin(a) * d + Math.cos(a) * s, Math.cos(a), 0, Math.sin(a), q.leg), k = [w(q.foot, 0, -f), w(q.foot, 0, f), w(r, q.top, f), w(r, q.top, -f)]; T.ix.push(k[0], k[1], k[2], k[0], k[2], k[3]); }
+  }
   // own is the list of what got put up, so a town can take its share back down
   function* town(map, own) {
     const tiles = new Map(); let n = 0; for (const b of map.buildings) { building(b, tiles); if (!(++n % 40)) yield; }
+    for (const t of map.towers || []) { spun(t, tiles); yield; }
     const m = townM ||= mat(`attribute vec4 a4, c4; attribute vec2 h2; uniform sampler2D uBuilt; uniform vec4 uGrid; varying vec3 vC, vN, vW; varying vec4 vH; varying float vS;
 void main() { vec3 p = a4.xyz * ${STEP}; vec2 at = modelMatrix[3].xz + h2 * ${STEP}; vN = normal; vC = c4.rgb; vS = c4.a * 2.55; vH = vec4(at, a4.w * ${STEP}, 0.); vec4 w = modelMatrix * vec4(p, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; if (texture2D(uBuilt, (floor(at / ${CH}.) - uGrid.xy + .5) / uGrid.zw).r > .5) gl_Position = vec4(2., 2., 2., 1.); }`, `${HEAD}
 varying vec3 vC, vN, vW; varying vec4 vH; varying float vS;

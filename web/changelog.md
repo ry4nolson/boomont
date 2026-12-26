@@ -8,6 +8,10 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 - it gets dark like it gets dark now. the sun goes all the way down, the sky takes its time, and the street lights and windows come on one at a time. it used to flip like somebody hit the switch. mornings too.
 - the menu can skip to sunrise, noon, sunset or night. you get to watch the sun go over. friends in your game go with you.
+- there's a lot more road work. they also started a new interchange by i-10 and the eastex. it's columns.
+- flags. there weren't any and now they're everywhere: porches, schools, banks, gas stations, and two really big ones.
+- boomont's got water towers. four of them. they come down if you hit them hard enough.
+- half the neighborhood's for sale by ream ass realty. plumber's crack supply and scrotum internet opened up too, and they all bought billboards.
 - the rest of the towns are open. port anger, port nachos, noperland, gropes, grudge city, ernge and avoider, all off the loop, all real streets with worse names. 69 ends in port anger now instead of nowhere.
 - things to go look at: a windmill in noperland, a nacho in port nachos, a very big nut in gropes, a very big ernge in ernge, and a bridge at grudge city that's way too nice for grudge city.
 - there's a loop. 409, 12 miles, all of it up in the air, all the way around boomont. get on from 69, i-10 or cardinal. it goes right through the middle of every town.
