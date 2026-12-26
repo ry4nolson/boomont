@@ -6,10 +6,12 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- the rest of the towns are open. port anger, port nachos, noperland, gropes, grudge city, ernge and avoider, all off the loop, all real streets with worse names. 69 ends in port anger now instead of nowhere.
+- things to go look at: a windmill in noperland, a nacho in port nachos, a very big nut in gropes, a very big ernge in ernge, and a bridge at grudge city that's way too nice for grudge city.
+- there's a loop. 409, 12 miles, all of it up in the air, all the way around boomont. get on from 69, i-10 or cardinal. it goes right through the middle of every town.
 - colder's the real road now, west of the old part of town. skinny, no curb, oaks over the top, and vines right up to the paint. good luck passing anybody.
 - the science fair got rebuilt to look like it should: one big gable with a carport under it, a dragonfly on the wall that's as wide as a car, and a butterfly up top. the boat and the cats made it.
 - maloo farts now. the real one does too, a lot. don't stand behind him.
-- there's a loop. 409, 12 miles, all of it up in the air, all the way around boomont. get on from 69, i-10 or cardinal. most of the exits go to towns that aren't there yet.
 - the first one that is: slumbertown, straight up 69. it's got a dome with a night cap on, a water tower, a lot of pine trees and a place that's been coming soon for a month. it's open.
 - maloo runs like the real maloo now. we watched a video of him flat out and copied it, one paw at a time. moon got it too and nobody asked moon.
 - there's a big concrete BMT out front of the basketball court on old downleaux, in a brick flower bed. the hoa says it's a gift. hit it hard enough and the letters go over one at a time.
