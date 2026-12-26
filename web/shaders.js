@@ -19,6 +19,17 @@ THREE.ShaderChunk.normal_fragment_maps = THREE.ShaderChunk.normal_fragment_maps.
 			shadow = (w0.x * w0.y * textureLod(shadowMap, vec3(u0, shadowCoord.z), 0.) + w1.x * w0.y * textureLod(shadowMap, vec3(u1.x, u0.y, shadowCoord.z), 0.) + w0.x * w1.y * textureLod(shadowMap, vec3(u0.x, u1.y, shadowCoord.z), 0.) + w1.x * w1.y * textureLod(shadowMap, vec3(u1, shadowCoord.z), 0.)) / 9.;
 		` + a.slice(j)).replace("uniform sampler2D directionalShadowMap", "uniform highp sampler2DShadow directionalShadowMap").replace("float getShadow( sampler2D shadowMap", "float getShadow( highp sampler2DShadow shadowMap").replace("shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );", "shadow = textureLod(shadowMap, shadowCoord.xyz, 0.);")
     .replace("shadow = VSMShadow( shadowMap, shadowCoord.xy, shadowCoord.z );", ""); }
+// the newest snapdragon chips (FIT.odd, fit.js) get the compare by itself wrong in a shader as long as ours, and whole squares of street come out as garbage.
+// so those get the plain picture, read nine times and compared by hand. same soft edge
+if (FIT.odd) { const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.indexOf("\t\t\tvec2 px = 1. / shadowMapSize"), j = a.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )", i); if (i < 0 || j < 0) console.warn("three.js moved the shadow code around");
+  C.shadowmap_pars_fragment = (a.slice(0, i) + `
+			vec2 p = shadowCoord.xy * shadowMapSize, f = fract(p); p = floor(p); vec2 wa = .5 * (1. - f) * (1. - f), wc = .5 * f * f, wb = 1. - wa - wc; shadow = 0.;
+			for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) shadow += (x == 0 ? wa.x : x == 1 ? wb.x : wc.x) * (y == 0 ? wa.y : y == 1 ? wb.y : wc.y) * step(shadowCoord.z, textureLod(shadowMap, (p + vec2(x, y) - .5) / shadowMapSize, 0.).r);
+		` + a.slice(j)).replaceAll("sampler2DShadow", "sampler2D").replace("shadow = textureLod(shadowMap, shadowCoord.xyz, 0.);", "shadow = step(shadowCoord.z, textureLod(shadowMap, shadowCoord.xy, 0.).r);"); }
+// one pixel that isn't a number turns into a black square with a white glow around it by the time the glow's done smearing it. so nothing gets out of here without being one.
+// a bad one turns into the plain color of whatever it's on. 60 is already way past white
+const BAD = c => `(isnan(${c}.r + ${c}.g + ${c}.b) || isinf(${c}.r + ${c}.g + ${c}.b) || !(${c}.r + ${c}.g + ${c}.b > -1. && ${c}.r + ${c}.g + ${c}.b < 6e4))`;
+THREE.ShaderChunk.opaque_fragment += `\nif (${BAD("gl_FragColor")}) gl_FragColor.rgb = clamp(diffuseColor.rgb, 0., 1.) * .5; gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(60.));\n`;
 // the ground and the blades standing on it (grass.js) both get their color from here. if they don't agree you can see right where the blades stop
 const LAWN = `
 vec3 calm(vec3 c) { float l = dot(c, vec3(.3, .55, .15));
@@ -43,7 +54,7 @@ uniform vec3 uLMc, uFog, uFocus, uCam, uHole; uniform vec4 uUrbanB;
 varying vec3 vWP;
 uniform sampler2D uPh, uFar; uniform float uPhS, uPhOn; uniform vec4 uFarB, uPhR;
 uniform sampler2D uHt; uniform vec4 uHtB; uniform vec3 uSunL, uSunD, uTopC;
-uniform highp sampler2DShadow uNigh; uniform mat4 uNighM; uniform float uNighK; uniform sampler2D uLD, uMir; uniform mat4 uMirM; uniform vec4 uMirK;
+${FIT.odd ? "" : "uniform highp sampler2DShadow uNigh; uniform mat4 uNighM; uniform float uNighK; "}uniform sampler2D uLD, uMir; uniform mat4 uMirM; uniform vec4 uMirK;
 // beams stack up. three cop cars behind you put ten times a street light on one spot, so the more there is the less each one adds.
 // it tops out a little over 1. let it go higher and concrete and white paint both come out as a white blob
 vec3 tame(vec3 L) { return L / (1. + max(L.r, max(L.g, L.b)) * .9); }
@@ -122,7 +133,7 @@ const HOLE = `if (uHole.z > 0. && vWP.y > uFocus.y + 2.6 && uCam.y > vWP.y) {
 const BOUNCE = THREE.ShaderChunk.envmap_physical_pars_fragment.replace("return PI * envMapColor.rgb * envMapIntensity;", "return PI * envMapColor.rgb * envMapIntensity * mix(uEnvH, uEnvT, .5 * clamp(worldNormal.y, 0., 1.));")
   .replace("return envMapColor.rgb * envMapIntensity;", "return envMapColor.rgb * envMapIntensity * mix(uEnvH, uEnvT, clamp(reflectVec.y * 1.8, 0., 1.) * (1. - .5 * roughness));");
 // the sun's shadow, off the sharp picture when you're close to it and the big one the rest of the way. only one of them gets read, except right where they meet
-const SHADE = THREE.ShaderChunk.lights_fragment_begin.replace(/(directLight\.color \*= [^;]*?\? )(getShadow\( directionalShadowMap[^;]*\))( : 1\.0;)/, (_, a, big, z) => `vec3 nq = (uNighM * vec4(vWP + inverseTransformDirection(normalize(vNormal), viewMatrix) * .035, 1.)).xyz; vec2 na = abs(nq.xy * 2. - 1.); float ne = uNighK > .5 ? max(na.x, na.y) : 9.;
+const SHADE = FIT.odd ? THREE.ShaderChunk.lights_fragment_begin : THREE.ShaderChunk.lights_fragment_begin.replace(/(directLight\.color \*= [^;]*?\? )(getShadow\( directionalShadowMap[^;]*\))( : 1\.0;)/, (_, a, big, z) => `vec3 nq = (uNighM * vec4(vWP + inverseTransformDirection(normalize(vNormal), viewMatrix) * .035, 1.)).xyz; vec2 na = abs(nq.xy * 2. - 1.); float ne = uNighK > .5 ? max(na.x, na.y) : 9.;
 		${a}(ne < .8 ? getShadow(uNigh, vec2(textureSize(uNigh, 0)), -.00006, 1., vec4(nq, 1.)) : ne < 1. ? mix(getShadow(uNigh, vec2(textureSize(uNigh, 0)), -.00006, 1., vec4(nq, 1.)), ${big}, smoothstep(.8, 1., ne)) : ${big})${z}`);
 function patch(mat, o = {}, own = null) {
   mat.customProgramCacheKey = () => JSON.stringify(o);
@@ -428,8 +439,9 @@ if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id +
 { float c = texture2D(uNoise, vWP.xz / 900. + uT * vec2(.0035, .0016)).r; outgoingLight *= 1. - uCloud * smoothstep(.44, .62, c);
   float d = length(vWP.xz - uCam.xz); float fg = 1. - exp(-pow(d / uFogD, 2.2)); vec3 vd = normalize(vWP - uCam);${o.lane || o.p ? `
   // hot pavement way down the road looks like water, because it's bouncing the sky. only the road does it, nothing on screen moves
-  if (uHeat > .01) { float n = texture2D(uNoise, vec2(vd.x * 2.3 + vd.z * 1.7, vd.y * 9. + uT * .035)).r * .6 + texture2D(uNoise, vec2(vd.z * 5.1 - vd.x * 4.3, vd.y * 21. - uT * .06)).g * .4; outgoingLight = mix(outgoingLight, uFog, uHeat * .6 * smoothstep(50., 120., d) * smoothstep(.075, .035, -vd.y + (n - .5) * .09)); }` : ""} outgoingLight = mix(outgoingLight, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg); }
-#include <opaque_fragment>`);
+  if (uHeat > .01) { float n = texture2D(uNoise, vec2(vd.x * 2.3 + vd.z * 1.7, vd.y * 9. + uT * .035)).r * .6 + texture2D(uNoise, vec2(vd.z * 5.1 - vd.x * 4.3, vd.y * 21. - uT * .06)).g * .4; outgoingLight = mix(outgoingLight, uFog, uHeat * .6 * smoothstep(50., 120., d) * smoothstep(.075, .035, -vd.y + (n - .5) * .09)); }` : ""} outgoingLight = mix(outgoingLight, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg);
+  if (${BAD("outgoingLight")}) outgoingLight = clamp(diffuseColor.rgb, 0., 1.) * (uSunL * max(uSunD.y, 0.) * .32 + uFog * .6); }      // about what plain daylight would've done to it
+#include <opaque_fragment>${o.road || o.ground ? "\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(uWet > .01 ? 60. : 3.));      // a dry street never gets brighter than this" : ""}`);
     sh.vertexShader = v; sh.fragmentShader = f;
   };
   return mat;
@@ -464,6 +476,7 @@ vec3 aces(vec3 x) { const mat3 a = mat3(.59719, .076, .0284, .35458, .90834, .13
 void main() {
   vec2 c = vUv - .5; float r = dot(c, c); vec2 o = c * r * uAb;
   vec3 h = vec3(texture2D(tA, vUv - o).r, texture2D(tA, vUv).g, texture2D(tA, vUv + o).b);
+  if (${BAD("h")}) { h = textureLod(tA, vUv + vec2(0., .012), 0.).rgb; if (${BAD("h")}) h = vec3(.3); }
   if (uOcc > 0.) h *= mix(1., texture2D(tO, vUv).r, uOcc);
   { vec3 a = min(h, vec3(14.)); h += (texture2D(tB, vUv).rgb + a * smoothstep(.95, 2.1, max(a.r, max(a.g, a.b)))) * uBloom; } if (uRay.r > 0.) h += texture2D(tR, vUv).r * uRay;
   h *= uExp * (1. + uFlash); h = aces(h);
@@ -478,7 +491,7 @@ void main() {
 }`;
 const DOWN_FRAG = `
 varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx; uniform float uFirst;
-void main() { vec3 c = vec3(0.); for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) { vec3 a = min(texture2D(tA, vUv + (vec2(x, y) - .5) * 2. * uPx).rgb, vec3(14.)); if (uFirst > .5) a *= smoothstep(.95, 2.1, max(a.r, max(a.g, a.b))); c += a; }
+void main() { vec3 c = vec3(0.); for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) { vec3 a = texture2D(tA, vUv + (vec2(x, y) - .5) * 2. * uPx).rgb; if (${BAD("a")}) a = vec3(0.); a = min(a, vec3(14.)); if (uFirst > .5) a *= smoothstep(.95, 2.1, max(a.r, max(a.g, a.b))); c += a; }
   gl_FragColor = vec4(c * .25, 1.); }`;
 const UP_FRAG = `
 varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx;

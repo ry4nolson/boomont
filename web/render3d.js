@@ -335,7 +335,7 @@ const R3 = (() => {
   const NIGH = 17, uUnder = { value: 0 };      // uUnder: no contact shadows on this level, so the dark patch under a car does more of it
   function shadowRoom(sun) {
     if (sun.old) sun.old(); const n = sun.shadow.mapSize.x, m = new THREE.WebGLRenderTarget(n, n, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), d = m.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType), color = m.texture;
-    d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; renderer.setRenderTarget(m);
+    d.minFilter = d.magFilter = FIT.odd ? THREE.NearestFilter : THREE.LinearFilter; if (!FIT.odd) d.compareFunction = THREE.LessEqualCompare; renderer.setRenderTarget(m);
     { const gl = renderer.getContext(); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.drawBuffers([gl.NONE]); gl.deleteTexture(renderer.properties.get(color).__webglTexture); } renderer.setRenderTarget(null);      // three.js wants a color picture on there too. nobody looks at it, and it's 4 mb
     m.texture = d; sun.shadow.map = m; sun.old = () => { m.texture = color; d.dispose(); m.dispose(); };      // three.js hands the shaders whatever .texture is
   }
@@ -345,7 +345,7 @@ const R3 = (() => {
     sx3.set(0, 1, 0).cross(sd).normalize(); sy3.copy(sd).cross(sx3); const t = NIGH * 2 / quality.nigh, p = sunN.target.position.set(focus.x + Math.sin(camYaw) * 3.5, focus.z || 0, focus.y - Math.cos(camYaw) * 3.5), a = p.dot(sx3), b = p.dot(sy3); p.addScaledVector(sx3, Math.round(a / t) * t - a).addScaledVector(sy3, Math.round(b / t) * t - b);
     sunN.position.copy(p).addScaledVector(sd, 300); sunN.updateMatrixWorld(); sunN.target.updateMatrixWorld();
   }
-  function setQuality(q) { Object.assign(quality, q); U.uKeen.value = quality.keen; uUnder.value = quality.occ ? 0 : 1; if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) shadowRoom(sun); } { const n = quality.nigh || 4; if (sunN && sunN.shadow.mapSize.x !== n) { sunN.shadow.mapSize.set(n, n); shadowRoom(sunN); U.uNigh.value = sunN.shadow.map.texture; U.uNighK.value = 0; } } resize(); }
+  function setQuality(q) { Object.assign(quality, q); if (FIT.odd) quality.nigh = 0; U.uKeen.value = quality.keen; uUnder.value = quality.occ ? 0 : 1; if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) shadowRoom(sun); } { const n = quality.nigh || 4; if (sunN && sunN.shadow.mapSize.x !== n) { sunN.shadow.mapSize.set(n, n); shadowRoom(sunN); U.uNigh.value = sunN.shadow.map.texture; U.uNighK.value = 0; } } resize(); }
   function setSky(u, d, h, over) { const g = over * 0.75, lum = (d[7][0] + d[7][1] + d[7][2]) / 3; u.uTop.value.setRGB(...d[6].map(v => lerp(v, lum * 0.36, g))); u.uHor.value.setRGB(...d[7].map(v => lerp(v, lum * 0.55, g))); u.uSun.value.copy(sunSeen(h)); u.uSunC.value.setRGB(...at(GLOW, h)); u.uStars.value = clamp((darkAt(h) - 0.55) * 2.4, 0, 1) * (1 - over); u.uOver.value = over; }
   // about how bright a sky is, down low and up top, with the sun spread around in it
   function skyNow(u) { const f = c => ["r", "g", "b"].map(k => c[k] + u.uSunC.value[k] * 0.023); return [f(u.uHor.value), f(u.uTop.value)]; }
