@@ -176,6 +176,9 @@ plain scripts, loaded in this order, all in `web/`:
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `corky.js` the councilman, his posts, and where he stands
+- `ron.js` the mayor, his truck and his ribbons
+- `hat.js` what those two wear
+- `boards.js` the message boards over the interstate
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
 - `four.js` the big 409s on the roofs, and 4:09
 - `update.js` updates and the what's new list, `changelog.md` is the list
@@ -561,21 +564,28 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
 
-## corky crankface
+## corky crankface and mayor ron south
 
-![corky filming a hole, and one of his posts](plans/corky.jpg)
+![corky filming, the mayor at a ribbon, the mayor in his truck, and a message board](plans/corky.jpg)
 
-`web/corky.js`. he's on the city council and he posts about everything that's wrong with it. break something and a few seconds later there's a post about it, with the street you did it on. he also stands around at the road work filming holes. walk up or pull up slow and he'll tell you about it.
+`web/corky.js`. corky's on the city council. big hat, big mustache, likes everybody, can't stand a pothole. break something and a few seconds later there's a post about it, with the street you did it on. he also stands around at the road work filming holes. walk up or pull up slow and he'll tell you about it.
 
-- `POSTS` is what he says, by what happened. `{st}` is the street, `{car}` is what you're in, `{mph}` is how fast. keep it short, it has to fit on a phone held sideways.
-- `KIND` says which broken thing gets which posts. when two things happen at once, `RANK` picks.
-- anything else in the game can set him off: `CORKY.post("train")`. the name has to be in `POSTS`.
-- one post every 38 seconds at most, five minutes before the same thing gets another one, and none on a job. on a phone it goes where monica's line goes, so they never stack up.
-- he picks his own spots off the road work list, one every 420 meters or so, never on the interstate. 65 of them. you can't hurt him, he runs and comes back.
-- city problems only. streets, ditches, lights, water, trash. no parties, no elections, no national anything, and he's never crooked.
+`web/ron.js`. ron's the mayor. he films himself in his parked truck in a full suit, and he cuts ribbons on things nobody else would. when corky posts about a problem, a lot of the time the mayor answers that it's going great.
+
+- `POSTS` in each file is what they say, by what happened. `{st}` is the street, `{car}` is what you're in, `{mph}` is how fast, `{sign}` is the last message board you went under. keep it short, it has to fit on a phone held sideways.
+- `BACK` in ron.js is his answers to corky's, by the same names. he answers about 6 in 10.
+- `KIND` in corky.js says which broken thing gets which posts. when two things happen at once, `RANK` picks.
+- anything else in the game can set them off: `CORKY.post("train")`, or `CORKY.post("truck", "ron")`. the name has to be in that one's `POSTS`.
+- one post every 38 seconds at most (the mayor's answer comes right after and doesn't count), five minutes before the same thing gets another one, and none on a job. on a phone it goes where monica's line goes, so they never stack up.
+- corky picks his own spots off the road work list, one every 420 meters or so, never on the interstate. the ribbons do the same, farther apart and never by corky. you can't hurt either one, they run and come back.
+- `PARK` in ron.js is where he parks. he takes the closest parking spot. you can have the truck, he's fine with it. drive through the ribbon, he's fine with that too.
+- city problems only. streets, ditches, lights, water, trash. no parties, no elections, no national anything, and nobody's crooked or bad at their job.
+- what they wear is `web/hat.js`, drawn in code on top of a regular person. put `kit: "corky"` or `kit: "ron"` on somebody and that's them. no pictures.
 - `safe` on a person means they can't get hurt, and `prop` is something in their hand that isn't a gun.
 
-`node tools/corkycheck.js`, under a minute.
+the orange message boards over the interstate are `web/boards.js`. `RHYMES` is what they say, three lines, 16 letters each at most. the spots come off the map, never near one of the green signs.
+
+`node tools/corkycheck.js` does all of it, about a minute.
 
 ## the tamale truck
 
