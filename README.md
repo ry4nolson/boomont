@@ -312,7 +312,7 @@ windows are real glass, sort of. the mask picture says what's a window (red), wh
 
 what kind of place it is comes from `PLACE` in builds.js: shelves, somewhere to eat, clothes, an office, washers, or closed down with paper over the glass. it rides along in the texture coordinate, so it doesn't cost a draw. a strip mall gets a different one every few doors.
 
-a store with a parking lot faces the lot (`lotSide`). the sides nobody comes in are `backs`: painted base, a stripe, pieces that stand out, doors, docks, ladders, meters. ranch houses get an end room or a garage that comes forward under its own gable.
+a store with a parking lot faces the lot (`lotSide`). the rest face whatever road sees them most: `seen` looks straight out from three spots on every wall for a road with nothing in the way, and `pick` takes it from there. any other wall people drive past gets `side` (glass, a door, painted panels), so a corner store isn't blank on the corner. one side always stays the back, unless every one of them is right on a road. what's behind the glass matches the name on the sign (`SELLS` in world.js), and a place with its name up is never boarded up. `node tools/frontcheck.js` counts the ones showing a big road a blank wall, about 15 seconds. it used to be about 4 in 10. picture: `plans/store-fronts.jpg`. the sides nobody comes in are `backs`: painted base, a stripe, pieces that stand out, doors, docks, ladders, meters. ranch houses get an end room or a garage that comes forward under its own gable.
 
 wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
 
@@ -448,7 +448,7 @@ ryan's utv, off two photos of the real one. it lives in `web/sxs.js`, and traffi
 
 ## the golf cart
 
-green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at the science fair. traffic never spawns it. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
+green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at methica's lab. traffic never spawns it. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
 
 it's open, so `open: 1` in its `CABIN` line (cockpit.js) means no doors, no roof lining, no wipers, one bench, and the cabin doesn't get hollowed out. from the driver's seat the cage and roof you see are the outside of the thing. the windshield's scratched: seam numbers past 30 on the glass do that in shaders.js, `uOld` does it from the inside.
 
@@ -849,7 +849,7 @@ ryan's clothes change in the pause menu: shirt, what's on it, shorts. it's `web/
 
 ## the cats
 
-30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at the science fair. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
+30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at methica's lab. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
 
 they sleep, loaf, wash, wander off, climb on things and get out of the rain. cars scare them and nothing can hurt them. stand still on foot and the friendly ones come over. they only exist when you're within about 150 meters, and every player's game runs its own, so a friend sees the same cats in different spots.
 
