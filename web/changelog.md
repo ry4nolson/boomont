@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - there's a new town. hilsbilee, right past slumbertown, keep going north on main. it's got one hill and it's an overpass. there's a switchyard, an ice house with the last block still melting on the roof, and somebody ran out of names for the avenues.
+- the school district has a new name: the boomont incompetent school disaster. it's on the office, the map and every school bus.
 - you can take your save from your phone to your computer, or the other way. hit "move your save" in the menu, get a code, and type it in on the other one. money, jobs, tattoos, all of it.
 - there's a black family suv in the driveway at no hoa with a wing taller than the roof. it's called the grocery getter. it does about 280, it sticks like glue, and it spits fire. "bring here" in the menu gets it to you from anywhere.
 - hitting the rail on a curve doesn't stop you dead anymore. you ride it around and keep going.
