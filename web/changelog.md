@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- there's a big concrete BMT out front of the basketball court on old downleaux, in a brick flower bed. the hoa says it's a gift. hit it hard enough and the letters go over one at a time.
+- wilco park is raunchy park now. same court, same hoa.
 - the flood in the title screen show looks like water now. it looked like it snowed in boomont.
 - people at the store quit vanishing. they jump out of the way when you drive at them, go back for their buggy, walk in the door, and get in their truck like a normal person. the buggy stays in the parking lot, also like a normal person.
 - the game's got a real address now: play.boomont.com. the old one sends you there, and your money, your missions and your tattoos come with you.

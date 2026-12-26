@@ -208,7 +208,7 @@ const MISSIONS = (() => {
           save(Object.assign(goTo(home, "the shirt guy's a cop. drive it to the boss.", { need: v, r: 8, enter: () => { env.trafficMul = 0.6; jugs.forEach(j => { if (j.on) j.hide = 0; }); if (m.away) heat(); else HUD.toast("the lids are loose. if one gets close behind you, that's his problem.", 5); }, tick: chase, after: () => { m.bonus = Math.round(Math.max(0, m.t) * 8) + m.got * 100; S.lockHeat = 0; S.copK = 0; GAME.setStars(0); HUD.timer(null); HUD.meter("", null); HUD.fade(); } }), { target: () => { if (!m.away && D(v, C.LOT) > 80) { m.away = 1; heat(); } return m.away ? home : C.GATE; } }), m => { m.t = Math.max(m.t, 25 + drivetime(v, home, 12)); }),
           scene([[0.4, "you: it got all over the cops. what is this stuff?", 2.8], [3.4, "boss: it's for tomorrow. 8 am. i'm 45 now.", 3], [6.6, "you: the pickup at the colonoscopy was for a colonoscopy?", 3], [9.8, "boss: a gallon of it. tonight. pray for me.", 3]], 12.8)];
       }, end: "he's fine. if you're 45, go get yours. that part's not a joke." },
-    { id: "dues", letter: "u", name: "past due", call: "the hoa took over the basketball court.", tale: "the hoa took over the court at wilco park. nobody plays without a form.", pay: 1600,
+    { id: "dues", letter: "u", name: "past due", call: "the hoa took over the basketball court.", tale: "the hoa took over the court at raunchy park. nobody plays without a form.", pay: 1600,
       at: () => road({ x: -2617, y: HOOPS.C.y + 64 }),
       // three games, one for each officer (hoops.js), then they call a vote and you leave in the president's car
       run(m) {
