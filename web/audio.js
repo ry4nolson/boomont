@@ -27,6 +27,7 @@ const SFX = (() => {
   const last = {}; const limit = (k, ms) => { const t = performance.now(); if ((last[k] || 0) > t) return true; last[k] = t + ms; return false; };
 
   const api = {
+    get kit() { return ac && ac.state === "running" ? { ac, fx, now, play, tone, burst, at, noise: noiseBuf } : null; },      // for things that make their own noise. trains.js
     bump(x, y, n) { if (limit("bp", 70)) return; const k = clamp(n / 3, 0.2, 1); play(x, y, 14, (o, t) => { tone(o, t, 0.16, "sine", 95, 38, 0.75 * k); burst(o, t, 0.07, "lowpass", 700, 140, 0.5 * k); }); },      // tires over a curb
     crash(x, y, n) { if (limit("cr", 60)) return; const k = clamp(n / 16, 0.12, 1); play(x, y, 22, (o, t) => { burst(o, t, 0.12 + k * 0.4, "lowpass", 1400 + k * 3000, 160, 0.9 * k); tone(o, t, 0.25, "sine", 130, 42, 0.8 * k); if (k > 0.35) for (let i = 0; i < 5; i++) burst(o, t + 0.03 + Math.random() * 0.35, 0.09, "highpass", 3500 + Math.random() * 3000, 5000, 0.22 * k); tone(o, t, 0.18, "square", 380 + Math.random() * 300, 210, 0.07 * k); }); },
     boom(x, y) { play(x, y, 60, (o, t) => { burst(o, t, 2.2, "lowpass", 1700, 50, 1.6); tone(o, t, 1.1, "sine", 95, 24, 1.5); burst(o, t + 0.1, 1.4, "bandpass", 900, 220, 0.4); }); },

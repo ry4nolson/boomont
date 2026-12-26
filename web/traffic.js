@@ -99,7 +99,7 @@ const TRAFFIC = K => {
     const heavy = a.spec.mass > 3, rush = a.nuts === "late", pace = a.wild ? 1.15 : rush ? 1.5 : a.nuts === "lost" ? 0.7 : 1, side = (heavy ? 1.9 : 2.6) + a.temper * 1.2 + (a.wild || rush ? 2 : 0), wet = env.rain > 0.4 ? 0.85 : 1, V = P.V; let lo = 0, hi = 0, j = 0;
     for (let i = 0; i < n; i++) { while (S[lo] < S[i] - 6) lo++; while (hi + 1 < n && S[hi + 1] < S[i] + 6) hi++; while (j + 1 < L.length && S[i] > start[j + 1]) j++; const c = Math.abs(H[hi] - H[Math.max(0, lo - 1)]) / 12; V[i] = Math.min(CAR_SPEED[L[j].r.c] * (0.88 + a.temper * 0.24) * wet * pace, Math.sqrt(side / Math.max(c, 1e-4)) * wet, L[j].r.c >= 6 && L[j].uturn ? 8 : 99); for (const q of slow) if (S[i] > q[0] - 1 && S[i] < q[1] + 1) V[i] = Math.min(V[i], q[2] * (0.9 + a.temper * 0.25)); }
     for (let i = n - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * (heavy ? 1.5 : rush ? 3.2 : 2.1) * (S[i + 1] - S[i])));
-    marks(a, L, P, cut); a.path = P; if (old) { a.s = clamp(a.s - old.start[a.cur + drop] + start[a.cur], 0, P.len); a.stopS = undefined; a.lead = null; } a.pi = 0; a.cfT = 0; a.tk = 0;
+    marks(a, L, P, cut); P.rail = TRAINS.marks(P); a.path = P; if (old) { a.s = clamp(a.s - old.start[a.cur + drop] + start[a.cur], 0, P.len); a.stopS = undefined; a.lead = null; } a.pi = 0; a.cfT = 0; a.tk = 0;
   }
   // work zones on the way, as [from, to, how fast]. straight road has no points on it to hang a speed on, so this puts some there
   function roadwork(L, P) {
@@ -258,7 +258,7 @@ const TRAFFIC = K => {
       const t = a.td; a.td = 0; stop = panic ? Infinity : rules(a, sf, t); a.cfT = (a.cfT || 0) - t; if (a.at && !panic && stop > a.at.line) { if (a.cfT <= 0) { a.cfT = 0.12 + Math.random() * 0.06; a.cf = conflict(a, sf); } stop = Math.min(stop, a.cf ?? Infinity); } else { a.cf = Infinity; a.zip = null; }
       if (a.at && a.at.kind === "yield" && !a.inside && !panic && v > 5) stop = Math.min(stop, a.at.line + 5);
       const o = a.lead = leader(a, swath(a, a.len + 16 + v * 2.6), sf); if (o && a.at && a.at.kind !== "merge" && a.at.kind !== "bend" && !a.inside && o.who.mode === "lane" && o.vel < 1.5 && o.s > a.at.line && o.s < a.at.jn + a.at.w + a.len + 3) stop = Math.min(stop, a.at.line);      // don't block the box
-      a.stopS = stop === Infinity ? undefined : stop; a.pulled = siren(a); a.tk = 0.03 + Math.random() * 0.02; if (a.legs.some(q => q.r._wk) && !panic) { stop = Math.min(stop, closing(a, sf, t)); a.stopS = stop === Infinity ? undefined : stop; } else a.work = null; if (!(a.work && a.work.shut)) lanework(a, sf, a.legs, a.lead, t); P = a.path; if (a.nuts && !panic) { stop = whim(a, sf, stop, t); a.stopS = stop === Infinity ? undefined : stop; }
+      if (!panic) stop = Math.min(stop, TRAINS.hold(a, sf, Math.max(20, v * v / 3.4 + 14))); a.stopS = stop === Infinity ? undefined : stop; a.pulled = siren(a); a.tk = 0.03 + Math.random() * 0.02; if (a.legs.some(q => q.r._wk) && !panic) { stop = Math.min(stop, closing(a, sf, t)); a.stopS = stop === Infinity ? undefined : stop; } else a.work = null; if (!(a.work && a.work.shut)) lanework(a, sf, a.legs, a.lead, t); P = a.path; if (a.nuts && !panic) { stop = whim(a, sf, stop, t); a.stopS = stop === Infinity ? undefined : stop; }
     }
     const lead = a.lead, rush = a.nuts === "late", gap = lead ? Math.max(0.01, lead.s + lead.vel * (clock - lead.t) - sf) : Infinity;
 

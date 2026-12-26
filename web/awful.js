@@ -5,8 +5,8 @@
 "use strict";
 const AWFUL = (() => {
   const NAME = "awful house", W = 8.5, D = 4.5, H = 3.7;      // half the front, half as deep as it is, and how tall
-  // the middle of the building, and which way it looks. everything else goes by u (along the front) and n (toward the street) from there
-  const SITES = [[-1379, 1030, 0.12], [-1214.5, 1062, Math.PI + 0.13]].map(([x, y, a]) => { const N = [Math.cos(a), Math.sin(a)], U = [-N[1], N[0]], at = (u, n) => ({ x: x + U[0] * u + N[0] * n, y: y + U[1] * u + N[1] * n }); return { x, y, N, U, at, turn: Math.atan2(U[1], U[0]) }; });
+  // the middle of the building, and which way it looks. the east one has train tracks (trains.js) right north of it. everything else goes by u (along the front) and n (toward the street) from there
+  const SITES = [[-1379, 1030, 0.12], [-1211.6, 1084, Math.PI + 0.13]].map(([x, y, a]) => { const N = [Math.cos(a), Math.sin(a)], U = [-N[1], N[0]], at = (u, n) => ({ x: x + U[0] * u + N[0] * n, y: y + U[1] * u + N[1] * n }); return { x, y, N, U, at, turn: Math.atan2(U[1], U[0]) }; });
   const RING = SITES[0].at(16.5, 5), DOOR = SITES[0].at(1.5, D + 1.4);      // where they fight, and where they come out
   const LOT = [[-12.5, 23.5], [-12.5, 12.5]], DEEP = 18.6, STALLS = [-10.8, -8, -5.2, 6.6, 9.4];      // how far the lot goes each way, how far out, and where people park
 

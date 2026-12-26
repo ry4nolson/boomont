@@ -95,7 +95,7 @@ function sinksAt(x, y, z) {
     const w = s.r.w / 2 + Math.max(0.7, walkW(s.r));
     if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < w * w && lerp(s.az, s.bz, segT(x, y, s.ax, s.ay, s.bx, s.by)) <= z + 1.3) return false;
   }
-  for (const { p } of query(x, y, x, y, "rails")) for (let i = 0; i + 3 < p.length; i += 2) if (segDist2(x, y, p[i], p[i + 1], p[i + 2], p[i + 3]) < 1.7 ** 2) return false;
+  for (const { p } of query(x, y, x, y, "rails")) for (let i = 0; i + 3 < p.length; i += 2) if (segDist2(x, y, p[i], p[i + 1], p[i + 2], p[i + 3]) < 1.9 ** 2) return false;
   return true;
 }
 function buildingAt(x, y) {

@@ -2,6 +2,7 @@
 const fs = require("fs"), path = require("path"), vm = require("vm");
 module.exports = (web, box, args = process.argv) => {
   const read = f => JSON.parse(fs.readFileSync(path.join(web, f), "utf8")), map = read("map.json"), i = args.indexOf("--town");
+  if (fs.existsSync(path.join(web, "trains.js"))) { if (!vm.runInContext("typeof TRAINS === 'object'", box)) vm.runInContext(fs.readFileSync(path.join(web, "trains.js"), "utf8"), box, { filename: "trains.js" }); box.__tr = map; vm.runInContext("TRAINS.build(__tr)", box); }      // the tracks go in before anything else, same as the game
   if (!fs.existsSync(path.join(web, "towns.js"))) return map;
   const ids = read("towns/list.json"); if (i > 0) for (const t of args[i + 1].split(",")) if (!ids.includes(t)) ids.push(t);
   vm.runInContext(fs.readFileSync(path.join(web, "towns.js"), "utf8"), box, { filename: "towns.js" });
