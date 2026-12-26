@@ -25,7 +25,7 @@ const WORKS = (() => {
     const big = [], street = [], block = [], meet = new Map();      // how many roads touch each spot
     for (const r of m.roads) if (r.c <= 9 && r.c !== 8) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + "," + r.p[i + 1]; meet.set(k, (meet.get(k) || 0) + 1); }
     let tick = 0; for (const r of m.roads) { if (!(++tick % 150)) yield;
-      if (r.c > 6 || perfect(r)) continue; const L = NPC.lanes(r), n = L.length, len = measure(r)[r.p.length / 2 - 1];
+      if (r.c > 6 || perfect(r) || r.x === "stack" && r.b) continue; const L = NPC.lanes(r), n = L.length, len = measure(r)[r.p.length / 2 - 1];
       for (const [s0, s1] of stretches(r, meet)) for (const d of r.o ? [1] : [1, -1]) {
         const u0 = d > 0 ? s0 : len - s1, u1 = d > 0 ? s1 : len - s0, l = u1 - u0, q = at({ r, d, flip: 1 }, (u0 + u1) / 2, 0), R = rng(1 + Math.abs(Math.round(q.x * 7 + q.y * 13 + d * 31))); for (let i = 0; i < 3; i++) R();
         const z = { r, d, w: L, x: q.x, y: q.y, u0, u1, R, luck: R() }; if (r.c <= 1) { z.n = n > 3 && R() < 0.65 ? 2 : 1; if (n > 2 && l > 230 + z.n * 45) big.push(z); } else if (n > 1) { z.n = 1; if (l > (r.o ? 165 : 135)) street.push(z); } else if (!r.o && r.w >= 7 && l > 75 && q.z < 0.3) { z.n = 0; block.push(z); }
