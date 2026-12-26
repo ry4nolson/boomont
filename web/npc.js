@@ -207,7 +207,7 @@ const NPC = (() => {
     { const q = Math.min(1, dt / a.in), x = v.x - fy * k * v.wid * 0.25, y = v.y + fx * k * v.wid * 0.25; a.x += (x - a.x) * q; a.y += (y - a.y) * q; } a.amp = 0; turnToward(a, v.x - a.x, v.y - a.y, Math.min(1, dt * 10)); if ((a.in -= dt) > 0) return false; v.driver = v.sat = 1; people.splice(n, 1); return true;      // and then they sit there on their phone
   }
   function work(a, n, dt) {
-    if (a.crew) return WORKS.work(a, dt, turnToward); if (a.oils) return OILS.work(a, dt, turnToward);
+    if (a.crew) return WORKS.work(a, dt, turnToward); if (a.oils) return OILS.work(a, dt, turnToward); if (a.fry) return AWFUL.work(a, dt, turnToward);
     const go = (x, y, sp) => { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < 0.25) return true; const s = Math.min(d, sp * dt); a.x += dx / d * s; a.y += dy / d * s; a.phase += dt * sp * 4.6; a.amp = 0.5; turnToward(a, dx / d, dy / d, Math.min(1, dt * 6)); if (BUMP.around(a, x, y, sp, dt)) { a.jam = (a.jam || 0) + dt; if (d < 1.6 || a.jam > 9 && (a.job !== "shop" || !inView(a.x, a.y, 3))) { a.jam = 0; return true; } } return false; };
     // out of the way first. then back to the buggy, the mower or wherever they were standing. nobody disappears
     if (!(a.flee > 0) && !a.thru) { const was = [a.x, a.y]; if (dodge(a) && !a.left) a.left = was; } if (a.flee > 0) { a.left = a.left || [a.x, a.y]; run(a, dt); if (a.push) loose.push(a.push); return; } a.pose = 0;
