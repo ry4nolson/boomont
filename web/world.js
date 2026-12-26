@@ -23,11 +23,13 @@ const WORLD = (() => {
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); users.set(canvas, (users.get(canvas) || 0) + 1 + (keep ? 1e6 : 0));
     t.onUpdate = () => { t.onUpdate = null; const n = users.get(canvas) - 1; users.set(canvas, n); if (n) return; for (const k in TEX) if (TEX[k] && TEX[k].c === canvas) average(k); canvas.width = canvas.height = 0; }; return t;      // toned() still wants to know what color it was
   }
+  // which way a bumpy surface leans. only red and green get kept, shaders.js works out the blue, so it takes half the room
+  const bumps = canvas => { const t = tex(canvas, false); t.format = THREE.RGFormat; return t; };
   function makeMaterials() {
     const def = (name, src, w, h, opt, extra = {}) => {
       const T = TEX[src]; tw[name] = [w, h];
       const m = new THREE.MeshStandardMaterial(Object.assign({ map: tex(T.c), vertexColors: true, roughness: 0.92, metalness: 0 }, extra));
-      if (T.n) { m.normalMap = tex(T.n, false); m.normalScale.set(0.8, 0.8); }
+      if (T.n) { m.normalMap = bumps(T.n); m.normalScale.set(0.8, 0.8); }
       if (T.m) opt.mask = tex(T.m, false);
       mats[name] = patch(m, opt);
     };
@@ -38,8 +40,8 @@ const WORLD = (() => {
     for (const k of ["siding", "brick", "office", "corrugated", "stone", "apartment"]) def(k, k, 4, 3.2, { fade: 1 }, k === "office" ? { roughness: 0.45, metalness: 0.25 } : {});
     for (const k of ["stucco", "awning", "block"]) def(k, TEX[k] ? k : "stucco", 4, 3.2, { fade: 1 });
     def("kit", "kit", 4, 4, { fade: 1, kit: 1 }, { roughness: 0.7 }); mats.kit2 = mats.kit; tw.kit2 = tw.kit;
-    tw.tarp = [8, 8]; mats.tarp = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, normalMap: tex(TEX.water.n, false), normalScale: new THREE.Vector2(0.25, 0.25) }), { fade: 1 });
-    mats.water = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0.02, normalMap: tex(TEX.water.n, false) }), { water: 1 });
+    tw.tarp = [8, 8]; mats.tarp = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, normalMap: bumps(TEX.water.n), normalScale: new THREE.Vector2(0.25, 0.25) }), { fade: 1 });
+    mats.water = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0.02, normalMap: mats.tarp.normalMap }), { water: 1 });
     mats.paint = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, transparent: true, opacity: 0.88, depthWrite: false }), { road: 1, p: 1 });
     for (const [m, o] of [["asphalt", { road: 1, lane: 1 }], ["concrete", { road: 1, slab: 1 }], ["paint", { road: 1, p: 1 }]]) { mats[m + "Up"] = patch(mats[m].clone(), { ...o, up: 1 }); tw[m + "Up"] = tw[m]; }
     mats.ao = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "attribute float k; varying float vK; void main() { vK = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "varying float vK; void main() { gl_FragColor = vec4(0., 0., 0., vK * vK * .55); }" });
@@ -446,7 +448,7 @@ const WORLD = (() => {
 
   // ---------------------------------------------------------------- signs
   // boomont's names are on one sheet, 4 across and 24 down, and it's full. every town gets a sheet of its own, only as tall as it needs. on is whichever sheet a sign's painted on
-  const tall = (n, h) => Math.min(2048, 2 ** Math.ceil(Math.log2(Math.max(1, n) * h))), signUV = s => ({ u: (s.row % 4) * 0.25, v: 1 - (Math.floor(s.row / 4) + 1) * 85 / s.on.h, dv: 85 / s.on.h });
+  const tall = (n, h) => Math.min(2048, Math.ceil(Math.max(1, n) * h / 32) * 32), signUV = s => ({ u: (s.row % 4) * 0.25, v: 1 - (Math.floor(s.row / 4) + 1) * 85 / s.on.h, dv: 85 / s.on.h });
   const SIGN_COL = ["#c8281e", "#1d4f9e", "#e08a12", "#19683c", "#6d2a84", "#0f7f88", "#d9b21c", "#222428"];
   const signCol = nm => (SPOTS.LOOK[nm] || [SIGN_COL[hashS(nm) % SIGN_COL.length]])[0];
   function makeSigns(m) {

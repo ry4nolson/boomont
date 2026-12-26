@@ -30,7 +30,7 @@ const STREETS = K => {
       for (const [s, t] of [[1, t0], [-1, -t0], [1, -t0], [-1, t0]]) { const da = b.w / 2 + 2, db = a.w / 2 + 2, X = x + a.ux * da * s - a.uy * db * t, Y = y + a.uy * da * s + a.ux * db * t; if (clearOfRoads(X, Y, -1.4) && !buildingAt(X, Y) && !inWater(X, Y)) { const f = Math.sign(-b.ux * a.uy + b.uy * a.ux) * t; spots.push([X, Y, [a.ux * s, a.uy * s], [b.ux * f, b.uy * f]]); if (spots.length > (fame ? 1 : 0)) break; } } if (!spots.length) continue;
       used.push([x, y]); on.spots.push(...spots); for (const q of [a, b]) names.add(q.nm); const under = query(x - 9, y - 9, x + 9, y + 9, "segs").some(s => Math.max(s.az, s.bz) > 3);
       for (const [i, p] of spots.entries()) { const c = chunkAt(p[0], p[1]); (c.blades = c.blades || []).push({ on, x: p[0], y: p[1], l: [a, b], k: fame ? 1.4 : a.w > 12 ? 1.2 : 1, face: fame ? (i ? a : b) : null, lie: i || under ? null : [p[2], p[3]] }); } }
-    arms(m, on, nodes, NK, chunkAt, names); if (!names.size) return; const t = tex(sheet(names, on, !!id)); sheets.set(m.id, on);
+    arms(m, on, nodes, NK, chunkAt, names); if (!names.size) return; const t = tex(sheet(names, on)); sheets.set(m.id, on);
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; const mat = o => new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8, envMapIntensity: 0.45, ...o });
     mats[on.m] = patch(mat({}), { sign: 0.45 }); mats[on.top] = patch(mat({ transparent: true, depthTest: false, depthWrite: false }), { sign: 0.8 }); tw[on.m] = tw[on.top] = [1, 1]; see();
   }
@@ -49,10 +49,10 @@ const STREETS = K => {
     }
   }
   // every name once, as wide as it needs to be, the way the real ones are made: white on green, a thin line around it, and a little st or rd up high
-  function sheet(names, on, fit) {
+  function sheet(names, on) {
     const F = f => `600 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`, TAIL = / (st|ave|blvd|rd|dr|pkwy|ln|cir|pl|fwy)$/, PAD = 15, { cells } = on; let x = 0, y = 0;
-    // boomont's sheet is the full size. a town's is only as tall as it needs
-    if (fit) { let n = 1, w = 0; TEX.canvas(8, 8, g => { for (const nm of names) { g.font = F(43); const u = Math.max(96, Math.min(520, g.measureText(nm).width + 36)) + 2; if (w + u > SHEET) { w = 0; n++; } w += u; } }); on.h = Math.min(SHEET, 2 ** Math.ceil(Math.log2(n * ROW))); }
+    // only as tall as it needs
+    { let n = 1, w = 0; TEX.canvas(8, 8, g => { for (const nm of names) { g.font = F(43); const u = Math.max(96, Math.min(520, g.measureText(nm).width + 36)) + 2; if (w + u > SHEET) { w = 0; n++; } w += u; } }); on.h = Math.min(SHEET, Math.ceil(n * ROW / 32) * 32); }
     return TEX.canvas(SHEET, on.h, g => {
       g.textBaseline = "alphabetic"; g.fillStyle = "#0a5136"; g.fillRect(0, 0, SHEET, on.h);
       for (const nm of names) {

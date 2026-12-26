@@ -296,7 +296,9 @@ const R3 = (() => {
   let shadowOld = null; const uUnder = { value: 0 };      // uUnder: no contact shadows on this level, so the dark patch under a car does more of it
   function shadowRoom() {
     if (shadowOld) shadowOld(); const n = sun.shadow.mapSize.x, m = new THREE.WebGLRenderTarget(n, n, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), d = m.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType), color = m.texture;
-    d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; renderer.setRenderTarget(m); renderer.setRenderTarget(null); m.texture = d; sun.shadow.map = m; shadowOld = () => { m.texture = color; d.dispose(); m.dispose(); };      // three.js hands the shaders whatever .texture is
+    d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; renderer.setRenderTarget(m);
+    { const gl = renderer.getContext(); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.drawBuffers([gl.NONE]); gl.deleteTexture(renderer.properties.get(color).__webglTexture); } renderer.setRenderTarget(null);      // three.js wants a color picture on there too. nobody looks at it, and it's 4 mb
+    m.texture = d; sun.shadow.map = m; shadowOld = () => { m.texture = color; d.dispose(); m.dispose(); };      // three.js hands the shaders whatever .texture is
   }
   function setQuality(q) { Object.assign(quality, q); uUnder.value = quality.occ ? 0 : 1; if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) shadowRoom(); } resize(); }
   function setSky(u, d, h, over) { const g = over * 0.75, lum = (d[7][0] + d[7][1] + d[7][2]) / 3; u.uTop.value.setRGB(...d[6].map(v => lerp(v, lum * 0.36, g))); u.uHor.value.setRGB(...d[7].map(v => lerp(v, lum * 0.55, g))); u.uSun.value.copy(sunDir(h)); u.uSunC.value.setRGB(...d[1]).multiplyScalar(d[2] / 3.2); u.uStars.value = clamp((0.75 - d[2]) * 3, 0, 1) * (1 - over); u.uOver.value = over; }
