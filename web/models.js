@@ -128,6 +128,8 @@ VEH.getter = { name: "the grocery getter", len: 4.72, wid: 2.04, ht: 1.6, top: 1
 VEH.dreamsicle = { name: "the dreamsicle", len: 4.67, wid: 1.88, ht: 1.38, top: 84, mu: 1.06, pw: 300, pull: 0.95, rwd: 1, acc: 26, grip: 10.4, turn: 1.16, mass: 1.45, hp: 120, w: 0, paint: 0xd8560f, geared: 1.18, press: 0.4 };
 // his old suv. quick for its size, and you hear it before you see it
 VEH.whale = { name: "the white whale", len: 4.86, wid: 2.0, ht: 1.76, top: 74, mu: 0.98, pw: 250, pull: 0.88, rwd: 0, acc: 22, grip: 9.2, turn: 1.05, mass: 2.3, hp: 170, w: 0, paint: 0xf1f1ee, geared: 1.05, press: 0.3, loud: 1.6 };
+// sara's. it goes anywhere
+VEH.heeler = { name: "the blue heeler", len: 4.4, wid: 2.0, ht: 1.92, top: 56, mu: 0.92, pw: 130, pull: 0.72, rwd: 0, acc: 16, grip: 9, turn: 1.14, mass: 1.9, hp: 180, w: 0, paint: 0x93b1c1, dirt: 1 };
 const BIKE_PAINTS = [0xc8481a, 0xc8481a, 0x1d4fa8, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414, 0xe4e2dc, 0x1a1b1e];
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 

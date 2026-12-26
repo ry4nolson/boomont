@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- sara's ride is parked by her chair. it's the blue heeler, a little two door with a hard top and big tires, and it goes anywhere. "bring here" works on it.
 - the white whale's parked out behind no hoa. big white suv, blacked out windows, loudest thing on four wheels. "bring here" works on it.
 - the grocery getter's got company in the driveway. the dreamsicle's an orange coupe with a black roof, and it does about 185. "bring here" works on it too.
 - the school district has a new name: the boomont incompetent school disaster. it's on the office, the map and every school bus.
