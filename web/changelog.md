@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- it gets dark like it gets dark now. the sun goes all the way down, the sky takes its time, and the street lights and windows come on one at a time. it used to flip like somebody hit the switch. mornings too.
+- the menu can skip to sunrise, noon, sunset or night. you get to watch the sun go over. friends in your game go with you.
 - the loop's got big green signs now. what's next, how far, and which exit, plus a welcome sign over the road at every town. you can put the map away. every exit is exit 409.
 - there's a lot more road work. they also started a new interchange by i-10 and the eastex. it's columns.
 - flags. there weren't any and now they're everywhere: porches, schools, banks, gas stations, and two really big ones.

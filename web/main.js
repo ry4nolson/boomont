@@ -45,8 +45,17 @@ const MAIN = (() => {
   function setCrime(on) { SAVE.crime = on; save(); $("o-crime").textContent = on ? "on" : "off"; document.body.classList.toggle("calm", !on); if (!on) { GAME.setStars(0); GAME.clearHeli(); if (MISSIONS.cur) MISSIONS.fail(""); if (HUD.waypoint && HUD.waypoint.job) HUD.clearWay(); } touch.was = null; HUD.dirty(); }
 
   // ---------------------------------------------------------------- weather and time
+  // skipping ahead. the clock runs there in a few seconds, so you see the sun go over. anything else that sets the clock wins
+  let leap = null; const until = h => ((h - env.hour) % 24 + 24) % 24;
+  function leapTo(h) { let d = until(h); if (d > 21) d -= 24; leap = { from: env.hour, to: h, d, t: 0, n: clamp(1.4 + Math.abs(d) * 0.3, 1.6, 5), at: env.hour }; }
+  const TIMES = { sunrise: 5.6, noon: 12, sunset: 18.6, night: 21.5 };
+  function skip(n) {
+    const h = TIMES[n]; if (MISSIONS.cur) return HUD.toast("finish the job first"); if (Math.min(until(h), 24 - until(h)) < 0.15) return HUD.toast(n === "noon" || n === "night" ? `it's already ${n}` : "that's right now. look up");
+    leapTo(h); NET.skip();
+  }
   function weather(dt) {
-    if (!env.frozen) env.hour = (env.hour + dt * env.speed) % 24; if ((weatherT -= dt) < 0) { storm = !storm && Math.random() < 0.45 ? 1 : 0; weatherT = storm ? 90 + Math.random() * 90 : 150 + Math.random() * 200; }
+    if (leap && (env.frozen || env.hour !== leap.at)) leap = null;
+    if (leap) { const k = Math.min(1, (leap.t += dt) / leap.n); env.hour = leap.at = k < 1 ? (leap.from + leap.d * k * k * (3 - 2 * k) + 24) % 24 : leap.to; if (k === 1) leap = null; } else if (!env.frozen) env.hour = (env.hour + dt * env.speed) % 24; if ((weatherT -= dt) < 0) { storm = !storm && Math.random() < 0.45 ? 1 : 0; weatherT = storm ? 90 + Math.random() * 90 : 150 + Math.random() * 200; }
     const w = env.forced === "storm" || storm ? 1 : 0, go = (k, to, r) => { env[k] = (env[k] || 0) + clamp(to - (env[k] || 0), -dt * r, dt * r); }; go("cloudy", w, 0.09); go("rain", env.cloudy > 0.7 && w ? 0.9 : 0, 0.12); go("wet", env.rain > 0.1 ? 1 : 0, env.rain > 0.1 ? 0.07 : 0.016); go("flood", env.floodTo || 0, 0.06); env.flash = Math.max(0, env.flash - dt * 4);
   }
 
@@ -173,6 +182,7 @@ const MAIN = (() => {
     $("title").addEventListener("click", start);
     // the test blocks: a corner of old town where the look gets pushed first
     const tryOut = wet => { pause(false); if (S.stars) return HUD.toast("lose the cops first"); warp(-650, 60); env.hour = wet ? 21.5 : 15; storm = wet; weatherT = wet ? 240 : 200; Object.assign(env, wet ? { cloudy: 1, rain: 0.9, wet: 1 } : { cloudy: 0, rain: 0, wet: 0 }); };
+    for (const n in TIMES) $("o-" + n).onclick = () => { pause(false); skip(n); };
     $("b-day").onclick = () => tryOut(0); $("b-wet").onclick = () => tryOut(1);
     $("b-resume").onclick = () => pause(false); $("b-keys").onclick = () => document.querySelector(pad.on ? "#pause .padkeys" : touch.on ? "#pause .touchkeys" : "#pause dl").scrollIntoView(); $("b-unstuck").onclick = () => { pause(false); if (!S.stars) warp(car.x, car.y); else HUD.toast("lose the cops first"); }; $("b-quit").onclick = () => { pause(false); if (MISSIONS.cur) MISSIONS.fail("you walked away"); }; $("b-again").onclick = () => { pause(false); if (!MISSIONS.retry(true, !!MISSIONS.cur)) HUD.toast("hang on a second"); }; $("again").onclick = () => MISSIONS.retry() || NUDGE.take(); $("b-map").onclick = () => { pause(false); HUD.openMap(true); };
     $("o-rod").onclick = () => { const no = GAME.bringRod(); pause(false); HUD.toast(no || "your car's right here"); }; $("o-aliens").onclick = () => { const no = ALIENS.call(); pause(false); HUD.toast(no || "they heard you"); }; $("o-cam").onclick = nextCam; $("o-fps").onclick = () => setFps(!SAVE.fps); $("o-crime").onclick = () => { setCrime(!SAVE.crime); if (SAVE.crime) HUD.toast("the orange letters on the map are jobs. drive up to one and stop", 6); NUDGE.soon(8); }; $("o-touch").onclick = () => { SAVE.touch = SAVE.touch === "point" ? "pedals" : "point"; save(); $("o-touch").textContent = TOUCHN[SAVE.touch]; }; $("o-touch").textContent = TOUCHN[SAVE.touch]; $("o-qual").onclick = () => setQual({ auto: "high", high: "medium", medium: "low", low: "auto" }[SAVE.quality]); $("o-vol").value = SAVE.vol * 100; $("o-vol").oninput = e => SFX.setVol(e.target.value / 100); $("b-closemap").onclick = () => HUD.openMap(false);
@@ -253,6 +263,6 @@ const MAIN = (() => {
   }
   addEventListener("DOMContentLoaded", boot);
   // what the sky's doing, so friends in the same room get the same day
-  function sky(q) { if (!q) return { hour: env.hour, storm: storm ? 1 : 0, left: weatherT }; if (Math.abs(angDiff(q.hour / 24 * TAU, env.hour / 24 * TAU)) > 0.02) env.hour = q.hour; storm = q.storm; weatherT = q.left; }
+  function sky(q, slow) { if (!q) return { hour: leap ? leap.to : env.hour, storm: storm ? 1 : 0, left: weatherT }; const off = Math.abs(angDiff(q.hour / 24 * TAU, (leap ? leap.to : env.hour) / 24 * TAU)); if (off > 0.08 && slow) leapTo(q.hour); else if (off > 0.02 && !(slow && leap)) env.hour = q.hour; storm = q.storm; weatherT = q.left; }
   return { sky, warp, jump, busy, setCrime, setCam, setLevel, get pace() { return pace().fps; }, get soft() { return soft; }, pause, play, get level() { return qLevel; } };
 })();
