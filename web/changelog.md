@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- maloo runs like the real maloo now. we watched a video of him flat out and copied it, one paw at a time. moon got it too and nobody asked moon.
 - there's a big concrete BMT out front of the basketball court on old downleaux, in a brick flower bed. the hoa says it's a gift. hit it hard enough and the letters go over one at a time.
 - wilco park is raunchy park now. same court, same hoa.
 - maloo's collar is orange now, like his real one.
