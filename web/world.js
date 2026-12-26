@@ -494,6 +494,7 @@ const WORLD = (() => {
     if (!LOCKEDUP.small) { const t = tex(LOCKEDUP.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.lockedup = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.lockedup = [1, 1]; }
     if (!BRUTUS.small) { const t = tex(BRUTUS.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.brutus = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.brutus = [1, 1]; }
     { const t = tex(AWFUL.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.awful = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.awful = [1, 1]; }
+    { const t = tex(TORNADO.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.tornado = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.tornado = [1, 1]; }
     if (!ELEVENTH.small) { const t = tex(ELEVENTH.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.eleventh = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.eleventh = [1, 1]; }
     if (!DANILE.small) { const t = tex(DANILE.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.danile = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.danile = [1, 1]; }
     poleSigns(m, all); markLand(m, all);
@@ -533,7 +534,7 @@ const WORLD = (() => {
   }
   // what the map labels. the way in is the street its tall sign is on, a little short of it so you see it when you land
   function markLand(m, all) {
-    if (!m.id) for (const [nm, x, y] of [...HOMES.LABELS, ...ELEVENTH.LABELS, [CRAWDAD.NAME, CRAWDAD.C.x, CRAWDAD.C.y], [AWFUL.NAME, AWFUL.SITES[0].x, AWFUL.SITES[0].y]]) { const q = snapToRoad(x, y, 220, 8); landmarks.push({ n: nm, x, y, gx: q.x, gy: q.y, k: 8, look: SPOTS.LOOK[nm] || SPOTS.PAINT[nm], late: nm === AWFUL.NAME ? 1 : 0 }); }      // on the map, but nobody hangs a sign on their own house
+    if (!m.id) for (const [nm, x, y] of [...HOMES.LABELS, ...ELEVENTH.LABELS, [CRAWDAD.NAME, CRAWDAD.C.x, CRAWDAD.C.y], [AWFUL.NAME, AWFUL.SITES[0].x, AWFUL.SITES[0].y], [TORNADO.NAME, TORNADO.SPOT.x, TORNADO.SPOT.y]]) { const q = snapToRoad(x, y, 220, 8); landmarks.push({ n: nm, x, y, gx: q.x, gy: q.y, k: 8, look: SPOTS.LOOK[nm] || SPOTS.PAINT[nm], late: nm === TORNADO.NAME ? 2 : nm === AWFUL.NAME ? 1 : 0 }); }      // on the map, but nobody hangs a sign on their own house
     const extra = s => +[FLAGS.PIPE, FLAGS.NET, FLAGS.HOMES].includes(s.nm), l = all.filter(s => s.big && !/^welcome to /.test(s.nm)).sort((a, b) => extra(a) - extra(b) || (a.at ? a.at.d : 1e4) - (b.at ? b.at.d : 1e4));      // the made up chains go last, so they never push somebody's name off
     for (const s of l) { if (landmarks.some(q => q.n === s.nm && Math.hypot(q.x - s.px, q.y - s.py) < 400)) continue;
       const a = s.at; let k = a ? Math.max(6, a.r.c) : 6, q = a ? snapToRoad(a.x - a.ux * 38, a.y - a.uy * 38, 60, k) : snapToRoad(s.px, s.py, 200, k); if (a && q.r !== a.r) q = snapToRoad(a.x, a.y, 60, k); if (!a && Math.hypot(q.x - s.px, q.y - s.py) > 120) q = snapToRoad(s.px, s.py, 200, k = 7);
@@ -662,7 +663,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); INK.place(c); CRAWDAD.place(c); AWFUL.place(c); CALDER.place(c); DANILE.place(c, prop); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); INK.place(c); CRAWDAD.place(c); AWFUL.place(c); TORNADO.place(c); CALDER.place(c); DANILE.place(c, prop); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
     TALL.place(c, prop); WORKS.place(c, CH, r => Y.road + LIFT(r)); TRAINS.clean(c); TRAINS.place(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
@@ -830,7 +831,7 @@ const WORLD = (() => {
   }
 
   // ---------------------------------------------------------------- building and dropping blocks
-  const WETS = new Set(["siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "sign2", "bookem", "dudds", "lockedup", "brutus", "eleventh", "awful", "beard", "flags", "kit", "kit2", "blade"]);      // what shows up in a wet street
+  const WETS = new Set(["siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "sign2", "bookem", "dudds", "lockedup", "brutus", "eleventh", "awful", "tornado", "beard", "flags", "kit", "kit2", "blade"]);      // what shows up in a wet street
   const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete", "tarp", "kit", "blade", "concreteUp", "bookemd"]);
   function* flush(list) {
     for (const k in out) {
@@ -857,7 +858,7 @@ const WORLD = (() => {
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
     BOOTH.raise(c, { loose, box, bucket }); PURSE.raise(c, { loose, box }); COLON.raise(c, { loose, box, bucket });      // anything loose() has to go up in here, every time the block does. in scatter it'd be too late, and it'd turn up in some other block
-    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket }); TALL.raise(c, { loose, box, bucket, solid }); TRAINS.raise(c, { bucket, solid, tw });
+    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); TORNADO.raise(c, { loose, box, bucket, solid }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket }); TALL.raise(c, { loose, box, bucket, solid }); TRAINS.raise(c, { bucket, solid, tw });
     BRAWL.raise(c, { loose, box, bucket }); REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); WORKS.pave(c, CH, r => Y.road + LIFT(r), (q, col) => { const [w, h] = tw.dirt; bucket("dirt").quad(...q.map(([x, y, z]) => [x, y, z, x / w, -z / h]), UP, col); }); yield;
     c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }

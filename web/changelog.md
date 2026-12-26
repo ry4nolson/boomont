@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- the tornado's open, on 11th hour by i-10. there's a band out in the lot from 8 at night till 2, and you'll hear it before you see it. pull in for a minute and your ears ring. so does your horn, and for two minutes it moves traffic.
 - the sound's real now. real car engines, tires, sirens, crashes, rain and people yelling at you, and actual songs on the radio, three to a station. it used to be a computer humming. monica hasn't changed.
 
 ## december 25, 2026
