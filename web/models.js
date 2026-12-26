@@ -126,6 +126,9 @@ VEH.creek = { name: "creek jumper 800", len: 2.95, wid: 1.52, ht: 1.95, top: 30,
 VEH.getter = { name: "the grocery getter", len: 4.72, wid: 2.04, ht: 1.6, top: 125, mu: 1.12, pw: 1500, pull: 2, rwd: 1, acc: 40, grip: 11, turn: 1.14, mass: 2.1, hp: 220, w: 0, paint: 0x0b0c0f, geared: 1.7, press: 1.2, fire: [2.36, 0.62, 0.3, 0.2] };
 // his old coupe. close to stock, so it's quick, not silly
 VEH.dreamsicle = { name: "the dreamsicle", len: 4.67, wid: 1.88, ht: 1.38, top: 84, mu: 1.06, pw: 300, pull: 0.95, rwd: 1, acc: 26, grip: 10.4, turn: 1.16, mass: 1.45, hp: 120, w: 0, paint: 0xd8560f, geared: 1.18, press: 0.4 };
+// the excavators from the road work, digger.js. tracks: it turns in place and never slides. rig: there's no inside to it, so digger.js says where you sit and what you see from there
+VEH.digger = { name: "the excavator", len: 3.9, wid: 2.5, ht: 2.83, top: 6, mu: 0.9, pw: 40, pull: 0.4, rwd: 0, acc: 4, grip: 9, turn: 1, mass: 6, hp: 400, w: 0, paint: 0xeaa414, dirt: 1, tracks: 1.05, rig: 1 };
+VEH.minidigger = { name: "the mini excavator", len: 2.2, wid: 1.45, ht: 2.35, top: 5, mu: 0.9, pw: 22, pull: 0.45, rwd: 0, acc: 4, grip: 9, turn: 1, mass: 2, hp: 220, w: 0, paint: 0xeaa414, dirt: 1, tracks: 1.5, rig: 1 };
 const BIKE_PAINTS = [0xc8481a, 0xc8481a, 0x1d4fa8, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414, 0xe4e2dc, 0x1a1b1e];
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 
