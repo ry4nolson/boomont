@@ -9,6 +9,10 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - maloo runs like the real maloo now. we watched a video of him flat out and copied it, one paw at a time. moon got it too and nobody asked moon.
 - there's a big concrete BMT out front of the basketball court on old downleaux, in a brick flower bed. the hoa says it's a gift. hit it hard enough and the letters go over one at a time.
 - wilco park is raunchy park now. same court, same hoa.
+- there's a lot more road work. they also started a new interchange by i-10 and the eastex. it's columns.
+- flags. there weren't any and now they're everywhere: porches, schools, banks, gas stations, and two really big ones.
+- boomont's got water towers. four of them. they come down if you hit them hard enough.
+- half the neighborhood's for sale by ream ass realty. plumber's crack supply and scrotum internet opened up too, and they all bought billboards.
 - maloo's collar is orange now, like his real one.
 - that giant lake by downtown is gone. it was never real. it's just the river now, with woods on the other side, and there's a reason we needed the room.
 - maloo and moon run like animals now. their paws land, their backs bend, they lean in the turns, and you hold on. it used to look like riding a coffee table.
