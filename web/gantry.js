@@ -69,12 +69,12 @@ const GANTRY = (() => {
     out.push(...freeway());
     return out;
   }
+  // how high its own road is right there. i-10 climbs over the train tracks
+  const top = q => { let d = 9, z = groundAt(q.x, q.y, 3).z; for (const s of query(q.x, q.y, q.x, q.y, "segs")) { if (s.r !== q.r) continue; const t = segT(q.x, q.y, s.ax, s.ay, s.bx, s.by), e = Math.hypot(lerp(s.ax, s.bx, t) - q.x, lerp(s.ay, s.by, t) - q.y); if (e < d) { d = e; z = lerp(s.az, s.bz, t); } } return z; };
   // i-10 on the way in to the stack. from every ramp that goes up to the loop, back down the road it leaves
   function freeway() {
     const out = [], into = new Map(), on = new Map(); for (const r of MAP.roads) if (r.c === 0 && !r.b && MAP.names[r.n] !== "Loop 409") { into.set(r.p.slice(-2).join(), r); for (let i = 2; i < r.p.length; i += 2) on.set(r.p[i] + "," + r.p[i + 1], [r, i]); }
     const back = (r, i, d) => { for (;;) { if (i < 2) { r = into.get(r.p[0] + "," + r.p[1]); if (!r) return null; i = r.p.length - 2; } const x = r.p[i], y = r.p[i + 1], dx = x - r.p[i - 2], dy = y - r.p[i - 1], L = Math.hypot(dx, dy); if (L >= d) return { x: x - dx / L * d, y: y - dy / L * d, a: Math.atan2(dy, dx), r }; d -= L; i -= 2; } };
-    // how high its own road is right there. i-10 climbs over the train tracks
-    const top = q => { let d = 9, z = groundAt(q.x, q.y, 3).z; for (const s of query(q.x, q.y, q.x, q.y, "segs")) { if (s.r !== q.r) continue; const t = segT(q.x, q.y, s.ax, s.ay, s.bx, s.by), e = Math.hypot(lerp(s.ax, s.bx, t) - q.x, lerp(s.ay, s.by, t) - q.y); if (e < d) { d = e; z = lerp(s.az, s.bz, t); } } return z; };
     for (const r of MAP.roads) {
       if (r.x !== "stack" || !r.b) continue; const at = on.get(r.p[0] + "," + r.p[1]); if (!at) continue; const [x, y] = r.p.slice(-2), e = UPTO.slice().sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0], to = e[2].map(t => line(t, 5.2));
       for (const [d, l] of [[25, [line("exit 409" + e[3] + " ↗", 3.2, "r"), ...to]], [402, [...to, line("exit 409" + e[3], 3.2, "l", "¼ mile")]], [805, [...to, line("exit 409" + e[3], 3.2, "l", "½ mile")]]]) for (const o of [0, 60, 120]) { const q = back(...at, d + o); if (!q || out.some(s => Math.hypot(s.x - q.x, s.y - q.y) < 70 && Math.cos(s.a - q.a) > 0)) continue; out.push({ ...q, z: top(q), lines: l }); break; }
@@ -87,5 +87,5 @@ const GANTRY = (() => {
     list = plan();
   }
   function draw(x, y) { if (!scene) return; for (const s of list) { const on = Math.abs(s.x - x) < SEE && Math.abs(s.y - y) < SEE; if (on && !s.m) s.m = build(s); if (s.m) s.m.visible = on; } }
-  return { init, draw, get list() { return list; } };
+  return { init, draw, top, get list() { return list; } };
 })();
