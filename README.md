@@ -562,6 +562,16 @@ it's the fastest thing in the game, about 278 mph, and it's supposed to be easy 
 
 ryan's old orange coupe, matched to his photos and left close to stock: black roof, black wheels, blue brakes, four pipes. type `dreamsicle`, in carkinds.js, one of it, next to the grocery getter in the driveway. about 185 mph. same rule, no badges, no brand, no plate number. picture: plans/dreamsicle.jpg
 
+## the white whale
+
+ryan's old white suv, off his photo. type `whale`, parked on the blacktop behind the house. about 165 mph, which is a lot for something that size, and `loud` in `VEH` is how much louder the motor is than everybody else's. the glass from the back doors on is just black (`"B"` in `wins`, `noR: "B"` for the back window), so nobody sees in. no badges, no plate number. picture: plans/white-whale.jpg
+
+## the blue heeler
+
+sara's, off a photo. type `heeler`, a two door box with a hard top, fat tires and a spare on the gate, parked next to her chair. about 120 mph and it doesn't care if there's a road (`dirt: 1`). no badges, no plate number. picture: plans/blue-heeler.jpg
+
+`solid` in `CABIN` (cockpit.js) is for cars you can't see into the back of. the game hollows out every cabin so you can see the seats, and on a square car that eats the rear corners. `solid` is how many meters at the back it leaves alone.
+
 ## motorcycles, carts and side by sides in traffic
 
 four kinds, all at the bottom of `VEH` in models.js. new kinds go at the end, playing with friends sends the number.

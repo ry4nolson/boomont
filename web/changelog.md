@@ -7,6 +7,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - crockpot street's open again. it's the brick block downtown between pearl clutcher and mainge, with the lit arches, eight doors and a band out in the street. 7 at night till 2. hit all eight doors in one night and it pays for itself. park first.
+- sara's ride is parked by her chair. it's the blue heeler, a little two door with a hard top and big tires, and it goes anywhere. "bring here" works on it.
+- the white whale's parked out behind no hoa. big white suv, blacked out windows, loudest thing on four wheels. "bring here" works on it.
 - there's cows in the pen at notok. five of them, one's a longhorn. knock the fence down and they'll let themselves out.
 - you can drive the excavators at the road work now. the big ones and the little ones by the curb. they're slow and they turn in place. hold space (a on a controller, swing on a phone) and the arm swings. cars, poles, porta potties, whatever's there.
 - you can see when you're driving the bus now. the camera sits up high enough to see over it, same for the box truck, the delivery van and the swat van.
