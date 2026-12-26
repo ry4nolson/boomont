@@ -26,7 +26,7 @@ const BY_KIND = {
   "amenity:bank": ["savings & groan"],
   "tourism:hotel": ["swindletop suites"], "tourism:motel": ["the no-tell"],
   "shop:alcohol": ["liquor? hardly knew her", "gator juice"],
-  "shop:car": ["honest dave's autos", "repo depot"], "shop:car_repair": ["spray & pray"],
+  "shop:car": ["dogass"], "shop:car_repair": ["spray & pray"],
   "shop:clothes": ["one left shoe", "denim & sons"], "amenity:bar": ["the leaky derrick", "crude awakening"], "amenity:cafe": ["holy crullers"],
   "shop:money_lender": ["cash landslide", "kiss your truck goodbye"], "shop:department_store": ["dullard's"],
   "amenity:car_wash": ["suds & duds"], "shop:furniture": ["sofa so good"], "shop:tyres": ["tire swing"], "amenity:cinema": ["the sticky floor"],
