@@ -175,6 +175,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `tamale.js` the tamale truck and its fifteen flags
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
+- `corky.js` the councilman, his posts, and where he stands
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
 - `four.js` the big 409s on the roofs, and 4:09
 - `update.js` updates and the what's new list, `changelog.md` is the list
@@ -547,6 +548,22 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 - it's captions only, nobody's recorded it.
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
+
+## corky crankface
+
+![corky filming a hole, and one of his posts](plans/corky.jpg)
+
+`web/corky.js`. he's on the city council and he posts about everything that's wrong with it. break something and a few seconds later there's a post about it, with the street you did it on. he also stands around at the road work filming holes. walk up or pull up slow and he'll tell you about it.
+
+- `POSTS` is what he says, by what happened. `{st}` is the street, `{car}` is what you're in, `{mph}` is how fast. keep it short, it has to fit on a phone held sideways.
+- `KIND` says which broken thing gets which posts. when two things happen at once, `RANK` picks.
+- anything else in the game can set him off: `CORKY.post("train")`. the name has to be in `POSTS`.
+- one post every 38 seconds at most, five minutes before the same thing gets another one, and none on a job. on a phone it goes where monica's line goes, so they never stack up.
+- he picks his own spots off the road work list, one every 420 meters or so, never on the interstate. 65 of them. you can't hurt him, he runs and comes back.
+- city problems only. streets, ditches, lights, water, trash. no parties, no elections, no national anything, and he's never crooked.
+- `safe` on a person means they can't get hurt, and `prop` is something in their hand that isn't a gun.
+
+`node tools/corkycheck.js`, under a minute.
 
 ## the tamale truck
 
