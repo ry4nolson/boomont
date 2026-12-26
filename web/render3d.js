@@ -174,7 +174,7 @@ const R3 = (() => {
 
   // ---------------------------------------------------------------- instanced things
   function inst(geo, mat, max, attrs, shadow = true) {
-    const m = new THREE.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.count = 0; m.A = {};
+    const m = new THREE.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.count = 0; m.pile = true; m.A = {};
     for (const [n, s] of attrs) { const b = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); b.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, b); m.A[n] = b; }
     m.max = max; scene.add(m); return m;
   }
@@ -199,7 +199,7 @@ const R3 = (() => {
     if (m.whole || tris < 100 || m.customDepthMaterial && !(A.grp && A.skI)) return null;
     LOD.ask(g, l => { if (m.lodOf !== g || !m.parent) return; let was = tris; g.simple = l.map(a => new THREE.BufferAttribute(a, 1)); m.lod = g.simple.slice(0, -1).map(ix => {
       const n = ix.count / 3; if (n > was * 0.75) return null; was = n; const q = new THREE.BufferGeometry(); for (const k in A) if (!m.A[k]) q.setAttribute(k, A[k]); q.setIndex(ix); q.simple = g.simple; q.boundingSphere = g.boundingSphere; const f = new THREE.InstancedMesh(q, m.material, m.max); f.instanceMatrix.setUsage(THREE.DynamicDrawUsage); f.frustumCulled = false; f.receiveShadow = m.receiveShadow; f.renderOrder = m.renderOrder; f.customDepthMaterial = m.customDepthMaterial; f.count = f.casts = f.shown = 0; f.tris = n; f.bufs = [f.instanceMatrix];
-      for (const k in m.A) { const b = new THREE.InstancedBufferAttribute(new Float32Array(m.A[k].array.length), m.A[k].itemSize); b.setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, b); f.bufs.push(b); } f.order = new Uint16Array(m.max); f.name = m.name && m.name + " simple"; kids.push(f); scene.add(f); return f; }); m.lodTris = tris; });
+      for (const k in m.A) { const b = new THREE.InstancedBufferAttribute(new Float32Array(m.A[k].array.length), m.A[k].itemSize); b.setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, b); f.bufs.push(b); } f.order = new Uint16Array(m.max); f.pile = true; f.name = m.name && m.name + " simple"; kids.push(f); scene.add(f); return f; }); m.lodTris = tris; });
     m.addEventListener("dispose", () => { for (const f of m.lod || []) if (f) { scene.remove(f); f.dispose(); kids.splice(kids.indexOf(f), 1); } m.lod = null; }); return null;
   }
   // all: everything, for the height map. mir: only what's in the mirrors, for their turn
@@ -539,6 +539,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { inst, place, done, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, names() { for (const [w, l] of [["far car", veh], ["car", vehNear], ["glass", vehGlass], ["parts", vehLoose], ["prop", props], ["tree", trees]]) for (const t in l) if (l[t]) l[t].name = w + " " + t; }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, get piles() { return moving; }, trees, init, frame, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { inst, place, done, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, names() { for (const [w, l] of [["far car", veh], ["car", vehNear], ["glass", vehGlass], ["parts", vehLoose], ["prop", props], ["tree", trees]]) for (const t in l) if (l[t]) l[t].name = w + " " + t; }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();

@@ -64,7 +64,7 @@ async function visit([job, jobs, dice, at]) {
     for (const [x, y] of at) { const n = TOWNS.all.reduce((a, w) => a + (far(w, x, y) < 2700 ? towns[w.id] || 0 : 0), 0); if (n > most[0]) most = [n, Math.round(x), Math.round(y)]; }      // 2700 is GO in towns.js
   }
   // anything there's a lot of has to come with simple versions for when it's far off, and it gets those by going through `inst` (README, "simple from far away")
-  const skips = []; if (R3.piles) { const ok = new Set(R3.piles.flatMap(m => [m, ...m.lod || []])); R3.scene.traverse(m => { const g = m.geometry, n = m.isInstancedMesh && !m.whole && !ok.has(m) && g.attributes.position ? (g.index || g.attributes.position).count / 3 : 0; if (n > 300) skips.push(`${m.name || m.material.name || "something with no name"}, ${n} triangles each`); }); }
+  const skips = []; if (typeof LOD !== "undefined") R3.scene.traverse(m => { const g = m.geometry, n = m.isInstancedMesh && !m.whole && !m.pile && g.attributes.position ? (g.index || g.attributes.position).count / 3 : 0; if (n > 300) skips.push(`${m.name || m.material.name || "something with no name"}, ${n} triangles each`); });
   return { skips, ms: performance.now() - T0, rows, pictures, towns, most, tex: K.tex, plain: pictures.reduce((a, p) => a + p[0], 0) - own, rest: weigh({}), blocks, folks: CREW.folks.length };
 
   // how big each standing block is, by where it is: [all of it but the trim, the trim]. gives back the size of everything that isn't in a block
