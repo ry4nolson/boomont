@@ -8,10 +8,10 @@ from scipy.sparse import coo_matrix
 from scipy.spatial import cKDTree
 CREW = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../web/crew")
 KIND = dict(pos=("<i2", 4), nor=("i1", 4), uv=("<u2", 2), bone=("u1", 4), wt=("u1", 4), idx=("<u2", 3))
-# hair, top: dark end and light end. pants: a color, and how high off the ground they stop. chest: how much of it stays. shades: she keeps the sunglasses. size: how tall next to sara
+# hair, top: dark end and light end. pants: a color, and how high off the ground they stop. chest: how much of it stays. shades: she keeps the sunglasses. size: how tall next to sara. everybody's in real meters, so .954 is 5 foot 2
 LOOK = {
     "jessica": dict(hair=[(26, 22, 21), (116, 103, 95)], brow=.8, top=[(52, 18, 28), (140, 62, 76)], pants=((30, 32, 38), .125), chest=.45, shades=1, size=1),
-    "mary": dict(hair=[(92, 88, 87), (226, 222, 217)], brow=1.1, top=[(62, 60, 96), (150, 146, 190)], pants=((66, 86, 120), .27), chest=.7, shades=0, size=.925, lines=1),
+    "mary": dict(hair=[(92, 88, 87), (226, 222, 217)], brow=1.1, top=[(62, 60, 96), (150, 146, 190)], pants=((66, 86, 120), .27), chest=.7, shades=0, size=.954, lines=1),
 }
 unpack = lambda l: {k: np.frombuffer(base64.b64decode(l[k]), t).reshape(-1, n).copy() for k, (t, n) in KIND.items()}
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
