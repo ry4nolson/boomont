@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- picking who you play as makes sense now if you don't know any of us. it says who's real, who's made up, and that you can switch any time.
 - awful house is open. there's two of them, right across i-10 from each other, and each one's sign says the other one's better. they never close. get some hash browns, and after 11 at night somebody's fighting in the parking lot. there's one in avoider too.
 - there's a guy in avoider selling tamales out of a truck with fifteen flags on it. no two of them agree. the tamales are good. don't ask about the flags.
 - it gets dark like it gets dark now. the sun goes all the way down, the sky takes its time, and the street lights and windows come on one at a time. it used to flip like somebody hit the switch. mornings too.
