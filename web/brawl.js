@@ -190,11 +190,7 @@ const BRAWL = (() => {
   let left = true;      // you have to step out before the circle takes you again
 
   hooks.ready.push(() => { for (const b of BARS) GAME.places.push({ kind: "fight", n: b.n, x: b.x, y: b.y, z: 0, r: R + 5, go }); });
-<<<<<<< HEAD
-  function go(p) { const b = BARS.find(q => q.n === p.n); if (foe || out || MISSIONS.cur) return ""; if (CREW.no()) return D(p, car) < R + 2 ? "the guy at the door says no. he says it nice." : ""; if (!b.phase) return late() ? S().stars ? "nobody fights with the cops here" : b.shut > 0 ? "everybody left. give it a minute." : "" : "they fight out here after 9. nobody's proud of it."; if (b.phase === "next") return "next one's coming. step out if you're done."; return car === player ? D(b, player) > R - 0.5 ? "watch, or step in the circle" : "" : "get out if you want some of this"; }
-=======
-  function go(p) { const b = BARS.find(q => q.n === p.n); if (foe || out || MISSIONS.cur) return ""; if (!b.phase) return late(b) ? S().stars ? "nobody fights with the cops here" : b.shut > 0 ? "everybody left. give it a minute." : "" : `they fight out here ${b.when}. nobody's proud of it.`; if (b.phase === "next") return "next one's coming. step out if you're done."; return car === player ? D(b, player) > R - 0.5 ? "watch, or step in the circle" : "" : "get out if you want some of this"; }
->>>>>>> origin/main
+  function go(p) { const b = BARS.find(q => q.n === p.n); if (foe || out || MISSIONS.cur) return ""; if (CREW.no()) return D(p, car) < R + 2 ? "nobody here's going to fight you. go on home." : ""; if (!b.phase) return late(b) ? S().stars ? "nobody fights with the cops here" : b.shut > 0 ? "everybody left. give it a minute." : "" : `they fight out here ${b.when}. nobody's proud of it.`; if (b.phase === "next") return "next one's coming. step out if you're done."; return car === player ? D(b, player) > R - 0.5 ? "watch, or step in the circle" : "" : "get out if you want some of this"; }
   hooks.step.push(dt => {
     const s = S(); if (quiet()) { for (const b of BARS) if (b.phase) clear(b); return; }
     const jump = wasX !== null && Math.hypot(car.x - wasX, car.y - wasY) > 60; wasX = car.x; wasY = car.y;

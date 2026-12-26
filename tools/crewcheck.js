@@ -19,7 +19,7 @@ async function run() {
   // spade
   say("spade doesn't stand around town", !at("spade").at && !people.some(p => p !== player && p.who === "spade")); const night = () => { env.hour = 22; env.frozen = 1; }, bar = BRAWL.BARS[0], place = k => GAME.places.find(p => p.kind === k), lever = MISSIONS.list.find(d => d.id === "lever");
   for (const [me, no] of [["ryan", 0], ["spade", 1]]) {
-    SAVE.me = me; await until(() => FOLK.has(me)); night(); S.stars = 0; go(bar.x + 7, bar.y); await until(() => bar.phase); __k.step(30); player.x = bar.x; player.y = bar.y; __k.step(40); say(`${me}: ${no ? "can't get in a bar fight" : "can fight at the bar"}`, !!BRAWL.foe === !no, bar.phase); if (no) say("spade: gets told no", /says no/.test(place("fight").go(place("fight")))); player.x += 30; __k.step(30);
+    SAVE.me = me; await until(() => FOLK.has(me)); night(); S.stars = 0; go(bar.x + 7, bar.y); await until(() => bar.phase); __k.step(30); player.x = bar.x; player.y = bar.y; __k.step(40); say(`${me}: ${no ? "can't get in a bar fight" : "can fight at the bar"}`, !!BRAWL.foe === !no, bar.phase); if (no) say("spade: gets told no", /go on home/.test(place("fight").go(place("fight")))); player.x += 30; __k.step(30);
     const ink = place("ink"); go(ink.x + 8, ink.y); player.x = ink.x; player.y = ink.y; __k.step(10); ink.go(ink); say(`${me}: ${no ? "no tattoos" : "can get a tattoo"}`, INK.on === !no); INK.close();
     __k.step(5); say(`${me}: ${no ? "no crowbar" : "can do leverage"}`, MISSIONS.open().includes(lever) === !no); if (no) { MISSIONS.start(lever); say("spade: and walking up to it doesn't start it", !MISSIONS.cur); say("spade: everything else is still open", MISSIONS.open().length === MISSIONS.list.length - 1); }
   }
