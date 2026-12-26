@@ -117,7 +117,7 @@ const NET = (() => {
       if (f.n && t - f.seen > 8000) { away(f); ui(); } if (!f.n) continue; const e = f.on && f.v || f.body || f.v;
       for (const v of [f.v, f.left]) if (v) { move(v, dt, t); const k = Math.min(1, dt * 14), fx = Math.sin(v.a), fy = -Math.cos(v.a); v.speedF = v.vx * fx + v.vy * fy; v.wheel = lerp(v.wheel || 0, v.steer_, k); v.nose = lerp(v.nose || 0, v.nose_, k); v.tip = lerp(v.tip || 0, v.tip_, k);
         if (S.state === "play" && !HUD.mapOpen && Math.hypot(v.x - camX, v.y - camY) < 260) { GAME.plow(v); if (!v.dead) { const road = groundAt(v.x, v.y, v.z).road, off = !road && WORLD.urbanAt(v.x, v.y) < 0.5; GAME.trail(v, dt, fx, fy, Math.abs(v.speedF), v.vx * -fy + v.vy * fx, off, off && v.type !== "lifted" && v.type !== "pickup" ? 1 : 0); } } if (!cars.includes(v)) cars.push(v); }
-      if (f.body) { const b = f.body; move(b, dt, t); if (b.amp > 0.05) b.phase += dt * Math.hypot(b.vx, b.vy) * 2.5; if (!people.includes(b)) people.push(b); const p = f.pet; if (p) { p.x = b.x; p.y = b.y; p.z = b.z; p.a = b.a; p.v = Math.hypot(b.vx, b.vy); b.perch = CREW.sit(p); b.seat = p.k.seat * CREW.size(p); } }
+      if (f.body) { const b = f.body; move(b, dt, t); if (b.amp > 0.05) b.phase += dt * Math.hypot(b.vx, b.vy) * 2.5; if (!people.includes(b)) people.push(b); const p = f.pet; if (p) { p.x = b.x; p.y = b.y; p.z = b.z; p.a = b.a; p.v = Math.hypot(b.vx, b.vy); p.hop = b.hop || 0; b.perch = CREW.sit(p); b.seat = CREW.seat(p); } }
       if (e) { f.x = e.x; f.y = e.y; f.z = e.z; f.ht = e.isPed ? f.pet ? 3.4 : 2.3 : e.ht + 0.8; f.speed = Math.hypot(e.vx, e.vy); }
     }
   }

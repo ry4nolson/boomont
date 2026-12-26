@@ -107,7 +107,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   }
   function pose(p, a, dt, person) {
     const dx = p.x - (a.x ?? p.x), dy = p.y - (a.y ?? p.y), d = Math.hypot(dx, dy); a.x = p.x; a.y = p.y; if (dt > 0 && d < 3) a.v += (d / dt - a.v) * Math.min(1, dt * 9); if (p.amp < 0.05) a.v = Math.min(a.v, 0.2);
-    if (p.perch) { a.v = 0; return ride(p, a, dt); } const wet = p.wade && !p.hop && !p.down; a.flat = (a.flat || 0) + ((wet && !(p.pose > 0.5) ? clamp((a.v - 0.5) / 1.2, 0, 1) : 0) - (a.flat || 0)) * Math.min(1, dt * 4); if (wet) return swim(p, a, dt);
+    if (p.perch) { a.v = 0; return ride(p, a, dt, person); } const wet = p.wade && !p.hop && !p.down; a.flat = (a.flat || 0) + ((wet && !(p.pose > 0.5) ? clamp((a.v - 0.5) / 1.2, 0, 1) : 0) - (a.flat || 0)) * Math.min(1, dt * 4); if (wet) return swim(p, a, dt);
     let want = p.down ? "die" : a.v > 4.1 ? "sprint" : a.v > 2.1 ? "jog" : a.v > 0.22 ? a.gait : p.smoke || p.dug ? "use" : p.party ? "dance" : p.chat || p.job === "stand" && !p.push ? "talk" : "idle";
     if (want !== a.clip) { if (a.clip) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } const g = GAIT[want] && GAIT[a.clip]; if (a.clip === "swim") a.t = 0; a.t = g ? a.t / clips[a.clip].dur * clips[want].dur : want === "die" ? 0 : a.seed * clips[want].dur; a.clip = want; }
     a.t += dt * (GAIT[want] ? clamp(a.v / GAIT[want] / person.leg, 0.5, 1.7) : 1); if (a.mix < 1) a.mix = Math.min(1, a.mix + dt * (want === "die" ? 9 : 5));
@@ -128,13 +128,26 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     if (a.mix < 1) { const k = a.mix * a.mix * (3 - 2 * a.mix); for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, k); for (let e = 0; e < 3; e++) hT[e] = a.fh[e] * (1 - k) + hT[e] * k; }
     a.q.set(T); a.h = [...hT];
   }
-  // on a pet's back: knees out, hands on the collar, leaning in when it runs
   function aim(b, k, from, to) { const l = Math.hypot(...to), x = to[0] / l * k, y = to[1] / l, z = to[2] / l, f = from ? [k, 0, 0] : [0, -1, 0]; setQ(b, f[1] * z - f[2] * y, f[2] * x - f[0] * z, f[0] * y - f[1] * x, 1 + f[0] * x + f[1] * y + f[2] * z); }
-  function ride(p, a, dt) {
-    const m = p.steed || GAME.S.mount, v = Math.hypot(p.vx, p.vy), go = clamp(v / 16, 0, 1), ph = m ? m.ph : 0, bump = Math.sin(ph * 2) * 0.05 * Math.min(1, v / 4), w = m ? m.k.wide : 0.17, lean = 0.06 + go * 0.3; T.fill(0); for (let b = 0; b < B; b++) T[b * 4 + 3] = 1;
-    setQ(0, lean * 0.2, 0, 0, 1); setQ(1, lean * 0.35 + bump * 0.3, 0, 0, 1); setQ(2, lean * 0.45, 0, 0, 1); setQ(3, lean * 0.5 - bump * 0.4, 0, 0, 1); setQ(4, lean * 0.2, 0, 0, 1); setQ(5, bump * 0.4, Math.sin(U.uT.value * 0.5) * 0.12 * (1 - go), 0, 1);
-    for (const [s, l, k] of [[6, 16, 1], [11, 20, -1]]) { aim(s + 1, k, 1, [0.42, -0.72, 0.5 + go * 0.15]); aim(s + 2, k, 1, [-0.12, -0.38 + bump, 0.95]); aim(s + 3, k, 1, [-0.2, -0.45, 0.9]); T.copyWithin((s + 4) * 4, (s + 3) * 4, (s + 4) * 4); aim(l, k, 0, [0.95 + w, -0.3, 0.4]); aim(l + 1, k, 0, [0.14, -1, -0.12 - go * 0.3]); setQ(l + 2, 0.1, k * 0.15, 0, 1); T.copyWithin((l + 3) * 4, (l + 2) * 4, (l + 3) * 4); }
-    if (a.clip !== "ride") { a.from.set(a.q); a.mix = 0; a.clip = "ride"; } a.mix = Math.min(1, a.mix + dt * 5); if (a.mix < 1) for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, a.mix); a.q.set(T); a.h = [0, 0, 0];
+  // on a pet's back. it goes by the pet they're on: legs around its ribs, hands on its neck, and the back bends till the hands get there.
+  // their middle gives when it comes up under them, and the head stays level
+  function ride(p, a, dt, P) {
+    const m = p.steed || GAME.S.mount; T.fill(0); for (let b = 0; b < B; b++) T[b * 4 + 3] = 1; a.h = [0, 0, 0];
+    if (m && m.sad) {
+      const J = P.J, s = CREW.size(m), K = 1.08 * (p.tall || 1), go = clamp(Math.hypot(p.vx, p.vy) / 16, 0, 1), to = q => [q[0] * s / K, (q[1] * s - p.perch) / K, (q[2] * s - p.seat) / K], G = to(m.hold), high = (p.z || 0) + p.perch + m.bob, turn = (r, y, z) => [Math.cos(r) * y - Math.sin(r) * z, Math.sin(r) * y + Math.cos(r) * z], tilt = m.tilt || 0;
+      a.high = a.clip === "ride" ? a.high + (high - a.high) * Math.min(1, dt * 7) : high; const give = clamp(high - a.high, -0.12, 0.12), len = dist3(J, 21, 24) + dist3(J, 24, 27), S = [0, 0], shy = [0.35, 0.65, 0.85, 1];
+      // how far the shoulders are from the neck, bent over this much. they bend just enough to reach. if that's too far their hands go lower down on the shoulders, and if that's too far (louis) they sit up
+      const far = (lean, E) => { let y = J[1], z = J[2]; for (const [f, t, w] of [[0, 1, 0.35], [1, 2, 0.65], [2, 3, 0.85], [3, 6, 1], [6, 7, 1]]) { const q = turn(lean * w, J[t * 3 + 1] - J[f * 3 + 1], J[t * 3 + 2] - J[f * 3 + 2]); y += q[0]; z += q[1]; } S[0] = y; S[1] = z; return Math.hypot(J[21] - E[0], E[1] + 0.03 - y, E[2] - 0.05 - z) - len * 0.95; };
+      const half = (lo, hi, f) => { for (let i = 0; i < 9; i++) { const c = (lo + hi) / 2; if (f(c) > 0) lo = c; else hi = c; } return hi; }, sit = 0.05 + go * 0.38 - m.sad[2] * 1.1 + give * 1.8, most = Math.max(sit, 0.5 + go * 0.2), near = [G[0], J[1] + 0.02, J[2] + 0.24], E = k => [G[0], lerp(G[1], near[1], k), lerp(G[2], near[2], k)];
+      let lean = sit, k0 = 0; if (far(sit, G) > 0) { if (far(most, G) <= 0) lean = half(sit, most, l => far(l, G)); else if (far(most, near) <= 0) { lean = most; k0 = half(0, 1, k => far(most, E(k))); } } const W = E(k0); far(lean, W);
+      const nod = (b, x, y = 0, z = 0) => setQ(b, Math.sin(x / 2), y, z, Math.cos(x / 2)); for (let b = 0; b < 4; b++) nod(b, lean * shy[b]); nod(6, lean); nod(11, lean); nod(4, lean * 0.6); nod(5, lean * 0.12 - give * 0.5, Math.sin(U.uT.value * 0.5) * 0.12 * (1 - go) - clamp((m.turn || 0) * 0.12, -0.25, 0.25), -tilt * 0.3);
+      const out = m.k.wide * s / K + 0.05, L1 = dist3(J, 48, 51), L2 = dist3(J, 51, 54);
+      for (const [h, l, k] of [[6, 16, 1], [11, 20, -1]]) {
+        const i = h * 3 + 3, A1 = dist3(J, i, i + 3), A2 = dist3(J, i + 3, i + 6); two(h + 1, [J[i], S[0], S[1]], [k * W[0], W[1] + 0.03, W[2] - 0.05], A1, A2, [k, -0.7, -0.35], k); aim(h + 3, k, 1, [-0.15, -0.4, 0.9]); aim(h + 4, k, 1, [-0.2, -0.9, 0.35]);
+        const H = turn(lean * 0.35, J[l * 3 + 1] - J[1], J[l * 3 + 2] - J[2]); two(l, [J[l * 3], J[1] + H[0], J[2] + H[1]], [k * out, J[1] - (L1 + L2) * 0.74 - give * 0.6, J[2] + 0.12 - go * 0.2], L1, L2, [k * 0.75, 0.1, 1], 0); setQ(l + 2, 0.1 + go * 0.12, k * 0.2, 0, 1); T.copyWithin((l + 3) * 4, (l + 2) * 4, (l + 3) * 4);
+      }
+    }
+    if (a.clip !== "ride") { a.from.set(a.q); a.mix = 0; a.clip = "ride"; } a.mix = Math.min(1, a.mix + dt * 5); if (a.mix < 1) for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, a.mix); a.q.set(T);
   }
   // in the water. moving, they're laid out flat doing the crawl. not moving, they stay up with their arms out and their legs going around.
   // a.flat is how laid out they are, draw() tips the whole body over with it. so here up is ahead of them and back is out of the water
@@ -225,12 +238,12 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
       if (row >= MAX - 4) break; if (p.hidden) continue; const name = who(p), P = look(name); P.leg = P.leg || P.J[1] / data.hips;
       const a = flesh(p, name, P);
       pose(p, a, dt, P); if (PURSE.has(name)) PURSE.grip(p, a.q); solve(row, P, a.q, a.h); if (P.tail) { const w = dt > 0 ? clamp(angDiff(p.a, a.yaw ?? p.a) / dt, -9, 9) : 0; a.yaw = p.a; tail(row, P, a, dt, a.v, w); } const far = low && !(p.isPlayer && INK.on) || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 34, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
-      const flat = p.perch ? 0 : a.flat || 0, st = p.perch ? p.seat : -0.95 * flat, on = p.perch ? p.steed || GAME.S.mount : null, sink = deep(p, on ? CREW.size(on) * on.k.back * 0.62 : lerp(1.34 * (p.tall || 1), 0.3, flat)); place(m, n, p.x + Math.sin(p.a) * st, p.y - Math.cos(p.a) * st, (p.z || 0) + (p.perch ? p.perch + on.bob : 0) - sink + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, 1.33 * flat, 0, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); if ((p.isPlayer || p.ink) && (!far || low)) INK.wear(p, P, name, m, n, row, buf, far ? 1 : 0); const A = m.A; if (p.gun && !p.perch) { m.getMatrixAt(n, CM); HELD.put(p.gun, P, clips.aim.q.subarray(56, 60), CM, buf, row * W * 4); } if (PURSE.has(name) && !p.perch && !a.flat) { m.getMatrixAt(n, CM); PURSE.put(p, P, CM, buf, row * W * 4); } A.iRow.setXY(n, row, 0); tint(A, n, p, a, hex); row++;
+      const flat = p.perch ? 0 : a.flat || 0, st = p.perch ? p.seat : -0.95 * flat, on = p.perch ? p.steed || GAME.S.mount : null, sink = deep(p, on ? CREW.size(on) * on.k.back * 0.62 : lerp(1.34 * (p.tall || 1), 0.3, flat)); const tip = on && on.tilt || 0, hi = p.perch ? p.perch + on.bob : 0, over = Math.sin(tip) * hi; place(m, n, p.x + Math.sin(p.a) * st + Math.cos(p.a) * over, p.y - Math.cos(p.a) * st + Math.sin(p.a) * over, (p.z || 0) + hi * Math.cos(tip) - sink + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, 1.33 * flat, tip, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); if ((p.isPlayer || p.ink) && (!far || low)) INK.wear(p, P, name, m, n, row, buf, far ? 1 : 0); const A = m.A; if (p.gun && !p.perch) { m.getMatrixAt(n, CM); HELD.put(p.gun, P, clips.aim.q.subarray(56, 60), CM, buf, row * W * 4); } if (PURSE.has(name) && !p.perch && !a.flat) { m.getMatrixAt(n, CM); PURSE.put(p, P, CM, buf, row * W * 4); } A.iRow.setXY(n, row, 0); tint(A, n, p, a, hex); row++;
     }
     row = drivers(row, hex, cam, dt);
     for (const p of env.pets || []) {
       const P = find(p.n); if (p.hidden || !P || row >= MAX) continue; bend(row, P, p.rot); const s = CREW.size(p), far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 40 + p.big * 40, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++; m.A.iRow.setXY(n, row++, 0);
-      p.lift = (p.lift ?? 0.07) + ((p.up || 0.07) - (p.lift ?? 0.07)) * Math.min(1, dt * 8); place(m, n, p.x, p.y, (p.z || 0) + p.lift + p.bob + (GAME.S.mount === p ? GAME.player.hop || 0 : 0) - P.pet.low * s - deep(p, s * p.k.back * 0.62), p.a + Math.PI, 0, 0, s, 1, 1);
+      p.lift = (p.lift ?? 0.07) + ((p.up || 0.07) - (p.lift ?? 0.07)) * Math.min(1, dt * 8); const over = -P.pet.low * s * Math.sin(p.tilt || 0); place(m, n, p.x + Math.cos(p.a) * over, p.y + Math.sin(p.a) * over, (p.z || 0) + p.lift + p.bob + (p.hop || 0) - P.pet.low * s * Math.cos(p.tilt || 0) - deep(p, s * p.k.back * 0.62), p.a + Math.PI, 0, p.tilt || 0, s, 1, 1);
     }
     for (const m of meshes) done(m); if (BIKES.lids) done(BIKES.lids); HELD.done(done); PURSE.done(done); INK.finish(done); tex.needsUpdate = true;
   }

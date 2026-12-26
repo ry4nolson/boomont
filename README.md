@@ -248,11 +248,11 @@ high water is `web/flood.js`. `env.flood` is how many meters deep, and a mission
 
 ![six bits of the demo](plans/demo.jpg)
 
-leave the title screen alone for 9 seconds and the game plays itself. 14 scenes, about 3 minutes, then it starts over. it isn't a video, it's the real game driving around, so it changes when the town does and there's nothing extra to download. touch anything and you're playing. escape takes you back to the title. `?demo` on the end of the address starts it right away.
+leave the title screen alone for 9 seconds and the game plays itself. 12 scenes, a bit over 2 minutes, then it starts over. it isn't a video, it's the real game driving around, so it changes when the town does and there's nothing extra to download. touch anything and you're playing. escape takes you back to the title. `?demo` on the end of the address starts it right away.
 
 it doesn't touch your save, your cars or your settings. there's no sound, because browsers won't play any till somebody touches the page. it keeps the screen on for one time through, then a phone can go to sleep. it stays off if your computer's set to reduced motion.
 
-to add a scene, copy a line in `SCENES` in `web/demo.js`: what it says, where to drive (`go` finds the streets, `over` goes straight there no matter what's in the way), how fast, what time, and the shots. keep it away from anybody's house.
+to add a scene, copy a line in `SCENES` in `web/demo.js`: what it says, where to drive (`go` finds the streets, `over` goes straight there no matter what's in the way), how fast, what time, and the shots. keep it away from anybody's house. riding maloo and moon isn't in there or on the website on purpose, that's for people to find.
 
 ## staying fast
 
@@ -570,9 +570,11 @@ you sink where the water is drawn and nowhere else. inWater() in core.js uses th
 
 nothing in the water hurts you. on foot you swim as long as you want: `S.swim` in game.js is how many seconds you've been in, and run and sprint work the same as on land. no guns while you're in it, unless you're on a pet. a car goes down and lets you out on top after a second or so, or sooner with the get out button (`swimOut`). any car but the rat rod is gone for good. the crawl and the treading water are `swim` in people.js, made up in code like `ride`, and `p.wade` turns it on for anybody, friends and cops too. `node tools/swimcheck.js` tests all of it in about 20 seconds.
 
+the river past downtown used to be a big fake lake, left over from cutting the city up. `tools/river.py` runs after `eleventh.py` and turns it back into a river, with woods where the lake was: on the aerial photo, and real trees standing on it. `RIVER` in there is the middle of the river and how wide it is, `KEEP` is the old water that's really there. rebuild with shrink.py and you have to run it again.
+
 ## merges, splits and crossings
 
-elevate() decides three things. where two roads cross without a corner, one goes over: the freeway, unless only the street is a real bridge. where pavement overlaps because two roads merge or split, they're glued to the same height. then everything runs downhill from the high spots at GRADE. railsOf() draws a wall only where there's no other pavement at that height, so merges stay open.
+elevate() decides three things. where two roads cross without a corner, one goes over: the freeway, unless only the street is a real bridge. where pavement overlaps because two roads merge or split, they're glued to the same height. then everything runs downhill from the high spots at GRADE. a road with `up: 1` in map.json is a high spot the whole way. railsOf() draws a wall only where there's no other pavement at that height, so merges stay open.
 
 shrink.py can't tell when a hand made freeway link ends up on the wrong side of the road, so `tools/interchange.py` redraws those (i-10 at eastex, i-10 by mlk, cardinal, pine) and spreads the two sides of the freeway apart. run it after shrink.py.
 
@@ -640,6 +642,7 @@ a town only gets loaded when you're within 2000 m of it, and it's let go once yo
 
 - a town never goes in `MAP`. that's boomont and only boomont. a town has its own roads, buildings, pois and so on in the same shape. `hooks.arrive` gets that when it shows up and `hooks.leave` gets it when it's gone. **if you add something that gets built once out of `MAP.roads` or `MAP.pois`, do it in a function that takes a map**, run it on `MAP` when the game starts, push it on `hooks.arrive`, and undo it in `hooks.leave`. `game.js` and `perks.js` are short ones to copy. if it's slow, make it a generator and `yield`.
 - boomont doesn't move for anybody. where a town hooks on, its road bends to match ours and makes up any difference in height over 60 m (`settle` and `level` in core.js). the spots in `hooks` are kept as they are even when the town isn't there. the points where 69 leaves the map are `-2580, -2900` and `-2608, -2900`. if those move, rebuild the towns.
+- a freeway in boomont's map that goes over a town needs `"up": 1` on that stretch in map.json. it's built at bridge height (`DECK`, 6.6 m) from the start, so the town's streets go under it. without it a freeway only gets high where one of boomont's own streets crosses it, and it's 1.4 m off the ground everywhere else. a ramp coming off it needs about 130 m after it splits away to get back down, and the town hooks on at the bottom. don't put a town street under the low half of a ramp, or a building under any of it. nothing checks for the building.
 - every town has its own signs. boomont's store sign sheet is full, 96 names, so a new name in boomont pushes one out and the console says so. a town's are on `sign@lumberton`, `blade@lumberton` and so on, only as big as it needs, and they go when it goes.
 - a town's street names carry a tag in `MAP.names` ("North Main Street@lumberton"), so its jokes and ours stay apart. those stay after it's gone, and so does its spot on the big map. it's blank on there till you've been close to it once.
 - picking a spot in a town that isn't loaded waits for it (`TOWNS.bring`), then puts you there.
@@ -760,7 +763,9 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 
 `web/crew.js` and `web/crew/`. ryan, adam, madi, louis, daryl and sara each have one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
 
-maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`, how they move is `gait`. nothing can hurt them.
+maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`. nothing can hurt them.
+
+how they move is `gait` in crew.js, all worked out, no clips. each paw gets a spot on the ground, stays on it while the body goes over, and the leg bends to fit. they walk, trot or run depending on how fast that is for their size, so little maloo keeping up with you is running at a speed big maloo walks. the back folds and stretches at a run and they lean into turns. whoever's riding is `ride` in people.js: legs around the ribs, hands on the neck, and the back bends till the hands get there. the pets' bones and what skin goes with which are in `tools/crew/pets.mjs`. the top joint of each leg sits way up in the body like on a real one, so the shoulder and the hip move too. change something in there, run `node tools/crew/pets.mjs` and it redoes the models already in the game. `tools/crew/collar.py` makes maloo's collar orange, run it after pack.mjs. louis can't reach, he just stands there. run `node tools/petcheck.js` after touching any of it.
 
 sara's purse is `web/purse.js`. `OWN` says who carries one. punch swings it, slower than a fist, and it gets everybody in front of you. after dark it throws spots of light on the ground. `CHAIR` is where she sits at HELL, `raise` builds the chair and the backup purses, and `lounge` is how she sits. run `node tools/pursecheck.js` after touching any of it.
 
