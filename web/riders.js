@@ -97,7 +97,7 @@ const RIDERS = (() => {
   // ---------------------------------------------------------------- coming off
   // n is how hard it hit, m/s. no seat belts on one of these
   function spill(v, n) {
-    if (!v.spec.bike || !v.driver || v.away || n < (v.type === "quad" ? 13 : 10.5) || GAME.S.dead) return; const mine = v === car, a = rand(-0.4, 0.4), c = Math.cos(a), s = Math.sin(a), vx = v.vx0 ?? v.vx, vy = v.vy0 ?? v.vy, k = Math.min(1, 13 / (Math.hypot(vx, vy) || 1)) * 0.75, fx = (vx * c - vy * s) * k, fy = (vx * s + vy * c) * k; if (v.type === "dirtbike") v.fell = Math.random() < 0.5 ? 1 : -1; v.av += rand(-4, 4);
+    if (!v.spec.bike || !v.driver || v.away || n < (v.type === "quad" ? 13 : 10.5) || GAME.S.dead) return; const mine = v === car, a = rand(-0.4, 0.4), c = Math.cos(a), s = Math.sin(a), vx = v.vx0 ?? v.vx, vy = v.vy0 ?? v.vy, k = Math.min(1, 13 / (Math.hypot(vx, vy) || 1)) * 0.75, fx = (vx * c - vy * s) * k, fy = (vx * s + vy * c) * k; if (v.spec.two) v.fell = Math.random() < 0.5 ? 1 : -1; v.av += rand(-4, 4);
     if (mine) { GAME.leave(true); player.x = v.x; player.y = v.y; player.a = Math.atan2(fx, -fy); GAME.S.hopV = 4.6; player.hop = 0.8; GAME.hurt(player, Math.min(28, (n - 8) * 2.2)); player.vx = fx; player.vy = fy; thrown.push({ p: player, vx: fx, vy: fy, t: 0 }); SFX.thud(v.x, v.y); return; }
     const p = GAME.eject(v, true); if (!p) return; p.x = v.x; p.y = v.y; p.hop = 0.8; thrown.push({ p, vx: fx, vy: fy, hv: 4.2, t: 0, n }); SFX.scream(p);
   }
