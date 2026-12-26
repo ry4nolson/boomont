@@ -31,8 +31,9 @@ async function ride([cam, seed]) {
   function watch(shot) {
     const now = new Map(), old = [M.clone(), eye, tall]; look(); if (Math.hypot(eye[0] - old[1][0], eye[1] - old[1][1]) > 12) cut = true;
     for (const l of [cars, people]) for (const a of l) if (a !== car && a !== player && !a.away && !a.crew && !a.hidden) now.set(a, a.isPed || inLM(a.x, a.y, 12) && !(a.vis < 0.02));
+    const inside = a => a.job === "shop" && (buildingAt(a.x, a.y) || a.v && a.v.sat && Math.hypot(a.x - a.v.x, a.y - a.v.y) < 1.5);      // went in the store, or got in their truck
     const add = (a, how) => { const p = px(a) * (a.isPed || how === "vanished" ? 1 : a.vis ?? 1); if (p >= 1.5) pops.push({ how, scene, shot, t: Math.round(secs * 10) / 10, kind: a.isPed ? "person" : a.parked ? "parked" : "car", px: Math.round(p * 10) / 10, m: Math.round(Math.hypot(a.x - eye[0], a.y - eye[1])) }); };
-    if (!cut) { for (const [a, on] of now) if (on && !was.get(a) && a.job !== "shop") add(a, was.has(a) ? "far edge" : "showed up"); for (const [a, on] of was) if (on && !now.get(a) && !a.mine && a.job !== "shop") add(a, now.has(a) ? "far edge" : "vanished"); }
+    if (!cut) { for (const [a, on] of now) if (on && !was.get(a) && !inside(a)) add(a, was.has(a) ? "far edge" : "showed up"); for (const [a, on] of was) if (on && !now.get(a) && !a.mine && !inside(a)) add(a, now.has(a) ? "far edge" : "vanished"); }
     was = now; cut = false; secs += 1 / 30;
   }
   let D = null; const near = (l, s) => { const i = Math.max(0, Math.min(l.P.length - 1.001, s / 2)), k = i | 0, a = l.P[k], b = l.P[k + 1]; return a.map((v, j) => v + (b[j] - v) * (i - k)); };
