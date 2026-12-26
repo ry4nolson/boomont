@@ -275,7 +275,7 @@ const GAME = (() => {
     dryOff(v, x, y, spot.z || 0, s.a); return "";
   }
   // cars that always come back. one of each, and when it isn't with you it's in its spot, fixed. to add one, add a line: what it is, its color (0 for the usual), and where it waits
-  const KEPT = [["ratrod", 0, { x: -2559.2, y: 765.5, a: Math.PI }], ["sxs", 0, { x: -2556.8, y: 765.5, a: Math.PI }], ["cart", 0, { x: -1839.3, y: -693, a: 0 }]], NEARBY = 250; let keptT = 0, wasX = null, wasY = 0;
+  const KEPT = [["ratrod", 0, { x: -2559.2, y: 765.5, a: Math.PI }], ["sxs", 0, { x: -2556.8, y: 765.5, a: Math.PI }], ["cart", 0, { x: -1843.4, y: -694, a: 0 }]], NEARBY = 250; let keptT = 0, wasX = null, wasY = 0;
   function keepCars(dt) {
     const hop = wasX !== null && Math.hypot(player.x - wasX, player.y - wasY) > 60; wasX = player.x; wasY = player.y;      // you jumped across town or woke up somewhere, so nothing's on screen yet
     if ((keptT -= dt) > 0 && !hop || S.dead || S.busted || S.enter) return; keptT = 0.5;
