@@ -115,7 +115,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - paint shops clear your stars. pawn shops sell guns. both sit where osm says those businesses are.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
-- eleven missions. eight come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage. action shots, past due and clean getaway are made up. how they work is under "the missions".
+- twelve missions. eight come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage. action shots, past due, clean getaway and bad hair day are made up. how they work is under "the missions".
 - three radio stations with real songs, and real recordings of engines, tires, sirens, crashes and rain.
 
 ## the code
@@ -169,6 +169,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crew.js` the one of a kind people, and maloo and moon
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
+- `suit.js` the green thing, the fuzzy costume with lips you get for bad hair day
 - `wear.js` ryan's shirts and shorts
 - `cats.js` the cats that live at three of the houses
 - `aliens.js` the saucer, who's in it, and the ones already living here
@@ -564,6 +565,16 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 a place with a `go` in `GAME.places` runs that when you're on it, and whatever text it gives back is the hint. `node tools/perkcheck.js` tests all of it in about ten seconds.
 
+## the green thing
+
+![the green thing](plans/green-thing.jpg)
+
+a big fuzzy green costume with lips, two eyes that don't agree, a mane, a pocket with its own face and a comb that's way too big. you get it for winning "bad hair day", then it's "costume" in the pause menu. it goes over whoever you're playing as, and that's their own face in the mouth. stand still in it and you comb your beard, whether you have one or not. friends see it.
+
+the mission starts on 11th hour south of colder. chase the thing down colder in animal control's truck (you can't hurt it, it bounces), comb out whoever's in there (tap punch), and then you're the one everybody's calling in.
+
+it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one to fit somebody's bones the first time they put it on. `body` is what's left of them inside: face, hands, shins and feet. everything else gets left out so a cape or a belly can't poke through. `p.suit = 1` puts it on anybody. `node tools/suitcheck.js` checks all of it in 20 seconds, everybody we've got included.
+
 ## tattoo shops
 
 `web/ink.js`. three of them, made up names, in buildings that were already on the map with nothing in them: **spell chek tatoos** on felon, **hold still tattoo** on libre in old town, **that's permanent** on newish orleans downtown. walk up to the door on foot and it asks. left and right picks the drawing, up and down (or the buttons) picks where. $60 with cops and missions on, free without. the laser's $40.
@@ -830,7 +841,7 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 - **what it says on screen:** on a phone the clock and the meter share a line up top, and the radio, the job and little messages stack under them. the radio is one line at a time there, like subtitles, in step with the recording (`oneLine` in hud.js). a computer gets the whole call at once. a job over 45 letters goes away after ten seconds of driving (`objFade` in hud.js). stop, or open the menu, and it's back.
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
 
-`node tools/missioncheck.js` has a robot play all eleven start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+`node tools/missioncheck.js` has a robot play all twelve start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
 
 ### getting called, and winning
 

@@ -27,7 +27,7 @@ const NET = (() => {
     again = setTimeout(open, Math.min(20000, 700 * 1.8 ** tries++) * (0.8 + Math.random() * 0.4)); ui();
   }
   const say = o => { if (up && ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
-  const hello = () => ({ t: "me", v: V, u: uid, name: clean(SAVE.name), me: String(SAVE.me || ""), fit: SAVE.fit, ink: INK.own() });
+  const hello = () => ({ t: "me", v: V, u: uid, name: clean(SAVE.name), me: String(SAVE.me || ""), fit: SAVE.fit, ink: INK.own(), suit: SUIT.on ? 1 : 0 });
   function words(m) {
     if (m === "pong") { asked = false; trips.push(clamp((now() - pinged) / 1000, 0, 2)); if (trips.length > 8) trips.shift(); rtt = Math.min(...trips); return; }      // the quickest of the last few. a slow one is mostly the phone being busy, not the wire
     const q = JSON.parse(m), f = all.get(q.id);
@@ -48,7 +48,7 @@ const NET = (() => {
     let f = all.get(q.id); if (f && f.u !== q.u) { drop(f); f = null; } for (const o of [...all.values()]) if (o.u === q.u && o.id !== q.id) drop(o);
     if (!f) { const id = num(q.id, 1, 8) | 0; f = { id, u: String(q.u).slice(0, 24), col: COLS[id - 1], x: 0, y: 0, n: 0, off: null, v: null, left: null, body: null, pet: null, tag: document.createElement("span") }; f.tag.style.color = f.col; f.tag.hidden = true; $("tags").append(f.tag); all.set(id, f); if (!old) f.fresh = true; }
     if (q.v !== V && !told) { told = 1; if (q.v > V) UPDATE.look(); HUD.toast(q.v > V ? "you've got an old copy of the game. get the update in the menu" : "they've got an old copy of the game. tell them to get the update in the menu", 6); }
-    f.v_ = q.v; f.name = clean(q.name) || (all.size > 1 ? "friend " + f.id : "your friend"); f.me = String(q.me); f.fit = q.fit; f.ink = INK.good(q.ink, f.me); f.tag.textContent = f.name; if (f.fresh) { f.fresh = false; HUD.toast(f.name + " showed up", 3); } ui();
+    f.v_ = q.v; f.name = clean(q.name) || (all.size > 1 ? "friend " + f.id : "your friend"); f.me = String(q.me); f.fit = q.fit; f.ink = INK.good(q.ink, f.me); f.suit = q.suit === 1 ? 1 : 0; f.tag.textContent = f.name; if (f.fresh) { f.fresh = false; HUD.toast(f.name + " showed up", 3); } ui();
   }
   // you skipped ahead in the menu. if it's your clock everybody follows it, and if it isn't, ask whoever's it is
   const skip = () => { if (boss() === me) skyT = 0; else say({ t: "sky", ask: 1, ...MAIN.sky() }); };
@@ -72,7 +72,7 @@ const NET = (() => {
     // their clock isn't ours. the fastest message we've seen says how far apart they are, and anything slower than that was just late
     const gap = t / 1000 - sent; f.off = f.off === null || gap < f.off || gap > f.off + 3 ? gap : f.off + 0.0004; f.seen = t; const trip = Math.min(0.4, d.getUint8(o + 1) / 1000 + rtt / 2), s = { at: sent + f.off - trip, x, y, z, a, vx: d.getInt16(o + 22) / 200, vy: d.getInt16(o + 24) / 200, av: 0, vz: 0 };
     let e; if (kind === 3) {
-      if (f.on) f.on = 0; e = f.body; if (!e) { e = f.body = makePerson(x, y, { away: 1, crew: 1, z, a, hp: 100, wear: "" }); } const named = CREW.folks.some(q => q.n === f.me) && f.me !== SAVE.me && ![...all.values()].some(q => q !== f && q.me === f.me && q.id < f.id); const reg = PICK.is(f.me); if (named || reg) e.who = f.me; else if (e.you || CREW.folks.some(q => q.n === e.who)) e.who = null; e.you = reg ? 1 : 0; e.tall = named ? 1 : e.tall; e.ink = f.ink;
+      if (f.on) f.on = 0; e = f.body; if (!e) { e = f.body = makePerson(x, y, { away: 1, crew: 1, z, a, hp: 100, wear: "" }); } const named = CREW.folks.some(q => q.n === f.me) && f.me !== SAVE.me && ![...all.values()].some(q => q !== f && q.me === f.me && q.id < f.id); const reg = PICK.is(f.me); if (named || reg) e.who = f.me; else if (e.you || CREW.folks.some(q => q.n === e.who)) e.who = null; e.you = reg ? 1 : 0; e.tall = named ? 1 : e.tall; e.ink = f.ink; e.suit = f.suit; e.prop = f.suit && !(d.getUint8(o + 33) & 1) ? "comb" : 0;
       e.pose = d.getUint8(o + 26) / 50; e.amp = d.getUint8(o + 27) / 200; const ph = d.getFloat32(o + 28); if (Number.isFinite(ph)) e.phase = ph; e.hop = d.getUint8(o + 32) / 80; const b = d.getUint8(o + 33); e.gun = b & 1 ? HELD.KINDS[b >> 2 & 3] || "pistol" : 0; const down = b & 2 ? 1 : 0; if (down && !e.down) e.downT = 0; e.down = down;
       const n = MOUNTS[d.getUint8(o + 34)] || ""; if (n !== (f.pet ? f.pet.n : "")) { unpet(f); e.perch = e.seat = 0; e.steed = null; const p = n && CREW.lend(n); if (p) { f.pet = e.steed = p; CREW.pets.push(p); } }
       if (f.v) { const i = cars.indexOf(f.v); if (f.left) take(f.left); f.left = f.v; f.v = null; if (i < 0) f.left = null; } }
@@ -82,7 +82,7 @@ const NET = (() => {
       const b = d.getUint16(o + 34), dead = b & 16 ? 1 : 0; s.av = d.getInt16(o + 26) / 2000; s.air = b & 64; s.vz = d.getInt16(o + 50) / 200; e.color = d.getUint32(o + 29) & 0xffffff; e.hp = Math.max(dead ? 0 : 1, d.getUint8(o + 33) / 250 * e.spec.hp); e.driver = b & 1; e.brake = b & 2 ? 1 : 0; e.lamp = b & 4 ? 1 : 0; e.siren = b & 8 ? 1 : 0; e.burn = b & 32 && !dead ? 9 : 0; e.sig = b & 128 ? -1 : b & 256 ? 1 : 0;
       if (dead && !e.dead) { e.dead = 1; if (e.net) { WRECK.burst(e); GAME.boom(e.x, e.y, e.z); } } else if (!dead && e.dead) { e.dead = 0; e.smolder = undefined; }
       e.steer_ = d.getInt8(o + 36) / 150; e.pitch = d.getInt8(o + 37) / 2000; e.roll = d.getInt8(o + 38) / 2000; e.nose_ = d.getInt16(o + 39) / 5000; e.tip_ = d.getInt16(o + 41) / 5000; e.slide = d.getUint8(o + 43) / 250; e.sinking = Math.min(2.4, d.getUint8(o + 44) / 50); const g = d.getUint32(o + 45); if (!dead) { e.gone_ = g & 511; let q = g >> 9; e.bent = q ? [q & 7, q >> 3 & 7, q >> 6 & 7, q >> 9 & 7].map(v => v / 7) : null; } e.bob = d.getInt8(o + 49) / 200;
-      if (kind === 1 && !e.who) e.who = f.who || makePerson(x, y, { away: 1 }); }
+      if (kind === 1) { if (!e.who) e.who = f.who || makePerson(x, y, { away: 1 }); e.who.suit = f.suit; } }
     else return;
     if (e.net && s.at < e.net.at - 0.001) return; const was = e.net; e.net = s; const q = ahead(s, t / 1000); if (!was || Math.hypot(e.x - q.x, e.y - q.y) > 14) { e.x = q.x; e.y = q.y; e.z = q.z; e.a = q.a; e.ex = e.ey = e.ez = e.ea = 0; } else if (!(e.free > t)) { e.ex = e.x - q.x; e.ey = e.y - q.y; e.ez = e.z - q.z; e.ea = angDiff(e.a, q.a); }
     const list = kind === 3 ? people : cars; if (!list.includes(e)) list.push(e); if (kind !== 2) { f.n++; if (meet) { meet = false; pullUp(f); } }

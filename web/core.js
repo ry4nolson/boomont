@@ -587,7 +587,7 @@ const tall = as => clamp((1 - as) / 0.4, 0, 1), lowLens = (f, as) => (f.isPed ? 
 const closer = () => pad.close || !!(keys.behind && mouse.on && look.held && SAVE.crime && car === player && env.camMode >= 2), behind = () => pad.behind || touch.behind || !!keys.behind && !closer();
 
 // ------------------------------------------------------------ saved progress
-const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, fps: false, pops: "all", spots: [], me: "ryan", picked: 0, name: "", fit: null, ink: {} };
+const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, fps: false, pops: "all", spots: [], me: "ryan", picked: 0, name: "", fit: null, ink: {}, suit: 0 };
 try {
   Object.assign(SAVE, JSON.parse(localStorage.getItem("gtb-save") || "{}"));
   const old = +localStorage.getItem("gtb-cash"); if (old && !SAVE.cash) SAVE.cash = old;       // from the first versions

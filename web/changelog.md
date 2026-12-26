@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- there's a green thing loose on colder. it's got lips and a comb. do "bad hair day" (cops and missions on) and the costume's yours, on anybody you play as. it's under costume in the pause menu.
 - on the lowest graphics, the people you're picking from have faces again.
 - shadows around you are a lot sharper from behind the car and on foot. you can tell a truck from a car by its shadow, and leaves look like leaves.
 - you can play as monica now. yeah, the one on the 911 radio. christmas sweatshirt and all. when it's not you, look out front of johnson's deli.
