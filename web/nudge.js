@@ -64,7 +64,7 @@ const NUDGE = (() => {
   });
   // back to town, on foot in the lot, with your car at the curb. then everybody in hooks.won gets a turn: push a function on there and it runs when the win screen closes. first is true the first time you win
   function over() {
-    if (!show || show.t < 3) return; const w = show; show = null; for (const q of w.crowd) { const i = people.indexOf(q.p); if (i >= 0) people.splice(i, 1); } Object.assign(env, w.was, { cine: null }); player.pose = 0; $("won").hidden = true; $("hud").hidden = false; GAME.bringRod(); GLIDE.go(); NPC.warm(); HUD.fade(); HUD.dirty(); no = 0; rest(60); HUD.toast("still your town. go drive around.", 4); for (const f of hooks.won) f(w.first);
+    if (!show || show.t < 3) return; const w = show; show = null; for (const q of w.crowd) { const i = people.indexOf(q.p); if (i >= 0) people.splice(i, 1); } Object.assign(env, w.was, { cine: null }); player.pose = 0; $("won").hidden = true; $("hud").hidden = false; GAME.bringCar(); GLIDE.go(); NPC.warm(); HUD.fade(); HUD.dirty(); no = 0; rest(60); HUD.toast("still your town. go drive around.", 4); for (const f of hooks.won) f(w.first);
   }
   function key(c) { if (/^(Escape|Enter|Space|KeyE|KeyP|PadA|PadB|PadY|PadMenu)$/.test(c)) over(); }
   $("w-go").onclick = e => { e.stopPropagation(); over(); };
