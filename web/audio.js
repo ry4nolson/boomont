@@ -198,7 +198,7 @@ const SFX = (() => {
   }
   // made when you press start, because an iphone only lets a tag play if it got played once from a tap. so it plays a blip of nothing first
   function deck() {
-    tape = new Audio(); tapeG = ac.createGain(); tapeG.gain.value = 1.5; ac.createMediaElementSource(tape).connect(tapeG).connect(music); tape.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=="; go();
+    tape = new Audio(); tape.crossOrigin = "anonymous"; tapeG = ac.createGain(); tapeG.gain.value = 1.5; ac.createMediaElementSource(tape).connect(tapeG).connect(music); tape.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=="; go();
     tape.onended = () => { if (on >= 0) { spot[on].n++; spot[on].t = 0; put(); } }; tape.onplaying = () => { if (on >= 0) spot[on].bad = 0; };
     tape.onerror = () => { if (on < 0) return; const p = spot[on]; p.n++; p.t = 0; if (++p.bad <= 2) put(); };
   }
