@@ -142,7 +142,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `booth.js` is all your bad sides, the 360 photo booth, and the camera move that goes with it
 - `colon.js` is the colonoscopy, the strip mall with the columns, and aspartame's downtown, where the boss eats
 - `crowbar.js` is the boomont crowbar club: the picket line, the gold statue, the crown and prying it off
-- `hoops.js` is wilco park: the court, the ball, the hoa and the game you play against them
+- `hoops.js` is raunchy park: the court, the ball, the hoa and the game you play against them
 - `ballin.js` is how everybody moves with a basketball, down to which way their palms face
 - `brawl.js` is the two bars, lil' woozy's and poor decisions, and the fights in their parking lots
 - `dance.js` is gator dance co: the building, the signs and the show
@@ -626,9 +626,11 @@ all of it is `web/crowbar.js`, no map tool to run. what the signs say is `SIGNS`
 
 a place like that has two halves. `place(c)` runs once and does the lights, strings and parking. `raise(c, { loose, box, bucket })` runs every time the block gets built and does anything with a shape. put a `loose` in `place` and it's too late: it won't fall over, and it gets built into some other block.
 
-wilco park is a basketball court on old downleaux, and the hoa thinks it's theirs. park and hoa are both made up. walk onto the ball and you can shoot around. stand still in the middle and you play them one at a time, the treasurer to 3, the secretary to 4, the president to 5. inside is 1, past the arc is 2. any action button shoots: hold it, let go in the green. close to the rim it's a dunk. on defense the same buttons steal, and jump blocks. new ball means taking it back out past the line first. walk off and that's a forfeit. it works with missions off, and past due is the same three games plus getting out of there after.
+raunchy park is a basketball court on old downleaux, and the hoa thinks it's theirs. park and hoa are both made up. walk onto the ball and you can shoot around. stand still in the middle and you play them one at a time, the treasurer to 3, the secretary to 4, the president to 5. inside is 1, past the arc is 2. any action button shoots: hold it, let go in the green. close to the rim it's a dunk. on defense the same buttons steal, and jump blocks. new ball means taking it back out past the line first. walk off and that's a forfeit. it works with missions off, and past due is the same three games plus getting out of there after.
 
 all of it is `web/hoops.js`, no map tool to run. how good each one is lives in `CREW` and what they say is in `SAID`. whether a shot goes in gets decided when you let go, and the ball just flies there. `doing` picks the move (dribble, shot, dunk, guard) and `web/ballin.js` works out the arms and legs from where the ball is, so hands stay on it on anybody, any size. everything falls over, hoops too, and nobody plays till the block comes back if you run over the north one. `raise` builds what can fall over every time the block gets built, `place` only does the lights. `plans/hoops.jpg` is what it looks like.
+
+the big concrete letters out front are `letters` in the same file, short for boomont. each one is an outline in `LETTERS` that gets cut out and made thick. every letter, every piece of the brick wall and every bunch of flowers is its own `loose`, so only what you hit goes over. the dirt stays. `plans/letters.jpg` is what it looks like.
 
 pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
