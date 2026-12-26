@@ -12,7 +12,7 @@ const MAP = { Hips: "hips", LowerSpine: "spine1", Spine: "spine2", Chest: "spine
 // meshy's newer rigs name everything mixamorig and count the back from the bottom. they come with fingers too, those all go on one bone and the thumb stays with the hand
 const MIX = { mixamorigHips: "hips", mixamorigSpine: "spine1", mixamorigSpine1: "spine2", mixamorigSpine2: "spine3", mixamorigNeck: "neck", mixamorigHead: "head" }; for (const s of ["Left", "Right"]) { for (const [k, v] of Object.entries(LIMB(s))) MIX["mixamorig" + k] = v + s[0]; for (const i of [1, 2, 3]) { MIX[`mixamorig${s}HandThumb${i}`] = "hand" + s[0]; for (const f of ["Middle", "Index", "Ring", "Pinky"]) MIX[`mixamorig${s}Hand${f}${i}`] = "fingers" + s[0]; } }
 // palms is for somebody modeled with their hands facing ahead instead of in, how far to turn them, in radians
-// anything odd about one of them goes in odd.json next to the pulled files: { name: { map: { their bone: ours }, headYaw, palms, near, far, face } }. near and far are how many triangles, face is how much more a face counts when it's getting thinned out, skin is like map for a bone that only pulls on skin and isn't a joint (meshy sticks extras halfway down the arms and legs), uv is the same for sliding around on the picture (too low and specks of the next piece show up at the seams)
+// anything odd about one of them goes in odd.json next to the pulled files: { name: { map: { their bone: ours }, headYaw, palms, near, far, face } }. tall is how tall to make them, in meters, hat and all. near and far are how many triangles, face is how much more a face counts when it's getting thinned out, skin is like map for a bone that only pulls on skin and isn't a joint (meshy sticks extras halfway down the arms and legs), uv is the same for sliding around on the picture (too low and specks of the next piece show up at the seams)
 const ODD = fs.existsSync(`${src}/odd.json`) ? JSON.parse(fs.readFileSync(`${src}/odd.json`)) : {};
 // the hand clip from the aiming move, so a gun points straight ahead
 const AIM = (() => { const c = JSON.parse(fs.readFileSync(`${out}/../people.json`)).clips.aim, b = Buffer.from(c.q, "base64"); return [0, 1, 2, 3].map(k => b.readInt16LE((14 * 4 + k) * 2) / 32767); })();
@@ -44,7 +44,8 @@ function person(n, d) {
 }
 
 for (const n of names) {
-  const d = JSON.parse(fs.readFileSync(`${src}/${n}.json`)), odd = ODD[n] || {}, R = PETS[n] ? { ...pet(n, d.meshes[0].pos), near: 1e5, far: 3000 } : person(n, d), lod = [], total = d.meshes.reduce((s, m) => s + m.idx.length / 3, 0);
+  const d = JSON.parse(fs.readFileSync(`${src}/${n}.json`)), odd = ODD[n] || {}; if (odd.tall) { const k = odd.tall / d.meshes.reduce((t, m) => m.pos.reduce((a, v, i) => i % 3 === 1 && v > a ? v : a, t), 0); for (const m of d.meshes) m.pos = m.pos.map(v => v * k); for (const b in d.bones) d.bones[b] = d.bones[b].map(v => v * k); }
+  const R = PETS[n] ? { ...pet(n, d.meshes[0].pos), near: 1e5, far: 3000 } : person(n, d), lod = [], total = d.meshes.reduce((s, m) => s + m.idx.length / 3, 0);
   // one vertex per place where nothing differs, or the thinning can't close seams
   for (const want of [R.near, R.far]) {
     const V = [], I = []; let nv = 0;
