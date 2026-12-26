@@ -482,7 +482,7 @@ function* settle(m) {
   const town = m !== MAP, segs = [], raised = []; let old = []; used = null;
   if (town) { m.cells = new Set(); m.seam = new Map(); for (const r of m.roads) if (r.c <= 8) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + "," + r.p[i + 1]; if (ends.has(k)) m.seam.set(k, ends.get(k).slice()); } m.next = [...new Set([...m.seam.values()].flat())]; old = m.next.map(r => ({ c: r.c, w: r.w, n: r.n, o: r.o, b: r.b, up: r.up, d: r.d, s: r.s, bb: r.bb, p: r.p.slice(), old: 1 })); }
   let tick = 0; yield* smooth(town ? { ...m, roads: [...m.roads, ...old] } : m); yield;
-  for (const r of m.roads) { r.bb = bbox(r.p); if (r.s === 0 && r.c >= 2 && r.c <= 4 && !NO_WALK.test(MAP.names[r.n] || "")) delete r.s; }      // the map says no sidewalk on half of these. ryan wants one on every big road
+  for (const r of m.roads) { r.bb = bbox(r.p); if (r.s === 0 && !r.back && r.c >= 2 && r.c <= 4 && !NO_WALK.test(MAP.names[r.n] || "")) delete r.s; }      // the map says no sidewalk on half of these. ryan wants one on every big road. not calder
   used = m.cells;
   for (const w of m.water) { w.bb = bbox(w.o.flat()); insert(w, "water", w.bb); }
   for (const r of m.rivers) { r.bb = bbox(r.p); insert(r, "rivers", [r.bb[0] - r.w, r.bb[1] - r.w, r.bb[2] + r.w, r.bb[3] + r.w]); }
