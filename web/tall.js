@@ -57,7 +57,7 @@ const TALL = (() => {
   // what they left lying around. same stuff as works.js, so it all falls over
   const JUNK = [["wcrane", -1142, -638, 2.4, 1.15, 0xc8451c], ["wdigger", -1178, -604, 0.8], ["wdigger", -1104, -622, 4], ["wroller", -1150, -590, 1.2], ["wdirt", -1196, -606, 1, 1.5], ["wdirt", -1190, -600, 2, 1.1], ["wdirt", -1118, -634, 0.5, 1.3], ["wrebar", -1134, -616, 0.4], ["wrebar", -1172, -640, 1.1], ["wpipes", -1100, -606, 1.4], ["wpipes", -1066, -606, 0.2], ["wpipes", -1204, -652, 0.5], ["wjohn", -1090, -612, 2, 1, 0x2c6ea8], ["wjohn", -1092, -613.5, 2, 1, 0x2c6ea8], ["wtower", -1160, -632, 2],
     ["wboss", -1208, -628, 1.9, 1.6], ["wboss", -1022, -583, 1.3, 1.6], ["wdirt", -1379, -460, 1, 1.1], ["wrebar", -1378, -500, 0], ["wdigger", -1372, -540, 0.1], ["wpipes", -1367, -580, 0.1], ["wsmaybe", -1384, -380, 0], ["wsmiles", -1352, -622, Math.PI]];
-  function place(c, prop) { for (const [k, x, y, a, s, col] of JUNK) if (Math.floor(x / 250) === c.i && Math.floor(y / 250) === c.j) { prop(k, x, y, 0, a, col || 0xffffff); c.props[c.props.length - 1].s = s || 1; } }
+  function place(c, prop) { for (const q of JUNK) { const [k, x, y, a, s, col] = q; if (!DIGGER.out(q) && Math.floor(x / 250) === c.i && Math.floor(y / 250) === c.j) { prop(k, x, y, 0, a, col || 0xffffff); c.props[c.props.length - 1].s = s || 1; c.props[c.props.length - 1].it = q; } } }
 
   // ---------------------------------------------------------------- it's full of water. was
   let t = 0; const down = new Set();
