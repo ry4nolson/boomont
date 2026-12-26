@@ -13,7 +13,8 @@ DYE = {"big", "work", "young", "aunt", "girl", "grandma"}
 SHOES = {"hoa": .42, "oils": .17, "young": .3, "girl": .1, "aunt": .14}      # everything white below here gets wiped clean, socks too
 PATCH = {"crawdad": [([-.062, 1.677, .03], [.028, 1.722, .4], [206, 192, 160]), ([-.004, 1.062, 0], [.054, 1.094, .4], [200, 178, 158])]}      # the patch on the hat and the tag on the bib. from, to, color
 # what's on the front of a shirt, since meshy can't spell. picture, from, to, middle height. a gray picture goes on white, one that's see through goes on in its own colors
-PRINT = {"monica": [("monica/christmas.png", -.15, .15, 1.155)], "hunter": [("hunter/curse.png", -.13, .13, 1.27)], "traci": [("traci/trees.png", -.14, .14, 1.13)]}
+PRINT = {"monica": [("monica/christmas.png", -.15, .15, 1.155)], "hunter": [("hunter/curse.png", -.125, .125, 1.17)], "traci": [("traci/trees.png", -.145, .145, 1.08)]}
+SOFT = {"traci", "hunter"}      # bright parts ease off instead of all stopping at the same white, so blond hair and a tie dye shirt keep their stripes. and nothing fixes up their edges, those came clean
 SCRAPS = {"monica"}      # has a few loose triangles floating next to the body that need to go
 src, names = sys.argv[1], sys.argv[2:]
 def one(n):
@@ -33,14 +34,14 @@ def one(n):
         s = got & (y < SHOES[n]) & gray & (nor[..., 1] > -.75); base = np.median(T[s & (lo > 200)], 0); dark = near(s & (lo < 212), 5) & s; T[dark] = base
     for a, b, color in PATCH.get(n, []):
         k = got & (pos > a).all(-1) & (pos < b).all(-1); T[k] = color; print(n, "patch", k.sum())
-    chest = got & (nor[..., 2] > .1) & np.isin(bon, [i for i, b in enumerate(nm) if b.startswith("Spine")])
+    chest = got & (nor[..., 2] > .1) & np.isin(bon, [i for i, b in enumerate(nm) if b.startswith("Spine")]) if n not in SOFT else got & (nor[..., 2] > .1) & (np.abs(pos[..., 0]) < .17) & ~np.isin(bon, [i for i, b in enumerate(nm) if b.endswith("Head") or "Hand" in b])
     for f, x0, x1, mid in PRINT.get(n, []):      # straight on from the front, like it was ironed on
         q = Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f)); color = q.mode != "L"; q = np.asarray(q.convert("RGBA") if color else q.convert("L")).astype(np.float32); q = q if color else np.dstack([np.full_like(q, 232), np.full_like(q, 234), np.full_like(q, 230), q])
         w = (x1 - x0) / q.shape[1]; u, v = (pos[..., 0] - x0) / w, (mid - pos[..., 1]) / w + q.shape[0] / 2; a = q[..., 3] / 255; soft = 1.5 if not color else max(.01, .4 * q.shape[1] / max(1, np.ptp(np.nonzero(chest & (u > 0) & (u < q.shape[1]))[1])))
         at = lambda c: map_coordinates(gaussian_filter(c, soft), [v, u], order=1, mode="constant"); k = np.where(chest, at(a), 0); ink = np.dstack([at(q[..., i] * a) for i in range(3)]) / np.maximum(at(a), .02)[..., None]; fold = (T.mean(-1) / max(1, np.median(T[chest].mean(-1)))).clip(.8, 1.15) if color else 1
         T = T * (1 - k[..., None]) + ink * (k * fold)[..., None]; print(n, f, "%.0f dots" % k.sum())
     # meshy lets the next piece over leak into the edge of this one. so the edges ask whatever's right next to them on the body, and if it's way off, they copy it
-    core = binary_erosion(got, iterations=3); rim = got & ~core; tree = cKDTree(pos[core]); dd, ii = tree.query(pos[rim], 7); cc = T[core]; mid = np.median(cc[ii], 1); off = np.abs(T[rim] - mid).max(1) > (60 if n in ("crawdad", "boss") else 999 if n in ("hoa", "monica") else 34); c = T[rim]; c[off] = cc[ii[:, 0]][off]; T[rim] = c; lo, hi = T.min(-1), T.max(-1); gray = hi - lo < 30
+    core = binary_erosion(got, iterations=3); rim = got & ~core; tree = cKDTree(pos[core]); dd, ii = tree.query(pos[rim], 7); cc = T[core]; mid = np.median(cc[ii], 1); off = np.abs(T[rim] - mid).max(1) > (60 if n in ("crawdad", "boss") else 999 if n in ("hoa", "monica", *SOFT) else 34); c = T[rim]; c[off] = cc[ii[:, 0]][off]; T[rim] = c; lo, hi = T.min(-1), T.max(-1); gray = hi - lo < 30
     A = np.full((H, W), 204, np.float32)
     if n in DYE:
         hip, knee, neck = J["Hips"][1], J["LeftLeg"][1], J["Neck"][1]; head = on("Head"); feet = on("LeftFoot", "RightFoot", "LeftToe", "RightToe") & (y < J["LeftFoot"][1] - .03); head &= (y > neck + .11) | (lo < 205); cloth = got & gray & ~head & ~feet
@@ -50,7 +51,7 @@ def one(n):
         for k, to in ((1, .5), (2, .42)):      # tint times two times the picture is the color you asked for
             q = kind == k; L = (T[q] / 255) ** 2.2; T[q] = (L * to / np.median(L)).clip(0, 1) ** (1 / 2.2) * 255
     at = np.nonzero(got); ao = np.ones((H, W), np.float32); ao[at] = light.sky(pos[at], nor[at] / np.maximum(np.linalg.norm(nor[at], axis=1, keepdims=True), 1e-9), P[F]); hd = on("Head"); k = .55 + .5 * ao; k[hd] = .8 + .22 * ao[hd]; blur = lambda q: gaussian_filter(q.astype(np.float32), 1.6)
-    k = blur(np.where(got, k, 0)) / np.maximum(blur(got), .02); T *= np.clip(k, .4, 1.05)[..., None]; q = A == 204; T[q] *= np.minimum(1, 205 / np.maximum(1, T[q].max(-1, keepdims=True)))      # pure white shoes glow in the sun
+    k = blur(np.where(got, k, 0)) / np.maximum(blur(got), .02); T *= np.clip(k, .4, 1.05)[..., None]; q = A == 204; top = np.maximum(1, T[q].max(-1, keepdims=True)); T[q] *= np.where(top > 130, 130 + (top - 130) * .6, top) / top if n in SOFT else np.minimum(1, 205 / top); T += 9 * (1 - T / 255) * (n in SOFT)      # pure white shoes glow in the sun
     ix = distance_transform_edt(~got, return_indices=True)[1]; T, A = T[tuple(ix)], A[tuple(ix)]      # the blank gets whatever's closest
     out = np.dstack([T, A]) if n in DYE else T; Image.fromarray(out.clip(0, 255).astype(np.uint8)).save(f"{src}/{n}.webp", quality=84, alpha_quality=90, exact=True, method=6)
     if n in DYE: d["dye"] = 1; json.dump(d, open(f"{src}/{n}.json", "w"))
