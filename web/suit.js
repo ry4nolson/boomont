@@ -46,13 +46,13 @@ const SUIT = (() => {
       const a = u * TAU, x0 = Math.sin(a) * W, front = Math.max(0, Math.cos(a)), slit = front > 0.3 && Math.abs(x0) < 0.1 ? Math.sqrt(1 - (x0 / 0.1) ** 2) * (joint.knee[1] + 0.05 - hem) : 0, y = mix(y0, hem - Math.max(0, -Math.cos(a)) * 0.05 + slit, v), fold = y < joint.hip[1] + 0.3 ? Math.sin(a * 7 + Math.sin(y * 5) * 1.3) * 0.007 : 0, p = around(a, y, fold + (R() - 0.5) * 0.004);
       return put(p, shade(GREEN, (0.93 + R() * 0.1) * (0.82 + 0.18 * ss(hem, hem + 0.35, y))), robeW(p), null, [u * 7, y * 4]);
     }, true); }
-    // the sleeves. too long and too wide, that's the look
+    // the sleeves. too long and too wide, that's the look. the end turns back in, down to the wrist, so you can't see up it
     for (const [b, k] of [[7, 1], [12, -1]]) {
-      const a = J(b), e = J(b + 1), h = J(b + 2), f = J(b + 3), end = h.map((v, i) => mix(v, f[i], 0.3)), nu = far ? 9 : 18, nv = far ? 6 : 16, d0 = unit(e.map((v, i) => v - a[i])), from = a.map((v, i) => v - d0[i] * 0.09), path = [from, a, e, h, end], L = path.map((q, i) => i ? Math.hypot(...q.map((v, j) => v - path[i - 1][j])) : 0), all = L.reduce((x, y) => x + y);
-      sheet(nu, nv, (u, v) => {
-        let s = v * all, i = 1; while (i < 4 && s > L[i]) s -= L[i++]; const t = L[i] ? s / L[i] : 0, c = path[i - 1].map((q, j) => mix(q, path[i][j], t)), d = unit(path[Math.min(4, i + (t > 0.5 ? 1 : 0))].map((q, j) => q - path[Math.max(0, i - 1 - (t > 0.5 ? 0 : 1) + (t > 0.5 ? 0 : 1))][j])), x = unit(cross(d, [0, 0, 1])), z = cross(x, d), r = mix(mix(mix(0.05, 0.118, Math.sqrt(clamp(v / 0.16, 0, 1))), 0.102, ss(0.16, 0.5, v)), 0.122, ss(0.55, 0.9, v)) - ss(0.93, 1, v) * 0.03, w = u * TAU * k, wr = 1 + Math.sin(v * 34 + Math.sin(w) * 2) * 0.03 * ss(0.2, 0.5, v);
+      const a = J(b), e = J(b + 1), h = J(b + 2), f = J(b + 3), end = h.map((v, i) => mix(v, f[i], k > 0 ? 0.9 : 0.25)), nu = far ? 9 : 18, nv = far ? 7 : 19, d0 = unit(e.map((v, i) => v - a[i])), from = a.map((v, i) => v - d0[i] * 0.09), path = [from, a, e, h, end], L = path.map((q, i) => i ? Math.hypot(...q.map((v, j) => v - path[i - 1][j])) : 0), all = L.reduce((x, y) => x + y);
+      sheet(nu, nv, (u, v_) => {
+        const v = Math.min(1, v_ / 0.88), tuck = Math.max(0, v_ - 0.88) / 0.12; let s = v * all - tuck * 0.02, i = 1; while (i < 4 && s > L[i]) s -= L[i++]; const t = L[i] ? s / L[i] : 0, c = path[i - 1].map((q, j) => mix(q, path[i][j], t)), d = unit(path[Math.min(4, i + (t > 0.5 ? 1 : 0))].map((q, j) => q - path[Math.max(0, i - 1 - (t > 0.5 ? 0 : 1) + (t > 0.5 ? 0 : 1))][j])), x = unit(cross(d, [0, 0, 1])), z = cross(x, d), r = mix(mix(mix(0.05, 0.118, Math.sqrt(clamp(v / 0.16, 0, 1))), 0.102, ss(0.16, 0.5, v)), 0.122, ss(0.55, 0.9, v)) - ss(0.8, 1, v) * 0.05 - tuck * 0.036, w = u * TAU * k, wr = 1 + Math.sin(v * 34 + Math.sin(w) * 2) * 0.03 * ss(0.2, 0.5, v);
         const p = c.map((q, j) => q + (x[j] * Math.cos(w) * 1.05 + z[j] * Math.sin(w)) * r * wr), pre = v * all, A = L[1], E_ = A + L[2], H = E_ + L[3], w1 = ss(A - 0.07, A + 0.06, pre), w2 = ss(E_ - 0.07, E_ + 0.07, pre), w3 = ss(H - 0.02, H + 0.08, pre) * 0.6;
-        return put(p, shade(GREEN, (0.93 + R() * 0.1) * (v > 0.97 ? 0.8 : 1)), [[b - 1, 1 - w1], [b, w1 * (1 - w2)], [b + 1, w2 * (1 - w3)], [b + 2, w3]], null, [u * 3, pre * 4]);
+        return put(p, shade(GREEN, (0.93 + R() * 0.1) * (1 - tuck * 0.45)), [[b - 1, 1 - w1], [b, w1 * (1 - w2)], [b + 1, w2 * (1 - w3)], [b + 2, w3]], null, [u * 3, pre * 4]);
       }, true);
     }
     // the hood. an egg around their head with a hole in the front where the mouth is
@@ -80,7 +80,7 @@ const SUIT = (() => {
 
     const n = V.length, g = new THREE.BufferGeometry(), pos = new Int16Array(n * 3), nor = new Int8Array(n * 4), col = new Float32Array(n * 3), uv = new Float32Array(n * 2), si = new Uint8Array(n * 4), sw = new Uint8Array(n * 4);
     V.forEach((v, i) => { for (let e = 0; e < 3; e++) { pos[i * 3 + e] = Math.round(v.p[e] * 12000); nor[i * 4 + e] = Math.round(v.n[e] * 127); col[i * 3 + e] = v.c[e]; } uv.set(v.uv, i * 2); let left = 255; v.w.forEach((q, k) => { si[i * 4 + k] = q[0]; const b = k === v.w.length - 1 ? left : Math.round(q[1] * 255); sw[i * 4 + k] = b; left -= b; }); });
-    const at = (k, a, s, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, s, norm)); at("position", pos, 3); at("normal", nor, 4, true); at("aCol", col, 3); at("uv", uv, 2); at("skI", si, 4); at("skW", sw, 4, true); at("grp", new Uint8Array(n), 1); g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(idx) : new Uint32Array(idx), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); g.mouth = [...M, C[2]]; return g;
+    const at = (k, a, s, norm) => g.setAttribute(k, new THREE.BufferAttribute(a, s, norm)); at("position", pos, 3); at("normal", nor, 4, true); at("aCol", col, 3); at("uv", uv, 2); at("skI", si, 4); at("skW", sw, 4, true); at("grp", new Uint8Array(n), 1); g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(idx) : new Uint32Array(idx), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); g.mouth = [...M, C[2]]; P.mouth = [...M, C[2], front(M[0], M[1] - 0.1)[2] + 0.05, around(0, M[1] - 0.24)[2], around(0, M[1] - 0.17)[2]]; return g;
   }
 
   // ---------------------------------------------------------------- what it's made of. one small picture of fleece, for the color and the bumps
@@ -126,11 +126,17 @@ const SUIT = (() => {
   const finish = done => { for (const l of made.values()) for (const m of l) if (m && (m.count || m.src)) done(m); };
 
   // ---------------------------------------------------------------- combing. somebody stood still in this thing gets bored and does their beard
-  function comb(p, a, setQ, aim) {
-    const t = U.uT.value, s = Math.sin(t * 3.4), k = -1; aim(12, k, 1, [0.62, -0.42, 0.62]); aim(13, k, 1, [-0.72 + s * 0.1, 0.53 + s * 0.16, 0.42]); aim(14, k, 1, [-0.95, 0.1 + s * 0.2, 0.28]); aim(15, k, 1, [-0.95, 0, 0.1]); setQ(5, 0.05 + s * 0.03, 0.12, 0.05, 1);
+  const fat = P => !!P.mouth && P.mouth[4] - P.mouth[3] > 0.05, lost = (p, P) => !p.bend && worn(p) && fat(P);      // with his arms down the comb's inside there with him
+  // the elbow's out, the back of the hand's up, and the comb goes straight across in front of the bottom lip, teeth down
+  function comb(p, a, setQ, aim, { P, two }) {
+    const J = P.J, s = Math.sin(U.uT.value * 3.4), d = (a, b) => Math.hypot(J[a * 3] - J[b * 3], J[a * 3 + 1] - J[b * 3 + 1], J[a * 3 + 2] - J[b * 3 + 2]), [mx, my, , lip, , neck = 0] = P.mouth || [J[15], J[16] + 0.1, 0, J[17] + 0.18], L1 = d(12, 13), L2 = d(13, 14);
+    const w = [mx - 0.175, my - (fat(P) ? 0.095 : 0.155) + s * 0.04, (fat(P) ? lip : Math.max(lip, neck + 0.055)) + 0.005 - s * 0.01];      // louis is wider than his arms are long, so his goes up over the top of him
+    const h = unit([0.35, -0.12 + s * 0.1, 1]), c = unit([1, (fat(P) ? 0.32 : 0.06) + s * 0.08, -0.12]); two(12, [J[36], J[37], J[38]], w, L1, L2, [-1, 0.1, -0.15], -1);
+    const X = h.map(v => -v), Y = unit(cross(c, X)), Z = cross(X, Y); BQ.setFromRotationMatrix(BM.makeBasis(BV[0].set(...X), BV[1].set(...Y), BV[2].set(...Z))); for (const b of [14, 15]) setQ(b, BQ.x, BQ.y, BQ.z, BQ.w); setQ(5, 0.05 + s * 0.03, 0.04, 0.03, 1); aim(7, 1, 1, [0.42, -1, 0.06]); aim(8, 1, 1, [0.16, -1, 0.16]); aim(9, 1, 1, [0.02, -1, 0.14]); aim(10, 1, 1, [-0.05, -1, 0.2]);      // the other arm stays out of the blanket
   }
+  const BQ = new THREE.Quaternion(), BM = new THREE.Matrix4(), BV = [0, 1, 2].map(() => new THREE.Vector3());
   // arms can't hang straight down past that much blanket
-  function wide(T) { for (const [b, t] of [[7, 0.13], [12, -0.13]]) { const o = b * 4, c = Math.cos(t), s = Math.sin(t), [x, y, z, w] = T.subarray(o, o + 4); T[o] = c * x - s * y; T[o + 1] = c * y + s * x; T[o + 2] = c * z + s * w; T[o + 3] = c * w - s * z; } }
+  function wide(T) { for (const [b, t] of [[7, 0.2], [12, -0.2]]) { const o = b * 4, c = Math.cos(t), s = Math.sin(t), [x, y, z, w] = T.subarray(o, o + 4); T[o] = c * x - s * y; T[o + 1] = c * y + s * x; T[o + 2] = c * z + s * w; T[o + 3] = c * w - s * z; } }
   // ---------------------------------------------------------------- combing somebody else (missions.js). every press is one good pull, and it knots back up if you quit
   let job = null; const press = () => !!(keys.fire || keys.punch || mouse.down || touch.fire || touch.punch || pad.punch || pad.gas > 0.5);
   const tag = on => { if (!touch.on) return; $("t-door").hidden = !!on; if (on) { $("t-gas").hidden = false; $("t-gas").textContent = $("t-hb").textContent = "comb"; } else touch.was = touch.armed = null; };
@@ -149,5 +155,5 @@ const SUIT = (() => {
   let was = ""; const row = $("suit-row"), but = $("o-suit");
   function ui() { was = won() + "|" + SAVE.suit; row.hidden = !won(); but.textContent = SAVE.suit ? "the green thing" : "none"; }
   but.onclick = () => { SAVE.suit = SAVE.suit ? 0 : 1; save(); ui(); };
-  return { init, body, wear, worn, clear, finish, drop, comb, wide, OVER, ui, groom, get job() { return job; }, lend(v) { if (!v) groom(null); loan = v ? 1 : 0; if (!v && player.bend === comb) player.bend = null; }, get on() { return !!on(); }, get sleeve() { return on() ? "#a9b07c" : null; } };
+  return { init, body, wear, worn, clear, finish, drop, comb, lost, wide, OVER, ui, groom, get job() { return job; }, lend(v) { if (!v) groom(null); loan = v ? 1 : 0; if (!v && player.bend === comb) player.bend = null; }, get on() { return !!on(); }, get sleeve() { return on() ? "#a9b07c" : null; } };
 })();
