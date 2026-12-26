@@ -29,7 +29,7 @@ if (FIT.odd) { const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment, i = a
 // one pixel that isn't a number turns into a black square with a white glow around it by the time the glow's done smearing it. so nothing gets out of here without being one.
 // a bad one turns into the plain color of whatever it's on. 60 is already way past white
 const BAD = c => `(isnan(${c}.r + ${c}.g + ${c}.b) || isinf(${c}.r + ${c}.g + ${c}.b) || !(${c}.r + ${c}.g + ${c}.b > -1. && ${c}.r + ${c}.g + ${c}.b < 6e4))`;
-THREE.ShaderChunk.opaque_fragment += `\nif (${BAD("gl_FragColor")}) gl_FragColor.rgb = clamp(diffuseColor.rgb, 0., 1.) * .5; gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(60.));\n`;
+THREE.ShaderChunk.opaque_fragment += `\n#ifndef CUT_BAD\nif (${BAD("gl_FragColor")}) gl_FragColor.rgb = clamp(diffuseColor.rgb, 0., 1.) * .5; gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(60.));\n#endif\n`;
 // the ground and the blades standing on it (grass.js) both get their color from here. if they don't agree you can see right where the blades stop
 const LAWN = `
 vec3 calm(vec3 c) { float l = dot(c, vec3(.3, .55, .15));
@@ -138,8 +138,9 @@ const SHADE = FIT.odd ? THREE.ShaderChunk.lights_fragment_begin : THREE.ShaderCh
 			if (uNighK > .5) { vec3 nq = vDirectionalShadowCoord[ i ].xyz * uNighA + uNighB; vec2 na = abs(nq.xy * 2. - 1.); ne = max(na.x, na.y); if (ne < 1.) { nq -= mat3(uNighM) * inverseTransformDirection(normalize(vNormal), viewMatrix) * .085; sun_ = getShadow(uNigh, uNighS, -.00006, 1., vec4(nq, 1.)); } }
 			if (ne > .8) { float b_ = ${big}; sun_ = ne < 1. ? mix(sun_, b_, smoothstep(.8, 1., ne)) : b_; }
 			directLight.color *= sun_; }`);
+const CUT = {};      // only ?stress=flip touches this. it leaves a piece out of every shader to see what the piece costs
 function patch(mat, o = {}, own = null) {
-  mat.customProgramCacheKey = () => JSON.stringify(o);
+  mat.customProgramCacheKey = () => JSON.stringify(o) + (CUT.nigh ? "a" : "") + (CUT.bad ? "b" : "");
   const mask = o.mask || null; if (o.mask) o = Object.assign({}, o, { mask: 1 });
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, own); if (mask) sh.uniforms.uMask = { value: mask };
@@ -178,7 +179,7 @@ vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd.xy; vRi = rd.zw;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") +
       (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : "") + (o.dye ? "varying vec3 vTop, vLeg;\n" : ""));
-    f = f.replace("#include <lights_fragment_begin>", SHADE).replace("#include <envmap_physical_pars_fragment>", BOUNCE); if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+    f = f.replace("#include <lights_fragment_begin>", CUT.nigh ? THREE.ShaderChunk.lights_fragment_begin : SHADE).replace("#include <envmap_physical_pars_fragment>", BOUNCE); if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
   float d = length(vWP - uCam - D * t), r = uFadeR * (.35 + .65 * t);
@@ -443,9 +444,9 @@ if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id +
   float d = length(vWP.xz - uCam.xz); float fg = 1. - exp(-pow(d / uFogD, 2.2)); vec3 vd = normalize(vWP - uCam);${o.lane || o.p ? `
   // hot pavement way down the road looks like water, because it's bouncing the sky. only the road does it, nothing on screen moves
   if (uHeat > .01) { float n = texture2D(uNoise, vec2(vd.x * 2.3 + vd.z * 1.7, vd.y * 9. + uT * .035)).r * .6 + texture2D(uNoise, vec2(vd.z * 5.1 - vd.x * 4.3, vd.y * 21. - uT * .06)).g * .4; outgoingLight = mix(outgoingLight, uFog, uHeat * .6 * smoothstep(50., 120., d) * smoothstep(.075, .035, -vd.y + (n - .5) * .09)); }` : ""} outgoingLight = mix(outgoingLight, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg);
-  if (${BAD("outgoingLight")}) outgoingLight = clamp(diffuseColor.rgb, 0., 1.) * (uSunL * max(uSunD.y, 0.) * .32 + uFog * .6); }      // about what plain daylight would've done to it
+${CUT.bad ? "" : `  if (${BAD("outgoingLight")}) outgoingLight = clamp(diffuseColor.rgb, 0., 1.) * (uSunL * max(uSunD.y, 0.) * .32 + uFog * .6);`} }      // about what plain daylight would've done to it
 #include <opaque_fragment>${o.road || o.ground ? "\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(uWet > .01 ? 60. : 3.));      // a dry street never gets brighter than this" : ""}`);
-    sh.vertexShader = v; sh.fragmentShader = f;
+    sh.vertexShader = v; sh.fragmentShader = CUT.bad ? "#define CUT_BAD\n" + f : f;
   };
   return mat;
 }
