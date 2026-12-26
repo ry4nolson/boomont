@@ -82,8 +82,8 @@ const TAMALE = (() => {
   const TALK = ["\"which one's my favorite? depends who's asking.\"", "\"that one says leave me alone. that one says come on in. you gotta read the whole truck.\"", "\"i don't do politics.\" there's fifteen flags.", "\"that one's a no flags flag. somebody had to say it.\"", "\"the flags are free speech. the tamales are twelve dollars.\"", "\"i had one flag. it looked lonely.\"", "\"gas mileage? four. three if it's windy.\"", "\"no rules. there's a line though. get in it.\" there's no line.", "\"you agree with that one? then you're gonna hate that one.\""];
   const DRIVE = ["somebody honked. you don't know which flag it was for.", "a guy gave you a thumbs up. then he read the other side.", "you can't see out the back. neither could he.", "somebody honked. there's a flag against that."];
   function buy(p, now) {
-    if (!spot || !home()) { if (p.used > now || !working()) return ""; p.used = now + 5; return "\"somebody took my truck. which way? look for the flags.\""; }
-    if (!working()) { if (p.used > now || !isOpen()) return ""; p.used = now + 4; return "nobody's selling. the flags are still going."; } return PERKS.eat(p, now);
+    if (!home()) return working() ? "\"somebody took my truck. which way? look for the flags.\"" : "";
+    if (!working()) return guy && !guy.down ? "he'll be back. he left the flags." : guy || !isOpen() ? "nobody's selling. the flags are still going." : ""; return PERKS.eat(p, now);
   }
   function park(x, y, road, town) {
     if (spot) leave(spot.town); const q = snapToRoad(x, y, 60, 7), a = road + Math.PI / 2, dx = q.x - x, dy = q.y - y, side = dx * Math.cos(a) + dy * Math.sin(a) > 0 ? 1 : -1, d = Math.hypot(dx, dy) || 1, k = Math.min(1, 4.5 / d);
@@ -95,7 +95,7 @@ const TAMALE = (() => {
   // the truck comes back like the golf cart does: once you've left it somewhere and gone off
   function keep() {
     truck = cars.find(v => mine(v) && !v.away && !v.gone) || null; if (truck) { truck.tamale = 1; truck.keep = 1; if (truck === car || truck.mission || home()) return; } if (!spot) return;
-    const off = q => Math.hypot(q.x - player.x, q.y - player.y), out = q => far > 60 || NPC.hiddenSpot(q.x, q.y, 6); if (off(spot) > 700 || truck && (off(truck) < (truck.dead ? 60 : NEARBY) || !out(truck)) || !out(spot) || off(spot) < 6 || cars.some(c => c !== truck && Math.hypot(c.x - spot.x, c.y - spot.y) < 4.6)) return;
+    const off = q => Math.hypot(q.x - player.x, q.y - player.y), out = q => far > 60 || NPC.hiddenSpot(q.x, q.y, 6); if (!truck && off(spot) > 700 || truck && (off(truck) < (truck.dead ? 60 : NEARBY) || !out(truck)) || !out(spot) || off(spot) < 6 || cars.some(c => c !== truck && Math.hypot(c.x - spot.x, c.y - spot.y) < 4.6)) return;
     if (truck) scrap(truck); truck = makeVehicle("pickup", spot.x, spot.y, spot.a, { color: PAINT, tamale: 1, keep: 1, lock: 0, hp: VEH.pickup.hp * 0.55, bent: [0.55, 0.15, 0.4, 0.3], gone_: 1 }); cars.push(truck);
   }
   let wasX = 0, wasY = 0;
