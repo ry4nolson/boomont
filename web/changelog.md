@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- stores have fronts now. about 4 in 10 had their back to the road, wahblues was one of them. doors and windows face the street, corner stores get glass on both sides, and you can see what they sell.
 - the science fair is methica's lab again.
 - picking who you play as makes sense now if you don't know any of us. it says who's real, who's made up, and that you can switch any time.
 - awful house is open. there's two of them, right across i-10 from each other, and each one's sign says the other one's better. they never close. get some hash browns, and after 11 at night somebody's fighting in the parking lot. there's one in avoider too.
