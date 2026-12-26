@@ -122,6 +122,7 @@ plain scripts, loaded in this order, all in `web/`:
 
 - `names.js` every parody name, all in one place, plus the parts of town. it's ryan's list, word for word. null means no sign
 - `refinery.js` the effoff refinery: racks, towers, tanks, flares
+- `lod.js` makes the simple versions of cars, people and props for when they're far off
 - `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
 - `flags.js` flags, pennants, for sale signs and billboards. `tall.js` water towers, and the interchange they started building
@@ -157,6 +158,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bikes.js` dirt bikes, quads, motorcycles, and whoever's sitting on one. `riders.js` is where they ride
 - `detour.js` the gps that keeps sending you down pinch-my-ass
 - `audio.js`, `hud.js`, `missions.js`, `nudge.js`
+- `pops.js` where messages go when you're driving on a phone, see "popups"
 - `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. jobs and big places pick their spots first, the small shops fit in around them. big means it's in `BIG` in places.js: a big place, one a job goes through, or somebody's house. a new shop needs nothing. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
 - `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. it's glowing orange for everything. on the minimap purple is a spot you picked and yellow is a job. if a place is in a parking lot or down a dirt road, the route goes in after it, but only close to the end, so nobody gets sent through a lot as a shortcut
 - `bump.js` what's solid, what breaks, and how things fall over
@@ -286,6 +288,10 @@ node tools/budget.js
 ```
 
 **only drawing what you can see.** trees, fences, cars, people and signs are each one big pile that covers every direction around you, and the graphics chip used to draw all of it twice, even the stuff behind the camera. now `sift` in `render3d.js` sorts each pile every frame: things that can throw a shadow into view, then things you can only see, and the rest gets skipped. the mirrors look the other way, so on their turn they get their own sort. if you add a new pile, make it with `inst` and finish it with `done` and it gets this for free. don't change `count` after that. if a shader moves something way outside its own shape, set `reach` on the mesh bigger or it'll blink out at the edge of the screen.
+
+**simple from far away.** anything new that shows up more than once around town has to come with simple versions for when it's far off. you don't make them, `lod.js` does. put it in a pile (`inst`, then `done`) and the first time it's needed a worker on the side takes corners out of it one at a time, the ones that matter least first. there's one version that's within 2 cm of the real thing, one within 6, and a third just for its shadow. each copy picks its own by how big it is on the screen, and it only switches once the difference is under about half a pixel, so nothing pops and up close it's still the real one. they share the big one's corners, so all they cost is a shorter list of triangles. it won't move a door line, slide paint around or bury a light.
+
+under 100 triangles gets skipped, it's not worth it. so do leaves, because they're cut out of a picture (plants.js has a near and a far one). if you've got something like that, make your own far version and set `whole` on the pile. type `LOD.on = false` in the console to see everything full size.
 
 **an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time. if a camera can't hold 30 either, it draws a tenth fewer pixels each way for a minute or so, and only goes down a graphics level if that isn't enough.
 
@@ -583,7 +589,7 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 - `BACK` in ron.js is his answers to corky's, by the same names. he answers about 6 in 10.
 - `KIND` in corky.js says which broken thing gets which posts. when two things happen at once, `RANK` picks.
 - anything else in the game can set them off: `CORKY.post("train")`, or `CORKY.post("truck", "ron")`. the name has to be in that one's `POSTS`.
-- one post every 38 seconds at most (the mayor's answer comes right after and doesn't count), five minutes before the same thing gets another one, and none on a job. on a phone it goes where monica's line goes, so they never stack up.
+- one post every 38 seconds at most (the mayor's answer comes right after and doesn't count), five minutes before the same thing gets another one, and none on a job. on a phone only one thing's up at a time, so they never stack up.
 - corky picks his own spots off the road work list, one every 420 meters or so, never on the interstate. the ribbons do the same, farther apart and never by corky. you can't hurt either one, they run and come back.
 - `PARK` in ron.js is where he parks. he takes the closest parking spot. you can have the truck, he's fine with it. drive through the ribbon, he's fine with that too.
 - city problems only. streets, ditches, lights, water, trash. no parties, no elections, no national anything, and nobody's crooked or bad at their job.
@@ -784,6 +790,18 @@ everybody else's tires hold as well as yours until you touch them. a hit sets `v
 a slick car doesn't get its grip back till it's done sliding. then `shaken` puts it back in its lane if it's on the road and pointed the right way. if not, it brakes, sits a couple seconds and drives back slow. if there's a building in the way or the car's too beat up, the driver gets out and leaves it there. chasing cops spin the same way.
 
 `node tools/shovecheck.js` shoves, taps and rear ends one of each on a straight street and says what broke. `--all` does every kind of car.
+
+## popups
+
+`web/pops.js`. on a phone nothing's allowed on you, your car or what you're riding, the road in front of you or a button. it knows where all of those are on the screen, tries every spot, and takes the closest clear one. so a new button or a new phone size doesn't need its own rule.
+
+- one at a time: whatever you just did, then a post, then the radio. a new instruction gets four seconds to itself first. on a job the instruction can share.
+- they go away up to 1.7 times faster the faster you're going, except on a job. one that's too long for a short screen shows three lines, then the rest.
+- tap one and it's gone. steering or looking around from on top of one still works.
+- `HUD.toast` is for things you need to know. `HUD.chat` is for people talking and place names. chat never knocks out a toast, and it's off with popups on "just what matters" in the pause menu. so are the posts, the radio captions (you still hear them) and people calling with jobs.
+- a shop, hoops, the crowbar and a computer screen keep everything where it always was.
+
+`node tools/popupcheck.js`, eight phone sizes, about three minutes. `node tools/popupcheck.js 393x660` for one.
 
 ## the missions
 

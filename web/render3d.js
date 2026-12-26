@@ -182,35 +182,45 @@ const R3 = (() => {
   // these meshes hold everything around you, 360 degrees, and three.js would draw every copy, twice. so each one gets sorted first:
   // copies that can throw a shadow into view, then copies you can only see, and the rest doesn't get drawn or sent to the chip at all.
   // the shadow pass stops after the first bunch
-  const eyes = new THREE.Frustum(), mirE = new THREE.Frustum(), moving = [], sx3 = new THREE.Vector3(), sy3 = new THREE.Vector3(), seen = []; let mirOn = false, sunSpan = 0, sunX = 0, sunY = 0, sightN = 0, sightK = "";
+  const eyes = new THREE.Frustum(), mirE = new THREE.Frustum(), moving = [], kids = [], sx3 = new THREE.Vector3(), sy3 = new THREE.Vector3(), seen = []; let mirOn = false, sunSpan = 0, sunX = 0, sunY = 0, sightN = 0, sightK = "";
   function sight(sd, x, y, span, mirror) {
     eyes.setFromProjectionMatrix(M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); mirOn = !!mirror; if (mirror) mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse));
     sx3.set(0, 1, 0).cross(sd).normalize(); sy3.copy(sd).cross(sx3); sunX = x * sx3.x + y * sx3.z; sunY = x * sy3.x + y * sy3.z; sunSpan = span + 1;
-    const k = camera.matrixWorldInverse.elements.join() + camera.projectionMatrix.elements[0] + "," + camera.projectionMatrix.elements[5] + "," + sunX + "," + sunY + "," + span; if (k !== sightK) { sightK = k; sightN++; }
+    sharp = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; sharpM = mirror ? mirror.projectionMatrix.elements[5] * 88 : 0;
+    const k = camera.matrixWorldInverse.elements.join() + camera.projectionMatrix.elements[0] + "," + camera.projectionMatrix.elements[5] + "," + sunX + "," + sunY + "," + span + LOD.on; if (k !== sightK) { sightK = k; sightN++; }
   }
   const inside = (f, x, y, z, r) => { for (const p of f.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return true; };
+  // how many pixels a meter is at one meter off, for you and for the mirrors
+  let sharp = 0, sharpM = 0; const pass_ = new Uint8Array(4096), tally = [0, 0, 0];
+  // the simpler versions of a pile, out of lod.js. each one's a pile of its own that borrows the big one's points. leaves are cut out of a
+  // picture, and those already come in near and far (plants.js). anything small enough isn't worth it
+  function simple(m) {
+    const g = m.geometry; if (m.lod !== undefined && m.lodOf === g) return m.lod; if (m.lod) for (const f of m.lod) if (f) { scene.remove(f); f.dispose(); } m.lod = null; m.lodOf = g; const A = g.attributes, tris = (g.index ? g.index.count : A.position.count) / 3;
+    if (m.whole || tris < 100 || m.customDepthMaterial && !(A.grp && A.skI)) return null;
+    LOD.ask(g, l => { if (m.lodOf !== g || !m.parent) return; let was = tris; g.simple = l.map(a => new THREE.BufferAttribute(a, 1)); m.lod = g.simple.slice(0, -1).map(ix => {
+      const n = ix.count / 3; if (n > was * 0.75) return null; was = n; const q = new THREE.BufferGeometry(); for (const k in A) if (!m.A[k]) q.setAttribute(k, A[k]); q.setIndex(ix); q.simple = g.simple; q.boundingSphere = g.boundingSphere; const f = new THREE.InstancedMesh(q, m.material, m.max); f.instanceMatrix.setUsage(THREE.DynamicDrawUsage); f.frustumCulled = false; f.receiveShadow = m.receiveShadow; f.renderOrder = m.renderOrder; f.customDepthMaterial = m.customDepthMaterial; f.count = f.casts = f.shown = 0; f.tris = n; f.bufs = [f.instanceMatrix];
+      for (const k in m.A) { const b = new THREE.InstancedBufferAttribute(new Float32Array(m.A[k].array.length), m.A[k].itemSize); b.setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, b); f.bufs.push(b); } f.order = new Uint16Array(m.max); f.name = m.name && m.name + " simple"; kids.push(f); scene.add(f); return f; }); m.lodTris = tris; });
+    m.addEventListener("dispose", () => { for (const f of m.lod || []) if (f) { scene.remove(f); f.dispose(); kids.splice(kids.indexOf(f), 1); } m.lod = null; }); return null;
+  }
   // all: everything, for the height map. mir: only what's in the mirrors, for their turn
   function sift(m, all, mir) {
-    const n = m.n, a = m.src[0], B = m.bufs, G = m.geometry; if (!m.reach) { if (!G.boundingSphere) G.computeBoundingSphere(); m.reach = G.boundingSphere.center.length() + G.boundingSphere.radius + 0.3; }
-    let s = 0, v = 0; seen.length = 0; const order = m.order;
+    const n = m.n, a = m.src[0], G = m.geometry; if (!m.reach) { if (!G.boundingSphere) G.computeBoundingSphere(); m.reach = G.boundingSphere.center.length() + G.boundingSphere.radius + 0.3; }
+    const L = LOD.on && n ? simple(m) : null, e = camera.matrixWorld.elements, px = mir ? sharpM : sharp; tally[0] = tally[1] = tally[2] = 0; let any = 0;
     for (let i = 0; i < n; i++) {
-      if (all) { order[s++] = i; continue; } if (mir ? m.hide || m.close : m.skip && m.skip[i]) continue; const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], R = m.reach * Math.sqrt(Math.max(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10]));
-      if (mir) { if (inside(mirE, x, y, z, R)) order[s++] = i; continue; }
-      if (m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) order[s++] = i;
-      else if (!m.hide && inside(eyes, x, y, z, R)) seen[v++] = i;
+      pass_[i] = 0; if (all) { pass_[i] = 4; tally[0]++; any++; continue; } if (mir ? m.hide || m.close : m.skip && m.skip[i]) continue; const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], big = Math.sqrt(Math.max(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10])), R = m.reach * big;
+      if (mir) { if (!inside(mirE, x, y, z, R)) continue; pass_[i] = 8; }
+      else if (m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) pass_[i] = 4;
+      else if (!m.hide && inside(eyes, x, y, z, R)) pass_[i] = 8; else continue;
+      any++; let k = 0; if (L) { const d = Math.max(0.5, Math.hypot(x - e[12], y - e[13], z - e[14]) - R), miss = big * px / d; if (L[1] && LOD.OFF[1] * miss < LOD.PX) k = 2; else if (L[0] && LOD.OFF[0] * miss < LOD.PX) k = 1; } pass_[i] |= k; tally[k]++;
     }
-    for (let i = 0; i < v; i++) order[s + i] = seen[i]; m.casts = s; m.count = s + v; m.shown = m.hide && !(all && FLOOD.y) ? 0 : m.count; m.visible = m.count > 0; m.sightN = sightN; if (!m.count) return;
-    B.forEach((b, k) => { const q = b.itemSize, d = b.array, f = m.src[k]; for (let i = 0; i < m.count; i++) { let o = order[i] * q, t = i * q; for (let j = 0; j < q; j++) d[t++] = f[o++]; } b.updateRange.offset = 0; b.updateRange.count = m.count * q; b.needsUpdate = true; });
-  }
-  // what a thing looks like to its shadow. one dot of the shadow picture is about 9 cm on the ground when you're down low, so corners closer
-  // together than that get pulled into one and whatever goes flat gets left out. it's the same model with a shorter list of triangles, so it's
-  // nearly free to keep. your own car and the ones next to you stay finer. leaves are cut out of a picture, so they can't do this
-  function plain(m) {
-    const g = m.geometry, A = g.attributes, folk = A.grp && A.skI; if (m.customDepthMaterial && !folk) return null; const p = A.position, ix = g.index, n = ix ? ix.count : p.count; if (n < 300) return null;
-    const c = (folk ? 12000 * 0.05 : A.zone && m.material.side === THREE.DoubleSide ? 0.06 : 0.1), first = new Map(), to = new Int32Array(p.count).fill(-1), out = [], had = new Set();
-    const of = i => { if (to[i] >= 0) return to[i]; let k = ((Math.round(p.getX(i) / c) + 1024) * 2048 + Math.round(p.getY(i) / c) + 1024) * 2048 + Math.round(p.getZ(i) / c) + 1024; if (folk) k = (k * 256 + folk.getX(i)) * 8 + A.grp.getX(i); const j = first.get(k); if (j === undefined) first.set(k, i); return to[i] = j ?? i; };
-    for (let t = 0; t < n; t += 3) { let a = of(ix ? ix.getX(t) : t), b = of(ix ? ix.getX(t + 1) : t + 1), d = of(ix ? ix.getX(t + 2) : t + 2); if (a === b || b === d || a === d) continue; while (a > b || a > d) [a, b, d] = [b, d, a]; const k = (a * p.count + b) * p.count + d; if (!had.has(k)) { had.add(k); out.push(a, b, d); } }
-    return out.length > n * 0.8 ? null : new THREE.BufferAttribute(p.count < 65536 ? new Uint16Array(out) : new Uint32Array(out), 1);
+    // a version nobody much needs isn't worth another trip to the chip. those go in with the next better one
+    let to2 = 2, to1 = 1; if (L) { const T = [m.lodTris, L[0] ? L[0].tris : m.lodTris]; if (tally[2] && tally[2] * (T[1] - L[1].tris) < 800) { to2 = L[0] ? 1 : 0; tally[to2] += tally[2]; tally[2] = 0; } if (tally[1] && tally[1] * (T[0] - T[1]) < 800) { to1 = 0; tally[0] += tally[1]; tally[1] = 0; if (to2 === 1) to2 = 0; } }
+    for (let k = 0; k < 3; k++) {
+      const f = k ? m.lod && m.lod[k - 1] : m; if (!f) continue; const order = f.order; let s = 0, v = 0; seen.length = 0; if (tally[k]) for (let i = 0; i < n; i++) { const q = pass_[i]; if (!q) continue; const w = q & 3; if ((w === 2 ? to2 : w === 1 ? to1 : 0) !== k) continue; if (q & 4) order[s++] = i; else seen[v++] = i; }
+      for (let i = 0; i < v; i++) order[s + i] = seen[i]; f.casts = s; f.count = s + v; f.shown = m.hide && !(all && FLOOD.y) ? 0 : f.count; f.visible = f.count > 0; if (k) { f.layers.mask = m.layers.mask; f.castShadow = m.castShadow; } if (!f.count) continue;
+      f.bufs.forEach((b, j) => { const q = b.itemSize, d = b.array, g = m.src[j]; for (let i = 0; i < f.count; i++) { let o = order[i] * q, t = i * q; for (let h = 0; h < q; h++) d[t++] = g[o++]; } b.updateRange.offset = 0; b.updateRange.count = f.count * q; b.needsUpdate = true; });
+    }
+    m.sightN = sightN;
   }
   // the pile's finished for now. keep a copy, since the sorting shuffles it
   function done(m) { if (!m.src) { m.bufs = [m.instanceMatrix, ...Object.values(m.A)]; m.src = m.bufs.map(b => new Float32Array(b.array.length)); m.order = new Uint16Array(m.max); moving.push(m); } m.n = m.count; m.bufs.forEach((b, k) => { const e = m.n * b.itemSize, d = m.src[k], f = b.array; for (let i = 0; i < e; i++) d[i] = f[i]; }); sift(m); }
@@ -229,7 +239,7 @@ const R3 = (() => {
     const lc = TEX.leaf.c, li = lc.getContext("2d").getImageData(0, 0, lc.width, lc.height), ld = new Uint8Array(li.data.length); for (let y = 0; y < lc.height; y++) for (let x = 0, w = lc.width; x < w; x++) { const i = (y * w + x) * 4, o = ((lc.height - 1 - y) * w + x) * 4, a = li.data[i + 3], v = a > 40 ? li.data[i] : 90; ld[o] = ld[o + 1] = ld[o + 2] = v; ld[o + 3] = a; }
     const lt = new THREE.DataTexture(ld, lc.width, lc.height, THREE.RGBAFormat); lt.generateMipmaps = true; lt.minFilter = THREE.LinearMipmapLinearFilter; lt.magFilter = THREE.LinearFilter; lt.anisotropy = 2; lt.needsUpdate = true;
     const lm = patch(new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 }), { leaf: 1, fade: 1 }), leafDepth = map => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); }; return d; }, ld2 = leafDepth(lt);
-    lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pear", 60], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); } low = PLANTS.init(inst, trees); GRASS.init(scene); GANTRY.init(scene); BOARDS.init(scene);
+    lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pear", 60], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); } low = PLANTS.init(inst, trees); for (const k in low) low[k].near.whole = low[k].far.whole = true; GRASS.init(scene); GANTRY.init(scene); BOARDS.init(scene);
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
     for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "jug", "spool", "drum", "tv", "gun", "heart", "vest", "cash", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "stick", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...Object.keys(YARD.FAR).map(k => k + "~"), ...SPOTS.KINDS, ...HOMES.KINDS, ...DANCE.KINDS, ...WORKS.KINDS, ...DANILE.KINDS, ...TRAINS.KINDS]) props[k] = known(k, propGeometry(YARD.FAR[k] ? k + "~" : k), pm, k === "lamp" || k === "stick" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k === WORKS.MANY || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     // the yard is a lot of sculpting, so it gets made a piece at a time while you're looking at the title screen. until then it's the rough ones
@@ -283,7 +293,9 @@ const R3 = (() => {
   // ---------------------------------------------------------------- setup
   function init() {
     renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
-    renderer.shadowMap.enabled = true; { const f = renderer.shadowMap.render; renderer.shadowMap.render = (...a) => { const swap = [], dot = sun.shadow.camera.right * 2 / quality.shadow; let n = 0; for (const m of moving) { m.count = m.casts; const g = m.geometry; if (!m.casts || dot < 0.07 || g.plain === null) continue; if (!g.plain) { if (n++ > 2) continue; g.plain = plain(m); if (!g.plain) continue; } swap.push(g, g.index); g.index = g.plain; } f.apply(renderer.shadowMap, a); for (let i = 0; i < swap.length; i += 2) swap[i].index = swap[i + 1]; for (const m of moving) m.count = m.shown; }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
+    renderer.shadowMap.enabled = true; { const f = renderer.shadowMap.render, piles = g => { for (const m of moving) g(m); for (const m of kids) g(m); };
+      // one dot of the shadow picture is about 9 cm on the ground when you're down low, so shadows come off the simplest version no matter how close you are
+      renderer.shadowMap.render = (...a) => { const swap = [], rough = sun.shadow.camera.right * 2 / quality.shadow > 0.07; piles(m => { m.count = m.casts; const g = m.geometry, q = g.simple; if (LOD.on && rough && q && m.casts) { swap.push(g, g.index); g.index = q[q.length - 1]; } }); f.apply(renderer.shadowMap, a); for (let i = 0; i < swap.length; i += 2) swap[i].index = swap[i + 1]; piles(m => { m.count = m.shown; }); }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
     $("gl").appendChild(renderer.domElement);
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 3000);
     hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target); for (const l of [hemi, sun]) l.layers.enable(4); shadowRoom();

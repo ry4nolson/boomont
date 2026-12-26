@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - 11th hour goes under i-10 now and keeps going, all the way up to fine print, with a whole neighborhood off of it. the tornado, famished hamish's and the whispering overpass moved up there, where they should've been.
+- the house with the giant skeleton has a name now. it's No HOA, and it's on the map, so you can tap it and go straight there.
 - the tornado's open, on 11th hour by i-10. there's a band out in the lot from 8 at night till 2, and you'll hear it before you see it. pull in for a minute and your ears ring. so does your horn, and for two minutes it moves traffic.
 - boomont's got a mayor. ron south. he's in his truck in a full suit filming himself, or he's cutting a ribbon on something that didn't need one. when corky posts about a problem, ron posts that it's going great.
 - corky's got his hat now, and the mustache to go with it. he's friendlier too. he still can't stand a pothole.
@@ -16,6 +17,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- messages on a phone don't sit on top of you, your car or the road anymore, driving or walking. they go wherever there's room, one at a time, and gone sooner when you're moving. tap one to get rid of it. there's a popups switch in the menu if you want fewer.
 - the grass looks like grass. it used to quit about 20 yards out and turn into a golf course, and at night the blades glowed. now it goes way out there, it's the right color, and nobody's watering it.
 - three more people you can be: jessica, mary and spade. jessica's by the mall, mary's by the bakery, and spade's got headphones on. the bars and the tattoo shops won't let spade in.
 - on the big map, jobs, big places and everybody's houses always get their name now, even on a small phone. the little shops fit in where there's room, and the rest show up when you zoom in.

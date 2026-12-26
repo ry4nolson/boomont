@@ -22,7 +22,7 @@ const NUDGE = (() => {
     if (show) return party(dt); if (!due) due = SAVE.crime ? SOON : FIRST; if (had < 0) had = done(); if (!clear()) { if (MISSIONS.cur) up = 0; ready = 0; return; }
     if (all()) { if (!(SAVE.won >= MISSIONS.list.length) && (ready += dt) > 1.5) win(); return; }
     if (done() > had) { had = done(); no = 0; rest(1e9); return offer(true); }      // just finished one. the next one's already calling
-    if (up > 0) { if ((up -= dt) <= 0) rest(Math.min(MOST, 180 * ++no)); } else if ((quiet += dt) > due) offer();
+    if (up > 0) { if ((up -= dt) <= 0) rest(Math.min(MOST, 180 * ++no)); } else if (!POPS.few() && (quiet += dt) > due) offer();      // fewer popups means nobody calls. the jobs are still on the map and in the menu
   });
 
   // ---------------------------------------------------------------- you win

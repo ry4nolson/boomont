@@ -156,7 +156,7 @@ const BRAWL = (() => {
     if (b.phase === "talk") { if (b.t > 0) return; while (b.f.length < 2) { const p = pickOne(b); if (!p) return void (b.t = 1); ready(p); b.f.push(p); } b.f.forEach(p => { p.brawl.hp = Math.max(p.brawl.hp, 45); p.brawl.cd = rand(0.6, 1.3); }); b.phase = "spar"; loud(b, 0.6); }
     else if (b.phase === "spar") { if (!x || !y) { b.phase = "talk"; b.t = 1; return; } spar(b, x, y, dt); if (!y.down) spar(b, y, x, dt); const lost = x.down ? x : y.down ? y : null; if (lost) { b.f = b.f.filter(p => p !== lost); b.phase = "won"; b.t = 5; } }
     else if (b.phase === "won") { const p = b.f[0]; if (p) { p.stance = 0; p.pose = b.t > 1.5 ? 2 : 0; p.jolt = undefined; p.amp = 0; } if (b.t <= 0) { b.phase = "talk"; b.t = 0.5; if (p && ++p.brawl.won > 2) b.f = []; } }
-    if (b.phase === "spar" && Math.random() < dt * 0.07 && D(b, car) < 22) HUD.toast(pick(YELL), 2.4);
+    if (b.phase === "spar" && Math.random() < dt * 0.07 && D(b, car) < 22) HUD.chat(pick(YELL), 2.4);
   }
 
   // ---------------------------------------------------------------- your side of it
@@ -213,7 +213,7 @@ const BRAWL = (() => {
     if (foe && foe.brawl && foe.brawl.b === b) {
       if (!can(b)) { quit(); b.phase = "won"; b.t = 3; return; } if (D(b, player) > R + 3) { quit("you left. they're going to talk about that."); b.phase = "won"; b.t = 4; round = 0; return; }
       grace -= dt; player.stance = 1; const q = foe.brawl; if (Math.hypot(player.vx, player.vy) < 7) { s.aimT = Math.max(s.aimT || 0, 0.12); face_(player, foe, dt * 10); } if (grace > 0) { face_(foe, player, dt * 6); foe.stance = 1; if (D(foe, b) > R - 0.4) walk(foe, b.x, b.y, 1.8, dt); else foe.amp = 0; } else { if (q.guard > 0) q.swing = q.swing > 0 ? q.swing : 0; spar(b, foe, player, dt); }
-      if (Math.random() < dt * 0.09) HUD.toast(pick(YELL), 2.2); return;
+      if (Math.random() < dt * 0.09) HUD.chat(pick(YELL), 2.2); return;
     }
     if (b.phase === "next") { b.t -= dt; if (!inside && D(b, player) > R + 0.4) { b.phase = "won"; b.t = 1.5; HUD.toast(`you're done. ${round} in a row.`, 3); round = 0; left = true; return; } if (b.t <= 0) { const p = pickOne(b); if (p && can(b)) next(b, p, 1.4); else b.t = 0.6; } return; }
     if (b.phase === "champ") { b.hype = 1; if ((b.t -= dt) <= 0) { b.phase = "talk"; b.t = 5; left = true; } return; }

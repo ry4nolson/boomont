@@ -1,7 +1,7 @@
 // everything on the glass: title, minimap with gps, stars, health, money, objectives, the pause menu.
 "use strict";
 const HUD = (() => {
-  const el = {}, id = n => el[n] || (el[n] = $(n)); let ctx, mc, bigOpen = false, mini, miniS = 0.17, toastT = 0, bigT = 0, objT = 0, waypoint = null, route = null, routeT = 0, cashShown = SAVE.cash;
+  const el = {}, id = n => el[n] || (el[n] = $(n)); let ctx, mc, bigOpen = false, mini, miniS = 0.17, toastT = 0, bigT = 0, objT = 0, small = false, read = false, waypoint = null, route = null, routeT = 0, cashShown = SAVE.cash;
   const hide = (n, h) => { const e = id(n); if (e.hidden !== h) e.hidden = h; }, text = (n, t) => { const e = id(n); if (e._t !== t) { e._t = t; e.textContent = t; } };
 
   const roadName = n => streetName(n);
@@ -50,10 +50,10 @@ const HUD = (() => {
   }
   // a landmark's name in its own sign colors
   const nameWide = (g, n, f) => { g.font = `800 ${f}px "Barlow Condensed", sans-serif`; return n === "HELL" ? TEX.hellWide(f * 0.62, f * 0.14) : TEX.nameWide(g, n, f); };
-  function tag(g, l, x, y, f) { const w = nameWide(g, l.n, f) + f * 0.8, h = f * 1.3; g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(x - w / 2 - f * 0.14, y - h / 2 - f * 0.14, w + f * 0.28, h + f * 0.28); g.fillStyle = l.look[0]; g.fillRect(x - w / 2, y - h / 2, w, h); if (l.n === "HELL") return TEX.hell(g, x, y, f * 0.86, f * 0.62, f * 0.14, l.look[1]); g.fillStyle = l.look[1]; g.textAlign = "center"; g.textBaseline = "middle"; TEX.name(g, l.n, x, y + f * 0.05, f); }
+  function tag(g, l, x, y, f, snug) { const w = nameWide(g, l.n, f) + f * (snug ? 0.7 : 0.8), h = f * 1.3, e = f * (snug ? 0.05 : 0.14); g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(x - w / 2 - e, y - h / 2 - e, w + e * 2, h + e * 2); g.fillStyle = l.look[0]; g.fillRect(x - w / 2, y - h / 2, w, h); if (l.n === "HELL") return TEX.hell(g, x, y, f * 0.86, f * 0.62, f * 0.14, l.look[1]); g.fillStyle = l.look[1]; g.textAlign = "center"; g.textBaseline = "middle"; TEX.name(g, l.n, x, y + f * 0.05, f); }
   // everything with a dot on the big map, and where its name went. in screen pixels. tags.js does the thinking, this says what's what
   const HAVE = { spray: "the paint shop", pawn: "the pawn shop" }, WALLS = ["b-closemap", "b-zin", "b-zout", "mapgo", "spots", "maphelp"], slots = new Map(), wide = new Map(); let marks = [], names = [], walls = [], corner = [0, 0, 40];
-  const sizeOf = l => { const h = innerHeight, less = h < 400 ? 4 : h < 500 ? 3 : 0, f = l.look ? (l.n === "HELL" ? 21 : 15) - less : 15 - Math.max(0, less - 1), k = l.n + f; if (!wide.has(k)) { const g = ctx; g.save(); g.font = `800 ${f}px "Barlow Condensed", sans-serif`; wide.set(k, l.look ? nameWide(g, l.n, f) + f * 1.1 : g.measureText(l.n).width + 5); g.restore(); } return [wide.get(k), f * (l.look ? 1.6 : 1.25), f]; };
+  const sizeOf = l => { const h = innerHeight, less = h < 400 ? 4 : h < 500 ? 3 : 0, f = l.look ? (l.n === "HELL" ? 21 : 15) - less : 15 - Math.max(0, less - 1), snug = h < 400, k = l.n + f; if (!wide.has(k)) { const g = ctx; g.save(); g.font = `800 ${f}px "Barlow Condensed", sans-serif`; wide.set(k, l.look ? nameWide(g, l.n, f) + f * (snug ? 0.8 : 1.1) : g.measureText(l.n).width + 5); g.restore(); } return [wide.get(k), f * (l.look ? (snug ? 1.4 : 1.6) : 1.25), f]; };      // snug: the smallest phones are about full, so the boxes get tighter and the letters stay the same
   function layMap(quick) {
     const W = innerWidth, H = innerHeight, X = x => (x - view.x) * view.s + W / 2, Y = y => (y - view.y) * view.s + H / 2, add = (x, y, r, col, ch, q, more) => { const m = { x: X(x), y: Y(y), r, col, ch, q, ...more }; if (m.x > -40 && m.x < W + 40 && m.y > -40 && m.y < H + 40) marks.push(m); }; marks = [];
     const shops = GAME.places.filter(p => SAVE.crime || p.n), same = l => shops.find(p => p.n === l.n && Math.hypot(p.x - l.x, p.y - l.y) < 150);      // a landmark that's also a shop only gets the one marker
@@ -72,7 +72,7 @@ const HUD = (() => {
     const line = (a, b, c, e) => { g.beginPath(); g.moveTo(a * d, b * d); g.lineTo(c * d, e * d); g.stroke(); }; g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1.5 * d;
     for (const m of marks) if (Math.hypot(m.x - m.ox, m.y - m.oy) > 5) { line(m.x, m.y, m.ox, m.oy); g.fillStyle = "#fff"; g.beginPath(); g.arc(m.ox * d, m.oy * d, 2 * d, 0, 7); g.fill(); } for (const l of names) if (l.box) line(...l.line);
     for (const m of marks) if (!m.me) dot(g, m.x * d, m.y * d, m.col, m.ch, m.r * d);
-    for (const l of names) if (l.box) { const x = (l.box[0] + l.w / 2) * d, y = (l.box[1] + l.h / 2) * d; if (l.l.look) { tag(g, l.l, x, y, l.f * d); continue; } g.font = `800 ${l.f * d}px "Barlow Condensed", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.strokeStyle = "rgba(0,0,0,.8)"; g.lineWidth = 4 * d; g.strokeText(l.l.n, x, y); g.fillStyle = "#ffe2b0"; g.fillText(l.l.n, x, y); }
+    for (const l of names) if (l.box) { const x = (l.box[0] + l.w / 2) * d, y = (l.box[1] + l.h / 2) * d; if (l.l.look) { tag(g, l.l, x, y, l.f * d, innerHeight < 400); continue; } g.font = `800 ${l.f * d}px "Barlow Condensed", sans-serif`; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.strokeStyle = "rgba(0,0,0,.8)"; g.lineWidth = 4 * d; g.strokeText(l.l.n, x, y); g.fillStyle = "#ffe2b0"; g.fillText(l.l.n, x, y); }
   }
   // what's under a finger. a name if it's right on one, or the closest marker. null means it's just a street
   function under(x, y, far = 22) {
@@ -139,12 +139,13 @@ const HUD = (() => {
   // a controller button while you're in one. true if the shop used it
   function shopPad(c) { const s = GAME.shop, d = { PadLeft: -1, PadUp: -2, PadRight: 1, PadDown: 2 }[c]; if (!s) return false; if (c === "PadA") GAME.buy(at); else if (d) { at = (at + d + s.wares.length) % s.wares.length; SFX.tick(); } else return false; counter(); return true; }
   // on a phone a long objective covers the road, so it goes away once you've had time to read it. it's back when you stop, or in the pause menu. short ones stay
-  function objFade(dt) { const t = id("obj").textContent; if (!t || !touch.on || bigT > 0) return; objT = Math.hypot(car.vx, car.vy) < 1 ? Math.max(0, objT - dt * 8) : objT + dt; hide("obj", t.length > 45 && objT > 10); }
+  // tap it and it's gone the same way
+  let readT = 0; function objFade(dt) { const t = id("obj").textContent; if (!t || bigT > 0) return; const still = Math.hypot(car.vx, car.vy) < 1; if (read) { if ((readT += dt) < 3 || !still) return hide("obj", true); read = false; hide("obj", false); } readT = 0; if (!touch.on) return; if (!still && !POPS.seen("obj")) return; objT = still ? Math.max(0, objT - dt * 8) : objT + dt; hide("obj", t.length > 45 && objT > 10); }
   // on a phone the radio is one line at a time, like subtitles, so it doesn't cover the road. each bit is [words, how far into the call it's done, 0 to 1]
   let bits = [], bitT = 0, bitS = 0;
   function oneLine(t, who) {
     const e = id("scan"), c = getComputedStyle(e), wide = n => { ctx.save(); ctx.font = `${c.fontWeight} ${c.fontSize} ${c.fontFamily}`; const w = ctx.measureText(n).width; ctx.restore(); return w; };
-    const room = Math.max(120, (id("low").clientWidth || 300) - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - parseFloat(c.borderLeftWidth) - wide(who + "  ") - 10), out = [];
+    const room = Math.max(120, (POPS.on ? Math.min(420, innerWidth - 40) : id("low").clientWidth || 300) - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight) - parseFloat(c.borderLeftWidth) - wide(who + "  ") - 10), out = [];
     const pack = (l, max) => { const o = []; for (const w of l) { const n = o.length && o[o.length - 1] + " " + w; if (n && wide(n) <= max) o[o.length - 1] = n; else o.push(w); } return o; };
     // as few lines as it takes, cut about even, so there's never one word left by itself
     const even = l => { let best = pack(l, room); for (let m = room - 8; m > 60 && best.length > 1; m -= 8) { const o = pack(l, m); if (o.length > best.length) break; best = o; } return best; };
@@ -153,8 +154,8 @@ const HUD = (() => {
   }
   function radio(dt) { if (bits.length < 2 || !bitS) return; bitT += dt; if (bitT > bitS * bits[0][1]) { bits.shift(); text("said", bits[0][0]); } }
   function update(dt) {
-    objFade(dt); radio(dt);
-    const S = GAME.S; if (toastT > 0 && (toastT -= dt) <= 0) id("toast").classList.remove("on"); if (bigT > 0 && (bigT -= dt) <= 0) { id("big").classList.remove("on"); document.body.classList.remove("cine"); }
+    objFade(dt); radio(dt); POPS.step(dt);
+    const S = GAME.S; if (toastT > 0 && (toastT -= dt * POPS.rush()) <= 0) id("toast").classList.remove("on"); if (bigT > 0 && (bigT -= dt) <= 0) { id("big").classList.remove("on"); document.body.classList.remove("cine"); }
     if ((radarT -= dt) <= 0) { radarT = 1 / 30; radar(); } gps(dt); if (bigOpen) return; const inCar = car !== player; hide("speedo", !inCar); if (inCar) text("mph", String(Math.round(Math.hypot(car.vx, car.vy) * MPS2MPH)));
     if (cashShown !== SAVE.cash) { const d = SAVE.cash - cashShown; cashShown += Math.abs(d) < 3 ? d : Math.round(d * Math.min(1, dt * 7)) || Math.sign(d); text("cash", "$" + cashShown.toLocaleString("en-US")); }
     if ((slow -= dt) > 0) return; slow = 0.1; id("hp").style.width = clamp(player.hp, 0, 100) + "%"; id("ap").style.width = S.armor + "%"; id("carhp").style.width = inCar ? clamp(car.hp / car.spec.hp * 100, 0, 100) + "%" : "0"; id("vitals").classList.toggle("low", player.hp < 30);
@@ -171,12 +172,15 @@ const HUD = (() => {
       c.addEventListener("pointerdown", down); c.addEventListener("pointermove", move); c.addEventListener("pointerup", up); c.addEventListener("pointercancel", up); c.addEventListener("wheel", e => zoomMap(e.deltaY > 0 ? 0.87 : 1.15, e.clientX, e.clientY), { passive: true });
       id("b-jump").onclick = () => pick && MAIN.jump(pick.x, pick.y, pick.k); id("b-zin").onclick = () => zoomMap(1.5); id("b-zout").onclick = () => zoomMap(1 / 1.5);
       id("b-save").onclick = () => { if (!pick) return; const n = pick.n || streetAt(pick.x, pick.y); if (!SAVE.spots.some(q => Math.hypot(q.x - pick.x, q.y - pick.y) < 15)) { SAVE.spots.push({ n, x: Math.round(pick.x), y: Math.round(pick.y), k: pick.k }); if (SAVE.spots.length > 6) SAVE.spots.shift(); save(); } spots(); drawBig(); }; },
-    toast(t, s = 2.6) { text("toast", t); id("toast").classList.add("on"); toastT = s; },
+    toast(t, s = 2.6) { text("toast", t); id("toast").classList.add("on"); toastT = s; small = false; },
+    // somebody talking, or something you'd be fine not knowing. it won't knock out a real one, and it's off if you asked for fewer popups
+    chat(t, s) { if (POPS.few() || toastT > 0 && !small) return; api.toast(t, s); small = true; },
+    hush() { toastT = 0; id("toast").classList.remove("on"); }, gotIt() { read = true; hide("obj", true); },
     big(t, col = "#ffb03a", sub = "", s = 3.4) { text("bigt", t); text("bigs", sub); id("bigt").style.color = col; id("big").classList.add("on"); document.body.classList.add("cine"); bigT = s; },
     stars(n) { id("stars").innerHTML = [0, 1, 2, 3, 4].map(i => `<svg viewBox="0 0 24 24" class="${i < n ? "on" : ""}"><path d="M12 1.8l3.1 6.7 7.3.8-5.4 5 1.5 7.2L12 17.9l-6.5 3.6L7 14.3l-5.4-5 7.3-.8z"/></svg>`).join(""); },
     cash(n) { if (!n) return; const e = id("cashd"); e.textContent = (n > 0 ? "+$" : "-$") + Math.abs(n).toLocaleString("en-US"); e.className = n > 0 ? "up go" : "dn go"; clearTimeout(e._h); e._h = setTimeout(() => { e.className = ""; }, 1500); },
     carName(n) { text("carname", n); const e = id("carname"); e.classList.remove("in"); void e.offsetWidth; e.classList.add("in"); }, station(n) { text("station", n); const e = id("station"); e.classList.remove("in"); void e.offsetWidth; e.classList.add("in"); },
-    objective(t) { if (id("obj").textContent !== (t || "")) objT = 0; text("obj", t || ""); hide("obj", !t); }, meter(label, v, bad) { hide("meter", v === null); if (v === null) return; text("ml", label); const b = id("mb"); b.style.width = clamp(v, 0, 100) + "%"; b.style.background = bad ? (v > 70 ? "#ff5a3c" : v > 40 ? "#ffb03a" : "#8fd672") : (v < 30 ? "#ff5a3c" : v < 60 ? "#ffb03a" : "#8fd672"); }, timer(t) { hide("timer", t === null); if (t !== null) { const s = Math.max(0, Math.ceil(t)); text("timer", `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`); id("timer").classList.toggle("low", s <= 10); } },
+    objective(t) { if (id("obj").textContent !== (t || "")) { objT = 0; if (id("obj").textContent.replace(/\d+/g, "") !== (t || "").replace(/\d+/g, "")) read = false; } text("obj", t || ""); hide("obj", !t || read); }, meter(label, v, bad) { hide("meter", v === null); if (v === null) return; text("ml", label); const b = id("mb"); b.style.width = clamp(v, 0, 100) + "%"; b.style.background = bad ? (v > 70 ? "#ff5a3c" : v > 40 ? "#ffb03a" : "#8fd672") : (v < 30 ? "#ff5a3c" : v < 60 ? "#ffb03a" : "#8fd672"); }, timer(t) { hide("timer", t === null); if (t !== null) { const s = Math.max(0, Math.ceil(t)); text("timer", `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`); id("timer").classList.toggle("low", s <= 10); } },
     scan(who, t, s = 0) { const e = id("scan"); bits = []; hide("scan", !who); if (!who) return; e.classList.toggle("other", who !== "monica"); e.children[0].textContent = who; if (touch.on) { bits = oneLine(t, who); bitS = s; bitT = 0; } text("said", bits.length ? bits[0][0] : t); },
     scanTime(s) { bitS = s; bitT = 0; },      // how long the recording really is, once it's loaded
     fade() { const e = id("fade"); e.classList.add("on"); setTimeout(() => e.classList.remove("on"), 380); }, clearWay() { waypoint = null; route = null; }, dirty() { route = null; routeT = 0; },
