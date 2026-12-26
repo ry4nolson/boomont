@@ -80,7 +80,7 @@ const CRAWDAD = (() => {
     }
     if (!guy || near() > 70) return;
     if ((puff -= dt) < 0 && up("crawpot")) { puff = 0.16; const q = at(...POT); R3.puff({ x: q.x + rand(-0.2, 0.2), y: q.y + rand(-0.2, 0.2), z: 1.1, vx: rand(-0.1, 0.2), vy: rand(-0.1, 0.1), vz: rand(0.5, 0.9), life: rand(1.2, 2), size: 0.22, grow: 0.45, r: 0.85, g: 0.84, b: 0.82, a: 0.22 }); }
-    talk -= dt; const S = GAME.S, me = Math.hypot(car.x - CURB.x, car.y - CURB.y); if (talk < 0 && me < 13 && me > 6.5 && working() && Math.hypot(car.vx, car.vy) < 9 && !S.stars && !S.dead && !S.busted && !MISSIONS.cur) { talk = 25; HUD.toast(TALK[n++ % TALK.length], 4); }
+    talk -= dt; const S = GAME.S, me = Math.hypot(car.x - CURB.x, car.y - CURB.y); if (talk < 0 && me < 13 && me > 6.5 && working() && Math.hypot(car.vx, car.vy) < 9 && !S.stars && !S.dead && !S.busted && !MISSIONS.cur) { talk = 25; HUD.chat(TALK[n++ % TALK.length], 4); }
   });
   return { NAME, C, CURB, build, place, raise, spare, get guy() { return guy; } };
 })();

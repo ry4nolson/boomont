@@ -114,7 +114,7 @@ const DANILE = (() => {
   }
   function smash(b, v) {
     for (let i = 0; i < 9; i++) { const c = i % 3 ? [0.62, 0.45, 0.28] : [0.92, 0.92, 0.9]; R3.puff({ x: b.x, y: b.y, z: 0.3, vx: v.vx * 0.4 + rand(-3, 3), vy: v.vy * 0.4 + rand(-3, 3), vz: rand(1, 4), life: rand(0.5, 1.1), size: 0.16, grow: 0.1, r: c[0], g: c[1], b: c[2], a: 0.9 }); }
-    SFX.bump(b.x, b.y, 2); if (v === car && now > moaned && !quiet()) { moaned = now + 9; HUD.toast(BROKE[m++ % BROKE.length], 3); }
+    SFX.bump(b.x, b.y, 2); if (v === car && now > moaned && !quiet()) { moaned = now + 9; HUD.chat(BROKE[m++ % BROKE.length], 3); }
   }
   function fly(b, dt) {
     b.vz -= 9.8 * dt; const x = b.x + b.vx * dt, y = b.y + b.vy * dt, h = buildingAt(x, y); b.z += b.vz * dt;
@@ -127,7 +127,7 @@ const DANILE = (() => {
   // the picture. that's the job
   function landed(b) {
     const v = b.from; if (cars.includes(v)) { R3.puff({ x: v.x, y: v.y, z: 2.2, vx: 0, vy: 0, vz: 0, life: 0.12, size: 1.6, grow: 2, r: 4, g: 4, b: 4.4, a: 0.9 }); SFX.tick(); }
-    if (now > told && !quiet() && Math.hypot(b.x - car.x, b.y - car.y) < 45) { told = now + 40; HUD.toast(SAID[n++ % SAID.length], 4); }
+    if (now > told && !quiet() && Math.hypot(b.x - car.x, b.y - car.y) < 45) { told = now + 40; HUD.chat(SAID[n++ % SAID.length], 4); }
   }
   // there's always one working whatever neighborhood you're in. it comes around a corner like any other car
   function another() {

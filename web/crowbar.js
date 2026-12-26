@@ -89,7 +89,7 @@ const CROWBAR = (() => {
   }
   function scare(x, y, rad) { if (line.length && Math.hypot(C.x - x, C.y - y) < rad + RING) scatter("and that's the end of the picket line"); }
   function loud(k) { cheer = Math.max(cheer, k); SFX.cheer(C.x, C.y, 0.9); for (const p of all()) p.upT = rand(0.6, 1) * k; }
-  function honk() { if (!line.length || car === player || D(car, C) > 48) return; loud(2.6); if (thanked <= 0) { thanked = 9; HUD.toast(pick(THANKS), 3); } }
+  function honk() { if (!line.length || car === player || D(car, C) > 48) return; loud(2.6); if (thanked <= 0) { thanked = 9; HUD.chat(pick(THANKS), 3); } }
   // six people standing up in the bed of a truck, two across
   function haul(dt) { for (const p of guests) { const b = p.aboard; if (!b || !b.v) continue; const v = b.v, c = Math.cos(v.a), s = Math.sin(v.a), f = -v.len * 0.15 - (b.slot >> 1) * 0.72, w = b.slot & 1 ? 0.38 : -0.38, k = b.t = Math.min(1, b.t + dt / 0.6); Object.assign(p, { x: lerp(b.x, v.x + s * f + c * w, k), y: lerp(b.y, v.y - c * f + s * w, k), z: (v.z || 0) + 0.66 * k + Math.sin(k * Math.PI) * 1.5, a: v.a + (b.slot & 1 ? 0.5 : -0.5), vx: 0, vy: 0, amp: 0 }); } }
   const face = (p, t, k) => { p.a += angDiff(Math.atan2(t.x - p.x, p.y - t.y), p.a) * Math.min(1, k); };
@@ -178,7 +178,7 @@ const CROWBAR = (() => {
     if (d > 210) { if (line.length) clear(); } else if (!line.length) { if (mission() ? !MISSIONS.cur.off : shut <= 0 && open() && !GAME.S.stars && (jump || d > 80)) gather(); } else if (!open() && !mission() && d > 90) clear();
     if (job) pry(dt); if (!line.length && !guests.length) return; march(dt); haul(dt);
     if (sp > 6 && car !== player && d < 60) { const k = clamp(((C.x - car.x) * car.vx + (C.y - car.y) * car.vy) / sp / sp, 0, 1.3), x = car.x + car.vx * k - C.x, y = car.y + car.vy * k - C.y; if (line.length && Math.hypot(x, y) < RING + 1.4) return scatter(mission() && MISSIONS.cur.off ? "everybody ran. that's also part of the plan." : "you drove at them. everybody left, and they all got your plate."); }
-    if (line.length && d < 40 && !mission() && (chant -= dt) < 0) { chant = rand(11, 19); HUD.toast(pick(CHANT), 3.6); loud(1.6); } else if (line.length && d < 60 && Math.random() < dt * 0.35) SFX.crowd(C.x, C.y, 0.5);
+    if (line.length && d < 40 && !mission() && (chant -= dt) < 0) { chant = rand(11, 19); HUD.chat(pick(CHANT), 3.6); loud(1.6); } else if (line.length && d < 60 && Math.random() < dt * 0.35) SFX.crowd(C.x, C.y, 0.5);
   });
   hooks.frame.push(() => {
     const p = R3.camera.position, a = Math.hypot(p.x - C.x, p.z - C.y) < 420, b = Math.hypot(p.x - HOLE.x, p.z - HOLE.y) < 420, off = m => { if (m && m.n) { m.count = 0; R3.done(m); } }; if (!a && !b && !crown && !guests.length) { if (crownM) { off(crownM); off(coneM); off(barM); holeM.visible = cards.visible = false; } return; } if (!home) return; if (!crownM) make();

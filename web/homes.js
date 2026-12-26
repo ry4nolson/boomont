@@ -168,6 +168,6 @@ const HOMES = (() => {
     };
   }
   // get close to the fortress and it lets everybody know
-  let t = 0, rang = 0; hooks.step.push(dt => { if ((t -= dt) > 0) return; t = 3.7; const d = Math.hypot(car.x - AT.fortress[0], car.y - AT.fortress[1]); if (d > 60) { rang = 0; return; } if (d < 34 && rang < 4) { if (!rang) HUD.toast("you've been seen. step away from the fortress", 3.4); rang++; SFX.alarm({ x: AT.fortress[0] - 10, y: AT.fortress[1] }); } });
+  let t = 0, rang = 0; hooks.step.push(dt => { if ((t -= dt) > 0) return; t = 3.7; const d = Math.hypot(car.x - AT.fortress[0], car.y - AT.fortress[1]); if (d > 60) { rang = 0; return; } if (d < 34 && rang < 4) { if (!rang) HUD.chat("you've been seen. step away from the fortress", 3.4); rang++; SFX.alarm({ x: AT.fortress[0] - 10, y: AT.fortress[1] }); } });
   return { AT, GLAM, LABELS, KINDS, place, build, letters, alarm: () => rang };
 })();

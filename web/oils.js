@@ -57,7 +57,7 @@ const OILS = (() => {
     if (!play) { if (near && !busy && rest <= 0) play = { l: ["her:" + QUOTE, "him:what?", ...script(s)], i: 0, t: 0 }; return; }
     if (busy || D(s, car) > 26) { play = null; rest = 8; return; } if ((play.t -= dt) > 0) return;
     if (play.i >= play.l.length) { play = null; rest = 14; return; }
-    const q = play.l[play.i++], mad = q.startsWith("her:"), t = q.slice(4); play.t = 1.5 + t.length * 0.045; HUD.toast(mad ? `"${t}"` : `the cart guy: "${t}"`, play.t + 0.3); if (mad && play.i === 1) SFX.scream(her);
+    const q = play.l[play.i++], mad = q.startsWith("her:"), t = q.slice(4); play.t = 1.5 + t.length * 0.045; HUD.chat(mad ? `"${t}"` : `the cart guy: "${t}"`, play.t + 0.3); if (mad && play.i === 1) SFX.scream(her);
   });
   return { work, SPOTS, BITS, QUOTE, get pair() { return pair; } };
 })();

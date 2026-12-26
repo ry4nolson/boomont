@@ -34,6 +34,6 @@ const SPOTS = (() => {
   const BIG = new Set([...Object.values(PLACES), "HELL", "parched", "hyena's", "marked casket", "johnson's deli", "parkfail", "port of last resort", "effoff refinery", "lame degree factory", "swindletop", "westbroke high af school", "gator dance co", CROWBAR.NAME, BOOTH.NAME, COLON.NAME, COLON.CLUB]), big = n => BIG.has(n) || HOMES.LABELS.some(l => l[0] === n);
   // tells you what part of town you just drove into
   let zone = null, t = 0; const where = (x, y) => { for (const [n, a, b, c, d] of ZONES) if (x >= a && x < c && y >= b && y < d) return n; return null; };
-  hooks.step.push(dt => { if ((t -= dt) > 0) return; t = 0.5; const z = where(car.x, car.y); if (z !== zone) { zone = z; if (z) HUD.toast(z, 2.4); } });
+  hooks.step.push(dt => { if ((t -= dt) > 0) return; t = 0.5; const z = where(car.x, car.y); if (z !== zone) { zone = z; if (z) HUD.chat(z, 2.4); } });
   return { KINDS, AT, SIGNS, LOOK, PAINT, big, build, place, where };
 })();
