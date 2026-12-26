@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- the cops look like cops now. real uniforms, badges, belts full of stuff, and there's four of them instead of the same guy over and over. one's got the mustache. swat got redone too.
 - the sound's real now. real car engines, tires, sirens, crashes, rain and people yelling at you, and actual songs on the radio, three to a station. it used to be a computer humming. monica hasn't changed.
 
 ## december 25, 2026
