@@ -19,7 +19,7 @@ const TAGS = (() => {
       for (const p of marks) { const d = Math.hypot(p.x - p.ox, p.y - p.oy); if (d > most) { p.x = p.ox + (p.x - p.ox) * most / d; p.y = p.oy + (p.y - p.oy) * most / d; } } if (!moved) break;
     }
   }
-  // names: { id, at: its marker, w, h, first: true to pick before the rest }. walls: boxes nothing can go under. was: id to spot from last time, so names hold still while you drag. quick: a finger's moving, don't think too hard.
+  // names: { id, at: its marker, w, h, rank: 2 is a job, 1 is a place that matters, nothing is a small shop. a higher one gets its name before a lower one, and a shop can't take a big place's spot }. walls: boxes nothing can go under. was: id to spot from last time, so names hold still while you drag. quick: a finger's moving, don't think too hard.
   // gives back { box, line } on each name, or no box if there's no room for it
   function lay(names, marks, walls, W, H, was, quick) {
     const pool = marks.map(p => [p, box(p, 1)]); for (const l of names) {
@@ -29,14 +29,14 @@ const TAGS = (() => {
         const ex = clamp(p.x, q[0], q[0] + l.w), ey = clamp(p.y, q[1], q[1] + l.h), line = [p.x, p.y, ex, ey], slot = gi * SIDES.length + si; let c = Math.hypot(ex - p.x, ey - p.y) - p.r + si * 0.15; for (const [m, b2] of by) if (m !== p && cuts(line, b2)) c += 45; if (was.get(l.id) === slot) c -= 7; l.try.push({ box: q, line, slot, c });
       })); l.try.sort((a, b) => a.c - b.c);
     }
-    let list = names.filter(l => l.try.length).sort((a, b) => !!b.first - !!a.first || a.try.length - b.try.length);
+    const all = names.filter(l => l.try.length).sort((a, b) => (b.rank || 0) - (a.rank || 0) || a.try.length - b.try.length); let list = [], held = new Set();
     // what a spot costs with everybody else where they are now. over 1000 means it's on another name, or a line runs through one
     const price = (l, t, stop) => { let c = t.c; for (const o of list) { if (o === l || !o.box) continue; if (hit(t.box, o.box, 3)) c += 1000; else { if (cuts(o.line, t.box) || cuts(t.line, o.box)) c += 1000; if (cross(t.line, o.line)) c += 40; } if (c >= stop) break; } return c; };
     const put = (l, t, c) => { l.box = t ? t.box : null; l.line = t && t.line; l.slot = t ? t.slot : -1; l.cost = c; }, pick = l => { let best = null, low = 1e9; for (const t of l.try) { if (t.c >= low) break; const c = price(l, t, low); if (c < low) { low = c; best = t; } } put(l, best, low); };
-    const settle = () => { for (let n = 0; n < 6; n++) { let same = true; for (const l of list) { if (l.slot === -2) continue; const s = l.slot; pick(l); if (s !== l.slot) same = false; } if (same) break; } }; for (const l of list) { const t = l.try.find(t => t.slot === was.get(l.id)); if (t) put(l, t, t.c); }
+    const settle = () => { for (let n = 0; n < 6; n++) { let same = true; for (const l of list) { if (l.slot === -2 || held.has(l)) continue; const s = l.slot; pick(l); if (s !== l.slot) same = false; } if (same) break; } };
     // one go at it. anybody stuck comes off, then tries to get back in, moving a neighbor or two over if that's what it takes. no luck means it keeps the dot and loses the name till you zoom in
     const go = () => {
-      settle(); for (const l of [...list].reverse()) if (l.box && price(l, { box: l.box, line: l.line, c: 0 }, 1e9) > FAR) l.box = null;
+      settle(); for (const l of [...list].reverse()) if (l.box && !held.has(l) && price(l, { box: l.box, line: l.line, c: 0 }, 1e9) > FAR) l.box = null;
       if (!quick) for (const l of list) {
         if (l.box) continue; pick(l); if (l.cost <= FAR) continue; l.box = null;
         for (const t of l.try) {
@@ -44,11 +44,29 @@ const TAGS = (() => {
           const c = price(l, t, FAR); if (c < FAR) { put(l, t, c); for (const q of o) { pick(q); if (q.cost > FAR) q.box = null; } if (o.every(q => q.box)) break; l.box = null; } for (const q of old) put(...q);
         }
       }
-      for (const l of list) if (!l.box) l.slot = -2; settle(); return list.reduce((a, l) => a + (l.box ? l.cost : l.first ? 900 : 500), 0);
+      for (const l of list) if (!l.box) l.slot = -2; settle(); return list.reduce((a, l) => a + (l.box ? l.cost : l.rank ? 900 * l.rank : 500), 0);
     };
-    let low = go(); if (!quick && low > 150) {      // tight. shuffle who goes first a few times and keep the best one. same shuffle every time, so the same view looks the same. a slow phone gets fewer
-      const from = performance.now(); let seed = 409, best = list.map(l => [l, l.box && { box: l.box, line: l.line, slot: l.slot }, l.cost]); const dice = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-      for (let n = 0; n < TRIES && performance.now() - from < 120; n++) { for (const l of list) { put(l, null, 0); l.dice = dice() - (l.first ? 0.3 : 0); } list = [...list].sort((a, b) => a.dice - b.dice); const c = go(); if (c < low) { low = c; best = list.map(l => [l, l.box && { box: l.box, line: l.line, slot: l.slot }, l.cost]); } } for (const q of best) put(...q);
+    // still somebody without a spot: they take the best one anyway, whoever's on it has to go find another, and everybody who gets kicked off is harder to kick off next time. it goes around till they all fit or time's up
+    const chase = until => {
+      const heat = new Map(), hot = q => heat.get(q) || 1, on = (l, t) => list.filter(q => q !== l && q.box && (hit(t.box, q.box, 3) || cuts(q.line, t.box) || cuts(t.line, q.box))); for (const l of list) if (l.slot === -2) l.slot = -1;
+      for (let n = 0; n < 400 && performance.now() < until; n++) {
+        const l = list.find(l => !l.box); if (!l) return true; let best = null, low = 1e9, off = null;
+        for (const t of l.try) { if (t.c > FAR || t.c >= low) break; let c = t.c; const o = on(l, t); for (const q of o) c += held.has(q) ? 1e9 : 60 * hot(q); if (c < low) { low = c; best = t; off = o; } }
+        if (!best) return false; for (const q of off) { q.box = null; heat.set(q, hot(q) + 1); } heat.set(l, hot(l) + 1); put(l, best, best.c);
+      }
+      return list.every(l => l.box);
+    };
+    // true if that worked. if it didn't, everybody's back where they were
+    const squeeze = () => { if (list.every(l => l.box)) return false; const old = list.map(l => [l, l.box && { box: l.box, line: l.line, slot: l.slot }, l.cost]); if (chase(performance.now() + 60)) { settle(); return true; } for (const q of old) put(...q); return false; };
+    // the places that matter go first, like the small shops aren't there. then the shops fit in around them. one of those can still talk a big name into scooting over, it just can't take its spot
+    const from = performance.now();
+    for (const now of [all.filter(l => l.rank), all.filter(l => !l.rank)]) {
+      for (const l of now) { const t = l.try.find(t => t.slot === was.get(l.id)); if (t) put(l, t, t.c); } held = new Set(list); list = [...list, ...now];
+      let low = go(); if (!quick && squeeze()) continue;
+      if (!quick && low > 150) {      // tight. shuffle who goes first a few times and keep the best one. same shuffle every time, so the same view looks the same. a slow phone gets fewer
+        let seed = 409, best = list.map(l => [l, l.box && { box: l.box, line: l.line, slot: l.slot }, l.cost]); const dice = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+        for (let n = 0; n < TRIES && performance.now() - from < 120; n++) { for (const l of list) { if (held.has(l)) { l.dice = -9; continue; } put(l, null, 0); l.dice = dice() - (l.rank || 0) * 0.3; } list = [...list].sort((a, b) => a.dice - b.dice); const c = go(); if (c < low) { low = c; best = list.map(l => [l, l.box && { box: l.box, line: l.line, slot: l.slot }, l.cost]); } } for (const q of best) put(...q); squeeze();
+      }
     }
     was.clear(); for (const l of names) { delete l.try; if (l.box) was.set(l.id, l.slot); } return names;
   }
