@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- you can drive the excavators at the road work now. the big ones and the little ones by the curb. they're slow and they turn in place. hold space (a on a controller, swing on a phone) and the arm swings. cars, poles, porta potties, whatever's there.
+- you can see when you're driving the bus now. the camera sits up high enough to see over it, same for the box truck, the delivery van and the swat van.
 - the grocery getter's got company in the driveway. the dreamsicle's an orange coupe with a black roof, and it does about 185. "bring here" works on it too.
 - the school district has a new name: the boomont incompetent school disaster. it's on the office, the map and every school bus.
 - you can take your save from your phone to your computer, or the other way. hit "move your save" in the menu, get a code, and type it in on the other one. money, jobs, tattoos, all of it.
