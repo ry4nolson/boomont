@@ -9,7 +9,7 @@ const ALIENS = (() => {
   const high = () => env.camMode >= 2 ? 11 : 15, out = () => env.camMode >= 2 ? 38 : 13, ahead = () => env.camMode >= 2 ? fwd(camYaw) : fwd(car.a);
   let ship = null, wait = 22, on = false, asked = false, sat = false, came = 0, slow = 0, talk = 0;
   const crew = [];      // the ones walking around that aren't pretending
-  const dark = () => env.hour > 20 || env.hour < 5, busy = () => S.state !== "play" || DEMO.on || STRESS.on || !!MISSIONS.cur || !!BRAWL.cur || !!BRAWL.out || S.dead || S.busted;
+  const dark = () => env.hour > 20.8 || env.hour < 5, busy = () => S.state !== "play" || DEMO.on || STRESS.on || !!MISSIONS.cur || !!BRAWL.cur || !!BRAWL.out || S.dead || S.busted;
 
   // ---------------------------------------------------------------- skin
   // vP is the spot on the body before it bends, so nothing swims. x of the picture spot is how much light gets into that corner, y is what it's made of

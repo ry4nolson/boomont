@@ -339,7 +339,7 @@ a store with a parking lot faces the lot (`lotSide`). the rest face whatever roa
 
 wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
 
-**day into night.** a whole day is 20 minutes, and it takes about two of them to get dark. it's four little tables at the top of render3d.js, by the hour. `DAY` is the light and the colors, `DARK` is how dark it counts as (lamps, windows, headlights and stars all go by that one, not by how strong the sun is), `GLOW` is the light in the sky around the sun, and `ROOM` is which reflection it's using. there are only five of those pictures and swapping them used to flip the whole town dark in one frame, so `bounce()` scales the light coming off them to match right before and right after a swap. two rules if you change any of it: the sun has to be at 0 when it trades places with the moon (`UP` and `DOWN`), and nothing gets to go by `env.hour > something` if you can see it happen.
+**day into night.** a whole day is about 21 minutes. you start at 10 am, the sun goes down around 8:20 and it's all the way dark by 9:40. `secs` in render3d.js is how many real seconds an hour takes: daytime goes slow, the middle of the night goes by quick, so it's daylight most of the time you're playing. it's four little tables at the top of render3d.js, by the hour. `DAY` is the light and the colors, `DARK` is how dark it counts as (lamps, windows, headlights and stars all go by that one, not by how strong the sun is), `GLOW` is the light in the sky around the sun, and `ROOM` is which reflection it's using. there are only five of those pictures and swapping them used to flip the whole town dark in one frame, so `bounce()` scales the light coming off them to match right before and right after a swap. three rules if you change any of it: the sun has to be at 0 when it trades places with the moon (`UP` and `DOWN`), nothing gets to go by `env.hour > something` if you can see it happen, and it never gets darker at dusk or dawn than it is at midnight. there's a gap where the sun's gone and the street lights aren't on yet, and the ambient strength in `DAY` goes up right there to cover it.
 
 "skip to" in the pause menu runs the clock ahead in a few seconds (`skip` and `leapTo` in main.js). it won't during a job. with friends around it goes to whoever's clock it is and everybody follows.
 
@@ -802,7 +802,7 @@ a slick car doesn't get its grip back till it's done sliding. then `shaken` puts
 
 ## popups
 
-`web/pops.js`. on a phone nothing's allowed on you, your car or what you're riding, the road in front of you or a button. it knows where all of those are on the screen, tries every spot, and takes the closest clear one. so a new button or a new phone size doesn't need its own rule.
+`web/pops.js`. on a phone nothing's allowed on you, your car or what you're riding, the road in front of you, a button, the clock or your money. it knows where all of those are on the screen, tries every spot, and takes the closest clear one. so a new button or a new phone size doesn't need its own rule.
 
 - one at a time: whatever you just did, then a post, then the radio. a new instruction gets four seconds to itself first. on a job the instruction can share.
 - they go away up to 1.7 times faster the faster you're going, except on a job. one that's too long for a short screen shows three lines, then the rest.
@@ -810,7 +810,7 @@ a slick car doesn't get its grip back till it's done sliding. then `shaken` puts
 - `HUD.toast` is for things you need to know. `HUD.chat` is for people talking and place names. chat never knocks out a toast. it says true if it got said, so anybody with more than one line waits for that instead of losing one (`HUD.cut` means a toast knocked it out early, so say it again). it's off with popups on "just what matters" in the pause menu. so are the posts, the radio captions (you still hear them) and people calling with jobs.
 - a shop, hoops, the crowbar and a computer screen keep everything where it always was.
 
-`node tools/popupcheck.js`, eight phone sizes, about three minutes. `node tools/popupcheck.js 393x660` for one.
+`node tools/popupcheck.js`, nine phone sizes, about three minutes. `node tools/popupcheck.js 393x660` for one.
 
 ## the missions
 

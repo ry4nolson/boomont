@@ -138,7 +138,7 @@ const STRESS = (() => {
       const end = MOVIE.roll(); far(secs[i]); dark(false); card(q.name, q.say); setTimeout(() => card(""), 4200); await end; reel = null; log = null; for (const [cam, l] of rows) out.rows.push(Object.assign({ what: "drive", cam, scene: q.name, pace: MAIN.pace }, tally(l))); await dark(true);
     }
     // the jam. nothing's held to 30 in here, it goes as fast as it can, so this is the part that finds the limit
-    MOVIE.stop(); pub.paced = false; MAIN.setLevel(DEF); sd = 409; go(BACK, JAM); Object.assign(env, { hour: 18.9, forced: "clear", cloudy: 0, rain: 0, wet: 0 }); let t = 0, ring = false; const drift = before; before = dt => { drift(dt); if (ring) MOVIE.circle(t += dt, 17 + t * 0.12, 6 + t * 0.1); else env.cine = null; };
+    MOVIE.stop(); pub.paced = false; MAIN.setLevel(DEF); sd = 409; go(BACK, JAM); Object.assign(env, { hour: 19.7, forced: "clear", cloudy: 0, rain: 0, wet: 0 }); let t = 0, ring = false; const drift = before; before = dt => { drift(dt); if (ring) MOVIE.circle(t += dt, 17 + t * 0.12, 6 + t * 0.1); else env.cine = null; };
     const view = cam => { ring = cam === MOV; env.camMode = ring ? BACK : cam; camYaw = camBase = car.a; camX = car.x; camY = car.y; };
     view(MOV); await crowd(...RUSH[0]); await wait(0.8); await steady(6); dark(false); let broke = false;
     for (const [c, p] of RUSH) {

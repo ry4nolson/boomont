@@ -48,14 +48,14 @@ const MAIN = (() => {
   // skipping ahead. the clock runs there in a few seconds, so you see the sun go over. anything else that sets the clock wins
   let leap = null; const until = h => ((h - env.hour) % 24 + 24) % 24;
   function leapTo(h) { let d = until(h); if (d > 21) d -= 24; leap = { from: env.hour, to: h, d, t: 0, n: clamp(1.4 + Math.abs(d) * 0.3, 1.6, 5), at: env.hour }; }
-  const TIMES = { sunrise: 5.6, noon: 12, sunset: 18.6, night: 21.5 };
+  const TIMES = { sunrise: 5.6, noon: 12, sunset: 19.4, night: 21.8 };
   function skip(n) {
     const h = TIMES[n]; if (MISSIONS.cur) return HUD.toast("finish the job first"); if (Math.min(until(h), 24 - until(h)) < 0.15) return HUD.toast(n === "noon" || n === "night" ? `it's already ${n}` : "that's right now. look up");
     leapTo(h); NET.skip();
   }
   function weather(dt) {
     if (leap && (env.frozen || env.hour !== leap.at)) leap = null;
-    if (leap) { const k = Math.min(1, (leap.t += dt) / leap.n); env.hour = leap.at = k < 1 ? (leap.from + leap.d * k * k * (3 - 2 * k) + 24) % 24 : leap.to; if (k === 1) leap = null; } else if (!env.frozen) env.hour = (env.hour + dt * env.speed) % 24; if ((weatherT -= dt) < 0) { storm = !storm && Math.random() < 0.45 ? 1 : 0; weatherT = storm ? 90 + Math.random() * 90 : 150 + Math.random() * 200; }
+    if (leap) { const k = Math.min(1, (leap.t += dt) / leap.n); env.hour = leap.at = k < 1 ? (leap.from + leap.d * k * k * (3 - 2 * k) + 24) % 24 : leap.to; if (k === 1) leap = null; } else if (!env.frozen) env.hour = (env.hour + dt / R3.secs(env.hour)) % 24; if ((weatherT -= dt) < 0) { storm = !storm && Math.random() < 0.45 ? 1 : 0; weatherT = storm ? 90 + Math.random() * 90 : 150 + Math.random() * 200; }
     const w = env.forced === "storm" || storm ? 1 : 0, go = (k, to, r) => { env[k] = (env[k] || 0) + clamp(to - (env[k] || 0), -dt * r, dt * r); }; go("cloudy", w, 0.09); go("rain", env.cloudy > 0.7 && w ? 0.9 : 0, 0.12); go("wet", env.rain > 0.1 ? 1 : 0, env.rain > 0.1 ? 0.07 : 0.016); go("flood", env.floodTo || 0, 0.06); env.flash = Math.max(0, env.flash - dt * 4);
   }
 
