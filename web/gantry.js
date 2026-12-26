@@ -15,10 +15,10 @@ const GANTRY = (() => {
 
   // one little picture with every letter in it, white on black. the green's a color on the sign and not in the picture, so it only takes one number a dot
   function letters() {
-    const w = 1024, h = 256, cell = 64, c = document.createElement("canvas"), g = c.getContext("2d"); c.width = w; c.height = h; g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = g.strokeStyle = "#fff"; g.font = '800 54px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textBaseline = "alphabetic";
+    const w = 512, h = 256, cell = 64, c = document.createElement("canvas"), g = c.getContext("2d"); c.width = w; c.height = h; g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = g.strokeStyle = "#fff"; g.font = '800 54px "Barlow Condensed", "Arial Narrow", sans-serif'; g.textBaseline = "alphabetic";
     let x = 12, y = 0; glyph = {};
     for (const k of ALL) {
-      const l = k === "↗" ? 38 : g.measureText(k).width; if (x + l + 8 > w) { x = 4; y += cell; }
+      const l = k === "↗" ? 38 : g.measureText(k).width; if (x + l + 8 > w) { x = 6; y += cell; }
       if (k === "↗") { g.lineWidth = 9; g.beginPath(); g.moveTo(x + 4, y + 47); g.lineTo(x + 30, y + 19); g.moveTo(x + 9, y + 15); g.lineTo(x + 34, y + 15); g.lineTo(x + 34, y + 40); g.stroke(); } else g.fillText(k, x, y + 48);
       glyph[k] = { u: (x - 2) / w, U: (x + l + 2) / w, v: 1 - (y + cell - 2) / h, V: 1 - (y + 2) / h, l: l / 54 }; x += l + 8;
     }
