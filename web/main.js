@@ -60,40 +60,54 @@ const MAIN = (() => {
   }
 
   // graphics levels. it only goes down one when it can't hold a steady 30, never to go faster than that
-  const Q = [{ px: 1, occ: true, top: true, mir: 2, wet: 2, shadow: 4096, bloom: true, trace: true, sky: true, half: false }, { px: 0.8, occ: false, top: false, mir: 2, wet: 4, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { px: 0.72, occ: false, top: false, mir: 3, wet: 4, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.55, occ: false, top: false, mir: 6, wet: 0, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { px: 0.5, occ: false, top: false, mir: 0, wet: 0, shadow: 512, bloom: false, trace: false, sky: false, half: true }];
-  function setLevel(n) { qLevel = n; soft = false; R3.setQuality(Q[n]); NPC.density = n > 3 ? 0.6 : 1; NPC.lot = n ? 32 : 110; }
+  const Q = [{ keen: 200, px: 1, occ: true, top: true, mir: 2, wet: 2, shadow: 4096, bloom: true, trace: true, sky: true, half: false }, { keen: 90, px: 0.8, occ: false, top: false, mir: 2, wet: 4, shadow: 2048, bloom: true, trace: true, sky: true, half: false }, { keen: 65, px: 0.72, occ: false, top: false, mir: 3, wet: 4, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { keen: 45, px: 0.55, occ: false, top: false, mir: 6, wet: 0, shadow: 1024, bloom: true, trace: false, sky: true, half: true }, { keen: 30, px: 0.5, occ: false, top: false, mir: 0, wet: 0, shadow: 512, bloom: false, trace: false, sky: false, half: true }];
+  // soft is how many tenths of the pixels are gone each way, few is how much of the traffic. FIT remembers the level
+  let soft = 0, few = 0; const crowd = () => { NPC.density = (qLevel > 3 ? 0.6 : 1) * [1, 0.7, 0.45][few]; NPC.lot = [qLevel ? 32 : 110, 20, 12][few]; };
+  function setLevel(n, s = 0) { qLevel = n; soft = s; R3.setQuality({ ...Q[n], px: Q[n].px * (1 - s / 10) }); crowd(); }
+  function soften(n) { if (soft !== n) setLevel(qLevel, n); }
   // an even 30 looks smoother than something that wanders between 30 and 50. so each camera gets a try at 60, and if too many frames
   // show up late it locks to 30. it gets another try later on, and waits twice as long every time that doesn't work out.
   // a phone that can go over 60 gets held to 60 for the same reason. a computer that isn't struggling runs as fast as its screen
-  // when a view can't keep up with 30 either, it goes a tenth softer before anything bigger gets turned down. later on it tries going back
-  let soft = false; function soften(on) { if (soft === on) return; soft = on; R3.setQuality({ px: Q[qLevel].px * (on ? 0.9 : 1) }); }
-  const PACE = {}; let win = { n: 0, late: 0 }, badRun = 0;
-  const pace = () => PACE[env.camMode] || (PACE[env.camMode] = { fps: 60, again: 0, wait: 90 });
+  // when a view can't keep up with 30 either, it goes a tenth softer, then two, before anything bigger gets turned down. a phone that's way behind skips ahead
+  // instead of making you sit through every step. everything it turned down it tries again later, one thing at a time, and waits twice as long after every try
+  // that doesn't work, so you don't see it go back and forth. if it's our code that's slow and not the picture, fewer pixels won't help. fewer cars will
+  const fresh = () => ({ n: 0, late: 0, ms: 0, code: 0, slow: 0, crawl: 0, cam: env.camMode }), PACE = {}; let win = fresh(), badRun = 0, code = 0, gap = 0, calm = 0, low = 0, better = { at: 0, wait: 120 }, more = { at: 0, wait: 120 };
+  const pace = () => PACE[env.camMode] || (PACE[env.camMode] = { fps: 60, again: 0, wait: 90, soft: 0, back: 0, softWait: 30 }), auto = () => SAVE.quality === "auto" || STRESS.on;
+  function down(p, by, now) {
+    if (win.code / win.n > 20 && few < 2) { few++; more.at = now + (more.wait *= 2) * 1000; crowd(); return; }
+    if (p.soft < 2 && by < 3) { p.soft = Math.min(2, p.soft + by); p.back = now + (p.softWait *= 2) * 1000; soften(p.soft); return; }
+    if (qLevel >= Q.length - 1 || SAVE.quality !== "auto") { if (p.soft < 2) soften(p.soft = 2); return; } for (const k in PACE) PACE[k].soft = Math.min(1, PACE[k].soft); setLevel(qLevel + 1, p.soft); calm = 0; better.at = now + (better.wait *= 2) * 1000; if (!STRESS.on) FIT.settled(qLevel);
+  }
   const early = ms => { const p = pace(); if (STRESS.on && !STRESS.paced || S.state !== "play") return false; return p.fps === 30 ? ms < 26 : touch.on && ms < 12.5; };      // a little slack, because screens don't tick at exactly 60
-  function watchPace(ms, now) {
-    if (S.state !== "play" || document.hidden || ms > 250 || STRESS.on && !STRESS.paced) { win = { n: 0, late: 0 }; return; }
-    const p = pace(), locked = p.fps === 30; if (win.cam !== env.camMode) { win = { n: 0, late: 0, cam: env.camMode }; badRun = 0; soften(!!p.soft); }
-    win.n++; if (ms > (locked ? 38 : 21)) win.late++; if (win.n < 90) return; const late = win.late / win.n; win = { n: 0, late: 0, cam: env.camMode };
-    if (!locked) { badRun = late > 0.12 ? badRun + 1 : 0; if (badRun > 1) { p.fps = 30; p.again = now + p.wait * 1000; p.wait *= 2; badRun = 0; } return; }      // two in a row, so one hiccup doesn't decide it
-    const may = SAVE.quality === "auto" || STRESS.on; if (may && !p.soft && late > 0.12) { p.soft = (p.softWait = (p.softWait || 30) * 2) * 1000 + now; soften(true); return; }
-    if (p.soft && late < 0.03 && now > p.soft) { p.soft = 0; soften(false); return; }
-    badRun = late > 0.3 ? badRun + 1 : 0; if (badRun > 1) { badRun = 0; if (SAVE.quality === "auto" && qLevel < Q.length - 1) setLevel(qLevel + 1); }
-    else if (late < 0.03 && !p.soft && now > p.again) p.fps = 60;
+  function watchPace(ms, now, js = code) {
+    // one long gap is a block loading or a notification. a few of them in a row is just how slow it is
+    gap = ms > 250 ? gap + 1 : 0; if (S.state !== "play" || document.hidden || ms > 2000 || gap === 1 || gap === 2 || STRESS.on && !STRESS.paced) { if (!gap) win = fresh(); return; }
+    const p = pace(), locked = p.fps === 30; if (win.cam !== env.camMode) { win = fresh(); badRun = calm = 0; soften(p.soft); }
+    win.n++; win.ms += ms; win.code += js; if (ms > (locked ? 38 : 21)) win.late++; if (ms > 45) win.slow++; if (ms > 70) win.crawl++; if (win.n < 90 && (win.ms < 2500 || win.n < 8)) return;
+    const late = win.late / win.n, by = win.crawl > win.n / 2 ? 3 : win.slow > win.n / 2 ? 2 : 1;
+    if (!locked) {
+      badRun = late > 0.12 ? badRun + 1 : 0; calm = late < 0.03 ? calm + 1 : 0; if (badRun > 1 || by > 1) { p.fps = 30; p.again = now + p.wait * 1000; p.wait *= 2; badRun = 0; if (by > 1 && auto()) down(p, by, now); }      // two in a row, so one hiccup doesn't decide it
+      else if (calm > 40 && SAVE.quality === "auto" && qLevel > low && now > better.at) { calm = 0; setLevel(qLevel - 1, p.soft); FIT.settled(qLevel); }      // a whole minute of 60. it can take more than this
+    } else if (auto() && late > 0.12) { calm = 0; badRun++; if (by > 1 || !p.soft || badRun > 1) { badRun = 0; down(p, by, now); } }
+    else if (late < 0.03) { badRun = 0; calm++; if (few && now > more.at) { few--; more.at = now + 60e3; crowd(); } else if (p.soft && now > p.back) soften(--p.soft); else if (!p.soft && now > p.again) p.fps = 60; }
+    if (calm === 40 && SAVE.quality === "auto" && !STRESS.on) FIT.settled(qLevel);      // it's been good for a while, so this is the one to start on next time
+    win = fresh();
   }
   // frames actually shown, counted over half a second. a long gap is a pause or a hidden tab, so the count starts over
   let fpsN = 0, fpsT = 0;
   function countFps(raw) { if (!SAVE.fps) return; if (raw >= 1) { fpsN = fpsT = 0; return; } fpsN++; if ((fpsT += raw) < 0.5) return; $("fps").textContent = Math.round(fpsN / fpsT) + " fps"; fpsN = fpsT = 0; }
   function setFps(on) { SAVE.fps = on; save(); $("o-fps").textContent = on ? "on" : "off"; $("fps").textContent = ""; show("fps", on); fpsN = fpsT = 0; }
-  function setQual(v) { SAVE.quality = v; save(); $("o-qual").textContent = v; setLevel({ auto: touch.on ? 1 : 0, high: 0, medium: 2, low: 4 }[v]); }
+  function setQual(v) { SAVE.quality = v; save(); $("o-qual").textContent = v; few = 0; better = { at: 0, wait: 120 }; more = { at: 0, wait: 120 }; low = touch.on ? 1 : 0; for (const k in PACE) delete PACE[k]; setLevel({ auto: FIT.level(low), high: 0, medium: 2, low: 4 }[v]); }
 
   // ---------------------------------------------------------------- the loop
   let dotWas = false, home = [60, 190]; const playing = () => S.state === "play" && !HUD.mapOpen, looking = () => env.camMode >= 2 && playing();
+  function tock(t) { const a = performance.now(); frame(t); if (last === t) code = performance.now() - a; }
   function frame(t) {
-    if (LOAD.over) return; requestAnimationFrame(frame); if (early(t - last)) return; const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); watchPace(raw * 1000, t); countFps(raw); NET.frame(raw); pollPad(); padUI(); if (touch.on && !DEMO.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (pad.down && Math.abs(pad.ry) > 0.3 ? -pad.ry : 0) + (touch.z || 0); if (z && playing() && !DEMO.on) zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
+    if (LOAD.over) return; requestAnimationFrame(tock); if (early(t - last)) return; const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); watchPace(raw * 1000, t); countFps(raw); NET.frame(raw); pollPad(); padUI(); if (touch.on && !DEMO.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (pad.down && Math.abs(pad.ry) > 0.3 ? -pad.ry : 0) + (touch.z || 0); if (z && playing() && !DEMO.on) zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
     if (!playing()) look.held = false; const dot = SAVE.crime && looking() && ((mouse.on || touch.on && car === player && S.gun !== "fist") && look.held || pad.on && car === player && pad.brake > 0.3); if (dot !== dotWas) show("dot", dotWas = dot);
     if (BEARD.on) return BEARD.frame(dt); if (PICK.on) return PICK.frame(dt); if (INK.on) return INK.frame(dt); if (DEMO.on) DEMO.frame(raw); if (S.state === "title") { if (!UPDATE.open) DEMO.idle(raw); titleT += dt; const a = titleT * 0.045 + 2.3, r = 235, [hx, hy] = home; env.cine = { pos: [hx + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, hy + Math.sin(a) * r], look: [hx - 20, 24, hy - 20] }; camX = hx; camY = hy; scale = 4; NPC.step(dt); R3.frame(dt, { x: hx, y: hy, z: 0, vx: 0, vy: 0, len: 4 }); return; }
     if (S.state === "pause" || HUD.mapOpen) { if (S.state === "pause") { if (pad.ry) $("pause").scrollTop += pad.ry * dt * 900; menuStick(dt); return; } HUD.mapPad(dt); SFX.update(dt); return; }
-    const g = dt * S.slow; for (let i = 0; i < 2; i++) GAME.tick(g / 2); weather(g); moveCamera(DEMO.on ? g : dt); if (helpT > 0 && (helpT -= dt) <= 0) $("help").classList.add("gone");
+    FIT.tick(dt); const g = dt * S.slow; for (let i = 0; i < 2; i++) GAME.tick(g / 2); weather(g); moveCamera(DEMO.on ? g : dt); if (helpT > 0 && (helpT -= dt) <= 0) $("help").classList.add("gone");
     R3.frame(g, car); NET.tags(); GUIDE.sign(dt); HUD.update(dt); SFX.update(dt);
   }
 
@@ -106,7 +120,7 @@ const MAIN = (() => {
   const START = (/[?&]at=(-?\d+),(-?\d+)/.exec(location.search) || []).slice(1).map(Number), hasStart = START.length === 2;
   // what a tap on the title does. the first time, you say who you are
   function start() { if (DEMO.on) DEMO.stop(true); if (S.state === "title" && PICK.first()) PICK.open(); else play(); }
-  function play() { if (DEMO.on) DEMO.stop(true); if (S.state !== "title") return; SFX.start(); S.state = "play"; AWAKE.check(); env.cine = null; HUD.fade(); show("title", false); show("hud", true); document.body.classList.add("playing"); camX = player.x; camY = player.y; scale = Math.min(innerWidth, innerHeight) / 60; NPC.warm(); if (!SAVE.crime) { const v = cars.find(c => c.keep && c.type === "ratrod" && !c.away); if (v) { GAME.enterNow(v); camX = v.x; camY = v.y; faceCam(v.a); } } UPDATE.seen(); const back = UPDATE.resume(); if (back) { NET.stay(); camX = car.x; camY = car.y; faceCam(car.a); NPC.warm(); HUD.dirty(); } else if (hasStart) warp(...START); if (matchMedia("(pointer: coarse)").matches) fullScreen(true); helpT = 26; setTimeout(() => HUD.toast(back ? "right where you left off" : TOWNS.note || (SAVE.crime ? "nice car. whose is it?" : "take it easy out there"), TOWNS.note ? 6 : 3.5), 900); $("gl").focus && document.activeElement && document.activeElement.blur(); }
+  function play() { if (DEMO.on) DEMO.stop(true); if (S.state !== "title") return; SFX.start(); S.state = "play"; FIT.start(); AWAKE.check(); env.cine = null; HUD.fade(); show("title", false); show("hud", true); document.body.classList.add("playing"); camX = player.x; camY = player.y; scale = Math.min(innerWidth, innerHeight) / 60; NPC.warm(); if (!SAVE.crime) { const v = cars.find(c => c.keep && c.type === "ratrod" && !c.away); if (v) { GAME.enterNow(v); camX = v.x; camY = v.y; faceCam(v.a); } } UPDATE.seen(); const back = UPDATE.resume(); if (back) { NET.stay(); camX = car.x; camY = car.y; faceCam(car.a); NPC.warm(); HUD.dirty(); } else if (hasStart) warp(...START); if (matchMedia("(pointer: coarse)").matches) fullScreen(true); helpT = 26; setTimeout(() => HUD.toast(back ? "right where you left off" : TOWNS.note || (SAVE.crime ? "nice car. whose is it?" : "take it easy out there"), TOWNS.note ? 6 : 3.5), 900); $("gl").focus && document.activeElement && document.activeElement.blur(); }
   function pause(p) { if (S.state !== "play" && S.state !== "pause") return; S.state = p ? "pause" : "play"; AWAKE.check(); show("pause", p); SFX.pause(p); if (p) UPDATE.maybe(30); if (p && pad.on) $("b-resume").focus(); if (p) { $("done").textContent = MISSIONS.cur ? "right now: " + $("obj").textContent : NUDGE.word; NUDGE.menu(); show("b-again", !!MISSIONS.last); show("b-quit", !!MISSIONS.cur); if (MISSIONS.last) $("b-again").textContent = (MISSIONS.cur ? "start over: " : MISSIONS.saved ? "pick it back up: " : "try again: ") + MISSIONS.last.name; } }
   // picked on the map. you land with your car, even if you'd left it somewhere
   const busy = () => MISSIONS.cur ? "finish the job first" : S.stars ? "lose the cops first" : S.dead || S.busted || S.enter || S.up || S.out ? "hang on a second" : "";      // why you can't go anywhere right now, or nothing
@@ -264,5 +278,5 @@ const MAIN = (() => {
   addEventListener("DOMContentLoaded", boot);
   // what the sky's doing, so friends in the same room get the same day
   function sky(q, slow) { if (!q) return { hour: leap ? leap.to : env.hour, storm: storm ? 1 : 0, left: weatherT }; const off = Math.abs(angDiff(q.hour / 24 * TAU, (leap ? leap.to : env.hour) / 24 * TAU)); if (off > 0.08 && slow) leapTo(q.hour); else if (off > 0.02 && !(slow && leap)) env.hour = q.hour; storm = q.storm; weatherT = q.left; }
-  return { sky, warp, jump, busy, setCrime, setCam, setLevel, get pace() { return pace().fps; }, get soft() { return soft; }, pause, play, get level() { return qLevel; } };
+  return { sky, warp, jump, busy, setCrime, setCam, setLevel, get pace() { return pace().fps; }, get soft() { return soft; }, get few() { return few; }, watch: watchPace, setQual, pause, play, get level() { return qLevel; } };
 })();

@@ -5,7 +5,7 @@
 const U = {
   uHeat: { value: 0 }, uStreet: { value: 0 }, uUp: { value: new THREE.Vector3() }, uLit: { value: 1 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
-  uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uNear: { value: 0 }, uHole: { value: new THREE.Vector3() },
+  uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uNear: { value: 0 }, uHole: { value: new THREE.Vector3() }, uKeen: { value: 70 },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTopC: { value: new THREE.Color() }, uPhR: { value: new THREE.Vector4() },
   uLD: { value: null }, uEnvH: { value: new THREE.Vector3(1, 1, 1) }, uEnvT: { value: new THREE.Vector3(1, 1, 1) }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: new THREE.Vector4() },
 };
@@ -37,7 +37,7 @@ vec3 lawn(vec2 w, vec3 p, float bank, vec4 nA, vec4 nB, vec4 nC, vec4 nE) {
   return t * (.88 + .24 * nB.r); }
 `;
 const GLSL_COMMON = `
-uniform vec3 uEnvH, uEnvT; uniform float uStreet, uHeat, uLit, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR, uNear;
+uniform vec3 uEnvH, uEnvT; uniform float uKeen, uStreet, uHeat, uLit, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR, uNear;
 uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear, uTar;
 uniform vec3 uLMc, uFog, uFocus, uCam, uHole; uniform vec4 uUrbanB;
 varying vec3 vWP;
@@ -49,12 +49,15 @@ uniform sampler2D uLD, uMir; uniform mat4 uMirM; uniform vec4 uMirK;
 vec3 tame(vec3 L) { return L / (1. + max(L.r, max(L.g, L.b)) * .9); }
 // the light map read soft, w meters wide. it's what the lit up ground throws back at everything around it
 vec3 spill(vec2 p, float w) { vec2 u = (p - uLMc.xy) / (2. * uLMc.z) + .5, e = min(u, 1. - u); vec3 c = textureLod(uLM, u, log2(w * 384. / uLMc.z)).rgb * smoothstep(0., .04, min(e.x, e.y)); return tame(c); }
+// 1 up close, 0 far off, where nobody can see the small stuff. anything a pixel works hard for should check this first and skip it at 0.
+// how far that is goes with the graphics level (keen in main.js)
+float keen(vec3 p) { return smoothstep(uKeen * 1.3, uKeen, length(p - uCam)); }
 // how much sky a spot can see. uHt is the height of everything around you, drawn from above, and its blurry copies say how
 // crowded it is at 2, 7 and 20 meters. red is buildings and trees, green is only buildings
 float skyAt(vec3 p) {
   if (uHtB.w < .5) return 1.; vec2 u = (p.xz - uHtB.xy) / (2. * uHtB.z) + .5, e = min(u, 1. - u); float k = smoothstep(0., .06, min(e.x, e.y)); if (k <= 0.) return 1.;
   float b = log2(768. / (2. * uHtB.z)), s = exp2(-b); float a1 = max(0., textureLod(uHt, u, b + 1.).r - p.y) / 2.6, a2 = max(0., textureLod(uHt, u, b + 2.7).r - p.y) / 6., a3 = 0.;
-  vec2 o = vec2(4.5, 0.) / (2. * uHtB.z); a3 = max(0., (textureLod(uHt, u + o.xy, b + 4.).r + textureLod(uHt, u - o.xy, b + 4.).r + textureLod(uHt, u + o.yx, b + 4.).r + textureLod(uHt, u - o.yx, b + 4.).r) * .25 - p.y) / 11.;
+  vec2 o = vec2(4.5, 0.) / (2. * uHtB.z); float nr = keen(p), wide = 0.; if (nr > 0.) wide = (textureLod(uHt, u + o.xy, b + 4.).r + textureLod(uHt, u - o.xy, b + 4.).r + textureLod(uHt, u + o.yx, b + 4.).r + textureLod(uHt, u - o.yx, b + 4.).r) * .25; if (nr < 1.) wide = mix(textureLod(uHt, u, b + 5.).r, wide, nr); a3 = max(0., wide - p.y) / 11.;
   float o1 = a1 / sqrt(1. + a1 * a1), o2 = a2 / sqrt(1. + a2 * a2), o3 = a3 / sqrt(1. + a3 * a3);
   return 1. - k * min(.9, o1 * .3 + o2 * .38 + o3 * .38);
 }
@@ -213,7 +216,7 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
     else { c = (hood ? vec3(.335, .28, .212) : fwy ? vec3(.35, .32, .275) : vec3(.385, .325, .25)) * mix(vec3(1.), det, .7) * (1. + peb * (hood ? .5 : .28)) * (.84 + .32 * big) * (.88 + .22 * q);
       c = mix(c, c * vec3(1.3, 1.36, 1.46), step(.95, q)); }      // the one they did replace
     c *= 1. - rut * .07 - oil * (.07 + .26 * n2.g) * (hood ? .6 : 1.);
-    vec4 tx = textureGrad(uTar, (rp + vec2(q, q2) * 16.) / 16. * (q3 < .5 ? 1. : -1.), gx / 16., gy / 16.); float tar = 0., crk = 0.;
+    float nr = keen(vWP); vec4 tx = textureGrad(uTar, (rp + vec2(q, q2) * 16.) / 16. * (q3 < .5 ? 1. : -1.), gx / 16., gy / 16.); float tar = 0., crk = 0.;
     float pick = tarmac ? .5 : q2; tar = tx.r * step(pick, bad); crk = tx.g * step(q3, bad * (tarmac ? .5 : .3));
     if (!tarmac) { float sealed = step(hood ? .6 : .42, h21(vec2(floor(al / SL + .5), sd * 91.))), e = min(jl, j + .012); crk = max(crk, (1. - smoothstep(.012, .012 + aa, e)) * .85); tar = max(tar, (1. - smoothstep(.028, .028 + aa, jl + (n2.b - .5) * .03)) * sealed * (fwy ? .5 : .9));
       vec2 cn = vec2(floor(al / SL + .5), floor(x / lw + .5)); if (h21(cn * 1.7 + vec2(step(.5, fract(al / SL)), step(.5, fract(x / lw))) * 9.7 + sd * 11.) < bad * .3) { float cd = jl + j * .8 - .55 - n2.r * .7; crk = max(crk, (1. - smoothstep(.015, .015 + aa, abs(cd))) * .9); c *= 1. - .14 * step(cd, 0.); } }      // corners break off first
@@ -221,10 +224,10 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
       float g1 = textureLod(uNoise, vec2(al / 41., sd * 7.), 0.).r - .5, g2 = textureLod(uNoise, vec2(al / 27., sd * 5.3), 0.).g + textureLod(uNoise, vec2(al / 37., sd * 9.1), 0.).b * .22 - .61, on = smoothstep(.47, .5, textureLod(uNoise, vec2(al / 190., sd * 3.1), 0.).g + (bad - .5) * .16);
       float d = abs(of - (sd - .5) * hf * .7 - g1 * 5. - g2 * 1.9); tar = max(tar, (1. - smoothstep(.045, .045 + aa, d + (n2.g - .5) * .06)) * on * (1. - round_)); }
     // where somebody dug it up and filled it with whatever was on the truck
-    vec2 pc = vec2(floor(al / 17.), id); float r2 = h21(pc * 1.7 + sd * 53.); if (r2 < bad * (tarmac ? .5 : .28)) { float r3 = h21(pc + 7.7), r4 = h21(pc + 23.1); vec2 hs = vec2(.7 + r3 * r3 * 4.5, .45 + r4 * lw * .3), o_ = vec2(al - (pc.x + .5) * 17. - (r4 - .5) * 7., (fract(x / lw) - .5) * lw + (r3 - .5) * .8), e = abs(o_) - hs; float d = max(e.x, e.y) + (n2.b - .5) * .3 + (n2.g - .5) * .3, k = 1. - smoothstep(-.02, .02 + aa, d);
+    vec2 pc = vec2(floor(al / 17.), id); float r2 = h21(pc * 1.7 + sd * 53.); if (nr > 0. && r2 < bad * (tarmac ? .5 : .28)) { float r3 = h21(pc + 7.7), r4 = h21(pc + 23.1); vec2 hs = vec2(.7 + r3 * r3 * 4.5, .45 + r4 * lw * .3), o_ = vec2(al - (pc.x + .5) * 17. - (r4 - .5) * 7., (fract(x / lw) - .5) * lw + (r3 - .5) * .8), e = abs(o_) - hs; float d = max(e.x, e.y) + (n2.b - .5) * .3 + (n2.g - .5) * .3, k = 1. - smoothstep(-.02, .02 + aa, d);
       vec3 fill = tarmac && r4 < .6 ? vec3(.29, .27, .235) * det : vec3(.075, .073, .07) * (.6 + .5 * det) * (1. + peb * .4) * (1. + r3 * .7); c = mix(c, fill, k * .92); tar *= 1. - k; crk *= 1. - k * .7; tar = max(tar, (1. - smoothstep(.035, .035 + aa, abs(d))) * .7); }
     // potholes. dirt in the bottom, some of them never dry out
-    if (!fwy) { vec2 hc = vec2(floor(al / 8.3), id); float h1 = h21(hc * 1.3 + sd * 71.); if (h1 < bad * (hood ? .16 : tarmac ? .2 : .07)) { float h2 = h21(hc + 3.3), h3 = h21(hc + 9.1); vec2 o_ = vec2(al - (hc.x + .25 + h2 * .5) * 8.3, (fract(x / lw) - .3 - h3 * .4) * lw); float R = .22 + h2 * h2 * .65, d = length(o_ * vec2(.75, 1.15)) - R + (n2.b - .5) * .3 + (n2.g - .5) * .35, k = 1. - smoothstep(-.02, .02 + aa, d);
+    if (!fwy && nr > 0.) { vec2 hc = vec2(floor(al / 8.3), id); float h1 = h21(hc * 1.3 + sd * 71.); if (h1 < bad * (hood ? .16 : tarmac ? .2 : .07)) { float h2 = h21(hc + 3.3), h3 = h21(hc + 9.1); vec2 o_ = vec2(al - (hc.x + .25 + h2 * .5) * 8.3, (fract(x / lw) - .3 - h3 * .4) * lw); float R = .22 + h2 * h2 * .65, d = length(o_ * vec2(.75, 1.15)) - R + (n2.b - .5) * .3 + (n2.g - .5) * .35, k = 1. - smoothstep(-.02, .02 + aa, d);
       c *= 1. - .3 * smoothstep(.45, .0, d); c = mix(c, vec3(.27, .235, .19) * (1. + peb * .5), (1. - smoothstep(.0, .07 + aa, abs(d - .05))) * .55); c = mix(c, mix(vec3(.028, .024, .02), vec3(.15, .118, .08) * (.8 + peb * .5), smoothstep(-.03, -.3, d)), k); tar *= 1. - k; crk *= 1. - k; wat = k * smoothstep(-.05, -.12, d) * step(.45, h3); } }
     float low = smoothstep(.57, .63, texture2D(uNoise, vWP.xz / 71.).g * .7 + n2.g * .3); gut = smoothstep(hood ? 1.15 : .9, .05, ed + (n2.r - .5) * 1.3); c = mix(c, vec3(.17, .135, .088) * (.7 + .6 * n2.b), gut * (fwy ? .5 : .72)); if (!fwy) wat = max(wat, low * smoothstep(.75, .55, ed + (n2.b - .5) * .7));      // sand and leaves end up against the curb. so does the water
     c *= 1. - (hood ? .42 : .3) * wr.r; c *= 1. + .12 * (wr.b - .3); c = mix(c, c * .3, crk * .8); c = mix(c, vec3(.017, .017, .018) * (1. + peb * .3), tar * (fwy ? .5 : .93)); tarW = tar; }
@@ -382,7 +385,8 @@ if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id +
   if (t == tt.y) c = d.y > 0. ? vec3(.6) + step(.5, fract(h.z * .55)) * step(abs(fract(h.x * .5) - .5), .2) * shop * (.6 + 2. * on) : mix(vec3(.2, .13, .08), vec3(.3, .29, .27), shop);
   else if (t == tt.z) { float k = fract(h.x * .37 + q1); c *= mix(1., .35, step(abs(k - .5), .13) * step(h.y, 2.05) * (1. - shop)); c = mix(c, vec3(.13, .1, .08) + .3 * vec3(q2, .4, q1), step(abs(fract(h.x * .29 + q2) - .5), .16) * step(abs(h.y - 1.65), .32) * (1. - shop)); }
   // what's in there depends on what kind of place it is: 1 somewhere to eat, 2 clothes, 3 an office, 4 closed down, 5 washers. shelves in the rest, a couch or a table in the houses
-  if (kind > .5 && t != tt.y) { vec3 pc = q2 < .25 ? vec3(.3, .1, .08) : q2 < .5 ? vec3(.13, .23, .25) : q2 < .75 ? vec3(.4, .31, .17) : vec3(.2, .25, .17); if (kind < 1.5) c = mix(c, pc, step(h.y, 1.15)); else if (kind < 2.5) c = mix(c, pc, .5 * step(1.9, h.y)); else if (kind < 3.5) c = vec3(.56, .56, .53);
+  float nr = keen(vWP); vec3 bare = c; vec3 h0 = h;
+  if (nr > 0.) { if (kind > .5 && t != tt.y) { vec3 pc = q2 < .25 ? vec3(.3, .1, .08) : q2 < .5 ? vec3(.13, .23, .25) : q2 < .75 ? vec3(.4, .31, .17) : vec3(.2, .25, .17); if (kind < 1.5) c = mix(c, pc, step(h.y, 1.15)); else if (kind < 2.5) c = mix(c, pc, .5 * step(1.9, h.y)); else if (kind < 3.5) c = vec3(.56, .56, .53);
     float fr_ = step(abs(fract(h.x * .31 + h.z * .31 + q1) - .5), .15) * step(abs(h.y - 1.85), .34); if (kind < 3.5) c = mix(c, .1 + .5 * vec3(q1, q2, fract(q1 * 7.)), fr_); }
   if (kind < 3.5 || kind > 4.5) for (int i = 0; i < 2; i++) { float z = (float(i) * 2.3 + 1.1 + q2 * .8) * mix(.8, 1., shop), s = z / d.z; if (s < t) { vec3 p = o_ + d * s; float hh = mix(.85, 1.25 + .5 * float(i), shop) - .1 * q1, gap = step(mix(.35, .16, shop), abs(fract(p.x / mix(2.9, 3.2, shop) + q1 + float(i) * .37) - .5) * 2.);
     if (kind > .5) { float px = p.x + float(i) * 1.1 + q1 * 2., f = fract(px / 2.2), k = h21(mod(vec2(floor(px / 2.2), float(i) * 7.), 61.) + q2), hit = 0.; vec3 g = c;
@@ -391,10 +395,10 @@ if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id +
       else if (kind < 3.5) { hit = step(abs(f - .5), .36) * step(p.y, .76) * step(.3, k); g = p.y > .7 ? vec3(.4, .3, .2) : vec3(.26, .22, .18); if (k > .5 && abs(f - .55) < .12 && abs(p.y - 1.) < .16) { hit = 1.; g = vec3(.05, .06, .08); } }
       else { float m = fract(px / .74); hit = step(p.y, 1.05 + float(i) * .9) * step(.03, m); g = vec3(.62, .64, .64); float r_ = length(vec2((m - .5) * .74, fract(p.y / .98) * .98 - .5)); g = r_ < .2 ? vec3(.06, .08, .1) : r_ < .25 ? vec3(.4, .42, .44) : g; }
       if (p.y > 0. && hit > .5) { c = g; h = p; t = s; break; } }
-    else if (p.y > 0. && p.y < hh && gap > .5) { float cx = floor(p.x * 5.5), cy = floor(p.y * 2.6), k = h21(mod(vec2(cx, cy * 3. + float(i) * 9.), 61.) + q1), ck = fract(k * 9.1), px = smoothstep(.25, .9, fwidth(al) * 5.5); vec3 g = ck < .3 ? vec3(.5, .13, .09) : ck < .5 ? vec3(.62, .55, .42) : ck < .68 ? vec3(.12, .22, .36) : ck < .82 ? vec3(.6, .42, .1) : vec3(.16, .3, .15); g = mix(vec3(.36, .3, .23), g * (.7 + .6 * k), .8 * (1. - px)) * mix(step(.12, fract(p.y * 2.6)) * step(fract(p.y * 2.6), .55 + k * .4), .55, px); c = mix(mix(vec3(.17, .13, .1), vec3(.2, .24, .3), q2) * (.8 + .3 * step(hh * .55, p.y)), g + .03, shop); h = p; t = s; break; } } }
+    else if (p.y > 0. && p.y < hh && gap > .5) { float cx = floor(p.x * 5.5), cy = floor(p.y * 2.6), k = h21(mod(vec2(cx, cy * 3. + float(i) * 9.), 61.) + q1), ck = fract(k * 9.1), px = smoothstep(.25, .9, fwidth(al) * 5.5); vec3 g = ck < .3 ? vec3(.5, .13, .09) : ck < .5 ? vec3(.62, .55, .42) : ck < .68 ? vec3(.12, .22, .36) : ck < .82 ? vec3(.6, .42, .1) : vec3(.16, .3, .15); g = mix(vec3(.36, .3, .23), g * (.7 + .6 * k), .8 * (1. - px)) * mix(step(.12, fract(p.y * 2.6)) * step(fract(p.y * 2.6), .55 + k * .4), .55, px); c = mix(mix(vec3(.17, .13, .1), vec3(.2, .24, .3), q2) * (.8 + .3 * step(hh * .55, p.y)), g + .03, shop); h = p; t = s; break; } } } c = mix(bare, c, nr); h.z = mix(h0.z, h.z, nr); }
   float far_ = exp(-h.z * mix(.5, .26, shop)); vec3 room = c * amb * far_ * mix(.55, .75, shop) + c * lampC * on * (.5 + .5 * smoothstep(D, 0., h.z)) * mix(${o.kit ? "1.15" : "2.6"}, 1.25, shop) * (.6 + .6 * q2) + c * amb * shop * .12;
   // paper on the inside of the glass where somebody went out of business, and a poster or two on the ones that didn't
-  if (shop > .5) { vec2 cu = fract(vMapUv * 4.); float ph = h21(id + 4.4); if (kind > 3.5 && kind < 4.5) { float cr = texture2D(uNoise, vMapUv * vec2(1.7, 1.1) + r).r; room = mix(room, vec3(.42, .34, .23) * (.75 + .5 * cr) * (amb * .8 + lampC * on * .3), step(.16, abs(cu.y - .98 + cr * .3)) * step(cu.y, .72 + .2 * sin(floor(cu.x * 4.) * 9. + r * 9.))); }
+  if (shop > .5 && nr > 0.) { vec2 cu = fract(vMapUv * 4.); float ph = h21(id + 4.4); if (kind > 3.5 && kind < 4.5) { float cr = texture2D(uNoise, vMapUv * vec2(1.7, 1.1) + r).r; room = mix(room, vec3(.42, .34, .23) * (.75 + .5 * cr) * (amb * .8 + lampC * on * .3), step(.16, abs(cu.y - .98 + cr * .3)) * step(cu.y, .72 + .2 * sin(floor(cu.x * 4.) * 9. + r * 9.))); }
     vec2 pq = (cu - vec2(.2 + .5 * r2, .42 + .2 * ph)) / vec2(.065, .105); if (kind < 3.5 && ph > .62 && max(abs(pq.x), abs(pq.y)) < 1.) { vec3 pc = r < .3 ? vec3(.34, .07, .05) : r < .55 ? vec3(.42, .34, .12) : r < .8 ? vec3(.42, .42, .38) : vec3(.07, .13, .24); room = (abs(pq.y - .35) < .2 && abs(pq.x) < .75 || abs(pq.y + .3) < .08 && abs(pq.x) < .6 ? vec3(.55) - pc * .7 : pc) * (amb * 1.1 + lampC * on * .35 + uSunL * .06 * sk); } }
   vec3 R = reflect(V, N); float az = atan(R.z, R.x), sil = .1 + .13 * texture2D(uNoise, vec2(az * .21, .13)).r + .12 * step(.52, texture2D(uNoise, vec2(floor(az * 9.) * .073, .6)).g), up = R.y + .02 * (r - .5) + .05;
   float cl = texture2D(uNoise, R.xz / (max(R.y, 0.) + .25) * .11 + vWP.xz * .002).r; refl = mix(mix(uFog, uTopC, smoothstep(.05, .6, up)), uFog * 1.15 + uSunL * .05, smoothstep(.5, .68, cl) * .7); refl = mix(refl, uFog * vec3(.2, .22, .19) + uSunL * .012, smoothstep(sil + .015, sil - .015, up));

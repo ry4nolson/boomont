@@ -5,7 +5,7 @@
 // a map does it for a town too (hooks.arrive) and puts it all back when you leave (hooks.leave)
 "use strict";
 const TOWNS = (() => {
-  const COME = 2000, GO = 2700;      // how close you get before it's loaded, and how far off you are when it's let go. meters from its edge. the gap's there so you can't sit on the line and load it over and over
+  const COME = FIT.come, GO = FIT.go;      // 2000 and 2700, less on a phone that's short on room. how close you get before it's loaded, and how far off you are when it's let go. meters from its edge. the gap's there so you can't sit on the line and load it over and over
   const streets = {}, all = [], here = new Map();      // every town there is, and the ones that are standing
   let start = null, note = "";      // where ?town= puts you, and what the screen says about it
   const get = async f => { return (await LOAD.get("towns/" + f)).json(); };

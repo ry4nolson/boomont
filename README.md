@@ -122,6 +122,7 @@ plain scripts, loaded in this order, all in `web/`:
 
 - `names.js` every parody name, all in one place, plus the parts of town. it's ryan's list, word for word. null means no sign
 - `refinery.js` the effoff refinery: racks, towers, tanks, flares
+- `fit.js` how the game fits itself to a slow phone or a small one, and remembers it
 - `lod.js` makes the simple versions of cars, people and props for when they're far off
 - `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
@@ -291,9 +292,15 @@ node tools/budget.js
 
 **simple from far away.** anything new that shows up more than once around town has to come with simple versions for when it's far off. you don't make them, `lod.js` does. put it in a pile (`inst`, then `done`) and the first time it's needed a worker on the side takes corners out of it one at a time, the ones that matter least first. there's one version that's within 2 cm of the real thing, one within 6, and a third just for its shadow. each copy picks its own by how big it is on the screen, and it only switches once the difference is under about half a pixel, so nothing pops and up close it's still the real one. they share the big one's corners, so all they cost is a shorter list of triangles. it won't move a door line, slide paint around or bury a light.
 
-under 100 triangles gets skipped, it's not worth it. so do leaves, because they're cut out of a picture (plants.js has a near and a far one). if you've got something like that, make your own far version and set `whole` on the pile. type `LOD.on = false` in the console to see everything full size.
+under 100 triangles gets skipped, it's not worth it. so do leaves, because they're cut out of a picture (plants.js has a near and a far one). if you've got something like that, make your own far version and set `whole` on the pile. type `LOD.on = false` in the console to see everything full size. `tools/budget.js` fails if there's a pile of something out there that didn't go through `inst`.
 
-**an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time. if a camera can't hold 30 either, it draws a tenth fewer pixels each way for a minute or so, and only goes down a graphics level if that isn't enough.
+**cheap from far away.** pixels cost a phone more than anything else, so shaders get the same deal. `keen(vWP)` in `shaders.js` is 1 up close and fades to 0 far off, and how far that is goes with the graphics level. rooms behind windows, potholes, patches and the careful half of the shade all check it first. if you add something every pixel pays for, put it behind that. the sky gets drawn last, so you only pay for the sky you can see.
+
+**an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time.
+
+**any phone.** when a camera can't hold 30 either, things get turned down in this order: a tenth of the pixels each way, then two tenths, then a graphics level (there's five). if it's our code that's slow and not the picture, some of the traffic goes home instead. a phone that's way behind skips steps, so it's about 10 or 20 seconds of rough and not a minute. later on it tries putting things back one at a time, and waits twice as long after every try that didn't work, so you don't see it going back and forth. `fit.js` remembers the level for next time, and every fourth time you play it tries one better.
+
+memory's harder, because no browser says when it's about out. chrome will say how much a phone has. an iphone won't, so if the game was up on the screen when the page died, it figures that's why. either way `fit.js` cuts big pictures down to 1024 across, then 512, and lets go of blocks and towns behind you sooner. three good long games in a row and it tries going back up a step. `node tools/fitcheck.js` runs all of it on made up phones, about a minute. if you add something heavy, make sure the lower levels (`Q` in main.js) can do without it.
 
 **hitches and flicker.** new blocks load in bites of about 4 ms a frame. if you add something slow to `buildChunk`, make it a generator and `yield` inside it. flat things at the same height flicker (streets are handled, see `lay` further down). lines are always a full pixel wide, so far off power wires thin out (`mats.wire`) or they'd shimmer on the horizon. don't skip redrawing shadows on some frames to save time either. your own car's shadow jumps back and forth.
 

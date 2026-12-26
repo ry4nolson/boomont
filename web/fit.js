@@ -1,0 +1,24 @@
+// fits the game to whatever it's running on. main.js (`watchPace`) does the turning down while you play. this remembers where it ended up, so a slow
+// phone doesn't have to find out all over again every time, and it handles memory, which no browser will tell you about till it's too late.
+// it loads before anything that makes a picture. README, "any phone".
+"use strict";
+const FIT = (() => {
+  const KEY = "gtb-fit", phone = matchMedia("(pointer: coarse)").matches, test = /[?&]stress\b/.test(location.search), GOOD = 600;
+  let me = {}; try { me = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {} const put = () => { if (test) return; try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (e) {} };
+  // the page dying is the only way a phone says it's out of room. so there's a note that says "in the middle of a game", and it gets torn up when you leave, switch
+  // apps or lock the screen. if it's still there the next time, the last one didn't end on purpose. three good long games in a row take one back
+  if (me.up) { me.up = 0; me.died = Math.min(4, (me.died || 0) + 1); me.good = 0; put(); }
+  let played = 0, live = false; const mark = v => { if (live && me.up !== v) { me.up = v; put(); } };
+  document.addEventListener("visibilitychange", () => mark(document.hidden ? 0 : 1)); addEventListener("pagehide", () => mark(0));
+  function start() { live = true; mark(document.hidden ? 0 : 1); }
+  function tick(dt) { if (!live || played < 0 || !me.died || (played += dt) < GOOD) return; played = -1; me.good = (me.good || 0) + 1; if (me.good > 2) { me.good = 0; me.died--; } put(); }
+  // how tight it is: 0 fine, 1 pictures over 1024 get cut in half and blocks behind you go sooner, 2 is half again. a computer has to die twice, that's usually something else.
+  // chrome says how much memory a phone has. an iphone won't, so those start at 0 and find out
+  const gb = navigator.deviceMemory || 8, died = phone ? me.died || 0 : (me.died || 0) >> 1, small = test ? 0 : Math.min(2, Math.max(phone ? gb <= 2 ? 2 : gb <= 4 ? 1 : 0 : gb <= 2 ? 1 : 0, died));
+  // three.js already shrinks a picture that's too big for the graphics chip. so the chip just says it can't take as much as it can
+  const BIG = [0, 1024, 512][small]; if (BIG) { const P = WebGL2RenderingContext.prototype, was = P.getParameter; P.getParameter = function (k) { return k === 3379 ? BIG : was.call(this, k); }; }
+  // where the graphics settled last time. every fourth time it tries one better, in case it was just a hot day
+  const n = me.n = (me.n || 0) + 1; put(); const level = low => test ? low : Math.min(4, Math.max(low, small, (me.level || 0) - (n % 4 ? 0 : 1)));
+  function settled(l) { if (me.level === l) return; me.level = l; put(); }
+  return { small, level, settled, start, tick, keep: [350, 180, 120][small], come: [2000, 1500, 1200][small], go: [2700, 2000, 1600][small] };
+})();
