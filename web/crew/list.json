@@ -5,7 +5,7 @@
     { "name": "jessica", "at": [-1914, -1684], "say": "sunglasses up, keys out, already late." },
     { "name": "mary", "at": [-1565, -1290], "say": "made way too much food. you're taking some home." },
     { "name": "spade", "say": "headphones on. can't hear you." },
-    { "name": "adam", "at": "labs", "say": "escaped prisoner. don't bring it up around monica." },
+    { "name": "adam", "at": "labs", "say": "escaped prisoner. don't tell 911." },
     { "name": "madi", "at": [-3416.5, 432], "say": "star mage. the magic's real, the license isn't." },
     { "name": "louis", "at": [-3692, 400], "say": "three halflings in one coat. one bus fare." },
     { "name": "daryl", "at": [-1742, 106], "say": "elf lord. of what, nobody's asked." }
