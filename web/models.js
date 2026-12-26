@@ -6,7 +6,8 @@ const PART = { paint: 0, glass: 1, rubber: 2, head: 3, tail: 4, sirenR: 5, siren
 
 class Mesh3 {
   constructor() { this.p = []; this.a = []; this.s = null; }                 // positions, one tag per vertex
-  tri(a, b, c, t) { this.p.push(...a, ...b, ...c); this.a.push(t, t, t); return this; }
+  // the round things get their lids out of quads with two corners in the same spot. half of one of those is nothing, so it doesn't go in
+  tri(a, b, c, t) { const at = (u, v) => u[0] === v[0] && u[1] === v[1] && u[2] === v[2]; if (at(a, b) || at(b, c) || at(a, c)) return this; this.p.push(...a, ...b, ...c); this.a.push(t, t, t); return this; }
   // corners go around the face; `out` is a point the face should look away from
   quad(a, b, c, d, t, out) {
     if (out) {

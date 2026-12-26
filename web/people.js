@@ -27,7 +27,7 @@ const FOLK = (() => {
   async function add(n, o) {
     if (!data || !make) return false; if (find(n)) return true;
     try {
-      const [p, img] = await (o ? get(`crew/${n}.json`).then(async r => [await r.json(), o.img]) : mine && mine[0] === n ? mine[1] : parts(n)); if (!o) mine = null; if (find(n)) return true; p.img = img; p.one = 1; Object.assign(p, o); make(p); data.people.push(p); return true;
+      const [p, img] = await (o ? get(`crew/${n}.json`).then(async r => [await r.json(), o.img]) : mine && mine[0] === n ? mine[1] : parts(n)); if (!o) mine = null; if (find(n)) return true; p.img = img; p.one = p.many ? 0 : 1; Object.assign(p, o); make(p); data.people.push(p); return true;
     } catch (e) { console.warn("couldn't load " + n, e); return false; }
   }
   const find = n => data.people.find(q => q.name === n), look = n => find(n) || LENT[n] && find(LENT[n].sub) || data.people[0];
@@ -39,6 +39,15 @@ const FOLK = (() => {
     if ((lendT -= dt) > 0) return; lendT = 0.5;
     for (const n in LENT) { const l = LENT[n], q = l.at(), d = q === 1 ? 0 : q ? Math.hypot(q.x - x, q.y - y) : 1e9; if (!l.on && d < 170) { l.on = 1; add(n).then(ok => { l.on = ok ? 2 : 0; if (!ok) l.at = () => null; }); } else if (l.on === 2 && d > 260) { l.on = 0; drop(n); } }
   }
+  // the other cops. "cop" is always around, these come down when there's police somewhere near and go away once there isn't, because pictures are what a phone runs out of.
+  // a phone holds one of them at a time, a computer holds all three. who a cop is gets picked once and sticks (who), so nobody turns into somebody else. env.police = 1 gets everybody here no matter what, for filming
+  const FORCE = ["cop2", "cop3", "cop4"], beat = new Set(); let next = Math.floor(Math.random() * FORCE.length), copT = 0, quiet = 0, coming = 0;
+  function police(list, dt) {
+    if ((copT -= dt) > 0) return; copT = 0.5; if (coming) return; const most = env.police || !matchMedia("(pointer: coarse)").matches ? FORCE.length : 1, on = {}; let some = env.police || GAME.S.stars > 0;
+    for (const p of list) if (p.cop) { some = true; on[p.who] = 1; } for (const v of cars) if (v.cop || v.type === "cop") { if (v.driver && v.who) on[v.who.who] = 1; if (Math.hypot(v.x - camX, v.y - camY) < 200) some = true; }
+    if (some) { quiet = 0; if (beat.size < most) { const n = FORCE[next++ % FORCE.length]; if (beat.has(n)) return; coming = 1; add(n).then(ok => { coming = 0; if (ok) beat.add(n); else copT = 30; }); } } else if ((quiet += 0.5) > 20) for (const n of beat) if (!on[n]) { beat.delete(n); drop(n); }
+  }
+  function officer(p) { if (p.swat) return "swat"; if (!p.who || p.who !== "cop" && !find(p.who)) { const l = ["cop", ...beat]; p.who = l[Math.floor(Math.random() * l.length)]; } return p.who; }
   function drop(n) { const p = find(n); if (!p) return; data.people.splice(data.people.indexOf(p), 1); for (const m of p.m) { meshes.splice(meshes.indexOf(m), 1); m.parent.remove(m); m.geometry.dispose(); m.dispose(); } const t = p.m[0].material; t.map.dispose(); t.dispose(); }
   // ---------------------------------------------------------------- drawing them
   const VERT = `
@@ -103,7 +112,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   const GAIT = { walk: 1.25, stroll: 1.25, jog: 2.9, sprint: 5.2 };
   const setQ = (b, x, y, z, w) => { const l = 1 / Math.hypot(x, y, z, w); T[b * 4] = x * l; T[b * 4 + 1] = y * l; T[b * 4 + 2] = z * l; T[b * 4 + 3] = w * l; };
   function who(p) {
-    if (p.cop) return p.swat ? "swat" : "cop"; if (p.isPlayer) return SAVE.me && find(SAVE.me) ? SAVE.me : "tee"; if (p.who) return p.who; let r = Math.random() * SUM, i = 0; while ((r -= ODDS[i]) > 0) i++; return p.who = TOWN[i] || "tee";
+    if (p.cop) return officer(p); if (p.isPlayer) return SAVE.me && find(SAVE.me) ? SAVE.me : "tee"; if (p.who) return p.who; let r = Math.random() * SUM, i = 0; while ((r -= ODDS[i]) > 0) i++; return p.who = TOWN[i] || "tee";
   }
   function pose(p, a, dt, person) {
     const dx = p.x - (a.x ?? p.x), dy = p.y - (a.y ?? p.y), d = Math.hypot(dx, dy); a.x = p.x; a.y = p.y; if (dt > 0 && d < 3) a.v += (d / dt - a.v) * Math.min(1, dt * 9); if (p.amp < 0.05) a.v = Math.min(a.v, 0.2);
@@ -231,7 +240,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     if (BIKES.lids) BIKES.lids.count = BIKES.shells.count = 0; HELD.clear(); PURSE.clear(); HAT.clear(); INK.clear();
     tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { p.body.up = footing(p.x, p.y, p.z || 0, p.walk || p.isPlayer ? 0.075 : 0.055); p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick
     for (const p of env.pets || []) if (!p.hidden && (tick & 7) === 0) p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0;
-    const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now; lending(cam.x, cam.z, dt);
+    const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now; lending(cam.x, cam.z, dt); police(list, dt);
     // how far down in the river they are. people are in it to the shoulders, or laid out along the top when they're swimming, a pet to the top of its back, and whoever's riding one goes down with it
     const deep = (p, full) => { p.sunk = (p.sunk || 0) + ((p.wade && !p.hop ? full : 0) - (p.sunk || 0)) * Math.min(1, dt * 5); return p.sunk && p.sunk - Math.sin(now * 2.6 + p.x) * 0.05 * p.sunk; }; for (const m of meshes) m.count = 0; let row = 0;
     for (const p of list) {
