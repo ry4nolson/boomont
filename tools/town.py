@@ -291,7 +291,8 @@ water = [w for w in ({**w, "o": rings(w["o"]), "i": rings(w["i"])} for w in m["w
 rivers = [{**r, "p": flat(p)} for r in m["rivers"] for p, *_ in line(pts(r["p"]))]
 rails = [flat(p) for r in m["rails"] for p, *_ in line(pts(r))]
 areas = [{**a, "p": flat(p)} for a in m["areas"] for p in [poly(pts(a["p"]))] if p] + T.get("areas", [])
-pois = [{**p, "x": x, "y": y} for p in m["pois"] for x, y in [move(p["x"], p["y"])] if inside((x, y))]
+pois = [{**p, "x": x, "y": y} for p in m["pois"] if not p["k"].startswith("historic")       # markers, mostly families and their houses. nobody needs those in here
+        for x, y in [move(p["x"], p["y"])] if inside((x, y))]
 xs, ys = [v for r in roads for v in r["p"][::2]], [v for r in roads for v in r["p"][1::2]]
 bounds = [min(BOX[0], *xs), min(BOX[1], *ys), max(BOX[2], *xs), max(BOX[3], *ys)]
 
