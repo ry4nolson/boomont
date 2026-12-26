@@ -21,21 +21,23 @@ const WORKS = (() => {
   // stretches of a road with nobody pulling out into the middle of them, as [from, to] in meters
   function stretches(r, meet) { const D = measure(r), out = []; let u = 0; for (let i = 1; i < D.length; i++) if (i === D.length - 1 || meet.get(r.p[2 * i] + "," + r.p[2 * i + 1]) > 1) { out.push([u, D[i]]); u = D[i]; } return out; }
   const perfect = r => /martin luther king/i.test(MAP.names[r.n] || "");      // mlk's done. it's the only one
-  hooks.ready.push(() => {
+  function* dig_up(m) {      // m is boomont, or a town that just showed up. they've got road work too
     const big = [], street = [], block = [], meet = new Map();      // how many roads touch each spot
-    for (const r of MAP.roads) if (r.c <= 9 && r.c !== 8) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + "," + r.p[i + 1]; meet.set(k, (meet.get(k) || 0) + 1); }
-    for (const r of MAP.roads) {
+    for (const r of m.roads) if (r.c <= 9 && r.c !== 8) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + "," + r.p[i + 1]; meet.set(k, (meet.get(k) || 0) + 1); }
+    let tick = 0; for (const r of m.roads) { if (!(++tick % 150)) yield;
       if (r.c > 6 || perfect(r)) continue; const L = NPC.lanes(r), n = L.length, len = measure(r)[r.p.length / 2 - 1];
       for (const [s0, s1] of stretches(r, meet)) for (const d of r.o ? [1] : [1, -1]) {
         const u0 = d > 0 ? s0 : len - s1, u1 = d > 0 ? s1 : len - s0, l = u1 - u0, q = at({ r, d, flip: 1 }, (u0 + u1) / 2, 0), R = rng(1 + Math.abs(Math.round(q.x * 7 + q.y * 13 + d * 31))); for (let i = 0; i < 3; i++) R();
         const z = { r, d, w: L, x: q.x, y: q.y, u0, u1, R, luck: R() }; if (r.c <= 1) { z.n = n > 3 && R() < 0.65 ? 2 : 1; if (n > 2 && l > 230 + z.n * 45) big.push(z); } else if (n > 1) { z.n = 1; if (l > (r.o ? 165 : 135)) street.push(z); } else if (!r.o && r.w >= 7 && l > 75 && q.z < 0.3) { z.n = 0; block.push(z); }
       }
     }
-    const got = [], pick = (l, gap) => { for (const z of l.sort((a, b) => a.luck - b.luck)) if (!got.some(o => Math.hypot(o.x - z.x, o.y - z.y) < gap)) got.push(z); };
-    const miles = big.filter(z => z.luck < HOW_MUCH.big); pick(street, HOW_MUCH.street); pick(block, HOW_MUCH.block);
+    const got = [], pick = (l, gap) => { for (const z of l.sort((a, b) => a.luck - b.luck)) if (![...got, ...there].some(o => Math.hypot(o.x - z.x, o.y - z.y) < gap)) got.push(z); }, there = m === MAP ? [] : list.slice();
+    yield; const miles = big.filter(z => z.luck < HOW_MUCH.big); pick(street, HOW_MUCH.street); pick(block, HOW_MUCH.block);
     const mine = [...(typeof HOMES === "undefined" ? [] : Object.values(HOMES.AT).map(q => ({ x: q[0], y: q[1] }))), ...(typeof YARD === "undefined" ? [] : [YARD.AT])];      // the houses somebody built by hand stay clear
     for (const z of [...miles, ...got]) if (!mine.some(q => Math.hypot(q.x - z.x, q.y - z.y) < 170)) dig(z);
-  });
+  }
+  hooks.ready.push(() => { for (const _ of dig_up(MAP)); }); hooks.arrive.push(dig_up);
+  hooks.leave.push(m => { const gone = new Set(m.roads); for (let i = list.length - 1; i >= 0; i--) if (gone.has(list[i].r)) list.splice(i, 1); });
   // side is which lanes are shut, 1 is the right and -1 is the left. n is how many of them. none means it's one lane each way, so there's just a hole by the curb and you squeeze by
   function dig(z) {
     const { r, d, w: L, n: N, u0, u1, R } = z, n = L.length, l = u1 - u0, o = offsets(r.p), ux = r.p[2] - r.p[0], uy = r.p[3] - r.p[1]; z.flip = (o[0] * -uy + o[1] * ux > 0 ? 1 : -1) * d;      // which way the road's own sideways points

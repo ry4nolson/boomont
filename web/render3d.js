@@ -239,15 +239,20 @@ const R3 = (() => {
       hydrant.position.set(hx, 0, hy); hydrant.updateMatrix(); hydrant.matrixAutoUpdate = false; scene.add(hydrant); R3api.hydrant = { x: hx, y: hy };
       BUMP.put({ x: hx, y: hy, c: 1, s: 0, hw: 1.6, hl: 1.6, z0: 0, z1: 6.8, ht: 6.8, k: "bighydrant", keep: 0.5, hard: 6, o: { k: "bighydrant", x: hx, y: hy, z: 0, a: 0, s: 1, col: 0xf3f1ea, pose(p) { BUMP.pose(p, hydrant.matrix); hydrant.matrixWorldNeedsUpdate = true; } } });
     }
-    // signals: an arm over each approach, on the far side of the junction
-    for (const [x, y, c] of MAP.signals) {
+    arms(MAP);
+  }
+  hooks.arrive.push(m => arms(m));
+  hooks.leave.push(m => { sigArms = sigArms.filter(a => { if (a.town !== m.id) return true; if (a.box) BUMP.take(a.box); return false; }); });
+  // signals: an arm over each approach, on the far side of the junction
+  function arms(m) {
+    for (const [x, y, c] of m.signals) {
       const q = WORLD.nodes.get(x + "," + y), K = MAP.ctrls[c], dirs = [];
       for (const s of query(x, y, x, y, "segs")) { if (s.r.c > 6) continue; for (const [ax, ay, bx, by, z] of [[s.ax, s.ay, s.bx, s.by, s.az], [s.bx, s.by, s.ax, s.ay, s.bz]]) if (ax === x && ay === y) { const l = Math.hypot(bx - ax, by - ay) || 1; dirs.push({ x: (bx - ax) / l, y: (by - ay) / l, w: s.r.w, z }); } }
       for (const d of dirs) {
         const hx = -d.x, hy = -d.y; if (q && q.n < 3) { const tx = K.x - x, ty = K.y - y; if (Math.hypot(tx, ty) > 2 && tx * hx + ty * hy < 0) continue; }
         const fwd = q && q.n >= 3 ? q.w / 2 + 2 : 1, off = d.w / 2 + 0.9, px = x + hx * fwd - hy * off, py = y + hy * fwd + hx * off; if (buildingAt(px, py)) continue;
         const dd = Math.abs(((Math.atan2(hy, hx) - K.a) % Math.PI + Math.PI) % Math.PI);
-        sigArms.push({ k: "signal", pose: WORLD.hang, x0: px, y0: py, col: 0x44474a, x: px, y: py, z: d.z || 0, a: Math.atan2(hy, hx), hx: px + hy * 4.3, hy: py - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1 }); BUMP.addProp(sigArms[sigArms.length - 1]);
+        sigArms.push({ k: "signal", pose: WORLD.hang, x0: px, y0: py, col: 0x44474a, x: px, y: py, z: d.z || 0, a: Math.atan2(hy, hx), hx: px + hy * 4.3, hy: py - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1, town: m.id }); const a = sigArms[sigArms.length - 1]; if (a.town) a.box = BUMP.addProp(a); else BUMP.addProp(a);
       }
     }
   }

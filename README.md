@@ -119,7 +119,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `lines.js` everything said on the 911 radio, monica, carolyn, the callers and the units. calm, kind, never cusses. never the butt of the joke
 - `monica.js` when it gets said, on the scanner station and in chases. now and then she thinks it's her son. that's `SON` in lines.js, it goes on the end of a regular call, five minutes apart at least, and only when you're playing as ryan or nobody special
 - `voices/` the recordings. made by `tools/voices.js`, which only redoes the lines that changed. how each line is read is in `tools/voices/acting.txt`, who reads it is in `tools/voices/cast.json`
-- `towns.js` adds the towns around boomont, see "the towns"
+- `towns.js` loads the towns around boomont when you get close and lets them go when you leave, see "the towns"
 - `core.js` map loading, collision grid, road lookups, input, saves
 - `people.js` the people: loads people.json, works out everybody's bones each frame, draws them
 - `guns.js` the pistol, smg and shotgun, and how each person holds one
@@ -624,7 +624,18 @@ pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes fro
 
 ## the towns
 
-`web/towns.js` adds towns to the map before `prepare()` sees it. each one is a folder in `web/towns/` made by `tools/town.py`, and `web/towns/list.json` says which are in the game. boomont's map.json, layout.py, shrink.py and places.py don't know about them. the only thing a town counts on is the exact points where 69 leaves the map, `-2580, -2900` and `-2608, -2900`, so if those move, rebuild the towns. a town's street names carry a tag in `MAP.names` ("North Main Street@lumberton"), so its jokes and ours stay apart. `PHOTO.has(x, y)` says if the aerial photo covers a spot. where it doesn't, the ground, trees and lots are the made up kind. how to make one is in CONTRIBUTING.md.
+each town is a folder in `web/towns/` made by `tools/town.py`, and `web/towns/list.json` says which are in the game. boomont's map.json, layout.py, shrink.py and places.py don't know about them. how to make one is in CONTRIBUTING.md.
+
+a town only gets loaded when you're within 2000 m of it, and it's let go once you're 2700 m away (`COME` and `GO` in `web/towns.js`). till then all the game knows is `town.json` and `near.json`, which is where it is and what it's called. it goes in a few milliseconds a frame so you don't feel it, and faster if you're about to drive off the end of the road. a piece doesn't have to be a town. a stretch of highway between two of them works the same way.
+
+- a town never goes in `MAP`. that's boomont and only boomont. a town has its own roads, buildings, pois and so on in the same shape. `hooks.arrive` gets that when it shows up and `hooks.leave` gets it when it's gone. **if you add something that gets built once out of `MAP.roads` or `MAP.pois`, do it in a function that takes a map**, run it on `MAP` when the game starts, push it on `hooks.arrive`, and undo it in `hooks.leave`. `game.js` and `perks.js` are short ones to copy. if it's slow, make it a generator and `yield`.
+- boomont doesn't move for anybody. where a town hooks on, its road bends to match ours and makes up any difference in height over 60 m (`settle` and `level` in core.js). the spots in `hooks` are kept as they are even when the town isn't there. the points where 69 leaves the map are `-2580, -2900` and `-2608, -2900`. if those move, rebuild the towns.
+- every town has its own signs. boomont's store sign sheet is full, 96 names, so a new name in boomont pushes one out and the console says so. a town's are on `sign@lumberton`, `blade@lumberton` and so on, only as big as it needs, and they go when it goes.
+- a town's street names carry a tag in `MAP.names` ("North Main Street@lumberton"), so its jokes and ours stay apart. those stay after it's gone, and so does its spot on the big map. it's blank on there till you've been close to it once.
+- picking a spot in a town that isn't loaded waits for it (`TOWNS.bring`), then puts you there.
+- `PHOTO.has(x, y)` says if the aerial photo covers a spot. where it doesn't, the ground, trees and lots are the made up kind.
+
+`node tools/towncheck.js lumberton` goes there and back a few times and makes sure boomont comes out the way it went in, with nothing left over. about 4 minutes.
 
 ## how it drives
 

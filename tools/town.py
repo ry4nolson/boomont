@@ -3,7 +3,7 @@
 
 usage: python3 tools/town.py lumberton [--fetch]
 
-reads web/towns/<town>/town.json, writes web/towns/<town>/map.json. it never touches web/map.json.
+reads web/towns/<town>/town.json, writes web/towns/<town>/map.json and near.json. it never touches web/map.json.
 the openstreetmap data gets downloaded once, into data/towns/<town>/. --fetch gets it again.
 """
 import concurrent.futures, json, math, os, subprocess, sys, tempfile, time, urllib.parse, urllib.request
@@ -226,6 +226,7 @@ if bad: sys.exit("\n".join(["didn't write anything:"] + bad))
 res = {"box": BOX, "bounds": bounds, "names": list(names), "roads": roads, "buildings": house, "water": water, "rivers": rivers, "areas": areas, "rails": rails, "pois": pois,
        "ctrls": [ctrls[i] for i in keep], "signals": signals, "stops": [q for q in spot(m["stops"]) if tuple(q) in at], "crossings": spot(m["crossings"])}
 f = f"{DIR}/map.json"; json.dump(res, open(f, "w"), separators=(",", ":"))
+json.dump({"box": BOX, "bounds": bounds}, open(f"{DIR}/near.json", "w"), separators=(",", ":"))      # all the game knows about it till you're close
 print(f"{T['name']}: {len(roads)} roads, {len(house)} buildings, {len(signals)} signals, {len(pois)} places, {os.path.getsize(f) / 1e3:.0f} kb")
 if not os.path.exists(HOUSES) and len(house) < 200: print("not many buildings. see \"the houses\" in CONTRIBUTING.md for how to get the rest")
 print(f"it covers {BOX} in the game. {gone} scraps at the edge and {len(lost)} streets you couldn't get to were left out")

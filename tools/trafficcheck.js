@@ -9,7 +9,7 @@ box.window = box.self = box; vm.createContext(box); const run = (s, f) => vm.run
 ["names.js", "core.js", "models.js"].forEach(load); run("let camX = 0, camY = 0, scale = 5, camYaw = 0, car = {}, player = {}; const env = { hour: 14, rain: 0, camMode: 0 };"); ["bump.js", "works.js", "traffic.js", "npc.js"].filter(f => fs.existsSync(path.join(web, f))).forEach(load);
 box.__m = require("./towns.js")(web, box); run("prepare(__m); for (const f of hooks.ready) f();");
 const PLACES = { downtown: [60, 190], "far west": [-3176, -900], "old town": [-650, 60], "west side": [-2190, 1000], "south side": [1000, 1000], south: [-369, 1880] }, dt = 1 / 60;
-if (box.__t) for (const { id, box: b } of run("TOWNS.all")) { box.X = (b[0] + b[2]) / 2; box.Y = (b[1] + b[3]) / 2; const s = run("snapToRoad(X, Y)"); PLACES[id] = [s.x, s.y]; }
+if (box.__t) for (const { id, near: { box: b } } of run("TOWNS.all")) { box.X = (b[0] + b[2]) / 2; box.Y = (b[1] + b[3]) / 2; const s = run("snapToRoad(X, Y)"); PLACES[id] = [s.x, s.y]; }
 let bad = 0;
 for (const [name, [x, y]] of Object.entries(PLACES)) {
   box.X = x; box.Y = y; run("car = player = Object.assign(makePerson(0, 0), { x: X + 9999, y: Y + 9999 }); camX = X; camY = Y; cars.length = people.length = 0; NPC.warm();");
