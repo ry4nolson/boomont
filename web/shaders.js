@@ -7,7 +7,7 @@ const U = {
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uNear: { value: 0 }, uHole: { value: new THREE.Vector3() },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTopC: { value: new THREE.Color() }, uPhR: { value: new THREE.Vector4() },
-  uLD: { value: null }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: new THREE.Vector4() },
+  uLD: { value: null }, uEnvH: { value: new THREE.Vector3(1, 1, 1) }, uEnvT: { value: new THREE.Vector3(1, 1, 1) }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: new THREE.Vector4() },
 };
 // shadows. three.js reads the shadow map 16 times for every pixel to blur the edge. the chip can compare and blend four at once by itself,
 // so four reads in the right spots come out the same. render3d.js makes the map that works with this (shadowRoom)
@@ -18,7 +18,7 @@ const U = {
 		` + a.slice(j)).replace("uniform sampler2D directionalShadowMap", "uniform highp sampler2DShadow directionalShadowMap").replace("float getShadow( sampler2D shadowMap", "float getShadow( highp sampler2DShadow shadowMap").replace("shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );", "shadow = textureLod(shadowMap, shadowCoord.xyz, 0.);")
     .replace("shadow = VSMShadow( shadowMap, shadowCoord.xy, shadowCoord.z );", ""); }
 const GLSL_COMMON = `
-uniform float uHeat, uLit, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR, uNear;
+uniform vec3 uEnvH, uEnvT; uniform float uHeat, uLit, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR, uNear;
 uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear, uTar;
 uniform vec3 uLMc, uFog, uFocus, uCam, uHole; uniform vec4 uUrbanB;
 varying vec3 vWP;
@@ -100,6 +100,9 @@ const HOLE = `if (uHole.z > 0. && vWP.y > uFocus.y + 2.6 && uCam.y > vWP.y) {
   float d = length(uCam.xz + (vWP.xz - uCam.xz) * (uCam.y - uFocus.y) / (uCam.y - vWP.y) - uHole.xy);
   if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) >= smoothstep(uHole.z * .9, uHole.z, d)) discard;
 }`;
+// what bounces off the sky, scaled to the time of day. H is down by the horizon and T is up top. see bounce() in render3d.js
+const BOUNCE = THREE.ShaderChunk.envmap_physical_pars_fragment.replace("return PI * envMapColor.rgb * envMapIntensity;", "return PI * envMapColor.rgb * envMapIntensity * mix(uEnvH, uEnvT, .5 * clamp(worldNormal.y, 0., 1.));")
+  .replace("return envMapColor.rgb * envMapIntensity;", "return envMapColor.rgb * envMapIntensity * mix(uEnvH, uEnvT, clamp(reflectVec.y * 1.8, 0., 1.) * (1. - .5 * roughness));");
 function patch(mat, o = {}, own = null) {
   mat.customProgramCacheKey = () => JSON.stringify(o);
   const mask = o.mask || null; if (o.mask) o = Object.assign({}, o, { mask: 1 });
@@ -119,9 +122,9 @@ vTint = tint < .5 ? iShirt : tint < 1.5 ? iPants : tint < 2.5 ? iSkin : tint < 3
 vLeaf = leaf; vLN = normal; vLU = uv; vTr = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .211); vCol = iCol;
 ${o.lush ? "" : `vec2 fq = (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw; if (uPhOn > .5 && min(fq.x, fq.y) > 0. && max(fq.x, fq.y) < 1.) { vec3 f = textureLod(uFar, fq, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }`}
 { vec2 gp = instanceMatrix[3].xz; float gust = .35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.); float ph = uT * .9 + gp.x * .3 + gp.y * .2; float k = min(transformed.y * transformed.y, 40.) * .001 * gust; transformed.x += k * .5; transformed.x += sin(ph) * k + step(1.5, leaf) * sin(uT * 2.2 + position.z * 3. + ph) * (.01 + .014 * gust); transformed.z += cos(ph * .8) * k; }`);
-    // cloth. red over 1.5 means this corner moves: 2 plus how many meters, and green is how far behind the pole it is (flags.js)
+    // cloth. red over 1.5 means this corner moves: 2 plus how many meters, and green is how far behind the pole it is (flags.js). under 2 is the back side of one with two sides (tamale.js), so they move together
     if (o.flag) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>
-if (color.r > 1.5) { float k = color.r - 2., g = .65 + .35 * sin(uT * .5 + position.x * .02), a = uT * (5.5 - min(2.6, k * 2.4)) - color.g; transformed += normal * k * g * (sin(a) + .35 * sin(a * 1.7 + position.y)) * .5; vNormal = normalize(vNormal + normalMatrix * cross(vec3(0., 1., 0.), normal) * cos(a) * min(.55, k * 3.)); vColor = vec3(1.01); }`);
+if (color.r > 1.5) { float k = color.r - 2., q = abs(k), g = .65 + .35 * sin(uT * .5 + position.x * .02), a = uT * (5.5 - min(2.6, q * 2.4)) - color.g; transformed += normal * k * g * (sin(a) + .35 * sin(a * 1.7 + position.y)) * .5; vNormal = normalize(vNormal + normalMatrix * cross(vec3(0., 1., 0.), normal) * cos(a) * min(.55, q * 3.)); vColor = vec3(1.01); }`);
     if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; vSm = seam; ${o.inst ? "vCol = iCol; vSt = iSt; vDr = iMo.z; if (whl.y > .01) { vec3 q = transformed - whl.xyz; float c = cos(iMo.y), s = sin(iMo.y); if (whl.w < 1.5 || whl.w > 2.5) q.yz = vec2(q.y * c + q.z * s, -q.y * s + q.z * c); if (whl.w > 1.5) { vec3 k = vec3(0., .891, .454); float a = -iMo.x * .55, d = cos(a), e = sin(a); q = q * d + cross(k, q) * e + k * dot(k, q) * (1. - d); } else { float a = -iMo.x * whl.w, d = cos(a), e = sin(a); q.xz = vec2(q.x * d + q.z * e, -q.x * e + q.z * d); } transformed = q + whl.xyz; }" : "vCol = vec3(1.); vSt = vec4(0.);"}
 ${o.inst && !o.car ? "vOff = 0.;" : ""}${o.car ? `vOff = 0.; vOP = position; vAx = instanceMatrix[0].xyz; vCO = transpose(mat3(instanceMatrix)) * (uCam - instanceMatrix[3].xyz); vBent = vec4(0.);
 if (iMo.w < -.5) { if (abs(zone + iMo.w) > .5) transformed = vec3(0.); else { vBent = vec4(-1.); if (zone < 4.5 && zone > 2.5) { vec4 b = zone < 3.5 ? uBay : uBoot; transformed.y += abs(position.z - (b.x + b.y) * .5) * -.3; } } }      // a loose piece: only that part of the car. see wreck.js
@@ -140,7 +143,7 @@ vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd.xy; vRi = rd.zw;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") +
       (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : "") + (o.dye ? "varying vec3 vTop, vLeg;\n" : ""));
-    if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+    f = f.replace("#include <envmap_physical_pars_fragment>", BOUNCE); if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
   float d = length(vWP - uCam - D * t), r = uFadeR * (.35 + .65 * t);
@@ -356,7 +359,7 @@ float sky0; { vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix
 if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id + 9.1); ${o.kit ? "vec2 kc = floor(fract(vMapUv) * 4.); r = max(r, step(2.5, kc.x) * step(2.5, kc.y) * step(.25, r)); id += kc; " : ""}
   vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix); float sk = sky0; vec3 N = normalize(floor(vec3(wn.x, 0., wn.z) * 128. + .5) + 1e-3), V = normalize(vWP - uCam); vec2 T = vec2(-N.z, N.x); vec3 d = vec3(dot(V.xz, T), V.y, max(.04, -dot(V, N)));
   float shop = step(.5, wm.b), kind = floor(vMapUv.x / 16. + .001) * shop, W = mix(3.6, 14.2, shop), D = mix(3.4, 7., shop), F = 3.2, al = dot(vWP.xz, T), y = vWP.y + .02; vec2 rm = vec2(floor(al / W), floor(y / F)); vec3 o_ = vec3(al - rm.x * W, y - rm.y * F, 0.);
-  float sd = floor(T.x * 9. + .5) + floor(T.y * 5. + .5) * 3.; rm = mod(rm + vec2(sd, 0.), 97.); float q1 = h21(rm + .31), q2 = h21(rm + 31.7), on = max(step(mix(.6, .3, shop), q1) * smoothstep(.2, .7, uNight), shop * step(.2, q1) * .24);      // stores leave the lights on all day
+  float sd = floor(T.x * 9. + .5) + floor(T.y * 5. + .5) * 3.; rm = mod(rm + vec2(sd, 0.), 97.); float q1 = h21(rm + .31), q2 = h21(rm + 31.7), on = max(step(mix(.6, .3, shop), q1) * smoothstep(0., .1, uNight - .1 - .6 * fract(q1 * 9.7 + q2)), shop * step(.2, q1) * .24);      // stores leave the lights on all day
  
   vec3 lampC = mix(vec3(1.5, .92, .46), vec3(1.05, 1.12, 1.1), step(mix(.8, .45, shop), q2)); vec3 amb = dot(uFog, vec3(.42)) * vec3(1., .98, .93) * (1. - uNight), refl;
   vec3 tt = vec3(((d.x > 0. ? W : 0.) - o_.x) / (abs(d.x) < 1e-3 ? 1e-3 : d.x), ((d.y > 0. ? F - .3 : 0.) - o_.y) / (abs(d.y) < 1e-3 ? 1e-3 : d.y), D / d.z); tt.xy = max(tt.xy, 0.); float t = min(tt.x, min(tt.y, tt.z)); vec3 h = o_ + d * t;
@@ -426,7 +429,7 @@ void main() {
   vec3 d = normalize(vD); float y = max(d.y, 0.);
   vec3 c = mix(uHor, uTop, pow(smoothstep(0., .55, y), .65));
   float s = max(dot(d, uSun), 0.);
-  c += uSunC * (pow(s, 6.) * .22 + pow(s, 60.) * .5 + smoothstep(.9994, .9998, s) * 18.) * (1. - uOver);
+  c += uSunC * (pow(s, 6.) * .22 + pow(s, 60.) * .5 + smoothstep(.9994, .9998, s) * 18. * step(0., d.y)) * (1. - uOver);
   if (d.y > .02) { vec2 p = d.xz / (d.y + .12) * .13; float n = texture2D(uN, p + uTime * .0006).r * .6 + texture2D(uN, p * 3.1 - uTime * .0009).g * .4;
     float k = smoothstep(.56 - uOver * .4, .74 - uOver * .3, n) * smoothstep(.02, .2, d.y); c = mix(c, mix(uHor * 1.05 + uSunC * .22 * (1. + pow(s, 4.) * 2.), uHor * .8, uOver), k * .85); }
   c += vec3(.8, .85, 1.) * uStars * step(.9955, fract(sin(dot(floor(d * 210.), vec3(12.98, 78.23, 37.7))) * 43758.5)) * smoothstep(.3, .05, length(fract(d * 210.) - .5)) * smoothstep(.05, .4, d.y);

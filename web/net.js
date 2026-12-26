@@ -40,7 +40,7 @@ const NET = (() => {
     else if (q.t === "bye") { if (f) { HUD.toast(f.name + " left", 3); drop(f); ui(); } }
     else if (!f) return;
     else if (q.t === "honk") { const p = f.pet; if (p) p.k.say(p); else if (f.v && f.on) SFX.horn(f.v, 0.5); }
-    else if (q.t === "sky") { if (f.id === boss() && !MISSIONS.cur) { MAIN.sky({ hour: num(q.hour, 0, 23.999), storm: q.storm ? 1 : 0, left: num(q.left, 0, 400) }); NPC.clock = num(q.clock, 0, 1e7); } }
+    else if (q.t === "sky") { if (q.ask) { if (boss() === me && !MISSIONS.cur) { MAIN.sky({ ...MAIN.sky(), hour: num(q.hour, 0, 23.999) }, true); skyT = 0; } } else if (f.id === boss() && !MISSIONS.cur) { MAIN.sky({ hour: num(q.hour, 0, 23.999), storm: q.storm ? 1 : 0, left: num(q.left, 0, 400) }, true); NPC.clock = num(q.clock, 0, 1e7); } }
     else if (q.t === "hit") ouch(f, q);
   }
   // somebody's here, or changed their name
@@ -50,6 +50,8 @@ const NET = (() => {
     if (q.v !== V && !told) { told = 1; if (q.v > V) UPDATE.look(); HUD.toast(q.v > V ? "you've got an old copy of the game. get the update in the menu" : "they've got an old copy of the game. tell them to get the update in the menu", 6); }
     f.v_ = q.v; f.name = clean(q.name) || (all.size > 1 ? "friend " + f.id : "your friend"); f.me = String(q.me); f.fit = q.fit; f.ink = INK.good(q.ink, f.me); f.tag.textContent = f.name; if (f.fresh) { f.fresh = false; HUD.toast(f.name + " showed up", 3); } ui();
   }
+  // you skipped ahead in the menu. if it's your clock everybody follows it, and if it isn't, ask whoever's it is
+  const skip = () => { if (boss() === me) skyT = 0; else say({ t: "sky", ask: 1, ...MAIN.sky() }); };
   const boss = () => Math.min(me, ...all.keys());      // whoever's been here longest, more or less. their weather and their clock
   function away(f) { for (const k of ["v", "left"]) if (f[k]) { const i = cars.indexOf(f[k]); if (i >= 0) cars.splice(i, 1); f[k] = null; } if (f.body) { const i = people.indexOf(f.body); if (i >= 0) people.splice(i, 1); f.body = null; } unpet(f); f.tag.hidden = true; f.n = 0; f.off = null; }
   function unpet(f) { if (!f.pet) return; const l = CREW.pets, i = l.indexOf(f.pet); if (i >= 0) l.splice(i, 1); f.pet = null; }
@@ -149,5 +151,5 @@ const NET = (() => {
   { const i = $("o-name"); i.value = SAVE.name || ""; i.onchange = () => { i.value = SAVE.name = clean(i.value); save(); say(hello()); }; i.onkeydown = e => { e.stopPropagation(); if (e.key === "Enter") i.blur(); }; }
   hooks.ready.push(() => { const c = new URLSearchParams(location.search).get("with"); if (!good(c)) return; wait = c; $("tnote").previousElementSibling.textContent = "a friend's waiting on you in boomont. go find them."; });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && room && !ws) { tries = 0; open(); } }); addEventListener("pagehide", () => { if (ws) ws.close(1000); });
-  return { stay() { here = true; }, frame, tags, join, leave, hit, fresh, honk: () => say({ t: "honk" }), is: n => [...all.values()].some(f => f.me === n && n !== SAVE.me), hello: () => say(hello()), get friends() { return [...all.values()].filter(f => f.n > 0); }, get room() { return room; }, get up() { return up; }, get rtt() { return rtt; }, get id() { return me; }, link };
+  return { skip, stay() { here = true; }, frame, tags, join, leave, hit, fresh, honk: () => say({ t: "honk" }), is: n => [...all.values()].some(f => f.me === n && n !== SAVE.me), hello: () => say(hello()), get friends() { return [...all.values()].filter(f => f.n > 0); }, get room() { return room; }, get up() { return up; }, get rtt() { return rtt; }, get id() { return me; }, link };
 })();
