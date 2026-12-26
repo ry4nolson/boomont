@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 25, 2026
 
 - corky crankface is on the city council and he posts about everything. knock over a pole, hit a cone, flood a street, he saw it. he's out at the road work filming holes too. go talk to him, he measured.
+- the loop, i-10 and 69 all meet in one spot now, down on the southwest side. it's four roads deep and you can get from any of them to any other without slowing down much. 69 south goes over the top of everything. yes, you can jump off it. i-10 got big green signs for it.
 - stores have fronts now. about 4 in 10 had their back to the road, wahblues was one of them. doors and windows face the street, corner stores get glass on both sides, and you can see what they sell.
 - the science fair is methica's lab again.
 - picking who you play as makes sense now if you don't know any of us. it says who's real, who's made up, and that you can switch any time.
