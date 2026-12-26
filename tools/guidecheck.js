@@ -1,0 +1,35 @@
+// does the turn sign go away when there's nowhere to go, and say where it's taking you when there is? about a minute.
+// node tools/guidecheck.js [folder for pictures]
+// needs: npm install --no-save playwright three@0.158.0
+const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.join(__dirname, "../web"), PICS = process.argv[2];
+const THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js"), TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp" };
+function setup(draw) {      // same dice every time, frames stepped by hand, nothing drawn unless you want pictures
+  let seed = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const Q = []; let t = 0; window.requestAnimationFrame = f => Q.push(f); window.__k = { step(n) { for (let i = 0; i < n; i++) { t += 1000 / 60; for (const f of Q.splice(0)) f(t); } } };
+  const P = WebGL2RenderingContext.prototype; if (!draw) for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "clear", "blitFramebuffer", "generateMipmap"]) P[n] = () => {};
+}
+// put the car on a road with a turn coming up, on the way to somewhere
+function aim(kind) {
+  const seen = () => !$("turn").hidden && getComputedStyle($("turn")).display !== "none"; window.__seen = seen;
+  if (S0()) { MAIN.play(); MAIN.setCrime(true); } __k.step(3); for (const c of cars) if (c !== car) c.vx = c.vy = 0;
+  const to = GAME.places.filter(p => p.n && Math.hypot(p.x - car.x, p.y - car.y) > 250);
+  for (const p of kind === "job" ? MISSIONS.list : to.slice(0, 12)) {
+    if (kind === "job") { if (MISSIONS.cur) MISSIONS.fail("no"); GAME.setStars(0); MISSIONS.start(p); for (let i = 0; i < 5 && MISSIONS.cur; i++) { const v = MISSIONS.cur.vital; if (v && car !== v) GAME.enterNow(v); __k.step(3); if (!MISSIONS.cur) break; if (GUIDE.path && GUIDE.path.turns.length) break; MISSIONS.next(); } if (!MISSIONS.cur) continue; } else HUD.setPick({ x: p.x, y: p.y, n: kind === "street" ? "" : p.n }); __k.step(2); const P = GUIDE.path; if (!P) continue;
+    if (kind === "job") __k.step(420);      // the name of the job's across the screen first, and the sign stays out of its way
+    for (const t of P.turns) { const i = Math.floor((t.s - 40) / 2); if (i < 2) continue; const a = Math.atan2(P.x[i + 2] - P.x[i], P.y[i] - P.y[i + 2]); Object.assign(car, { x: P.x[i], y: P.y[i], z: P.z[i], a, vx: 0, vy: 0, av: 0 }); __k.step(14); if (seen()) return $("turn").textContent; }
+  }
+  return "";
+  function S0() { return GAME.S.state === "title"; }
+}
+(async () => {
+  const srv = http.createServer((q, r) => fs.readFile(path.join(WEB, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")), (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TYPES[path.extname(q.url.split("?")[0]) || ".html"] || "application/octet-stream" }); r.end(b); })).listen(0);
+  const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), broke = [], l = [], say = (what, ok, more = "") => l.push([what, !!ok, more]);
+  const c = await browser.newContext({ viewport: { width: 411, height: 756 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(240000); p.on("pageerror", e => broke.push(e.message));
+  await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(setup, !!PICS); await p.addInitScript(() => localStorage.setItem("gtb-save", JSON.stringify({ picked: 1 })));
+  await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 });
+  const pic = async n => { if (PICS) await p.screenshot({ path: path.join(PICS, n + ".png") }); };
+  for (const [kind, what] of [["spot", "a place you picked"], ["street", "a spot on a street"], ["job", "a job"]]) {
+    const t = await p.evaluate(aim, kind), to = await p.evaluate(() => HUD.going); say(`${what}: the sign's up and says where`, t && to && t.endsWith("to " + to), t); await pic(kind);
+    const up = await p.evaluate(kind => { if (kind === "job") MISSIONS.fail("no"); else HUD.setPick(null); __k.step(5); return __seen() || !!GUIDE.path; }, kind); say(`${what}: call it off and the sign goes with it`, t && !up); await pic(kind + "-after");
+  }
+  await browser.close(); srv.close(); for (const [what, ok, more] of l) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`); for (const e of broke) console.log("error in the game: " + e); process.exit(l.every(r => r[1]) && !broke.length ? 0 : 1);
+})();
