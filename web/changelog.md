@@ -16,6 +16,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- messages on a phone don't sit on top of you, your car or the road anymore, driving or walking. they go wherever there's room, one at a time, and gone sooner when you're moving. tap one to get rid of it. there's a popups switch in the menu if you want fewer.
 - the grass looks like grass. it used to quit about 20 yards out and turn into a golf course, and at night the blades glowed. now it goes way out there, it's the right color, and nobody's watering it.
 - three more people you can be: jessica, mary and spade. jessica's by the mall, mary's by the bakery, and spade's got headphones on. the bars and the tattoo shops won't let spade in.
 - on the big map, jobs, big places and everybody's houses always get their name now, even on a small phone. the little shops fit in where there's room, and the rest show up when you zoom in.

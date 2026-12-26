@@ -58,8 +58,9 @@ const CORKY = (() => {
   function post(k, who = "corky") {
     const list = (who === "ron" ? RON.POSTS : POSTS)[k], id = who + k; if (!list || clock - (last[id] ?? -1e9) < SAME || want && (RANK[want.k] || 1) >= (RANK[k] || 1)) return false; const t = line(k, who, list); if (!t) return false; want = { k, t, who }; wait = rand(2.5, 4.5); return true;
   }
-  const quiet = () => S.state !== "play" || S.dead || S.busted || S.enter || S.up || MISSIONS.cur || DEMO.on || STRESS.on || NUDGE.on || BEARD.on || PICK.on || INK.on || HOOPS.on || BOOTH.on || CROWBAR.job || GAME.shop || HUD.mapOpen, taken = () => NUDGE.line || el("toast").classList.contains("on");      // monica never stops talking, so he doesn't wait on her. on a phone his post sits where her line goes
+  const quiet = () => S.state !== "play" || S.dead || S.busted || S.enter || S.up || MISSIONS.cur || DEMO.on || STRESS.on || NUDGE.on || BEARD.on || PICK.on || INK.on || HOOPS.on || BOOTH.on || CROWBAR.job || GAME.shop || HUD.mapOpen || POPS.few(), taken = () => NUDGE.line || el("toast").classList.contains("on");      // monica never stops talking, so he doesn't wait on her. on a phone his post sits where her line goes
   function hide() { up = 0; el("post").hidden = true; }
+  function skip() { echo = ""; want = null; hide(); }      // tapped. nobody answers it either
   function show() {
     const { k, t, who } = want, ron = who === "ron"; want = null; last[who + k] = clock; el("post").firstChild.textContent = ron ? RON.NAME : NAME; el("post").classList.toggle("ron", ron); echo = !ron && RON.BACK[k] && Math.random() < 0.6 ? k : ""; gap = GAP; idle = rand(110, 190); up = STAY + t.length * 0.02;
     el("c-say").textContent = t; const n = Math.random() < 0.12 ? 409 : 12 + Math.random() * 240 | 0; el("c-back").textContent = (Math.random() < 0.55 ? pick(ron ? RON.SAY : BACK) + "  \u00b7  " : "") + n + " comments"; el("post").hidden = false; SFX.tick();
@@ -108,7 +109,7 @@ const CORKY = (() => {
     if (!him) return; him.prop = him.off ? "" : "phone"; if (him.off) { if (him.spook > 0 && D(him, car) < 25 && Math.hypot(car.vx, car.vy) > 5) post("him"); talk = null; rest = 4; return; }
     const near = D(him, car) < (car === player ? 8 : 13) && Math.hypot(car.vx, car.vy) < 7, busy = S.stars || S.dead || S.busted || MISSIONS.cur; if (!talk) { if (near && !busy && rest <= 0 && !want) { if (!bag.length) bag = BITS.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]); talk = { l: bag.pop(), i: 0, t: 0 }; } return; }
     if (busy || D(him, car) > 24) { talk = null; rest = 8; return; } if ((talk.t -= dt) > 0) return; if (talk.i >= talk.l.length) { talk = null; rest = 16; return; }
-    const t = talk.l[talk.i++]; talk.t = 1.7 + t.length * 0.045; HUD.toast(`${talk.i === 1 ? NAME : "corky"}: "${t}"`, talk.t + 0.3);
+    const t = talk.l[talk.i++]; talk.t = 1.7 + t.length * 0.045; HUD.chat(`${talk.i === 1 ? NAME : "corky"}: "${t}"`, talk.t + 0.3);
   }
 
   // ---------------------------------------------------------------- what he keeps an eye on
@@ -118,10 +119,10 @@ const CORKY = (() => {
     if ((seenT -= dt) > 0) return; seenT = 1; if (env.flood > 0.12) post("flood"); else if (env.rain > 0.6) post("rain"); if (BOARDS.fresh) { BOARDS.fresh = 0; post("sign"); } if (S.stars >= 3) post("cops"); if (ALIENS.ship && ALIENS.ship.mode === "hunt") post("ship"); if (v > 10 && car.gone_ && Math.random() < 0.04) post("hood");
   }
   hooks.step.push(dt => {
-    clock += dt; person(dt); if (up > 0) { if ((up -= dt) <= 0 || quiet()) { hide(); if (echo && !quiet()) { const t = line(echo, "back", RON.BACK[echo]); if (t) { want = { k: echo, t, who: "ron" }; wait = 1.2; gap = 0; } } echo = ""; } return; }      // the mayor saw it too. he thinks it's going great
+    clock += dt; person(dt); if (up > 0) { if ((up -= POPS.seen("post") ? dt * POPS.rush() : 0) <= 0 || quiet()) { hide(); if (echo && !quiet()) { const t = line(echo, "back", RON.BACK[echo]); if (t) { want = { k: echo, t, who: "ron" }; wait = 1.2; gap = 0; } } echo = ""; } return; }      // the mayor saw it too. he thinks it's going great
    if (DEMO.on || STRESS.on || MISSIONS.cur) { want = null; return; } gap -= dt; watch(dt);
     if (want) { if ((wait -= dt) < 0 && gap <= 0 && !quiet() && !taken()) show(); else if (wait < -GAP - 15) want = null; return; }      // old news
     if ((idle -= dt) < 0) { idle = 30; const n = env.hour; const r = nearestRoad(car.x, car.y, 30, true); if (r && r.s.r.nice && post("nice")) return; if ((n > 21.5 || n < 5) && post("night")) return; last.corkyany = last.ronany = -1e9; post("any", Math.random() < 0.3 ? "ron" : "corky"); }
   });
-  return { NAME, POSTS, BITS, KIND, post, find, get spots() { return spots || (spots = find()); }, get him() { return him; }, get up() { return up > 0; }, get want() { return want; } };
+  return { NAME, POSTS, BITS, KIND, post, skip, find, get spots() { return spots || (spots = find()); }, get him() { return him; }, get up() { return up > 0; }, get want() { return want; } };
 })();

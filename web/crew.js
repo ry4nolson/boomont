@@ -27,7 +27,7 @@ const CREW = (() => {
       if (p && (me || d > 170 || p.down && p.downT > 25 && !NPC.inView(p.x, p.y, 4))) { people.splice(people.indexOf(p), 1); f.p = null; f.near = 0; continue; }
       if (!p) { if (!me && d < 150 && FOLK.has(f.n) && (d > 60 || !f.back || !NPC.inView(f.x, f.y, 3))) { f.back = 1; p = f.p = makePerson(f.x, f.y, { z: f.z, a: f.a, who: f.n, tall: 1, wide: 1, crew: 1, hp: 60 }); people.push(p); } continue; }
       if (p.down) { p.downT = (p.downT || 0) + dt; continue; } const close = d < (car === player ? 7 : 11) && Math.hypot(car.vx, car.vy) < 9, sit = f.sit && PURSE.chair(), look = close && !sit ? Math.atan2(car.x - p.x, -(car.y - p.y)) : f.a; p.a += angDiff(look, p.a) * Math.min(1, dt * 4); p.amp = 0; p.chat = close && !sit; p.bend = sit ? PURSE.lounge : null; if (sit) { p.x = f.x; p.y = f.y; p.eye = close ? clamp(angDiff(Math.atan2(car.x - p.x, -(car.y - p.y)), p.a), -1.1, 1.1) : 0; }
-      if (close && !f.near) HUD.toast("that's " + f.n, 2.2); f.near = close || (f.near && d < 25);
+      if (close && !f.near) HUD.chat("that's " + f.n, 2.2); f.near = close || (f.near && d < 25);
     }
   }
 

@@ -104,7 +104,7 @@ roughnessFactor = clamp(.22 + .26 * id + .3 * dirt * streak + .3 * seam, .1, 1.)
   function hurt(p, n, dx, dy) {
     p.hp -= n; goo(p.x, p.y, p.z || 0, 7, dx, dy); SFX.grey(p); if (p.hp > 0) { p.flee = 6; const l = Math.hypot(dx, dy) || 1; p.fx = dx / l || 1; p.fy = dy / l; return; }
     p.down = 1; p.downT = 0; p.reach = 0; const l = Math.hypot(dx, dy); if (l > 0.5) p.a = Math.atan2(-dx, dy); p.x += dx * 0.07; p.y += dy * 0.07; R3.splat(p.x, p.y, rand(0.6, 1), p.z || 0, 0.1, 0.34, 0.03, 0.85); S.stats.hit++;
-    if (!crew.includes(p)) { p.walk = 0; p.job = null; crew.push(p); } for (const q of crew) if (q !== p && !q.down && D(q, p) < 40) q.run = 1; if (talk <= 0) { talk = 9; HUD.toast(pick(["that wasn't from around here", "there's no law against that. nobody thought they'd need one.", "it's green. why's it green."]), 3.2); }
+    if (!crew.includes(p)) { p.walk = 0; p.job = null; crew.push(p); } for (const q of crew) if (q !== p && !q.down && D(q, p) < 40) q.run = 1; if (talk <= 0) { talk = 9; HUD.chat(pick(["that wasn't from around here", "there's no law against that. nobody thought they'd need one.", "it's green. why's it green."]), 3.2); }
   }
 
   // ---------------------------------------------------------------- the ones trying to pass for local
@@ -114,7 +114,7 @@ roughnessFactor = clamp(.22 + .26 * id + .3 * dirt * streak + .3 * seam, .1, 1.)
     if (!on || DEMO.on || STRESS.on) return; const most = dark() ? 3 : 1; let n = 0, m = 0; for (const p of people) if (p.who === "tourist") n++; for (const v of cars) if (v.who && v.who.who === "tourist") m++;
     if (n < most) { const p = people.find(p => p.walk && !p.job && !p.down && !p.alien && !p.cop && !p.crew && !(p.flee > 0) && NPC.hiddenSpot(p.x, p.y, 3)); if (p) local(p); }
     if (m < most - 1) { const v = cars.find(v => v.mode === "lane" && v.driver && !v.spec.bike && !v.cop && !v.trip && !v.who && !v.away && NPC.hiddenSpot(v.x, v.y, 6)); if (v) v.who = local(makePerson(0, 0)); }
-    if (car !== player && Math.hypot(car.vx, car.vy) > 6 || talk > 0) return; const p = people.find(p => p.who === "tourist" && !p.down && !p.float && D(p, car) < (car === player ? 4 : 6)); if (p && !p.said) { p.said = 1; p.wait = Math.max(p.wait || 0, 3); talk = 12; SFX.grey(p); HUD.toast(pick(LINES), 3.6); }
+    if (car !== player && Math.hypot(car.vx, car.vy) > 6 || talk > 0) return; const p = people.find(p => p.who === "tourist" && !p.down && !p.float && D(p, car) < (car === player ? 4 : 6)); if (p && !p.said) { p.said = 1; p.wait = Math.max(p.wait || 0, 3); talk = 12; SFX.grey(p); HUD.chat(pick(LINES), 3.6); }
   }
 
   // ---------------------------------------------------------------- the greys on foot
@@ -153,7 +153,7 @@ roughnessFactor = clamp(.22 + .26 * id + .3 * dirt * streak + .3 * seam, .1, 1.)
     const dx = tx - s.x, dy = ty - s.y, d = Math.hypot(dx, dy), v = Math.min(top, d * 2.2), k = ease(dt, 3.2), wx = d > 0.01 ? dx / d * v : 0, wy = d > 0.01 ? dy / d * v : 0, ax = wx - s.vx, ay = wy - s.vy; s.vx += ax * k; s.vy += ay * k; s.x += s.vx * dt; s.y += s.vy * dt; const b = buildingAt(s.x + s.vx * 0.5, s.y + s.vy * 0.5) || buildingAt(s.x, s.y); if (b) tz = Math.max(tz, (b.h || 6) + 5); s.z += (tz - s.z) * ease(dt, tz > s.z + 4 ? 5 : 1.7);
     const t = U.uT.value; s.z += Math.cos(t * 1.7) * 0.22 * dt; const q = ease(dt, 4); s.tilt += (clamp(s.vy * 0.011, -0.28, 0.28) + Math.sin(t * 1.1) * 0.02 - s.tilt) * q; s.roll += (clamp(-s.vx * 0.011, -0.28, 0.28) + Math.cos(t * 1.3) * 0.02 - s.roll) * q; s.spin += dt * 0.5; return d;
   }
-  const say = l => HUD.toast(pick(l), 3.4), TOOK = ["they took the {car}", "there goes somebody's {car}", "well, that {car}'s gone"], WHO = ["they got somebody", "somebody's going to be late", "that's one way out of boomont"], BACK = ["they didn't want it", "they looked at it and gave it back", "wrong one, i guess", "it's got 200,000 miles on it. they noticed."], BACKP = ["they brought that one back", "back already. won't talk about it.", "they just had some questions about crawfish"], COP = ["they took the cop. you're welcome.", "that's one less cop", "that cop's out of his jurisdiction now"];
+  const say = l => HUD.chat(pick(l), 3.4), TOOK = ["they took the {car}", "there goes somebody's {car}", "well, that {car}'s gone"], WHO = ["they got somebody", "somebody's going to be late", "that's one way out of boomont"], BACK = ["they didn't want it", "they looked at it and gave it back", "wrong one, i guess", "it's got 200,000 miles on it. they noticed."], BACKP = ["they brought that one back", "back already. won't talk about it.", "they just had some questions about crawfish"], COP = ["they took the cop. you're welcome.", "that's one less cop", "that cop's out of his jurisdiction now"];
   function grab(o) { o.float = 1; o.phase0 = rand(0, 6); if (o.isPed) { o.walk0 = o.walk; o.walk = 0; o.flee = 0; o.amp = 0; o.push = null; o.bend = bend; SFX.scream(o); } else { o.was = o.cop ? { cop: o.cop } : null; o.cop = 0; o.mode = "beam"; o.vx = o.vy = o.av = o.v = 0; SFX.horn(o, 1.1); } NPC.scare(o.x, o.y, 24, 6); }
   function letGo(o) { o.float = 0; if (o.isPed) { o.z = o.floor || 0; o.walk = 1; NPC.joinWalk(o); o.flee = 5; const a = rand(0, TAU); o.fx = Math.cos(a); o.fy = Math.sin(a); } else { o.mode = "free"; o.air = 0.001; o.vz = 0; o.slick = 0.5; } }
   function rise(o, s, dt) {
