@@ -85,6 +85,17 @@ to look at it: `cd site && python3 -m http.server 8001`.
 
 `node tools/updatecheck.js` plays the game, puts out a new version, takes the update and checks all of that came back. a bit over a minute. run it after touching update.js, `SAVE`, or what a mission's checkpoint keeps.
 
+## on the home screen
+
+the install button is on the title screen (phones only, till you've opened it once) and in the pause menu. `web/install.js` runs it, `web/app.webmanifest` is what phones read, and the icons come out of `python3 tools/icons.py`.
+
+- android and chrome on a computer have a real install prompt. chrome won't hand it over till you've tapped something and been around half a minute, so before that you get the steps for the browser's menu.
+- iphones don't have a prompt, so it says where to tap in the share menu. an iphone also gives the icon a save of its own, separate from safari's. so while the steps are up, your save is on the address (`?home=`), the icon remembers that address, and the first time it opens it takes the save. after that they're two separate saves. that's why iphones don't get the manifest: it has a start address in it that would beat ours.
+- links opened inside facebook and apps like it can't install anything, so it says to open safari or chrome.
+- there's no service worker, on purpose. nothing's kept on the phone past the normal browser cache, so an installed copy gets updates like everybody else, and it needs the internet.
+
+`node tools/installcheck.js` pretends to be all of those phones. about a minute.
+
 ## when it won't load
 
 one file that never showed up used to leave you on the black screen forever, with nothing saying why. now the page has its own little script (`LOAD`, right in index.html so it can't go missing) that watches everything come down.
@@ -186,6 +197,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `boards.js` the message boards over the interstate
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
 - `four.js` the big 409s on the roofs, and 4:09
+- `install.js` the home screen icon: the install button, and where to tap on an iphone
 - `update.js` updates and the what's new list, `changelog.md` is the list
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights

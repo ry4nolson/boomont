@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- you can put the game on your home screen now. hit install on the title screen, or it's in the menu. it opens full screen, like a real app.
 - on the lowest graphics, the people you're picking from have faces again.
 - shadows around you are a lot sharper from behind the car and on foot. you can tell a truck from a car by its shadow, and leaves look like leaves.
 - you can play as monica now. yeah, the one on the 911 radio. christmas sweatshirt and all. when it's not you, look out front of johnson's deli.
