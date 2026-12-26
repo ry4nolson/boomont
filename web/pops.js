@@ -22,7 +22,7 @@ const POPS = (() => {
   // everything that can't be covered, as [left, top, right, bottom, how bad]
   function walls() {
     const out = [], W = innerWidth, H = innerHeight, box = (e, k) => { const b = e.getBoundingClientRect(); if (b.width && b.height && getComputedStyle(e).visibility !== "hidden") out.push([b.left - 4, b.top - 4, b.right + 4, b.bottom + 4, k]); };
-    for (const n of ["radar", "vitals", "street", "speedo", "timer", "meter", "score", "stars", "cash", "gun", "clock", "fps", "b-full", "stick"]) { const e = $e(n); if (e && full(e) || /radar|vitals|stick|b-full/.test(n)) box(e, 60); } for (const b of $e("tc").querySelectorAll("button")) box(b, 60);
+    for (const n of ["radar", "vitals", "street", "speedo", "timer", "meter", "score", "stars", "cash", "gun", "clock", "fps", "b-full", "stick"]) { const e = $e(n); if (e && full(e) || /radar|vitals|stick|stars|b-full/.test(n)) box(e, 60); } for (const b of $e("tc").querySelectorAll("button")) box(b, 60);
     const s = Math.sin(car.a), c = -Math.cos(car.a), z = car.z || 0, L = car.isPed ? 1.2 : car.len / 2, B = (car.isPed ? 1 : car.wid / 2) + 0.2, spot = (f, r, h) => R3.project(car.x + s * f - c * r, car.y + c * f + s * r, z + h);
     const around = (l, k) => { let a = 1e9, b = 1e9, x = -1e9, y = -1e9; for (const q of l) { if (!q[2]) return; a = Math.min(a, q[0]); b = Math.min(b, q[1]); x = Math.max(x, q[0]); y = Math.max(y, q[1]); } if (x > 0 && y > 0 && a < W && b < H) out.push([a, b, x, y, k]); };
     if (env.camMode !== 4) { const l = []; for (const f of [-L, L]) for (const r of [-B, B]) for (const h of [0, 1.3]) l.push(spot(f, r, h)); around(l, 40); }
