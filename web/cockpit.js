@@ -19,6 +19,7 @@ const COCKPIT = (() => {
     lifted: { eye: [-0.42, 0.24, 0.4], wheel: [0.198, 0.46, 0.38, 0.51], g: "analog", look: { seat: [0x4d4a33, 0.03], seat2: [0x2c2f22, 0.03], accent: [0x3c3f30, 0.2] }, spokes: 3, column: 1, bits: "cb" },
     suv: { eye: [-0.41, 0.22, 0.42], wheel: [0.19, 0.44, 0.37, 0.5], g: "analog", look: { ...tan, accent: [0x4d2c14, 0.7] }, spokes: 4 },
     getter: { eye: [-0.39, 0.2, 0.42], wheel: [0.182, 0.42, 0.35, 0.5], g: "sport", look: { top: [0x141416, 0.15], face: [0x1a1a1c, 0.2], seat: [0x141415, 0.3], seat2: [0x1c1c1e, 0.3], accent: [0x8b8f94, 0.7], head: [0x1b1b1c, 0.03], pillar: [0x1c1c1d, 0.05] }, spokes: 3 },
+    dreamsicle: { eye: [-0.36, 0.17, 0.38], wheel: [0.18, 0.4, 0.33, 0.48], g: "sport", look: { top: [0x141416, 0.15], face: [0x1b1b1d, 0.2], seat: [0x161617, 0.3], seat2: [0x202022, 0.3], accent: [0x2c2d2f, 0.8], head: [0x1b1b1c, 0.03], pillar: [0x1c1c1d, 0.05] }, spokes: 3 },
     taxi: { eye: [-0.37, 0.19, 0.4], wheel: [0.2, 0.44, 0.36, 0.5], g: "old", look: { top: [0x2e2a26, 0.1], face: [0x3a342d, 0.12], accent: [0x4d2c14, 0.5], seat: [0x15171a, 0.4], seat2: [0x15171a, 0.4] }, spokes: 2, column: 1, bits: "meter" },
     cop: { eye: [-0.37, 0.19, 0.4], wheel: [0.188, 0.42, 0.36, 0.5], g: "analog", look: { seat: [0x1b1c1f, 0.12], seat2: [0x1b1c1f, 0.12] }, spokes: 4, column: 1, bits: "cop" },
     van: { eye: [-0.46, 0.42, 0.42], wheel: [0.205, 0.62, 0.42, 0.48], g: "analog", look: { face: [0x3a3c40, 0.1], top: [0x2b2d30, 0.08], seat: [0x3b3f47, 0.04], seat2: [0x3b3f47, 0.04] }, spokes: 3, column: 1, mir: 0, bits: "work" },
@@ -281,10 +282,10 @@ const COCKPIT = (() => {
     st.lamp.lerp(L, Math.min(1, dt * 14)); st.lampD.lerp(P.normalize(), Math.min(1, dt * 14));
   }
   let held = null; const hold = h => { held = h; };      // glide.js holds the door open or shut while the camera's on the move
-  const inCar = f => (held ?? env.camMode === 4) && !!f && !f.isPed && !!f.spec && !f.dead && !env.cine && !f.spec.bike;      // on a bike there's no inside, bikes.js does your eyes
+  const inCar = f => (held ?? env.camMode === 4) && !!f && !f.isPed && !!f.spec && !f.dead && !env.cine && !f.spec.bike && !f.spec.rig;      // on a bike there's no inside, bikes.js does your eyes
   function bolt(v) { const lift = v.lift ?? 0.118; EE.set((v.pitch || 0) + (v.nose || 0), -v.a, (v.roll || 0) + (v.tip || 0)); QQ.setFromEuler(EE); X4.compose(A.set(v.x, (v.z || 0) + (v.bob || 0) + lift + (v.type === "ratrod" ? 0.03 : 0) - (v.sinking || 0) * 1.1 - (v.squash || 0), v.y), QQ, ONE); }
   // where your eyes would be and which way they'd point, without getting in yet
-  function eye(v, o, dir) { if (v.spec.bike) return BIKES.eye(v, o, dir); if (v.type !== curType) { use(v.type); st.pop = true; } bolt(v); const y = angDiff(camYaw, v.a); o.set(...cur.eye).applyMatrix4(X4); return local(dir, Math.sin(y) * 0.995, -0.1, -Math.cos(y) * 0.995); }
+  function eye(v, o, dir) { if (v.spec.bike) return BIKES.eye(v, o, dir); if (v.spec.rig) return DIGGER.eye(v, o, dir); if (v.type !== curType) { use(v.type); st.pop = true; } bolt(v); const y = angDiff(camYaw, v.a); o.set(...cur.eye).applyMatrix4(X4); return local(dir, Math.sin(y) * 0.995, -0.1, -Math.cos(y) * 0.995); }
   // puts the camera in the seat. gives back false when you're not in one
   function seat(camera, v, dt, sx, sy) {
     const on = inCar(v); if (on !== st.on) { st.on = on; st.pop = true; group.visible = on; document.body.classList.toggle("cockpit", on); } if (!on) return false; if (v.type !== curType) { use(v.type); st.pop = true; } dress(v);

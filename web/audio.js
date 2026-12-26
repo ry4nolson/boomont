@@ -79,6 +79,8 @@ const SFX = (() => {
     snap(x, y) { play(x, y, 18, (o, t) => { burst(o, t, 0.05, "bandpass", 1300, 500, 1.1); tone(o, t, 0.09, "square", 190, 70, 0.35); }); },
     pickup() { play(undefined, 0, 0, (o, t) => { tone(o, t, 0.09, "triangle", 660, 660, 0.22); tone(o, t + 0.08, 0.16, "triangle", 990, 990, 0.22); }); },
     cash() { play(undefined, 0, 0, (o, t) => { for (const [i, f] of [1320, 1760, 2090].entries()) tone(o, t + i * 0.055, 0.16, "sine", f, f, 0.16); }); },
+    beep(x, y) { play(x, y, 20, (o, t) => tone(o, t, 0.38, "square", 1180, 1180, 0.05)); },      // it's backing up. everybody knows
+    whine(x, y) { if (limit("wh", 500)) return; play(x, y, 18, (o, t) => { tone(o, t, 0.9, "sawtooth", 210, 330, 0.05, 0.12); burst(o, t, 0.8, "bandpass", 1400, 2100, 0.12, 0.7); }); },      // hydraulics
     tick() { play(undefined, 0, 0, (o, t) => tone(o, t, 0.04, "square", 900, 700, 0.07)); },
     clear() { play(undefined, 0, 0, (o, t) => { for (const [i, f] of [392, 494, 587].entries()) tone(o, t + i * 0.1, 0.3, "triangle", f, f, 0.16); }); },
     fail() { play(undefined, 0, 0, (o, t) => { tone(o, t, 1.8, "sawtooth", 110, 38, 0.3); tone(o, t, 2, "sine", 73, 30, 0.7); burst(o, t, 1.4, "lowpass", 900, 60, 0.4); }); },
@@ -116,7 +118,7 @@ const SFX = (() => {
   // down to match, so nothing gets stretched far enough to sound like a cartoon. idle and top are what it turns, in rpm
   // big is the same recordings turning slower, till there's a real v8. nothing's called two-a yet, so bikes and carts keep the made up motor
   const MOTORS = { four: { idle: 950, top: 7400, k: ["four-a", "four-b", "four-c"] }, big: { idle: 850, top: 5000, k: ["four-a", "four-b", "four-c"] }, two: { idle: 1500, top: 8200, k: ["two-a", "two-b", "two-c"] } };
-  const PITCH = { quad: 0.72, sxs: 0.66, creek: 0.66, cart: 0.8, earlybird: 0.8, possum: 0.45, van: 0.95, truck: 0.82, bus: 0.78, swat: 0.85, sports: 1.1, getter: 1.12 };      // same motor, bigger or smaller
+  const PITCH = { quad: 0.72, sxs: 0.66, creek: 0.66, cart: 0.8, earlybird: 0.8, possum: 0.45, van: 0.95, truck: 0.82, bus: 0.78, swat: 0.85, digger: 0.55, minidigger: 0.75, sports: 1.1, getter: 1.12 };      // same motor, bigger or smaller
   const motor = v => MOTORS[v.spec.bike || ["sxs", "cart", "creek", "earlybird"].includes(v.type) ? "two" : v.type === "muscle" || v.type === "cop" || v.spec.mass > 1.5 ? "big" : "four"];
   const ready = m => m.k.every(k => bank[k]);
   function layers(m, dst) { const l = m.k.map(k => ({ ...run(k, dst, 0), rpm: bank[k].rpm })); return { m, l, stop() { for (const q of l) q.s.stop(); } }; }
