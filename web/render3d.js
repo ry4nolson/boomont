@@ -17,26 +17,37 @@ const R3 = (() => {
   // hour, sun color, sun strength, sky light, ground light, ambient strength, sky top, horizon, exposure, tint, saturation
   const DAY = [
     [0,    [0.42, 0.52, 0.8], 0.42, [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
-    [5.2,  [0.42, 0.52, 0.8], 0.4,  [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.01, 0.016, 0.05],   [0.07, 0.06, 0.11], 1.25, [0.97, 1.0, 1.07], 1.02],
-    [6.5,  [1.0, 0.56, 0.3],   2.4,  [0.44, 0.49, 0.64], [0.24, 0.2, 0.17], 1.0, [0.09, 0.17, 0.4],     [0.9, 0.46, 0.3],   1.12, [1.03, 1.01, 0.95], 1.05],
+    [4.5,  [0.42, 0.52, 0.8], 0.4,  [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.008, 0.013, 0.04],   [0.04, 0.045, 0.095], 1.5, [0.97, 1.0, 1.08], 1.02],
+    [5.2,  [0.42, 0.52, 0.8], 0.14,  [0.24, 0.27, 0.41], [0.11, 0.1, 0.105], 0.84, [0.022, 0.038, 0.12],   [0.2, 0.125, 0.17], 1.4, [0.99, 1.0, 1.05], 1.03],
+    [5.7,  [0.42, 0.52, 0.8], 0,  [0.31, 0.34, 0.49], [0.16, 0.135, 0.13], 0.94, [0.045, 0.08, 0.22],   [0.48, 0.25, 0.22], 1.28, [1.01, 1.0, 1.0], 1.04],
+    [5.9,  [1.0, 0.42, 0.22], 0,  [0.34, 0.37, 0.52], [0.18, 0.15, 0.135], 0.96, [0.055, 0.1, 0.27],   [0.6, 0.31, 0.24], 1.23, [1.02, 1.0, 0.98], 1.045],
+    [6.5,  [1.0, 0.56, 0.3],   2.1,  [0.44, 0.49, 0.64], [0.24, 0.2, 0.17], 1.0, [0.09, 0.17, 0.4],     [0.9, 0.46, 0.3],   1.14, [1.03, 1.01, 0.95], 1.05],
     [8.2,  [1.0, 0.87, 0.68],  4.3,  [0.6, 0.73, 0.95], [0.32, 0.3, 0.2],  0.9,  [0.12, 0.29, 0.72],     [0.5, 0.66, 0.88],  1.24, [1.02, 1.0, 0.97], 1.1],
     [13,   [1.0, 0.95, 0.85],  5.2,  [0.62, 0.78, 1.0],   [0.36, 0.34, 0.24], 0.8, [0.09, 0.26, 0.74],    [0.46, 0.64, 0.9],  1.14, [1.02, 1.0, 0.97], 1.12],
     [16.8, [1.0, 0.83, 0.6],  5.1,  [0.58, 0.7, 0.93],   [0.34, 0.3, 0.2],  0.78,  [0.11, 0.26, 0.66],    [0.6, 0.66, 0.76],   1.24, [1.04, 1.0, 0.95], 1.12],
     [18.7, [1.0, 0.6, 0.31],    4.4,  [0.52, 0.56, 0.72],  [0.34, 0.25, 0.19], 1.0, [0.12, 0.16, 0.4],     [1.0, 0.5, 0.28],  1.6,  [1.05, 1.02, 0.93], 1.08],
-    [19.7, [0.9, 0.42, 0.28],  0.6,  [0.25, 0.27, 0.42],  [0.13, 0.1, 0.1], 0.8, [0.04, 0.065, 0.19],   [0.5, 0.235, 0.17], 1.25, [1.02, 1.0, 1.0], 1.05],
-    [20.8, [0.42, 0.52, 0.8], 0.4,  [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
+    [19.6, [1.0, 0.36, 0.17],    0,  [0.42, 0.42, 0.58],  [0.24, 0.18, 0.16], 1.0, [0.065, 0.095, 0.29],     [0.72, 0.32, 0.22],  1.58,  [1.03, 1.01, 0.97], 1.07],
+    [19.8, [0.42, 0.52, 0.8],    0,  [0.37, 0.38, 0.54],  [0.2, 0.155, 0.145], 0.97, [0.052, 0.078, 0.245],     [0.56, 0.255, 0.2],  1.56,  [1.02, 1.0, 0.99], 1.06],
+    [20.4, [0.42, 0.52, 0.8],  0.12,  [0.26, 0.29, 0.44],  [0.12, 0.105, 0.11], 0.84, [0.024, 0.038, 0.13],   [0.2, 0.12, 0.155], 1.52, [0.99, 1.0, 1.04], 1.05],
+    [21.2, [0.42, 0.52, 0.8], 0.4,  [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
     [24,   [0.42, 0.52, 0.8], 0.42, [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
   ];
-  function dayAt(h) {
-    let i = 0; while (DAY[i + 1][0] < h) i++;
-    const a = DAY[i], b = DAY[i + 1], t = (h - a[0]) / (b[0] - a[0]);
-    return a.map((v, k) => Array.isArray(v) ? v.map((q, j) => lerp(q, b[k][j], t)) : lerp(v, b[k], t));
-  }
-  function sunDir(h) {
-    const day = h > 5.9 && h < 19.5;
-    if (day) { const t = (h - 5.9) / 13.6, a = t * Math.PI, el = Math.max(0.3, Math.sin(a) * 1.02); return V.set(Math.cos(a) * 1.1, el * 1.15, 0.42).normalize().clone(); }
-    return new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
-  }
+  // the sun's down to nothing at 5.8 and 19.7, and that's when it trades places with the moon. so shadows never jump
+  const UP = 5.8, DOWN = 19.7;
+  // how dark it is, 0 to 1. lamps, windows, headlights and stars all go by this one
+  const DARK = [[0, 1], [4.5, 1], [5.2, 0.8], [5.9, 0.4], [6.7, 0], [19, 0], [19.7, 0.32], [20.4, 0.75], [21.1, 1], [24, 1]];
+  // the glow in the sky around the sun, and after dark the moon. it hangs on a while after the sun's gone
+  const MOON = [0.055, 0.068, 0.105], GLOW = [[0, MOON], [4.4, MOON], [5.1, [0, 0, 0]], [5.9, [0.45, 0.18, 0.09]], [6.5, [0.7, 0.39, 0.21]], [8.2, [1.34, 1.17, 0.91]], [13, [1.63, 1.54, 1.38]], [16.8, [1.59, 1.32, 0.96]], [18.7, [1.38, 0.83, 0.43]], [19.6, [1.05, 0.42, 0.18]], [20.3, [0, 0, 0]], [21.2, MOON], [24, MOON]];
+  // which of the five reflections it's going by (envs), and how it gets from one to the next
+  const ROOM = [[0, 0], [4.6, 0], [6.4, 1], [8.4, 1], [10.4, 2], [14, 2], [16.6, 3], [18.7, 3], [20.9, 0], [24, 0]];
+  const mix_ = (a, b, t) => Array.isArray(a) ? a.map((q, j) => lerp(q, b[j], t)) : lerp(a, b, t), spot = (T, h) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < h) i++; return [T[i], T[i + 1], (h - T[i][0]) / (T[i + 1][0] - T[i][0])]; }, at = (T, h) => { const [a, b, t] = spot(T, h); return mix_(a[1], b[1], t); };
+  function dayAt(h) { const [a, b, t] = spot(DAY, h); return a.map((v, k) => mix_(v, b[k], t)); }
+  const darkAt = (h, over = 0) => at(DARK, h > 12 ? Math.min(24, h + over * 0.3) : Math.max(0, h - over * 0.3));      // clouds bring it on a little sooner
+  const arc = (h, low) => { const a = (h - 5.9) / 13.6 * Math.PI, el = Math.max(low, Math.sin(a) * 1.02); return new THREE.Vector3(Math.cos(a) * 1.1, el * 1.15, 0.42).normalize(); }, moon = () => new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
+  // where the light comes from. it never gets lower than this, or one mailbox shades the whole block
+  const sunDir = h => h > UP && h < DOWN ? arc(h, 0.3) : moon();
+  // where you see it in the sky. that one does go all the way down
+  const sunSeen = h => h > 5.1 && h < 20.3 ? arc(h, -1) : moon();
 
   // ---------------------------------------------------------------- lights drawn from above into one texture
   const LMAX = 900; let ln = 0, lPos, lCol, lDir, lCut; const OPEN = [1, 1, 1, 1];
@@ -210,7 +221,7 @@ const R3 = (() => {
     const lm = patch(new THREE.MeshStandardMaterial({ map: lt, roughness: 0.85 }), { leaf: 1, fade: 1 }), leafDepth = map => { const d = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map, alphaTest: 0.4, side: THREE.DoubleSide }); d.onBeforeCompile = sh => { sh.vertexShader = "attribute float leaf; varying float vL;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvL = leaf;"); sh.fragmentShader = "varying float vL;\n" + sh.fragmentShader.replace("#include <alphatest_fragment>", "if (vL > 1.5 && diffuseColor.a < .4) discard;"); }; return d; }, ld2 = leafDepth(lt);
     lm.shadowSide = THREE.DoubleSide; for (const [k, n] of [["oak", 700], ["oak2", 700], ["pear", 60], ["pine", 1300], ["palm", 300], ["bush", 1200]]) { trees[k] = inst(treeGeometry(k), lm, n, [["iCol", 3]]); trees[k].customDepthMaterial = ld2; trees[k].layers.enable(1); } low = PLANTS.init(inst, trees); GRASS.init(scene); GANTRY.init(scene);
     const pm = patch(new THREE.MeshStandardMaterial({ roughness: 0.6 }), { veh: 1, inst: 1, lampGlow: 1, fade: 1 });
-    for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "jug", "spool", "drum", "tv", "gun", "heart", "vest", "cash", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "stick", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...Object.keys(YARD.FAR).map(k => k + "~"), ...SPOTS.KINDS, ...HOMES.KINDS, ...DANCE.KINDS, ...WORKS.KINDS]) props[k] = known(k, propGeometry(YARD.FAR[k] ? k + "~" : k), pm, k === "lamp" || k === "stick" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k === WORKS.MANY || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
+    for (const k of ["lamp", "finelamp", "signal", "hydrant", "bin", "dumpster", "bench", "mailbox", "powerpole", "wallpack", "stop", "crate", "jug", "spool", "drum", "tv", "gun", "heart", "vest", "cash", "lotlamp", "ac", "tramp", "pool", "shed", "trash", "oldtire", "boat", "cart", "mower", "grill", "cone", "stick", "barrel", "xfmr", "pallet", "tires", "table", "umbrella", "logs", "propane", "planter", "roadsign", "swing", "toys", "roofac", "roofvent", "roofhatch", "satdish", "dog", ...YARD.KINDS, ...Object.keys(YARD.FAR).map(k => k + "~"), ...SPOTS.KINDS, ...HOMES.KINDS, ...DANCE.KINDS, ...WORKS.KINDS, ...DANILE.KINDS]) props[k] = known(k, propGeometry(YARD.FAR[k] ? k + "~" : k), pm, k === "lamp" || k === "stick" || k === "hydrant" || k === "mailbox" || k === "powerpole" || k === "wallpack" || k === WORKS.MANY || k.startsWith("roof") ? 420 : 160, [["iCol", 3], ["iSt", 4]]);
     // the yard is a lot of sculpting, so it gets made a piece at a time while you're looking at the title screen. until then it's the rough ones
     { const todo = [...YARD.KINDS, ...COLOSSUS.FAR], next = () => { const k = todo.shift(); if (!k) { for (const c of WORLD.near(YARD.AT.x, YARD.AT.y, 60)) if (c.bumps) BUMP.index(c); return; } const m = props[k], g = YARD.sculpt(k), old = m.geometry; for (const n in m.A) g.setAttribute(n, m.A[n]); m.geometry = g; BUMP.learn(k, g); m.castShadow = !YARD.FLAT.has(k); old.dispose(); setTimeout(next, 40); }; setTimeout(next, 600); }
     // big mama's plants. they're props, so you can run them over, but they get leaves instead of paint
@@ -269,9 +280,9 @@ const R3 = (() => {
     WORLD.init(scene, renderer); PHOTO.init(renderer);
     skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uStars: { value: 0 }, uOver: { value: 0 }, uTime: U.uT, uN: U.uNoise }, vertexShader: "varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }", fragmentShader: SKY_FRAG });
     sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; sky.layers.enable(4); scene.add(sky);
-    // reflections for a few times of day, rendered once
+    // reflections for a few times of day, rendered once. bounce() gets from one to the next
     const rooms = [], pm = new THREE.PMREMGenerator(renderer), es = new THREE.Scene(), s2 = new THREE.Mesh(sky.geometry, skyMat.clone()); s2.material.uniforms.uN = U.uNoise; s2.material.vertexShader = "varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }"; es.add(s2);
-    for (const [h, o] of [[0, 0], [6.6, 0], [12, 0], [18.7, 0], [12, 1]]) { const d = dayAt(h), u = s2.material.uniforms; setSky(u, d, h, o); u.uStars.value = 0; const f = pm.fromScene(es, 0.02, 1, 1000), t = f.texture; rooms.push(f); envs.push([o ? 99 : h, t]); }
+    for (const [h, o] of [[0, 0], [6.6, 0], [12, 0], [18.7, 0], [12, 1]]) { const d = dayAt(h), u = s2.material.uniforms; setSky(u, d, h, o); u.uStars.value = 0; const f = pm.fromScene(es, 0.02, 1, 1000), t = f.texture; rooms.push(f); envs.push([t, ...skyNow(u)]); }
     { const gl = renderer.getContext(); for (const f of rooms) { const p = renderer.properties.get(f); gl.deleteFramebuffer(p.__webglFramebuffer); gl.deleteRenderbuffer(p.__webglDepthbuffer); } pm.dispose(); }      // they're done being drawn on. three.js hangs on to a depth buffer for each one and a spare, about 20 mb all together
     initHeights(); initLights(); initParticles(); initDecals(); initThings(); COCKPIT.init(scene);
     for (const k of ["lamp", "finelamp", "signal", "powerpole", "lotlamp"]) { props[k].layers.enable(4); wetPile.push(props[k]); }
@@ -299,7 +310,16 @@ const R3 = (() => {
     d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; renderer.setRenderTarget(m); renderer.setRenderTarget(null); m.texture = d; sun.shadow.map = m; shadowOld = () => { m.texture = color; d.dispose(); m.dispose(); };      // three.js hands the shaders whatever .texture is
   }
   function setQuality(q) { Object.assign(quality, q); uUnder.value = quality.occ ? 0 : 1; if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) shadowRoom(); } resize(); }
-  function setSky(u, d, h, over) { const g = over * 0.75, lum = (d[7][0] + d[7][1] + d[7][2]) / 3; u.uTop.value.setRGB(...d[6].map(v => lerp(v, lum * 0.36, g))); u.uHor.value.setRGB(...d[7].map(v => lerp(v, lum * 0.55, g))); u.uSun.value.copy(sunDir(h)); u.uSunC.value.setRGB(...d[1]).multiplyScalar(d[2] / 3.2); u.uStars.value = clamp((0.75 - d[2]) * 3, 0, 1) * (1 - over); u.uOver.value = over; }
+  function setSky(u, d, h, over) { const g = over * 0.75, lum = (d[7][0] + d[7][1] + d[7][2]) / 3; u.uTop.value.setRGB(...d[6].map(v => lerp(v, lum * 0.36, g))); u.uHor.value.setRGB(...d[7].map(v => lerp(v, lum * 0.55, g))); u.uSun.value.copy(sunSeen(h)); u.uSunC.value.setRGB(...at(GLOW, h)); u.uStars.value = clamp((darkAt(h) - 0.55) * 2.4, 0, 1) * (1 - over); u.uOver.value = over; }
+  // about how bright a sky is, down low and up top, with the sun spread around in it
+  function skyNow(u) { const f = c => ["r", "g", "b"].map(k => c[k] + u.uSunC.value[k] * 0.023); return [f(u.uHor.value), f(u.uTop.value)]; }
+  // reflections come from one picture at a time, and swapping pictures used to turn the whole town down in one frame. so the light off of it
+  // gets scaled to what it ought to be right now, and at the moment they swap both of them come out about the same
+  function bounce(h, over, night) {
+    const [a, b, t] = spot(ROOM, h), c = clamp((over - 0.2) / 0.6, 0, 1), dark = clamp((night - 0.2) / 0.6, 0, 1), e = envs[c > 0.5 && dark < 0.5 ? 4 : c > 0.5 ? 0 : (t < 0.5 ? a : b)[1]];
+    for (const [i, u] of [[1, U.uEnvH], [2, U.uEnvT]]) { const want = mix_(mix_(envs[a[1]][i], envs[b[1]][i], t), mix_(envs[4][i], envs[0][i], dark), c); u.value.set(...want.map((v, k) => v / e[i][k])); }
+    scene.environment = e[0];
+  }
 
   // ---------------------------------------------------------------- per frame
   const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camInit = false, dip = 0, lastX = 1e9, lastY = 1e9, treeKey = "", propVer = -1;
@@ -347,11 +367,11 @@ const R3 = (() => {
     const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low; WORLD.signs(lo); const far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far ? 620 : Math.max(Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60), dip ? 180 : 0);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
     WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 4); lastX = vx; lastY = vy; R3api.eye.x = vx; R3api.eye.y = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
     // sun, sky, haze
-    const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = clamp((1.7 - d[2] * (1 - over * 0.45)) / 1.15, 0, 1), sd = sunDir(H);
+    const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = darkAt(H, over), sd = sunDir(H), seen = sunSeen(H);
     U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = lerp(7, 2.2, lo); if (env.cine || COCKPIT.on) U.uFadeR.value = 0.01; U.uNear.value = lo > 0.5 && !env.cine && !COCKPIT.on ? 9 : 0;
     sun.color.setRGB(...d[1]); sun.intensity = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) + env.flash * 5; hemi.color.setRGB(...d[3]); hemi.groundColor.setRGB(...d[4]); hemi.intensity = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * (0.25 + night * 2)) + env.flash * 2; if (night * over > 0) hemi.color.lerp(C.setRGB(0.3, 0.255, 0.23), night * over * 0.55);      // low clouds over a town glow a little orange
     setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uTopC.value.copy(skyMat.uniforms.uTop.value); U.uFogD.value = 2600 * Math.pow(lerp(1150, 480, Math.max(over * 0.8, night * 0.25)) / 2600, lo); UNDER.hole(focus, U.uHole.value);
-    let best = envs[0]; for (const e of envs) if (e[0] < 90 && Math.abs(e[0] - H) < Math.abs(best[0] - H)) best = e; if (H > 20.6) best = envs[0]; if (over > 0.5 && night < 0.5) best = envs[4]; scene.environment = best[1];
+    bounce(H, over, night);
     // shadows follow the view, snapped to whole texels so edges don't crawl
     const top = Math.min(260, Math.hypot(Wd, Hd) / 2 / scale + (mode ? 40 : 14)), span = lerp(top, 95, lo), cx = env.cine ? vx : lerp(camX, focus.x + Math.sin(camYaw) * 55, lo), cy = env.cine ? vy : lerp(camY - (mode === 1 ? 22 : 0), focus.y - Math.cos(camYaw) * 55, lo), tx = span * 2 / quality.shadow * 4, sxx = Math.round(cx / tx) * tx, syy = Math.round(cy / tx) * tx;
     sun.position.set(sxx + sd.x * 300, sd.y * 300, syy + sd.z * 300); sun.target.position.set(sxx, 0, syy); const sc = sun.shadow.camera; if (sc.right !== span) { sc.left = sc.bottom = -span; sc.right = sc.top = span; sc.near = 20; sc.far = 640; sc.updateProjectionMatrix(); }
@@ -385,7 +405,7 @@ const R3 = (() => {
     // not in the driver's seat. the dash is 40 cm away with its own depth, and that view has the least room to spare
     const occ = occA && !COCKPIT.on; if (occ) { const e = camera.projectionMatrix.elements, q = matOcc.uniforms; q.tD.value = hdr.depthTexture; q.uPx.value.set(1 / occA.width, 1 / occA.height); q.uFull.value.set(hdr.width, hdr.height); q.uNF.value.set(camera.near, camera.far); q.uPr.value.set(1 / e[0], 1 / e[5], 0, 0); q.uFar.value = lo > 0.5 ? 130 : 900; pass(matOcc, occA); matOB.uniforms.tA.value = occA.texture; matOB.uniforms.uPx.value.set(1 / occA.width, 1 / occA.height); pass(matOB, occB); }
     // shafts, when the sun is somewhere ahead. it can be off the screen a little and still reach in
-    let ray = 0; if (rayT && !COCKPIT.on && lo > 0.5 && sd.y > 0.02) { V.set(camera.position.x + sd.x * 900, camera.position.y + sd.y * 900, camera.position.z + sd.z * 900).applyMatrix4(camera.matrixWorldInverse); if (V.z < -1) { V.applyMatrix4(camera.projectionMatrix); const q = matRay.uniforms, m = Math.max(Math.abs(V.x), Math.abs(V.y)); ray = clamp((2.6 - m) / 1.4, 0, 1) * (1 - over) * clamp(d[2] / 2.5, 0, 1) * lerp(0.5, 0.16, clamp(sd.y * 1.6, 0, 1)); if (ray > 0.004) { q.tD.value = hdr.depthTexture; q.uSunP.value.set(V.x / 2 + 0.5, V.y / 2 + 0.5); q.uAsp.value = camera.aspect; pass(matRay, rayT); } else ray = 0; } }
+    let ray = 0; if (rayT && !COCKPIT.on && lo > 0.5 && seen.y > 0.02 && night < 0.5) { V.set(camera.position.x + seen.x * 900, camera.position.y + seen.y * 900, camera.position.z + seen.z * 900).applyMatrix4(camera.matrixWorldInverse); if (V.z < -1) { V.applyMatrix4(camera.projectionMatrix); const q = matRay.uniforms, m = Math.max(Math.abs(V.x), Math.abs(V.y)); ray = clamp((2.6 - m) / 1.4, 0, 1) * (1 - over) * clamp(d[2] / 2.5, 0, 1) * lerp(0.5, 0.16, clamp(seen.y * 1.6, 0, 1)); if (ray > 0.004) { q.tD.value = hdr.depthTexture; q.uSunP.value.set(V.x / 2 + 0.5, V.y / 2 + 0.5); q.uAsp.value = camera.aspect; pass(matRay, rayT); } else ray = 0; } }
     if (quality.bloom) {
       let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set((i ? 0.5 : 1) / src.width, (i ? 0.5 : 1) / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
       renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
@@ -411,7 +431,10 @@ const R3 = (() => {
     for (const c of WORLD.near(x, y, R + 25)) for (const p of c.fences) { if (Math.abs(p.x - x) > R + 25 || Math.abs(p.y - y) > R + 25) continue; addProp(fence, p); } done(fence);
   }
   function addProp(m, p, extra) { const i = m.count; if (i >= m.max || p.gone) return; if (p.hit) m.setMatrixAt(i, BUMP.pose(p, M4)); else place(m, i, p.x, p.y, p.z || 0, p.a, p.px || 0, p.pr || 0, p.s || 1); m.A.iCol.setXYZ(i, ...hex(p.col)); m.A.iSt.setXYZW(i, extra || 0, 0, 0, 0); m.count++; }
-  function drawProps(x, y, night, inLM, dt, view) {
+  // they don't all come on at once. every lamp has its own idea of dark, and takes a second to warm up
+  const lampOn = (l, night) => night >= 1 ? 1 : clamp((night - 0.06 - ((l.x * 0.37 + l.y * 0.61) % 1 + 1) % 1 * 0.42) * 14, 0, 1) * (0.45 + 0.55 * night);
+  function drawProps(x, y, dark, inLM, dt, view) {
+    let night = dark;
     for (const k in props) props[k].count = 0;
     const R = Math.min(250, view - 15);
     for (const c of WORLD.near(x, y, R)) {
@@ -420,8 +443,8 @@ const R3 = (() => {
         const d = (YARD.FAR[p.k] || YARD.NEAR.has(p.k)) && Math.hypot(p.x - x, p.y - y); if (d > (quality.half ? 38 : quality.px < 1 ? 50 : 70)) { if (YARD.FAR[p.k]) addProp(props[p.k + "~"], p); continue; }      // the fancy ones are only for close up
         addProp(props[p.k], p);
       }
-      if (c.strings && night > 0.02) for (const s of c.strings) { if (s.p && s.p.hit) continue; const k = night * (0.75 + 0.25 * Math.sin(U.uT.value * 2.3 + s.i * 1.9)); if (s.size) glow(s.x, s.y, s.z, s.size * 1.6, s.c[0] * k * 2, s.c[1] * k * 2, s.c[2] * k * 2); if (s.spill) light(s.x, s.y, s.spill, s.c[0] * 0.5 * k, s.c[1] * 0.5 * k, s.c[2] * 0.5 * k); }
-      if (night > 0.02) for (const l of c.lamps) if (!l.off && inLM(l.x, l.y, 20)) { if (l.wall) { const q = l.rgb; light(l.x, l.y, l.wall, q[0] * night * 0.62, q[1] * night * 0.62, q[2] * night * 0.62, 0, l.z); if (l.lot) aim(l.x, l.y, l.z - 0.02, 1.5, q[0] * 5 * night, q[1] * 5 * night, q[2] * 5 * night, 0, 0, -1, 0.02); else if (l.n) aim(l.x - l.n[0] * 0.86, l.y - l.n[1] * 0.86, l.z, 0.8, q[0] * 3 * night, q[1] * 3 * night, q[2] * 3 * night, l.n[0] * 0.85, l.n[1] * 0.85, -0.5); else if (!l.sign) haze(l.x, l.y, l.z, 1.5, q[0] * 0.05 * night, q[1] * 0.05 * night, q[2] * 0.05 * night); shine(l.x, l.y, l.z, l.sign ? 2.6 : 2.2, q[0] * 1.3, q[1] * 1.3, q[2] * 1.3, night); continue; } const k = night, w = l.col; light(l.x, l.y, 27, (w ? 1.55 : 2.1) * k, (w ? 1.45 : 1.02) * k, (w ? 1.25 : 0.3) * k, 0, l.z); shine(l.x, l.y, l.z, 3.2, w ? 5 : 6, w ? 4.4 : 3.6, w ? 3.4 : 1.5, k); aim(l.x, l.y, l.z - 0.02, 1.7, 7 * k, (w ? 6.2 : 4.2) * k, (w ? 5 : 1.7) * k, 0, 0, -1, 0.02); }
+      night = dark; if (c.strings && night > 0.02) for (const s of c.strings) { if (s.p && s.p.hit) continue; const k = night * (0.75 + 0.25 * Math.sin(U.uT.value * 2.3 + s.i * 1.9)); if (s.size) glow(s.x, s.y, s.z, s.size * 1.6, s.c[0] * k * 2, s.c[1] * k * 2, s.c[2] * k * 2); if (s.spill) light(s.x, s.y, s.spill, s.c[0] * 0.5 * k, s.c[1] * 0.5 * k, s.c[2] * 0.5 * k); }
+      if (dark > 0.02) for (const l of c.lamps) if (!l.off && inLM(l.x, l.y, 20) && (night = lampOn(l, dark)) > 0) { if (l.wall) { const q = l.rgb; light(l.x, l.y, l.wall, q[0] * night * 0.62, q[1] * night * 0.62, q[2] * night * 0.62, 0, l.z); if (l.lot) aim(l.x, l.y, l.z - 0.02, 1.5, q[0] * 5 * night, q[1] * 5 * night, q[2] * 5 * night, 0, 0, -1, 0.02); else if (l.n) aim(l.x - l.n[0] * 0.86, l.y - l.n[1] * 0.86, l.z, 0.8, q[0] * 3 * night, q[1] * 3 * night, q[2] * 3 * night, l.n[0] * 0.85, l.n[1] * 0.85, -0.5); else if (!l.sign) haze(l.x, l.y, l.z, 1.5, q[0] * 0.05 * night, q[1] * 0.05 * night, q[2] * 0.05 * night); shine(l.x, l.y, l.z, l.sign ? 2.6 : 2.2, q[0] * 1.3, q[1] * 1.3, q[2] * 1.3, night); continue; } const k = night, w = l.col; light(l.x, l.y, 27, (w ? 1.55 : 2.1) * k, (w ? 1.45 : 1.02) * k, (w ? 1.25 : 0.3) * k, 0, l.z); shine(l.x, l.y, l.z, 3.2, w ? 5 : 6, w ? 4.4 : 3.6, w ? 3.4 : 1.5, k); aim(l.x, l.y, l.z - 0.02, 1.7, 7 * k, (w ? 6.2 : 4.2) * k, (w ? 5 : 1.7) * k, 0, 0, -1, 0.02); }
     }
     for (const p of env.loose || []) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);
     for (const p of DANCE.show()) if (Math.abs(p.x - x) < R && Math.abs(p.y - y) < R) addProp(props[p.k], p);
@@ -435,18 +458,18 @@ const R3 = (() => {
   }
   let frameDt = 0.016;
   let tickV = 0;
-  const WHEEL = { compact: 0.315, tantrum: 0.305, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, truck: 0.46, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32, sxs: 0.33, cart: 0.35, dirtbike: 0.34, quad: 0.275 };      // how big around the tires are
+  const WHEEL = { compact: 0.315, tantrum: 0.305, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, stepvan: 0.39, truck: 0.46, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32, sxs: 0.33, cart: 0.35, dirtbike: 0.34, quad: 0.275 };      // how big around the tires are
   const NOB = [0, 0, 0];
   function drawVehicles(night, inLM, edge) {
     tickV++;
     if (vehTodo.length && tickV % 3 === 0) vehTodo.shift()();
     for (const t in veh) { veh[t].count = 0; if (vehNear[t]) vehNear[t].count = vehGlass[t].count = 0; } under.count = 0; SEATS.sat.length = 0; const pxm = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2;
-    const on = night > 0.25 || env.rain > 0.3 ? 1 : 0, inMine = COCKPIT.on ? car : null;
+    const on = a => { const k = (a.id * 0.37) % 1; return night > 0.08 + k * 0.4 || env.rain > 0.15 + k * 0.4 ? 1 : 0; }, inMine = COCKPIT.on ? car : null;
     for (const a of window.cars || cars) {
       if (!inLM(a.x, a.y, 12) || UNDER.gone(camera.position, U.uHole.value, U.uFocus.value.y, a.x, a.y, a.z || 0)) continue; const near = vehNear[a.type], big = pxm / Math.max(1, Math.hypot(a.x - camera.position.x, (a.z || 0) - camera.position.y, a.y - camera.position.z)); a.fine = big > (a.fine ? 21 : 24); a.behind = Math.hypot(a.x - camera.position.x, a.y - camera.position.z) < (a.behind ? 18 : 16); const shot = a === car || inside(eyes, a.x, (a.z || 0) + 1, a.y, a.len) || mirOn && a.behind && inside(mirE, a.x, (a.z || 0) + 1, a.y, a.len), m = near && a.fine && shot && near.count < near.max ? near : veh[a.type], i = m.count;      // out of the picture it's only a shadow, so the plain one will do. the mirrors are small, so in there it has to be twice as close to get the nice one
       if (i >= m.max) continue;
       a.show = Math.min(1, (a.show ?? 1) + frameDt / 2); const grown = a.vis = edge && a !== car ? Math.min(a.show, edge(a.x, a.y)) : 1; if (grown < 0.02) continue;      // way down the road they grow out of nothing instead of popping in. they're a few pixels tall out there
-      const lit = a.driver && (a.lamp ?? on) ? 1 : 0, siren = a.siren ? 1 : 0, wreck = (a.lit = lit, a.dead) ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
+      const lit = a.driver && (a.lamp ?? on(a)) ? 1 : 0, siren = a.siren ? 1 : 0, wreck = (a.lit = lit, a.dead) ? 1 : clamp(1 - a.hp / a.spec.hp, 0, 0.9) * 0.9;
       if (a.up === undefined || ((tickV + a.id) & 7) === 0) { const k = (a.z || 0) < 0.5 ? kerbAt(a.x, a.y) : 0, g = (k || groundAt(a.x, a.y, a.z || 0).road ? 0.118 : 0.062) + (a.hop === undefined ? k * CURB : 0); a.on = k * CURB; if (a.up === undefined) a.lift = g; a.up = g; } a.lift += (a.up - a.lift) * Math.min(1, frameDt * 9);      // the pavement has a thickness. tires go on top of it, not in it
       const B = a.spec.bike ? BIKES.stand(a) : NOB; place(m, i, a.x, a.y, B[2] + (a.z || 0) + (a.bob || 0) + a.lift + (a.type === "ratrod" ? 0.03 : 0) - (a.sinking || 0) * 1.1 - (a.squash || 0), a.a, (a.pitch || 0) + (a.nose || 0) + B[0], (a.roll || 0) + (a.tip || 0) + B[1], grown); m.A.iCol.setXYZ(i, ...hex(a.color)); m.A.iSt.setXYZW(i, a.dead ? 0 : lit, a.brake && a.driver ? 1 : 0, siren, a.dead ? 1 : wreck); { const fx = Math.sin(a.a), fy = -Math.cos(a.a); a.spin = ((a.spin || 0) + (a.vx * fx + a.vy * fy) * frameDt / (WHEEL[a.type] || 0.34)) % (Math.PI * 2); m.A.iMo.setXYZW(i, a.wheel || 0, a.spin, a.driver && !a.dead ? 1 + (a.id * 0.37) % 0.99 + (a === inMine ? 2 : 0) : 0, WRECK.pack(a)); } m.count++;
       if (m === near && a !== inMine) { const w = vehGlass[a.type], j = w.count++; for (const [q, b] of [[m.instanceMatrix, w.instanceMatrix], [m.A.iCol, w.A.iCol], [m.A.iSt, w.A.iSt], [m.A.iMo, w.A.iMo]]) { const s = q.itemSize; for (let e = 0; e < s; e++) b.array[j * s + e] = q.array[i * s + e]; } if (a.driver && !a.dead && folk && !a.spec.bike && ((env.camMode || 0) < 2 || Math.hypot(a.x - camera.position.x, a.y - camera.position.z) < 30)) { const y = (a.z || 0) + 1; if (inside(eyes, a.x, y, a.y, 1.5) || mirOn && inside(mirE, a.x, y, a.y, 1.5)) SEATS.ride(a, m, i); } }
@@ -488,6 +511,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { inst, place, done, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, project, ground, light, glow, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { inst, place, done, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, project, ground, light, glow, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();
