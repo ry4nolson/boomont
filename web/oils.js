@@ -54,10 +54,10 @@ const OILS = (() => {
     if (!here(her) || !here(him)) { play = null; return; }
     if (her.off || him.off) { play = null; rest = 3; if (!pair.ran && her.spook > 0 && D(her, car) < 30) { pair.ran = 1; HUD.toast("\"see? lavender would've fixed this!\"", 3); } return; } pair.ran = 0;
     const near = D(s, car) < (car === player ? 9 : 14) && Math.hypot(car.vx, car.vy) < 7, busy = S.stars || S.dead || S.busted || MISSIONS.cur || BOOTH.on;
-    if (!play) { if (near && !busy && rest <= 0) play = { l: ["her:" + QUOTE, "him:what?", ...script(s)], i: 0, t: 0 }; return; }
-    if (busy || D(s, car) > 26) { play = null; rest = 8; return; } if ((play.t -= dt) > 0) return;
+    if (!play) { if (near && !busy && rest <= 0 && !POPS.few()) play = { l: ["her:" + QUOTE, "him:what?", ...script(s)], i: 0, t: 0 }; return; }
+    if (busy || D(s, car) > 26) { play = null; rest = 8; return; } if (HUD.cut && play.i && play.t > 0) { play.i--; play.t = 0; } if ((play.t -= dt) > 0) return;
     if (play.i >= play.l.length) { play = null; rest = 14; return; }
-    const q = play.l[play.i++], mad = q.startsWith("her:"), t = q.slice(4); play.t = 1.5 + t.length * 0.045; HUD.chat(mad ? `"${t}"` : `the cart guy: "${t}"`, play.t + 0.3); if (mad && play.i === 1) SFX.scream(her);
+    const q = play.l[play.i], mad = q.startsWith("her:"), t = q.slice(4), long = 1.5 + t.length * 0.045; if (!HUD.chat(mad ? `"${t}"` : `the cart guy: "${t}"`, long + 0.3)) return; play.t = long; if (play.i++ === 0) SFX.scream(her);
   });
   return { work, SPOTS, BITS, QUOTE, get pair() { return pair; } };
 })();
