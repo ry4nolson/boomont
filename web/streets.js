@@ -51,13 +51,14 @@ const STREETS = K => {
   // every name once, as wide as it needs to be, the way the real ones are made: white on green, a thin line around it, and a little st or rd up high
   function sheet(names, on) {
     const F = f => `600 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`, TAIL = / (st|ave|blvd|rd|dr|pkwy|ln|cir|pl|fwy)$/, PAD = 15, { cells } = on; let x = 0, y = 0;
-    // only as tall as it needs
-    { let n = 1, w = 0; TEX.canvas(8, 8, g => { for (const nm of names) { g.font = F(43); const u = Math.max(96, Math.min(520, g.measureText(nm).width + 36)) + 2; if (w + u > SHEET) { w = 0; n++; } w += u; } }); on.h = Math.min(SHEET, Math.ceil(n * ROW / 32) * 32); }
-    return TEX.canvas(SHEET, on.h, g => {
-      g.textBaseline = "alphabetic"; g.fillStyle = "#0a5136"; g.fillRect(0, 0, SHEET, on.h);
+    // whatever shape leaves the least empty room
+    { const l = []; TEX.canvas(8, 8, g => { g.font = F(43); for (const nm of names) l.push(Math.max(96, Math.min(520, g.measureText(nm).width + 36)) + 2); });
+      for (let W = SHEET, top = 1e9; W >= 768; W -= 256) { let n = 1, w = 0; for (const u of l) { if (w + u > W) { w = 0; n++; } w += u; } const h = Math.ceil(n * ROW / 32) * 32; if (h <= SHEET && W * h < top) { top = W * h; on.w = W; on.h = h; } } }
+    return TEX.canvas(on.w, on.h, g => {
+      g.textBaseline = "alphabetic"; g.fillStyle = "#0a5136"; g.fillRect(0, 0, on.w, on.h);
       for (const nm of names) {
         const king = /martin luther king/.test(nm), t = nm.match(TAIL), a = t ? nm.slice(0, t.index) : nm, b = t ? t[1] : ""; let f = 43; g.font = F(f); let wa = g.measureText(a).width; if (wa > 400) { f *= 400 / wa; g.font = F(f); wa = 400; }
-        const fb = f * 0.56; g.font = F(fb); const wb = b ? g.measureText(b).width + 6 : 0, w = Math.max(96, Math.ceil(wa + wb + PAD * 2)), H = ROW - 2; if (x + w > SHEET) { x = 0; y += ROW; } if (y + ROW > on.h) { console.warn("out of room for street names, starting at " + nm); break; }
+        const fb = f * 0.56; g.font = F(fb); const wb = b ? g.measureText(b).width + 6 : 0, w = Math.max(96, Math.ceil(wa + wb + PAD * 2)), H = ROW - 2; if (x + w > on.w) { x = 0; y += ROW; } if (y + ROW > on.h) { console.warn("out of room for street names, starting at " + nm); break; }
         g.fillStyle = king ? "#14284f" : "#0a5136"; g.fillRect(x, y, w, H); g.strokeStyle = king ? "#d9b55a" : "#f4f3ea"; g.lineWidth = 2; g.beginPath(); if (g.roundRect) g.roundRect(x + 3, y + 3, w - 6, H - 6, 5); else g.rect(x + 3, y + 3, w - 6, H - 6); g.stroke();
         const x0 = x + (w - wa - wb) / 2; g.fillStyle = "#fdfcf6"; g.font = F(f); g.fillText(a, x0, y + 37 - (43 - f) * 0.3); if (b) { g.font = F(fb); g.fillText(b, x0 + wa + 6, y + 27); }
         cells.set(nm, [x, y, w, H]); x += w + 2;

@@ -447,13 +447,17 @@ const WORLD = (() => {
   function polyArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
 
   // ---------------------------------------------------------------- signs
-  // boomont's names are on one sheet, 4 across and 24 down, and it's full. every town gets a sheet of its own, only as tall as it needs. on is whichever sheet a sign's painted on
-  const tall = (n, h) => Math.min(2048, Math.ceil(Math.max(1, n) * h / 32) * 32), signUV = s => ({ u: (s.row % 4) * 0.25, v: 1 - (Math.floor(s.row / 4) + 1) * 85 / s.on.h, dv: 85 / s.on.h });
+  // boomont's names are on one sheet, 4 across and 24 down, and it's full. every town gets a sheet of its own, only as tall as it needs, and a name boomont already has comes off boomont's. on is whichever sheet a sign's painted on
+  const ours = {};      // boomont's two sheets, for the towns to borrow from
+  const tall = (n, h) => Math.min(2048, Math.ceil(Math.max(1, n) * h / 32) * 32), signUV = s => ({ u: (s.row % s.on.n) / s.on.n, v: 1 - (Math.floor(s.row / s.on.n) + 1) * 85 / s.on.h, dv: 85 / s.on.h, du: 1 / s.on.n });
+  // how many across leaves the least empty room
+  const across = (n, most, h) => { let a = most; for (let k = most - 1; k; k--) if (Math.ceil(n / k) * h <= 2048 && k * tall(Math.ceil(n / k), h) < a * tall(Math.ceil(n / a), h)) a = k; return a; };
   const SIGN_COL = ["#c8281e", "#1d4f9e", "#e08a12", "#19683c", "#6d2a84", "#0f7f88", "#d9b21c", "#222428"];
   const signCol = nm => (SPOTS.LOOK[nm] || [SIGN_COL[hashS(nm) % SIGN_COL.length]])[0];
   function makeSigns(m) {
-    const cells = new Map(), all = [], signRow = new Map(), on = { m: "sign" + (m.id ? "@" + m.id : ""), h: 2048 };
-    const add = (nm, x, y, b, max, pole) => { if (!signRow.has(nm)) { if (signRow.size >= 96) return console.warn("out of room for signs, starting at " + nm); signRow.set(nm, signRow.size); } chunkAt(x, y).signs.push({ on, x: b ? b.cx : x, y: b ? b.cy : y, h: b ? b.h + 1.0 : 5, w: b ? clamp((b.bb[2] - b.bb[0]) * 0.62, 5, max) : max > 15 || pole ? max : 5, pole: !b, nm, row: signRow.get(nm) }); const c = chunkAt(x, y), q = c.signs[c.signs.length - 1]; q.big = nm in SPOTS.LOOK; q.px = x; q.py = y; q.b = buildingAt(x, y); all.push(q); };
+    const cells = new Map(), all = [], signRow = new Map(), on = { m: "sign" + (m.id ? "@" + m.id : ""), h: 2048, n: 4 };      // n is how many across
+    if (!m.id) ours.walls = { on, rows: signRow };
+    const add = (nm, x, y, b, max, pole) => { const lent = m.id && ours.walls.rows.has(nm); if (!lent && !signRow.has(nm)) { if (signRow.size >= 96) return console.warn("out of room for signs, starting at " + nm); signRow.set(nm, signRow.size); } chunkAt(x, y).signs.push({ on: lent ? ours.walls.on : on, x: b ? b.cx : x, y: b ? b.cy : y, h: b ? b.h + 1.0 : 5, w: b ? clamp((b.bb[2] - b.bb[0]) * 0.62, 5, max) : max > 15 || pole ? max : 5, pole: !b, nm, row: (lent ? ours.walls.rows : signRow).get(nm) }); const c = chunkAt(x, y), q = c.signs[c.signs.length - 1]; q.big = nm in SPOTS.LOOK; q.px = x; q.py = y; q.b = buildingAt(x, y); all.push(q); };
     for (const [nm, x, y, max, pole] of m.id ? m.signs : SPOTS.SIGNS) { const b = pole ? null : buildingAt(x, y); if (b) { b.signed = 1; b.lm = nm; b.lmAt = [x, y]; } add(nm, x, y, b, max, pole); }
     for (const p of [...m.pois].sort((a, b) => (parody(b) in SPOTS.LOOK) - (parody(a) in SPOTS.LOOK))) {      // the ones that matter get first pick of the spots
       const nm = parody(p); if (!nm || (/^memorial|:memorial|:parking/.test(p.k))) continue;
@@ -464,11 +468,11 @@ const WORLD = (() => {
       if (b && nm in SPOTS.LOOK && !b.lm) { b.lm = nm; b.lmAt = [p.x, p.y]; } if (strip) b.signs = (b.signs || 0) + 1; if (b && b.signed && !strip) continue; if (b && !strip) b.signed = 1;
       p.sign = nm; if (strip) add(nm, p.x, p.y, { cx: p.x, cy: p.y, h: b.h, bb: [0, 0, nm in SPOTS.LOOK ? 22 : 15] }, 15); else add(nm, p.x, p.y, b, nm in SPOTS.LOOK ? SPOTS.LOOK[nm][3] : 15);
     }
-    if (!m.id) { for (const k in BRAWL.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); BRAWL.rows = signRow; for (const k in INK.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); INK.rows = signRow; INK.doors(); } else if (signRow.size) on.h = tall(Math.ceil(signRow.size / 4), 85);
-    const c = m.id && !signRow.size ? null : TEX.canvas(2048, on.h, (g, W) => {
+    if (!m.id) { for (const k in BRAWL.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); BRAWL.rows = signRow; for (const k in INK.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); INK.rows = signRow; INK.doors(); } else if (signRow.size) { on.n = across(signRow.size, 4, 85); on.h = tall(Math.ceil(signRow.size / on.n), 85); }
+    const c = m.id && !signRow.size ? null : TEX.canvas(on.n * 512, on.h, (g, W) => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, i] of signRow) {
-        if (BRAWL.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85) || INK.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85)) continue; const x = (i % 4) * 512, y = Math.floor(i / 4) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
+        if (BRAWL.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85) || INK.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85)) continue; const x = (i % on.n) * 512, y = Math.floor(i / on.n) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
         g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 2, y + 2, 508, 81); g.fillStyle = col; g.fillRect(x + 8, y + 7, 496, 71);
         let fs = 68; g.font = `800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (TEX.nameWide(g, nm, fs) > 470) g.font = `800 ${--fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
         if (nm === "HELL") {                     // flames up from the bottom
@@ -493,11 +497,11 @@ const WORLD = (() => {
   // the tall ones out by the road, for whoever's driving. same name stacked on two or three lines so the letters can be big
   const landmarks = [];
   function poleSigns(m, all) {
-    const cell2 = new Map(), on = { m: "sign2" + (m.id ? "@" + m.id : ""), cells: cell2, h: 2048 };
-    const names = [...new Set(all.map(s => s.nm))].filter(n => !BRAWL.own(n) && !INK.shop(n)).sort((a, b) => (b in SPOTS.LOOK) - (a in SPOTS.LOOK)); let x = 0, y = 0, was = 0;
-    for (const nm of names) { const w = nm in SPOTS.LOOK ? 512 : 256; if (was && w !== was && x) { x = 0; y += was / 2; } was = w; if (y + w / 2 > 2048) break; cell2.set(nm, [x, y, w]); x += w; if (x >= 2048) { x = 0; y += w / 2; } }
-    if (m.id) { if (!cell2.size) return; on.h = tall(Math.max(...[...cell2.values()].map(q => q[1] + q[2] / 2)), 1); }
-    const c = TEX.canvas(2048, on.h, g => {
+    const cell2 = new Map(), on = { m: "sign2" + (m.id ? "@" + m.id : ""), cells: cell2, w: 2048, h: 2048 };
+    const names = [...new Set(all.map(s => s.nm))].filter(n => !BRAWL.own(n) && !INK.shop(n) && !(m.id && ours.poles.cells.has(n))).sort((a, b) => (b in SPOTS.LOOK) - (a in SPOTS.LOOK)); let x = 0, y = 0, was = 0; if (m.id && !names.some(n => n in SPOTS.LOOK)) on.w = 256 * across(names.length, 8, 128);
+    for (const nm of names) { const w = nm in SPOTS.LOOK ? 512 : 256; if (was && w !== was && x) { x = 0; y += was / 2; } was = w; if (y + w / 2 > 2048) break; cell2.set(nm, [x, y, w]); x += w; if (x >= on.w) { x = 0; y += w / 2; } }
+    if (!m.id) ours.poles = on; else if (cell2.size) on.h = tall(Math.max(...[...cell2.values()].map(q => q[1] + q[2] / 2)), 1);
+    const c = cell2.size && TEX.canvas(on.w, on.h, g => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, [x, y, w]] of cell2) {
         if (LOCKEDUP.spare(g, nm, x, y, w, 2048) || BRUTUS.spare(g, nm, x, y, w, 2048) || ELEVENTH.spare(g, nm, x, y, w, 2048) || BOOTH.spare(g, nm, x, y, w, 2048) || HOOPS.spare(g, nm, x, y, w, 2048) || COLON.spare(g, nm, x, y, w) || CROWBAR.spare(g, nm, x, y, w, 2048) || CRAWDAD.spare(g, nm, x, y, w, 2048)) continue;
@@ -510,16 +514,17 @@ const WORLD = (() => {
         const [f, l] = best, sp = Math.min(f * 0.92, (h - 20 * k) / l.length); g.font = F(f); g.fillStyle = ink; l.forEach((t, i) => TEX.name(g, t, x + w / 2, y + h / 2 + (i - (l.length - 1) / 2) * sp + f * 0.05, f));
       }
     });
-    const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats[on.m] = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.55 }), { sign: 1 }); tw[on.m] = [1, 1];
+    if (c) { const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats[on.m] = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.55 }), { sign: 1 }); tw[on.m] = [1, 1]; }
+    const its = nm => cell2.has(nm) ? on : ours.poles;      // whichever sheet has it
     const used = [];
     for (const s of all.sort((a, b) => b.big - a.big || (b.nm === "HELL") - (a.nm === "HELL") || (b.b ? Math.abs(polyArea(b.b.p)) : 0) - (a.b ? Math.abs(polyArea(a.b.p)) : 0))) {
       const hello = /^welcome to /.test(s.nm);
-      if (!cell2.has(s.nm) && !BRAWL.own(s.nm) || s.pole && hello || s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME) continue;
+      if (!its(s.nm).cells.has(s.nm) && !BRAWL.own(s.nm) || s.pole && hello || s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME) continue;
       const nr = [[150, 4], [110, 6], ...s.big ? [[240, 4], [220, 7]] : []].map(([d, k]) => nearestRoad(s.px, s.py, d, false, k)).find(q => q && q.s.r.c > 1 && q.s.r.c !== 5 && !(q.s.az > 0.3)); if (!nr) continue;
       const r = nr.s, L = Math.hypot(r.bx - r.ax, r.by - r.ay) || 1, ux = (r.bx - r.ax) / L, uy = (r.by - r.ay) / L, t0 = segT(s.px, s.py, r.ax, r.ay, r.bx, r.by) * L, side = (s.px - r.ax) * -uy + (s.py - r.ay) * ux > 0 ? 1 : -1, w = s.nm === "HELL" ? 15 : s.big ? 11 : 6.4, top = s.nm === "HELL" ? 21 : s.big ? 15 : 8.6;
       const edge = r.r.w / 2 + walkW(r.r); let at = null;
       for (const off of [w / 2 + 0.8, w / 4 + 1, 1.3]) { for (const d of [0, 9, -9, 18, -18, 28, -28, 40, -40, 55, -55, ...s.big ? [75, -75, 100, -100, 125, -125] : []]) { const o = (edge + off) * side, x = r.ax + ux * (t0 + d) - uy * o, y = r.ay + uy * (t0 + d) + ux * o; if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => buildingAt(x + a * 1.4, y + b * 1.4)) || INK.door(x, y) || !clearOfRoads(x, y, 0.5) || inWater(x, y) || [-0.5, 0.5].some(e => { const b = buildingAt(x - uy * w * e, y + ux * w * e); return b && b.h > top - w / 2 - 1; }) || used.some(q => Math.hypot(q[0] - x, q[1] - y) < (s.big && q[2] ? 14 : 22))) continue; at = [x, y]; break; } if (at) break; }
-      if (!at) continue; used.push([...at, s.big]); s.at = { x: at[0], y: at[1], r: r.r, ux, uy, d: Math.hypot(at[0] - s.px, at[1] - s.py) }; chunkAt(...at).posts.push({ on, x: at[0], y: at[1], s: 1.5, ux, uy, w, top, nm: s.nm });
+      if (!at) continue; used.push([...at, s.big]); s.at = { x: at[0], y: at[1], r: r.r, ux, uy, d: Math.hypot(at[0] - s.px, at[1] - s.py) }; chunkAt(...at).posts.push({ on: its(s.nm), x: at[0], y: at[1], s: 1.5, ux, uy, w, top, nm: s.nm });
     }
   }
   // what the map labels. the way in is the street its tall sign is on, a little short of it so you see it when you land
@@ -540,7 +545,7 @@ const WORLD = (() => {
     if (q.nm === BRUTUS.NAME) return BRUTUS.tall(q, { box, bucket });
     if (q.nm === ELEVENTH.NAME) return ELEVENTH.tall(q, { box, bucket });
     if (q.nm === BOOKEM.NAME) return BOOKEM.tall(q, { box, bucket });      // it hangs between two poles, and they aren't the same height
-    const [cx, cy, cw] = q.on.cells.get(q.nm), H = q.on.h, h = q.w / 2, y1 = q.top, y0 = y1 - h, u0 = cx / 2048, u1 = (cx + cw) / 2048, v1 = 1 - cy / H, v0 = 1 - (cy + cw / 2) / H, a = Math.atan2(q.ux, -q.uy), b = bucket(q.on.m), T = 0.32;
+    const [cx, cy, cw] = q.on.cells.get(q.nm), H = q.on.h, h = q.w / 2, y1 = q.top, y0 = y1 - h, u0 = cx / q.on.w, u1 = (cx + cw) / q.on.w, v1 = 1 - cy / H, v0 = 1 - (cy + cw / 2) / H, a = Math.atan2(q.ux, -q.uy), b = bucket(q.on.m), T = 0.32;
     for (const k of [1, -1]) { const nx = q.ux * k, nz = q.uy * k, X = nz, Z = -nx, P = (e, y, u, v) => [q.x + X * e * q.w / 2 + nx * T, y, q.y + Z * e * q.w / 2 + nz * T, u, v]; b.quad(P(-1, y0, u0, v0), P(1, y0, u1, v0), P(1, y1, u1, v1), P(-1, y1, u0, v1), [nx, 0, nz], WHITE); }
     box(q.x, y0 - 0.12, q.y, q.w + 0.2, h + 0.24, T * 1.9, a, "metal", [0.34, 0.34, 0.36]);
     for (const e of q.w > 9 ? [-0.3, 0.3] : [0]) box(q.x - q.uy * e * q.w, 0, q.y + q.ux * e * q.w, q.w > 9 ? 0.5 : 0.34, y0, q.w > 9 ? 0.5 : 0.34, a, "metal", [0.55, 0.55, 0.57]);
@@ -548,9 +553,9 @@ const WORLD = (() => {
   const hashS = s => { let h = 7; for (const c of s) h = (h * 33 + c.charCodeAt(0)) | 0; return Math.abs(h); };
   // a gas station's name goes flat on top of the canopy and on both long sides of it
   function gasSign(s, g) {
-    const { x, y, ux, uy, L, D, top } = g.top, { u, v, dv } = signUV(s), b = bucket(s.on.m), k = ux < -0.05 ? -1 : 1, rx = ux * k, ry = uy * k, W = Math.min(L * 0.8, 15, (D - 1) / 0.166), h = W * 0.166, q = (e, t) => [x + rx * e * W / 2 + ry * t * h / 2, top + 0.06, y + ry * e * W / 2 - rx * t * h / 2, u + (e > 0 ? 0.25 : 0), v + (t > 0 ? dv : 0)];
+    const { x, y, ux, uy, L, D, top } = g.top, { u, v, dv, du } = signUV(s), b = bucket(s.on.m), k = ux < -0.05 ? -1 : 1, rx = ux * k, ry = uy * k, W = Math.min(L * 0.8, 15, (D - 1) / 0.166), h = W * 0.166, q = (e, t) => [x + rx * e * W / 2 + ry * t * h / 2, top + 0.06, y + ry * e * W / 2 - rx * t * h / 2, u + (e > 0 ? du : 0), v + (t > 0 ? dv : 0)];
     b.quad(q(-1, -1), q(1, -1), q(1, 1), q(-1, 1), [0, 1, 0], WHITE);
-    for (const e of [-1, 1]) { const nx = -uy * e, ny = ux * e, w = Math.min(L * 0.5, 8), H = w * 0.166, P = (i, z, a, c) => [x + nx * (D / 2 + 0.14) + ny * i * w / 2, z, y + ny * (D / 2 + 0.14) - nx * i * w / 2, a, c]; b.quad(P(-1, top + 0.25 - H, u, v), P(1, top + 0.25 - H, u + 0.25, v), P(1, top + 0.25, u + 0.25, v + dv), P(-1, top + 0.25, u, v + dv), [nx, 0, ny], WHITE); box(x + nx * (D / 2 + 0.03), top + 0.19 - H, y + ny * (D / 2 + 0.03), w + 0.12, H + 0.12, 0.16, Math.atan2(uy, ux), "metal", [0.3, 0.3, 0.32]); }
+    for (const e of [-1, 1]) { const nx = -uy * e, ny = ux * e, w = Math.min(L * 0.5, 8), H = w * 0.166, P = (i, z, a, c) => [x + nx * (D / 2 + 0.14) + ny * i * w / 2, z, y + ny * (D / 2 + 0.14) - nx * i * w / 2, a, c]; b.quad(P(-1, top + 0.25 - H, u, v), P(1, top + 0.25 - H, u + du, v), P(1, top + 0.25, u + du, v + dv), P(-1, top + 0.25, u, v + dv), [nx, 0, ny], WHITE); box(x + nx * (D / 2 + 0.03), top + 0.19 - H, y + ny * (D / 2 + 0.03), w + 0.12, H + 0.12, 0.16, Math.atan2(uy, ux), "metal", [0.3, 0.3, 0.32]); }
   }
   function sign(s) {
     if (s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME) return;      // it's on the tent
@@ -559,14 +564,14 @@ const WORLD = (() => {
   }
   function sign2(s) {
     const gas = s.pole ? null : query(s.x - 1, s.y - 1, s.x + 1, s.y + 1, "buildings").find(b => b.top && inPoly(s.x, s.y, b.p)); if (gas) return gasSign(s, gas); if (s.b && s.b.ownSign && !s.pole) return;      // it did its own
-    const w = s.w, t = w * 0.166, { u, v, dv } = signUV(s), own = s.b && !s.pole && s.x === s.b.cx, y0 = Math.max(s.h, own && s.b.signY || 0), up = t * 0.62, bk = t * 0.78, z = s.y + bk / 2, b = bucket(s.on.m);
-    b.quad([s.x - w / 2, y0, z, u, v], [s.x + w / 2, y0, z, u + 0.25, v], [s.x + w / 2, y0 + up, z - bk, u + 0.25, v + dv], [s.x - w / 2, y0 + up, z - bk, u, v + dv], [0, 0.78, 0.62], WHITE);
+    const w = s.w, t = w * 0.166, { u, v, dv, du } = signUV(s), own = s.b && !s.pole && s.x === s.b.cx, y0 = Math.max(s.h, own && s.b.signY || 0), up = t * 0.62, bk = t * 0.78, z = s.y + bk / 2, b = bucket(s.on.m);
+    b.quad([s.x - w / 2, y0, z, u, v], [s.x + w / 2, y0, z, u + du, v], [s.x + w / 2, y0 + up, z - bk, u + du, v + dv], [s.x - w / 2, y0 + up, z - bk, u, v + dv], [0, 0.78, 0.62], WHITE);
     { const q = (e, y, d) => [s.x + e * w / 2, y, z - d - 0.06, u + 0.02, v + 0.02]; b.quad(q(-1, y0, 0), q(1, y0, 0), q(1, y0 + up, bk), q(-1, y0 + up, bk), [0, -0.78, -0.62], [0.12, 0.12, 0.12]); }
     // and flat on the walls, over the doors, where a driver looks
     if (s.b && !s.pole) {
       const p = s.b.p, n = p.length / 2, H = s.b.h, E = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = p[2 * i], ay = p[2 * i + 1], dx = p[2 * j] - ax, dy = p[2 * j + 1] - ay, l = Math.hypot(dx, dy); if (l < 6) continue; const tt = clamp(((s.px - ax) * dx + (s.py - ay) * dy) / l / l, 0, 1), W = Math.min(l * 0.82, s.b.signMax || (s.big ? 24 : 13), (H + 0.8) * 3.4); let nx = dy / l, ny = -dx / l; const mx = ax + dx / 2, my = ay + dy / 2; if (buildingAt(mx + nx * 0.4, my + ny * 0.4) === s.b) { nx = -nx; ny = -ny; } const strip = s.x !== s.b.cx, t = strip ? clamp(tt, W / 2 / l, 1 - W / 2 / l) : 0.5, x = ax + dx * t, y = ay + dy * t; if (buildingAt(x + nx * 4, y + ny * 4)) continue; E.push({ i, u: t * l, x, y, nx, ny, W, d: strip ? Math.hypot(ax + dx * tt - s.px, ay + dy * tt - s.py) : -l }); }
       E.sort((a, b) => a.d - b.d); const done = []; for (const e of E) { if (done.length >= (s.x !== s.b.cx ? 1 : 4)) break; if (done.some(q => q.nx * e.nx + q.ny * e.ny > 0.5)) continue; done.push(e); const h = e.W * 0.166, y0 = Math.max(2.6, H - h * 0.45), X = e.ny, Z = -e.nx; for (const q of s.b.proud || []) if (q[0] === e.i && q[1] < e.u + e.W / 2 && q[2] > e.u - e.W / 2) e.o = Math.max(e.o || 0, q[3]); e.x += e.nx * (e.o || 0); e.y += e.ny * (e.o || 0); const P = (k, y, uu, vv, o) => [e.x + X * k * e.W / 2 + e.nx * o, y, e.y + Z * k * e.W / 2 + e.ny * o, uu, vv];
-        b.quad(P(-1, y0, u, v, 0.42), P(1, y0, u + 0.25, v, 0.42), P(1, y0 + h, u + 0.25, v + dv, 0.42), P(-1, y0 + h, u, v + dv, 0.42), [e.nx, 0, e.ny], WHITE); box(e.x + e.nx * 0.2, y0 - 0.06, e.y + e.ny * 0.2, e.W + 0.12, h + 0.12, 0.38, Math.atan2(Z, X), "metal", [0.3, 0.3, 0.32]); }
+        b.quad(P(-1, y0, u, v, 0.42), P(1, y0, u + du, v, 0.42), P(1, y0 + h, u + du, v + dv, 0.42), P(-1, y0 + h, u, v + dv, 0.42), [e.nx, 0, e.ny], WHITE); box(e.x + e.nx * 0.2, y0 - 0.06, e.y + e.ny * 0.2, e.W + 0.12, h + 0.12, 0.38, Math.atan2(Z, X), "metal", [0.3, 0.3, 0.32]); }
     }
     for (const k of [-0.4, 0.4]) box(s.x + w * k, s.pole ? 0 : y0 - 1, z - bk * 0.7, 0.16, (s.pole ? y0 : 1) + up * 0.6, 0.16, 0, "metal", [0.4, 0.4, 0.4]);
   }
