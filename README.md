@@ -1034,7 +1034,9 @@ jessica and mary are sara's model with different hair, clothes and shape. `pytho
 
 monica's the dispatcher on the radio, out of meshy. pull.js with `SIZE=2048`, locals.py, pack.mjs, with near 8000, far 2000, face 2, uv 8 in odd.json. meshy can't spell, so "Christmas" gets painted on the sweatshirt by `PRINT` in locals.py, straight on from the front. the rig has extra bones halfway down the arms and legs (`Bone_027` and friends), and `skin` in odd.json says which of ours each one goes with. miss one and that piece of arm sticks to the ribs.
 
-hunter and traci are out of meshy too, same steps and same numbers as monica, plus `tall` in odd.json: 1.85 for hunter with the hat on, 1.575 for traci, who's 5'2. the shirts are `PRINT` again, in color this time. traci's only in town, that's the `"town": 1`.
+hunter and traci are out of meshy too, same steps and same numbers as monica, plus `tall` in odd.json: 1.85 for hunter with the hat on, 1.575 for traci, who's 5'2. the shirts are `PRINT` again, in color this time. traci's only in town, that's the `"town": 1`. names in `SOFT` in locals.py get less shading painted on the face, and their picture gets cleaned up off the full size one so there's no dark streaks.
+
+everybody gets some light bounced back up off the ground in the daytime (`o.folk` in shaders.js). take it out and the whole town has a beard at noon. it's off at night, faces were fine there.
 
 sara's purse is `web/purse.js`. `OWN` says who carries one. punch swings it, slower than a fist, and it gets everybody in front of you. after dark it throws spots of light on the ground. `CHAIR` is where she sits at HELL, `raise` builds the chair and the backup purses, and `lounge` is how she sits. run `node tools/pursecheck.js` after touching any of it.
 
