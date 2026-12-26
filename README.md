@@ -124,6 +124,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `refinery.js` the effoff refinery: racks, towers, tanks, flares
 - `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
+- `flags.js` flags, pennants, for sale signs and billboards. `tall.js` water towers, and the interchange they started building
 - `lines.js` everything said on the 911 radio, monica, carolyn, the callers and the units. calm, kind, never cusses. never the butt of the joke
 - `monica.js` when it gets said, on the scanner station and in chases. now and then she thinks it's her son. that's `SON` in lines.js, it goes on the end of a regular call, five minutes apart at least, and only when you're playing as ryan or nobody special
 - `voices/` the recordings. made by `tools/voices.js`, which only redoes the lines that changed. how each line is read is in `tools/voices/acting.txt`, who reads it is in `tools/voices/cast.json`
@@ -393,7 +394,7 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 ## road work
 
-the whole city's torn up and all of it opens sometime around 2030. there are about 250 work zones: 14 miles of interstate, spots on the big streets, and holes by the curb all through the neighborhoods. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
+the whole city's torn up and all of it opens sometime around 2030. there are about 700 work zones, counting the loop and the towns: every stretch of interstate with room for one, spots on the big streets, and holes by the curb all through the neighborhoods. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
 
 ![road work](plans/road-work.jpg)
 
@@ -406,7 +407,7 @@ the whole city's torn up and all of it opens sometime around 2030. there are abo
 - all of it falls over. barrels don't cost you anything, a digger does. the water filled walls are full of water. the trucks parked in there are real, so you can take one.
 - one guy digs and the rest look at the hole. they run if you come through the barrels, then walk back when it's quiet. half the jobs on the interstate have nobody at them.
 - the signs are letters made out of flat strips (`STROKES` in models.js), so they don't use any picture memory.
-- after touching it, or a road, run `node tools/workcheck.js 45`. it drives traffic through every zone and says who got stuck, who hit a barrel and whether the gps line goes over one. all of them takes about 10 minutes. `node tools/workcheck.js 45 1 street` does one kind.
+- after touching it, or a road, run `node tools/workcheck.js 45`. it drives traffic through every zone and says who got stuck, who hit a barrel and whether the gps line goes over one. all of them takes about 20 minutes. `node tools/workcheck.js 45 1 street` does one kind.
 
 ## the cars
 
@@ -722,7 +723,7 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 
 ## what's solid and what breaks
 
-buildings, overpasses, their pillars and the port cranes stay put. everything else comes down if you hit it: trees, poles, signs, signals, fences, trailers, the fortress wall, the derrick. power lines drop with their pole. go too slow to snap something and you lean on it till it gives. it all comes back when you reload.
+buildings, overpasses, their pillars, the columns for the new interchange and the port cranes stay put. everything else comes down if you hit it: trees, poles, signs, signals, fences, trailers, the fortress wall, the derrick. power lines drop with their pole. go too slow to snap something and you lean on it till it gives. it all comes back when you reload.
 
 it's in bump.js. everything is a box that can be turned, and cars check their whole box against it. `KEEP` is how much speed you keep after breaking a thing, `hard` is how fast you have to be going, in meters a second.
 
@@ -749,6 +750,22 @@ crashes take health off (`hurtCar`), but `dent` in game.js lets little ones go f
 poleSigns() in world.js stands a tall two sided sign on the street in front of every named place, and sign() puts one flat on the walls as well as the old one on the roof (that one is for the straight down view). anything in SPOTS.LOOK (places.js) counts as a landmark: bigger sign, its own colors, and a label on the big map and the radar. the map label's jump lands you on the street its tall sign is on, a little short of it. to add a landmark, give it a LOOK. never add a home.
 
 HELL is the one name that isn't type. its two Ls sit one on top of the other, and `TEX.hell` at the bottom of textures.js draws it for the wall sign, the tall sign and the map label. a longer name that starts with HELL, like the car wash, gets the same thing from `TEX.name`. anywhere new that shows a business name should draw it with that.
+
+## flags, water towers and the other stuff you see driving around
+
+![flags and water towers](plans/flags.jpg)
+
+ryan drove around town with the camera on and called out what was missing. it's two files.
+
+`web/flags.js` is everything flat with a picture on it. it's all one small sheet (`CELL` says where each picture is, `ART` draws it) and one material, so a block full of flags is one draw call.
+
+- nobody places the regular ones. police, schools, banks, gas stations and so on get poles out front, about one house in seven flies one off the porch, and a few houses are for sale by ream ass realty. `layout` works that out once, and stays away from the houses somebody built by hand.
+- `GIANT` is the two huge ones, `BOARDS` is the billboards, `DEAL` is the pennants at the car lot. those are by hand.
+- the waving is `o.flag` in shaders.js. a corner that moves has 2 plus how many meters it swings for its red and how late it is for its green, so nothing gets worked out in javascript.
+
+`web/tall.js` is the water towers. `TOWERS` is where: x, y, what kind (`legs`, `ball` or `tin`), which way the name faces, and which picture in `CELL` is painted on it if it isn't boomont's. a town gets its own by having the same kind of list called `towers` on its map. far.js draws a cheap one from the same rings, so you can see it from across town. hit a leg hard enough and the whole thing comes down.
+
+`RAMPS` in there is the columns for the new interchange, by i-10 and the eastex. three of them have a road on top. they're solid, and they're not getting finished.
 
 ## street names and mlk
 
