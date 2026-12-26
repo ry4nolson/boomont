@@ -193,7 +193,9 @@ for h in T["hooks"]:
         o = next((o for o, v in towns.items() if p[0] in v or p[-1] in v), None)
         if o: need.add(o)
         else: bad.append(f"hook: neither end of {h['n']} is a point on a road that's already there. it has to match to the decimal")
-    H.append({"c": h["c"], "w": h["w"], "name": h["n"], "p": p, **{k: h[k] for k in ("o", "b", "tar") if h.get(k)}})
+    o = {"c": h["c"], "w": h["w"], "name": h["n"], **{k: h[k] for k in ("o", "b", "tar") if h.get(k)}}; u = h.get("up")
+    for a, b in ((0, u[0]), (u[0], u[1]), (u[1], len(p) - 1)) if u and len(p) == len(h["p"]) else ((0, len(p) - 1),):      # "up" is which points stay at bridge height, first and last. the ramps work themselves out
+        if b > a: H.append({**o, "p": p[a:b + 1], **({"up": 1} if u and (a, b) == tuple(u) else {})})
 if not H and not hooked: bad.append("no hooks, so there's no way to drive there")
 
 # no street just stops. anything the box cut off gets trimmed back to its last corner
@@ -256,7 +258,7 @@ for r in R:
     n = r.get("name") or (m["names"][r["n"]] if "n" in r else None); p = [r["p"][0]]
     for a, b in zip(r["p"], r["p"][1:]):
         k = math.ceil(math.dist(a, b) / LONG); p += [(r1(a[0] + (b[0] - a[0]) * i / k), r1(a[1] + (b[1] - a[1]) * i / k)) for i in range(1, k)] + [b]
-    o = {"c": r["c"], "w": r["w"], **{k: r[k] for k in ("o", "b", "tar") if r.get(k)}, "p": flat(p)}
+    o = {"c": r["c"], "w": r["w"], **{k: r[k] for k in ("o", "b", "tar", "up") if r.get(k)}, "p": flat(p)}
     if n in T.get("tar", {}): o["tar"] = T["tar"][n]
     if n: o["n"] = names.setdefault(n, len(names))
     if not T.get("sidewalks"): o["s"] = 0
@@ -289,7 +291,7 @@ house += mine
 rings = lambda l: [flat(p) for p in (poly(pts(q)) for q in l) if p]
 water = [w for w in ({**w, "o": rings(w["o"]), "i": rings(w["i"])} for w in m["water"]) if w["o"]]
 rivers = [{**r, "p": flat(p)} for r in m["rivers"] for p, *_ in line(pts(r["p"]))]
-rails = [flat(p) for r in m["rails"] for p, *_ in line(pts(r))]
+rails = [flat(p) for r in m["rails"] for p, *_ in line(pts(r))] + T.get("rails", [])
 areas = [{**a, "p": flat(p)} for a in m["areas"] for p in [poly(pts(a["p"]))] if p] + T.get("areas", [])
 pois = [{**p, "x": x, "y": y} for p in m["pois"] if not p["k"].startswith("historic")       # markers, mostly families and their houses. nobody needs those in here
         for x, y in [move(p["x"], p["y"])] if inside((x, y))]

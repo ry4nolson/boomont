@@ -588,7 +588,7 @@ const WORLD = (() => {
   let urban = null;                              // coarse "is this pavement" grid, also a texture
   function urbanAt(x, y) { if (PHOTO.has(x, y)) return PHOTO.paved(x, y); const u = (x - urban.x) / urban.w * urban.n | 0, v = (y - urban.y) / urban.h * urban.n | 0; return u < 0 || v < 0 || u >= urban.n || v >= urban.n ? 0 : urban.d[v * urban.n + u] / 255; }
   function makeUrban() {
-    const B = MAP.bounds, n = 1024, w = B[2] - B[0], h = B[3] - B[1]; urban = { x: B[0], y: B[1], w, h, n, d: new Uint8Array(n * n) }; paintUrban(MAP, 0, 0, n, n);
+    const B = MAP.bounds, n = 1216, w = B[2] - B[0], h = B[3] - B[1]; urban = { x: B[0], y: B[1], w, h, n, d: new Uint8Array(n * n) }; paintUrban(MAP, 0, 0, n, n);
     const t = urban.t = new THREE.DataTexture(urban.d, n, n, THREE.RedFormat); t.unpackAlignment = 1; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uUrban.value = t; U.uUrbanB.value.set(B[0], B[1], w, h);
   }
   // one map's share of it. a town paints over its own corner, wide by high spots starting at u0, v0
@@ -816,7 +816,7 @@ const WORLD = (() => {
   // the junk that stands up
   function clutter(c, prop) {
     const R = rng(c.i * 911 + c.j * 3307 + 4), open = (x, y, r = 0.6) => !COLON.busy(x, y) && !buildingAt(x, y) && !buildingAt(x + r, y) && !buildingAt(x - r, y) && !buildingAt(x, y + r) && !buildingAt(x, y - r) && clearOfRoads(x, y, 0.4) && !inWater(x, y) && !c.props.some(q => Math.abs(q.x - x) < 1.6 && Math.abs(q.y - y) < 1.6) && !(c.lotSpots || []).some(q => Math.abs(q.x - x) < 2.8 && Math.abs(q.y - y) < 2.8) && !(c.autoSpots || []).some(q => Math.abs(q.x - x) < 2.8 && Math.abs(q.y - y) < 2.8);
-    for (const b of c.blds) { const p = b.p, n = p.length / 2, st = b.t || 0, A = Math.abs(polyArea(p)), ang = Math.atan2(p[3] - p[1], p[2] - p[0]); if (Math.hypot(b.cx - YARD.AT.x, b.cy - YARD.AT.y) < 48 || INK.shop(b.lm)) continue;
+    for (const b of c.blds) { const p = b.p, n = p.length / 2, st = b.t || 0, A = Math.abs(polyArea(p)), ang = Math.atan2(p[3] - p[1], p[2] - p[0]); if (Math.hypot(b.cx - YARD.AT.x, b.cy - YARD.AT.y) < 48 || INK.shop(b.lm) || b.lm === "parked freight") continue;
       if (b.flatY) { const ins = (x, y, r) => inPoly(x - r, y - r, p) && inPoly(x + r, y - r, p) && inPoly(x + r, y + r, p) && inPoly(x - r, y + r, p), used = []; for (let k = 0, m = Math.min(16, 1 + A / 95); k < m; k++) { const x = lerp(b.bb[0], b.bb[2], R()), y = lerp(b.bb[1], b.bb[3], R()), t = R(); if (!ins(x, y, 2) || used.some(q => Math.hypot(q[0] - x, q[1] - y) < 4)) continue; used.push([x, y]); prop(t < 0.42 ? "roofac" : t < 0.78 ? "roofvent" : t < 0.9 ? "roofhatch" : "satdish", x, y, b.flatY, ang + (R() < 0.5 ? 0 : Math.PI / 2), [0xc9c8c0, 0xb4b3aa, 0xa7a08e][R() * 3 | 0]); } }
       const wall = (e, t, off) => { const j = (e + 1) % n, dx = p[2 * j] - p[2 * e], dy = p[2 * j + 1] - p[2 * e + 1], l = Math.hypot(dx, dy) || 1; return [p[2 * e] + dx * t + dy / l * off, p[2 * e + 1] + dy * t - dx / l * off, Math.atan2(dy, dx), l]; };
       const put = (k, off, col, r = 0.6) => { for (let i = 0; i < 4; i++) { const [x, y, a, l] = wall(R() * n | 0, 0.15 + R() * 0.7, off); if (l < 3 || !open(x, y, r * 0.7)) continue; prop(k, x, y, 0, a, col); return; } };

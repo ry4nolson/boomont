@@ -113,6 +113,7 @@ go to openstreetmap.org, hit export, and "manually select a different area". you
 - `buildings` are ones you want made by hand. `round` is x, y and how big around, or give it `p`, a list of corners. `h` is how tall. whatever was in the way goes. to give one its own look, put its name in `web/landmarks.js` and stand a sign with that name on it, or give it an `lm`.
 - `areas` are patches of ground. `{ "k": "pines", "p": [corners] }` is a stand of pine trees.
 - `tar` paves a street: `{ "North Main Street": 2 }`. 1 is new dark asphalt, 2 is the pinkish kind. works on a hook too.
+- `up` on a hook makes an overpass out of it: `[2, 3]` keeps points 2 to 3 of `p` at bridge height. `rails` is extra train track, `towers` is water towers. hilsbilee has all three.
 - `under` says which streets go under the loop and out the other side, if the loop runs through your town. leave it out and the big ones do. the rest stop at the feeder.
 
 where 69 leaves boomont: northbound ends at `-2580, -2900`, southbound starts at `-2608, -2900`. lumberton and kountze both go through there.

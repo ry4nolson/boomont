@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- there's a new town. hilsbilee, right past slumbertown, keep going north on main. it's got one hill and it's an overpass. there's a switchyard, an ice house with the last block still melting on the roof, and somebody ran out of names for the avenues.
 - you can take your save from your phone to your computer, or the other way. hit "move your save" in the menu, get a code, and type it in on the other one. money, jobs, tattoos, all of it.
 - the green thing holds its comb like a person now. the old hand just sort of lay there. the comb's yellow too, like it was supposed to be.
 - you can put the game on your home screen now. hit install on the title screen, or it's in the menu. it opens full screen, like a real app.

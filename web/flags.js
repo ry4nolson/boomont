@@ -6,7 +6,7 @@ const FLAGS = (() => {
   const S = 512, H = 256, PX = matchMedia("(pointer: coarse)").matches ? 1 : 2, F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`, OLD = "#b22234", NAVY = "#1f2f66", DARK = "#17181c", WHITE = "#f5f3ec", AIR = [0.88, 0.47];      // which way the wind goes. it's the same for everybody
   const PIPE = "plumber's crack supply", NET = "scrotum internet", HOMES_ = "ream ass realty";
   // [left, top, wide, tall]
-  const CELL = { us: [0, 0, 160, 84], tx: [160, 0, 160, 84], four: [320, 0, 160, 84], sale: [0, 86, 168, 84], net: [170, 86, 168, 84], pipe: [340, 86, 168, 84], tank: [0, 172, 150, 54], slumber: [152, 172, 150, 54], old: [304, 172, 84, 36], r0: [390, 172, 120, 20], r1: [390, 192, 120, 20], r2: [390, 212, 120, 20], r3: [390, 232, 120, 20], plain: [490, 10, 12, 12] };
+  const CELL = { us: [0, 0, 160, 84], tx: [160, 0, 160, 84], four: [320, 0, 160, 84], sale: [0, 86, 168, 84], net: [170, 86, 168, 84], pipe: [340, 86, 168, 84], tank: [0, 172, 150, 54], hilsbilee: [152, 172, 150, 54], old: [304, 172, 84, 36], r0: [390, 172, 120, 20], r1: [390, 192, 120, 20], r2: [390, 212, 120, 20], r3: [390, 232, 120, 20], plain: [490, 10, 12, 12] };
   const star = (g, x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - Math.PI / 2, q = i % 2 ? r * 0.39 : r; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); };
   const line = (g, t, x, y, f, max, col) => { g.font = F(f); const w = g.measureText(t).width; if (w > max) g.font = F(f * max / w); g.fillStyle = col; g.fillText(t, x, y); };
   const ART = {
@@ -18,7 +18,7 @@ const FLAGS = (() => {
     net(g, w, h) { g.fillStyle = "#0f3a5c"; g.fillRect(0, 0, w, h); g.fillStyle = "#19b5c9"; g.fillRect(0, h - 25, w, 25); line(g, "SCROTUM", w / 2, 24, 42, w - 12, WHITE); line(g, "internet", w / 2, 48, 22, w - 20, "#7fe3ee"); line(g, "it goes down. a lot.", w / 2, h - 11.5, 22, w - 10, DARK); },
     pipe(g, w, h) { g.fillStyle = "#1b4f9c"; g.fillRect(0, 0, w, h); g.fillStyle = "#f2b91d"; g.fillRect(0, h - 25, w, 25); line(g, "PLUMBER'S", w / 2, 18, 33, w - 14, WHITE); line(g, "CRACK SUPPLY", w / 2, 45, 31, w - 14, WHITE); line(g, "we've seen worse", w / 2, h - 11.5, 22, w - 10, DARK); },
     // these two get painted right on a tank, so there's nothing behind the letters
-    tank(g, w, h) { line(g, "BOOMONT", w / 2, 20, 42, w - 4, "#1c4f86"); line(g, "boil it first", w / 2, 45, 17, w - 10, "#1c4f86"); }, slumber(g, w, h) { line(g, "SLUMBERTOWN", w / 2, 20, 42, w - 4, "#1c4f86"); line(g, "keep it down", w / 2, 45, 17, w - 10, "#1c4f86"); },
+    tank(g, w, h) { line(g, "BOOMONT", w / 2, 20, 42, w - 4, "#1c4f86"); line(g, "boil it first", w / 2, 45, 17, w - 10, "#1c4f86"); }, hilsbilee(g, w, h) { line(g, "HILSBILEE", w / 2, 20, 42, w - 4, "#1c4f86"); line(g, "no hills, we looked", w / 2, 45, 17, w - 10, "#1c4f86"); },
     old(g, w, h) { line(g, "OLD TOWN", w / 2, 13, 26, w - 4, "#2a2420"); line(g, "since it was new", w / 2, 30, 12, w - 4, "#2a2420"); },
     plain(g, w, h) { g.fillStyle = "#fff"; g.fillRect(-4, -4, w + 8, h + 8); },
   };

@@ -811,6 +811,10 @@ a town only gets loaded when you're within 2000 m of it, and it's let go once yo
 - `straight` in town.json is streets that shouldn't bend right before they hit a feeder. traffic slides sideways through a kink there.
 - `tamales` in town.json is where the tamale truck parks, x, y and which way it faces.
 - slumbertown (`lumberton`, so the old link still works) has the snoredome and the white water tower, both in `landmarks.js`. the any day now is open. the sign out front says coming soon.
+- hilsbilee is past slumbertown, 300 m up 5th from the end of main street. it isn't on the loop. the real one's flat, so the overpass on the way in is "mount hilsbilee", elevation 22 feet, and that's the only hill they've got. it goes over the tracks. the old ice house is `ice ice maybe` in `landmarks.js`, the boxcars in the switchyard are `parked freight`, and they're in `buildings` in its town.json like anything else made by hand. nothing runs on those tracks, the trains are all in boomont.
+- `up` on a hook is which of its points stay at bridge height, first and last, counting from 0. leave about 130 m on each end for the ramps. `rails` is extra track, one flat list of x and y for each piece. `towers` is water towers, same as the list in `tall.js`.
+
+![hilsbilee](plans/hilsbilee.jpg)
 
 `node tools/towncheck.js lumberton` goes there and back a few times and makes sure boomont comes out the way it went in, with nothing left over. about 4 minutes.
 
