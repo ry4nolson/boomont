@@ -556,6 +556,10 @@ it's the fastest thing in the game, about 278 mph, and it's supposed to be easy 
 
 `node tools/fastcheck.js` drives it around the whole loop flat out, both ways, with somebody a third of a second late on everything. `--hands-off` lets go of the wheel. run both after changing any of those, or the rails. it takes other cars too: `node tools/fastcheck.js ratrod`.
 
+## the dreamsicle
+
+ryan's old orange coupe, matched to his photos and left close to stock: black roof, black wheels, blue brakes, four pipes. type `dreamsicle`, in carkinds.js, one of it, next to the grocery getter in the driveway. about 185 mph. same rule, no badges, no brand, no plate number. picture: plans/dreamsicle.jpg
+
 ## motorcycles, carts and side by sides in traffic
 
 four kinds, all at the bottom of `VEH` in models.js. new kinds go at the end, playing with friends sends the number.

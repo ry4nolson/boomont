@@ -104,7 +104,7 @@ const GAME = (() => {
     if (mine && gas > 0 && D > 0 && vf > 0) vf = Math.sqrt(vf * vf + 0.8 * Math.max(0, side * side - vr * vr));      // on the gas, the speed you scrub off sideways goes out the front
     const slide = grip && slip > 2.6 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (grip && gas < -0.95 && s > 13); v.slide = slide ? Math.min(1, slip / 7 + 0.3) : 0; v.speedF = vf;
     const GR = [0, 7.5, 13, 20, 28, 37, 80], gs = s / (sp.geared || 1); let ge = v.gear || 0; if (gas >= 0 && gs > GR[ge + 1] * (0.62 + 0.38 * Math.max(0, gas)) && ge < 5) { ge++; if (gas > 0.5) { v.shift = 0.16; if (sp.fire && s > 8) flames(v, 5); } } else if (ge > 0 && gs < GR[ge] * (0.5 + 0.38 * Math.max(0, gas)) - 0.8) ge--; v.gear = ge; v.rpm = 0.16 + 0.84 * clamp(gs / GR[ge + 1], 0, 1);
-    if (sp.geared && grip && s > 12) { if (gas > 0.9 && Math.random() < dt * 14) flames(v, 1); if (v.wasGas > 0.7 && gas < 0.3) { flames(v, 6); v.wasGas = 0; } } if (gas > 0.7) v.wasGas = gas;      // it spits a little the whole time your foot's down, and pops when you lift
+    if (sp.fire && sp.geared && grip && s > 12) { if (gas > 0.9 && Math.random() < dt * 14) flames(v, 1); if (v.wasGas > 0.7 && gas < 0.3) { flames(v, 6); v.wasGas = 0; } } if (gas > 0.7) v.wasGas = gas;      // it spits a little the whole time your foot's down, and pops when you lift
     v.vx = fx * vf + rx * vr; v.vy = fy * vf + ry * vr; const ox = v.x, oy = v.y; v.x += v.vx * dt; v.y += v.vy * dt;
     if (v.sinking && !sinksAt(v.x, v.y, v.z)) { v.x = ox; v.y = oy; v.vx = v.vy = 0; }      // it goes down in the water, not through the bank on the other side
     if (g.wall || !v.air && groundAt(v.x, v.y, v.z).wall) { const n = Math.hypot(v.vx, v.vy); v.x = ox - v.vx * dt; v.y = oy - v.vy * dt; v.vx *= -0.25; v.vy *= -0.25; if (n > 3) { sparks(v.x, v.y, v.z + 0.6, 6); impact(v, n); } }      // the walls under an overpass are holding up dirt
@@ -285,7 +285,7 @@ const GAME = (() => {
     dryOff(v, x, y, spot.z || 0, s.a); return "";
   }
   // cars that always come back. one of each, and when it isn't with you it's in its spot, fixed. to add one, add a line: what it is, its color (0 for the usual), and where it waits
-  const KEPT = [["ratrod", 0, { x: -2559.2, y: 765.5, a: Math.PI }], ["sxs", 0, { x: -2556.8, y: 765.5, a: Math.PI }], ["cart", 0, { x: -1843.4, y: -694, a: 0 }], ["getter", 0, { x: -2581, y: 755, a: -Math.PI / 2 }]], NEARBY = 250; let keptT = 0, wasX = null, wasY = 0;
+  const KEPT = [["ratrod", 0, { x: -2559.2, y: 765.5, a: Math.PI }], ["sxs", 0, { x: -2556.8, y: 765.5, a: Math.PI }], ["cart", 0, { x: -1843.4, y: -694, a: 0 }], ["getter", 0, { x: -2581, y: 753.9, a: -Math.PI / 2 }], ["dreamsicle", 0, { x: -2581.4, y: 757.1, a: -Math.PI / 2 }]], NEARBY = 250; let keptT = 0, wasX = null, wasY = 0;
   function keepCars(dt) {
     const hop = wasX !== null && Math.hypot(player.x - wasX, player.y - wasY) > 60; wasX = player.x; wasY = player.y;      // you jumped across town or woke up somewhere, so nothing's on screen yet
     if ((keptT -= dt) > 0 && !hop || S.dead || S.busted || S.enter) return; keptT = 0.5;
