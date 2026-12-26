@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- the house with the giant skeleton has a name now. it's No HOA, and it's on the map, so you can tap it and go straight there.
 - boomont's got a mayor. ron south. he's in his truck in a full suit filming himself, or he's cutting a ribbon on something that didn't need one. when corky posts about a problem, ron posts that it's going great.
 - corky's got his hat now, and the mustache to go with it. he's friendlier too. he still can't stand a pothole.
 - there's message boards over the interstate, the orange kind, and they rhyme. corky reads them.
