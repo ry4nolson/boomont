@@ -546,7 +546,7 @@ const KEYMAP = { Equal: "Equal", Minus: "Minus", NumpadAdd: "NumpadAdd", NumpadS
                  ArrowRight: "right", KeyD: "right", Space: "hb", ShiftLeft: "run", ShiftRight: "run", ControlLeft: "fire", ControlRight: "fire", KeyZ: "fire", KeyJ: "fire", KeyX: "punch", KeyC: "behind" };      // ctrl has z and j as backups: with an arrow it switches desktops on a mac, with w it closes the tab on windows
 const press = [];                                         // functions called with each fresh key code
 addEventListener("keydown", e => {
-  if (e.target && e.target.type === "text") return;      // they're typing their name, not driving
+  if (e.target && e.target.type === "text" && !/^Arrow(Up|Down)$/.test(e.code)) return;      // they're typing their name, not driving
   if (e.metaKey || (e.ctrlKey && /^(Equal|Minus|Numpad)/.test(e.code))) return;          // leave the browser its own zoom
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
   if (!e.repeat) for (const f of press) f(e.code, e);

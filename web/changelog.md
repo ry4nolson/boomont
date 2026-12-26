@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- picking a town on the map takes you there again. it used to sit on "hang on. it's a drive" till you closed the map. and esc gets you out of the name box in the menu.
 - the turn sign goes away when you're not headed anywhere. it used to get stuck on the screen after a job ended. it says where it's taking you now, too.
 - holding your phone upright isn't so up close anymore. the camera backs up, you're above the buttons instead of under them, and you can see down the road. sideways is the same as it was.
 - the game fits itself to your phone now. if it can't keep up it turns things down in a few seconds, not a minute, and remembers for next time. if your phone ran out of room and the page died, it comes back lighter.
