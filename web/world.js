@@ -486,6 +486,7 @@ const WORLD = (() => {
     if (!LOCKEDUP.small) { const t = tex(LOCKEDUP.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.lockedup = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.lockedup = [1, 1]; }
     if (!BRUTUS.small) { const t = tex(BRUTUS.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.brutus = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.brutus = [1, 1]; }
     if (!ELEVENTH.small) { const t = tex(ELEVENTH.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.eleventh = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.eleventh = [1, 1]; }
+    if (!DANILE.small) { const t = tex(DANILE.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.danile = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.danile = [1, 1]; }
     poleSigns(m, all); markLand(m, all);
   }
   // the tall ones out by the road, for whoever's driving. same name stacked on two or three lines so the letters can be big
@@ -498,7 +499,7 @@ const WORLD = (() => {
     const c = TEX.canvas(2048, on.h, g => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, [x, y, w]] of cell2) {
-        if (LOCKEDUP.spare(g, nm, x, y, w, 2048) || BRUTUS.spare(g, nm, x, y, w, 2048) || ELEVENTH.spare(g, nm, x, y, w, 2048) || BOOTH.spare(g, nm, x, y, w, 2048) || HOOPS.spare(g, nm, x, y, w, 2048) || COLON.spare(g, nm, x, y, w) || CROWBAR.spare(g, nm, x, y, w, 2048) || CRAWDAD.spare(g, nm, x, y, w, 2048)) continue;
+        if (LOCKEDUP.spare(g, nm, x, y, w, 2048) || BRUTUS.spare(g, nm, x, y, w, 2048) || ELEVENTH.spare(g, nm, x, y, w, 2048) || BOOTH.spare(g, nm, x, y, w, 2048) || HOOPS.spare(g, nm, x, y, w, 2048) || COLON.spare(g, nm, x, y, w) || CROWBAR.spare(g, nm, x, y, w, 2048) || CRAWDAD.spare(g, nm, x, y, w, 2048) || DANILE.spare(g, nm, x, y, w, 2048)) continue;
         const h = w / 2, k = w / 512, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], ink = L ? L[1] : col === "#d9b21c" ? "#1c1a14" : "#fff8e6", F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`;
         g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 1, y + 1, w - 2, h - 2); g.fillStyle = col; g.fillRect(x + 9 * k, y + 9 * k, w - 18 * k, h - 18 * k);
         if (nm === "HELL") for (let i = 0; i < 22; i++) { const fx = x + 20 + i * 22.4, fh = 60 + hashS("f" + i) % 90, gr = g.createLinearGradient(0, y + h - 9, 0, y + h - 9 - fh); gr.addColorStop(0, "#d81e08"); gr.addColorStop(1, "rgba(255,150,20,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(fx - 15, y + h - 9); g.quadraticCurveTo(fx - 9, y + h - 20 - fh * 0.4, fx + 3, y + h - 9 - fh); g.quadraticCurveTo(fx + 7, y + h - 22 - fh * 0.2, fx + 15, y + h - 9); g.fill(); }
@@ -526,10 +527,10 @@ const WORLD = (() => {
     const extra = s => +[FLAGS.PIPE, FLAGS.NET, FLAGS.HOMES].includes(s.nm), l = all.filter(s => s.big && !/^welcome to /.test(s.nm)).sort((a, b) => extra(a) - extra(b) || (a.at ? a.at.d : 1e4) - (b.at ? b.at.d : 1e4));      // the made up chains go last, so they never push somebody's name off
     for (const s of l) { if (landmarks.some(q => q.n === s.nm && Math.hypot(q.x - s.px, q.y - s.py) < 400)) continue;
       const a = s.at; let k = a ? Math.max(6, a.r.c) : 6, q = a ? snapToRoad(a.x - a.ux * 38, a.y - a.uy * 38, 60, k) : snapToRoad(s.px, s.py, 200, k); if (a && q.r !== a.r) q = snapToRoad(a.x, a.y, 60, k); if (!a && Math.hypot(q.x - s.px, q.y - s.py) > 120) q = snapToRoad(s.px, s.py, 200, k = 7);
-      landmarks.push({ town: m.id, n: s.nm, x: s.px, y: s.py, gx: q.x, gy: q.y, k, look: SPOTS.LOOK[s.nm], late: extra(s) || [COLON.NAME, COLON.CLUB].includes(s.nm) ? 2 : [LOCKEDUP.NAME, BRUTUS.NAME].includes(s.nm) ? 1 : 0 }); }
+      landmarks.push({ town: m.id, n: s.nm, x: s.px, y: s.py, gx: q.x, gy: q.y, k, look: SPOTS.LOOK[s.nm], late: extra(s) || [COLON.NAME, COLON.CLUB, DANILE.NAME].includes(s.nm) ? 2 : [LOCKEDUP.NAME, BRUTUS.NAME].includes(s.nm) ? 1 : 0 }); }
   }
   function poleSign(q) {
-    const a = Math.atan2(q.ux, -q.uy), big = q.w > 9 && q.nm !== DUDDS.NAME && q.nm !== LOCKEDUP.NAME && q.nm !== BRUTUS.NAME && q.nm !== ELEVENTH.NAME, r = big ? 0.25 : 0.17; loose("bigsign", q.x, q.y, a, r, r, q.top, () => poleSign2(q), { keep: big ? 0.55 : 0.68, hard: big ? 7 : 4.5, legs: big ? [-1, 1].map(e => [e * (q.nm === BOOKEM.NAME ? q.w / 2 + 0.42 : 0.3 * q.w), 0, r, r]) : q.nm === LOCKEDUP.NAME || q.nm === BRUTUS.NAME ? [-1.5, 1.5].map(e => [e, 0, r, r]) : q.nm === ELEVENTH.NAME ? [-2.1, 2.1].map(e => [e, 0, r, r]) : null });
+    const a = Math.atan2(q.ux, -q.uy), big = q.w > 9 && q.nm !== DUDDS.NAME && q.nm !== LOCKEDUP.NAME && q.nm !== BRUTUS.NAME && q.nm !== ELEVENTH.NAME && q.nm !== DANILE.NAME, r = big ? 0.25 : 0.17; loose("bigsign", q.x, q.y, a, r, r, q.top, () => poleSign2(q), { keep: big ? 0.55 : 0.68, hard: big ? 7 : 4.5, legs: big ? [-1, 1].map(e => [e * (q.nm === BOOKEM.NAME ? q.w / 2 + 0.42 : 0.3 * q.w), 0, r, r]) : q.nm === LOCKEDUP.NAME || q.nm === BRUTUS.NAME ? [-1.5, 1.5].map(e => [e, 0, r, r]) : q.nm === ELEVENTH.NAME ? [-2.1, 2.1].map(e => [e, 0, r, r]) : q.nm === DANILE.NAME ? [-2.4, 2.4].map(e => [e, 0, r, r]) : null });
   }
   function poleSign2(q) {
     if (BRAWL.own(q.nm)) return BRAWL.tall(q, { box, bucket });
@@ -537,6 +538,7 @@ const WORLD = (() => {
     if (q.nm === LOCKEDUP.NAME) return LOCKEDUP.tall(q, { box, bucket });
     if (q.nm === BRUTUS.NAME) return BRUTUS.tall(q, { box, bucket });
     if (q.nm === ELEVENTH.NAME) return ELEVENTH.tall(q, { box, bucket });
+    if (q.nm === DANILE.NAME) return DANILE.tall(q, { box, bucket });
     if (q.nm === BOOKEM.NAME) return BOOKEM.tall(q, { box, bucket });      // it hangs between two poles, and they aren't the same height
     const [cx, cy, cw] = q.on.cells.get(q.nm), H = q.on.h, h = q.w / 2, y1 = q.top, y0 = y1 - h, u0 = cx / 2048, u1 = (cx + cw) / 2048, v1 = 1 - cy / H, v0 = 1 - (cy + cw / 2) / H, a = Math.atan2(q.ux, -q.uy), b = bucket(q.on.m), T = 0.32;
     for (const k of [1, -1]) { const nx = q.ux * k, nz = q.uy * k, X = nz, Z = -nx, P = (e, y, u, v) => [q.x + X * e * q.w / 2 + nx * T, y, q.y + Z * e * q.w / 2 + nz * T, u, v]; b.quad(P(-1, y0, u0, v0), P(1, y0, u1, v0), P(1, y1, u1, v1), P(-1, y1, u0, v1), [nx, 0, nz], WHITE); }
@@ -650,7 +652,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); INK.place(c); CRAWDAD.place(c); CALDER.place(c); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); INK.place(c); CRAWDAD.place(c); CALDER.place(c); DANILE.place(c, prop); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
     TALL.place(c, prop); WORKS.place(c, CH, r => Y.road + LIFT(r));
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
