@@ -330,7 +330,7 @@ const R3 = (() => {
   // gets scaled to what it ought to be right now, and at the moment they swap both of them come out about the same
   function bounce(h, over, night) {
     const [a, b, t] = spot(ROOM, h), c = clamp((over - 0.2) / 0.6, 0, 1), dark = clamp((night - 0.2) / 0.6, 0, 1), e = envs[c > 0.5 && dark < 0.5 ? 4 : c > 0.5 ? 0 : (t < 0.5 ? a : b)[1]];
-    for (const [i, u] of [[1, U.uEnvH], [2, U.uEnvT]]) { const want = mix_(mix_(envs[a[1]][i], envs[b[1]][i], t), mix_(envs[4][i], envs[0][i], dark), c); u.value.set(...want.map((v, k) => v / e[i][k])); }
+    for (const [i, u] of [[1, U.uEnvH], [2, U.uEnvT]]) { const want = mix_(mix_(envs[a[1]][i], envs[b[1]][i], t), mix_(envs[4][i], envs[0][i], dark), c); u.value.set(...want.map((v, k) => v / e[i][k])); if (i === 1) U.uUp.value.set(...want).multiplyScalar(0.5); else for (const [k, n] of [[0, "x"], [1, "y"], [2, "z"]]) U.uUp.value[n] += want[k] * 0.5; }      // uUp is what the whole sky puts on something flat, for grass.js
     scene.environment = e[0];
   }
 
@@ -381,7 +381,7 @@ const R3 = (() => {
     WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 4); lastX = vx; lastY = vy; R3api.eye.x = vx; R3api.eye.y = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
     // sun, sky, haze
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = darkAt(H, over), sd = sunDir(H), seen = sunSeen(H);
-    U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = lerp(7, 2.2, lo); if (env.cine || COCKPIT.on) U.uFadeR.value = 0.01; U.uNear.value = lo > 0.5 && !env.cine && !COCKPIT.on ? 9 : 0;
+    U.uStreet.value = lo; U.uNight.value = night; U.uWet.value = env.wet; U.uRain.value = env.rain; U.uCloud.value = (1 - night) * 0.3 * (1 - over); U.uFocus.value.set(focus.x, focus.z || 0, focus.y); U.uCam.value.copy(camera.position); U.uFadeR.value = lerp(7, 2.2, lo); if (env.cine || COCKPIT.on) U.uFadeR.value = 0.01; U.uNear.value = lo > 0.5 && !env.cine && !COCKPIT.on ? 9 : 0;
     sun.color.setRGB(...d[1]); sun.intensity = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) + env.flash * 5; hemi.color.setRGB(...d[3]); hemi.groundColor.setRGB(...d[4]); hemi.intensity = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * (0.25 + night * 2)) + env.flash * 2; if (night * over > 0) hemi.color.lerp(C.setRGB(0.3, 0.255, 0.23), night * over * 0.55);      // low clouds over a town glow a little orange
     setSky(skyMat.uniforms, d, H, over); sky.visible = far; U.uFog.value.copy(skyMat.uniforms.uHor.value).lerp(C.copy(skyMat.uniforms.uTop.value), 0.03); U.uTopC.value.copy(skyMat.uniforms.uTop.value); U.uFogD.value = 2600 * Math.pow(lerp(1150, 480, Math.max(over * 0.8, night * 0.25)) / 2600, lo); UNDER.hole(focus, U.uHole.value);
     bounce(H, over, night);

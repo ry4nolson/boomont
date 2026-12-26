@@ -157,7 +157,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bikes.js` dirt bikes, quads, motorcycles, and whoever's sitting on one. `riders.js` is where they ride
 - `detour.js` the gps that keeps sending you down pinch-my-ass
 - `audio.js`, `hud.js`, `missions.js`, `nudge.js`
-- `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
+- `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. jobs and big places pick their spots first, the small shops fit in around them. big means it's in `BIG` in places.js: a big place, one a job goes through, or somebody's house. a new shop needs nothing. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
 - `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. it's glowing orange for everything. on the minimap purple is a spot you picked and yellow is a job. if a place is in a parking lot or down a dirt road, the route goes in after it, but only close to the end, so nobody gets sent through a lot as a shortcut
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
@@ -300,7 +300,11 @@ each street level tree has a close one and a far one. the close one sheds leaves
 
 leaves stack up, so the leaf shader is kept cheap on purpose: one picture and one look at the shadows. everything else gets worked out at the corners. don't add picture lookups to the pixel half.
 
-`web/grass.js` is one patch of tufts that stays out in front of the camera. nothing gets sent to the chip for it while you drive. the aerial photo says where there's grass and what color, and a small map drawn from above keeps it off anything paved or built. if you add a new kind of flat ground that grass should grow on, put its material name in `HARD` and `SOFT` at the bottom of that file. mlk's grass is kept short and even, everybody else's isn't.
+`web/grass.js` is three patches of tufts that stay out in front of the camera, each one twice as big across and twice as spread out as the last, so they run out to about 80 m for the same number of triangles one small patch took. they thin out one tuft at a time, so there's no line where they stop. nothing gets sent to the chip for it while you drive. the aerial photo says where there's grass, and a small map drawn from above keeps it off anything paved or built.
+
+the ground and the blades have to be the same color or you can see where the blades quit. so both get it from `LAWN` in shaders.js, and the blades take the sky (`uUp`), street lights (`vLamp`) and rain the same as the ground does. change one, look at both, at noon, sunset, night and in the rain. from the street the grass scan on the ground gets bigger the farther out it is, because at its real size it blurs into a golf course past 20 m.
+
+if you add a new kind of flat ground that grass should grow on, put its material name in `HARD` and `SOFT` at the bottom of that file. mlk's grass is kept short and even, everybody else's isn't.
 
 `python3 tools/plants/sheet.py <folder>` makes the leaf, bark and grass pictures out of poly haven scans.
 
@@ -524,6 +528,8 @@ six of them (skirt, dad, gym, polo, jeans, tank) aren't from there anymore, ryan
 
 the boss, the oils lady, the hoa president and the crawfish guy are too big to have around all the time. `FOLK.lend(name, stand in, where)` gets them when you're within 170 m and throws them out past 260, and the stand in covers till they show up.
 
+the police are four of those same people in uniform, plus one for swat. `tools/crew/cop.py web` does it: paints the shirt and pants by where they are on the body, then lays the belt, badge, patches, radio and glasses on top. "cop" and "swat" are always loaded. `cop2`, `cop3` and `cop4` sit in `web/crew/`, and `police` in people.js gets them when there's a cop around and throws them out after. a phone holds one extra at a time, a computer all three. `env.police = 1` loads everybody, for pictures. a new one is a file in `web/crew/` with `many: 24` in it and its name in `FORCE`. the badge says 409 and it isn't anybody's real one, keep it that way. `node tools/copcheck.js` gets itself chased and looks at who shows up.
+
 parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 the old gun (never drawn now), 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. they lean on one leg and switch every so often, and some cross their arms or put a hand on a hip. `build` measures each body's waist and chest, so the hands land on the outside of a belly and not in it. if people.json doesn't load, the old drawn ones come back.
 
 guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pistol", "smg", "shotgun") or 0. the crew's hands are all different sizes, so `GRIP` says where the grip goes for each of them. add somebody to the crew and check theirs from both sides, or it ends up inside the hand like ryan's did.
@@ -708,7 +714,7 @@ awful house is the diner that never closes. there's two, right across i-10 from 
 
 the tornado is a little music place on 11th hour by i-10, with a stage out in the lot. all of it is `web/tornado.js`, no map tool to run. `C` is where it is, and `build` puts the building, the lot and the driveway on the map when the game loads. there's a band from 8 at night till 2, unless it's raining, and you can hear it down the street. stop in the blue circle and your horn shoves whatever's in front of you out of the way for two minutes. it doesn't hurt anybody or dent anything. it's $10 with cops on and free with them off. shoot, or drive at them, and everybody runs. the four bands in `BANDS` are made up and the game plays every note itself, a different one each night. the top of the sign and the spiral on the roof turn (`cone` and `swirl`), and if you knock the sign over the top comes off and keeps spinning. on the map it's a purple m, once you zoom in. `node tools/tornadocheck.js` tests all of it in about 15 seconds. `plans/tornado.jpg` is what it looks like.
 
-real local songs go on that stage too. `SONGS` is one line each: the file, who it's by and what it's called. with any in there the made up bands stay home. same rules as the local bands station: nobody's song or band name goes in till they said yes in writing, and it goes in CREDITS.md.
+real local songs go on that stage too. `SONGS` is one line each: the file, who it's by and what it's called. with any in there the made up bands stay home. `tools/sounds/song.py` makes the file. same rules as the local bands station: nobody's song or band name goes in till they said yes in writing, and it goes in CREDITS.md.
 
 pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
@@ -875,6 +881,9 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 - **loops** have a little extra on both ends and `list.json` says where the real start and end are. without that you hear a click every time an mp3 goes around.
 - **engines** are one motor recorded holding still at three speeds (`MOTORS`). `turn` fades between the closest two and bends them to match. trucks, cops and the swindletop use the same one turning slower. anything with handlebars, the side by sides and the golf carts are still made up: drop in `two-a`, `two-b` and `two-c` and they switch over by themselves.
 - **the radio** plays off one audio tag, because a whole song unpacked is 60 mb of memory. a station remembers where it was. if two songs in a row won't load, that station goes back to the music the game makes up.
+- **local bands** get their own station, the carport 88.1. it's not on the dial till there's a song on it. `python3 tools/sounds/song.py song.wav short-name "title" "who it's by"` makes the file and the line for `LOCALS` in audio.js, and the name comes up on the screen when it plays.
+  - everybody who wrote it or played on it has to say yes in writing first, plus the label if there is one. no covers. they're saying yes to it playing in a free game anybody can open, to it being in videos of the game, and to the file sitting in a public repo where people can download it.
+  - the song stays theirs. it's not under this repo's license, and CREDITS.md says so next to the credit, worded how they want it. they can have it taken out any time, but a copy stays in the repo's history unless somebody scrubs it, so tell them that too.
 
 ## the crew, maloo and moon
 
