@@ -6,6 +6,9 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- boomont's got a mayor. ron south. he's in his truck in a full suit filming himself, or he's cutting a ribbon on something that didn't need one. when corky posts about a problem, ron posts that it's going great.
+- corky's got his hat now, and the mustache to go with it. he's friendlier too. he still can't stand a pothole.
+- there's message boards over the interstate, the orange kind, and they rhyme. corky reads them.
 - the cops look like cops now. real uniforms, badges, belts full of stuff, and there's four of them instead of the same guy over and over. one's got the mustache. swat got redone too.
 - the sound's real now. real car engines, tires, sirens, crashes, rain and people yelling at you, and actual songs on the radio, three to a station. it used to be a computer humming. monica hasn't changed.
 
