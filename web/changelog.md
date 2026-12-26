@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- maloo's collar is orange now, like his real one.
 - maloo and moon run like animals now. their paws land, their backs bend, they lean in the turns, and you hold on. it used to look like riding a coffee table.
 - the flood in the title screen show looks like water now. it looked like it snowed in boomont.
 - people at the store quit vanishing. they jump out of the way when you drive at them, go back for their buggy, walk in the door, and get in their truck like a normal person. the buggy stays in the parking lot, also like a normal person.
