@@ -581,6 +581,9 @@ function pollPad() {
 }
 
 // aiming on foot, c (or the right stick click) looks closer. the rest of the time it looks behind you
+// from behind, a phone held upright only shows a skinny slice of the road and the bottom of it is thumb buttons. so upright backs the camera up, opens the lens
+// and looks lower, which puts you smaller and above the buttons. `tall` is how much of that to do: 0 for anything wide, 1 for a phone standing up
+const tall = as => clamp((1 - as) / 0.4, 0, 1), lowLens = (f, as) => (f.isPed ? 55 + tall(as) * 7 : 58 + tall(as) * 7 + Math.min(16 - tall(as) * 6, Math.hypot(f.vx, f.vy) * 0.32));
 const closer = () => pad.close || !!(keys.behind && mouse.on && look.held && SAVE.crime && car === player && env.camMode >= 2), behind = () => pad.behind || touch.behind || !!keys.behind && !closer();
 
 // ------------------------------------------------------------ saved progress
