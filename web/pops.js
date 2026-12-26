@@ -29,7 +29,7 @@ const POPS = (() => {
     for (let f = L; f < AHEAD;) { const g = f + Math.max(1.5, f * 0.1); around([spot(f, -SIDE, 0), spot(f, SIDE, 0), spot(g, -SIDE, 0), spot(g, SIDE, 0)], car === player ? 1 : f < 40 ? 25 : 15); f = g; }      // short bits up close and long ones far off, about even on the screen. walking or riding you can take the grass, so it barely counts
     return out;
   }
-  const over = (b, l) => { let n = 0; for (const o of l) { const w = Math.min(b[2], o[2]) - Math.max(b[0], o[0]), h = Math.min(b[3], o[3]) - Math.max(b[1], o[1]); if (w > 0 && h > 0) n += w * h * o[4]; } return n / ((b[2] - b[0]) * (b[3] - b[1])); };
+  const over = (b, l) => { let n = 0, hit = 0; for (const o of l) { const w = Math.min(b[2], o[2]) - Math.max(b[0], o[0]), h = Math.min(b[3], o[3]) - Math.max(b[1], o[1]); if (w > 0 && h > 0) { n += w * h * o[4]; if (o[4] > 50 && w > 4 && h > 4) hit += 40; } } return hit + n / ((b[2] - b[0]) * (b[3] - b[1])); };      // even a corner of one on a button, the clock or your money is worse than being on you, for when the camera's so close there's no room. the first 4 pixels are only the gap around it
   const boxAt = (x, y, w, h) => [x - w / 2, y, x + w / 2, y + h];
   function size(w) { low.style.maxWidth = w + "px"; return [Math.min(w, Math.ceil(low.offsetWidth)), low.offsetHeight]; }
   // tries every spot at a few widths. close to the middle and close to the last one wins a tie, so they don't jump around

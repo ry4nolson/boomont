@@ -7,6 +7,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - it doesn't get dark so early. you start in the morning now, the sun stays up till after 8, and nights go by quicker. it also quit going pitch black for a minute right before the street lights came on.
+- the turn sign goes away when you're not headed anywhere. it used to get stuck on the screen after a job ended. it says where it's taking you now, too.
+- holding your phone upright isn't so up close anymore. the camera backs up, you're above the buttons instead of under them, and you can see down the road. sideways is the same as it was.
 - the game fits itself to your phone now. if it can't keep up it turns things down in a few seconds, not a minute, and remembers for next time. if your phone ran out of room and the page died, it comes back lighter.
 - 11th hour goes under i-10 now and keeps going, all the way up to fine print, with a whole neighborhood off of it. the tornado, famished hamish's and the whispering overpass moved up there, where they should've been.
 - corky and mayor ron look like themselves now. corky's got the boots and the belt buckle, ron's got the loud blue suit and talks with his hands. they used to be the same guy in two costumes.

@@ -29,6 +29,8 @@ controller: the gta 6 default layout, xbox names. right stick looks around, clic
 
 the free look is `lookAround` in main.js. `camBase` is the way you're headed and `camYaw` is where the camera points, so steering and walking use the first one and drawing uses the second. let go in a moving car and it drifts back after about a second. parked, it stays put.
 
+behind the car (or you) on a phone held upright, the camera sits about a third further back with a wider lens and looks a little lower, so you're smaller, above the thumb buttons, and there's road to see. with your back to a wall it looks down at you. it's `tall` and `lowLens` in core.js, and it fades to nothing by the time the screen's as wide as it is tall. zoom works on top of it.
+
 going under a bridge, straight down and tilted both bring the camera down on a slant and move in, and the piece of bridge over you goes see through till you're out the other side. the view never turns. north stays up, because the stick goes by the screen and a push has to mean the same thing the whole way. behind the car just ducks. it's all in `web/under.js`, and the hole is `HOLE` in `web/shaders.js`, on the bridge copies of the road materials (`asphaltUp` and friends). the bridges come from the road heights, so a new overpass works by itself. a spot that needs its own shot gets a line in `PLACES`, like `{ x: -1341, y: 55, r: 40, back: 28 }`: where, how far around it, and whichever numbers from `SHOT` are different. `off: true` turns it off there. if the view's slid off the car, it comes back for the bridge once you let go. parked, or still dragging, it stays where you put it.
 
 ## the live site
@@ -161,7 +163,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `audio.js`, `hud.js`, `missions.js`, `nudge.js`
 - `pops.js` where messages go when you're driving on a phone, see "popups"
 - `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. jobs and big places pick their spots first, the small shops fit in around them. big means it's in `BIG` in places.js: a big place, one a job goes through, or somebody's house. a new shop needs nothing. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
-- `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. it's glowing orange for everything. on the minimap purple is a spot you picked and yellow is a job. if a place is in a parking lot or down a dirt road, the route goes in after it, but only close to the end, so nobody gets sent through a lot as a shortcut
+- `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. it's glowing orange for everything. on the minimap purple is a spot you picked and yellow is a job. if a place is in a parking lot or down a dirt road, the route goes in after it, but only close to the end, so nobody gets sent through a lot as a shortcut. the sign says where it's going (`HUD.going`), and no route means no sign. `node tools/guidecheck.js` checks that in about 15 seconds
 - `bump.js` what's solid, what breaks, and how things fall over
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
@@ -800,7 +802,7 @@ a slick car doesn't get its grip back till it's done sliding. then `shaken` puts
 
 ## popups
 
-`web/pops.js`. on a phone nothing's allowed on you, your car or what you're riding, the road in front of you or a button. it knows where all of those are on the screen, tries every spot, and takes the closest clear one. so a new button or a new phone size doesn't need its own rule.
+`web/pops.js`. on a phone nothing's allowed on you, your car or what you're riding, the road in front of you, a button, the clock or your money. it knows where all of those are on the screen, tries every spot, and takes the closest clear one. so a new button or a new phone size doesn't need its own rule.
 
 - one at a time: whatever you just did, then a post, then the radio. a new instruction gets four seconds to itself first. on a job the instruction can share.
 - they go away up to 1.7 times faster the faster you're going, except on a job. one that's too long for a short screen shows three lines, then the rest.
@@ -808,7 +810,7 @@ a slick car doesn't get its grip back till it's done sliding. then `shaken` puts
 - `HUD.toast` is for things you need to know. `HUD.chat` is for people talking and place names. chat never knocks out a toast. it says true if it got said, so anybody with more than one line waits for that instead of losing one (`HUD.cut` means a toast knocked it out early, so say it again). it's off with popups on "just what matters" in the pause menu. so are the posts, the radio captions (you still hear them) and people calling with jobs.
 - a shop, hoops, the crowbar and a computer screen keep everything where it always was.
 
-`node tools/popupcheck.js`, eight phone sizes, about three minutes. `node tools/popupcheck.js 393x660` for one.
+`node tools/popupcheck.js`, nine phone sizes, about three minutes. `node tools/popupcheck.js 393x660` for one.
 
 ## the missions
 
