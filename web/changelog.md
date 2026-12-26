@@ -8,6 +8,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 - there's a loop. 409, 12 miles, all of it up in the air, all the way around boomont. get on from 69, i-10 or cardinal. most of the exits go to towns that aren't there yet.
 - the first one that is: slumbertown, straight up 69. it's got a dome with a night cap on, a water tower, a lot of pine trees and a place that's been coming soon for a month. it's open.
+- there's a big concrete BMT out front of the basketball court on old downleaux, in a brick flower bed. the hoa says it's a gift. hit it hard enough and the letters go over one at a time.
+- wilco park is raunchy park now. same court, same hoa.
 - maloo's collar is orange now, like his real one.
 - that giant lake by downtown is gone. it was never real. it's just the river now, with woods on the other side, and there's a reason we needed the room.
 - maloo and moon run like animals now. their paws land, their backs bend, they lean in the turns, and you hold on. it used to look like riding a coffee table.
