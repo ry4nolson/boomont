@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- there's a guy in avoider selling tamales out of a truck with fifteen flags on it. no two of them agree. the tamales are good. don't ask about the flags.
 - there's a lot more road work. they also started a new interchange by i-10 and the eastex. it's columns.
 - flags. there weren't any and now they're everywhere: porches, schools, banks, gas stations, and two really big ones.
 - boomont's got water towers. four of them. they come down if you hit them hard enough.
