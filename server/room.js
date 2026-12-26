@@ -1,6 +1,8 @@
+// two things live here: playing with friends (Room), and moving a save to another device (Saves, at the bottom).
+//
 // playing with friends. this passes messages between the people on the same link, and that's all it does.
 // it keeps nothing, knows nothing about the game, and doesn't trust anybody: it says who a message is from, and drops anything too big or too often.
-// web/net.js is the other half. the game itself is still plain files, cloudflare only runs this for /room/ addresses.
+// web/net.js is the other half. the game itself is still plain files, cloudflare only runs this for /room/ and /save/ addresses.
 import { DurableObject } from "cloudflare:workers";
 
 const MOST = 8, WORDS = 700, BYTES = 120, RATE = 45, QUIET = 25000;      // people in a room, longest text, longest position, messages a second, and how long till we figure they're gone
@@ -8,6 +10,7 @@ const KINDS = new Set(["me", "hit", "honk", "sky"]);                       // wh
 
 export default {
   async fetch(req, env) {
+    if (new URL(req.url).pathname.startsWith("/save/")) return env.SAVES.getByName("all").fetch(req);
     const m = /^\/room\/([a-z0-9]{6,16})$/.exec(new URL(req.url).pathname);
     if (!m) return new Response("nothing here", { status: 404 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("this is where the game connects. there's nothing to look at.", { status: 426 });
@@ -49,4 +52,28 @@ export class Room extends DurableObject {
   }
   webSocketClose(ws) { this.bye(ws); }
   webSocketError(ws) { this.bye(ws, 1011); }
+}
+
+// moving a save (web/move.js). you hand it one and get a short code back, and whoever types that code in the next week gets a copy.
+// it doesn't know whose it is. it keeps the code, the save and when to throw it out, nothing else. addresses only get counted, in memory, to slow down anybody guessing.
+const LETTERS = "cdfhjkmnpqrtvwxy34679", WEEK = 7 * 864e5, BIG = 16000, FULL = 20000;      // no letters that look like numbers, and no vowels so it can't spell anything
+const LIMIT = { POST: [30, 3600e3], GET: [30, 600e3] };                                     // how many from one place, and how long till it forgets
+export class Saves extends DurableObject {
+  constructor(ctx, env) { super(ctx, env); this.sql = ctx.storage.sql; this.seen = new Map(); this.sql.exec("CREATE TABLE IF NOT EXISTS saves (code TEXT PRIMARY KEY, save TEXT NOT NULL, till INTEGER NOT NULL)"); }
+  often(req) {
+    const now = Date.now(), [most, time] = LIMIT[req.method], k = req.method + (req.headers.get("CF-Connecting-IP") || ""); if (this.seen.size > 5000) for (const [q, v] of this.seen) if (v.till < now) this.seen.delete(q);
+    let r = this.seen.get(k); if (!r || r.till < now) this.seen.set(k, r = { n: 0, till: now + time }); return ++r.n > most;
+  }
+  async fetch(req) {
+    const say = (t, status = 200) => new Response(t, { status, headers: { "content-type": "application/json", "cache-control": "no-store", "x-content-type-options": "nosniff" } }), no = s => say("{}", s), code = new URL(req.url).pathname.slice(6).toLowerCase();
+    if (!LIMIT[req.method]) return no(405); if (this.often(req)) return no(429);
+    if (req.method === "GET") { const r = /^[a-z0-9]{6}$/.test(code) && this.sql.exec("SELECT save FROM saves WHERE code = ? AND till > ?", code, Date.now()).toArray()[0]; return r ? say(r.save) : no(404); }
+    if (code) return no(404); if (+req.headers.get("content-length") > BIG) return no(413);
+    const t = await req.text(); if (t.length > BIG) return no(413); try { const o = JSON.parse(t); if (!o || typeof o !== "object" || Array.isArray(o)) return no(400); } catch (e) { return no(400); }
+    if (this.sql.exec("SELECT COUNT(*) AS n FROM saves").one().n >= FULL) return no(503);
+    let c; do c = [...crypto.getRandomValues(new Uint32Array(6))].map(v => LETTERS[v % LETTERS.length]).join(""); while (this.sql.exec("SELECT 1 FROM saves WHERE code = ?", c).toArray().length);
+    this.sql.exec("INSERT INTO saves VALUES (?, ?, ?)", c, t, Date.now() + WEEK); if (await this.ctx.storage.getAlarm() === null) await this.ctx.storage.setAlarm(Date.now() + 864e5); return say(JSON.stringify({ code: c }));
+  }
+  // once a day while there's anything in here, out with the old ones
+  async alarm() { this.sql.exec("DELETE FROM saves WHERE till < ?", Date.now()); if (this.sql.exec("SELECT COUNT(*) AS n FROM saves").one().n) await this.ctx.storage.setAlarm(Date.now() + 864e5); }
 }

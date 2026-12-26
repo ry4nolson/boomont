@@ -96,6 +96,18 @@ the install button is on the title screen (phones only, till you've opened it on
 
 `node tools/installcheck.js` pretends to be all of those phones. about a minute.
 
+## moving a save to another device
+
+"move your save" in the pause menu, and "already got a save?" on the title when there's nothing saved yet. one device makes a six letter code, you type it on the other. `web/move.js` is the screen, `Saves` in `server/room.js` is the shelf it sits on.
+
+- the code's good for a week, as many times as you want. it's a copy, so the first one keeps its save and the two don't keep up with each other.
+- it asks before it replaces a save with anything in it.
+- volume, camera, graphics and touch settings stay behind (`STAYS`). anything new you put in `SAVE` goes along by itself, so if it's about the device and not the player, add it to that list.
+- the server doesn't know whose save it is. it slows down anybody guessing codes: 30 tries in ten minutes.
+- `/save/` only answers on the live site and `npx wrangler dev`. a plain file server or a pull request preview says it can't get through.
+
+`node tools/carrycheck.js` moves one from a pretend phone to a pretend computer on a local server. under a minute.
+
 ## when it won't load
 
 one file that never showed up used to leave you on the black screen forever, with nothing saying why. now the page has its own little script (`LOAD`, right in index.html so it can't go missing) that watches everything come down.
@@ -199,6 +211,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
 - `four.js` the big 409s on the roofs, and 4:09
 - `install.js` the home screen icon: the install button, and where to tap on an iphone
+- `move.js` taking your save to another device with a code
 - `update.js` updates and the what's new list, `changelog.md` is the list
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
