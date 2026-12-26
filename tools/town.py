@@ -117,10 +117,67 @@ R = []
 for r in m["roads"]:
     for p, a, b in line(pts(r["p"])): R.append({**{k: v for k, v in r.items() if k != "p"}, "p": p, "cut": (a, b)})
 
+# ---------------------------------------------------------------- boomont's roads that run through town, mostly the loop
+# streets go under the raised parts ("up"), tie onto the feeders at a corner the feeder's already got, and stay off everything else
+near_box = lambda r: any(BOX[0] - 60 < x < BOX[2] + 60 and BOX[1] - 60 < y < BOX[3] + 60 for x, y in zip(r["p"][::2], r["p"][1::2]))
+two = lambda p: list(zip(p[::2], p[1::2]))
+OURS = [{**r, "p": two(r["p"])} for r in BM["roads"] if r["c"] <= 8 and near_box(r)]
+LOW = [r for r in OURS if not r.get("up")]; UP = [r for r in OURS if r.get("up")]
+def to_seg(q, a, b):
+    dx, dy = b[0] - a[0], b[1] - a[1]; t = max(0, min(1, ((q[0] - a[0]) * dx + (q[1] - a[1]) * dy) / (dx * dx + dy * dy or 1)))
+    return math.hypot(a[0] + dx * t - q[0], a[1] + dy * t - q[1])
+CELL = 60; grid = {}
+for r in OURS:
+    for a, b in zip(r["p"], r["p"][1:]):
+        for i in range(math.floor((min(a[0], b[0]) - 50) / CELL), math.floor((max(a[0], b[0]) + 50) / CELL) + 1):
+            for j in range(math.floor((min(a[1], b[1]) - 50) / CELL), math.floor((max(a[1], b[1]) + 50) / CELL) + 1): grid.setdefault((i, j), []).append((r, a, b))
+def gap(q, up=None):                      # how far to the edge of the closest one. up picks just the raised ones, or just the rest
+    return min(((to_seg(q, a, b) - r["w"] / 2, r) for r, a, b in grid.get((math.floor(q[0] / CELL), math.floor(q[1] / CELL)), []) if up is None or bool(r.get("up")) == up), key=lambda v: v[0], default=(99, None))
+TIES = [v for r in LOW if r["c"] in (3, 4, 6) for v in r["p"]]
+UNDER = T.get("under"); crossed = []
+def weave(r):
+    hw = r["w"] / 2; q = [r["p"][0]]
+    for a, b in zip(r["p"], r["p"][1:]):
+        k = max(1, math.ceil(math.dist(a, b) / 3)); q += [(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k) for i in range(1, k)] + [b]
+    corner = set(r["p"]); state = []
+    for v in q: d = gap(v, False)[0]; state.append(2 if d < hw + 5 else 1 if gap(v, True)[0] < 21 else 0)      # 2 is on a feeder or a ramp, 1 is next to the raised part or under it, 0 is clear
+    if not any(v == 2 for v in state): return [r]
+    runs = []
+    for i, v in enumerate(state):
+        if runs and runs[-1][0] == v: runs[-1][2] = i
+        else: runs.append([v, i, i])
+    for i, (v, a, b) in enumerate(runs):  # the strip between two feeders isn't a place to have a street, unless it's going all the way through
+        if v == 1 and (i == 0 or runs[i - 1][0] == 2) and (i == len(runs) - 1 or runs[i + 1][0] == 2): runs[i][0] = 3
+        elif v == 1: runs[i][0] = 0
+    merged = []
+    for v, a, b in runs:
+        if merged and v == 0 and merged[-1][0] == 0: merged[-1][2] = b
+        else: merged.append([v, a, b])
+    runs = merged; clear = [i for i, x in enumerate(runs) if x[0] == 0]; out = []; tied = {}
+    def tie(i, v):
+        t = min(TIES, key=lambda w: math.dist(w, v), default=None)
+        return t if t and math.dist(t, v) < 26 else None
+    for i in clear:
+        _, a, b = runs[i]; p = [(r1(v[0]), r1(v[1])) for j, v in enumerate(q[a:b + 1], a) if v in corner or j in (a, b)]; ends = [r["cut"][0], r["cut"][1]]
+        for e, k in ((0, i - 1), (1, i + 1)):
+            if not 0 <= k < len(runs): continue
+            t = tie(i, p[-e])
+            if t is None: ends[e] = True; continue
+            if len(p) > 2 and math.dist(p[-e], p[-2 if e else 1]) < 8: p.pop(-e)
+            p = [t] + p if e == 0 else p + [t]; ends[e] = False; tied[(i, e)] = t
+        if sum(math.dist(a, b) for a, b in zip(p, p[1:])) > 25: out.append({**r, "p": p, "cut": tuple(ends)})
+    for i, k in zip(clear, clear[1:]):    # through to the other side
+        A, B = tied.get((i, 1)), tied.get((k, 0))
+        if not A or not B or A == B or not any(x[0] == 3 for x in runs[i:k]): continue
+        n = r.get("name") or (m["names"][r["n"]] if "n" in r else "")
+        if (n in UNDER) if UNDER is not None else r["c"] <= 4: out.append({**r, "p": [A, B], "cut": (False, False)}); crossed.append((A, B, n))
+    return out
+if LOW: R = [p for r in R for p in weave(r)]
+
 # ---------------------------------------------------------------- the roads that hook it on
 ends_of = lambda m: {(x, y) for r in m["roads"] for x, y in zip(r["p"][::2], r["p"][1::2])}
 OTHERS = {o: json.load(open(f"{TOP}/web/towns/{o}/map.json")) for o in sorted(os.listdir(f"{TOP}/web/towns")) if o != ID and os.path.exists(f"{TOP}/web/towns/{o}/map.json")}
-bad = []; theirs = ends_of(BM); towns = {o: ends_of(v) for o, v in OTHERS.items()}; need = set(); hooked = set(); H = []
+bad = []; theirs = ends_of(BM); towns = {o: ends_of(v) for o, v in OTHERS.items()}; need = set(); hooked = {v for r in R for v in (r["p"][0], r["p"][-1]) if v in set(TIES)}; H = []
 for h in T["hooks"]:
     p = []
     for q in h["p"]:
@@ -135,7 +192,7 @@ for h in T["hooks"]:
         o = next((o for o, v in towns.items() if p[0] in v or p[-1] in v), None)
         if o: need.add(o)
         else: bad.append(f"hook: neither end of {h['n']} is a point on a road that's already there. it has to match to the decimal")
-    H.append({"c": h["c"], "w": h["w"], "name": h["n"], "p": p, **({"o": 1} if h.get("o") else {}), **({"b": 1} if h.get("b") else {})})
+    H.append({"c": h["c"], "w": h["w"], "name": h["n"], "p": p, **{k: h[k] for k in ("o", "b", "tar") if h.get(k)}})
 if not H: bad.append("no hooks, so there's no way to drive there")
 
 # no street just stops. anything the box cut off gets trimmed back to its last corner
@@ -163,11 +220,11 @@ for h in H:                               # a freeway can't just turn into main 
     if h["c"] <= 1:
         for e in (0, 1):
             if h["p"][-e] not in hooked: continue
-            p = h["p"][::-1] if e else h["p"]; a, b = split(p, 130)
+            p = h["p"][::-1] if e else h["p"]; far = min(130, sum(map(math.dist, p, p[1:])) - 25); a, b = split(p, far)
             if len(b) < 2: continue
             h["p"] = b[::-1] if e else b; steps = max(1, math.ceil((h["w"] - 8) / 1.2))      # and it narrows a little at a time, or the round ends stick out
             for i in range(steps):
-                q, a = split(a, 130 / steps) if i < steps - 1 else (a, [])
+                q, a = split(a, far / steps) if i < steps - 1 else (a, [])
                 R.append({**h, "c": 2, "w": round(8 + (h["w"] - 8) * i / steps, 1), "p": q[::-1] if e else q, "cut": (0, 0)})
                 if len(a) < 2: break
     R.append({**h, "cut": (0, 0)})
@@ -198,7 +255,8 @@ for r in R:
     n = r.get("name") or (m["names"][r["n"]] if "n" in r else None); p = [r["p"][0]]
     for a, b in zip(r["p"], r["p"][1:]):
         k = math.ceil(math.dist(a, b) / LONG); p += [(r1(a[0] + (b[0] - a[0]) * i / k), r1(a[1] + (b[1] - a[1]) * i / k)) for i in range(1, k)] + [b]
-    o = {"c": r["c"], "w": r["w"], **{k: 1 for k in ("o", "b") if r.get(k)}, "p": flat(p)}
+    o = {"c": r["c"], "w": r["w"], **{k: r[k] for k in ("o", "b", "tar") if r.get(k)}, "p": flat(p)}
+    if n in T.get("tar", {}): o["tar"] = T["tar"][n]
     if n: o["n"] = names.setdefault(n, len(names))
     if not T.get("sidewalks"): o["s"] = 0
     roads.append(o)
@@ -208,18 +266,38 @@ spot = lambda l: [q for q in (list(move(*q[:2])) + q[2:] for q in l) if inside(q
 ctrls = [{**c, "x": x, "y": y} for c in m["ctrls"] for x, y in [move(c["x"], c["y"])]]
 keep = [i for i, c in enumerate(ctrls) if inside((c["x"], c["y"]))]; at = {(x, y) for r in roads for x, y in zip(r["p"][::2], r["p"][1::2])}
 signals = [[x, y, keep.index(i)] for x, y, i in spot(m["signals"]) if i in keep and (x, y) in at]
-house = [{**b, "p": flat(p)} for b in m["buildings"] for p in [pts(b["p"])] if all(map(inside, p))]
+for a, b, _ in crossed:                   # a light at both feeders, and they go together
+    signals += [[*a, len(keep)], [*b, len(keep)]]; keep.append(len(ctrls)); ctrls.append({"x": r1((a[0] + b[0]) / 2), "y": r1((a[1] + b[1]) / 2), "a": round(math.atan2(b[1] - a[1], b[0] - a[0]), 3)})
+# nothing gets built on a road or under one, or where boomont already has a building
+theirs_b = [two(b["p"]) for b in BM["buildings"] if BOX[0] < b["p"][0] < BOX[2] and BOX[1] < b["p"][1] < BOX[3]]
+around = lambda p: [v for a, b in zip(p, p[1:] + p[:1]) for k in [max(1, math.ceil(math.dist(a, b) / 5))] for v in [(a[0] + (b[0] - a[0]) * i / k, a[1] + (b[1] - a[1]) * i / k) for i in range(k)]]
+def within(q, p):
+    n = False
+    for (ax, ay), (bx, by) in zip(p, p[1:] + p[:1]):
+        if (ay > q[1]) != (by > q[1]) and q[0] < (bx - ax) * (q[1] - ay) / (by - ay) + ax: n = not n
+    return n
+made = [(a, b, h["w"]) for h in H for a, b in zip(h["p"], h["p"][1:])] + [(a, b, 10) for a, b, _ in crossed]
+fits = lambda p: all(gap(v)[0] > 4 and all(to_seg(v, a, b) > w / 2 + 3 for a, b, w in made) for v in around(p)) and not any(within(v, o) for o in theirs_b for v in p) and not any(within(v, p) for o in theirs_b for v in o)
+house = [{**b, "p": flat(p)} for b in m["buildings"] for p in [pts(b["p"])] if all(map(inside, p)) and fits(p)]
+# the ones in town.json, made by hand. anything in the way goes
+mine = [{"t": 1, **b} for b in T.get("buildings", [])]
+for b in mine:
+    if "round" in b: x, y, r = b.pop("round"); b["p"] = [r1(v) for i in range(16) for v in (x + r * math.cos(i * math.pi / 8), y + r * math.sin(i * math.pi / 8))]
+    o = [min(b["p"][::2]) - 3, min(b["p"][1::2]) - 3, max(b["p"][::2]) + 3, max(b["p"][1::2]) + 3]; house = [h for h in house if not (min(h["p"][::2]) < o[2] and max(h["p"][::2]) > o[0] and min(h["p"][1::2]) < o[3] and max(h["p"][1::2]) > o[1])]
+house += mine
 rings = lambda l: [flat(p) for p in (poly(pts(q)) for q in l) if p]
 water = [w for w in ({**w, "o": rings(w["o"]), "i": rings(w["i"])} for w in m["water"]) if w["o"]]
 rivers = [{**r, "p": flat(p)} for r in m["rivers"] for p, *_ in line(pts(r["p"]))]
 rails = [flat(p) for r in m["rails"] for p, *_ in line(pts(r))]
-areas = [{**a, "p": flat(p)} for a in m["areas"] for p in [poly(pts(a["p"]))] if p]
+areas = [{**a, "p": flat(p)} for a in m["areas"] for p in [poly(pts(a["p"]))] if p] + T.get("areas", [])
 pois = [{**p, "x": x, "y": y} for p in m["pois"] for x, y in [move(p["x"], p["y"])] if inside((x, y))]
 xs, ys = [v for r in roads for v in r["p"][::2]], [v for r in roads for v in r["p"][1::2]]
 bounds = [min(BOX[0], *xs), min(BOX[1], *ys), max(BOX[2], *xs), max(BOX[3], *ys)]
 
 hits = lambda a, b: a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
-if hits(BOX, BM["bounds"]): bad.append(f"the town sits on top of boomont. boomont is {BM['bounds']}, yours is {BOX}. change \"at\"")
+def over():                               # boomont's roads can run through a town, but its buildings can't be all over one
+    if len(theirs_b) > 12: bad.append(f"the town sits on top of {len(theirs_b)} of boomont's buildings. change \"at\"")
+over()
 for o, v in OTHERS.items():
     if hits(BOX, v["box"]): bad.append(f"the town sits on top of {o}. change \"at\"")
 if bad: sys.exit("\n".join(["didn't write anything:"] + bad))
