@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- stores have fronts now. about 4 in 10 had their back to the road, wahblues was one of them. doors and windows face the street, corner stores get glass on both sides, and you can see what they sell.
 - the rest of the towns are open. port anger, port nachos, noperland, gropes, grudge city, ernge and avoider, all off the loop, all real streets with worse names. 69 ends in port anger now instead of nowhere.
 - things to go look at: a windmill in noperland, a nacho in port nachos, a very big nut in gropes, a very big ernge in ernge, and a bridge at grudge city that's way too nice for grudge city.
 - there's a loop. 409, 12 miles, all of it up in the air, all the way around boomont. get on from 69, i-10 or cardinal. it goes right through the middle of every town.
