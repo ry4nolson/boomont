@@ -149,14 +149,17 @@ const NPC = (() => {
     for (const o of near(mx, my, 18)) { if (o.isPed) continue; const v = Math.hypot(o.vx, o.vy); if (v < 1) continue; const tx = mx - o.x, ty = my - o.y; if (Math.hypot(tx, ty) < 18 && (tx * o.vx + ty * o.vy) / v > -3) return false; } return true;
   }
   function scare(x, y, rad, t = 5) { BRAWL.scare(x, y, rad); CROWBAR.scare(x, y, rad); for (const p of people) { if ((p.crew || p.oils) && Math.hypot(p.x - x, p.y - y) < rad) { const k = Math.atan2(p.y - y, p.x - x); p.spook = t + 1; p.fx = Math.cos(k); p.fy = Math.sin(k); } if (!p.walk || p.down) continue; const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < rad) { const k = Math.atan2(dy, dx) + (Math.random() - 0.5); p.flee = t * (0.6 + Math.random() * 0.6); p.fx = Math.cos(k); p.fy = Math.sin(k); if (Math.random() < 0.3) SFX.scream(p); } } for (const a of cars) if (a.mode === "lane" && !a.cop && Math.hypot(a.x - x, a.y - y) < rad) a.panic = 6; }
+  function run(a, dt) {
+    a.flee -= dt; const sp = 4.6, nx = a.x + a.fx * sp * dt, ny = a.y + a.fy * sp * dt;
+    if (buildingAt(nx, ny) || sinksAt(nx, ny, a.z || 0)) { const t = a.fx; a.fx = -a.fy; a.fy = t; } else { a.x = nx; a.y = ny; } BUMP.around(a, a.x + a.fx * 6, a.y + a.fy * 6, sp, dt); a.phase += dt * 13; a.amp = 1; a.pose = a.hands ? 2 : 0; turnToward(a, a.fx, a.fy, 0.3);
+  }
+  // you're about to run them over. jump out of the way, to whichever side is closer
+  function dodge(a) {
+    const dx = a.x - car.x, dy = a.y - car.y, d = Math.hypot(dx, dy), v = Math.hypot(car.vx, car.vy); if (car.isPed || d > 15 || v < 8 || (car.vx * dx + car.vy * dy) / (d * v) < 0.75) return false;
+    const sx = -car.vy / v, sy = car.vx / v, k = sx * dx + sy * dy > 0 ? 1 : -1; a.flee = 1 + Math.random(); a.fx = sx * k; a.fy = sy * k; if (Math.random() < 0.25) SFX.scream(a); return true;
+  }
   function walker(a, dt) {
-    const dpx = a.x - car.x, dpy = a.y - car.y, dp = Math.hypot(dpx, dpy), ps = Math.hypot(car.vx, car.vy);
-    if (a.flee > 0) {
-      a.flee -= dt; const sp = 4.6, nx = a.x + a.fx * sp * dt, ny = a.y + a.fy * sp * dt;
-      if (buildingAt(nx, ny) || sinksAt(nx, ny, a.z || 0)) { const t = a.fx; a.fx = -a.fy; a.fy = t; } else { a.x = nx; a.y = ny; } BUMP.around(a, a.x + a.fx * 6, a.y + a.fy * 6, sp, dt); a.phase += dt * 13; a.amp = 1; a.pose = a.hands ? 2 : 0; turnToward(a, a.fx, a.fy, 0.3); return;
-    }
-    a.pose = 0;
-    if (!car.isPed && dp < 15 && ps > 8 && (car.vx * dpx + car.vy * dpy) / (dp * ps) > 0.75) { const sx = -car.vy / ps, sy = car.vx / ps, k = sx * dpx + sy * dpy > 0 ? 1 : -1; a.flee = 1 + Math.random(); a.fx = sx * k; a.fy = sy * k; if (Math.random() < 0.25) SFX.scream(a); return; }
+    if (a.flee > 0) return run(a, dt); a.pose = 0; if (dodge(a)) return;
     let [tx, ty, fx, fy, L] = trackPoint(a); const dx = tx - a.x, dy = ty - a.y, dd = Math.hypot(dx, dy);
     if (dd > 3.5 && !(a.goT > 0)) { if (!a.crossing && !canCross(a, dx, dy)) { a.wait += dt; a.amp *= 0.8; if (a.wait > 30) { a.side = -a.side; a.wait = 0; } turnToward(a, dx / dd, dy / dd, 0.1); return; } a.crossing = 1; } else a.crossing = 0;
     a.wait = 0; const sp = a.crossing ? a.speed * 1.35 : a.speed;
@@ -176,15 +179,15 @@ const NPC = (() => {
   // ---------------------------------------------------------------- folks with something to do
   // in and out of stores with the buggy, mowing, standing over a grill, two neighbors who've been talking a while
   let jobT = 0; const loose = env.loose = [];
-  function door(b, x, y) { const n = b.p.length / 2; let best = null, bd = 1e9; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = b.p[2 * i], ay = b.p[2 * i + 1], dx = b.p[2 * j] - ax, dy = b.p[2 * j + 1] - ay, l = Math.hypot(dx, dy); if (l < 4) continue; const mx = ax + dx / 2 + dy / l * 0.7, my = ay + dy / 2 - dx / l * 0.7, d = Math.hypot(mx - x, my - y); if (d < bd) { bd = d; best = [mx, my]; } } return best; }
+  function door(b, x, y) { const n = b.p.length / 2; let best = null, bd = 1e9; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = b.p[2 * i], ay = b.p[2 * i + 1], dx = b.p[2 * j] - ax, dy = b.p[2 * j + 1] - ay, l = Math.hypot(dx, dy); if (l < 4) continue; const mx = ax + dx / 2 + dy / l * 0.7, my = ay + dy / 2 - dx / l * 0.7, d = Math.hypot(mx - x, my - y); if (d < bd) { bd = d; best = [mx, my, mx - dy / l * 1.5, my + dx / l * 1.5]; } } return best; }
   const clearLine = (a, b) => { const d = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.ceil(d); for (let i = 1; i < n; i++) if (buildingAt(lerp(a[0], b[0], i / n), lerp(a[1], b[1], i / n))) return false; return true; };
   function giveJob(warm) {
     const day = env.hour > 7.5 && env.hour < 19, open = env.hour > 6 && env.hour < 22.5, dry = env.rain < 0.2, hide = (x, y) => warm || hiddenSpot(x, y, 3), n = people.reduce((s, p) => s + (p.job ? 1 : 0), 0); if (n > 16) return;
     const add = (x, y, o) => { const p = makePerson(x, y, o); people.push(p); return p; };
     if (open && Math.random() < 0.7) {
-      const l = cars.filter(c => c.parked && !c.parked.own && Math.hypot(c.x - camX, c.y - camY) < 130); if (!l.length) return; const v = pick(l), b = query(v.x - 45, v.y - 45, v.x + 45, v.y + 45, "buildings").filter(q => q.t === 1 && !BRAWL.own(q.lm)).sort((p, q) => Math.hypot(p.cx - v.x, p.cy - v.y) - Math.hypot(q.cx - v.x, q.cy - v.y))[0]; if (!b) return;
-      const side = [v.x + Math.cos(v.a) * 1.4, v.y + Math.sin(v.a) * 1.4], d = door(b, v.x, v.y); if (!d || !clearLine(side, d)) return; const out = Math.random() < 0.5, from = out ? d : side, to = out ? side : d; if (!warm && inView(from[0], from[1], 0) && !out) return;      // coming out a door is fine to see. appearing next to a truck isn't
-      const p = add(from[0], from[1], { job: "shop", to, from }); if (warm) { const t = Math.random(); p.x = lerp(from[0], to[0], t); p.y = lerp(from[1], to[1], t); } if (out && Math.random() < 0.4) p.push = { k: "cart", x: p.x, y: p.y, a: 0, col: 0xc02a1e, z: 0 };
+      const l = cars.filter(c => c.parked && !c.parked.own && !c.driver && !c.dead && !c.spec.bike && !c.buggy && Math.hypot(c.x - camX, c.y - camY) < 130); if (!l.length) return; const v = pick(l), b = query(v.x - 45, v.y - 45, v.x + 45, v.y + 45, "buildings").filter(q => q.t === 1 && !BRAWL.own(q.lm)).sort((p, q) => Math.hypot(p.cx - v.x, p.cy - v.y) - Math.hypot(q.cx - v.x, q.cy - v.y))[0]; if (!b) return;
+      const side = [v.x + Math.cos(v.a) * 1.4, v.y + Math.sin(v.a) * 1.4], d = door(b, v.x, v.y); if (!d || !clearLine(side, d)) return; const out = Math.random() < 0.5; if (!warm && !out && !hiddenSpot(side[0], side[1], 3)) return;      // coming out a door is fine to see. appearing next to a truck isn't
+      const t = warm ? Math.random() : 0, p = add(...(out ? warm ? [d[0], d[1]] : [d[2], d[3]] : side), { job: "shop", v, d, out, thru: out && !warm }), to = out ? side : d; p.x = lerp(p.x, to[0], t); p.y = lerp(p.y, to[1], t); if (out && Math.random() < 0.4) p.push = { k: "cart", x: p.x, y: p.y, a: 0, col: 0xc02a1e, z: 0 };
     } else if (day && dry) {
       const ys = WORLD.near(camX, camY, 120).flatMap(c => c.yards || []).filter(y => !y.used || clock > y.used); if (!ys.length) return; const y = pick(ys), [px0, py0] = y.at(y.L, y.v0), t = Math.random(); if (!hide(px0, py0) || Math.hypot(px0 - camX, py0 - camY) > 190) return; y.used = clock + 240;
       if (t < 0.45) add(px0, py0, { job: "mow", lawn: y, row: 0, dir: 1, push: { k: "mower", x: px0, y: py0, a: 0, col: 0xb3261e, z: 0 } });
@@ -192,11 +195,24 @@ const NPC = (() => {
       else { const [gx, gy] = y.at(y.L, y.v0); for (const k of [-1, 1]) add(gx + k * 0.55, gy, { job: "stand", look: k < 0 ? Math.PI / 2 : -Math.PI / 2 }); }
     }
   }
+  // from the door to the truck, or the truck to the door. true once they're inside something and gone
+  function shop(a, n, dt, go) {
+    const v = a.v, d = a.d;
+    if (a.thru) { const [x, y] = a.out ? d : [d[2], d[3]], dx = x - a.x, dy = y - a.y, l = Math.hypot(dx, dy), s = Math.min(l, a.speed * dt); if (l < 0.05) { a.thru = 0; if (!a.out) { people.splice(n, 1); return true; } return false; } a.x += dx / l * s; a.y += dy / l * s; a.phase += dt * a.speed * 4.6; a.amp = 0.5; turnToward(a, dx / l, dy / l, 1); return false; }      // through the door itself. the wall hides the rest
+    if (a.out && (v === car || v.driver || v.dead || !v.parked || !cars.includes(v))) a.out = false;      // somebody took their truck. back inside to complain
+    if (!a.out) { if (go(d[0], d[1], a.speed)) a.thru = 1; return false; }
+    const fx = Math.sin(v.a), fy = -Math.cos(v.a), k = (a.x - v.x) * -fy + (a.y - v.y) * fx > 0 ? 1 : -1, w = v.wid / 2 + 0.45;
+    if (a.push) { const b = v.len / 2 + 1.2; if (go(v.x - fx * b, v.y - fy * b, a.speed)) { v.buggy = a.push; a.push = null; } return false; }      // the buggy stays behind the truck. they always do
+    if (!(a.in > 0)) { if (go(v.x - fy * k * w, v.y + fx * k * w, a.speed)) { a.in = 0.45; SFX.door(v.x, v.y); } return false; }
+    { const q = Math.min(1, dt / a.in), x = v.x - fy * k * v.wid * 0.25, y = v.y + fx * k * v.wid * 0.25; a.x += (x - a.x) * q; a.y += (y - a.y) * q; } a.amp = 0; turnToward(a, v.x - a.x, v.y - a.y, Math.min(1, dt * 10)); if ((a.in -= dt) > 0) return false; v.driver = v.sat = 1; people.splice(n, 1); return true;      // and then they sit there on their phone
+  }
   function work(a, n, dt) {
     if (a.crew) return WORKS.work(a, dt, turnToward); if (a.oils) return OILS.work(a, dt, turnToward);
     const go = (x, y, sp) => { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < 0.25) return true; const s = Math.min(d, sp * dt); a.x += dx / d * s; a.y += dy / d * s; a.phase += dt * sp * 4.6; a.amp = 0.5; turnToward(a, dx / d, dy / d, Math.min(1, dt * 6)); if (BUMP.around(a, x, y, sp, dt)) { a.jam = (a.jam || 0) + dt; if (d < 1.6 || a.jam > 9 && (a.job !== "shop" || !inView(a.x, a.y, 3))) { a.jam = 0; return true; } } return false; };
-    if (!car.isPed && Math.hypot(car.x - a.x, car.y - a.y) < 9 && Math.hypot(car.vx, car.vy) > 7) { a.job = null; a.push = null; joinWalk(a); a.walk = 1; if (!a.r) { people.splice(n, 1); return; } a.flee = 3; const k = Math.atan2(a.y - car.y, a.x - car.x); a.fx = Math.cos(k); a.fy = Math.sin(k); return; }
-    if (a.job === "shop") { if (go(a.to[0], a.to[1], a.speed)) { people.splice(n, 1); return; } }
+    // out of the way first. then back to the buggy, the mower or wherever they were standing. nobody disappears
+    if (!(a.flee > 0) && !a.thru) { const was = [a.x, a.y]; if (dodge(a) && !a.left) a.left = was; } if (a.flee > 0) { a.left = a.left || [a.x, a.y]; run(a, dt); if (a.push) loose.push(a.push); return; } a.pose = 0;
+    if (a.left) { const q = a.push && !a.push.still ? [a.push.x - Math.sin(a.push.a) * 0.95, a.push.y + Math.cos(a.push.a) * 0.95] : a.job === "shop" ? null : a.left; if (a.push) loose.push(a.push); if (q && !go(q[0], q[1], a.speed)) return; a.left = 0; return; }
+    if (a.job === "shop") { if (shop(a, n, dt, go)) return; }
     else if (a.job === "mow") { const w = a.lawn, v = w.v0 + a.row * 0.6, u = a.dir > 0 ? w.R : w.L, [tx, ty] = w.at(u, Math.min(v, w.v1)); if (go(tx, ty, 1.15)) { a.row++; a.dir = -a.dir; if (w.v0 + a.row * 0.6 > w.v1) a.row = 0; } }
     else { a.amp = 0; a.phase = 0; a.a += angDiff(a.look + Math.sin(clock * 0.5 + a.speed * 9) * 0.35, a.a) * Math.min(1, dt * 2); if (a.smoke && Math.random() < dt * 5) R3.puff({ x: a.push.x + 0.3, y: a.push.y, z: 1.6, vx: 0.4, vy: -0.2, vz: 0.9, life: 3, size: 0.25, grow: 0.5, r: 0.62, g: 0.62, b: 0.64, a: 0.16 }); }
     if (a.push) { if (!a.push.still) { a.push.x = a.x + Math.sin(a.a) * 0.95; a.push.y = a.y - Math.cos(a.a) * 0.95; a.push.a = a.a; } loose.push(a.push); }
@@ -216,10 +232,10 @@ const NPC = (() => {
     for (let n = cars.length - 1; n >= 0; n--) {
       const a = cars[n]; if (a === car || a.keep || a.cop) continue;
       if (gone(a, a.wild ? 330 : a.parked ? 190 : 160)) { cars.splice(n, 1); continue; }
-      if (a.mode === "lane") BUMP.hold(a, () => laneCar(a, n, dt));
-      else if (a.driver && !a.dead && !a.trip && !a.float && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
+      if (a.buggy) loose.push(a.buggy); if (a.mode === "lane") BUMP.hold(a, () => laneCar(a, n, dt));
+      else if (a.driver && !(a.sat && a.parked) && !a.dead && !a.trip && !a.float && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
     }
-    for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.job && !a.down) { if (gone(a, 90)) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && gone(a, 90)) people.splice(n, 1); continue; } if (gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3))) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
+    for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; const far = gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3)); if (a.job && !a.down) { if (far) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && far) people.splice(n, 1); else if (a.job && a.push) loose.push(a.push); continue; } if (far) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
   }
   return { lanes: DRIVE.lanes, send: DRIVE.start, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
 })();
