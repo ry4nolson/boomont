@@ -110,6 +110,8 @@ VEH.quad = { name: "mud dauber 450", len: 1.98, wid: 1.2, ht: 1.15, top: 29, mu:
 VEH.tantrum = { name: "tantrum", len: 4.0, wid: 1.7, ht: 1.54, top: 51, mu: 0.88, pw: 60, pull: 0.44, rwd: 0, acc: 10.5, grip: 9.6, turn: 1.14, mass: 0.98, hp: 90, w: 5, paint: 0x1d5fb4 };
 // a golf cart with a lift on it, cart.js. nobody drives one in traffic, there's just the one
 VEH.cart = { name: "the golf cart", len: 2.9, wid: 1.48, ht: 2.4, top: 21, mu: 0.92, pw: 46, pull: 0.62, rwd: 1, acc: 11, grip: 9, turn: 1.3, mass: 0.6, hp: 90, w: 0, paint: 0x2f9a2c, dirt: 1 };
+// the delivery van, danile.js. always that color
+VEH.stepvan = { name: "delivery van", len: 6.3, wid: 2.12, ht: 2.86, top: 41, mu: 0.72, pw: 58, pull: 0.46, rwd: 1, acc: 9, grip: 7, turn: 0.84, mass: 2.2, hp: 150, w: 5, paint: 0x2b3038 };
 const BIKE_PAINTS = [0xc8481a, 0xc8481a, 0x1d4fa8, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414, 0xe4e2dc, 0x1a1b1e];
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 
