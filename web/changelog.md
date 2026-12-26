@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- three more people you can be: jessica, mary and spade. jessica's by the mall, mary's by the bakery, and spade's got headphones on. the bars and the tattoo shops won't let spade in.
 - there's motorcycles in traffic now, a big loud cruiser and a sport bike. golf carts and side by sides too, mostly in the neighborhoods, and they're slow so good luck getting behind one. you can take any of them.
 - trains. a long slow freight across the whole town, with crossings, arms, lights and a horn. everybody waits. sometimes it stops on the crossing and takes a break. you can try to beat it. the train wins. i-10 goes over the tracks now.
 - corky crankface is on the city council and he posts about everything. knock over a pole, hit a cone, flood a street, he saw it. he's out at the road work filming holes too. go talk to him, he measured.
