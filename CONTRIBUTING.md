@@ -39,6 +39,7 @@ run these on your own machine before you send it. github's copy is only there to
 | the big map, tags.js, a new landmark | `node tools/mapcheck.js` | no line says BAD |
 | the ad at the end, beard.js | `node tools/beardcheck.js` | no line says BAD |
 | places you stop at, perks.js | `node tools/perkcheck.js` | no line says BAD |
+| the tamale truck, or the pickup under it | `node tools/tamalecheck.js` | no line says BAD |
 | what gets saved, update.js, checkpoints | `node tools/updatecheck.js` | no line says BAD |
 | keys and mouse | `node tools/keycheck.js` | no line says BAD |
 | phone buttons | `node tools/touchcheck.js` | no line says BAD |
