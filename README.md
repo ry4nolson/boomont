@@ -168,6 +168,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `crawdad.js` the crawfish guy and his stand
+- `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
 - `four.js` the big 409s on the roofs, and 4:09
@@ -335,7 +336,7 @@ before and after: `plans/refinery-before-after.jpg`
 
 ## bad roads
 
-on purpose. real boomont streets are tan concrete slabs held together with tar. `made()` in world.js picks what a road is made of and how old it is, and packs that in one number: neighborhood concrete (the worst), big road, asphalt, interstate (the best of the bunch, you still have to drive on it), mlk, and the dark ring road at the mall. the `o.lane` part of shaders.js draws it: slabs, joints, sealed cracks, shattered slabs, broken corners, patches, potholes and puddles. `bad` in there is the one number to turn up or down. `TEX.tar` is the crack picture: red is tar, green is shattered, blue is pebbles.
+on purpose. real boomont streets are tan concrete slabs held together with tar. `made()` in world.js picks what a road is made of and how old it is, and packs that in one number: neighborhood concrete (the worst), big road, asphalt, interstate (the best of the bunch, you still have to drive on it), mlk, the dark ring road at the mall, and calder, which is old gray asphalt. the `o.lane` part of shaders.js draws it: slabs, joints, sealed cracks, shattered slabs, broken corners, patches, potholes and puddles. `bad` in there is the one number to turn up or down. `TEX.tar` is the crack picture: red is tar, green is shattered, blue is pebbles.
 
 the potholes and cracks don't change how anything drives. the curbs on the big roads do, see "curbs".
 
@@ -356,7 +357,7 @@ the map file draws a curve as a few straight pieces. `smooth()` in core.js round
 
 ## curbs
 
-the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown and so on) have real sidewalks, 18 cm up, that you bump over. neighborhood streets keep the flat ones. so do feeders and a couple of country roads (`NO_WALK` in core.js), they've got ditches.
+the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown and so on) have real sidewalks, 18 cm up, that you bump over. neighborhood streets keep the flat ones. so do feeders and a couple of country roads (`NO_WALK` in core.js), they've got ditches. calder west of old town has nothing at all, the grass starts where the road stops.
 
 `kerbAt(x, y)` in core.js is the whole thing: 0 is the street or the grass, 1 is up on the walk. world.js draws from it (`lip` is the curb, `walkway` is the walk and the grass behind it) and everything else asks it, so what you see is what you hit. it ramps down at driveways, side streets, lots, train tracks and corners. `groundAt().z` doesn't include it, so add `kerbAt(x, y) * CURB` if you're standing something on the ground. props do that by themselves.
 
@@ -607,6 +608,8 @@ big brutus is the pizza place in the corner between them. somebody drove a car t
 lil' woozy's is on the end of a strip on felon, and poor decisions is a two story bar in a lot on mullet creek. after 8:45 at night there's a circle in the lot with 13 people around it and two of them fighting. stand there and watch, or walk in the circle (or hit somebody in it) and you're in. it's fists only, five of them in a row, each one tougher, and it pays $25 up to $250. they swing with a windup, so back up when you see it. hit them two or three times quick and they cover up, and hitting that just makes the next one hurt. lose and you wake up by the curb with 55 health and up to $20 lighter. it works with cops and missions off, and it's never a crime. a gunshot, a car in the circle or cops on you and everybody runs for about a minute. they go home at 3.
 
 all of it's `web/brawl.js`. who you fight and how hard they hit is `FOES`, the spots are `BARS`. anybody in the lot has `p.brawl`, and `hurt` in game.js turns them back into a regular person first, so guns and cars work like always. it's only on your screen, friends don't see your fight. `node tools/brawlcheck.js` watches one at both bars, wins five, loses one on purpose and scares everybody off, in under a minute. picture: `plans/bar-fights.jpg`.
+
+calder west of old town (it's "colder" in the game) is built to look like the real one: one skinny lane each way, no curb, big oaks reaching over from both sides, a wall of vines and brush, then shops, then somebody's back fence, then woods again. `tools/calder.py` makes the road skinny, it runs after `eleventh.py`. the piece by the light at downleaux stays wide and the curb quits right after it. any road with `back` on it gets this treatment, and the two numbers say how far down calder each end is, in meters from the east. everything growing on it is in `web/calder.js`, in lists that go by that distance: `BRUSH`, `OAKS`, `FENCES`, `MYRTLE`. it stays out of driveways, side streets and lots by itself. the shops with the shingles, the white building with the porches, the red and white tower behind scratch-off city and the barriers on the little bridge are in there too. what's where along it is our guess. picture: `plans/calder.jpg`
 
 the corner of 11th hour and i-10 has famished hamish's, a bar and grill, and whispering overpass, the apartments behind it. people asked for that corner. both places are made up, and so are the names. `tools/eleventh.py` puts them on the map, it runs after `brutus.py`. two plain stores and a little loop road made room. everything else is `web/eleventh.js`: `hamish` is the bar, `wing` is one apartment building (doors off a walk, stairs in the middle, and `bad` is the one door that doesn't match) and `pool` is the pool. nobody cleans it. the buildings are 1, 2 and 4. on a phone the signs go in the bar's own spot in the big picture of tall signs, same as big brutus. the clean plate on the roof is how you find the bar from straight above, and eating there works like the tacos do. jokes are on the pool, the landlord and the trucks, not on whoever lives there. `plans/eleventh.jpg` is what it looks like.
 

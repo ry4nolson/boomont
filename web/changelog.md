@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- colder's the real road now, west of the old part of town. skinny, no curb, oaks over the top, and vines right up to the paint. good luck passing anybody.
+- the science fair got rebuilt to look like it should: one big gable with a carport under it, a dragonfly on the wall that's as wide as a car, and a butterfly up top. the boat and the cats made it.
 - the flood in the title screen show looks like water now. it looked like it snowed in boomont.
 - people at the store quit vanishing. they jump out of the way when you drive at them, go back for their buggy, walk in the door, and get in their truck like a normal person. the buggy stays in the parking lot, also like a normal person.
 - the game's got a real address now: play.boomont.com. the old one sends you there, and your money, your missions and your tattoos come with you.

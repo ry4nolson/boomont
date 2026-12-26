@@ -176,7 +176,7 @@ float vegW = 0.;
   float fresh = step(.85, vColor.r), w = texture2D(uNoise, vWP.xz / 6.3).r * .5 + texture2D(uNoise, vWP.zx / 1.9).b * .5, old = texture2D(uNoise, vWP.xz / 270.).g; float wk = texture2D(uWear, vWP.xz / 24.).g; diffuseColor.a *= mix(1., smoothstep(.3, .52, w + (.62 - old) * .5 - .05), .92 * (1. - fresh)) * (1. - wk * .8 * (1. - fresh)); diffuseColor.rgb *= .8 + .3 * w;` : `
   vec4 wr = texture2D(uWear, vWP.xz / 24.);`} }`;
     // rd is where you are on the road: across, along. ri is the road itself: half width (over 1000 is the round end of a street), then
-    // kind * 1000 + lane width * 10 + age. kinds: 1 neighborhood concrete, 2 big road, 3 asphalt, 4 interstate, 5 mlk, 6 the mall's ring road
+    // kind * 1000 + lane width * 10 + age. kinds: 1 neighborhood concrete, 2 big road, 3 asphalt, 4 interstate, 5 mlk, 6 the mall's ring road, 7 calder, old gray asphalt that's held up better than it should have
     if (o.lane) col += `
 float rut = 0., gut = 0., wat = 0., tarW = 0.;
 { float round_ = step(900., vRi.x), hf = vRi.x - 1000. * round_, kd = floor(vRi.y / 1000.), lw = floor(mod(vRi.y, 1000.)) / 10., sd = fract(vRi.y), of = vRd.x, al = vRd.y;
@@ -184,11 +184,11 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
   float ed = round_ > .5 ? hf - length(rp) : hf - abs(of), x = of + (round_ > .5 ? lw * 8. : hf), id = floor(x / lw), t = abs(fract(x / lw) - .5) * lw, j = lw * .5 - t; rut = exp(-pow((t - .82) / .3, 2.)); float oil = exp(-pow(t / .32, 2.)) * (lw > 2.4 ? 1. : 0.);
   if (kd > 4.5 && kd < 5.5) { c = vec3(.05, .051, .054) * (.9 + .35 * n2.r) * (1. - rut * .08) * (1. - .1 * wr.r); c = mix(c, vec3(.44, .42, .37), smoothstep(.42, .38, ed)); }      // mlk gets fresh blacktop and a clean gutter
   else {
-    bool hood = kd < 1.5, tarmac = kd == 3. || kd == 6., fwy = kd == 4.; float bad = hood ? .55 + .4 * sd : tarmac ? .6 + .3 * sd : fwy ? .1 : .24 + .3 * sd;
+    bool hood = kd < 1.5, tarmac = kd == 3. || kd > 5.5, fwy = kd == 4.; float bad = hood ? .55 + .4 * sd : tarmac ? (kd > 6.5 ? .2 : .6) + .3 * sd : fwy ? .1 : .24 + .3 * sd;
     vec3 det = diffuseColor.rgb / max(texture2D(map, vMapUv, 12.).rgb * vColor, .01); float peb = texture2D(uTar, rp / 7.).b * 2. - 1., big = texture2D(uNoise, vWP.xz / 61.).r;
     // slabs. each one has its own luck
     float SL = hood ? 5.3 : fwy ? 4.6 : 6.1, sl = floor(al / SL), jl = abs(fract(al / SL + .5) - .5) * SL; vec2 key = vec2(sl, id) + sd * 37.; float q = h21(key), q2 = h21(key + 17.3), q3 = h21(key + 41.9);
-    if (tarmac) c = (kd == 6. ? vec3(.2, .15, .118) : vec3(.165, .155, .142)) * mix(vec3(1.), det, .9) * (.8 + .4 * big);
+    if (tarmac) c = (kd == 6. ? vec3(.2, .15, .118) : kd > 6.5 ? vec3(.33, .292, .25) : vec3(.165, .155, .142)) * mix(vec3(1.), det, .9) * (.8 + .4 * big);
     else { c = (hood ? vec3(.335, .28, .212) : fwy ? vec3(.35, .32, .275) : vec3(.385, .325, .25)) * mix(vec3(1.), det, .7) * (1. + peb * (hood ? .5 : .28)) * (.84 + .32 * big) * (.88 + .22 * q);
       c = mix(c, c * vec3(1.3, 1.36, 1.46), step(.95, q)); }      // the one they did replace
     c *= 1. - rut * .07 - oil * (.07 + .26 * n2.g) * (hood ? .6 : 1.);
