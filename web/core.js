@@ -323,7 +323,7 @@ function* elevate(roads) {      // a second of work for a whole city, so it stop
   for (const c of X) { c.A = kin(c.up); c.B = kin(c.lo); } yield;
 
   // little pieces, so the ramps can bend: the interstate, what's hooked to it, and anything near a crossing
-  const hop = new Set(drive.filter(r => r.c <= 1));
+  const hop = new Set(drive.filter(r => r.c <= 1 || r.up));
   { const near = new Set(); for (const r of hop) for (let i = 0; i < r.p.length; i += 2) near.add(K(r.p[i], r.p[i + 1])); for (let k = 0; k < 2; k++) { const l = drive.filter(r => { for (let i = 0; i < r.p.length; i += 2) if (near.has(K(r.p[i], r.p[i + 1]))) return true; return false; }); for (const r of l) { hop.add(r); for (const i of [0, r.p.length - 2]) near.add(K(r.p[i], r.p[i + 1])); } } }
   for (const r of drive) if (r.b && r.c <= 6 || X.some(c => c.x > r.bb[0] - 230 && c.x < r.bb[2] + 230 && c.y > r.bb[1] - 230 && c.y < r.bb[3] + 230)) hop.add(r);
   yield; const extra = new Set();                         // every point that got put in. the ones that turn out not to matter come back out at the end
@@ -356,6 +356,8 @@ function* elevate(roads) {      // a second of work for a whole city, so it stop
   const raise = (k, v) => { const far = new Map([[k, 0]]), q = [k]; lift(k, v); while (q.length) { const a = q.shift(), d = far.get(a); for (const [b, L] of adj.get(a) || []) { const e = d + L; if (e <= FLAT && e < (far.get(b) ?? 1e9) - 0.01) { far.set(b, e); lift(b, v); q.push(b); } } } };
   const spread = () => { while (open.length) { const next = [], was = open; open = next; for (const k of was) for (const [o, L] of adj.get(k) || []) { const v = h.get(k) - L * GRADE; if (v > 0.05) lift(o, v); } } };
   for (const r of drive) if (r.c <= 1) for (let i = 0; i < r.p.length; i += 2) raise(K(r.p[i], r.p[i + 1]), RISE);
+  // stretches the map says stay up (up: 1). a town's streets go under those, and the town isn't here yet to ask
+  for (const r of drive) if (r.up) for (let i = 0; i < r.p.length; i += 2) raise(K(r.p[i], r.p[i + 1]), DECK);
   // long bridges over the water
   for (const r of drive) if (r.b && r.c <= 6 && plen(r.p) >= 130) for (let i = 0; i < r.p.length; i += 2) if (inWater(r.p[i], r.p[i + 1])) raise(K(r.p[i], r.p[i + 1]), DECK + 1.4);
   spread(); yield;
@@ -478,7 +480,7 @@ function prepare(m) { MAP = m; ends = new Map(); for (const _ of settle(m)); }
 // boomont doesn't move for anybody. a town's roads bend and climb to match the ones they hook on to
 function* settle(m) {
   const town = m !== MAP, segs = [], raised = []; let old = []; used = null;
-  if (town) { m.cells = new Set(); m.seam = new Map(); for (const r of m.roads) if (r.c <= 8) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + "," + r.p[i + 1]; if (ends.has(k)) m.seam.set(k, ends.get(k).slice()); } m.next = [...new Set([...m.seam.values()].flat())]; old = m.next.map(r => ({ c: r.c, w: r.w, n: r.n, o: r.o, b: r.b, d: r.d, s: r.s, bb: r.bb, p: r.p.slice(), old: 1 })); }
+  if (town) { m.cells = new Set(); m.seam = new Map(); for (const r of m.roads) if (r.c <= 8) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + "," + r.p[i + 1]; if (ends.has(k)) m.seam.set(k, ends.get(k).slice()); } m.next = [...new Set([...m.seam.values()].flat())]; old = m.next.map(r => ({ c: r.c, w: r.w, n: r.n, o: r.o, b: r.b, up: r.up, d: r.d, s: r.s, bb: r.bb, p: r.p.slice(), old: 1 })); }
   let tick = 0; yield* smooth(town ? { ...m, roads: [...m.roads, ...old] } : m); yield;
   for (const r of m.roads) { r.bb = bbox(r.p); if (r.s === 0 && r.c >= 2 && r.c <= 4 && !NO_WALK.test(MAP.names[r.n] || "")) delete r.s; }      // the map says no sidewalk on half of these. ryan wants one on every big road
   used = m.cells;
