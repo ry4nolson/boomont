@@ -10,6 +10,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - flags. there weren't any and now they're everywhere: porches, schools, banks, gas stations, and two really big ones.
 - boomont's got water towers. four of them. they come down if you hit them hard enough.
 - half the neighborhood's for sale by ream ass realty. plumber's crack supply and scrotum internet opened up too, and they all bought billboards.
+- danile opened a delivery station out on waldon't. the vans are all over town now, throwing boxes at people's houses. your package was delivered, they've got a picture. run one over and find out what it was.
 - the rest of the towns are open. port anger, port nachos, noperland, gropes, grudge city, ernge and avoider, all off the loop, all real streets with worse names. 69 ends in port anger now instead of nowhere.
 - things to go look at: a windmill in noperland, a nacho in port nachos, a very big nut in gropes, a very big ernge in ernge, and a bridge at grudge city that's way too nice for grudge city.
 - there's a loop. 409, 12 miles, all of it up in the air, all the way around boomont. get on from 69, i-10 or cardinal. it goes right through the middle of every town.

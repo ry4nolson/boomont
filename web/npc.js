@@ -126,7 +126,7 @@ const NPC = (() => {
     open.sort((a, b) => a[0] - b[0]);      // closest first, or the lot you're in sits empty while one two blocks over fills up
     for (const [d, s] of open) {
       if (n > (s.t ? lotMax + 14 : lotMax)) continue; if (Math.hypot(s.x - car.x, s.y - car.y) < 6) continue; const hid = warm || hiddenSpot(s.x, s.y, 7); if (!hid && (env.camMode < 2 || d < 150)) continue;
-      const t = s.t || (Math.random() < 0.05 && WORLD.urbanAt(s.x, s.y) < 0.9 ? pick(["dirtbike", "quad"]) : pickType()); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s, lean: 0.17, ...s.as }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; if (!hid) v.show = 0; cars.push(v); fresh.push(v); n++;
+      const t = s.t || (Math.random() < 0.05 && WORLD.urbanAt(s.x, s.y) < 0.9 ? pick(["dirtbike", "quad"]) : pickType()); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus" || t === "stepvan")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s, lean: 0.17, ...s.as }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; if (!hid) v.show = 0; cars.push(v); fresh.push(v); n++;
     }
   }
 
