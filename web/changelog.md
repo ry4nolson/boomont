@@ -8,7 +8,10 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 - you can drive the excavators at the road work now. the big ones and the little ones by the curb. they're slow and they turn in place. hold space (a on a controller, swing on a phone) and the arm swings. cars, poles, porta potties, whatever's there.
 - you can see when you're driving the bus now. the camera sits up high enough to see over it, same for the box truck, the delivery van and the swat van.
+- the school district has a new name: the boomont incompetent school disaster. it's on the office, the map and every school bus.
 - you can take your save from your phone to your computer, or the other way. hit "move your save" in the menu, get a code, and type it in on the other one. money, jobs, tattoos, all of it.
+- there's a black family suv in the driveway at no hoa with a wing taller than the roof. it's called the grocery getter. it does about 280, it sticks like glue, and it spits fire. "bring here" in the menu gets it to you from anywhere.
+- hitting the rail on a curve doesn't stop you dead anymore. you ride it around and keep going.
 - the green thing holds its comb like a person now. the old hand just sort of lay there. the comb's yellow too, like it was supposed to be.
 - you can put the game on your home screen now. hit install on the title screen, or it's in the menu. it opens full screen, like a real app.
 - there's a green thing loose on colder. it's got lips and a comb. do "bad hair day" (cops and missions on) and the costume's yours, on anybody you play as. it's under costume in the pause menu.

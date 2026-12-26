@@ -544,6 +544,18 @@ it's open, so `open: 1` in its `CABIN` line (cockpit.js) means no doors, no roof
 
 it's in `KEPT` right next to the rat rod, so it's always in its spot too.
 
+## the grocery getter
+
+ryan's family suv, with everything done to it that a family suv shouldn't have. one of it, parked in his driveway, and traffic never spawns it. type `getter`, built in carkinds.js like the regular cars. about 18,000 triangles up close, 4,300 far off. no badges, no brand's name, no plate number, keep it that way. picture: plans/grocery-getter.jpg
+
+it's the fastest thing in the game, about 278 mph, and it's supposed to be easy anyway. three numbers in `VEH` do that, and any car can have them:
+
+- `press` is the wing. it adds grip and brakes the faster it goes. over 90 mph, a car with `press` also reads the road ahead and eases itself back from the edges, so on the loop you can let go of the wheel.
+- `geared` stretches the gears out, so it doesn't run out of them at 160.
+- `fire` is where the flames come out: how far back, how far to the side, how high, how big. they pop when it shifts and when you let off.
+
+`node tools/fastcheck.js` drives it around the whole loop flat out, both ways, with somebody a third of a second late on everything. `--hands-off` lets go of the wheel. run both after changing any of those, or the rails. it takes other cars too: `node tools/fastcheck.js ratrod`.
+
 ## motorcycles, carts and side by sides in traffic
 
 four kinds, all at the bottom of `VEH` in models.js. new kinds go at the end, playing with friends sends the number.
@@ -696,7 +708,7 @@ it's ryan's real company, so it's the one real business name in the game. what t
 
 ## getting the rat rod back
 
-it comes out of the water by itself and waits on the road you left. you swim to it. "bring it here" in the pause menu parks it next to you from anywhere, fixed (`bringRod` in game.js). it says no while cops are after you.
+it comes out of the water by itself and waits on the road you left. you swim to it. "bring here" in the pause menu parks it next to you from anywhere, fixed (`bringCar` in game.js). the grocery getter has a button too. it says no while cops are after you.
 
 any other time it isn't with you, it's parked in its spot, fixed, ready to take. that goes for after a mission, a wreck, getting busted, or leaving it somewhere. it stays where you parked it until you're 250 meters off (60 for a wreck), and it never moves while you're looking at it or at the spot. there's only ever one.
 
