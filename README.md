@@ -169,6 +169,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `crawdad.js` the crawfish guy and his stand
+- `tamale.js` the tamale truck and its fifteen flags
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
@@ -311,6 +312,10 @@ what kind of place it is comes from `PLACE` in builds.js: shelves, somewhere to 
 a store with a parking lot faces the lot (`lotSide`). the rest face whatever road sees them most: `seen` looks straight out from three spots on every wall for a road with nothing in the way, and `pick` takes it from there. any other wall people drive past gets `side` (glass, a door, painted panels), so a corner store isn't blank on the corner. one side always stays the back, unless every one of them is right on a road. what's behind the glass matches the name on the sign (`SELLS` in world.js), and a place with its name up is never boarded up. `node tools/frontcheck.js` counts the ones showing a big road a blank wall, about 15 seconds. it used to be about 4 in 10. picture: `plans/store-fronts.jpg`. the sides nobody comes in are `backs`: painted base, a stripe, pieces that stand out, doors, docks, ladders, meters. ranch houses get an end room or a garage that comes forward under its own gable.
 
 wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
+
+**day into night.** a whole day is 20 minutes, and it takes about two of them to get dark. it's four little tables at the top of render3d.js, by the hour. `DAY` is the light and the colors, `DARK` is how dark it counts as (lamps, windows, headlights and stars all go by that one, not by how strong the sun is), `GLOW` is the light in the sky around the sun, and `ROOM` is which reflection it's using. there are only five of those pictures and swapping them used to flip the whole town dark in one frame, so `bounce()` scales the light coming off them to match right before and right after a swap. two rules if you change any of it: the sun has to be at 0 when it trades places with the moon (`UP` and `DOWN`), and nothing gets to go by `env.hour > something` if you can see it happen.
+
+"skip to" in the pause menu runs the clock ahead in a few seconds (`skip` and `leapTo` in main.js). it won't during a job. with friends around it goes to whoever's clock it is and everybody follows.
 
 **the top level.** `top` in `Q` (main.js) is for computers with room to spare. it gets shadows twice as sharp and sun shafts (`RAY_FRAG`, a quarter size pass that walks from every pixel toward the sun and counts open sky). phones start one level down and don't pay for any of it. the daytime color grade is in `COMPOSITE_FRAG` and everybody gets that one, it's about free.
 
@@ -522,6 +527,17 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 - it's captions only, nobody's recorded it.
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
+
+## the tamale truck
+
+`web/tamale.js`. a beat up pickup with fifteen flags on it that don't agree with each other, and a guy selling tamales out of the back. $12 with cops and missions on, free without, and they do what the tacos do. he's there from 7 in the morning to 9 at night.
+
+- a town parks it with a line in its town.json: `"tamales": [[x, y, which way the road goes]]`. it wants a flat dry spot about 10 by 6 m next to a street. there's only one truck, so one town at a time.
+- it's a regular pickup with a mesh bolted on, so you can steal it, wreck it or drive it off a bridge and the flags come along. leave it somewhere and it's back in its spot once you're gone. the paint (`PAINT`) isn't on any other car, and that's how a friend's game knows to put the flags on.
+- the flags are in `ART`, 128 by 64 each, and what's on which pole is `POLES`. they wave the same way the ones in `flags.js` do. each one's got a back you can read, which a real one wouldn't. it's full at twelve flags, so to add one take one out. the picture doesn't get made till you're close to the truck.
+- **every flag's made up.** nothing off a real flag, no army, no police, no real candidates. the joke's on the guy with all the flags. it's never on tamales or whoever makes them.
+
+`node tools/tamalecheck.js` eats, scares him off, steals the truck and brings it back, in about 20 seconds. picture: `plans/tamale-truck.jpg`.
 
 ## the ad (spoilers)
 
