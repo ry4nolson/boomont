@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- maloo farts now. the real one does too, a lot. don't stand behind him.
 - there's a loop. 409, 12 miles, all of it up in the air, all the way around boomont. get on from 69, i-10 or cardinal. most of the exits go to towns that aren't there yet.
 - the first one that is: slumbertown, straight up 69. it's got a dome with a night cap on, a water tower, a lot of pine trees and a place that's been coming soon for a month. it's open.
 - maloo runs like the real maloo now. we watched a video of him flat out and copied it, one paw at a time. moon got it too and nobody asked moon.
