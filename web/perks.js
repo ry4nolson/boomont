@@ -15,13 +15,14 @@ const PERKS = (() => {
     if (car === player || car.dead || car.burn || p.used > now) return ""; const v = Math.hypot(car.vx, car.vy); if (p.thru ? v > 9 : v > 2.5) return p.thru ? "slow down. it's a car wash." : ""; if (car.shine > SHINE - 20) return ""; const no = broke(p, 10); if (no) return no;
     p.used = now + 6; if (cost(10)) GAME.pay(-10); car.shine = SHINE; car.boost = 1.18; foamT = 2.6; SFX.hiss(car.x, car.y); SFX.spray(); HUD.toast(`${p.n}. clean cars go faster. everybody knows that.`, 3.5); return "";
   }
-  hooks.ready.push(() => {
-    for (const p of MAP.pois) {
+  function open(m) {
+    for (const p of m.pois) {
       const n = p.sign || parody(p), food = FOOD.includes(n), tub = p.k === "amenity:car_wash" && n; if (!food && !tub) continue;
-      const thru = MAP.buildings.find(b => b.wash && Math.hypot(b.cx - p.x, b.cy - p.y) < 20); let q = thru ? { x: thru.cx, y: thru.cy, z: 0 } : snapToRoad(p.x, p.y, 200, 7); if (!thru && buildingAt(q.x, q.y)) q = snapToRoad(p.x, p.y, 200, 6);
-      GAME.places.push({ kind: food ? "food" : "wash", n, x: q.x, y: q.y, z: q.z || 0, r: 4.2, thru: !!thru, go: food ? eat : wash });
+      const thru = m.buildings.find(b => b.wash && Math.hypot(b.cx - p.x, b.cy - p.y) < 20); let q = thru ? { x: thru.cx, y: thru.cy, z: 0 } : snapToRoad(p.x, p.y, 200, 7); if (!thru && buildingAt(q.x, q.y)) q = snapToRoad(p.x, p.y, 200, 6);
+      GAME.places.push({ kind: food ? "food" : "wash", n, x: q.x, y: q.y, z: q.z || 0, r: 4.2, thru: !!thru, go: food ? eat : wash, town: m.id });
     }
-  });
+  }
+  hooks.ready.push(() => open(MAP)); hooks.arrive.push(open);      // game.js closes them when you leave
   hooks.step.push(dt => {
     if (S.dead || S.busted) S.fed = 0; if (S.fed > 0 && (S.fed -= dt) <= 0) HUD.toast(ate + " wore off");
     for (const v of cars) if (v.shine > 0 && !v.away) { v.shine -= dt * (!v.road && Math.hypot(v.vx, v.vy) > 3 ? 4 : 1); if (v.shine > 0 && !v.dead) continue; v.shine = 0; v.boost = 1; if (v === car) HUD.toast("car's dirty again"); }      // grass and mud get it dirty four times as fast

@@ -87,5 +87,5 @@ const UPDATE = (() => {
   function seen() { if (mine && SAVE.seen !== mine.n) { SAVE.seen = mine.n; save(); } $("news").hidden = true; }
   hooks.ready.push(() => { if (waiting()) $("go").textContent = matchMedia("(pointer: coarse)").matches ? "updated. tap to keep going" : "updated. press anything to keep going"; });
   look();      // right away, so it's the list that came with this copy
-  return { look, maybe, resume, seen, key, go, keep, pack, get open() { return !log.hidden; }, get ready() { return ready(); }, get mine() { return mine; }, get waiting() { return !!waiting(); } };
+  return { get spot() { const q = waiting(); return q && [q.at.x, q.at.y]; }, look, maybe, resume, seen, key, go, keep, pack, get open() { return !log.hidden; }, get ready() { return ready(); }, get mine() { return mine; }, get waiting() { return !!waiting(); } };
 })();

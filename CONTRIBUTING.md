@@ -28,6 +28,7 @@ run these on your own machine before you send it. github's copy is only there to
 | what you touched | run this | what you want |
 | --- | --- | --- |
 | roads, a town, core.js | `node tools/drivecheck.js` | 0 bad spots |
+| towns.js, or anything that gets built once out of the map | `node tools/towncheck.js` | no line says BAD |
 | traffic | `node tools/trafficcheck.js` | nothing spinning, overlapping or stuck |
 | road work | `node tools/workcheck.js` | every line says ok |
 | traffic and parked cars | `node tools/blockcheck.js` | nobody drives through a car you left in the road |
@@ -66,6 +67,7 @@ each town is its own folder in `web/towns/`. you never touch boomont's map, so n
 | --- | --- |
 | `web/towns/lumberton/town.json` | you |
 | `web/towns/lumberton/map.json` | `tools/town.py`. don't edit it by hand, it gets written over |
+| `web/towns/lumberton/near.json` | the same tool. where the town is, for the game to know before it's loaded |
 | `web/towns/list.json` | the towns that are in the game. yours goes in last |
 
 there's a starter piece of lumberton in there: main street and about 420 buildings, hooked to the end of 69. it isn't in the list, so you won't see it unless you ask for it. look at it first:
@@ -136,9 +138,10 @@ careful, that one wants west, south, east, north. not the same order as town.jso
 ```
 node tools/drivecheck.js --town lumberton
 node tools/trafficcheck.js --town lumberton
+node tools/towncheck.js lumberton
 ```
 
-then drive around in it. `?town=lumberton` on the address starts you in town, on the biggest road, looking at the most buildings. name two towns and you start in the last one.
+then drive around in it. `?town=lumberton` on the address starts you in town, on the biggest road, looking at the most buildings. name two towns and you start in the last one. once it's in the list it only loads when somebody gets close to it.
 
 ## 5. send it
 
@@ -152,7 +155,7 @@ kountze hangs off the top of lumberton, so lumberton goes first. give lumberton 
 { "n": "Highway 69", "c": 2, "w": 10, "exit": 1, "p": [["town", 30.2667, -94.1996], [-2690, -5100], [-2700, -5400]] }
 ```
 
-build lumberton again, then make `web/towns/kountze/town.json` with a hook that starts at `[-2700, -5400]`. look at both with `?town=lumberton,kountze`. keep the empty stretch between them short. nobody wants to drive that for real, and the map in the corner has to cover it.
+build lumberton again, then make `web/towns/kountze/town.json` with a hook that starts at `[-2700, -5400]`. look at both with `?town=lumberton,kountze`. keep the empty stretch between them short. nobody wants to drive that for real, and the map in the corner has to cover it. they load one at a time as you get close, in any order.
 
 ## what towns can't do yet
 

@@ -7,7 +7,9 @@ const WORLD = (() => {
   let scene, renderer;
   const chunks = new Map();                       // "i,j" -> {items, built, meshes, trees, props, lamps, spots}
   const ck = (x, y) => Math.floor(x / CH) + "," + Math.floor(y / CH);
-  function chunkAt(x, y) { const k = ck(x, y); let c = chunks.get(k); if (!c) chunks.set(k, c = { k, i: Math.floor(x / CH), j: Math.floor(y / CH), segs: [], blds: [], ends: [], signs: [], posts: [], built: false }); return c; }
+  const blank = (k, i, j) => ({ k, i, j, segs: [], blds: [], ends: [], signs: [], posts: [], built: false }), ON_MAP = ["segs", "blds", "ends", "signs", "posts", "blades", "arms"];      // what a block knows from the map. everything else gets made up when it's built
+  let track = null;                              // while a town's going in: every block it touched, and how much was in there before it
+  function chunkAt(x, y) { const k = ck(x, y); let c = chunks.get(k); if (!c) chunks.set(k, c = blank(k, Math.floor(x / CH), Math.floor(y / CH))); if (track && !track.has(k)) track.set(k, ON_MAP.map(l => c[l] ? c[l].length : 0)); return c; }
   const UP = [0, 1, 0], WHITE = [1, 1, 1];
   const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
@@ -214,9 +216,10 @@ const WORLD = (() => {
     }
   }
   // a street that ends at another one stops at its edge, instead of laying a square corner across it. r.stop is who it runs into, at the start and at the end
-  function stops() {
+  // more is the roads a town hooks on to. they're only looked at where the town touches them
+  function stops(roads, more) {
     const at = new Map(), dir = (r, k, j) => { const x = r.p[2 * j] - r.p[2 * k], y = r.p[2 * j + 1] - r.p[2 * k + 1], l = Math.hypot(x, y) || 1; return [x / l, y / l]; };
-    for (const r of MAP.roads) if (r.c <= 7) for (let k = 0, n = r.p.length / 2; k < n; k++) { const id = NK(r.p[2 * k], r.p[2 * k + 1]), l = at.get(id) || at.set(id, []).get(id); if (k) l.push({ r, k, d: dir(r, k, k - 1) }); if (k < n - 1) l.push({ r, k, d: dir(r, k, k + 1) }); }
+    for (const l of [roads, more || []]) for (const r of l) if (r.c <= 7) for (let k = 0, n = r.p.length / 2; k < n; k++) { const id = NK(r.p[2 * k], r.p[2 * k + 1]); if (l === more && !at.has(id)) continue; const m = at.get(id) || at.set(id, []).get(id); if (k) m.push({ r, k, d: dir(r, k, k - 1) }); if (k < n - 1) m.push({ r, k, d: dir(r, k, k + 1) }); }
     const dot = (a, b) => a.d[0] * b.d[0] + a.d[1] * b.d[1];
     for (const l of at.values()) { if (l.length < 3) continue;
       let best = -0.4, A = null, B = null; for (const a of l) for (const b of l) if (a !== b && a.r.c > 1 && b.r.c > 1) { const d = dot(a, b) - (16 - a.r.c - b.r.c) * 0.01; if (d < best) { best = d; A = a; B = b; } } if (!A) continue;      // the two that make the straightest street are the one that keeps going
@@ -271,7 +274,7 @@ const WORLD = (() => {
     const by = [], seen = new Set(), base = Y.road + LIFT(r), add = c => { if (c && c.bb[0] < x1 && c.bb[2] > x0 && c.bb[1] < y1 && c.bb[3] > y0) by.push(c); };
     for (const s of query(x0, y0, x1, y1, "segs")) { const q = s.r; if (q.c > 8) continue; if (i === null ? nice(q) >= nice(r) : beats(q, s.i, r, i)) { const l = outline(q, s.i); if (l) l.cuts.forEach(add); }
       if (i === null && !seen.has(q)) { seen.add(q); for (const e of [0, q.p.length / 2 - 1]) if (q === r ? e < k : beats(q, 0, r, 0)) add(roundEnd(q, e).cut); } }
-    if (i !== null && !r.nice) { if (!niceEnds) niceEnds = MAP.roads.filter(q => q.nice).flatMap(q => [roundEnd(q, 0).cut, roundEnd(q, q.p.length / 2 - 1).cut]); niceEnds.forEach(add); }      // and so do its round ends, or a tan street runs through the middle of them
+    if (i !== null && !r.nice) { if (!niceEnds) niceEnds = maps.flatMap(m => m.roads).filter(q => q.nice).flatMap(q => [roundEnd(q, 0).cut, roundEnd(q, q.p.length / 2 - 1).cut]); niceEnds.forEach(add); }      // and so do its round ends, or a tan street runs through the middle of them
     const b = bucket(mat), tuck = new Set(), hid = (x, y) => { for (const c of tuck) if (c.e.every(([nx, ny, d]) => x * nx + y * ny > d - 0.004)) return true; return false; };
     for (const f of shapes) { let left = [f];
       for (const c of by) { const next = []; for (const g of left) { const out = []; let g_ = g; for (const [nx, ny, d, t = TUCK] of c.e) { const [a, o] = split(g_, nx, ny, d + (c.r === r || r.nice ? TUCK : t));      // a street never does that to itself
@@ -442,14 +445,15 @@ const WORLD = (() => {
   function polyArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
 
   // ---------------------------------------------------------------- signs
-  let signTex; const signRow = new Map();
+  // boomont's names are on one sheet, 4 across and 24 down, and it's full. every town gets a sheet of its own, only as tall as it needs. on is whichever sheet a sign's painted on
+  const tall = (n, h) => Math.min(2048, 2 ** Math.ceil(Math.log2(Math.max(1, n) * h))), signUV = s => ({ u: (s.row % 4) * 0.25, v: 1 - (Math.floor(s.row / 4) + 1) * 85 / s.on.h, dv: 85 / s.on.h });
   const SIGN_COL = ["#c8281e", "#1d4f9e", "#e08a12", "#19683c", "#6d2a84", "#0f7f88", "#d9b21c", "#222428"];
   const signCol = nm => (SPOTS.LOOK[nm] || [SIGN_COL[hashS(nm) % SIGN_COL.length]])[0];
-  function makeSigns() {
-    const cells = new Map(), all = [];
-    const add = (nm, x, y, b, max, pole) => { if (!signRow.has(nm)) { if (signRow.size >= 96) return; signRow.set(nm, signRow.size); } chunkAt(x, y).signs.push({ x: b ? b.cx : x, y: b ? b.cy : y, h: b ? b.h + 1.0 : 5, w: b ? clamp((b.bb[2] - b.bb[0]) * 0.62, 5, max) : max > 15 || pole ? max : 5, pole: !b, nm, row: signRow.get(nm) }); const c = chunkAt(x, y), q = c.signs[c.signs.length - 1]; q.big = nm in SPOTS.LOOK; q.px = x; q.py = y; q.b = buildingAt(x, y); all.push(q); };
-    for (const [nm, x, y, max, pole] of SPOTS.SIGNS) { const b = pole ? null : buildingAt(x, y); if (b) { b.signed = 1; b.lm = nm; b.lmAt = [x, y]; } add(nm, x, y, b, max, pole); }
-    for (const p of [...MAP.pois].sort((a, b) => (parody(b) in SPOTS.LOOK) - (parody(a) in SPOTS.LOOK))) {      // the ones that matter get first pick of the spots
+  function makeSigns(m) {
+    const cells = new Map(), all = [], signRow = new Map(), on = { m: "sign" + (m.id ? "@" + m.id : ""), h: 2048 };
+    const add = (nm, x, y, b, max, pole) => { if (!signRow.has(nm)) { if (signRow.size >= 96) return console.warn("out of room for signs, starting at " + nm); signRow.set(nm, signRow.size); } chunkAt(x, y).signs.push({ on, x: b ? b.cx : x, y: b ? b.cy : y, h: b ? b.h + 1.0 : 5, w: b ? clamp((b.bb[2] - b.bb[0]) * 0.62, 5, max) : max > 15 || pole ? max : 5, pole: !b, nm, row: signRow.get(nm) }); const c = chunkAt(x, y), q = c.signs[c.signs.length - 1]; q.big = nm in SPOTS.LOOK; q.px = x; q.py = y; q.b = buildingAt(x, y); all.push(q); };
+    for (const [nm, x, y, max, pole] of m.id ? m.signs : SPOTS.SIGNS) { const b = pole ? null : buildingAt(x, y); if (b) { b.signed = 1; b.lm = nm; b.lmAt = [x, y]; } add(nm, x, y, b, max, pole); }
+    for (const p of [...m.pois].sort((a, b) => (parody(b) in SPOTS.LOOK) - (parody(a) in SPOTS.LOOK))) {      // the ones that matter get first pick of the spots
       const nm = parody(p); if (!nm || (/^memorial|:memorial|:parking/.test(p.k))) continue;
       const k = Math.round(p.x / 16) + "," + Math.round(p.y / 16); if (cells.has(k)) continue; cells.set(k, 1);
       let b = buildingAt(p.x, p.y);
@@ -458,8 +462,8 @@ const WORLD = (() => {
       if (b && nm in SPOTS.LOOK && !b.lm) { b.lm = nm; b.lmAt = [p.x, p.y]; } if (strip) b.signs = (b.signs || 0) + 1; if (b && b.signed && !strip) continue; if (b && !strip) b.signed = 1;
       p.sign = nm; if (strip) add(nm, p.x, p.y, { cx: p.x, cy: p.y, h: b.h, bb: [0, 0, nm in SPOTS.LOOK ? 22 : 15] }, 15); else add(nm, p.x, p.y, b, nm in SPOTS.LOOK ? SPOTS.LOOK[nm][3] : 15);
     }
-    for (const k in BRAWL.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); BRAWL.rows = signRow; for (const k in INK.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); INK.rows = signRow; INK.doors();
-    const c = TEX.canvas(2048, 2048, (g, W) => {
+    if (!m.id) { for (const k in BRAWL.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); BRAWL.rows = signRow; for (const k in INK.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); INK.rows = signRow; INK.doors(); } else if (signRow.size) on.h = tall(Math.ceil(signRow.size / 4), 85);
+    const c = m.id && !signRow.size ? null : TEX.canvas(2048, on.h, (g, W) => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, i] of signRow) {
         if (BRAWL.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85) || INK.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85)) continue; const x = (i % 4) * 512, y = Math.floor(i / 4) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
@@ -472,8 +476,8 @@ const WORLD = (() => {
         g.fillStyle = L ? L[1] : light ? "#1c1a14" : "#fff8e6"; TEX.name(g, nm, x + 256, y + 44, fs);
       }
     });
-    signTex = tex(c); signTex.wrapS = signTex.wrapT = THREE.ClampToEdgeWrapping;
-    mats.sign = patch(new THREE.MeshStandardMaterial({ map: signTex, vertexColors: true, roughness: 0.6 }), { sign: 1 }); tw.sign = [1, 1];
+    if (c) { const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats[on.m] = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 1 }); tw[on.m] = [1, 1]; }
+    if (m.id) { poleSigns(m, all); return markLand(m, all); }
     { const t = tex(DANCE.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.dance = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 1 }); tw.dance = [1, 1]; }
     { const t = tex(BOOKEM.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.bookem = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.85 }); mats.bookemd = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.85 }), { fade: 1 }); tw.bookem = tw.bookemd = [1, 1]; }      // the same picture twice: signs that light up, and wood that doesn't
     { const t = tex(DUDDS.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.dudds = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.dudds = [1, 1]; }
@@ -481,14 +485,16 @@ const WORLD = (() => {
     if (!LOCKEDUP.small) { const t = tex(LOCKEDUP.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.lockedup = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.lockedup = [1, 1]; }
     if (!BRUTUS.small) { const t = tex(BRUTUS.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.brutus = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.brutus = [1, 1]; }
     if (!ELEVENTH.small) { const t = tex(ELEVENTH.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.eleventh = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.eleventh = [1, 1]; }
-    poleSigns(all); markLand(all);
+    poleSigns(m, all); markLand(m, all);
   }
   // the tall ones out by the road, for whoever's driving. same name stacked on two or three lines so the letters can be big
-  const landmarks = [], cell2 = new Map();
-  function poleSigns(all) {
+  const landmarks = [];
+  function poleSigns(m, all) {
+    const cell2 = new Map(), on = { m: "sign2" + (m.id ? "@" + m.id : ""), cells: cell2, h: 2048 };
     const names = [...new Set(all.map(s => s.nm))].filter(n => !BRAWL.own(n) && !INK.shop(n)).sort((a, b) => (b in SPOTS.LOOK) - (a in SPOTS.LOOK)); let x = 0, y = 0, was = 0;
     for (const nm of names) { const w = nm in SPOTS.LOOK ? 512 : 256; if (was && w !== was && x) { x = 0; y += was / 2; } was = w; if (y + w / 2 > 2048) break; cell2.set(nm, [x, y, w]); x += w; if (x >= 2048) { x = 0; y += w / 2; } }
-    const c = TEX.canvas(2048, 2048, g => {
+    if (m.id) { if (!cell2.size) return; on.h = tall(Math.max(...[...cell2.values()].map(q => q[1] + q[2] / 2)), 1); }
+    const c = TEX.canvas(2048, on.h, g => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, [x, y, w]] of cell2) {
         if (LOCKEDUP.spare(g, nm, x, y, w, 2048) || BRUTUS.spare(g, nm, x, y, w, 2048) || ELEVENTH.spare(g, nm, x, y, w, 2048) || BOOTH.spare(g, nm, x, y, w, 2048) || HOOPS.spare(g, nm, x, y, w, 2048) || COLON.spare(g, nm, x, y, w) || CROWBAR.spare(g, nm, x, y, w, 2048) || CRAWDAD.spare(g, nm, x, y, w, 2048)) continue;
@@ -501,7 +507,7 @@ const WORLD = (() => {
         const [f, l] = best, sp = Math.min(f * 0.92, (h - 20 * k) / l.length); g.font = F(f); g.fillStyle = ink; l.forEach((t, i) => TEX.name(g, t, x + w / 2, y + h / 2 + (i - (l.length - 1) / 2) * sp + f * 0.05, f));
       }
     });
-    const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.sign2 = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.55 }), { sign: 1 }); tw.sign2 = [1, 1];
+    const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats[on.m] = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.55 }), { sign: 1 }); tw[on.m] = [1, 1];
     const used = [];
     for (const s of all.sort((a, b) => b.big - a.big || (b.nm === "HELL") - (a.nm === "HELL") || (b.b ? Math.abs(polyArea(b.b.p)) : 0) - (a.b ? Math.abs(polyArea(a.b.p)) : 0))) {
       const hello = /^welcome to /.test(s.nm);
@@ -510,16 +516,16 @@ const WORLD = (() => {
       const r = nr.s, L = Math.hypot(r.bx - r.ax, r.by - r.ay) || 1, ux = (r.bx - r.ax) / L, uy = (r.by - r.ay) / L, t0 = segT(s.px, s.py, r.ax, r.ay, r.bx, r.by) * L, side = (s.px - r.ax) * -uy + (s.py - r.ay) * ux > 0 ? 1 : -1, w = s.nm === "HELL" ? 15 : s.big ? 11 : 6.4, top = s.nm === "HELL" ? 21 : s.big ? 15 : 8.6;
       const edge = r.r.w / 2 + walkW(r.r); let at = null;
       for (const off of [w / 2 + 0.8, w / 4 + 1, 1.3]) { for (const d of [0, 9, -9, 18, -18, 28, -28, 40, -40, 55, -55, ...s.big ? [75, -75, 100, -100, 125, -125] : []]) { const o = (edge + off) * side, x = r.ax + ux * (t0 + d) - uy * o, y = r.ay + uy * (t0 + d) + ux * o; if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => buildingAt(x + a * 1.4, y + b * 1.4)) || INK.door(x, y) || !clearOfRoads(x, y, 0.5) || inWater(x, y) || [-0.5, 0.5].some(e => { const b = buildingAt(x - uy * w * e, y + ux * w * e); return b && b.h > top - w / 2 - 1; }) || used.some(q => Math.hypot(q[0] - x, q[1] - y) < (s.big && q[2] ? 14 : 22))) continue; at = [x, y]; break; } if (at) break; }
-      if (!at) continue; used.push([...at, s.big]); s.at = { x: at[0], y: at[1], r: r.r, ux, uy, d: Math.hypot(at[0] - s.px, at[1] - s.py) }; chunkAt(...at).posts.push({ x: at[0], y: at[1], s: 1.5, ux, uy, w, top, nm: s.nm });
+      if (!at) continue; used.push([...at, s.big]); s.at = { x: at[0], y: at[1], r: r.r, ux, uy, d: Math.hypot(at[0] - s.px, at[1] - s.py) }; chunkAt(...at).posts.push({ on, x: at[0], y: at[1], s: 1.5, ux, uy, w, top, nm: s.nm });
     }
   }
   // what the map labels. the way in is the street its tall sign is on, a little short of it so you see it when you land
-  function markLand(all) {
-    for (const [nm, x, y] of [...HOMES.LABELS, ...ELEVENTH.LABELS, [CRAWDAD.NAME, CRAWDAD.C.x, CRAWDAD.C.y]]) { const q = snapToRoad(x, y, 220, 8); landmarks.push({ n: nm, x, y, gx: q.x, gy: q.y, k: 8, look: SPOTS.LOOK[nm] || SPOTS.PAINT[nm] }); }      // on the map, but nobody hangs a sign on their own house
+  function markLand(m, all) {
+    if (!m.id) for (const [nm, x, y] of [...HOMES.LABELS, ...ELEVENTH.LABELS, [CRAWDAD.NAME, CRAWDAD.C.x, CRAWDAD.C.y]]) { const q = snapToRoad(x, y, 220, 8); landmarks.push({ n: nm, x, y, gx: q.x, gy: q.y, k: 8, look: SPOTS.LOOK[nm] || SPOTS.PAINT[nm] }); }      // on the map, but nobody hangs a sign on their own house
     const l = all.filter(s => s.big && !/^welcome to /.test(s.nm)).sort((a, b) => (a.at ? a.at.d : 1e4) - (b.at ? b.at.d : 1e4));
     for (const s of l) { if (landmarks.some(q => q.n === s.nm && Math.hypot(q.x - s.px, q.y - s.py) < 400)) continue;
       const a = s.at; let k = a ? Math.max(6, a.r.c) : 6, q = a ? snapToRoad(a.x - a.ux * 38, a.y - a.uy * 38, 60, k) : snapToRoad(s.px, s.py, 200, k); if (a && q.r !== a.r) q = snapToRoad(a.x, a.y, 60, k); if (!a && Math.hypot(q.x - s.px, q.y - s.py) > 120) q = snapToRoad(s.px, s.py, 200, k = 7);
-      landmarks.push({ n: s.nm, x: s.px, y: s.py, gx: q.x, gy: q.y, k, look: SPOTS.LOOK[s.nm], late: [COLON.NAME, COLON.CLUB].includes(s.nm) ? 2 : [LOCKEDUP.NAME, BRUTUS.NAME].includes(s.nm) ? 1 : 0 }); }
+      landmarks.push({ town: m.id, n: s.nm, x: s.px, y: s.py, gx: q.x, gy: q.y, k, look: SPOTS.LOOK[s.nm], late: [COLON.NAME, COLON.CLUB].includes(s.nm) ? 2 : [LOCKEDUP.NAME, BRUTUS.NAME].includes(s.nm) ? 1 : 0 }); }
   }
   function poleSign(q) {
     const a = Math.atan2(q.ux, -q.uy), big = q.w > 9 && q.nm !== DUDDS.NAME && q.nm !== LOCKEDUP.NAME && q.nm !== BRUTUS.NAME && q.nm !== ELEVENTH.NAME, r = big ? 0.25 : 0.17; loose("bigsign", q.x, q.y, a, r, r, q.top, () => poleSign2(q), { keep: big ? 0.55 : 0.68, hard: big ? 7 : 4.5, legs: big ? [-1, 1].map(e => [e * (q.nm === BOOKEM.NAME ? q.w / 2 + 0.42 : 0.3 * q.w), 0, r, r]) : q.nm === LOCKEDUP.NAME || q.nm === BRUTUS.NAME ? [-1.5, 1.5].map(e => [e, 0, r, r]) : q.nm === ELEVENTH.NAME ? [-2.1, 2.1].map(e => [e, 0, r, r]) : null });
@@ -531,7 +537,7 @@ const WORLD = (() => {
     if (q.nm === BRUTUS.NAME) return BRUTUS.tall(q, { box, bucket });
     if (q.nm === ELEVENTH.NAME) return ELEVENTH.tall(q, { box, bucket });
     if (q.nm === BOOKEM.NAME) return BOOKEM.tall(q, { box, bucket });      // it hangs between two poles, and they aren't the same height
-    const [cx, cy, cw] = cell2.get(q.nm), h = q.w / 2, y1 = q.top, y0 = y1 - h, u0 = cx / 2048, u1 = (cx + cw) / 2048, v1 = 1 - cy / 2048, v0 = 1 - (cy + cw / 2) / 2048, a = Math.atan2(q.ux, -q.uy), b = bucket("sign2"), T = 0.32;
+    const [cx, cy, cw] = q.on.cells.get(q.nm), H = q.on.h, h = q.w / 2, y1 = q.top, y0 = y1 - h, u0 = cx / 2048, u1 = (cx + cw) / 2048, v1 = 1 - cy / H, v0 = 1 - (cy + cw / 2) / H, a = Math.atan2(q.ux, -q.uy), b = bucket(q.on.m), T = 0.32;
     for (const k of [1, -1]) { const nx = q.ux * k, nz = q.uy * k, X = nz, Z = -nx, P = (e, y, u, v) => [q.x + X * e * q.w / 2 + nx * T, y, q.y + Z * e * q.w / 2 + nz * T, u, v]; b.quad(P(-1, y0, u0, v0), P(1, y0, u1, v0), P(1, y1, u1, v1), P(-1, y1, u0, v1), [nx, 0, nz], WHITE); }
     box(q.x, y0 - 0.12, q.y, q.w + 0.2, h + 0.24, T * 1.9, a, "metal", [0.34, 0.34, 0.36]);
     for (const e of q.w > 9 ? [-0.3, 0.3] : [0]) box(q.x - q.uy * e * q.w, 0, q.y + q.ux * e * q.w, q.w > 9 ? 0.5 : 0.34, y0, q.w > 9 ? 0.5 : 0.34, a, "metal", [0.55, 0.55, 0.57]);
@@ -539,7 +545,7 @@ const WORLD = (() => {
   const hashS = s => { let h = 7; for (const c of s) h = (h * 33 + c.charCodeAt(0)) | 0; return Math.abs(h); };
   // a gas station's name goes flat on top of the canopy and on both long sides of it
   function gasSign(s, g) {
-    const { x, y, ux, uy, L, D, top } = g.top, u = (s.row % 4) * 0.25, v = 1 - (Math.floor(s.row / 4) + 1) * 85 / 2048, dv = 85 / 2048, b = bucket("sign"), k = ux < -0.05 ? -1 : 1, rx = ux * k, ry = uy * k, W = Math.min(L * 0.8, 15, (D - 1) / 0.166), h = W * 0.166, q = (e, t) => [x + rx * e * W / 2 + ry * t * h / 2, top + 0.06, y + ry * e * W / 2 - rx * t * h / 2, u + (e > 0 ? 0.25 : 0), v + (t > 0 ? dv : 0)];
+    const { x, y, ux, uy, L, D, top } = g.top, { u, v, dv } = signUV(s), b = bucket(s.on.m), k = ux < -0.05 ? -1 : 1, rx = ux * k, ry = uy * k, W = Math.min(L * 0.8, 15, (D - 1) / 0.166), h = W * 0.166, q = (e, t) => [x + rx * e * W / 2 + ry * t * h / 2, top + 0.06, y + ry * e * W / 2 - rx * t * h / 2, u + (e > 0 ? 0.25 : 0), v + (t > 0 ? dv : 0)];
     b.quad(q(-1, -1), q(1, -1), q(1, 1), q(-1, 1), [0, 1, 0], WHITE);
     for (const e of [-1, 1]) { const nx = -uy * e, ny = ux * e, w = Math.min(L * 0.5, 8), H = w * 0.166, P = (i, z, a, c) => [x + nx * (D / 2 + 0.14) + ny * i * w / 2, z, y + ny * (D / 2 + 0.14) - nx * i * w / 2, a, c]; b.quad(P(-1, top + 0.25 - H, u, v), P(1, top + 0.25 - H, u + 0.25, v), P(1, top + 0.25, u + 0.25, v + dv), P(-1, top + 0.25, u, v + dv), [nx, 0, ny], WHITE); box(x + nx * (D / 2 + 0.03), top + 0.19 - H, y + ny * (D / 2 + 0.03), w + 0.12, H + 0.12, 0.16, Math.atan2(uy, ux), "metal", [0.3, 0.3, 0.32]); }
   }
@@ -550,7 +556,7 @@ const WORLD = (() => {
   }
   function sign2(s) {
     const gas = s.pole ? null : query(s.x - 1, s.y - 1, s.x + 1, s.y + 1, "buildings").find(b => b.top && inPoly(s.x, s.y, b.p)); if (gas) return gasSign(s, gas); if (s.b && s.b.ownSign && !s.pole) return;      // it did its own
-    const w = s.w, t = w * 0.166, u = (s.row % 4) * 0.25, v = 1 - (Math.floor(s.row / 4) + 1) * 85 / 2048, dv = 85 / 2048, own = s.b && !s.pole && s.x === s.b.cx, y0 = Math.max(s.h, own && s.b.signY || 0), up = t * 0.62, bk = t * 0.78, z = s.y + bk / 2, b = bucket("sign");
+    const w = s.w, t = w * 0.166, { u, v, dv } = signUV(s), own = s.b && !s.pole && s.x === s.b.cx, y0 = Math.max(s.h, own && s.b.signY || 0), up = t * 0.62, bk = t * 0.78, z = s.y + bk / 2, b = bucket(s.on.m);
     b.quad([s.x - w / 2, y0, z, u, v], [s.x + w / 2, y0, z, u + 0.25, v], [s.x + w / 2, y0 + up, z - bk, u + 0.25, v + dv], [s.x - w / 2, y0 + up, z - bk, u, v + dv], [0, 0.78, 0.62], WHITE);
     { const q = (e, y, d) => [s.x + e * w / 2, y, z - d - 0.06, u + 0.02, v + 0.02]; b.quad(q(-1, y0, 0), q(1, y0, 0), q(1, y0 + up, bk), q(-1, y0 + up, bk), [0, -0.78, -0.62], [0.12, 0.12, 0.12]); }
     // and flat on the walls, over the doors, where a driver looks
@@ -568,18 +574,22 @@ const WORLD = (() => {
   let urban = null;                              // coarse "is this pavement" grid, also a texture
   function urbanAt(x, y) { if (PHOTO.has(x, y)) return PHOTO.paved(x, y); const u = (x - urban.x) / urban.w * urban.n | 0, v = (y - urban.y) / urban.h * urban.n | 0; return u < 0 || v < 0 || u >= urban.n || v >= urban.n ? 0 : urban.d[v * urban.n + u] / 255; }
   function makeUrban() {
-    const B = MAP.bounds, n = 1024, w = B[2] - B[0], h = B[3] - B[1], X = x => (x - B[0]) / w * n, Z = y => (y - B[1]) / h * n;
-    const c = TEX.canvas(n, n, g => {
-      g.fillStyle = "#000"; g.fillRect(0, 0, n, n);
+    const B = MAP.bounds, n = 1024, w = B[2] - B[0], h = B[3] - B[1]; urban = { x: B[0], y: B[1], w, h, n, d: new Uint8Array(n * n) }; paintUrban(MAP, 0, 0, n, n);
+    const t = urban.t = new THREE.DataTexture(urban.d, n, n, THREE.RedFormat); t.unpackAlignment = 1; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uUrban.value = t; U.uUrbanB.value.set(B[0], B[1], w, h);
+  }
+  // one map's share of it. a town paints over its own corner, wide by high spots starting at u0, v0
+  function paintUrban(m, u0, v0, wide, high) {
+    const { x, y, w, h, n, d } = urban, X = q => (q - x) / w * n - u0, Z = q => (q - y) / h * n - v0;
+    const c = TEX.canvas(wide, high, g => {
+      g.fillStyle = "#000"; g.fillRect(0, 0, wide, high);
       const poly = p => { g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(X(p[i]), Z(p[i + 1])); g.fill(); };
-      g.fillStyle = "#999"; for (const a of MAP.areas) if (a.k === "com") poly(a.p); g.fillStyle = "#555"; for (const a of MAP.areas) if (a.k === "ind") poly(a.p);
-      g.fillStyle = "rgba(255,255,255,.5)"; for (const b of MAP.buildings) if (b.t === 1 || b.t === 2 || b.t === 3) { const r = Math.min(4, 1 + Math.sqrt(Math.abs(polyArea(b.p))) / 26); g.beginPath(); g.arc(X(b.cx), Z(b.cy), r, 0, 7); g.fill(); }
-      const cx = X(60), cz = Z(120), gr = g.createRadialGradient(cx, cz, 10, cx, cz, 46); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(cx - 50, cz - 50, 100, 100);
-      g.fillStyle = "#000"; for (const a of MAP.areas) if (a.k === "park" || a.k === "pitch" || a.k === "cem") poly(a.p);
+      g.fillStyle = "#999"; for (const a of m.areas) if (a.k === "com") poly(a.p); g.fillStyle = "#555"; for (const a of m.areas) if (a.k === "ind") poly(a.p);
+      g.fillStyle = "rgba(255,255,255,.5)"; for (const b of m.buildings) if (b.t === 1 || b.t === 2 || b.t === 3) { const r = Math.min(4, 1 + Math.sqrt(Math.abs(polyArea(b.p))) / 26); g.beginPath(); g.arc(X(b.cx), Z(b.cy), r, 0, 7); g.fill(); }
+      if (!m.id) { const cx = X(60), cz = Z(120), gr = g.createRadialGradient(cx, cz, 10, cx, cz, 46); gr.addColorStop(0, "rgba(255,255,255,.55)"); gr.addColorStop(1, "rgba(255,255,255,0)"); g.fillStyle = gr; g.fillRect(cx - 50, cz - 50, 100, 100); }
+      g.fillStyle = "#000"; for (const a of m.areas) if (a.k === "park" || a.k === "pitch" || a.k === "cem") poly(a.p);
       g.filter = "blur(1.2px)"; g.drawImage(g.canvas, 0, 0); g.filter = "none";
     });
-    urban = { x: B[0], y: B[1], w, h, n, d: new Uint8Array(n * n) }; { const q = c.getContext("2d").getImageData(0, 0, n, n).data; for (let i = 0; i < n * n; i++) urban.d[i] = q[i * 4]; }      // it's gray, so one number a spot
-    const t = new THREE.DataTexture(urban.d, n, n, THREE.RedFormat); t.unpackAlignment = 1; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.needsUpdate = true; U.uUrban.value = t; U.uUrbanB.value.set(B[0], B[1], w, h);
+    const q = c.getContext("2d").getImageData(0, 0, wide, high).data; for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) { const k = (j + v0) * n + i + u0; d[k] = Math.max(d[k], q[(j * wide + i) * 4]); }      // it's gray, so one number a spot
   }
   // which trees grow in a block. far.js asks for the whole town's at once, so this can't need the block to be built
   function treesIn(c, R, byPost) {
@@ -670,14 +680,15 @@ const WORLD = (() => {
   // poles go down one side of the street, and the wires find the next pole even when the street changes names
   let poles = null; const pg = new Map(), PC = 40;
   const polesNear = (x, y, r) => { const l = []; for (let i = Math.floor((x - r) / PC); i <= Math.floor((x + r) / PC); i++) for (let j = Math.floor((y - r) / PC); j <= Math.floor((y + r) / PC); j++) { const c = pg.get(i + "," + j); if (c) l.push(...c); } return l; };
-  function planPoles() {
-    poles = [];
-    for (const r of MAP.roads) { if (!(r.c === 6 || r.c === 4 || r.c === 3 || r.c === 2) || r.nice) continue; prepRoad(r); const T = r._d[r._d.length - 1]; if (T < 24) continue; const n = Math.max(1, Math.round(T / 44)); let last = null;
+  function planPoles() { poles = []; for (const m of maps) polesOn(m); }
+  function polesOn(m) {
+    const mine = [];
+    for (const r of m.roads) { if (!(r.c === 6 || r.c === 4 || r.c === 3 || r.c === 2) || r.nice) continue; prepRoad(r); const T = r._d[r._d.length - 1]; if (T < 24) continue; const n = Math.max(1, Math.round(T / 44)); let last = null;
       for (let k = 0; k < n; k++) { const d = (k + 0.5) * T / n; let i = 0; while (r._d[i + 1] < d) i++; const t = (d - r._d[i]) / (r._d[i + 1] - r._d[i]), ax = r.p[2 * i], ay = r.p[2 * i + 1], ux = r.p[2 * i + 2] - ax, uy = r.p[2 * i + 3] - ay, L = Math.hypot(ux, uy) || 1; let nx = -uy / L, ny = ux / L; if (nx + ny * 1.3 < 0) { nx = -nx; ny = -ny; }
         const o = r.w / 2 + walkW(r) + 0.9, x = ax + ux * t + nx * o, y = ay + uy * t + ny * o; if ((r.z && (r.z[i] > 0.2 || r.z[i + 1] > 0.2)) || (x > 60 && x < 1350 && y > 20 && y < 1100) || buildingAt(x, y) || nearSegOther(x, y, r) || inWater(x, y)) { last = null; continue; }
         const g = Math.floor(x / PC) + "," + Math.floor(y / PC); if (polesNear(x, y, 14).some(q => Math.hypot(q.x - x, q.y - y) < 14)) { last = null; continue; }
-        const q = { x, y, a: Math.atan2(uy, ux) + Math.PI / 2, ux: ux / L, uy: uy / L, to: [], n: 0 }; poles.push(q); if (!pg.has(g)) pg.set(g, []); pg.get(g).push(q); if (last && Math.hypot(last.x - x, last.y - y) < 62) { last.to.push(q); last.n++; q.n++; } last = q; } }
-    for (const q of poles) if (q.n < 2) { let b = null, bd = 68; for (const o of polesNear(q.x, q.y, 68)) { if (o === q || o.n > 2 || q.to.includes(o) || o.to.includes(q)) continue; const d = Math.hypot(o.x - q.x, o.y - q.y), al = Math.abs((o.x - q.x) * q.ux + (o.y - q.y) * q.uy) / d; if (al > 0.97 && Math.abs(Math.sin(o.a - q.a)) < 0.5 && d < bd) { bd = d; b = o; } } if (b) { q.to.push(b); q.n++; b.n++; } }
+        const q = { x, y, a: Math.atan2(uy, ux) + Math.PI / 2, ux: ux / L, uy: uy / L, to: [], n: 0, town: m.id }; mine.push(q); if (!pg.has(g)) pg.set(g, []); pg.get(g).push(q); if (last && Math.hypot(last.x - x, last.y - y) < 62) { last.to.push(q); last.n++; q.n++; } last = q; } }
+    poles.push(...mine); for (const q of mine) if (q.n < 2) { let b = null, bd = 68; for (const o of polesNear(q.x, q.y, 68)) { if (o === q || o.n > 2 || q.to.includes(o) || o.to.includes(q)) continue; const d = Math.hypot(o.x - q.x, o.y - q.y), al = Math.abs((o.x - q.x) * q.ux + (o.y - q.y) * q.uy) / d; if (al > 0.97 && Math.abs(Math.sin(o.a - q.a)) < 0.5 && d < bd) { bd = d; b = o; } } if (b) { q.to.push(b); q.n++; b.n++; } }
   }
   function wires(c) {
     if (!poles) planPoles(); const X0 = c.i * CH, Y0 = c.j * CH, P = []; const run = (a, b, sag, n = 7) => { let p = a; for (let i = 1; i <= n; i++) { const t = i / n, q = [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - sag * 4 * t * (1 - t), lerp(a[2], b[2], t)]; P.push(...p, ...q); p = q; } };
@@ -803,9 +814,9 @@ const WORLD = (() => {
   const WETS = new Set(["siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "sign2", "bookem", "dudds", "lockedup", "brutus", "eleventh", "beard", "kit", "kit2", "blade"]);      // what shows up in a wet street
   const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete", "tarp", "kit", "blade", "concreteUp", "bookemd"]);
   function* flush(list) {
-    for (const m in out) {
-      yield;
-      const mesh = new THREE.Mesh(out[m].geometry(), mats[m]); mesh.name = m; mesh.matrixAutoUpdate = false; mesh.castShadow = SHADOW.has(m); mesh.receiveShadow = true;
+    for (const k in out) {
+      yield; const m = k.split("@")[0];      // sign@lumberton is a sign
+      const mesh = new THREE.Mesh(out[k].geometry(), mats[k]); mesh.name = k; mesh.matrixAutoUpdate = false; mesh.castShadow = SHADOW.has(m); mesh.receiveShadow = true;
       mesh.renderOrder = m.startsWith("paint") ? 2 : m === "decal" ? 3 : m === "stain" ? 1 : m === "bladeTop" ? 6 : 0; if (SHADOW.has(m)) mesh.layers.enable(1); if (WETS.has(m)) mesh.layers.enable(4); if (GRASS.HARD(m.replace("Up", ""))) mesh.layers.enable(2); else if (GRASS.SOFT(m)) mesh.layers.enable(3); if (FLOOD.SEEN(m)) mesh.layers.enable(5); scene.add(mesh); if (list) list.push(mesh);
     }
     if (aoK.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(aoP, 3)); g.setAttribute("k", new THREE.Float32BufferAttribute(aoK, 1)); const mesh = new THREE.Mesh(g, mats.ao); mesh.matrixAutoUpdate = false; mesh.renderOrder = 1; scene.add(mesh); if (list) list.push(mesh); }
@@ -866,27 +877,66 @@ const WORLD = (() => {
     const cx = (B[0] + B[2]) / 2, cz = (B[1] + B[3]) / 2; for (let i = 0; i < uv.count; i++) uv.setXY(i, (gp.getX(i) + cx) / 14, -(gp.getZ(i) + cz) / 14);
     const ground = new THREE.Mesh(g, mats.ground); ground.position.set(cx, -0.05, cz);      // cut into squares because two 25 km triangles don't have the depth precision to stay under the roads
      ground.receiveShadow = true; scene.add(ground);
+    maps.push(MAP); for (const _ of settle(MAP)); streets.init(MAP, nodes, NK, chunkAt); makeSigns(MAP); shapes.sortOut(MAP);
+  }
+  // ---------------------------------------------------------------- one map at a time
+  // boomont when the game starts, and a town when you get close to it. sorts everything on it into blocks. nothing gets built till somebody's near it
+  const maps = [];                               // boomont, and every town that's standing
+  function* settle(m) {
     // the big flat stuff, in large tiles so the camera can skip most of it
     const big = new Map(), put = (x, y, f) => { const k = Math.floor(x / BIG) + "," + Math.floor(y / BIG); if (!big.has(k)) big.set(k, []); big.get(k).push(f); };
-    for (const a of MAP.areas) { const s = AREA[a.k]; if (s && (a.own || !PHOTO.has(a.p[0], a.p[1]))) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" || a.k === "pad" ? Y.lot : a.k === "turf" || a.k === "gravel" || a.k === "plant" ? Y.drive : Y.area, s[0], s[1])); }
-    for (const w of MAP.water) for (const o of w.o) put(o[0], o[1], () => w.k === "wet" ? PHOTO.has(o[0], o[1]) || flat(o, [], Y.wet, "lawn", [0.5, 0.6, 0.5]) : flat(o, w.i, Y.water, "water"));
-    for (const r of MAP.rivers) put(r.p[0], r.p[1], () => { strip(r.p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(r.p, r.w / 2, Y.water, "water"); });
-    for (const p of MAP.rails) put(p[0], p[1], () => { strip(p, 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); rails(p); });
-    for (const l of big.values()) { for (const f of l) f(); for (const _ of flush(null)); }
+    for (const a of m.areas) { const s = AREA[a.k]; if (s && (a.own || !PHOTO.has(a.p[0], a.p[1]))) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" || a.k === "pad" ? Y.lot : a.k === "turf" || a.k === "gravel" || a.k === "plant" ? Y.drive : Y.area, s[0], s[1])); }
+    for (const w of m.water) for (const o of w.o) put(o[0], o[1], () => w.k === "wet" ? PHOTO.has(o[0], o[1]) || flat(o, [], Y.wet, "lawn", [0.5, 0.6, 0.5]) : flat(o, w.i, Y.water, "water"));
+    for (const r of m.rivers) put(r.p[0], r.p[1], () => { strip(r.p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(r.p, r.w / 2, Y.water, "water"); });
+    for (const p of m.rails) put(p[0], p[1], () => { strip(p, 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); rails(p); });
+    m.flats = m.id ? [] : null; for (const l of big.values()) { if (m.id) yield* calm(); for (const f of l) f(); for (const _ of flush(m.flats)); }
 
-    for (const r of MAP.roads) if (r.c <= 6) for (let i = 0; i < r.p.length; i += 2) { const k = NK(r.p[i], r.p[i + 1]); let q = nodes.get(k); if (!q) nodes.set(k, q = { n: 0, w: 0 }); q.n += i === 0 || i === r.p.length - 2 ? 1 : 2; q.w = Math.max(q.w, r.w); }
-    for (const [x, y] of MAP.signals) { const q = nodes.get(NK(x, y)); if (q) q.sig = 1; }
-    stops();
-    const wide = new Map(), wk = r => r.c + "," + r.n; for (const r of MAP.roads) wide.set(wk(r), Math.max(wide.get(wk(r)) || 0, r.w)); for (const r of MAP.roads) r.wide = r.n === undefined ? r.w : wide.get(wk(r));      // the same street wins its whole length, even where it's skinny
-    for (const [id, r] of MAP.roads.entries()) {
-      const n = r.p.length / 2; r.id = id;
+    if (m.id) { yield* calm(); track = m.touched = new Map(); }
+    for (const r of m.roads) if (r.c <= 6) arms(r);
+    for (const [x, y] of m.signals) { const q = nodes.get(NK(x, y)); if (q) q.sig = 1; }
+    if (m.id) { m.wasStop = m.next.map(r => [r, r.stop && r.stop.slice()]); forget(m.next); track = null; yield; track = m.touched; } stops(m.roads, m.next);
+    const wide = new Map(), wk = r => r.c + "," + r.n; for (const r of m.roads) wide.set(wk(r), Math.max(wide.get(wk(r)) || 0, r.w)); for (const r of m.roads) r.wide = r.n === undefined ? r.w : wide.get(wk(r));      // the same street wins its whole length, even where it's skinny
+    for (const [id, r] of m.roads.entries()) { if (m.id && id % 200 === 199) { track = null; yield; track = m.touched; }
+      const n = r.p.length / 2; r.id = (m.first || 0) + id;
       for (let i = 0; i + 1 < n; i++) chunkAt((r.p[2 * i] + r.p[2 * i + 2]) / 2, (r.p[2 * i + 1] + r.p[2 * i + 3]) / 2).segs.push({ r, i, ax: r.p[2 * i], ay: r.p[2 * i + 1], bx: r.p[2 * i + 2], by: r.p[2 * i + 3], az: r.z ? r.z[i] : 0, bz: r.z ? r.z[i + 1] : 0 });
       if (r.c <= 8) for (const k of [0, n - 1]) chunkAt(r.p[2 * k], r.p[2 * k + 1]).ends.push([r, k]);
     }
-    for (const b of MAP.buildings) { if (b.lm === "wall" || b.lm === "gate" || b.lm === "billboard") b.thin = 1; chunkAt(b.cx, b.cy).blds.push(b); }
-    MAP._stops = new Map(); for (const s of MAP.stops) { const k = ck(s[0], s[1]); if (!MAP._stops.has(k)) MAP._stops.set(k, []); MAP._stops.get(k).push(s); }
-    streets.init(nodes, NK, chunkAt); makeSigns(); shapes.sortOut(MAP);
+    for (const b of m.buildings) { if (b.lm === "wall" || b.lm === "gate" || b.lm === "billboard") b.thin = 1; chunkAt(b.cx, b.cy).blds.push(b); }
+    if (m.id) { track = null; yield; } const S = MAP._stops || (MAP._stops = new Map()); for (const s of m.stops) { const k = ck(s[0], s[1]); if (!S.has(k)) S.set(k, []); S.get(k).push(s); }
+    track = null;
   }
+  // how many ways out of each corner there are
+  function arms(r, only) { for (let i = 0; i < r.p.length; i += 2) { const k = NK(r.p[i], r.p[i + 1]); if (only && only !== k) continue; let q = nodes.get(k); if (!q) nodes.set(k, q = { n: 0, w: 0 }); q.n += i === 0 || i === r.p.length - 2 ? 1 : 2; q.w = Math.max(q.w, r.w); } }
+  // a block that's half built has everybody's paint. a town waits for it, and if it's taking too long it finishes it
+  function* calm() { for (let n = 0; job && n < 90; n++) yield; done(); }
+  function done() { if (!job) return; for (const _ of job); job = null; version++; }
+  // start a block over with only what's on the map in it, less whatever's in gone
+  function renew(k, gone) {
+    const c = chunks.get(k); if (!c) return; done(); if (c.built) dropChunk(c); version++; const n = blank(k, c.i, c.j); let any = false;
+    for (const l of ON_MAP) if (c[l]) { const left = gone ? c[l].filter(q => !gone.has(q)) : c[l]; if (left.length) { n[l] = left; any = true; } } if (any) chunks.set(k, n); else chunks.delete(k);
+  }
+  // where a town hooks on, boomont's side gets built again too. the pavement goes through now instead of stopping
+  function seams(m) { const l = new Set(); for (const k of m.seam.keys()) { const [x, y] = k.split(",").map(Number); for (const a of [-40, 40]) for (const b of [-40, 40]) l.add(ck(x + a, y + b)); } return l; }
+  hooks.arrive.push(function* (m) {
+    maps.push(m); niceEnds = null; yield* settle(m);
+    { const { x, y, w, h, n } = urban, B = m.bounds, u0 = clamp(Math.floor((B[0] - x) / w * n) - 3, 0, n - 1), v0 = clamp(Math.floor((B[1] - y) / h * n) - 3, 0, n - 1), u1 = clamp(Math.ceil((B[2] - x) / w * n) + 3, u0 + 1, n), v1 = clamp(Math.ceil((B[3] - y) / h * n) + 3, v0 + 1, n); paintUrban(m, u0, v0, u1 - u0, v1 - v0); urban.t.needsUpdate = true; } yield;
+    for (const f of [() => streets.init(m, nodes, NK, chunkAt), () => makeSigns(m), () => shapes.sortOut(m)]) { track = m.touched; f(); track = null; yield; }
+    if (poles) { polesOn(m); yield; }
+    m.mine = new Map(); for (const [k, was] of m.touched) { const c = chunks.get(k), l = ON_MAP.flatMap((q, i) => c[q] ? c[q].slice(was[i]) : []); if (l.length) m.mine.set(k, l); } m.touched = null;
+    for (const k of new Set([...m.mine.keys(), ...seams(m)])) renew(k);
+  });
+  hooks.leave.push(m => {
+    done(); maps.splice(maps.indexOf(m), 1); niceEnds = null;
+    for (const r of m.roads) for (let i = 0; i < r.p.length; i += 2) { const k = NK(r.p[i], r.p[i + 1]); if (!m.seam.has(k)) nodes.delete(k); }
+    for (const k of m.seam.keys()) { const q = nodes.get(k); if (!q) continue; q.n = q.w = 0; for (const r of ends.get(k) || []) if (r.c <= 6) arms(r, k); if (!q.n) nodes.delete(k); }
+    for (const [r, s] of m.wasStop) if (s) r.stop = s; else delete r.stop; forget(m.next);
+    const gone = new Set(m.stops); for (const [k, l] of MAP._stops) if (l.some(s => gone.has(s))) { const left = l.filter(s => !gone.has(s)); if (left.length) MAP._stops.set(k, left); else MAP._stops.delete(k); }
+    if (poles) { poles = poles.filter(q => { if (q.town !== m.id) return true; for (const o of q.to) o.n--; return false; }); for (const [k, l] of pg) { const left = l.filter(q => q.town !== m.id); if (left.length) pg.set(k, left); else pg.delete(k); } }
+    for (let i = landmarks.length - 1; i >= 0; i--) if (landmarks[i].town === m.id) landmarks.splice(i, 1);
+    for (const k of new Set([...m.mine.keys(), ...seams(m)])) renew(k, new Set(m.mine.get(k)));
+    for (const q of m.flats) { scene.remove(q); q.geometry.dispose(); }
+    streets.away(m.id); const mapped = new Set(); for (const k in mats) if (k.endsWith("@" + m.id)) { mapped.add(mats[k].map); mats[k].dispose(); delete mats[k]; delete tw[k]; } for (const t of mapped) t.dispose();      // and its signs
+  });
   function rails(p) {
     const o = offsets(p), b = bucket("metal");
     for (const s of [-0.72, 0.72]) for (let i = 0; i + 3 < p.length; i += 2) { const v = (k, d) => { const x = p[2 * k] + o[2 * k] * (s + d), z = p[2 * k + 1] + o[2 * k + 1] * (s + d); return [x, 0.12, z, 0.02, 0]; }, k = i / 2; b.quad(v(k, 0.06), v(k, -0.06), v(k + 1, -0.06), v(k + 1, 0.06), UP, [0.7, 0.6, 0.52]); }

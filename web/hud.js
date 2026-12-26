@@ -28,10 +28,15 @@ const HUD = (() => {
   // ---------------------------------------------------------------- maps
   const ROAD_COL = ["#ffb35c", "#f0a65a", "#cfc7b4", "#bdb6a6", "#a9a498", "#c08c56", "#807d76"], ICON = { mission: "#ffb03a", target: "#ffd23f", spray: "#5fd08a", pawn: "#7db7ff", food: "#ff8f4a", wash: "#5fd4ec", booth: "#ff6fae", hoops: "#ff9a3c", fight: "#e8563a", ink: "#58c7a0", cop: "#ff4a4a", way: "#d58bff" };
   function buildMini() {
-    const B = MAP.bounds; miniS = Math.min(miniS, Math.sqrt(6e6 / (B[2] - B[0]) / (B[3] - B[1]))); const w = Math.ceil((B[2] - B[0]) * miniS), h = Math.ceil((B[3] - B[1]) * miniS); mini = document.createElement("canvas"); mini.width = w; mini.height = h; const m = mini.getContext("2d"), path = p => { m.moveTo((p[0] - B[0]) * miniS, (p[1] - B[1]) * miniS); for (let i = 2; i < p.length; i += 2) m.lineTo((p[i] - B[0]) * miniS, (p[i + 1] - B[1]) * miniS); };
-    m.fillStyle = "#24271f"; m.fillRect(0, 0, w, h); m.fillStyle = "#2f3a26"; for (const a of MAP.areas) if (/park|pitch|wood|cem/.test(a.k)) { m.beginPath(); path(a.p); m.fill(); } m.fillStyle = "#1e4a5c"; for (const wt of MAP.water) { if (wt.k === "wet") continue; m.beginPath(); for (const r of wt.o) path(r); for (const r of wt.i) path(r); m.fill("evenodd"); }
-    m.strokeStyle = "#1e4a5c"; m.lineCap = "round"; for (const r of MAP.rivers) { if (r.w < 10) continue; m.lineWidth = Math.max(1, r.w * miniS); m.beginPath(); path(r.p); m.stroke(); } m.fillStyle = "#44443f"; m.beginPath(); for (const b of MAP.buildings) path(b.p); m.fill();
-    for (const [c, lw] of [[6, 0.9], [5, 1.4], [4, 1.6], [3, 1.9], [2, 2.3], [1, 2.8], [0, 3.2]]) { m.strokeStyle = ROAD_COL[c]; m.lineWidth = lw; m.beginPath(); for (const r of MAP.roads) if (r.c === c) path(r.p); m.stroke(); }
+    const B = MAP.bounds; miniS = Math.min(miniS, Math.sqrt(6e6 / (B[2] - B[0]) / (B[3] - B[1]))); const w = Math.ceil((B[2] - B[0]) * miniS), h = Math.ceil((B[3] - B[1]) * miniS); mini = document.createElement("canvas"); mini.width = w; mini.height = h; const m = mini.getContext("2d"); m.fillStyle = "#24271f"; m.fillRect(0, 0, w, h); paintMini(MAP);
+  }
+  // a town gets drawn on the first time you're close to it, and it stays on the map after that
+  hooks.arrive.push(t => { chains = null; if (mini) paintMini(t); }); hooks.leave.push(() => { chains = null; });
+  function paintMini(t) {
+    const B = MAP.bounds, m = mini.getContext("2d"), path = p => { m.moveTo((p[0] - B[0]) * miniS, (p[1] - B[1]) * miniS); for (let i = 2; i < p.length; i += 2) m.lineTo((p[i] - B[0]) * miniS, (p[i + 1] - B[1]) * miniS); };
+    m.fillStyle = "#2f3a26"; for (const a of t.areas) if (/park|pitch|wood|cem/.test(a.k)) { m.beginPath(); path(a.p); m.fill(); } m.fillStyle = "#1e4a5c"; for (const wt of t.water) { if (wt.k === "wet") continue; m.beginPath(); for (const r of wt.o) path(r); for (const r of wt.i) path(r); m.fill("evenodd"); }
+    m.strokeStyle = "#1e4a5c"; m.lineCap = "round"; for (const r of t.rivers) { if (r.w < 10) continue; m.lineWidth = Math.max(1, r.w * miniS); m.beginPath(); path(r.p); m.stroke(); } m.fillStyle = "#44443f"; m.beginPath(); for (const b of t.buildings) path(b.p); m.fill();
+    for (const [c, lw] of [[6, 0.9], [5, 1.4], [4, 1.6], [3, 1.9], [2, 2.3], [1, 2.8], [0, 3.2]]) { m.strokeStyle = ROAD_COL[c]; m.lineWidth = lw; m.beginPath(); for (const r of t.roads) if (r.c === c) path(r.p); m.stroke(); }
   }
   const letterOf = p => p.kind === "food" ? "t" : p.kind === "wash" ? "w" : p.kind === "booth" ? "f" : p.kind === "hoops" ? "3" : p.kind === "fight" ? "x" : p.kind === "ink" ? "i" : p.n ? "o" : p.kind === "spray" ? "s" : "$";
   const icons = () => { const l = []; for (const p of GAME.places) if (SAVE.crime || p.n) l.push([p.x, p.y, ICON[p.kind], letterOf(p), 1]); for (const m of MISSIONS.open()) l.push([m.at.x, m.at.y, ICON.mission, m.letter, 0]); if (MISSIONS.target) l.push([MISSIONS.target.x, MISSIONS.target.y, ICON.target, "", 0]); else if (waypoint) l.push([waypoint.x, waypoint.y, ICON.way, "", 0]); for (const f of NET.friends) l.push([f.x, f.y, f.col, f.name[0], 0]); return l; };
@@ -101,7 +106,7 @@ const HUD = (() => {
   // street names on the big map, laid along the street. the busy streets go first and nothing prints over anything else
   let chains = null;
   function chain() {
-    const by = new Map(); for (const r of MAP.roads) if (r.n !== undefined && r.c <= 6) { const n = streetName(MAP.names[r.n]); if (!by.has(n)) by.set(n, { n, c: 9, l: [] }); const q = by.get(n); q.c = Math.min(q.c, r.c); q.l.push(r.p); } chains = [];
+    const by = new Map(); for (const r of [MAP, ...TOWNS.here.values()].flatMap(m => m.roads)) if (r.n !== undefined && r.c <= 6) { const n = streetName(MAP.names[r.n]); if (!by.has(n)) by.set(n, { n, c: 9, l: [] }); const q = by.get(n); q.c = Math.min(q.c, r.c); q.l.push(r.p); } chains = [];
     for (const q of by.values()) { const left = q.l.map(p => { const a = []; for (let i = 0; i < p.length; i += 2) a.push([p[i], p[i + 1]]); return a; }), eq = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) < 0.5; while (left.length) { let a = left.pop(), go = true; while (go) { go = false; for (let i = 0; i < left.length; i++) { let b = left[i]; if (eq(a[a.length - 1], b[b.length - 1]) || eq(a[0], b[0])) b = [...b].reverse(); if (eq(a[a.length - 1], b[0])) a = a.concat(b.slice(1)); else if (eq(b[b.length - 1], a[0])) a = b.concat(a.slice(1)); else continue; left.splice(i, 1); go = true; break; } } const d = [0]; for (let i = 1; i < a.length; i++) d.push(d[i - 1] + Math.hypot(a[i][0] - a[i - 1][0], a[i][1] - a[i - 1][1])); chains.push({ n: q.n, c: q.c, p: a, d }); } }
     chains.sort((a, b) => a.c - b.c || b.d[b.d.length - 1] - a.d[a.d.length - 1]);
   }

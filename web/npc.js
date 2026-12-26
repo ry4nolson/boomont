@@ -30,12 +30,17 @@ const NPC = (() => {
   const px = (r, i) => r.p[2 * i], py = (r, i) => r.p[2 * i + 1], lastIdx = r => r.p.length / 2 - 1;
   const carOK = r => r.c <= 6, pedOK = r => r.c >= 2 && r.c <= 9 && r.c !== 5 && r.c !== 8 && !r.z;
   let clock = 0, ctrls = [];
-  hooks.ready.push(() => {
-    for (const r of MAP.roads) { if (r.c > 9) continue; for (let i = 0; i < r.p.length; i += 2) { const k = key(r.p[i], r.p[i + 1]); let a = junction.get(k); if (!a) junction.set(k, a = []); a.push({ r, i: i / 2 }); if (r.c <= 6) minClass.set(k, Math.min(minClass.get(k) ?? 9, r.c)); } }
+  function learn(m) {      // m is boomont, or a town that just showed up
+    for (const r of m.roads) { if (r.c > 9) continue; for (let i = 0; i < r.p.length; i += 2) { const k = key(r.p[i], r.p[i + 1]); let a = junction.get(k); if (!a) junction.set(k, a = []); a.push({ r, i: i / 2 }); if (r.c <= 6) minClass.set(k, Math.min(minClass.get(k) ?? 9, r.c)); } }
     ctrls = MAP.ctrls || []; ctrls.forEach((c, i) => { c.off = (i * 7.3) % CYCLE; });
-    for (const [x, y, c] of MAP.signals || []) control.set(key(x, y), { sig: c });
-    for (const [x, y] of MAP.stops || []) if (!control.has(key(x, y))) control.set(key(x, y), { stop: 1 });
-    for (const [x, y] of MAP.crossings || []) if (!control.has(key(x, y))) control.set(key(x, y), { cross: 1 });
+    for (const [x, y, c] of m.signals || []) control.set(key(x, y), { sig: c });
+    for (const [x, y] of m.stops || []) if (!control.has(key(x, y))) control.set(key(x, y), { stop: 1 });
+    for (const [x, y] of m.crossings || []) if (!control.has(key(x, y))) control.set(key(x, y), { cross: 1 });
+  }
+  hooks.ready.push(() => learn(MAP)); hooks.arrive.push(learn);
+  hooks.leave.push(m => {
+    const gone = new Set(m.roads); for (const l of [m.signals, m.stops, m.crossings]) for (const [x, y] of l) control.delete(key(x, y));
+    for (const r of m.roads) for (let i = 0; i < r.p.length; i += 2) { const k = key(r.p[i], r.p[i + 1]), l = (junction.get(k) || []).filter(q => !gone.has(q.r)); minClass.delete(k); if (!l.length) { junction.delete(k); continue; } junction.set(k, l); for (const { r } of l) if (r.c <= 6) minClass.set(k, Math.min(minClass.get(k) ?? 9, r.c)); }
   });
   function axisOf(c, dx, dy) { const d = Math.abs(((Math.atan2(dy, dx) - ctrls[c].a) % Math.PI + Math.PI) % Math.PI); return d < Math.PI / 4 || d > Math.PI * 3 / 4 ? 0 : 1; }
   window.signalState = (c, axis) => { let t = (clock + ctrls[c].off) % CYCLE; if (axis) t = (t + CYCLE / 2) % CYCLE; return t < GREEN ? "g" : t < GREEN + YELLOW ? "y" : "r"; };
