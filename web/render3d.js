@@ -7,7 +7,7 @@ const env = { hour: 10, wet: 0, rain: 0, cloud: 0.25, target: 0, flash: 0, sepia
 
 const R3 = (() => {
   let FOV = 58;                                  // how hard buildings lean away from the middle of the screen. 45 is mild, 75 is a lot
-  let renderer, scene, camera, sun, hemi, sky, skyMat, envs = [], sigArms = [];
+  let renderer, scene, camera, sun, sunN, hemi, sky, skyMat, envs = [], sigArms = [];
   let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matOcc, matOB, matRay, occA, occB, rayT, matDown, matUp, lmScene, lmMesh, rainMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
   const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let low = null, peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
@@ -184,12 +184,12 @@ const R3 = (() => {
   // these meshes hold everything around you, 360 degrees, and three.js would draw every copy, twice. so each one gets sorted first:
   // copies that can throw a shadow into view, then copies you can only see, and the rest doesn't get drawn or sent to the chip at all.
   // the shadow pass stops after the first bunch
-  const eyes = new THREE.Frustum(), mirE = new THREE.Frustum(), moving = [], kids = [], sx3 = new THREE.Vector3(), sy3 = new THREE.Vector3(), seen = []; let mirOn = false, sunSpan = 0, sunX = 0, sunY = 0, sightN = 0, sightK = "";
+  const eyes = new THREE.Frustum(), mirE = new THREE.Frustum(), moving = [], kids = [], cast_ = [], sx3 = new THREE.Vector3(), sy3 = new THREE.Vector3(), seen = []; let mirOn = false, sunSpan = 0, sunX = 0, sunY = 0, nigh = 0, nighX = 0, nighY = 0, sightN = 0, sightK = "";
   function sight(sd, x, y, span, mirror) {
     eyes.setFromProjectionMatrix(M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); mirOn = !!mirror; if (mirror) mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse));
-    sx3.set(0, 1, 0).cross(sd).normalize(); sy3.copy(sd).cross(sx3); sunX = x * sx3.x + y * sx3.z; sunY = x * sy3.x + y * sy3.z; sunSpan = span + 1;
+    sx3.set(0, 1, 0).cross(sd).normalize(); sy3.copy(sd).cross(sx3); sunX = x * sx3.x + y * sx3.z; sunY = x * sy3.x + y * sy3.z; sunSpan = span + 1; { const p = sunN.target.position; nigh = U.uNighK.value; nighX = p.x * sx3.x + p.y * sx3.y + p.z * sx3.z; nighY = p.x * sy3.x + p.y * sy3.y + p.z * sy3.z; }
     sharp = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; sharpM = mirror ? mirror.projectionMatrix.elements[5] * 88 : 0;
-    const k = camera.matrixWorldInverse.elements.join() + camera.projectionMatrix.elements[0] + "," + camera.projectionMatrix.elements[5] + "," + sunX + "," + sunY + "," + span + LOD.on; if (k !== sightK) { sightK = k; sightN++; }
+    const k = camera.matrixWorldInverse.elements.join() + camera.projectionMatrix.elements[0] + "," + camera.projectionMatrix.elements[5] + "," + sunX + "," + sunY + "," + span + "," + nigh + "," + nighX + "," + nighY + LOD.on; if (k !== sightK) { sightK = k; sightN++; }
   }
   const inside = (f, x, y, z, r) => { for (const p of f.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return true; };
   // how many pixels a meter is at one meter off, for you and for the mirrors
@@ -200,7 +200,7 @@ const R3 = (() => {
     const g = m.geometry; if (m.lod !== undefined && m.lodOf === g) return m.lod; if (m.lod) for (const f of m.lod) if (f) { scene.remove(f); f.dispose(); } m.lod = null; m.lodOf = g; const A = g.attributes, tris = (g.index ? g.index.count : A.position.count) / 3;
     if (m.whole || tris < 100 || m.customDepthMaterial && !(A.grp && A.skI)) return null;
     LOD.ask(g, l => { if (m.lodOf !== g || !m.parent) return; let was = tris; g.simple = l.map(a => new THREE.BufferAttribute(a, 1)); m.lod = g.simple.slice(0, -1).map(ix => {
-      const n = ix.count / 3; if (n > was * 0.75) return null; was = n; const q = new THREE.BufferGeometry(); for (const k in A) if (!m.A[k]) q.setAttribute(k, A[k]); q.setIndex(ix); q.simple = g.simple; q.boundingSphere = g.boundingSphere; const f = new THREE.InstancedMesh(q, m.material, m.max); f.instanceMatrix.setUsage(THREE.DynamicDrawUsage); f.frustumCulled = false; f.receiveShadow = m.receiveShadow; f.renderOrder = m.renderOrder; f.customDepthMaterial = m.customDepthMaterial; f.count = f.casts = f.shown = 0; f.tris = n; f.bufs = [f.instanceMatrix];
+      const n = ix.count / 3; if (n > was * 0.75) return null; was = n; const q = new THREE.BufferGeometry(); for (const k in A) if (!m.A[k]) q.setAttribute(k, A[k]); q.setIndex(ix); q.simple = g.simple; q.boundingSphere = g.boundingSphere; const f = new THREE.InstancedMesh(q, m.material, m.max); f.instanceMatrix.setUsage(THREE.DynamicDrawUsage); f.frustumCulled = false; f.receiveShadow = m.receiveShadow; f.renderOrder = m.renderOrder; f.customDepthMaterial = m.customDepthMaterial; f.count = f.casts = f.nigh = f.shown = 0; f.tris = n; f.bufs = [f.instanceMatrix];
       for (const k in m.A) { const b = new THREE.InstancedBufferAttribute(new Float32Array(m.A[k].array.length), m.A[k].itemSize); b.setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, b); f.bufs.push(b); } f.order = new Uint16Array(m.max); f.pile = true; f.name = m.name && m.name + " simple"; kids.push(f); scene.add(f); return f; }); m.lodTris = tris; });
     m.addEventListener("dispose", () => { for (const f of m.lod || []) if (f) { scene.remove(f); f.dispose(); kids.splice(kids.indexOf(f), 1); } m.lod = null; }); return null;
   }
@@ -211,15 +211,15 @@ const R3 = (() => {
     for (let i = 0; i < n; i++) {
       pass_[i] = 0; if (all) { pass_[i] = 4; tally[0]++; any++; continue; } if (mir ? m.hide || m.close : m.skip && m.skip[i]) continue; const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], big = Math.sqrt(Math.max(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10])), R = m.reach * big;
       if (mir) { if (!inside(mirE, x, y, z, R)) continue; pass_[i] = 8; }
-      else if (m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) pass_[i] = 4;
+      else if (m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) pass_[i] = nigh && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - nighX) < NIGH + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - nighY) < NIGH + R ? 20 : 4;
       else if (!m.hide && inside(eyes, x, y, z, R)) pass_[i] = 8; else continue;
       any++; let k = 0; if (L) { const d = Math.max(0.5, Math.hypot(x - e[12], y - e[13], z - e[14]) - R), miss = big * px / d; if (L[1] && LOD.OFF[1] * miss < LOD.PX) k = 2; else if (L[0] && LOD.OFF[0] * miss < LOD.PX) k = 1; } pass_[i] |= k; tally[k]++;
     }
     // a version nobody much needs isn't worth another trip to the chip. those go in with the next better one
     let to2 = 2, to1 = 1; if (L) { const T = [m.lodTris, L[0] ? L[0].tris : m.lodTris]; if (tally[2] && tally[2] * (T[1] - L[1].tris) < 800) { to2 = L[0] ? 1 : 0; tally[to2] += tally[2]; tally[2] = 0; } if (tally[1] && tally[1] * (T[0] - T[1]) < 800) { to1 = 0; tally[0] += tally[1]; tally[1] = 0; if (to2 === 1) to2 = 0; } }
     for (let k = 0; k < 3; k++) {
-      const f = k ? m.lod && m.lod[k - 1] : m; if (!f) continue; const order = f.order; let s = 0, v = 0; seen.length = 0; if (tally[k]) for (let i = 0; i < n; i++) { const q = pass_[i]; if (!q) continue; const w = q & 3; if ((w === 2 ? to2 : w === 1 ? to1 : 0) !== k) continue; if (q & 4) order[s++] = i; else seen[v++] = i; }
-      for (let i = 0; i < v; i++) order[s + i] = seen[i]; f.casts = s; f.count = s + v; f.shown = m.hide && !(all && FLOOD.y) ? 0 : f.count; f.visible = f.count > 0; if (k) { f.layers.mask = m.layers.mask; f.castShadow = m.castShadow; } if (!f.count) continue;
+      const f = k ? m.lod && m.lod[k - 1] : m; if (!f) continue; const order = f.order; let s = 0, v = 0, c = 0; seen.length = 0; cast_.length = 0; if (tally[k]) for (let i = 0; i < n; i++) { const q = pass_[i]; if (!q) continue; const w = q & 3; if ((w === 2 ? to2 : w === 1 ? to1 : 0) !== k) continue; if (q & 16) order[s++] = i; else if (q & 4) cast_[c++] = i; else seen[v++] = i; }
+      f.nigh = s; for (let i = 0; i < c; i++) order[s++] = cast_[i]; for (let i = 0; i < v; i++) order[s + i] = seen[i]; f.casts = s; f.count = s + v; f.shown = m.hide && !(all && FLOOD.y) ? 0 : f.count; f.visible = f.count > 0; if (k) { f.layers.mask = m.layers.mask; f.castShadow = m.castShadow; } if (!f.count) continue;
       f.bufs.forEach((b, j) => { const q = b.itemSize, d = b.array, g = m.src[j]; for (let i = 0; i < f.count; i++) { let o = order[i] * q, t = i * q; for (let h = 0; h < q; h++) d[t++] = g[o++]; } b.updateRange.offset = 0; b.updateRange.count = f.count * q; b.needsUpdate = true; });
     }
     m.sightN = sightN;
@@ -297,10 +297,12 @@ const R3 = (() => {
     renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: "high-performance" });
     renderer.shadowMap.enabled = true; { const f = renderer.shadowMap.render, piles = g => { for (const m of moving) g(m); for (const m of kids) g(m); };
       // one dot of the shadow picture is about 9 cm on the ground when you're down low, so shadows come off the simplest version no matter how close you are
-      renderer.shadowMap.render = (...a) => { const swap = [], rough = sun.shadow.camera.right * 2 / quality.shadow > 0.07; piles(m => { m.count = m.casts; const g = m.geometry, q = g.simple; if (LOD.on && rough && q && m.casts) { swap.push(g, g.index); g.index = q[q.length - 1]; } }); f.apply(renderer.shadowMap, a); for (let i = 0; i < swap.length; i += 2) swap[i].index = swap[i + 1]; piles(m => { m.count = m.shown; }); }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
+      renderer.shadowMap.render = (...a) => { const swap = [], rough = sun.shadow.camera.right * 2 / quality.shadow > 0.07; piles(m => { m.count = m.casts; const g = m.geometry, q = g.simple; if (LOD.on && rough && q && m.casts) { swap.push(g, g.index); g.index = q[q.length - 1]; } }); f.apply(renderer.shadowMap, a); for (let i = 0; i < swap.length; i += 2) swap[i].index = swap[i + 1]; if (U.uNighK.value && a[0].length) { piles(m => { m.count = m.nigh || 0; }); f.call(renderer.shadowMap, [sunN], a[1], a[2]); U.uNighM.value.copy(sunN.shadow.matrix); } piles(m => { m.count = m.shown; }); }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
     $("gl").appendChild(renderer.domElement);
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 3000);
-    hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target); for (const l of [hemi, sun]) l.layers.enable(4); shadowRoom();
+    hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target); for (const l of [hemi, sun]) l.layers.enable(4); shadowRoom(sun);
+    // a second shadow picture for just the street around you, three times as sharp. not in the scene, it only takes the picture (nighAt, and SHADE in shaders.js)
+    sunN = new THREE.DirectionalLight(); sunN.castShadow = true; sunN.shadow.mapSize.set(4, 4); sunN.shadow.bias = 0; { const c = sunN.shadow.camera; c.left = c.bottom = -NIGH; c.right = c.top = NIGH; c.near = 20; c.far = 640; } shadowRoom(sunN); U.uNigh.value = sunN.shadow.map.texture;
     WORLD.init(scene, renderer); PHOTO.init(renderer);
     skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uStars: { value: 0 }, uOver: { value: 0 }, uTime: U.uT, uN: U.uNoise }, vertexShader: "varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }", fragmentShader: SKY_FRAG });
     sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), skyMat); sky.frustumCulled = false; sky.renderOrder = 50;      // after everything solid, so it only gets drawn where you can see it
@@ -330,14 +332,20 @@ const R3 = (() => {
     for (let i = 2; i <= 6; i++) bloomA.push(new THREE.WebGLRenderTarget(Math.max(2, w >> i), Math.max(2, h >> i), { type: THREE.HalfFloatType, depthBuffer: false }));      // starts at a quarter of the screen. the half size one cost more than the rest put together
   }
   // the shadow map, as a depth picture the chip can compare against by itself. shaders.js reads it four times where three.js would take 16
-  let shadowOld = null; const uUnder = { value: 0 };      // uUnder: no contact shadows on this level, so the dark patch under a car does more of it
-  function shadowRoom() {
-    if (shadowOld) shadowOld(); const n = sun.shadow.mapSize.x, m = new THREE.WebGLRenderTarget(n, n, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), d = m.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType), color = m.texture;
+  const NIGH = 17, uUnder = { value: 0 };      // uUnder: no contact shadows on this level, so the dark patch under a car does more of it
+  function shadowRoom(sun) {
+    if (sun.old) sun.old(); const n = sun.shadow.mapSize.x, m = new THREE.WebGLRenderTarget(n, n, { format: THREE.RedFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), d = m.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedIntType), color = m.texture;
     d.minFilter = d.magFilter = THREE.LinearFilter; d.compareFunction = THREE.LessEqualCompare; renderer.setRenderTarget(m);
     { const gl = renderer.getContext(); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.drawBuffers([gl.NONE]); gl.deleteTexture(renderer.properties.get(color).__webglTexture); } renderer.setRenderTarget(null);      // three.js wants a color picture on there too. nobody looks at it, and it's 4 mb
-    m.texture = d; sun.shadow.map = m; shadowOld = () => { m.texture = color; d.dispose(); m.dispose(); };      // three.js hands the shaders whatever .texture is
+    m.texture = d; sun.shadow.map = m; sun.old = () => { m.texture = color; d.dispose(); m.dispose(); };      // three.js hands the shaders whatever .texture is
   }
-  function setQuality(q) { Object.assign(quality, q); U.uKeen.value = quality.keen; uUnder.value = quality.occ ? 0 : 1; if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) shadowRoom(); } resize(); }
+  // the sharp one goes a little ahead of you, snapped to its own dots so the edges don't crawl. down low only: from up top the big one's already fine, and the driver's seat has no room to spare
+  function nighAt(focus, lo, sd) {
+    U.uNighK.value = quality.nigh && lo > 0.6 && !COCKPIT.on && !env.cine ? 1 : 0; if (!U.uNighK.value) return;
+    sx3.set(0, 1, 0).cross(sd).normalize(); sy3.copy(sd).cross(sx3); const t = NIGH * 2 / quality.nigh, p = sunN.target.position.set(focus.x + Math.sin(camYaw) * 3.5, focus.z || 0, focus.y - Math.cos(camYaw) * 3.5), a = p.dot(sx3), b = p.dot(sy3); p.addScaledVector(sx3, Math.round(a / t) * t - a).addScaledVector(sy3, Math.round(b / t) * t - b);
+    sunN.position.copy(p).addScaledVector(sd, 300); sunN.updateMatrixWorld(); sunN.target.updateMatrixWorld();
+  }
+  function setQuality(q) { Object.assign(quality, q); U.uKeen.value = quality.keen; uUnder.value = quality.occ ? 0 : 1; if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) shadowRoom(sun); } { const n = quality.nigh || 4; if (sunN && sunN.shadow.mapSize.x !== n) { sunN.shadow.mapSize.set(n, n); shadowRoom(sunN); U.uNigh.value = sunN.shadow.map.texture; U.uNighK.value = 0; } } resize(); }
   function setSky(u, d, h, over) { const g = over * 0.75, lum = (d[7][0] + d[7][1] + d[7][2]) / 3; u.uTop.value.setRGB(...d[6].map(v => lerp(v, lum * 0.36, g))); u.uHor.value.setRGB(...d[7].map(v => lerp(v, lum * 0.55, g))); u.uSun.value.copy(sunSeen(h)); u.uSunC.value.setRGB(...at(GLOW, h)); u.uStars.value = clamp((darkAt(h) - 0.55) * 2.4, 0, 1) * (1 - over); u.uOver.value = over; }
   // about how bright a sky is, down low and up top, with the sun spread around in it
   function skyNow(u) { const f = c => ["r", "g", "b"].map(k => c[k] + u.uSunC.value[k] * 0.023); return [f(u.uHor.value), f(u.uTop.value)]; }
@@ -405,7 +413,7 @@ const R3 = (() => {
     const top = Math.min(260, Math.hypot(Wd, Hd) / 2 / scale + (mode ? 40 : 14)), span = lerp(top, 95, lo), cx = env.cine ? vx : lerp(camX, focus.x + Math.sin(camYaw) * 55, lo), cy = env.cine ? vy : lerp(camY - (mode === 1 ? 22 : 0), focus.y - Math.cos(camYaw) * 55, lo), tx = span * 2 / quality.shadow * 4, sxx = Math.round(cx / tx) * tx, syy = Math.round(cy / tx) * tx;
     sun.position.set(sxx + sd.x * 300, sd.y * 300, syy + sd.z * 300); sun.target.position.set(sxx, 0, syy); const sc = sun.shadow.camera; if (sc.right !== span) { sc.left = sc.bottom = -span; sc.right = sc.top = span; sc.near = 20; sc.far = 640; sc.updateProjectionMatrix(); }
     U.uHeat.value = far && !env.cine ? lo * (1 - night) * (1 - over) * (1 - env.wet) * clamp(1 - Math.abs(H - 14.5) / 4, 0, 1) : 0;      // only from down low. from up top it just looks broken
-    const mirror = COCKPIT.look(focus, quality.mir || 0); sight(sd, sxx, syy, span, mirror);
+    const mirror = COCKPIT.look(focus, quality.mir || 0); nighAt(focus, lo, sd); sight(sd, sxx, syy, span, mirror);
     // light map window
     PHOTO.update(cx, cy);
     const lh = Math.ceil(lerp(top * 1.02 + 10, 210, lo) / 8) * 8 + 4, lt = lh / 12; U.uLMc.value.set(Math.round(cx / lt) * lt, Math.round(cy / lt) * lt, lh); wetStart(focus, lo);      // it moves 32 texels at a time, or the soft copies of it crawl

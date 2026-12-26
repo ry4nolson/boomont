@@ -277,7 +277,7 @@ two halves. the stress test finds out what a real phone or computer can take, an
 
 the scenes are a list at the bottom of `web/movie.js`: a few spots to drive through, how fast, what time, and which shots. it finds the streets itself, so the map can change. if it can't get through, it skips that scene and the results say so. to add one, copy a line. keep it away from anybody's house.
 
-`?stress=lab` is the old one with no movie, for finding out what costs what. every graphics level, behind the car again with contact shadows on, no glow, half the pixels and no grass, a wet night, then cars and people, draw calls and triangles till it breaks, then a drive. it slows down behind traffic and swings around anybody who won't move.
+`?stress=lab` is the old one with no movie, for finding out what costs what. every graphics level, behind the car again with no sharp shadows, contact shadows on, no glow, half the pixels and no grass, a wet night, then cars and people, draw calls and triangles till it breaks, then a drive. it slows down behind traffic and swings around anybody who won't move.
 
 `?stress=room` finds out how much memory a phone has. it piles up 64 mb of pictures at a time till the page dies. it's supposed to crash. open the same link again and it says how far it got.
 
@@ -344,6 +344,8 @@ wall dirt is in the same file: it runs down from the top of the wall for a coupl
 "skip to" in the pause menu runs the clock ahead in a few seconds (`skip` and `leapTo` in main.js). it won't during a job. with friends around it goes to whoever's clock it is and everybody follows.
 
 **the top level.** `top` in `Q` (main.js) is for computers with room to spare. it gets shadows twice as sharp and sun shafts (`RAY_FRAG`, a quarter size pass that walks from every pixel toward the sun and counts open sky). phones start one level down and don't pay for any of it. the daytime color grade is in `COMPOSITE_FRAG` and everybody gets that one, it's about free.
+
+**sharp shadows by you.** the sun's shadow picture covers 190 meters, so on a phone one dot of it is about 9 cm and everything came out as a blob. `sunN` in render3d.js takes a second one of just the 34 meters around you, about 3 cm a dot. every pixel reads one or the other (`SHADE` in shaders.js), never both except in a thin ring where they meet, so what it costs is mostly drawing the stuff close to you one more time. `nigh` in `Q` (main.js) is how big the picture is, 0 is off. the two highest levels have it, and only down low. not from up top, not in the driver's seat.
 
 **contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on. only the top level has it. phones start one level down, and reading the depth back costs them a lot, so there the dark patch under each car (`under` in render3d.js) gets bigger instead. the driver's seat skips it.
 
