@@ -6,6 +6,8 @@ const HELD = (() => {
   const P = PART;
   // a bar that's narrower on top but the same length all the way up. y is the bottom, z the middle
   const bar = (m, y, z, w, h, l, t, k = 0.8) => m.loft([-1, 1].map(e => [[-w / 2, y, z + e * l / 2], [w / 2, y, z + e * l / 2], [w / 2 * k, y + h, z + e * l / 2], [-w / 2 * k, y + h, z + e * l / 2]]), t);
+  // a plain yellow (100 and up is a color, shaders.js), and the one that's dull and takes whatever color it's given
+  const BUTTER = 100 + 28 * 1024 + 22 * 32 + 8, SKIN = 13;
   // the grip's at 0, the barrel points down +z, up is +y, in meters
   const MAKE = {
     pistol(m) {
@@ -29,14 +31,23 @@ const HELD = (() => {
     phone(m) { m.box(0.055, 0, 0.03, 0.165, 0.08, 0.01, P.black); m.box(0.055, 0.005, 0.0235, 0.15, 0.07, 0.003, P.head); m.box(0.115, 0.05, 0.037, 0.03, 0.022, 0.006, P.alloy); },
     // the mayor's, for ribbons (ron.js). two feet long
     scissors(m) { for (const k of [-1, 1]) { m.loft([[0.02, 0.05, 0.028], [0.3, 0.03, 0.026], [0.62, 0.006, 0.004]].map(([z, x, w]) => [[k * x - w, 0.03 + k * 0.004, z], [k * x + w, 0.03 + k * 0.004, z], [k * x + w, 0.038 + k * 0.004, z], [k * x - w, 0.038 + k * 0.004, z]]), P.chrome); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; m.box(k * 0.06 + Math.cos(a) * 0.055, 0.022, -0.06 + Math.sin(a) * 0.075, 0.036, 0.024, 0.05, P.tail); } } m.cyl(0, 0.036, 0.06, 0.016, 0.03, "y", P.alloy, 8); },
-    // goes with the costume (suit.js). it's yellow, and it's as long as your arm
-    comb(m) { m.box(0, 0.022, 0.13, 0.012, 0.03, 0.4, P.paint); for (const z of [-0.064, 0.324]) m.box(0, -0.018, z, 0.012, 0.07, 0.012, P.paint); for (let i = 0; i < 40; i++) m.box(0, -0.02, -0.05 + i * 0.0093, 0.007, 0.06, 0.0042, P.paint); },
+    // goes with the costume (suit.js). it's yellow, and it's as long as your arm. these two sit in the wrist's own space, arm straight out: the hand goes
+    // toward -x, the back of it's up, the thumb's at +z. comb and hand get put down together, so the fingers always go around it
+    comb(m) { const x = -0.076, y = -0.034; bar(m, y - 0.015, 0.17, 0.013, 0.03, 0.45, BUTTER, 0.7); for (const z of [0.068, 0.389]) m.box(0, y - 0.082, z, 0.011, 0.07, 0.012, BUTTER); for (let i = 0; i < 33; i++) m.box(0, y - 0.076, 0.08 + i * 0.0093, 0.007, 0.064, 0.0042, BUTTER); for (let i = 0; i < m.p.length; i += 3) m.p[i] += x; },
+    // everybody's own hand is stuck open, so whoever's holding the comb gets this one, in their color (people.js folds theirs away)
+    fist(m) {
+      const N = 10, tube = l => { const at = l.map(q => q.slice(0, 3)), rings = l.map(([f, u, z, r, w = r], i) => { const a = at[Math.max(0, i - 1)], b = at[Math.min(l.length - 1, i + 1)], d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), s = new THREE.Vector3(0, 0, 1).addScaledVector(d, -d.z).normalize(), n = new THREE.Vector3().crossVectors(d, s); return Array.from({ length: N }, (_, k) => { const c = Math.cos(k / N * TAU) * w, e = Math.sin(k / N * TAU) * r; return [-(f + s.x * c + n.x * e) * 10, (u + s.y * c + n.y * e) * 10, (z + s.z * c + n.z * e) * 10]; }); }); m.loft(rings, SKIN); };
+      const curve = (l, n) => { const c = new THREE.CatmullRomCurve3(l.map(q => new THREE.Vector3(q[0], q[1], q[2]))); return Array.from({ length: n + 1 }, (_, i) => { const t = i / n, k = t * (l.length - 1), j = Math.min(l.length - 2, k | 0), v = c.getPoint(t); return [v.x, v.y, v.z, lerp(l[j][3], l[j + 1][3], k - j)]; }); }, tip = l => { const [a, b] = l.slice(-2), d = [0, 1, 2].map(i => b[i] - a[i]), k = b[3] / Math.hypot(...d); return [...l, ...[[0.5, 0.86], [0.85, 0.5], [0.98, 0.15]].map(([s, r]) => [...[0, 1, 2].map(i => b[i] + d[i] * k * s), b[3] * r])]; };
+      tube([[-0.07, 0, 0, 0.022, 0.027], [-0.02, 0, 0, 0.023, 0.029], [0.012, 0, 0.001, 0.026, 0.036], [0.045, 0.001, 0.001, 0.025, 0.043], [0.075, 0, 0.001, 0.021, 0.043], [0.092, -0.004, 0.001, 0.014, 0.038]]);
+      for (const [z, k] of [[0.033, 0.97], [0.011, 1.04], [-0.011, 1], [-0.032, 0.86]]) tube(tip(curve([[0.07, 0.002, z, 0.0115 * k], [0.094 * (0.5 + k / 2), 0.002, z, 0.0125 * k], [0.116 * (0.6 + k * 0.4), -0.022, z, 0.0108 * k], [0.106, -0.052, z * 0.97, 0.0112 * k], [0.08, -0.063, z * 0.95, 0.0098 * k], [0.06, -0.054, z * 0.94, 0.0088 * k]], 13)));
+      tube(tip(curve([[0.004, -0.008, 0.024, 0.018], [0.034, -0.03, 0.046, 0.0165], [0.066, -0.058, 0.05, 0.0135], [0.088, -0.077, 0.037, 0.0125], [0.1, -0.08, 0.02, 0.0105]], 10)));
+    },
   };
   // where the grip goes, from the wrist, once the hand's lined up with the barrel: right, up, ahead, and how big. townspeople all have the same hand,
   // so theirs goes by its length. the crew's hands are all different, so those are by eye
   const GRIP = { adam: [0, 0.03, 0.11, 1.1], madi: [0.02, 0.03, 0.09, 1.05], louis: [0.018, 0.015, 0.045, 0.8], daryl: [0.005, 0, 0.075, 1], sara: [0.01, -0.005, 0.065, 1], jessica: [0.01, -0.005, 0.065, 1], mary: [0.009, -0.005, 0.062, 0.95], monica: [0.012, -0.005, 0.06, 0.95], corky: [0.02, 0.02, 0.08, 1], ron: [0.02, -0.03, 0.08, 1] };
   const meshes = {}, M = new THREE.Matrix4(), H = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
-  function init(inst) { const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.5 }), { veh: 1, inst: 1, held: 1 }); for (const k in MAKE) { const m = new Mesh3(); MAKE[k](m); meshes[k] = inst(m.geometry(), mat, 48, [["iCol", 3], ["iSt", 4]]); } }
+  function init(inst) { const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.5 }), { veh: 1, inst: 1, held: 1 }); for (const k in MAKE) { const m = new Mesh3(); MAKE[k](m); const g = m.geometry(k === "fist" ? 0.2 : 0.7); if (k === "fist") g.scale(0.1, 0.1, 0.1); meshes[k] = inst(g, mat, 48, [["iCol", 3], ["iSt", 4]]); } }
   // how the gun sits in somebody's hand before any bones move. aim is which way the hand turns in the aiming move, so that's when it points dead ahead
   function hold(p, aim) {
     const J = p.J, A = p.A; Q.set(...aim).multiply(new THREE.Quaternion(A[56], A[57], A[58], A[59])).invert();
@@ -45,8 +56,20 @@ const HELD = (() => {
   }
   // body: where they stand. buf and o: their bones, and where their row starts
   function put(kind, p, aim, body, buf, o) {
+    if (kind === "comb") return comb(p, body, buf, o);
     const m = meshes[kind] || meshes.pistol; if (!m || m.count >= m.max) return; const h = p.hold || (p.hold = hold(p, aim)); o += 14 * 12;
-    H.set(buf[o], buf[o + 1], buf[o + 2], buf[o + 3], buf[o + 4], buf[o + 5], buf[o + 6], buf[o + 7], buf[o + 8], buf[o + 9], buf[o + 10], buf[o + 11], 0, 0, 0, 1); m.setMatrixAt(m.count, M.copy(body).multiply(H).multiply(h)); if (kind === "comb") m.A.iCol.setXYZ(m.count, 1, 0.68, 0.06); else m.A.iCol.setXYZ(m.count, 0.1, 0.1, 0.1); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++;
+    H.set(buf[o], buf[o + 1], buf[o + 2], buf[o + 3], buf[o + 4], buf[o + 5], buf[o + 6], buf[o + 7], buf[o + 8], buf[o + 9], buf[o + 10], buf[o + 11], 0, 0, 0, 1); m.setMatrixAt(m.count, M.copy(body).multiply(H).multiply(h)); m.A.iCol.setXYZ(m.count, 0.1, 0.1, 0.1); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++;
+  }
+  // what color their hands are, off their own picture
+  const PALE = [0.5, 0.25, 0.16]; function skin(p) {
+    if (p.palm) return p.palm; const g = p.m[0].geometry.attributes, map = p.m[0].material.map, img = map && map.image; if (!img || !img.width || p.skin) return p.palm = PALE; const c = document.createElement("canvas"), N = 256, sum = [0, 0, 0]; let n = 0; c.width = c.height = N;
+    const x = c.getContext("2d", { willReadFrequently: true }); try { x.drawImage(img, 0, 0, N, N); const d = x.getImageData(0, 0, N, N).data; for (let i = 0; i < g.grp.count; i++) { let w = 0; for (let k = 0; k < 4; k++) if (g.skI.array[i * 4 + k] === 14 || g.skI.array[i * 4 + k] === 15) w += g.skW.array[i * 4 + k]; if (w < 230 || g.grp.array[i] > 0) continue; const o = ((clamp(g.uv.array[i * 2 + 1] / 65535 * N, 0, N - 1) | 0) * N + (clamp(g.uv.array[i * 2] / 65535 * N, 0, N - 1) | 0)) * 4; n++; for (let e = 0; e < 3; e++) sum[e] += Math.pow(d[o + e] / 255, 2.2); } } catch (e) { n = 0; }
+    const top = Math.max(...sum) / 0.46; return p.palm = n ? sum.map(v => v / Math.max(n, top)) : PALE;      // any brighter and it comes out white
+  }
+  function comb(p, body, buf, o) {
+    const J = p.J, A = p.A, len = Math.hypot(J[45] - J[42], J[46] - J[43], J[47] - J[44]), h = p.fist || (p.fist = new THREE.Matrix4().compose(V.set(J[42], J[43], J[44]), Q.set(A[56], A[57], A[58], A[59]).invert(), S.setScalar(clamp(len / 0.1, 0.72, 1.2)))); o += 14 * 12;
+    H.set(buf[o], buf[o + 1], buf[o + 2], buf[o + 3], buf[o + 4], buf[o + 5], buf[o + 6], buf[o + 7], buf[o + 8], buf[o + 9], buf[o + 10], buf[o + 11], 0, 0, 0, 1); M.copy(body).multiply(H).multiply(h);
+    const c = skin(p); for (const k of ["comb", "fist"]) { const m = meshes[k]; if (m.count >= m.max) continue; m.setMatrixAt(m.count, M); m.A.iCol.setXYZ(m.count, ...c); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++; }
   }
   const KINDS = Object.keys(MAKE);
   return { init, put, KINDS, GRIP, clear() { for (const k in meshes) meshes[k].count = 0; }, done(f) { for (const k in meshes) f(meshes[k]); } };

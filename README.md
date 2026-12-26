@@ -587,7 +587,7 @@ a big fuzzy green costume with lips, two eyes that don't agree, a mane, a pocket
 
 the mission starts on 11th hour south of colder. chase the thing down colder in animal control's truck (you can't hurt it, it bounces), comb out whoever's in there (tap punch), and then you're the one everybody's calling in.
 
-it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one to fit somebody's bones the first time they put it on. `body` is what's left of them inside: face, hands, shins and feet. everything else gets left out so a cape or a belly can't poke through. `p.suit = 1` puts it on anybody. `node tools/suitcheck.js` checks all of it in 20 seconds, everybody we've got included.
+it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one to fit somebody's bones the first time they put it on. `body` is what's left of them inside: face, hands, shins and feet. everything else gets left out so a cape or a belly can't poke through. everybody's own hand is stuck open, so whoever's holding the comb gets a different one, `fist` in guns.js, in the color of their own (off their picture), and theirs gets folded away. `p.suit = 1` puts it on anybody. `node tools/suitcheck.js` checks all of it in 20 seconds, everybody we've got included.
 
 ## tattoo shops
 
