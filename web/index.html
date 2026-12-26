@@ -86,7 +86,7 @@
   #low { position: absolute; left: 50%; bottom: calc(34px + var(--sb)); transform: translateX(-50%); width: max(300px, min(620px, calc(100vw - 800px))); display: grid; justify-items: center; gap: 10px; text-align: center; }
   #obj { font-size: 24px; line-height: 1.15; text-wrap: balance; background: rgba(10,10,12,.6); padding: 7px 16px 8px; border-radius: 4px; }
   #scan { background: rgba(8,14,12,.8); border-left: 3px solid #6fe0a8; padding: 6px 14px 7px; border-radius: 3px; font-size: 20px; line-height: 1.2; text-align: left; text-wrap: balance; max-width: 560px; } #scan b { color: #6fe0a8; font-weight: 800; margin-right: 4px; } #scan.other b { color: var(--dim); } body.touch #scan { font-size: 15px; padding: 3px 10px 4px; background: rgba(8,14,12,.6); }
-  #post { background: rgba(18,24,38,.86); border-left: 3px solid #6ea8ff; padding: 7px 14px 8px; border-radius: 3px; text-align: left; font-size: 20px; line-height: 1.2; max-width: 520px; animation: post .25s; } #post b { color: #8dbaff; font-weight: 800; } #post p { margin: 0; text-wrap: balance; } #post small { display: block; color: var(--dim); font-size: 15px; margin-top: 2px; } @keyframes post { 0% { opacity: 0; transform: translateY(8px); } } body.touch #post { font-size: 15px; padding: 4px 10px 5px; background: rgba(18,24,38,.72); } body.touch #post small { font-size: 13px; margin: 0; } body.touch #low:has(#post:not([hidden])) #scan { display: none; }
+  #post { background: rgba(18,24,38,.86); border-left: 3px solid #6ea8ff; padding: 7px 14px 8px; border-radius: 3px; text-align: left; font-size: 20px; line-height: 1.2; max-width: 520px; animation: post .25s; } #post b { color: #8dbaff; font-weight: 800; } #post.ron { border-left-color: #e8b83a; } #post.ron b { color: #f2cf6b; } #post p { margin: 0; text-wrap: balance; } #post small { display: block; color: var(--dim); font-size: 15px; margin-top: 2px; } @keyframes post { 0% { opacity: 0; transform: translateY(8px); } } body.touch #post { font-size: 15px; padding: 4px 10px 5px; background: rgba(18,24,38,.72); } body.touch #post small { font-size: 13px; margin: 0; } body.touch #low:has(#post:not([hidden])) #scan { display: none; }
   #hint, #toast { background: rgba(10,10,12,.72); padding: 6px 14px 7px; border-radius: 4px; font-size: 19px; } #toast { opacity: 0; transform: translateY(6px); transition: .2s; } #toast.on { opacity: 1; transform: none; } #hint { color: var(--sodium); } #again { pointer-events: auto; background: rgba(255,176,58,.92); color: #17120a; text-shadow: none; padding: 9px 18px 11px; min-height: 44px; border-radius: 4px; font-size: 20px; font-weight: 800; } #low:has(#again:not([hidden])) { z-index: 2; } #hud button#again:hover { color: #17120a; }
   #shop { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px 10px 10px; border-radius: 6px; background: rgba(10,10,12,.72); font-size: 19px; } #shop[hidden] { display: none; } @media (max-width: 639px), (max-width: 859px) and (max-height: 560px) { #shop { font-size: 17px; } #shop button { padding: 4px 9px 6px !important; } } #shop div { grid-column: 1 / -1; color: var(--sodium); } #shop button { pointer-events: auto; min-height: 44px; padding: 4px 14px 6px; border-radius: 4px; background: rgba(255,255,255,.13); font-weight: 800; white-space: nowrap; } #shop .no { color: var(--dim); } #shop .on { background: rgba(255,176,58,.92); color: #17120a; text-shadow: none; } #low:has(#shop:not([hidden])) { z-index: 2; }
   #mapgo i { display: none; font-style: normal; opacity: .6; } body.pad #mapgo i { display: inline; } body.pad #pause :is(button, input):focus, #pause :is(button, input):focus-visible { outline: 3px solid var(--sodium); outline-offset: 5px; border-radius: 3px; }
@@ -331,6 +331,7 @@ const LOAD = (() => {
 <script src="flood.js"></script>
 <script src="guns.js"></script>
 <script src="purse.js"></script>
+<script src="hat.js"></script>
 <script src="people.js"></script>
 <script src="photo.js"></script>
 <script src="landmarks.js"></script>
@@ -343,6 +344,7 @@ const LOAD = (() => {
 <script src="seats.js"></script>
 <script src="glide.js"></script>
 <script src="gantry.js"></script>
+<script src="boards.js"></script>
 <script src="render3d.js"></script>
 <script src="far.js"></script>
 <script src="traffic.js"></script>
@@ -366,6 +368,7 @@ const LOAD = (() => {
 <script src="aliens.js"></script>
 <script src="pick.js"></script>
 <script src="corky.js"></script>
+<script src="ron.js"></script>
 <script src="net.js"></script>
 <script src="wear.js"></script>
 <script src="awake.js"></script>

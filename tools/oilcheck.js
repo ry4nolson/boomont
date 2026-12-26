@@ -10,7 +10,7 @@ function setup(crime) {      // same dice every time, frames stepped by hand, no
 function run(crime) {
   const out = [], S = GAME.S, say = (what, ok, more = "") => out.push([what, !!ok, String(more)]), toast = () => document.getElementById("toast").textContent, step = s => __k.step(Math.round(s * 60));
   R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; env.trafficMul = 0; MAIN.play(); step(1); env.hour = 14; env.frozen = 1;
-  const mine = () => people.filter(p => p.oils), go = (s, d = 6) => { if (car !== player) GAME.leave(true); Object.assign(player, { x: s.x - Math.sin(s.a) * d, y: s.y + Math.cos(s.a) * d, z: 0, vx: 0, vy: 0 }); camX = player.x; camY = player.y; };
+  const mine = () => people.filter(p => p.oils === "her" || p.oils === "him"), go = (s, d = 6) => { if (car !== player) GAME.leave(true); Object.assign(player, { x: s.x - Math.sin(s.a) * d, y: s.y + Math.cos(s.a) * d, z: 0, vx: 0, vy: 0 }); camX = player.x; camY = player.y; };
   const listen = t => { const l = []; for (let k = 0; k < t * 6; k++) { __k.step(10); const w = toast(); if (w !== l[l.length - 1]) l.push(w); } return l; };
   for (const s of OILS.SPOTS) {
     say(`${s.n} is on the map there`, MAP.pois.some(p => parody(p) === s.n && Math.hypot(p.x - s.x, p.y - s.y) < 110)); go(s); step(0.5); const p = OILS.pair; say(`she's at ${s.n}`, p && p.s === s && mine().length === 2, mine().length); say("nobody's standing in a wall", p && !buildingAt(p.her.x, p.her.y) && !buildingAt(p.him.x, p.him.y));

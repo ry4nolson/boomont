@@ -25,8 +25,10 @@ const HELD = (() => {
       m.loft([[-0.06, 0.066, 0.012, 0.016], [-0.12, 0.034, -0.026, 0.016], [-0.2, 0.026, -0.05, 0.017], [-0.36, 0.022, -0.1, 0.019]].map(([z, t, b, w]) => [[-w, b, z], [w, b, z], [w, t, z], [-w, t, z]]), P.wood); m.box(0, -0.1, -0.368, 0.038, 0.124, 0.016, P.rubber);
       m.box(0, -0.022, 0.03, 0.008, 0.004, 0.06, P.gun);
     },
-    // not a gun. the councilman's always filming something (corky.js). held sideways, the bright side faces him. keep it last, net.js counts the ones before it
+    // not a gun. the councilman's always filming something (corky.js). held sideways, the bright side faces him. keep these last, net.js counts the ones before them
     phone(m) { m.box(-0.05, 0, 0.03, 0.165, 0.08, 0.01, P.black); m.box(-0.05, 0.005, 0.0235, 0.15, 0.07, 0.003, P.head); m.box(-0.11, 0.05, 0.037, 0.03, 0.022, 0.006, P.alloy); },
+    // the mayor's, for ribbons (ron.js). two feet long
+    scissors(m) { for (const k of [-1, 1]) { m.loft([[0.02, 0.05, 0.028], [0.3, 0.03, 0.026], [0.62, 0.006, 0.004]].map(([z, x, w]) => [[k * x - w, 0.03 + k * 0.004, z], [k * x + w, 0.03 + k * 0.004, z], [k * x + w, 0.038 + k * 0.004, z], [k * x - w, 0.038 + k * 0.004, z]]), P.chrome); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; m.box(k * 0.06 + Math.cos(a) * 0.055, 0.022, -0.06 + Math.sin(a) * 0.075, 0.036, 0.024, 0.05, P.tail); } } m.cyl(0, 0.036, 0.06, 0.016, 0.03, "y", P.alloy, 8); },
   };
   // where the grip goes, from the wrist, once the hand's lined up with the barrel: right, up, ahead, and how big. townspeople all have the same hand,
   // so theirs goes by its length. the crew's hands are all different, so those are by eye
