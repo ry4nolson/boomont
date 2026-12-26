@@ -1,0 +1,60 @@
+// can you put it on your home screen? pretends to be an android, an iphone, facebook's browser, a computer, and the icon itself.
+// node tools/installcheck.js
+// needs: npm install --no-save playwright. about a minute. --shots FOLDER takes pictures of the title and the steps too.
+// what it can't do: a real iphone or a real prompt. chrome does read the manifest for real and says if anything's wrong with it.
+const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.join(__dirname, "../web"), SHOTS = process.argv.includes("--shots") ? process.argv[process.argv.indexOf("--shots") + 1] : "";
+const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".md": "text/markdown", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
+const ANDROID = "Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Mobile Safari/537.36", IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Mobile/15E148 Safari/604.1", FACEBOOK = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22H20 [FBAN/FBIOS;FBAV/500.0]", WEBVIEW = ANDROID.replace("Pixel 9)", "Pixel 9; wv)");
+const SAVE = { cash: 4321, done: { good: 1 }, name: "bó 'n\" co", spots: [{ n: "home & 'garden' #1?", x: 10, y: 20, k: 6 }], me: "adam", picked: 2, ink: { adam: { arm: "409" } } };
+// ios: undefined is not an iphone, false is safari, true is the icon. mode is what android says when it's opened from the icon
+function setup({ ios, mode, save }) {
+  let t = 0; const Q = []; window.requestAnimationFrame = f => Q.push(f); window.__k = { step(s) { for (let i = 0; i < s * 60; i++) { t += 1000 / 60; for (const f of Q.splice(0)) f(t); } } };
+  if (!window.__draw) { const P = WebGL2RenderingContext.prototype; for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "clear", "blitFramebuffer", "generateMipmap"]) P[n] = () => {}; }
+  if (ios !== undefined) { Object.defineProperty(Navigator.prototype, "standalone", { get: () => ios, configurable: true }); for (const k of ["fullscreenEnabled", "webkitFullscreenEnabled"]) Object.defineProperty(document, k, { get: () => false }); }
+  if (mode) { const real = window.matchMedia.bind(window); window.matchMedia = q => /display-mode/.test(q) ? { matches: q.includes(mode), addEventListener() {} } : real(q); }
+  if (save && !localStorage.getItem("gtb-save")) localStorage.setItem("gtb-save", save);
+  window.__ask = how => { const e = new Event("beforeinstallprompt", { cancelable: true }); window.__asked = 0; e.prompt = async () => { window.__asked++; if (how === "refuse") throw new Error("not a real tap"); }; e.userChoice = Promise.resolve({ outcome: how }); dispatchEvent(e); return e.defaultPrevented; };
+}
+(async () => {
+  let bad = 0; const parts = [], part = (n, f) => parts.push([n, f]), browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
+  const srv = http.createServer((q, r) => fs.readFile(path.join(WEB, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")), (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TYPES[path.extname(q.url.split("?")[0]) || ".html"] || "application/octet-stream" }); r.end(b); })).listen(0), AT = `http://localhost:${srv.address().port}`;
+  const go = async ([name, f]) => {
+    const out = [name], say = (w, ok, more = "") => { if (!ok) bad++; out.push(`${ok ? "ok  " : "BAD "}  ${w}${ok || more === "" ? "" : `  (${more})`}`); }, broke = [], open = [];
+    const visit = async (ua, o = {}, q = "/", size = [390, 760]) => {
+      const c = await browser.newContext({ userAgent: ua, viewport: { width: size[0], height: size[1] }, hasTouch: ua !== undefined, isMobile: ua !== undefined }); open.push(c); await c.addInitScript(setup, { ...o, save: o.save && JSON.stringify(o.save) });
+      const p = await c.newPage(); p.setDefaultTimeout(180000); p.on("pageerror", e => broke.push(e.message)); await p.goto(AT + q); await p.waitForFunction(() => typeof MAIN !== "undefined" && !document.getElementById("title").hidden && UPDATE.mine, null, { polling: 200 }); return p;
+    };
+    const see = p => p.evaluate(() => { const v = i => { const e = document.getElementById(i); return !!e && e.getClientRects().length > 0; }; return { pill: v("b-home"), steps: v("home"), list: v("h-steps"), now: v("h-go"), t: document.getElementById("h-steps").textContent, state: GAME.S.state, url: location.href }; });
+    const menu = p => p.evaluate(() => { MAIN.play(); __k.step(0.5); MAIN.pause(true); const v = i => document.getElementById(i).getClientRects().length > 0; return { home: v("b-home2"), full: v("b-full2"), says: document.getElementById("b-full2").textContent }; });
+    try { await f({ say, visit, see, menu }); } catch (e) { say("fell over: " + e.message.split("\n")[0], false); } say("nothing broke", !broke.length, broke.join(" | ")); for (const c of open) await c.close(); console.log(out.join("\n"));
+  };
+  part("android", async ({ say, visit, see, menu }) => {
+    const p = await visit(ANDROID), cdp = await p.context().newCDPSession(p), m = await cdp.send("Page.getAppManifest"), errs = (await cdp.send("Page.getInstallabilityErrors")).installabilityErrors.map(e => e.errorId).filter(e => e !== "in-incognito");
+    say("chrome reads the manifest and has no complaints", /app\.webmanifest$/.test(m.url) && !m.errors.length && !errs.length, JSON.stringify([m.url, m.errors, errs])); const man = JSON.parse(m.data);
+    for (const i of man.icons) { const b = fs.readFileSync(path.join(WEB, i.src)); say(`${i.src} is the size it says`, `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}` === i.sizes); }
+    let s = await see(p); say("the button's on the title", s.pill && !s.steps); await p.tap("#b-home"); s = await see(p); say("no prompt yet, so it shows the steps", s.steps && s.list && !s.now && /menu/.test(s.t)); say("tapping it didn't start the game, or touch the address", s.state === "title" && s.url === AT + "/", s.url);
+    say("the demo doesn't start over the steps", await p.evaluate(() => { __k.step(15); return !DEMO.on; })); say("the prompt shows up while they're open: there's a button", await p.evaluate(() => __ask("accepted")) && (await see(p)).now && !(await see(p)).list); await p.tap("#h-go"); await p.waitForFunction(() => document.getElementById("home").hidden); s = await see(p); say("it asked once, and it's gone after", !s.pill && await p.evaluate(() => __asked === 1)); say("not in the menu either once it's on there", !(await menu(p)).home);
+  });
+  part("android, said no", async ({ say, visit, see, menu }) => {
+    const p = await visit(ANDROID); await p.evaluate(() => __ask("dismissed")); await p.tap("#b-home"); await p.waitForFunction(() => document.getElementById("b-home").hidden); say("off the title, no steps in your face", !(await see(p)).steps); say("still in the menu", (await menu(p)).home); await p.reload(); await p.waitForFunction(() => typeof MAIN !== "undefined" && !document.getElementById("title").hidden, null, { polling: 200 }); say("and still off the title next time", !(await see(p)).pill);
+    await p.evaluate(() => { MAIN.play(); __k.step(0.5); MAIN.pause(true); __ask("refuse"); document.getElementById("b-home2").click(); }); await p.waitForFunction(() => !document.getElementById("home").hidden); say("a controller can't open the prompt, so it gets the steps", (await see(p)).list); await p.keyboard.press("Escape"); const s = await see(p); say("escape closes the steps and not the menu", !s.steps && s.state === "pause", s.state);
+  });
+  part("opened from the icon on android", async ({ say, visit, see, menu }) => { const p = await visit(ANDROID, { mode: "fullscreen" }); say("nothing on the title", !(await see(p)).pill && await p.evaluate(() => document.getElementById("b-full").getClientRects().length === 0)); const m = await menu(p); say("no install or full screen in the menu, it already is", !m.home && !m.full); });
+  part("iphone", async ({ say, visit, see, menu }) => {
+    const p = await visit(IPHONE, { ios: false, save: SAVE }, "/?town=lumberton"); let s = await see(p); say("the button's on the title, and no manifest", s.pill && await p.evaluate(() => !document.querySelector("link[rel=manifest]") && !!document.querySelector("link[rel=apple-touch-icon]"))); await p.tap("#b-home"); s = await see(p); say("the steps say where to tap", s.steps && /share/.test(s.t) && /add to home screen/.test(s.t)); const icon = s.url; say(`the save's on the address, ${icon.length} letters`, /\?home=[\w-]+$/.test(icon) && icon.length < 8000, icon);
+    await p.tap("#h-x"); s = await see(p); say("closing puts the address back", s.url === AT + "/?town=lumberton" && !s.pill, s.url); const m = await menu(p); say("it's in the menu, and full screen says why", m.home && /home screen/.test(m.says), m.says); const was = await p.evaluate(() => ({ ...SAVE }));
+    const q = icon.slice(AT.length), a = await visit(IPHONE, { ios: true }, q); let got = await a.evaluate(() => ({ ...SAVE })); say("the icon opens with the whole save", Object.keys(SAVE).every(k => JSON.stringify(got[k]) === JSON.stringify(SAVE[k])) && got.vol === was.vol, JSON.stringify(got)); s = await see(a); say("no install button in there, and the save's off the address", !s.pill && s.url === AT + "/", s.url);
+    await a.evaluate(() => { SAVE.cash = 9; save(); }); await a.goto(AT + q); await a.waitForFunction(() => typeof MAIN !== "undefined" && !document.getElementById("title").hidden, null, { polling: 200 }); say("the next time it keeps its own", await a.evaluate(() => SAVE.cash === 9));
+    const b = await visit(IPHONE, { ios: false }, q); say("somebody else's link can't hand you a save", await b.evaluate(() => SAVE.cash === 0 && !location.search));
+  });
+  part("junk on the address", async ({ say, visit }) => { const p = await visit(IPHONE, { ios: true }, "/?home=%%%25&town=lumberton".replace("%%%25", "e2hhbGY")); say("it still opens, from zero", await p.evaluate(() => SAVE.cash === 0 && location.search === "?town=lumberton")); });
+  part("inside facebook, inside an android app, and on a computer", async ({ say, visit, see, menu }) => {
+    let p = await visit(FACEBOOK, { ios: false }); await p.tap("#b-home"); let s = await see(p); say("facebook on an iphone: go open safari", /safari/.test(s.t) && !/home=/.test(s.url), s.t); p = await visit(WEBVIEW); await p.tap("#b-home"); s = await see(p); say("in an android app: go open chrome", /chrome/.test(s.t), s.t);
+    p = await visit(undefined, {}, "/", [1280, 720]); say("computer: nothing on the title", !(await see(p)).pill); say("nothing in the menu till there's a prompt", !(await menu(p)).home && await p.evaluate(() => { __ask("accepted"); return document.getElementById("b-home2").getClientRects().length > 0; }));
+  });
+  if (SHOTS) part("pictures", async ({ visit }) => {
+    fs.mkdirSync(SHOTS, { recursive: true }); for (const [n, ua, o, w, h] of [["android-up", ANDROID, {}, 360, 662], ["android-side", ANDROID, { save: SAVE }, 915, 412], ["iphone-up", IPHONE, { ios: false, save: SAVE }, 393, 660], ["iphone-side", IPHONE, { ios: false }, 740, 340], ["android-up-news", ANDROID, { save: SAVE }, 360, 662], ["android-short", ANDROID, { save: SAVE }, 740, 360], ["ipad", IPHONE, { ios: false }, 1180, 820]]) { const p = await visit(ua, o, "/", [w, h]); await p.evaluate(() => document.fonts.ready); await p.screenshot({ path: path.join(SHOTS, n + ".png") }); await p.tap("#b-home"); await p.screenshot({ path: path.join(SHOTS, n + "-steps.png") }); await p.context().close(); }
+  });
+  const next = async () => { while (parts.length) await go(parts.shift()); }; await Promise.all([next(), next(), next()]);
+  await browser.close(); srv.close(); console.log(bad ? `${bad} bad` : "all good"); process.exit(bad ? 1 : 0);
+})();

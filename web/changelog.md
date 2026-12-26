@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- you can put the game on your home screen now. hit install on the title screen, or it's in the menu. it opens full screen, like a real app.
 - there's a green thing loose on colder. it's got lips and a comb. do "bad hair day" (cops and missions on) and the costume's yours, on anybody you play as. it's under costume in the pause menu.
 - black squares with a white glow shouldn't pop up on the street anymore on the newest galaxy phones. if you still see one, tell us.
 - on the lowest graphics, the people you're picking from have faces again.
