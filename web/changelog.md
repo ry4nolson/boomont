@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- corky crankface is on the city council and he posts about everything. knock over a pole, hit a cone, flood a street, he saw it. he's out at the road work filming holes too. go talk to him, he measured.
 - the loop's got big green signs now. what's next, how far, and which exit, plus a welcome sign over the road at every town. you can put the map away. every exit is exit 409.
 - there's a lot more road work. they also started a new interchange by i-10 and the eastex. it's columns.
 - flags. there weren't any and now they're everywhere: porches, schools, banks, gas stations, and two really big ones.
