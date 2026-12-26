@@ -195,6 +195,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `suit.js` the green thing, the fuzzy costume with lips you get for bad hair day
 - `wear.js` ryan's shirts and shorts
 - `cats.js` the cats that live at three of the houses
+- `cows.js` the cows in the pen at NotOK
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
@@ -1007,6 +1008,16 @@ they sleep, loaf, wash, wander off, climb on things and get out of the rain. car
 `HOMES` is who lives where. add a coat to a house's `coats` and there's one more cat. `spots` are the places they'll sit, in meters from the middle of the house, and a house needs more spots than cats. `COATS` is what they look like: two colors, a pattern, how much white, and the eyes. there's no model file, the shape is grown from `SHAPES` the first time you get close, and `POSE` is every way they can sit.
 
 run `node tools/catcheck.js` after touching them.
+
+## the cows
+
+five of them, in the pen out front of NotOK: a longhorn, a brahman, a hereford, a holstein and a calf. all in `web/cows.js`. picture: `plans/cows.jpg`. they eat, drink, lie down and look at you. every ear tag says 409.
+
+the pen, the hay and the water tank are in `homes.js` (`PEN`, `HAY`, `TANK`). every panel comes down by itself, and once there's a hole they find it. hit one and it falls over, gets back up and moos about it. nothing can hurt them. every player's game runs its own.
+
+`HERD` is who's in there: what kind of hide, two colors, how long the horns are, a hump or not, and how big. add a line and there's one more cow, but five's about what the pen holds. there's no model file, the shape is grown from `SHAPES` the first time you get close, like the cats, and `POSE` is every way they stand.
+
+run `node tools/cowcheck.js` after touching them.
 
 ## the aliens
 
