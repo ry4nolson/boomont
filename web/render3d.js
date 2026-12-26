@@ -206,7 +206,7 @@ const R3 = (() => {
   // together than that get pulled into one and whatever goes flat gets left out. it's the same model with a shorter list of triangles, so it's
   // nearly free to keep. your own car and the ones next to you stay finer. leaves are cut out of a picture, so they can't do this
   function plain(m) {
-    const g = m.geometry, A = g.attributes, folk = A.skI; if (m.customDepthMaterial && !folk) return null; const p = A.position, ix = g.index, n = ix ? ix.count : p.count; if (n < 300) return null;
+    const g = m.geometry, A = g.attributes, folk = A.grp && A.skI; if (m.customDepthMaterial && !folk) return null; const p = A.position, ix = g.index, n = ix ? ix.count : p.count; if (n < 300) return null;
     const c = (folk ? 12000 * 0.05 : A.zone && m.material.side === THREE.DoubleSide ? 0.06 : 0.1), first = new Map(), to = new Int32Array(p.count).fill(-1), out = [], had = new Set();
     const of = i => { if (to[i] >= 0) return to[i]; let k = ((Math.round(p.getX(i) / c) + 1024) * 2048 + Math.round(p.getY(i) / c) + 1024) * 2048 + Math.round(p.getZ(i) / c) + 1024; if (folk) k = (k * 256 + folk.getX(i)) * 8 + A.grp.getX(i); const j = first.get(k); if (j === undefined) first.set(k, i); return to[i] = j ?? i; };
     for (let t = 0; t < n; t += 3) { let a = of(ix ? ix.getX(t) : t), b = of(ix ? ix.getX(t + 1) : t + 1), d = of(ix ? ix.getX(t + 2) : t + 2); if (a === b || b === d || a === d) continue; while (a > b || a > d) [a, b, d] = [b, d, a]; const k = (a * p.count + b) * p.count + d; if (!had.has(k)) { had.add(k); out.push(a, b, d); } }
