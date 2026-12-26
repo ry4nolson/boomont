@@ -52,6 +52,14 @@ traffic, people on the street, cops and missions are still each person's own, so
 
 to run it at home: `npx wrangler dev` from the top folder, then open the link in two windows. plain `python3 -m http.server` still runs the game, just without the server. `node tools/friendcheck.js` does the two windows for you: it puts two copies in one room, makes them crash into each other, get out, lose the connection and come back, with and without lag.
 
+## the address
+
+the game is at play.boomont.com. cloudflare hooks that up from `routes` in `wrangler.jsonc`. the first address, boomont.beard.workers.dev, has to stay on: links to it are all over the place, and it's where everybody's old save is.
+
+a browser keeps saves apart by address, so a new address would start everybody at zero. the little script at the top of `web/index.html` fixes that. the first time you open the new one it goes to `/carry` on the old one, which hands your save back, and it remembers it did. one trip, once. if the old address doesn't answer it skips it and tries again next time, three times at most. it only takes a save it asked for, so nobody can send you a link that swaps yours out. played at both? it keeps the one that's further along. the old address keeps its copy.
+
+`node tools/movecheck.js` pretends to be both addresses and checks all of that. under a minute.
+
 ## the website
 
 https://boomont.netlify.app. `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the site gets the game's address from one spot, the `/play` and `/watch` redirects in `netlify.toml`. `/watch` is the demo, and `/play?with=code` drops somebody in a friend's town. the friend button makes that code the same way `web/net.js` does, so if the rules for a code change there, change `site/drive.js` too.

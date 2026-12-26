@@ -15,6 +15,29 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="a black rat rod outrunning the cops past a giant sign that says HELL">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+// the game moved from boomont.beard.workers.dev to play.boomont.com, and a browser keeps saves apart by address.
+// so the first time you show up at the new one, it asks the old one for your save (carry.html) and comes right back. once, and never again.
+// nobody gets sent anywhere that isn't answering. README "the address" has the rest.
+"use strict";
+{
+  const OLD = "boomont.beard.workers.dev", NEW = "play.boomont.com", KEY = "gtb-moved", box = (() => { try { return localStorage; } catch (e) { return null; } })(), there = h => fetch(`https://${h}/carry`, { cache: "no-store", signal: AbortSignal.timeout(2500) }).then(r => { if (!r.ok) throw r.status; });
+  const read = t => { try { const o = JSON.parse(t); return o && typeof o === "object" ? o : null; } catch (e) { return null; } }, far = o => o ? Object.keys(o.done || {}).length * 1e9 + (+o.cash || 0) : -1;
+  if (box && location.hostname === NEW) try {
+    const was = box.getItem(KEY) || "", [, ask, all] = /^#carry=([a-z0-9]{16})\.(.*)$/.exec(location.hash) || [];
+    if (ask) {
+      history.replaceState(null, "", location.pathname + location.search);
+      if (was.split(" ")[1] === ask) {      // only if we asked. somebody else's link can't hand you a save
+        const got = read(decodeURIComponent(all)) || {}, theirs = read(got["gtb-save"]) || (+got["gtb-cash"] ? { cash: +got["gtb-cash"] } : null);
+        if (theirs && far(theirs) > far(read(box.getItem("gtb-save")))) for (const k of ["gtb-save", "gtb-back", "gtb-cash"]) if (typeof got[k] === "string" && read(got[k]) || k === "gtb-cash" && +got[k]) box.setItem(k, got[k]);      // played at both? whichever got further
+        box.setItem(KEY, "yes");
+      }
+    } else if (was !== "yes" && (+was.split(" ")[0] || 0) < 3) there(OLD).then(() => {
+      const id = [...crypto.getRandomValues(new Uint8Array(16))].map(v => "abcdefghjkmnpqrstuvwxyz23456789"[v % 31]).join(""), next = `${(+was.split(" ")[0] || 0) + 1} ${id}`; box.setItem(KEY, next); if (box.getItem(KEY) === next) location.replace(`https://${OLD}/carry#${id}${location.search}`);
+    }).catch(() => {});
+  } catch (e) { console.error(e); }
+}
+</script>
 <style>
   @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
   @font-face { font-family: "Barlow Condensed"; font-weight: 800; font-display: swap; src: url(fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }

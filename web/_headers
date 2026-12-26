@@ -1,0 +1,3 @@
+# so the two addresses can check on each other before sending anybody over (the top of index.html)
+/carry
+  Access-Control-Allow-Origin: *
