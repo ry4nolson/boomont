@@ -125,11 +125,13 @@ const TRAINS = (() => {
 
   // ---------------------------------------------------------------- it wins
   const busy = () => typeof MISSIONS !== "undefined" && MISSIONS.cur || typeof NET !== "undefined" && NET.friends.length;
-  let was = -1, told = -99; const flying = [];
+  let was = -1, told = -99, griped = -1; const flying = [];
   function step(dt) {
     const t = now(), jump = Math.abs(t - was) > 0.6; was = t; if (jump) return;      // the clock just got set to match a friend's. nobody gets hit by a train that wasn't there a second ago
     // a break only happens if nobody's working and nobody else is watching
     for (const [T, h] of running(t)) if (T.stop && !called.has(T.n) && h < T.stop.s - SPEED * EASE / 2 && h > T.stop.s - SPEED * EASE / 2 - SPEED && busy()) called.add(T.n);
+    // parked across the street you're on? the councilman's going to want to say something
+    if (t > griped) { griped = t + 1; for (const [T, h] of running(t)) if (T.stop && Math.abs(h - T.stop.s) < 0.5 && Math.hypot(T.stop.c.x - car.x, T.stop.c.y - car.y) < 60) { const r = nearestRoad(car.x, car.y, 12); if (r && r.s.r.n === T.stop.c.r.n) CORKY.post("train"); } }
     for (const o of around(car.x, car.y, 330)) {
       const B = { x: o.x, y: o.y, c: -o.hy, s: o.hx, hw: HALF, hl: o.c.len / 2 }, vx = o.hx * o.v, vy = o.hy * o.v, moving = o.v > 0.4;
       for (const e of NPC.near(o.x, o.y, o.c.len / 2 + 4)) {
