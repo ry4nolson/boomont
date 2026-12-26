@@ -17,8 +17,10 @@ const FIT = (() => {
   const gb = navigator.deviceMemory || 8, died = phone ? me.died || 0 : (me.died || 0) >> 1, small = test ? 0 : Math.min(2, Math.max(phone ? gb <= 2 ? 2 : gb <= 4 ? 1 : 0 : gb <= 2 ? 1 : 0, died));
   // three.js already shrinks a picture that's too big for the graphics chip. so the chip just says it can't take as much as it can
   const BIG = [0, 1024, 512][small]; if (BIG) { const P = WebGL2RenderingContext.prototype, was = P.getParameter; P.getParameter = function (k) { return k === 3379 ? BIG : was.call(this, k); }; }
+  // the newest snapdragons (adreno 8 something, the galaxy s25 and s26) mix up which picture they're reading when a shader's long. shaders.js goes easier on those
+  let odd = false; if (phone || /Android/.test(navigator.userAgent)) try { const g = document.createElement("canvas").getContext("webgl2"), d = g.getExtension("WEBGL_debug_renderer_info"); odd = /adreno\D*8\d\d\b/i.test(g.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension("WEBGL_lose_context").loseContext(); } catch (e) {}
   // where the graphics settled last time. every fourth time it tries one better, in case it was just a hot day
   const n = me.n = (me.n || 0) + 1; put(); const level = low => test ? low : Math.min(4, Math.max(low, small, (me.level || 0) - (n % 4 ? 0 : 1)));
   function settled(l) { if (me.level === l) return; me.level = l; put(); }
-  return { small, level, settled, start, tick, keep: [350, 180, 120][small], come: [2000, 1500, 1200][small], go: [2700, 2000, 1600][small] };
+  return { small, odd, level, settled, start, tick, keep: [350, 180, 120][small], come: [2000, 1500, 1200][small], go: [2700, 2000, 1600][small] };
 })();
