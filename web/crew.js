@@ -12,18 +12,19 @@ const CREW = (() => {
   };
   // the models are 3 or 4 mb, so they load once the game's already up
   hooks.ready.push(async () => {
-    let l; try { l = await (await FOLK.get("crew/list.json")).json(); } catch (e) { all = true; return PICK.ui(); } list = l.people || [];
-    const person = async f => { if (!await FOLK.add(f.name)) return; const q = spot(f); folks.push(Object.assign({ n: f.name, say: f.say, at: f.at, near: 0, back: 0, p: null }, q)); ui(); PICK.ui(); }, me = (l.people || []).find(f => f.name === PICK.soon); if (me) await person(me);      // you first, so you're already standing there when it asks who you are
+    let l; try { l = await (await FOLK.get("crew/list.json")).json(); } catch (e) { all = true; return PICK.ui(); } list = l.people || []; if (list.some(f => f.town && f.name === SAVE.me)) SAVE.me = "ryan";
+    const person = async f => { if (!await FOLK.add(f.name)) return; const q = spot(f); folks.push(Object.assign({ n: f.name, say: f.say, at: f.at, town: f.town, near: 0, back: 0, p: null }, q)); ui(); PICK.ui(); }, me = (l.people || []).find(f => f.name === PICK.soon); if (me) await person(me);      // you first, so you're already standing there when it asks who you are
     for (const n of l.pets || []) if (KIND[n] && await FOLK.add(n)) { const k = KIND[n]; pets.push({ n, k, x: 0, y: 0, z: 0, a: 0, v: 0, ph: Math.random() * 6, big: 0, hidden: 1, rot: new Float32Array(72), wag: 0, side: pets.length ? 1 : -1, seed: Math.random() * 9 }); }
     for (const f of l.people || []) if (f !== me) await person(f);
-    for (const f of folks) if (f.n !== "ryan") FOLK.lend(f.n, "jeans", () => S.state === "title" || PICK.on || DEMO.on || env.cine || SAVE.me === f.n || NET.is(f.n) ? 1 : f.at ? f : null);      // they're all here for the lineup. once you're driving, only the ones close by or somebody's playing as. ryan's got clothes that change, so he stays
+    for (const f of folks) if (f.n !== "ryan") FOLK.lend(f.n, "jeans", () => f.town && !DEMO.on && !env.cine ? f : S.state === "title" || PICK.on || DEMO.on || env.cine || SAVE.me === f.n || NET.is(f.n) ? 1 : f.at ? f : null);      // they're all here for the lineup. once you're driving, only the ones close by or somebody's playing as. ryan's got clothes that change, so he stays
     all = true; ui(); PICK.ui();
   });
-  // on the sidewalk out front, looking at the street. no spot in list.json means they're only somebody you can be, they don't stand around town
+  // on the sidewalk out front, looking at the street. no spot in list.json means they're only somebody you can be, they don't stand around town.
+  // "town": 1 is the other way around. they're only ever in town, and nobody can be them, a friend on your link either
   function spot(f) { if (!f.at) return { x: 0, y: 0, z: 0, a: 0 }; if (f.at === "chair") return { ...PURSE.CHAIR, z: groundAt(PURSE.CHAIR.x, PURSE.CHAIR.y, 0).z, sit: 1 }; const p = SPOTS.AT[f.at] ? { x: SPOTS.AT[f.at][0], y: SPOTS.AT[f.at][1] } : { x: f.at[0], y: f.at[1] }; for (const o of [1.6, 1.1, 2.4]) { const q = GAME.curb(p, o); if (!buildingAt(q.x, q.y)) { const r = snapToRoad(q.x, q.y, 60, 6); return { x: q.x, y: q.y, z: q.z || 0, a: Math.atan2(r.x - q.x, -(r.y - q.y)) }; } } return Object.assign({ z: 0, a: 0 }, p); }
   function stepFolks(dt) {
     for (const f of folks) {
-      if (!f.at) continue; const d = dist(f, car), me = SAVE.me === f.n || NET.is(f.n); let p = f.p; if (p && !people.includes(p)) p = f.p = null;
+      if (!f.at) continue; const d = dist(f, car), me = !f.town && (SAVE.me === f.n || NET.is(f.n)); let p = f.p; if (p && !people.includes(p)) p = f.p = null;
       if (p && (me || d > 170 || p.down && p.downT > 25 && !NPC.inView(p.x, p.y, 4))) { people.splice(people.indexOf(p), 1); f.p = null; f.near = 0; continue; }
       if (!p) { if (!me && d < 150 && FOLK.has(f.n) && (d > 60 || !f.back || !NPC.inView(f.x, f.y, 3))) { f.back = 1; p = f.p = makePerson(f.x, f.y, { z: f.z, a: f.a, who: f.n, tall: 1, wide: 1, crew: 1, hp: 60 }); people.push(p); } continue; }
       if (p.down) { p.downT = (p.downT || 0) + dt; continue; } const close = d < (car === player ? 7 : 11) && Math.hypot(car.vx, car.vy) < 9, sit = f.sit && PURSE.chair(), look = close && !sit ? Math.atan2(car.x - p.x, -(car.y - p.y)) : f.a; p.a += angDiff(look, p.a) * Math.min(1, dt * 4); p.amp = 0; p.chat = close && !sit; p.bend = sit ? PURSE.lounge : null; if (sit) { p.x = f.x; p.y = f.y; p.eye = close ? clamp(angDiff(Math.atan2(car.x - p.x, -(car.y - p.y)), p.a), -1.1, 1.1) : 0; }
@@ -113,5 +114,5 @@ const CREW = (() => {
   }
   hooks.step.push(dt => { stepPets(dt); if ((t -= dt) < 0) { t = 0.05; stepFolks(0.05); } if ((uiT -= dt) < 0) { uiT = 0.15; near_ = S.mount || car !== player ? null : pick_(); ui(); } });
   // only nags you about it the first few times
-  return { on, off, ui, swap, say, fart, size, sit, seat, lend, no, get hint() { return near_ && !HOOPS.on && !S.carry && !BRAWL.foe && !BRAWL.out && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, get done() { return all; }, get list() { return list; }, pets };
+  return { on, off, ui, swap, say, fart, size, sit, seat, lend, no, get hint() { return near_ && !HOOPS.on && !S.carry && !BRAWL.foe && !BRAWL.out && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, get done() { return all; }, get list() { return list.filter(f => !f.town); }, pets };
 })();
