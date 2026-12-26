@@ -113,7 +113,7 @@ const GAME = (() => {
     trail(v, dt, fx, fy, s, vr, off, mud || off && sp.dirt);
     const ax = clamp((vf - (v.pf || 0)) / Math.max(dt, 0.001), -14, 9); v.pf = vf; v.pitch += (clamp(ax * 0.0024, -0.026, 0.018) - v.pitch) * Math.min(1, dt * 14);
     // the body leans a little to the outside of the turn, two degrees at most. plus is right side up
-    v.roll += (clamp(v.av * vf * 0.001, -0.035, 0.035) * (v.type === "dirtbike" ? 0 : sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 14);
+    v.roll += (clamp(v.av * vf * 0.001, -0.035, 0.035) * (sp.two ? 0 : sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 14);
     v.wheel = (v.wheel || 0) + (steer * Math.max(0.26, lock) - (v.wheel || 0)) * Math.min(1, dt * 20); v.bob = (off && s > 3 ? Math.sin(v.x * 0.5 + v.y * 0.35) * 0.012 : 0) + v.hop;      // grass rolls a little. a road's smooth, any faster wiggle than this reads as the car shaking
     v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
   }

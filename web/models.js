@@ -104,7 +104,7 @@ VEH.ratrod = { name: "the rat rod", len: 3.94, wid: 1.8, ht: 1.28, top: 77, mu: 
 VEH.sxs = { name: "the side by side", len: 2.95, wid: 1.52, ht: 1.95, top: 30, mu: 0.9, pw: 74, pull: 0.72, rwd: 0, acc: 14, grip: 9, turn: 1.15, mass: 0.8, hp: 110, w: 0, paint: 0xb4b8bb, dirt: 1 };
 // what you hear tearing around at night, bikes.js and riders.js. bike: you sit on it and not in it, so no doors, no cab and no radio, and a hard enough hit throws you off.
 // new ones go at the end. net.js sends what somebody's driving by its place in this list
-VEH.dirtbike = { name: "skeeter 250", len: 2.2, wid: 0.8, ht: 1.25, top: 36, mu: 0.98, pw: 78, pull: 0.72, rwd: 0, acc: 24, grip: 9.5, turn: 1.25, mass: 0.28, hp: 100, w: 0, dirt: 1, bike: 1 };
+VEH.dirtbike = { name: "skeeter 250", len: 2.2, wid: 0.8, ht: 1.25, top: 36, mu: 0.98, pw: 78, pull: 0.72, rwd: 0, acc: 24, grip: 9.5, turn: 1.25, mass: 0.28, hp: 100, w: 0, dirt: 1, bike: 1, two: 1 };
 VEH.quad = { name: "mud dauber 450", len: 1.98, wid: 1.2, ht: 1.15, top: 29, mu: 0.95, pw: 70, pull: 0.72, rwd: 0, acc: 16, grip: 9.5, turn: 1.2, mass: 0.42, hp: 130, w: 0, dirt: 1, bike: 1 };
 // somebody asked for a little blue hatchback. always blue. slow, and turns like a shopping cart with good wheels
 VEH.tantrum = { name: "tantrum", len: 4.0, wid: 1.7, ht: 1.54, top: 51, mu: 0.88, pw: 60, pull: 0.44, rwd: 0, acc: 10.5, grip: 9.6, turn: 1.14, mass: 0.98, hp: 90, w: 5, paint: 0x1d5fb4 };
@@ -112,6 +112,14 @@ VEH.tantrum = { name: "tantrum", len: 4.0, wid: 1.7, ht: 1.54, top: 51, mu: 0.88
 VEH.cart = { name: "the golf cart", len: 2.9, wid: 1.48, ht: 2.4, top: 21, mu: 0.92, pw: 46, pull: 0.62, rwd: 1, acc: 11, grip: 9, turn: 1.3, mass: 0.6, hp: 90, w: 0, paint: 0x2f9a2c, dirt: 1 };
 // the delivery van, danile.js. always that color
 VEH.stepvan = { name: "delivery van", len: 6.3, wid: 2.12, ht: 2.86, top: 41, mu: 0.72, pw: 58, pull: 0.46, rwd: 1, acc: 9, grip: 7, turn: 0.84, mass: 2.2, hp: 150, w: 5, paint: 0x2b3038 };
+// what else is out there in regular traffic. two: it's got two wheels, so it leans. cruise: as fast as anybody takes one on the street (m/s). paints: what color they come in.
+// the big loud one and the fast one, both in bikes.js
+VEH.possum = { name: "thunder possum 1800", len: 2.45, wid: 0.92, ht: 1.2, top: 54, mu: 0.94, pw: 122, pull: 0.68, rwd: 1, acc: 17, grip: 9.4, turn: 1.12, mass: 0.42, hp: 120, w: 6.5, bike: 1, two: 1, paints: [0x101113, 0x101113, 0x101113, 0x6e1016, 0x17305c, 0xc9c4b6, 0x8a4a12, 0x3c4045] };
+VEH.badidea = { name: "bad idea 600", len: 2.08, wid: 0.76, ht: 1.15, top: 80, mu: 1.04, pw: 190, pull: 0.82, rwd: 1, acc: 26, grip: 10.5, turn: 1.25, mass: 0.28, hp: 90, w: 5, bike: 1, two: 1, paints: [0x1d4fb8, 0xc01a1c, 0x3aa526, 0x15161a, 0xe9e7e1, 0xe0650f, 0xe0c314] };
+// a golf cart nobody jacked up, and a side by side like ryan's without his stripes, his winch or his triangle. cart.js and sxs.js make both. slow: they keep off the highway.
+// these two don't go by w, because what street it is matters more. `slowpoke` in npc.js picks them
+VEH.earlybird = { name: "the early bird special", len: 2.62, wid: 1.22, ht: 1.98, top: 15, mu: 0.88, pw: 26, pull: 0.44, rwd: 1, acc: 7, grip: 8.6, turn: 1.3, mass: 0.38, hp: 80, w: 0, cruise: 10.5, slow: 1, paints: [0xe9e4d2, 0xe9e4d2, 0x7a1418, 0x1d3a6e, 0x1f5a34, 0xa9adb0, 0x4fa3c4, 0xd9a41c] };
+VEH.creek = { name: "creek jumper 800", len: 2.95, wid: 1.52, ht: 1.95, top: 30, mu: 0.9, pw: 74, pull: 0.72, rwd: 0, acc: 14, grip: 9, turn: 1.15, mass: 0.8, hp: 110, w: 0, dirt: 1, cruise: 17, slow: 1, paints: [0xb3161c, 0xc8541a, 0x5b6236, 0x2459a8, 0x9a8a62, 0x24262a, 0x6aa51e] };
 const BIKE_PAINTS = [0xc8481a, 0xc8481a, 0x1d4fa8, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414, 0xe4e2dc, 0x1a1b1e];
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 

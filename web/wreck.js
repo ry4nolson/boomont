@@ -4,7 +4,7 @@
 const WRECK = (() => {
   // the order matters, it's the number each corner of the mesh carries (`zone`). 0 is the rest of the car, which never comes off
   const Z = { front: 1, rear: 2, hood: 3, trunk: 4, left: 5, right: 6, wheelA: 7, wheelB: 8, wheelC: 9 }, N = 9, bit = z => 1 << (z - 1), WHEELS = [7, 8, 9];
-  const NOHOOD = new Set(["van", "stepvan", "bus", "truck", "ratrod", "sxs", "cart", "dirtbike", "quad"]), NOTRUNK = new Set(["dirtbike", "quad", "pickup", "lifted", "van", "stepvan", "truck", "bus", "swat", "suv", "compact", "tantrum"]);
+  const NOHOOD = new Set(["van", "stepvan", "bus", "truck", "ratrod", "sxs", "cart", "dirtbike", "quad", "possum", "badidea", "earlybird", "creek"]), NOTRUNK = new Set(["dirtbike", "quad", "possum", "badidea", "pickup", "lifted", "van", "stepvan", "truck", "bus", "swat", "suv", "compact", "tantrum"]);
   const MID = {}, HALF = {}, MOST = 48, loose = [];                       // where each piece's middle is and how big it is, by kind of car
 
   // ---------------------------------------------------------------- cutting a car up
