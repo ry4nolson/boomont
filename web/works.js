@@ -78,7 +78,7 @@ const WORKS = (() => {
     const crew = (h, w, l, dig = 1) => { const C = l.map(([du, dv]) => at(z, h + du, mid + dv * w)), q = at(z, h, mid); z.sites.push({ x: q.x, y: q.y, h, crew: C.map((c, i) => ({ ...c, dig: dig && !i, look: i || !dig ? heading(q.x - c.x, q.y - c.y) : c.a + 0.3 })) }); };
     if (!z.n) {      // a hole by the curb
       put(["wsahead", "wsmaybe", "wshole"][i % 3], z.a - 9, post, face); for (let u = z.a; u < z.b; u += 2.5) cone(u, lerp(z.edge, z.line, (u - z.a) / z.taper)); for (let u = z.b; u < z.c; u += 4.5) (R() < 0.6 ? cone : drum)(u, z.line + (R() - 0.5) * 0.12); cone(z.c + 1.5, (z.line + z.edge) / 2);
-      const h = z.h = (z.b + z.c) / 2; put("wgate", z.b + 1.5, z.edge + S * 0.1, face, { col: ORANGE, s: 0.8 }); put("wdirt", h + 3.4, z.edge + S * 0.5, R() * 7, { s: 0.6 }); if (i % 3) put("wdigger", h - 5.2, z.edge + S * 0.25, 0.05, { s: 0.55 }); else put("wpipes", h - 4.5, z.edge + S * 0.3, 0, { s: 0.6 }); if (i % 4 === 1) john(z.c - 1.5, z.edge + S * 1.2);
+      const h = z.h = (z.b + z.c) / 2; put("wgate", z.b + 1.5, z.edge + S * 0.1, face, { col: ORANGE, s: 0.8 }); put("wdirt", h + 3.4, z.edge + S * 0.5, R() * 7, { s: 0.6 }); if (i % 3) put("wmini", h - 5.2, z.edge + S * 0.25, 0.05, {}); else put("wpipes", h - 4.5, z.edge + S * 0.3, 0, { s: 0.6 }); if (i % 4 === 1) john(z.c - 1.5, z.edge + S * 1.2);
       if (i % 5 < 4) crew(h, 1, [[0, 0], [1.8, 0.3], [-1.7, 0.6], [1.1, 1.2]].slice(0, 2 + i % 3)); else z.sites.push({ ...at(z, h, mid), h, crew: [] }); return;
     }
     // the warnings, and nobody reads them
@@ -107,7 +107,7 @@ const WORKS = (() => {
   function place(c, CH, top) {
     const [mine, zs] = here(c, CH); for (const z of zs) {
       const T = top(z.r);
-      for (const q of z.items) { if (!mine(q)) continue; const h = q.z + T, p = { k: q.k, x: q.x, y: q.y, z: h, low: h, a: q.a, col: q.col, s: q.s, hit: 0, wk: 1, blink: q.blink }; c.props.push(p); if (q.lamp) c.lamps.push({ x: q.x - Math.sin(q.a) * -3, y: q.y - Math.cos(q.a) * 3, z: q.z + 6.4, wall: 30, lot: 1, rgb: [2.5, 2.5, 2.3] }); }
+      for (const q of z.items) { if (!mine(q) || q.out && DIGGER.out(q)) continue; const h = q.z + T, p = { k: q.k, x: q.x, y: q.y, z: h, low: h, a: q.a, col: q.col, s: q.s, hit: 0, wk: 1, blink: q.blink, it: q }; c.props.push(p); if (q.lamp) c.lamps.push({ x: q.x - Math.sin(q.a) * -3, y: q.y - Math.cos(q.a) * 3, z: q.z + 6.4, wall: 30, lot: 1, rgb: [2.5, 2.5, 2.3] }); }
       for (const [t, u, off, turn] of z.spots) { const q = at(z, u, off); if (mine(q)) (c.autoSpots = c.autoSpots || []).unshift({ x: q.x, y: q.y, a: q.a + turn, t, own: 1, used: false, as: { z: q.z, color: "#e9e7e0" } }); }
     }
   }
@@ -164,12 +164,6 @@ const WORKS = (() => {
     wpipes(m) { for (const [i, y] of [[-1, 0], [0, 0], [1, 0], [-0.5, 1], [0.5, 1]]) { const x = i * 0.64, h = 0.32 + y * 0.55; m.cyl(x, h, 0, 0.31, 4.4, "z", PIPE, 9, 0.31, P.black); } for (const z of [-1.4, 1.4]) m.box(0, 0, z, 2.3, 0.06, 0.12, P.wood); },
     wrebar(m) { for (let i = 0; i < 9; i++) m.box(-1.4 + i * 0.35, 0.1, 0, 0.03, 0.03, 5, CLAY); for (let i = 0; i < 12; i++) m.box(0, 0.13, -2.4 + i * 0.436, 3, 0.03, 0.03, CLAY); },
     wdirt(m) { const n = 11, f = (k, r, y) => { const a = k / n * TAU, q = r * (0.85 + 0.2 * Math.sin((k % n) * 2.4)); return [Math.cos(a) * q, y, Math.sin(a) * q * 1.25]; }; for (const [r0, y0, r1, y1, t] of [[1.6, 0, 1.15, 0.5, MUD], [1.15, 0.5, 0.5, 1.05, CLAY], [0.5, 1.05, 0, 1.22, CLAY]]) for (let i = 0; i < n; i++) m.quad(f(i, r0, y0), f(i + 1, r0, y0), f(i + 1, r1, y1), f(i, r1, y1), (i * 7 + (y0 * 10 | 0)) % 3 ? t : MUD, [0, -1, 0]); },
-    wdigger(m) {
-      for (const k of [-0.95, 0.95]) track(m, k, 3.6, 0.85, 0.52); m.box(0, 0.5, 0, 1.5, 0.35, 1.8, P.black); m.box(0, 0.95, 0.35, 2.5, 0.22, 2.9, P.black); m.box(0.55, 1.17, 0.55, 1.35, 0.95, 2.2, CAT, 0.95); m.box(0, 1.17, 1.65, 2.45, 0.85, 0.5, CAT); m.box(0, 1.27, 1.91, 1.9, 0.5, 0.03, P.black); m.cyl(0.8, 2.3, 0.9, 0.05, 0.5, "y", P.black, 6);
-      m.box(-0.72, 1.17, -0.3, 0.95, 0.75, 1.5, CAT); m.box(-0.72, 1.92, -0.3, 0.92, 0.85, 1.46, P.glass, 0.9); m.box(-0.72, 2.76, -0.3, 0.95, 0.07, 1.45, CAT); for (const [x, z] of [[-1.16, -1], [-0.28, -1], [-1.16, 0.4], [-0.28, 0.4]]) m.box(x, 1.9, z, 0.07, 0.9, 0.07, CAT, 0.9);
-      beam(m, [0.12, 1.35, -0.6], [0.12, 3.75, -2.2], 0.36, 0.5, CAT, 0.34, 0.6); beam(m, [0.12, 3.75, -2.2], [0.12, 3.05, -4.3], 0.34, 0.6, CAT, 0.3, 0.34); beam(m, [0.12, 3.35, -4], [0.12, 0.95, -4.9], 0.26, 0.42, CAT, 0.24, 0.24); beam(m, [0.12, 1.5, -1.2], [0.12, 3, -2.5], 0.12, 0.12, P.chrome); beam(m, [0.12, 4.1, -2.4], [0.12, 3.5, -4], 0.12, 0.12, P.chrome);
-      m.loft([[-5.5, 0.55, 0.62], [-5.3, 0.2, 0.95], [-4.75, 0.12, 1.05], [-4.35, 0.45, 0.9]].map(([z, a, b]) => [[-0.35, a, z], [0.59, a, z], [0.59, b, z], [-0.35, b, z]]), STEEL); for (let i = 0; i < 4; i++) m.box(-0.24 + i * 0.24, 0.52, -5.58, 0.08, 0.08, 0.25, P.chrome);
-    },
     wroller(m) { m.cyl(0, 0.68, -1.45, 0.68, 1.75, "x", STEEL, 16); for (const k of [-0.98, 0.98]) { m.box(k, 0.55, -1.35, 0.1, 0.28, 1.5, CAT); m.cyl(k * 0.72, 0.62, 1.3, 0.62, 0.42, "x", P.rubber, 12); } m.box(0, 0.6, -0.55, 2.05, 0.3, 0.14, CAT); m.box(0, 0.72, 1.25, 1.1, 0.95, 1.8, CAT, 0.9); m.box(0, 0.7, -0.05, 1.3, 0.3, 1, P.black); m.box(0, 1, 0.1, 0.5, 0.5, 0.45, P.black); for (const x of [-0.6, 0.6]) for (const z of [-0.45, 0.6]) m.box(x, 1, z, 0.06, 1.55, 0.06, P.black); m.box(0, 2.55, 0.08, 1.45, 0.08, 1.35, CAT); },
     wcrane(m) {
       for (const k of [-1.25, 1.25]) track(m, k, 4.8, 1, 0.7); m.box(0, 0.7, 0, 2, 0.4, 2.4, P.black); m.box(0, 1.1, 0.6, 2.7, 1.5, 3.6, P.paint, 0.96); m.box(0, 1.1, 2.7, 2.6, 1.2, 0.7, P.black); m.box(-0.9, 1.1, -1.7, 0.9, 1.7, 1.2, P.glass, 0.92); m.box(-0.9, 2.8, -1.7, 0.92, 0.08, 1.2, P.paint);
@@ -178,5 +172,5 @@ const WORKS = (() => {
     },
   };
   Object.assign(window.YARD_BUILD || {}, BUILD);
-  return { ZONES: list, KINDS: Object.keys(BUILD), MANY: "wbarrel", ahead, from, open, cuts, along, at, place, pave, work };
+  return { TOOLS: { C, STEEL, CAT, beam, track }, ZONES: list, KINDS: Object.keys(BUILD), MANY: "wbarrel", ahead, from, open, cuts, along, at, place, pave, work };
 })();

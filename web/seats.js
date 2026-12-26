@@ -34,6 +34,7 @@ const SEATS = (() => {
   // cut the glass out of a close up car and put the seats in. gives back the glass
   function open(type, g) {
     if (VEH[type].bike) { at[type] = { box: { value: new THREE.Vector4() }, under: { value: new THREE.Vector2() } }; const none = new THREE.BufferGeometry(); none.setIndex([0, 0, 0]); for (const q in g.attributes) none.setAttribute(q, g.attributes[q]); return none; }      // nothing to sit inside of. bikes.js puts the rider on
+    if (VEH[type].rig) { at[type] = DIGGER.fit(type); const none = new THREE.BufferGeometry(); none.setIndex([0, 0, 0]); for (const q in g.attributes) none.setAttribute(q, g.attributes[q]); return none; }      // wide open. the seat's part of the machine
     const f = COCKPIT.fit(type, g), n = g.attributes.position.count, ix = g.index.array, p = g.attributes.position.array, part = g.attributes.part.array, seam = g.attributes.seam.array, clear = [], rest = []; at[type] = f; f.sit = Math.max(f.E[1] - 0.76, f.fl + 0.1);
     { const w = f.cowl(f.HW * 0.9), z = f.ws0[2]; f.box = { value: new THREE.Vector4(z + 0.02, (w[2] - z) / (f.HW * f.HW * 0.81), f.back + 0.03 - (COCKPIT.CABIN[type].solid || 0), f.HW + 0.028) };      // solid: how much of the back stays filled in, for cars you can't see into back there. it was eating their rear corners
       f.under = { value: new THREE.Vector2(f.fl, f.low + 0.05) }; if (type === "bus") { f.box.value.set(-3.64, 0, f.back, 1.08); f.under.value.set(1.6, 2.36); } if (COCKPIT.CABIN[type].open) f.under.value.set(0, 0); }      // the side by side is already hollow
