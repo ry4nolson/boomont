@@ -9,12 +9,14 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - boomont's got a mayor. ron south. he's in his truck in a full suit filming himself, or he's cutting a ribbon on something that didn't need one. when corky posts about a problem, ron posts that it's going great.
 - corky's got his hat now, and the mustache to go with it. he's friendlier too. he still can't stand a pothole.
 - there's message boards over the interstate, the orange kind, and they rhyme. corky reads them.
+- the cops look like cops now. real uniforms, badges, belts full of stuff, and there's four of them instead of the same guy over and over. one's got the mustache. swat got redone too.
 - the sound's real now. real car engines, tires, sirens, crashes, rain and people yelling at you, and actual songs on the radio, three to a station. it used to be a computer humming. monica hasn't changed.
 
 ## december 25, 2026
 
 - nothing sits on top of the road anymore when you're driving on a phone. messages go wherever there's room, one at a time, and they're gone sooner when you're moving. tap one to get rid of it. there's a popups switch in the menu if you want fewer.
 - three more people you can be: jessica, mary and spade. jessica's by the mall, mary's by the bakery, and spade's got headphones on. the bars and the tattoo shops won't let spade in.
+- on the big map, jobs, big places and everybody's houses always get their name now, even on a small phone. the little shops fit in where there's room, and the rest show up when you zoom in.
 - there's motorcycles in traffic now, a big loud cruiser and a sport bike. golf carts and side by sides too, mostly in the neighborhoods, and they're slow so good luck getting behind one. you can take any of them.
 - trains. a long slow freight across the whole town, with crossings, arms, lights and a horn. everybody waits. sometimes it stops on the crossing and takes a break. you can try to beat it. the train wins. i-10 goes over the tracks now.
 - corky crankface is on the city council and he posts about everything. knock over a pole, hit a cone, flood a street, he saw it. he's out at the road work filming holes too. go talk to him, he measured.
