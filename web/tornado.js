@@ -127,10 +127,12 @@ const TORNADO = (() => {
   const PLAY = [{ who: "tank", u: 0, n: 1.85, part: "sing" }, { who: "tee", u: -2.6, n: 1.1, part: "axe" }, { who: "long", u: 2.6, n: 1, part: "axe" }, { who: "gym", u: 0, n: -1.62, part: "drums" }], FANS = ["jeans", "tee", "shorts", "track", "plant", "dress", "tank", "long", "skirt", "stripes", "polo", "gym", "dad", "sunday"];
   let crew = [], fans = [], shut = 0, t = 0, talk = 0, wasX = null, wasY = 0, hushed = false, horn = 0, fresh = true;
   let S = null; const late = () => (env.hour >= OPEN || env.hour < CLOSE) && (env.rain || 0) < 0.7, quiet = () => DEMO.on || STRESS.on || S.state !== "play", all = () => [...crew, ...fans], drop = p => { p.gig = null; p.bend = null; p.party = p.pose = 0; }, take = p => { const i = people.indexOf(p); if (i >= 0) people.splice(i, 1); };
-  function arms(p, a, setQ, aim, K) {
-    const T = U.uT.value, k = playing && !p.down ? 1 : 0, b = Math.sin(T * Math.PI * band.bpm / 60), g = p.gig; let w = null; if (!g || p.down) return;
+  const arms = (p, a, setQ, aim, K) => strum(p, a, K, playing, band.bpm);
+  // how anybody in a band stands: part is axe, drums or sing. the one on crockpot street uses this too
+  function strum(p, a, K, on, bpm) {
+    const T = U.uT.value, k = on && !p.down ? 1 : 0, b = Math.sin(T * Math.PI * bpm / 60), g = p.gig; let w = null; if (!g || p.down) return;
     if (g.part === "axe") w = { q: 14, drop: 0.06 + 0.04 * k * Math.abs(b), lean: 0.1 + 0.1 * k * b, wide: 0.5, stag: 0.2, look: 0.15 * k * b, L: { p: [0.5 + 0.08 * Math.sin(T * 1.7 + g.u), 1.17, 0.3], n: [0, 0.6, -0.8], f: [-0.3, 0.7, 0.5], q: 20 }, R: { p: [-0.12, 1.0 + 0.09 * k * b, 0.33], n: [0.1, 0, -1], f: [0.9, -0.3, 0.1], q: 40 } };
-    else if (g.part === "drums") { const h = e => ({ p: [e * 0.24 + (e > 0 ? 0.1 : 0), 0.98 + 0.13 * k * Math.sin(T * Math.PI * band.bpm / 30 + e), 0.42], n: [0, -1, 0.1], f: [-e * 0.2, -0.1, 1], q: 45 }); w = { q: 14, drop: 0.3, lean: 0.14 + 0.05 * k * b, wide: 0.6, look: 0.1 * b * k, L: h(1), R: h(-1) }; }
+    else if (g.part === "drums") { const h = e => ({ p: [e * 0.24 + (e > 0 ? 0.1 : 0), 0.98 + 0.13 * k * Math.sin(T * Math.PI * bpm / 30 + e), 0.42], n: [0, -1, 0.1], f: [-e * 0.2, -0.1, 1], q: 45 }); w = { q: 14, drop: 0.3, lean: 0.14 + 0.05 * k * b, wide: 0.6, look: 0.1 * b * k, L: h(1), R: h(-1) }; }
     else { const up = k && Math.sin(T * 0.7) > 0.55; w = { q: 10, drop: 0.05, lean: 0.12 + 0.08 * k * b, wide: 0.42, stag: 0.22, turn: 0.15 * Math.sin(T * 0.9), L: { p: [0.06, 1.42, 0.36], n: [-1, 0, 0], f: [-0.3, 0.6, 0.7], q: 20 }, R: up ? { p: [-0.3, 1.95 + 0.06 * b, 0.15], n: [0, 0, 1], f: [0, 1, 0.1], q: 16 } : { p: [-0.34, 1.0, 0.24], n: [0.6, 0, 0.5], f: [0, -0.2, 1], q: 12 } }; }
     BALLIN.pose(p, a, K, w);
   }
@@ -197,5 +199,5 @@ const TORNADO = (() => {
   });
   // paused, or you left the tab: a real song would keep right on going
   setInterval(() => { if (tape && !tape.el.paused && (!SFX.kit || document.hidden || S.state !== "play")) tape.el.pause(); }, 300);
-  return { NAME, C, MID, SPOT, STAGE, SONGS, BANDS, build, place, raise, shapes, sheet, scare, scatter, honk, bare, at, OUT, get crew() { return crew; }, get fans() { return fans; }, get playing() { return playing; }, get tape() { return tape; }, get now() { return now(); }, end() { left = 0; } };
+  return { NAME, C, MID, SPOT, STAGE, SONGS, BANDS, build, place, raise, shapes, sheet, scare, scatter, honk, strum, get axe() { if (!axe) make(); return axe; }, bare, at, OUT, get crew() { return crew; }, get fans() { return fans; }, get playing() { return playing; }, get tape() { return tape; }, get now() { return now(); }, end() { left = 0; } };
 })();
