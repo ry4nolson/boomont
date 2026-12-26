@@ -248,11 +248,11 @@ high water is `web/flood.js`. `env.flood` is how many meters deep, and a mission
 
 ![six bits of the demo](plans/demo.jpg)
 
-leave the title screen alone for 9 seconds and the game plays itself. 14 scenes, about 3 minutes, then it starts over. it isn't a video, it's the real game driving around, so it changes when the town does and there's nothing extra to download. touch anything and you're playing. escape takes you back to the title. `?demo` on the end of the address starts it right away.
+leave the title screen alone for 9 seconds and the game plays itself. 12 scenes, a bit over 2 minutes, then it starts over. it isn't a video, it's the real game driving around, so it changes when the town does and there's nothing extra to download. touch anything and you're playing. escape takes you back to the title. `?demo` on the end of the address starts it right away.
 
 it doesn't touch your save, your cars or your settings. there's no sound, because browsers won't play any till somebody touches the page. it keeps the screen on for one time through, then a phone can go to sleep. it stays off if your computer's set to reduced motion.
 
-to add a scene, copy a line in `SCENES` in `web/demo.js`: what it says, where to drive (`go` finds the streets, `over` goes straight there no matter what's in the way), how fast, what time, and the shots. keep it away from anybody's house.
+to add a scene, copy a line in `SCENES` in `web/demo.js`: what it says, where to drive (`go` finds the streets, `over` goes straight there no matter what's in the way), how fast, what time, and the shots. keep it away from anybody's house. riding maloo and moon isn't in there or on the website on purpose, that's for people to find.
 
 ## staying fast
 
@@ -763,7 +763,7 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`. nothing can hurt them.
 
-how they move is `gait` in crew.js, all worked out, no clips. each paw gets a spot on the ground, stays on it while the body goes over, and the leg bends to fit. they walk, trot or run depending on how fast that is for their size, so little maloo keeping up with you is running at a speed big maloo walks. the back folds and stretches at a run and they lean into turns. whoever's riding is `ride` in people.js: legs around the ribs, hands on the neck, and the back bends till the hands get there. the pets' bones and what skin goes with which are in `tools/crew/pets.mjs`. the top joint of each leg sits way up in the body like on a real one, so the shoulder and the hip move too. change something in there, run `node tools/crew/pets.mjs` and it redoes the models already in the game. louis can't reach, he just stands there. run `node tools/petcheck.js` after touching any of it.
+how they move is `gait` in crew.js, all worked out, no clips. each paw gets a spot on the ground, stays on it while the body goes over, and the leg bends to fit. they walk, trot or run depending on how fast that is for their size, so little maloo keeping up with you is running at a speed big maloo walks. the back folds and stretches at a run and they lean into turns. whoever's riding is `ride` in people.js: legs around the ribs, hands on the neck, and the back bends till the hands get there. the pets' bones and what skin goes with which are in `tools/crew/pets.mjs`. the top joint of each leg sits way up in the body like on a real one, so the shoulder and the hip move too. change something in there, run `node tools/crew/pets.mjs` and it redoes the models already in the game. `tools/crew/collar.py` makes maloo's collar orange, run it after pack.mjs. louis can't reach, he just stands there. run `node tools/petcheck.js` after touching any of it.
 
 sara's purse is `web/purse.js`. `OWN` says who carries one. punch swings it, slower than a fist, and it gets everybody in front of you. after dark it throws spots of light on the ground. `CHAIR` is where she sits at HELL, `raise` builds the chair and the backup purses, and `lounge` is how she sits. run `node tools/pursecheck.js` after touching any of it.
 
