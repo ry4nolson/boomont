@@ -29,6 +29,8 @@ controller: the gta 6 default layout, xbox names. right stick looks around, clic
 
 the free look is `lookAround` in main.js. `camBase` is the way you're headed and `camYaw` is where the camera points, so steering and walking use the first one and drawing uses the second. let go in a moving car and it drifts back after about a second. parked, it stays put.
 
+behind the car (or you) on a phone held upright, the camera sits about a third further back with a wider lens and looks a little lower, so you're smaller, above the thumb buttons, and there's road to see. with your back to a wall it looks down at you. it's `tall` and `lowLens` in core.js, and it fades to nothing by the time the screen's as wide as it is tall. zoom works on top of it.
+
 going under a bridge, straight down and tilted both bring the camera down on a slant and move in, and the piece of bridge over you goes see through till you're out the other side. the view never turns. north stays up, because the stick goes by the screen and a push has to mean the same thing the whole way. behind the car just ducks. it's all in `web/under.js`, and the hole is `HOLE` in `web/shaders.js`, on the bridge copies of the road materials (`asphaltUp` and friends). the bridges come from the road heights, so a new overpass works by itself. a spot that needs its own shot gets a line in `PLACES`, like `{ x: -1341, y: 55, r: 40, back: 28 }`: where, how far around it, and whichever numbers from `SHOT` are different. `off: true` turns it off there. if the view's slid off the car, it comes back for the bridge once you let go. parked, or still dragging, it stays where you put it.
 
 ## the live site
