@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<title>boomont</title>
+<style>body { background: #0c0d10; }</style>
+<script>
+// the old address, handing your save to the new one. index.html on the new one sends you here once and you're gone before you see it.
+// it goes after the #, which browsers never send to a server, and it only ever goes to play.boomont.com.
+"use strict";
+{
+  const [, ask, q] = /^#([a-z0-9]{16})(.*)$/.exec(location.hash) || [], all = {};
+  try { for (const k of ["gtb-save", "gtb-back", "gtb-cash"]) { const v = localStorage.getItem(k); if (v) all[k] = v; } } catch (e) {}
+  if (location.hostname === "boomont.beard.workers.dev" && ask) location.replace(`https://play.boomont.com/${/^\?/.test(q) ? q : ""}#carry=${ask}.${encodeURIComponent(JSON.stringify(all))}`);
+  else location.replace("./");
+}
+</script>
+</head>
+<body></body>
+</html>
