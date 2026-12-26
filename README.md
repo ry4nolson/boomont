@@ -574,7 +574,7 @@ the river past downtown used to be a big fake lake, left over from cutting the c
 
 ## merges, splits and crossings
 
-elevate() decides three things. where two roads cross without a corner, one goes over: the freeway, unless only the street is a real bridge. where pavement overlaps because two roads merge or split, they're glued to the same height. then everything runs downhill from the high spots at GRADE. railsOf() draws a wall only where there's no other pavement at that height, so merges stay open.
+elevate() decides three things. where two roads cross without a corner, one goes over: the freeway, unless only the street is a real bridge. where pavement overlaps because two roads merge or split, they're glued to the same height. then everything runs downhill from the high spots at GRADE. a road with `up: 1` in map.json is a high spot the whole way. railsOf() draws a wall only where there's no other pavement at that height, so merges stay open.
 
 shrink.py can't tell when a hand made freeway link ends up on the wrong side of the road, so `tools/interchange.py` redraws those (i-10 at eastex, i-10 by mlk, cardinal, pine) and spreads the two sides of the freeway apart. run it after shrink.py.
 
@@ -640,6 +640,7 @@ a town only gets loaded when you're within 2000 m of it, and it's let go once yo
 
 - a town never goes in `MAP`. that's boomont and only boomont. a town has its own roads, buildings, pois and so on in the same shape. `hooks.arrive` gets that when it shows up and `hooks.leave` gets it when it's gone. **if you add something that gets built once out of `MAP.roads` or `MAP.pois`, do it in a function that takes a map**, run it on `MAP` when the game starts, push it on `hooks.arrive`, and undo it in `hooks.leave`. `game.js` and `perks.js` are short ones to copy. if it's slow, make it a generator and `yield`.
 - boomont doesn't move for anybody. where a town hooks on, its road bends to match ours and makes up any difference in height over 60 m (`settle` and `level` in core.js). the spots in `hooks` are kept as they are even when the town isn't there. the points where 69 leaves the map are `-2580, -2900` and `-2608, -2900`. if those move, rebuild the towns.
+- a freeway in boomont's map that goes over a town needs `"up": 1` on that stretch in map.json. it's built at bridge height (`DECK`, 6.6 m) from the start, so the town's streets go under it. without it a freeway only gets high where one of boomont's own streets crosses it, and it's 1.4 m off the ground everywhere else. a ramp coming off it needs about 130 m after it splits away to get back down, and the town hooks on at the bottom. don't put a town street under the low half of a ramp, or a building under any of it. nothing checks for the building.
 - every town has its own signs. boomont's store sign sheet is full, 96 names, so a new name in boomont pushes one out and the console says so. a town's are on `sign@lumberton`, `blade@lumberton` and so on, only as big as it needs, and they go when it goes.
 - a town's street names carry a tag in `MAP.names` ("North Main Street@lumberton"), so its jokes and ours stay apart. those stay after it's gone, and so does its spot on the big map. it's blank on there till you've been close to it once.
 - picking a spot in a town that isn't loaded waits for it (`TOWNS.bring`), then puts you there.
