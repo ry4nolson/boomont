@@ -4,9 +4,14 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 26, 2026
+
+- the sound's real now. real car engines, tires, sirens, crashes, rain and people yelling at you, and actual songs on the radio, three to a station. it used to be a computer humming. monica hasn't changed.
+
 ## december 25, 2026
 
 - the grass looks like grass. it used to quit about 20 yards out and turn into a golf course, and at night the blades glowed. now it goes way out there, it's the right color, and nobody's watering it.
+- three more people you can be: jessica, mary and spade. jessica's by the mall, mary's by the bakery, and spade's got headphones on. the bars and the tattoo shops won't let spade in.
 - there's motorcycles in traffic now, a big loud cruiser and a sport bike. golf carts and side by sides too, mostly in the neighborhoods, and they're slow so good luck getting behind one. you can take any of them.
 - trains. a long slow freight across the whole town, with crossings, arms, lights and a horn. everybody waits. sometimes it stops on the crossing and takes a break. you can try to beat it. the train wins. i-10 goes over the tracks now.
 - corky crankface is on the city council and he posts about everything. knock over a pole, hit a cone, flood a street, he saw it. he's out at the road work filming holes too. go talk to him, he measured.

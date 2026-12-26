@@ -31,11 +31,11 @@ const PICK = (() => {
     q.b.textContent = name(n); q.b.onclick = e => { e.stopPropagation(); q.b.blur(); if (awake()) choose(q); }; line.push(q); line.sort((a, b) => a.slot - b.slot); people.push(p); $("p-line").insertBefore(q.b, (line[line.indexOf(q) + 1] || {}).b || null); return q;
   }
   function late() {
-    (CREW.list.length ? CREW.list : CREW.done ? [] : [{ name: START }]).forEach((f, i) => { const here = !!friend(f.name); let q = line.find(q => q.n === f.name); if (!q && (here || !CREW.done)) { q = add(f.name, -1 - i); if (at) { if (q.n === want && !at.moved) choose(q, true); else show_(); } } if (q) q.p.hidden = here ? 0 : 1; });
+    (CREW.list.length ? CREW.list : CREW.done ? [] : [{ name: START }]).forEach((f, i) => { const here = !!friend(f.name) && FOLK.has(f.name); let q = line.find(q => q.n === f.name); if (!q && (here || !CREW.done)) { q = add(f.name, -1 - i); if (at) { if (q.n === want && !at.moved) choose(q, true); else show_(); } } if (q) q.p.hidden = here ? 0 : 1; });
     if (CREW.done) for (const q of line.filter(q => q.n && !is(q.n) && !friend(q.n))) { line.splice(line.indexOf(q), 1); people.splice(people.indexOf(q.p), 1); q.b.remove(); if (at === q) choose(line.find(o => o.n === ""), true); }      // never made it. bad signal, most likely
   }
   // most people playing don't know any of these folks, so it says who's real and who isn't
-  const tag = n => TOWN[n] ? "made up. there's a few of them around town." : n === START ? "real person. made this game." : "real person. said yes to this.";
+  const tag = n => TOWN[n] ? "made up. there's a few of them around town." : n === "spade" ? "" : n === START ? "real person. made this game." : "real person. said yes to this.";
   function show_() { const f = !TOWN[at.n] && (CREW.list.find(f => f.name === at.n) || {}); $("p-name").textContent = name(at.n); $("p-say").textContent = f ? f.say || "new in town." : TOWN[at.n].say; $("p-tag").textContent = tag(at.n); for (const q of line) q.b.setAttribute("aria-pressed", q === at); $("p-line").scrollTo({ left: at.b.offsetLeft - ($("p-line").clientWidth - at.b.offsetWidth) / 2, behavior: "smooth" }); }
   function choose(q, quiet) { if (!q) return; if (!quiet) { q.moved = 1; if (q !== at) SFX.tick(); } at = q; if (quiet) x = q.slot * GAP; show_(); }
   const step = d => { const n = line.length; choose(line[(line.indexOf(at) + d + n) % n]); };

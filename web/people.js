@@ -32,12 +32,12 @@ const FOLK = (() => {
   }
   const find = n => data.people.find(q => q.name === n), look = n => find(n) || LENT[n] && find(LENT[n].sub) || data.people[0];
   // made up people with one spot in town (the oils lady, the hoa president, the boss, the crawfish guy). they come down when you get close and go away again when you leave,
-  // so having a lot of them costs a phone nothing. sub is who stands in till they're here. at says where they'd be right now, or nothing
+  // so having a lot of them costs a phone nothing. sub is who stands in till they're here. at says where they'd be right now, or nothing. 1 is right here, don't let go of them
   const LENT = {}; let lendT = 0;
-  function lend(n, sub, at) { LENT[n] = { sub, at, on: 0 }; }
+  function lend(n, sub, at) { LENT[n] = { sub, at, on: data && find(n) ? 2 : 0 }; }
   function lending(x, y, dt) {
     if ((lendT -= dt) > 0) return; lendT = 0.5;
-    for (const n in LENT) { const l = LENT[n], q = l.at(), d = q ? Math.hypot(q.x - x, q.y - y) : 1e9; if (!l.on && d < 170) { l.on = 1; add(n).then(ok => { l.on = ok ? 2 : 0; if (!ok) l.at = () => null; }); } else if (l.on === 2 && d > 260) { l.on = 0; drop(n); } }
+    for (const n in LENT) { const l = LENT[n], q = l.at(), d = q === 1 ? 0 : q ? Math.hypot(q.x - x, q.y - y) : 1e9; if (!l.on && d < 170) { l.on = 1; add(n).then(ok => { l.on = ok ? 2 : 0; if (!ok) l.at = () => null; }); } else if (l.on === 2 && d > 260) { l.on = 0; drop(n); } }
   }
   function drop(n) { const p = find(n); if (!p) return; data.people.splice(data.people.indexOf(p), 1); for (const m of p.m) { meshes.splice(meshes.indexOf(m), 1); m.parent.remove(m); m.geometry.dispose(); m.dispose(); } const t = p.m[0].material; t.map.dispose(); t.dispose(); }
   // ---------------------------------------------------------------- drawing them
@@ -195,7 +195,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   // what they're made of besides the picture: hair, hat, and clothes that suit them
   function flesh(p, name, P) {
     let a = p.body; if (!a) { const s = Math.random(), lk = LOCKS[OF[name] || "dark"]; a = p.body = { up: 0.07, lift: 0.07, v: 0, t: 0, mix: 1, seed: s, clip: "", gait: Math.random() < 0.5 ? "walk" : "stroll", q: new Float32Array(B * 4), from: new Float32Array(B * 4), h: [0, 0, 0], fh: [0, 0, 0], hair: pick(lk), hat: pick(HATS) }; if (P.sex === "female" && !p.isPlayer && Math.random() < 0.65) p.shirt = pick(HER); if ((name === "tank" || name === "track") && !p.isPlayer) p.pants = pick(["#17181a", "#1f2230", "#2a2f38"]); if (DENIM.includes(name) && !p.isPlayer && Math.random() < 0.75) p.pants = pick(["#3a4d6e", "#2b3850", "#5a708f", "#465c80", "#23293a"]); }
-    if (p.wear !== name) { p.wear = name; if (p.cop) a.hair = "#1b1410"; if (p.isPlayer || p.you) PICK.dress(p, name); } return a;
+    if (p.wear !== name) { p.wear = name; p.her = P.sex === "female"; if (p.cop) a.hair = "#1b1410"; if (p.isPlayer || p.you) PICK.dress(p, name); } return a;
   }
   const tint = (A, n, p, a, hex) => { A.iShirt.setXYZ(n, ...hex(p.shirt)); A.iPants.setXYZ(n, ...hex(p.pants)); A.iHair.setXYZ(n, ...hex(a.hair)); A.iHat.setXYZ(n, ...hex(a.hat)); };
   const CM = new THREE.Matrix4(), SM = new THREE.Matrix4(), SV = new THREE.Vector3(), DQ = new Float32Array(B * 4), NONE = [0, 0, 0];
@@ -247,5 +247,5 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     }
     for (const m of meshes) done(m); if (BIKES.lids) { done(BIKES.lids); done(BIKES.shells); } HELD.done(done); PURSE.done(done); INK.finish(done); tex.needsUpdate = true;
   }
-  return { load, init, draw, add, lend, get, hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
+  return { load, init, draw, add, lend, get, has: n => !!data && !!find(n), hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
 })();

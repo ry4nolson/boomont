@@ -114,7 +114,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
 - eleven missions. eight come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage. action shots, past due and clean getaway are made up. how they work is under "the missions".
-- three radio stations, engines, sirens and rain, all synthesized.
+- three radio stations with real songs, and real recordings of engines, tires, sirens, crashes and rain.
 
 ## the code
 
@@ -243,7 +243,7 @@ wet streets reflect for real. `wetDraw` in render3d.js draws layer 4 again from 
 
 `uHt` is a height map of whatever's near the camera, drawn from above every frame. it darkens ground next to tall things and stops street lights at walls. `TEX.litter` is one sheet of 16 flat things (manholes, leaves, weeds, patches). `litter()` in world.js lays them down, `clutter()` and `extras()` do the things that stand up. cars and people get `iMo` (steer, wheel spin, driver) per instance.
 
-what a pixel costs matters most, because every view pays it and `tools/budget.js` can't see it. shadows get read four times a pixel, not three.js's 16 (top of shaders.js, `shadowRoom` in render3d.js), and it's the same picture. `uLit` is 0 when no lamp is on, so nobody works out street lights at noon. keep new shader work behind a check like that when it's only for night, rain or up close.
+what a pixel costs matters most, because every view pays it and `tools/budget.js` can't see it. shadows get read four times a pixel, not three.js's 16 (top of shaders.js, `shadowRoom` in render3d.js), and it's the same picture. from down low, cars, people and props use a simpler copy for their shadow (`plain` in render3d.js), without anything too small to show up in one. it makes itself, so a new car or prop doesn't need anything. `uLit` is 0 when no lamp is on, so nobody works out street lights at noon. keep new shader work behind a check like that when it's only for night, rain or up close.
 
 `Q` in main.js is the list of graphics levels. auto goes down one when it can't hold 30, never to go faster than that. "fps counter" in the pause menu shows the frame rate under the clock (`SAVE.fps`, off by default). the lowest costs about a quarter of the highest.
 
@@ -273,7 +273,7 @@ the scenes are a list at the bottom of `web/movie.js`: a few spots to drive thro
 
 `?stress=room` finds out how much memory a phone has. it piles up 64 mb of pictures at a time till the page dies. it's supposed to crash. open the same link again and it says how far it got.
 
-**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. shapes in memory is the most you could have at once: everything that's always loaded, every kind of car and prop, plus every block the game could still be holding at the worst spot. it comes out the same every time. `--weigh 1` says where it goes. pictures work the same way: everything that isn't a town's, plus every town the game could be holding at the worst spot. `--pictures 40` lists the 40 biggest ones.
+**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. shapes in memory is the most you could have at once: everything that's always loaded, every kind of car and prop, plus every block the game could still be holding at the worst spot. it comes out the same every time. `--weigh 1` says where it goes. pictures work the same way: everything that isn't a town's, plus every town the game could be holding at the worst spot. `--pictures 40` lists the 40 biggest ones. `--at -912,344` goes to one spot and says what every triangle there is for.
 
 ```
 npm install --no-save playwright three@0.158.0
@@ -865,13 +865,27 @@ the crew comes out of `web/crew/list.json`, so somebody new shows up in the line
 
 the lot is the real map with the cars moved out of the way. `open` puts everybody and everything nearby in a drawer and `close` puts it back, so nothing about your drive changes. `MAIN.play()` skips the question, which is what the checks use. `node tools/pickcheck.js` goes through all of it.
 
+## the sounds
+
+`web/sounds/` is the recordings, `web/sounds/radio/` is the songs, and `web/audio.js` plays them. who made each one is in CREDITS.md, and every one has to be cc0, public domain or cc by, because anybody can play this and the repo's public.
+
+- **loading.** about 700 kb, after you press start, so the title doesn't wait on it. until one's here you get the made up version from before, and if it never shows up you keep that. `hit` plays a one shot and says false if it hasn't got it, which is when the old one gets made.
+- **adding one.** put the original in a folder, add a line to `LIST` in `tools/sounds/make.py`, run `python3 tools/sounds/make.py thatfolder name`, then `hit(o, t, "name", volume)` in audio.js. the originals aren't in the repo.
+- **loops** have a little extra on both ends and `list.json` says where the real start and end are. without that you hear a click every time an mp3 goes around.
+- **engines** are one motor recorded holding still at three speeds (`MOTORS`). `turn` fades between the closest two and bends them to match. trucks, cops and the swindletop use the same one turning slower. anything with handlebars, the side by sides and the golf carts are still made up: drop in `two-a`, `two-b` and `two-c` and they switch over by themselves.
+- **the radio** plays off one audio tag, because a whole song unpacked is 60 mb of memory. a station remembers where it was. if two songs in a row won't load, that station goes back to the music the game makes up.
+
 ## the crew, maloo and moon
 
-`web/crew.js` and `web/crew/`. ryan, adam, madi, louis, daryl and sara each have one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "playing as" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
+`web/crew.js` and `web/crew/`. ryan, sara, jessica, mary, adam, madi, louis and daryl each have one spot in town and never show up in a crowd. leave `at` out and somebody's only there to play as, like spade. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "playing as" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
 
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`. nothing can hurt them.
 
 how they move is `gait` in crew.js, all worked out, no clips. each paw gets a spot on the ground, stays on it while the body goes over, and the leg bends to fit. they walk, trot or run depending on how fast that is for their size, so little maloo keeping up with you is running at a speed big maloo walks. the back folds and stretches at a run and they lean into turns. the flat out run is copied off a video of the real maloo. he also farts every minute or so (`fart` in crew.js, the sound's in audio.js) and people behind him leave. whoever's riding is `ride` in people.js: legs around the ribs, hands on the neck, and the back bends till the hands get there. the pets' bones and what skin goes with which are in `tools/crew/pets.mjs`. the top joint of each leg sits way up in the body like on a real one, so the shoulder and the hip move too. change something in there, run `node tools/crew/pets.mjs` and it redoes the models already in the game. `tools/crew/collar.py` makes maloo's collar orange, run it after pack.mjs. louis can't reach, he just stands there. run `node tools/petcheck.js` after touching any of it.
+
+they're all loaded for the lineup. once you're driving, anybody more than about 260 m off gets put away and comes back when you're close (`FOLK.lend`, same as the made up locals), so one more friend doesn't cost a phone anything. ryan stays, because his clothes change.
+
+jessica and mary are sara's model with different hair, clothes and shape. `python3 tools/crew/kin.py` makes both, and `LOOK` at the top is what's different. redo sara and run it again. spade is `python3 tools/crew/spade.py`, built out of "tee" from people.json, so run that again if you rebake everybody. his look's made up, and there's no tag under his name on the pick screen on purpose. spade gets turned away at the bars, the tattoo shops and the crowbar club mission (`CREW.no`). anything new like that should ask it too. run `node tools/crewcheck.js` after touching any of this.
 
 sara's purse is `web/purse.js`. `OWN` says who carries one. punch swings it, slower than a fist, and it gets everybody in front of you. after dark it throws spots of light on the ground. `CHAIR` is where she sits at HELL, `raise` builds the chair and the backup purses, and `lounge` is how she sits. run `node tools/pursecheck.js` after touching any of it.
 
