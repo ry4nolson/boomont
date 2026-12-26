@@ -926,7 +926,7 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 
 ## the crew, maloo and moon
 
-`web/crew.js` and `web/crew/`. ryan, sara, jessica, mary, adam, madi, louis and daryl each have one spot in town and never show up in a crowd. leave `at` out and somebody's only there to play as, like spade. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "playing as" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
+`web/crew.js` and `web/crew/`. ryan, sara, jessica, mary, monica, adam, madi, louis and daryl each have one spot in town and never show up in a crowd. leave `at` out and somebody's only there to play as, like spade. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "playing as" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
 
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`. nothing can hurt them.
 
@@ -935,6 +935,8 @@ how they move is `gait` in crew.js, all worked out, no clips. each paw gets a sp
 they're all loaded for the lineup. once you're driving, anybody more than about 260 m off gets put away and comes back when you're close (`FOLK.lend`, same as the made up locals), so one more friend doesn't cost a phone anything. ryan stays, because his clothes change.
 
 jessica and mary are sara's model with different hair, clothes and shape. `python3 tools/crew/kin.py` makes both, and `LOOK` at the top is what's different. redo sara and run it again. spade is `python3 tools/crew/spade.py`, built out of "tee" from people.json, so run that again if you rebake everybody. his look's made up, and there's no tag under his name on the pick screen on purpose. spade gets turned away at the bars, the tattoo shops and the crowbar club mission (`CREW.no`). anything new like that should ask it too. run `node tools/crewcheck.js` after touching any of this.
+
+monica's the dispatcher on the radio, out of meshy. pull.js with `SIZE=2048`, locals.py, pack.mjs, with near 8000, far 2000, face 2, uv 8 in odd.json. meshy can't spell, so "Christmas" gets painted on the sweatshirt by `PRINT` in locals.py, straight on from the front. the rig has extra bones halfway down the arms and legs (`Bone_027` and friends), and `skin` in odd.json says which of ours each one goes with. miss one and that piece of arm sticks to the ribs.
 
 sara's purse is `web/purse.js`. `OWN` says who carries one. punch swings it, slower than a fist, and it gets everybody in front of you. after dark it throws spots of light on the ground. `CHAIR` is where she sits at HELL, `raise` builds the chair and the backup purses, and `lounge` is how she sits. run `node tools/pursecheck.js` after touching any of it.
 
