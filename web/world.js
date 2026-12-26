@@ -154,7 +154,7 @@ const WORLD = (() => {
   const ring = r => { let l = 0; for (let i = 0; i + 3 < r.p.length; i += 2) l += Math.hypot(r.p[i + 2] - r.p[i], r.p[i + 3] - r.p[i + 1]); return l > 420 && malls.some(m => Math.hypot(m.x - r.p[0], m.y - r.p[1]) < 520); };
   function made(r) {
     if (r._m) return r._m; const x = r.p[0], y = r.p[1], h = r.n !== undefined ? k3(r.n * 7.3 + 1, r.n * 3.1) : k3(x, y), half = r.w / 2, lanes = Math.max(1, Math.round((r.o ? r.w : half) / 3.5)); if (!malls) malls = MAP.pois.filter(p => p.k === "shop:mall" && p.n === "Parkdale Mall");
-    const kind = r.nice ? 5 : r.back ? 7 : r.c <= 1 ? 4 : r.c === 7 && ring(r) ? 6 : r.c >= 6 && (r.k && LUM(r.k) < 185 || h % 14 === 0) ? 3 : r.c >= 6 ? 1 : 2;
+    const kind = r.nice ? 5 : r.tar ? 6 + r.tar : r.back ? 9 : r.c <= 1 ? 4 : r.c === 7 && ring(r) ? 6 : r.c >= 6 && (r.k && LUM(r.k) < 185 || h % 14 === 0) ? 3 : r.c >= 6 ? 1 : 2;
     const lane = r.five ? r.w / 5 : kind === 6 && r.w > 8 ? half : r.c >= 7 ? r.w : r.o ? r.w / lanes : half / lanes; return r._m = kind * 1000 + Math.floor(lane * 10) + (1 + h % 97) / 100;
   }
   // curbs that stick up, poured in pieces. some got hit, some sank, some are just gone. they drop for driveways and stop where another street comes in
@@ -594,18 +594,23 @@ const WORLD = (() => {
   // which trees grow in a block. far.js asks for the whole town's at once, so this can't need the block to be built
   function treesIn(c, R, byPost) {
     const x0 = c.i * CH, y0 = c.j * CH, out = [];
-    const areas = query(x0, y0, x0 + CH, y0 + CH, "areas").filter(a => a.k === "wood" || a.k === "park" || a.k === "pitch" || a.k === "lot" || a.k === "farm" || a.k === "ind");
+    const areas = query(x0, y0, x0 + CH, y0 + CH, "areas").filter(a => a.k === "wood" || a.k === "park" || a.k === "pitch" || a.k === "lot" || a.k === "farm" || a.k === "ind" || a.k === "pines");
     const kindAt = (x, y) => { let k = ""; for (const a of areas) if (x > a.bb[0] && x < a.bb[2] && y > a.bb[1] && y < a.bb[3] && inPoly(x, y, a.p)) { k = a.k; if (k === "lot" || k === "pitch") return k; } return k; };
     const wild = c.blds.length < 3;
     // the real ones, each where the laser scan saw it and as tall as it was
     if (PHOTO.has(x0 + CH / 2, y0 + CH / 2)) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1) || byPost(x, y) || DUDDS.under(x, y)) continue; out.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
     else for (let i = 0, n = wild ? 230 : 150; i < n; i++) {
       const x = x0 + R() * CH, y = y0 + R() * CH, t = R(), k = kindAt(x, y), ur = urbanAt(x, y);
-      if (k === "lot" || k === "pitch" || k === "farm" || (c.auto && c.auto.some(q => Math.abs(q[0] - x) < 13 && Math.abs(q[1] - y) < 13))) continue;
+      if (k === "lot" || k === "pitch" || k === "farm" || k === "pines" || (c.auto && c.auto.some(q => Math.abs(q[0] - x) < 13 && Math.abs(q[1] - y) < 13))) continue;
       const p = k === "wood" ? 1 : k === "ind" ? 0.06 : wild && !k ? 0.75 : ur > 0.42 ? 0.22 : k === "park" ? 0.34 : 0.5; if (R() > p) continue;
       if (!clearOfRoads(x, y, 1.9) || buildingAt(x, y) || buildingAt(x + 2.5, y) || buildingAt(x - 2.5, y) || buildingAt(x, y + 2.5) || buildingAt(x, y - 2.5) || inWater(x, y)) continue;
       const kind = ur > 0.42 ? (t < 0.6 ? "palm" : "oak") : wild || k === "wood" ? (t < 0.62 ? "pine" : "oak") : t < 0.24 ? "pine" : t < 0.31 ? "palm" : "oak";
       out.push({ k: kind, x, y, a: R() * TAU, s: 0.72 + R() * (kind === "pine" ? 0.75 : 0.62), col: GREENS[kind][R() * GREENS[kind].length | 0] });
+    }
+    // a stand of pines: nothing but, one every 9 m or so
+    for (const a of areas) if (a.k === "pines") for (let i = Math.max(0, Math.floor((a.bb[0] - x0) / 9)); i < CH / 9 && x0 + i * 9 < a.bb[2]; i++) for (let j = Math.max(0, Math.floor((a.bb[1] - y0) / 9)); j < CH / 9 && y0 + j * 9 < a.bb[3]; j++) {
+      const x = x0 + (i + R() * 0.9) * 9, y = y0 + (j + R() * 0.9) * 9; if (x >= x0 + CH || y >= y0 + CH || !inPoly(x, y, a.p) || !clearOfRoads(x, y, 3.5) || buildingAt(x, y) || buildingAt(x + 2.5, y) || buildingAt(x - 2.5, y) || inWater(x, y)) continue;
+      out.push({ k: "pine", x, y, a: R() * TAU, s: 1 + R() * 0.6, col: GREENS.pine[R() * 3 | 0] });
     }
     const add = CALDER.trees(c); if (add.length) out.push(...add.filter(t => !byPost(t.x, t.y)));
     return out;
@@ -888,7 +893,10 @@ const WORLD = (() => {
     const big = new Map(), put = (x, y, f) => { const k = Math.floor(x / BIG) + "," + Math.floor(y / BIG); if (!big.has(k)) big.set(k, []); big.get(k).push(f); };
     for (const a of m.areas) { const s = AREA[a.k]; if (s && (a.own || !PHOTO.has(a.p[0], a.p[1]))) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" || a.k === "pad" ? Y.lot : a.k === "turf" || a.k === "gravel" || a.k === "plant" ? Y.drive : Y.area, s[0], s[1])); }
     for (const w of m.water) for (const o of w.o) put(o[0], o[1], () => w.k === "wet" ? PHOTO.has(o[0], o[1]) || flat(o, [], Y.wet, "lawn", [0.5, 0.6, 0.5]) : flat(o, w.i, Y.water, "water"));
-    for (const r of m.rivers) put(r.p[0], r.p[1], () => { strip(r.p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(r.p, r.w / 2, Y.water, "water"); });
+    // the middle line of a big river runs down water that's already drawn. its mud banks only go where there isn't any, or they come up through it
+    const wet = (x, y) => m.water.some(w => w.k !== "wet" && w.o.some(o => inPoly(x, y, o)));
+    for (const r of m.rivers) { const runs = []; let run = null; for (let i = 0; i + 3 < r.p.length; i += 2) { const [x0, y0, x1, y1] = r.p.slice(i, i + 4); if (wet(x0, y0) && wet(x1, y1)) { run = null; continue; } if (!run) runs.push(run = [x0, y0]); run.push(x1, y1); }
+      for (const p of runs) put(p[0], p[1], () => { strip(p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(p, r.w / 2, Y.water, "water"); }); }
     for (const p of m.rails) put(p[0], p[1], () => { strip(p, 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); rails(p); });
     m.flats = m.id ? [] : null; for (const l of big.values()) { if (m.id) yield* calm(); for (const f of l) f(); for (const _ of flush(m.flats)); }
 

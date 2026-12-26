@@ -12,7 +12,22 @@ const LANDMARKS = T => {
   const start = (b, S, wall, wc, long = 2) => { S.wall = wall; S.wc = wc; S.pm = wall === "brick" ? wall : "kit"; walls(b.p, 0, b.h, wall, wc, 3.2, 3, false); return frontOf(b, S.Es, 6, long); };
   const lone = (E, w = 1) => Math.min(E.l, w);
 
+  const WHT = [0.95, 0.97, 1];
+  // half a ball sitting at y, r wide and h tall. minus h is the bottom half
+  const bubble = (x, z, y, r, h, col, n = 28, m = 8) => { const b = bucket("kit"), f = (i, j) => { const a = i / n * TAU, t = j / m * Math.PI / 2; return [x + Math.cos(a) * Math.cos(t) * r, y + Math.sin(t) * h, z + Math.sin(a) * Math.cos(t) * r, ...plain]; }; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = (i + 0.5) / n * TAU, t = (j + 0.5) / m * Math.PI / 2, N = [Math.cos(a) * Math.cos(t), Math.sin(t) * Math.sign(h), Math.sin(a) * Math.cos(t)], c = mul(col, i % 4 ? 1 : 0.93); if (j === m - 1) b.tri(f(i, j), f(i + 1, j), f(i, m), N, c); else b.quad(f(i, j), f(i + 1, j), f(i + 1, j + 1), f(i, j + 1), N, c); } };
+
   return {
+    // slumbertown's. the round white gym by the school, one door, and it's got a night cap on
+    "the snoredome"(b, S) {
+      const x = b.cx, z = b.cy, r = (b.bb[2] - b.bb[0]) / 2, { E: F } = frontOf(b, S.Es, 3), h = 2.6, bl = [0.16, 0.24, 0.5]; tube(x, z, r, 0, h, WHT, "kit", r, 28, 0); tube(x, z, r + 0.15, h - 0.5, h, bl, "kit", r + 0.15, 28, 0); bubble(x, z, h, r, r * 0.72, WHT);
+      const c = F.l / 2; bump(F, c - 2.6, c + 2.6, 0, 3.2, -1, 3, [0.8, 0.82, 0.86]); bump(F, c - 2.9, c + 2.9, 3.2, 3.5, -1, 3.3, bl); for (const s of [-1, 0]) kit(F, c + s * 1.1, c + s * 1.1 + 1.1, 0.1, 2.4, 3.04, CELL.shopdoor);
+      const t = h + r * 0.72; tube(x, z, 1.5, t - 0.2, t + 0.5, WHT, "kit", 1.4, 14, 0); tube(x, z, 1.2, t + 0.5, t + 3.4, bl, "kit", 0.15, 14, 0); for (const s of [1, -1]) bubble(x, z, t + 3.4, 0.45, 0.45 * s, WHT, 10, 4);
+    },
+    // and its water tower, the golf ball kind, all white
+    "slumber tower"(b) {
+      const x = b.cx, z = b.cy, H = 27, r = 6.4; tube(x, z, 2.9, 0, 3.5, WHT, "kit", 1.7, 20, false); tube(x, z, 1.7, 3.5, H, WHT, "kit", 1.5, 20, false); tube(x, z, 1.5, H, H + 3.2, WHT, "kit", 4.6, 24, false);
+      bubble(x, z, H + 6.4, r, 5, WHT); bubble(x, z, H + 6.4, r, -4.6, WHT); for (const y of [H + 5.6, H + 7.1]) tube(x, z, r + 0.05, y, y + 0.22, [0.16, 0.24, 0.5], "kit", r + 0.05, 28, false); tube(x, z, 0.5, H + 11.2, H + 12.3, [0.7, 0.72, 0.75], "kit", 0.5, 10, 0.2); box(x, H + 12.4, z, 0.35, 0.5, 0.35, 0, "kit", NEON.red);
+    },
     ...HOMES.build({ ...T, NEON, blk, tri, slab, beam, start }), ...YARD.build({ ...T, blk }), ...DANCE.build({ ...T, slab, beam }), ...BOOKEM.build({ ...T, beam, blk }), ...DUDDS.build({ ...T, beam }), ...ELEVENTH.build({ ...T, NEON, blk, slab, beam }), ...BRAWL.shapes(T), ...INK.shapes({ ...T, beam }), ...CALDER.build(T),
     // black brick, fire along the top, horns over the door
     HELL(b, S) {

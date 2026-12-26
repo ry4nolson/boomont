@@ -1,13 +1,43 @@
 {
-  "name": "lumbertown",
-  "real": [30.2562, -94.2030, 30.2668, -94.1925],
-  "at": [-2975, -4830],
+  "name": "slumbertown",
+  "real": [30.2562, -94.203, 30.2668, -94.1925],
+  "at": [-3060, -4170],
   "hooks": [
-    { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [[-2580, -2900], [-2632, -2965], [-2666, -3050], [-2672, -3150], [-2650, -3270], [-2590, -3440], ["town", 30.2563, -94.1981]] },
-    { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [["town", 30.2563, -94.1981], [-2616, -3432], [-2677, -3264], [-2700, -3150], [-2693, -3042], [-2657, -2951], [-2608, -2900]] }
+    {"n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [[-2580, -2900], [-2574, -2945], ["town", 30.2563, -94.1981]], "tar": 2},
+    {"n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [["town", 30.2563, -94.1981], [-2608, -2945], [-2608, -2900]], "tar": 2}
   ],
   "zones": [],
-  "streets": {},
-  "signs": [],
-  "places": []
+  "streets": {"main": "snooze", "chance": "fat chance", "chance cut off": "no chance cut off", "easy": "not easy", "king oaks": "king size", "kingbrook": "king size bed", "kingsford": "kings can't afford", "kingsrow": "kings snore", "ned": "nod off", "terry": "terry cloth", "pineburr": "pine brrr", "tall timbers": "sawing logs", "royalwood": "royal yawn", "kent": "kan't", "selman": "sell it man", "rustic": "rusted", "horn": "honk", "judy": "judgy", "bamboo": "bamboozled", "dan": "dang it dan", "williams": "will i am not"},
+  "signs": [
+    ["brookshire", "the other brothers"],
+    ["pru", "nailed it"],
+    ["np health", "np, you're fine"],
+    ["lumberton chiro", "snap crackle doc"],
+    ["ink asylum", "think then ink"],
+    ["merle", "put your face on"],
+    ["mns", "swole mates"],
+    ["crawdad", "pinchers cleaners"],
+    ["lumberton city hall", "sitty hall"]
+  ],
+  "places": [
+    ["welcome to slumbertown", -2554, -2972, 13, 1],
+    ["slumber party plaza", -2750, -3985, 12, 1],
+    ["any day now", -2646, -3714, 12],
+    ["coming soon", -2681, -3722, 8, 1],
+    ["the snoredome", -2815, -3700, 10]
+  ],
+  "tar": {"North Main Street": 2},
+  "buildings": [
+    {"round": [-2815, -3700, 15], "h": 13, "t": 1},
+    {"round": [-2600, -3960, 3], "h": 30, "t": 6, "lm": "slumber tower"}
+  ],
+  "areas": [
+    {"k": "pines", "p": [-2790, -3000, -2622, -3000, -2622, -2902, -2790, -2902]},
+    {"k": "pines", "p": [-2556, -2995, -2300, -2995, -2300, -2902, -2556, -2902]},
+    {"k": "pines", "p": [-2500, -3280, -2300, -3280, -2300, -3190, -2500, -3190]},
+    {"k": "pines", "p": [-2660, -3930, -2480, -3930, -2480, -3780, -2660, -3780]},
+    {"k": "pines", "p": [-2470, -3480, -2350, -3480, -2350, -3330, -2470, -3330]},
+    {"k": "pines", "p": [-2960, -4000, -2880, -4000, -2880, -3860, -2960, -3860]},
+    {"k": "pines", "p": [-3050, -3000, -2830, -3000, -2830, -2930, -3050, -2930]}
+  ]
 }

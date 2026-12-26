@@ -1,4 +1,4 @@
-// what plays when nobody touches the title screen. about two and a half minutes of the real game driving itself around, then it starts over.
+// what plays when nobody touches the title screen. a bit over two minutes of the real game driving itself around, then it starts over.
 // touch anything and you're playing. movie.js does the driving and the filming, this is the list of what to show and everything it takes to
 // put the town back the way it was. ?demo in the address starts it right away.
 // SCENES is the whole thing. keep it away from anybody's house.
@@ -45,8 +45,6 @@ const DEMO = (() => {
     { name: "streets", say: "real streets. some of them paved", go: [[-1500, 265], [-1000, 285], [-600, 310]], fast: 17, hour: [16.6, 16.9], shots: [["wheel", 4], ["pass", 3.5], ["front", 4]] },
     { name: "views", say: "drive it like it's 1997", go: [[60, -200], [90, 30], [330, 290], [520, 480]], fast: 15, hour: [10, 10.3], glide: 1, zoom: 1.7, shots: [["down", 4], ["tilted", 3], ["behind", 3.5], ["seat", 4.5]], words: [[4, "or tilt it"], [7, "or get behind it"], [10.5, "or get in"]] },
     { name: "HELL", say: "get your groceries at HELL", over: [[-2432, -585], [-2433, -740]], fast: 10, hour: [19.7, 19.8], shots: [[(k, h) => ({ at: [avg(-2384, -2410, ease(k)), avg(-682, -668, k), avg(9, 3, ease(k))], on: [-2442, -667.5, avg(6, 7.5, k)], fov: 52, still: 1 }), 5], [k => ({ at: [-2421, -652, 1.2], on: [-2440, -667, avg(6, 7, k)], fov: 62, still: 1 }), 3.5]] },
-    { name: "dog", say: "ride the dog", car: "maloo", go: [[520, 480], [330, 290], [90, 30]], fast: 13, hour: [16.8, 17], shots: [["front", 3.5], ["behind", 3], ["side", 3]] },
-    { name: "cat", say: "or the cat", car: "moon", go: [[-820, 360], [-350, 860]], fast: 13, hour: [15.4, 15.5], shots: [["front", 3.5], ["side", 3.5]] },
     { name: "gators", say: "watch the gators do ballet", over: [[-1955, 1540], [-1945, 1606], [-1941, 1640]], fast: 4, hour: [18.7, 18.8], shots: [[(k, h) => ({ at: [avg(-1868, -1852, k), avg(1660, 1665, k), avg(3.2, 2.2, k)], on: [-1832, 1667.5, 2.4], fov: 50, still: 1 }), 5], [(k, h) => ({ at: [-1845, avg(1652, 1657, k), 1.4], on: [-1834, 1669, 2.6], fov: 46, still: 1 }), 4]] },
     { name: "freeway", say: "nobody uses a blinker", go: [[-1300, 1250], [-1330, 400], [-1330, -260]], fast: 31, from: 20, hour: [15.5, 15.7], shots: [["behind", 4], [chop, 3.5], ["orbit", 4]], start: c => ahead(c, ["sedan", "suv", "compact", "taxi", "van", "sedan", "pickup", "compact"], 26, 21, 13), each: shove },
     { name: "flood", say: "it floods. drive anyway", car: "sxs", go: [[420, 900], [250, 680], [20, 390]], fast: 14, rain: 1, flood: 0.34, hour: [15.5, 15.8], traffic: 0.3, shots: [["front", 4], ["side", 3.5], ["behind", 3.5]] },

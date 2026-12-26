@@ -142,7 +142,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `booth.js` is all your bad sides, the 360 photo booth, and the camera move that goes with it
 - `colon.js` is the colonoscopy, the strip mall with the columns, and aspartame's downtown, where the boss eats
 - `crowbar.js` is the boomont crowbar club: the picket line, the gold statue, the crown and prying it off
-- `hoops.js` is wilco park: the court, the ball, the hoa and the game you play against them
+- `hoops.js` is raunchy park: the court, the ball, the hoa and the game you play against them
 - `ballin.js` is how everybody moves with a basketball, down to which way their palms face
 - `brawl.js` is the two bars, lil' woozy's and poor decisions, and the fights in their parking lots
 - `dance.js` is gator dance co: the building, the signs and the show
@@ -249,11 +249,11 @@ high water is `web/flood.js`. `env.flood` is how many meters deep, and a mission
 
 ![six bits of the demo](plans/demo.jpg)
 
-leave the title screen alone for 9 seconds and the game plays itself. 14 scenes, about 3 minutes, then it starts over. it isn't a video, it's the real game driving around, so it changes when the town does and there's nothing extra to download. touch anything and you're playing. escape takes you back to the title. `?demo` on the end of the address starts it right away.
+leave the title screen alone for 9 seconds and the game plays itself. 12 scenes, a bit over 2 minutes, then it starts over. it isn't a video, it's the real game driving around, so it changes when the town does and there's nothing extra to download. touch anything and you're playing. escape takes you back to the title. `?demo` on the end of the address starts it right away.
 
 it doesn't touch your save, your cars or your settings. there's no sound, because browsers won't play any till somebody touches the page. it keeps the screen on for one time through, then a phone can go to sleep. it stays off if your computer's set to reduced motion.
 
-to add a scene, copy a line in `SCENES` in `web/demo.js`: what it says, where to drive (`go` finds the streets, `over` goes straight there no matter what's in the way), how fast, what time, and the shots. keep it away from anybody's house.
+to add a scene, copy a line in `SCENES` in `web/demo.js`: what it says, where to drive (`go` finds the streets, `over` goes straight there no matter what's in the way), how fast, what time, and the shots. keep it away from anybody's house. riding maloo and moon isn't in there or on the website on purpose, that's for people to find.
 
 ## staying fast
 
@@ -571,6 +571,8 @@ you sink where the water is drawn and nowhere else. inWater() in core.js uses th
 
 nothing in the water hurts you. on foot you swim as long as you want: `S.swim` in game.js is how many seconds you've been in, and run and sprint work the same as on land. no guns while you're in it, unless you're on a pet. a car goes down and lets you out on top after a second or so, or sooner with the get out button (`swimOut`). any car but the rat rod is gone for good. the crawl and the treading water are `swim` in people.js, made up in code like `ride`, and `p.wade` turns it on for anybody, friends and cops too. `node tools/swimcheck.js` tests all of it in about 20 seconds.
 
+the river past downtown used to be a big fake lake, left over from cutting the city up. `tools/river.py` runs after `eleventh.py` and turns it back into a river, with woods where the lake was: on the aerial photo, and real trees standing on it. `RIVER` in there is the middle of the river and how wide it is, `KEEP` is the old water that's really there. rebuild with shrink.py and you have to run it again.
+
 ## merges, splits and crossings
 
 elevate() decides three things. where two roads cross without a corner, one goes over: the freeway, unless only the street is a real bridge. where pavement overlaps because two roads merge or split, they're glued to the same height. then everything runs downhill from the high spots at GRADE. a road with `up: 1` in map.json is a high spot the whole way. railsOf() draws a wall only where there's no other pavement at that height, so merges stay open.
@@ -609,7 +611,7 @@ lil' woozy's is on the end of a strip on felon, and poor decisions is a two stor
 
 all of it's `web/brawl.js`. who you fight and how hard they hit is `FOES`, the spots are `BARS`. anybody in the lot has `p.brawl`, and `hurt` in game.js turns them back into a regular person first, so guns and cars work like always. it's only on your screen, friends don't see your fight. `node tools/brawlcheck.js` watches one at both bars, wins five, loses one on purpose and scares everybody off, in under a minute. picture: `plans/bar-fights.jpg`.
 
-calder west of old town (it's "colder" in the game) is built to look like the real one: one skinny lane each way, no curb, big oaks reaching over from both sides, a wall of vines and brush, then shops, then somebody's back fence, then woods again. `tools/calder.py` makes the road skinny, it runs after `eleventh.py`. the piece by the light at downleaux stays wide and the curb quits right after it. any road with `back` on it gets this treatment, and the two numbers say how far down calder each end is, in meters from the east. everything growing on it is in `web/calder.js`, in lists that go by that distance: `BRUSH`, `OAKS`, `FENCES`, `MYRTLE`. it stays out of driveways, side streets and lots by itself. the shops with the shingles, the white building with the porches, the red and white tower behind scratch-off city and the barriers on the little bridge are in there too. what's where along it is our guess. picture: `plans/calder.jpg`
+calder west of old town (it's "colder" in the game) is built to look like the real one: one skinny lane each way, no curb, big oaks reaching over from both sides, a wall of vines and brush, then shops, then somebody's back fence, then woods again. `tools/calder.py` makes the road skinny, it runs after `loop.py`. the piece by the light at downleaux stays wide and the curb quits right after it. any road with `back` on it gets this treatment, and the two numbers say how far down calder each end is, in meters from the east. everything growing on it is in `web/calder.js`, in lists that go by that distance: `BRUSH`, `OAKS`, `FENCES`, `MYRTLE`. it stays out of driveways, side streets and lots by itself. the shops with the shingles, the white building with the porches, the red and white tower behind scratch-off city and the barriers on the little bridge are in there too. what's where along it is our guess. picture: `plans/calder.jpg`
 
 the corner of 11th hour and i-10 has famished hamish's, a bar and grill, and whispering overpass, the apartments behind it. people asked for that corner. both places are made up, and so are the names. `tools/eleventh.py` puts them on the map, it runs after `brutus.py`. two plain stores and a little loop road made room. everything else is `web/eleventh.js`: `hamish` is the bar, `wing` is one apartment building (doors off a walk, stairs in the middle, and `bad` is the one door that doesn't match) and `pool` is the pool. nobody cleans it. the buildings are 1, 2 and 4. on a phone the signs go in the bar's own spot in the big picture of tall signs, same as big brutus. the clean plate on the roof is how you find the bar from straight above, and eating there works like the tacos do. jokes are on the pool, the landlord and the trucks, not on whoever lives there. `plans/eleventh.jpg` is what it looks like.
 
@@ -627,9 +629,11 @@ all of it is `web/crowbar.js`, no map tool to run. what the signs say is `SIGNS`
 
 a place like that has two halves. `place(c)` runs once and does the lights, strings and parking. `raise(c, { loose, box, bucket })` runs every time the block gets built and does anything with a shape. put a `loose` in `place` and it's too late: it won't fall over, and it gets built into some other block.
 
-wilco park is a basketball court on old downleaux, and the hoa thinks it's theirs. park and hoa are both made up. walk onto the ball and you can shoot around. stand still in the middle and you play them one at a time, the treasurer to 3, the secretary to 4, the president to 5. inside is 1, past the arc is 2. any action button shoots: hold it, let go in the green. close to the rim it's a dunk. on defense the same buttons steal, and jump blocks. new ball means taking it back out past the line first. walk off and that's a forfeit. it works with missions off, and past due is the same three games plus getting out of there after.
+raunchy park is a basketball court on old downleaux, and the hoa thinks it's theirs. park and hoa are both made up. walk onto the ball and you can shoot around. stand still in the middle and you play them one at a time, the treasurer to 3, the secretary to 4, the president to 5. inside is 1, past the arc is 2. any action button shoots: hold it, let go in the green. close to the rim it's a dunk. on defense the same buttons steal, and jump blocks. new ball means taking it back out past the line first. walk off and that's a forfeit. it works with missions off, and past due is the same three games plus getting out of there after.
 
 all of it is `web/hoops.js`, no map tool to run. how good each one is lives in `CREW` and what they say is in `SAID`. whether a shot goes in gets decided when you let go, and the ball just flies there. `doing` picks the move (dribble, shot, dunk, guard) and `web/ballin.js` works out the arms and legs from where the ball is, so hands stay on it on anybody, any size. everything falls over, hoops too, and nobody plays till the block comes back if you run over the north one. `raise` builds what can fall over every time the block gets built, `place` only does the lights. `plans/hoops.jpg` is what it looks like.
+
+the big concrete letters out front are `letters` in the same file, short for boomont. each one is an outline in `LETTERS` that gets cut out and made thick. every letter, every piece of the brick wall and every bunch of flowers is its own `loose`, so only what you hit goes over. the dirt stays. `plans/letters.jpg` is what it looks like.
 
 pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
@@ -646,6 +650,12 @@ a town only gets loaded when you're within 2000 m of it, and it's let go once yo
 - a town's street names carry a tag in `MAP.names` ("North Main Street@lumberton"), so its jokes and ours stay apart. those stay after it's gone, and so does its spot on the big map. it's blank on there till you've been close to it once.
 - picking a spot in a town that isn't loaded waits for it (`TOWNS.bring`), then puts you there.
 - `PHOTO.has(x, y)` says if the aerial photo covers a spot. where it doesn't, the ground, trees and lots are the made up kind.
+
+**loop 409** goes around boomont and through the middle of every town, 12.3 miles. it's in boomont's own map because a town can't build a bridge over a boomont street. `tools/loop.py` draws it, it runs on map.json after `river.py`. `LOOP` in there is the line it follows and `FEEDERS` says where it's got frontage roads and exits. it moves 69 and cardinal over to join it, and takes out what was in the way. the whole thing is `"up": 1`. on the west side and by cardinal there's nothing to hook up to yet, those are for the next towns.
+
+- `tools/town.py` knows about it. a street that runs into a feeder ends at the feeder, the big ones go under and get a light on each side, and nothing gets built under it or where one of boomont's roads or buildings is. so a town can sit inside boomont's edges now, as long as the spot's empty.
+- `tar` on a road is what it's paved with: 1 is new dark asphalt, 2 is pinkish. 69 goes dark on the way out of boomont and pinkish at slumbertown, same as the real one.
+- slumbertown (`lumberton`, so the old link still works) has the snoredome and the white water tower, both in `landmarks.js`. the any day now is open. the sign out front says coming soon.
 
 `node tools/towncheck.js lumberton` goes there and back a few times and makes sure boomont comes out the way it went in, with nothing left over. about 4 minutes.
 
@@ -762,7 +772,9 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 
 `web/crew.js` and `web/crew/`. ryan, adam, madi, louis, daryl and sara each have one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
 
-maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`, how they move is `gait`. nothing can hurt them.
+maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`. nothing can hurt them.
+
+how they move is `gait` in crew.js, all worked out, no clips. each paw gets a spot on the ground, stays on it while the body goes over, and the leg bends to fit. they walk, trot or run depending on how fast that is for their size, so little maloo keeping up with you is running at a speed big maloo walks. the back folds and stretches at a run and they lean into turns. the flat out run is copied off a video of the real maloo. whoever's riding is `ride` in people.js: legs around the ribs, hands on the neck, and the back bends till the hands get there. the pets' bones and what skin goes with which are in `tools/crew/pets.mjs`. the top joint of each leg sits way up in the body like on a real one, so the shoulder and the hip move too. change something in there, run `node tools/crew/pets.mjs` and it redoes the models already in the game. `tools/crew/collar.py` makes maloo's collar orange, run it after pack.mjs. louis can't reach, he just stands there. run `node tools/petcheck.js` after touching any of it.
 
 sara's purse is `web/purse.js`. `OWN` says who carries one. punch swings it, slower than a fist, and it gets everybody in front of you. after dark it throws spots of light on the ground. `CHAIR` is where she sits at HELL, `raise` builds the chair and the backup purses, and `lounge` is how she sits. run `node tools/pursecheck.js` after touching any of it.
 

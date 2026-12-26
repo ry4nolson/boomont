@@ -1,5 +1,5 @@
 """makes calder skinny. one lane each way, no curb, no sidewalk, grass right up to the pavement. the piece by the light stays wide, and the
-curb ends right after it, like the real one. it also says which buildings get redone by hand. run it on web/map.json after eleventh.py:
+curb ends right after it, like the real one. it also says which buildings get redone by hand. run it on web/map.json after loop.py:
 python3 tools/calder.py
 the trees, brush and fences along it are in web/calder.js. running it twice changes nothing. meters, x east, y south."""
 import json, math, os, sys
