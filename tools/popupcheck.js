@@ -7,7 +7,7 @@ function setup() {      // same dice every time, frames stepped by hand, nothing
   let seed = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const Q = []; let t = 0; window.requestAnimationFrame = f => Q.push(f); window.__k = { step(n) { for (let i = 0; i < n; i++) { t += 1000 / 30; for (const f of Q.splice(0)) f(t); } } };
   const P = WebGL2RenderingContext.prototype; for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "clear", "blitFramebuffer", "generateMipmap"]) P[n] = () => {}; localStorage.setItem("gtb-save", JSON.stringify({ crime: true, cash: 500 }));
 }
-function run() {
+async function run() {
   const out = [], S = GAME.S, $ = n => document.getElementById(n), say = (what, ok, more = "") => out.push([what, !!ok, String(more)]), step = s => __k.step(Math.round(s * 30)), low = $("low"), bad = {}, seen = {};
   const vis = n => { const e = $(n), b = e.getBoundingClientRect(); return b.width > 0 && b.height > 0 && (n !== "toast" || e.classList.contains("on")) && !!e.textContent.trim(); }, POP = ["toast", "post", "scan"];
   env.trafficMul = 0; NPC.density = 0; MAIN.play(); step(1); NUDGE.soon(1e9); STRESS.on = true; if (car === player) { const rod = cars.find(c => c.type === "ratrod" && !c.away); player.x = rod.x + 2; player.y = rod.y; GAME.enterNow(rod); } step(1);
@@ -37,7 +37,10 @@ function run() {
   clean(); put.job(); roll(5); say("the job's there", vis("obj")); tap("obj"); say("till you tap it", !vis("obj")); HUD.objective("now go back"); roll(0.3); say("a new one still shows", vis("obj")); clean();
   { const time = sp => { HUD.toast("the car's dirty again", 3); let n = 0; while ($("toast").classList.contains("on") && n < 300) { v.vx = Math.sin(v.a) * sp; v.vy = -Math.cos(v.a) * sp; v.x = ns.a[0]; v.y = ns.a[1]; __k.step(1); n++; } return n / 30; }, a = time(5), b = time(42); say("gone sooner when you're moving", b < a * 0.7 && b > 1.2, a.toFixed(1) + " s, then " + b.toFixed(1)); }
   $("o-pops").click(); say("the switch says so", SAVE.pops === "few", $("o-pops").textContent); HUD.chat("port of last resort", 3); put.radio(); roll(0.3); say("fewer popups: nobody talks", !POP.some(vis)); HUD.toast("it's on fire. get out.", 3); roll(0.3); say("but you still hear about your car", vis("toast")); HUD.hush(); $("o-pops").click(); clean();
-  GAME.setStars(0); GAME.leave(true); step(0.5); HUD.toast("vest", 3); step(0.3); say("on foot it goes back where it was", vis("toast") && !low.style.top && !document.body.classList.contains("drive")); return out;
+  // walking, then on a pet, with every button either one has
+  GAME.setStars(0); GAME.leave(true); step(1); const call = () => HUD.toast("animal control is short a driver. take the truck. cops come with the job.", 9), JOB = $("again"), feet = what => { const l = []; for (const m of [0, 1, 2]) for (const a of [0, 1.6, 3.1, 4.7]) for (const k of ["call", ...Object.keys(put)]) { MAIN.setCam(m); player.a = camYaw = a; clean(); (put[k] || call)(); for (let i = 0; i < 24; i++) { player.vx = player.vy = 0; player.a = a; __k.step(1); } const b = low.getBoundingClientRect(), n = b.height ? POPS.over([b.left, b.top, b.right, b.bottom], POPS.walls()) : 99; if (n > 2 || b.left < 0 || b.right > innerWidth + 1 || b.bottom > innerHeight + 1) l.push(`${m} ${a} ${k} ${n.toFixed(1)} at ${[b.left, b.top, b.right, b.bottom].map(Math.round)}`); } clean(); say("nothing on you or a button, " + what, !l.length, l.length + " of 72. " + l.slice(0, 12).join(" / ")); };
+  feet("on foot"); for (let i = 0; i < 100 && CREW.pets.length < 2; i++) await new Promise(r => setTimeout(r, 200));
+  for (const n of ["moon", "maloo"]) { const p = CREW.pets.find(q => q.n === n); player.x = p.x; player.y = p.y; CREW.on(p); step(0.5); say("on " + n, S.mount === p && $("t-more").offsetWidth > 0, [...$("tc").querySelectorAll("button")].filter(b => b.offsetWidth).map(b => b.textContent)); feet("riding " + n); CREW.off(true); step(0.3); } return out;
 }
 const SIZES = [[393, 660], [390, 800], [360, 640], [430, 740], [844, 390], [990, 444], [740, 360], [820, 1180]];
 (async () => {

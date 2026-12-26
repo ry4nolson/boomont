@@ -1,4 +1,4 @@
-// keeps the popups off the road. on a phone with you in a car, only one's up at a time and it goes wherever there's room for it:
+// keeps the popups off the road. on a phone only one's up at a time and it goes wherever there's room for it:
 // not on the car, not on the road in front of you, not on a button. what's up is still #low in index.html, this is just when and where.
 // tap one and it's gone. "popups" in the pause menu turns off the ones that are only people talking.
 "use strict";
@@ -23,10 +23,10 @@ const POPS = (() => {
   function walls() {
     const out = [], W = innerWidth, H = innerHeight, box = (e, k) => { const b = e.getBoundingClientRect(); if (b.width && b.height && getComputedStyle(e).visibility !== "hidden") out.push([b.left - 4, b.top - 4, b.right + 4, b.bottom + 4, k]); };
     for (const n of ["radar", "vitals", "street", "speedo", "timer", "meter", "score", "stars", "cash", "gun", "clock", "fps", "b-full", "stick"]) { const e = $e(n); if (e && full(e) || /radar|vitals|stick|stars|b-full/.test(n)) box(e, 60); } for (const b of $e("tc").querySelectorAll("button")) box(b, 60);
-    const s = Math.sin(car.a), c = -Math.cos(car.a), z = car.z || 0, L = car.isPed ? 1.2 : car.len / 2, B = (car.isPed ? 1 : car.wid / 2) + 0.2, spot = (f, r, h) => R3.project(car.x + s * f - c * r, car.y + c * f + s * r, z + h);
+    const S = GAME.S, s = Math.sin(car.a), c = -Math.cos(car.a), z = car.z || 0, L = car.isPed ? 1.2 : car.len / 2, B = (car.isPed ? 1 : car.wid / 2) + 0.2, spot = (f, r, h) => R3.project(car.x + s * f - c * r, car.y + c * f + s * r, z + h);
     const around = (l, k) => { let a = 1e9, b = 1e9, x = -1e9, y = -1e9; for (const q of l) { if (!q[2]) return; a = Math.min(a, q[0]); b = Math.min(b, q[1]); x = Math.max(x, q[0]); y = Math.max(y, q[1]); } if (x > 0 && y > 0 && a < W && b < H) out.push([a, b, x, y, k]); };
-    if (env.camMode !== 4) { const l = []; for (const f of [-L, L]) for (const r of [-B, B]) for (const h of [0, 1.3]) l.push(spot(f, r, h)); around(l, 40); }
-    for (let f = L; f < AHEAD;) { const g = f + Math.max(1.5, f * 0.1); around([spot(f, -SIDE, 0), spot(f, SIDE, 0), spot(g, -SIDE, 0), spot(g, SIDE, 0)], f < 40 ? 25 : 15); f = g; }      // short bits up close and long ones far off, about even on the screen
+    if (env.camMode !== 4 || car === player) { const l = [], [w, t] = S.mount ? [1.3, 2.9] : car.isPed ? [B, 1.9] : [B, 1.3]; for (const f of [-L, L]) for (const r of [-w, w]) for (const h of [0, t]) l.push(spot(f, r, h)); around(l, 40); }
+    for (let f = L; f < AHEAD;) { const g = f + Math.max(1.5, f * 0.1); around([spot(f, -SIDE, 0), spot(f, SIDE, 0), spot(g, -SIDE, 0), spot(g, SIDE, 0)], car === player ? 1 : f < 40 ? 25 : 15); f = g; }      // short bits up close and long ones far off, about even on the screen. walking or riding you can take the grass, so it barely counts
     return out;
   }
   const over = (b, l) => { let n = 0; for (const o of l) { const w = Math.min(b[2], o[2]) - Math.max(b[0], o[0]), h = Math.min(b[3], o[3]) - Math.max(b[1], o[1]); if (w > 0 && h > 0) n += w * h * o[4]; } return n / ((b[2] - b[0]) * (b[3] - b[1])); };
@@ -46,7 +46,7 @@ const POPS = (() => {
   function drop() { for (const n of IDS) E[n].classList.remove("wait", "part"); turn = 0; for (const k of ["left", "top", "maxWidth"]) low.style[k] = ""; at = null; key = ""; }
 
   function step(dt) {
-    const S = GAME.S, now = touch.on && S.state === "play" && !S.dead && !S.busted && !GAME.shop && !DEMO.on && (car !== player || !!S.mount); shut -= dt; fresh -= dt; if (E.obj.textContent !== job) { job = E.obj.textContent; fresh = 4; }
+    const S = GAME.S, now = touch.on && S.state === "play" && !S.dead && !S.busted && !GAME.shop && !DEMO.on && !HOOPS.on && !CROWBAR.job && !BOOTH.on && !PICK.on && !INK.on; shut -= dt; fresh -= dt; if (E.obj.textContent !== job) { job = E.obj.textContent; fresh = 4; }
     if (now !== on) { on = now; document.body.classList.toggle("drive", on); if (!on) drop(); }
     show = choose(); const hush = few() || shut > 0; if (E.scan._w !== hush) { E.scan._w = hush; E.scan.classList.toggle("shut", hush); }
     if (!on) { if (touch.on) for (const n of ["toast", "post", "scan"]) E[n].classList.toggle("wait", !show.includes(n) && show.some(q => /toast|post|scan/.test(q))); return; }

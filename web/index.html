@@ -195,7 +195,7 @@
     body.touch #tc:has(#t-fire:not([hidden])):has(#t-gas:not([hidden])):has(#t-brake:not([hidden])) { & :is(#t-gas, #t-brake) { width: 72px; height: 72px; font-size: 20px; } & #t-brake { right: calc(96px + var(--sr)); } & :is(#t-fire, #t-hb) { width: 66px; height: 66px; } & #t-fire { right: calc(174px + var(--sr)); } & #t-hb { right: calc(246px + var(--sr)); } & #t-door { width: 62px; height: 62px; right: calc(318px + var(--sr)); } }
     body.touch:has(#t-fire:not([hidden])) #speedo { right: auto; left: calc(188px + var(--sl)); transform: none; } }
   @media (orientation: landscape) and (max-width: 720px) { body.touch #speedo { right: auto; left: calc(188px + var(--sl)); bottom: calc(14px + var(--sb)); top: auto; transform: none; } body.touch:has(#t-fire:not([hidden])):has(#t-gas:not([hidden])):has(#t-brake:not([hidden])) #speedo { bottom: calc(90px + var(--sb)); } }
-  /* driving on a phone. pops.js picks the spot, so all that's here is how small they get */
+  /* playing on a phone. pops.js picks the spot, so all that's here is how small they get */
   #low .shut, body.touch #low > .wait { display: none; } body.touch.drive #low { bottom: auto; width: max-content; gap: 4px; } body.touch.drive #low > * { min-width: 0; } body.touch.drive #toast:not(.on) { display: none; } body.touch.drive #low > :is(#toast, #post, #scan, #hint, #obj) { font-size: 15px; line-height: 1.15; padding: 3px 9px 4px; text-wrap: balance; }
   @media (max-width: 380px) { body.touch.drive #low > :is(#toast, #post, #scan, #hint, #obj) { font-size: 14px; padding: 2px 7px 3px; } }
   body.touch.drive #low > .part { box-sizing: content-box; max-height: 3lh; overflow: hidden; padding-bottom: 0; border-bottom: 4px solid transparent; }

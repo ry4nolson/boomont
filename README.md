@@ -781,13 +781,13 @@ a slick car doesn't get its grip back till it's done sliding. then `shaken` puts
 
 ## popups
 
-`web/pops.js`. on a phone, in a car, nothing's allowed on the car, the road in front of you or a button. it knows where all of those are on the screen, tries every spot, and takes the closest clear one. so a new button or a new phone size doesn't need its own rule.
+`web/pops.js`. on a phone nothing's allowed on you, your car or what you're riding, the road in front of you or a button. it knows where all of those are on the screen, tries every spot, and takes the closest clear one. so a new button or a new phone size doesn't need its own rule.
 
 - one at a time: whatever you just did, then a post, then the radio. a new instruction gets four seconds to itself first. on a job the instruction can share.
 - they go away up to 1.7 times faster the faster you're going, except on a job. one that's too long for a short screen shows three lines, then the rest.
 - tap one and it's gone. steering or looking around from on top of one still works.
 - `HUD.toast` is for things you need to know. `HUD.chat` is for people talking and place names. chat never knocks out a toast, and it's off with popups on "just what matters" in the pause menu. so are the posts, the radio captions (you still hear them) and people calling with jobs.
-- on foot and on a computer everything's where it always was.
+- a shop, hoops, the crowbar and a computer screen keep everything where it always was.
 
 `node tools/popupcheck.js`, eight phone sizes, about three minutes. `node tools/popupcheck.js 393x660` for one.
 
