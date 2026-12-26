@@ -57,7 +57,7 @@ const LANDMARKS = T => {
       const x = b.cx, z = b.cy, H = 27, r = 6.4; tube(x, z, 2.9, 0, 3.5, WHT, "kit", 1.7, 20, false); tube(x, z, 1.7, 3.5, H, WHT, "kit", 1.5, 20, false); tube(x, z, 1.5, H, H + 3.2, WHT, "kit", 4.6, 24, false);
       bubble(x, z, H + 6.4, r, 5, WHT); bubble(x, z, H + 6.4, r, -4.6, WHT); for (const y of [H + 5.6, H + 7.1]) tube(x, z, r + 0.05, y, y + 0.22, [0.16, 0.24, 0.5], "kit", r + 0.05, 28, false); tube(x, z, 0.5, H + 11.2, H + 12.3, [0.7, 0.72, 0.75], "kit", 0.5, 10, 0.2); box(x, H + 12.4, z, 0.35, 0.5, 0.35, 0, "kit", NEON.red);
     },
-    ...HOMES.build({ ...T, NEON, blk, tri, slab, beam, start }), ...YARD.build({ ...T, blk }), ...DANCE.build({ ...T, slab, beam }), ...BOOKEM.build({ ...T, beam, blk }), ...DUDDS.build({ ...T, beam }), ...ELEVENTH.build({ ...T, NEON, blk, slab, beam }), ...DANILE.build({ ...T, blk }), ...BRAWL.shapes(T), ...AWFUL.shapes(T), ...INK.shapes({ ...T, beam }), ...CALDER.build(T),
+    ...HOMES.build({ ...T, NEON, blk, tri, slab, beam, start }), ...YARD.build({ ...T, blk }), ...DANCE.build({ ...T, slab, beam }), ...BOOKEM.build({ ...T, beam, blk }), ...DUDDS.build({ ...T, beam }), ...ELEVENTH.build({ ...T, NEON, blk, slab, beam }), ...DANILE.build({ ...T, blk }), ...BRAWL.shapes(T), ...AWFUL.shapes(T), ...TORNADO.shapes(T), ...INK.shapes({ ...T, beam }), ...CALDER.build(T),
     // black brick, fire along the top, horns over the door
     HELL(b, S) {
       const dk = [0.3, 0.25, 0.24], blk1 = [0.1, 0.09, 0.09], { E: F, nr } = start(b, S, "brick", [0.42, 0.3, 0.28]), h = b.h; deck(b, b.p, h, 0.7, "brick", [0.42, 0.3, 0.28], blk1, S.R);
