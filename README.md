@@ -122,6 +122,7 @@ plain scripts, loaded in this order, all in `web/`:
 
 - `names.js` every parody name, all in one place, plus the parts of town. it's ryan's list, word for word. null means no sign
 - `refinery.js` the effoff refinery: racks, towers, tanks, flares
+- `lod.js` makes the simple versions of cars, people and props for when they're far off
 - `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
 - `flags.js` flags, pennants, for sale signs and billboards. `tall.js` water towers, and the interchange they started building
@@ -287,6 +288,10 @@ node tools/budget.js
 ```
 
 **only drawing what you can see.** trees, fences, cars, people and signs are each one big pile that covers every direction around you, and the graphics chip used to draw all of it twice, even the stuff behind the camera. now `sift` in `render3d.js` sorts each pile every frame: things that can throw a shadow into view, then things you can only see, and the rest gets skipped. the mirrors look the other way, so on their turn they get their own sort. if you add a new pile, make it with `inst` and finish it with `done` and it gets this for free. don't change `count` after that. if a shader moves something way outside its own shape, set `reach` on the mesh bigger or it'll blink out at the edge of the screen.
+
+**simple from far away.** anything new that shows up more than once around town has to come with simple versions for when it's far off. you don't make them, `lod.js` does. put it in a pile (`inst`, then `done`) and the first time it's needed a worker on the side takes corners out of it one at a time, the ones that matter least first. there's one version that's within 2 cm of the real thing, one within 6, and a third just for its shadow. each copy picks its own by how big it is on the screen, and it only switches once the difference is under about half a pixel, so nothing pops and up close it's still the real one. they share the big one's corners, so all they cost is a shorter list of triangles. it won't move a door line, slide paint around or bury a light.
+
+under 100 triangles gets skipped, it's not worth it. so do leaves, because they're cut out of a picture (plants.js has a near and a far one). if you've got something like that, make your own far version and set `whole` on the pile. type `LOD.on = false` in the console to see everything full size.
 
 **an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time. if a camera can't hold 30 either, it draws a tenth fewer pixels each way for a minute or so, and only goes down a graphics level if that isn't enough.
 
