@@ -4,7 +4,7 @@
 "use strict";
 const RIDERS = (() => {
   const KIN = ["dirtbike", "dirtbike", "dirtbike", "quad", "quad"], packs = [], thrown = []; let wait = 9, on = true;
-  const fwd = a => [Math.sin(a), -Math.cos(a)], late = () => env.hour > 20 || env.hour < 4, home = GAME.KEPT[0][2];
+  const fwd = a => [Math.sin(a), -Math.cos(a)], late = () => env.hour > 20.8 || env.hour < 4, home = GAME.KEPT[0][2];
   const YARD = 42;      // ryan spent all fall on that yard. they go around
 
   // ---------------------------------------------------------------- can you ride there

@@ -3,7 +3,7 @@
 "use strict";
 let camX = 0, camY = 0, scale = 5, zoomMul = 1, shake = 0, camYaw = 0, camBase = 0;      // camBase is which way you're headed, camYaw is where the camera really points
 const look = { yaw: 0, p: 0, t: 9, wait: 1, k: 1, px: 0, py: 0, mx: 0, my: 0, s: 0, z: 1 };       // the free look: how far around, how far up or down, how long since you touched it
-const env = { hour: 17.1, speed: 1 / 50, wet: 0, rain: 0, cloud: 0.25, target: 0, flash: 0, sepia: 0, grey: 0, hurt: 0, frozen: false, forced: null };   // speed: game hours per real second
+const env = { hour: 10, wet: 0, rain: 0, cloud: 0.25, target: 0, flash: 0, sepia: 0, grey: 0, hurt: 0, frozen: false, forced: null };
 
 const R3 = (() => {
   let FOV = 58;                                  // how hard buildings lean away from the middle of the screen. 45 is mild, 75 is a lot
@@ -19,35 +19,37 @@ const R3 = (() => {
     [0,    [0.42, 0.52, 0.8], 0.42, [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
     [4.5,  [0.42, 0.52, 0.8], 0.4,  [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.008, 0.013, 0.04],   [0.04, 0.045, 0.095], 1.5, [0.97, 1.0, 1.08], 1.02],
     [5.2,  [0.42, 0.52, 0.8], 0.14,  [0.24, 0.27, 0.41], [0.11, 0.1, 0.105], 0.84, [0.022, 0.038, 0.12],   [0.2, 0.125, 0.17], 1.4, [0.99, 1.0, 1.05], 1.03],
-    [5.7,  [0.42, 0.52, 0.8], 0,  [0.31, 0.34, 0.49], [0.16, 0.135, 0.13], 0.94, [0.045, 0.08, 0.22],   [0.48, 0.25, 0.22], 1.28, [1.01, 1.0, 1.0], 1.04],
-    [5.9,  [1.0, 0.42, 0.22], 0,  [0.34, 0.37, 0.52], [0.18, 0.15, 0.135], 0.96, [0.055, 0.1, 0.27],   [0.6, 0.31, 0.24], 1.23, [1.02, 1.0, 0.98], 1.045],
-    [6.5,  [1.0, 0.56, 0.3],   2.1,  [0.44, 0.49, 0.64], [0.24, 0.2, 0.17], 1.0, [0.09, 0.17, 0.4],     [0.9, 0.46, 0.3],   1.14, [1.03, 1.01, 0.95], 1.05],
+    [5.7,  [0.42, 0.52, 0.8], 0,  [0.31, 0.34, 0.49], [0.16, 0.135, 0.13], 2.4, [0.045, 0.08, 0.22],   [0.48, 0.25, 0.22], 1.28, [1.01, 1.0, 1.0], 1.04],
+    [5.9,  [1.0, 0.42, 0.22], 0,  [0.34, 0.37, 0.52], [0.18, 0.15, 0.135], 2.9, [0.055, 0.1, 0.27],   [0.6, 0.31, 0.24], 1.23, [1.02, 1.0, 0.98], 1.045],
+    [6.5,  [1.0, 0.56, 0.3],   2.1,  [0.44, 0.49, 0.64], [0.24, 0.2, 0.17], 2.4, [0.09, 0.17, 0.4],     [0.9, 0.46, 0.3],   1.14, [1.03, 1.01, 0.95], 1.05],
     [8.2,  [1.0, 0.87, 0.68],  4.3,  [0.6, 0.73, 0.95], [0.32, 0.3, 0.2],  0.9,  [0.12, 0.29, 0.72],     [0.5, 0.66, 0.88],  1.24, [1.02, 1.0, 0.97], 1.1],
     [13,   [1.0, 0.95, 0.85],  5.2,  [0.62, 0.78, 1.0],   [0.36, 0.34, 0.24], 0.8, [0.09, 0.26, 0.74],    [0.46, 0.64, 0.9],  1.14, [1.02, 1.0, 0.97], 1.12],
-    [16.8, [1.0, 0.83, 0.6],  5.1,  [0.58, 0.7, 0.93],   [0.34, 0.3, 0.2],  0.78,  [0.11, 0.26, 0.66],    [0.6, 0.66, 0.76],   1.24, [1.04, 1.0, 0.95], 1.12],
-    [18.7, [1.0, 0.6, 0.31],    4.4,  [0.52, 0.56, 0.72],  [0.34, 0.25, 0.19], 1.0, [0.12, 0.16, 0.4],     [1.0, 0.5, 0.28],  1.6,  [1.05, 1.02, 0.93], 1.08],
-    [19.6, [1.0, 0.36, 0.17],    0,  [0.42, 0.42, 0.58],  [0.24, 0.18, 0.16], 1.0, [0.065, 0.095, 0.29],     [0.72, 0.32, 0.22],  1.58,  [1.03, 1.01, 0.97], 1.07],
-    [19.8, [0.42, 0.52, 0.8],    0,  [0.37, 0.38, 0.54],  [0.2, 0.155, 0.145], 0.97, [0.052, 0.078, 0.245],     [0.56, 0.255, 0.2],  1.56,  [1.02, 1.0, 0.99], 1.06],
-    [20.4, [0.42, 0.52, 0.8],  0.12,  [0.26, 0.29, 0.44],  [0.12, 0.105, 0.11], 0.84, [0.024, 0.038, 0.13],   [0.2, 0.12, 0.155], 1.52, [0.99, 1.0, 1.04], 1.05],
-    [21.2, [0.42, 0.52, 0.8], 0.4,  [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
+    [18,   [1.0, 0.83, 0.6],  5.1,  [0.58, 0.7, 0.93],   [0.34, 0.3, 0.2],  0.78,  [0.11, 0.26, 0.66],    [0.6, 0.66, 0.76],   1.24, [1.04, 1.0, 0.95], 1.12],
+    [19.5, [1.0, 0.6, 0.31],    4.4,  [0.52, 0.56, 0.72],  [0.34, 0.25, 0.19], 1.0, [0.12, 0.16, 0.4],     [1.0, 0.5, 0.28],  1.6,  [1.05, 1.02, 0.93], 1.08],
+    [20.3, [1.0, 0.36, 0.17],    0,  [0.42, 0.42, 0.58],  [0.24, 0.18, 0.16], 2.8, [0.065, 0.095, 0.29],     [0.72, 0.32, 0.22],  1.58,  [1.03, 1.01, 0.97], 1.07],
+    [20.5, [0.42, 0.52, 0.8],    0,  [0.37, 0.38, 0.54],  [0.2, 0.155, 0.145], 2.3, [0.052, 0.078, 0.245],     [0.56, 0.255, 0.2],  1.56,  [1.02, 1.0, 0.99], 1.06],
+    [21,   [0.42, 0.52, 0.8],  0.12,  [0.26, 0.29, 0.44],  [0.12, 0.105, 0.11], 0.84, [0.024, 0.038, 0.13],   [0.2, 0.12, 0.155], 1.52, [0.99, 1.0, 1.04], 1.05],
+    [21.7, [0.42, 0.52, 0.8], 0.4,  [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.008, 0.013, 0.04], [0.045, 0.045, 0.1], 1.5, [0.97, 1.0, 1.08], 1.04],
     [24,   [0.42, 0.52, 0.8], 0.42, [0.19, 0.225, 0.34], [0.085, 0.08, 0.085], 0.72, [0.006, 0.01, 0.03],  [0.03, 0.04, 0.085], 1.5, [0.96, 1.0, 1.08], 1.02],
   ];
-  // the sun's down to nothing at 5.8 and 19.7, and that's when it trades places with the moon. so shadows never jump
-  const UP = 5.8, DOWN = 19.7;
+  // the sun's down to nothing at 5.8 and 20.4, and that's when it trades places with the moon. so shadows never jump
+  const UP = 5.8, DOWN = 20.4;
   // how dark it is, 0 to 1. lamps, windows, headlights and stars all go by this one
-  const DARK = [[0, 1], [4.5, 1], [5.2, 0.8], [5.9, 0.4], [6.7, 0], [19, 0], [19.7, 0.32], [20.4, 0.75], [21.1, 1], [24, 1]];
+  const DARK = [[0, 1], [4.5, 1], [5.2, 0.8], [5.9, 0.4], [6.7, 0], [19.6, 0], [20.4, 0.36], [21, 0.78], [21.6, 1], [24, 1]];
   // the glow in the sky around the sun, and after dark the moon. it hangs on a while after the sun's gone
-  const MOON = [0.055, 0.068, 0.105], GLOW = [[0, MOON], [4.4, MOON], [5.1, [0, 0, 0]], [5.9, [0.45, 0.18, 0.09]], [6.5, [0.7, 0.39, 0.21]], [8.2, [1.34, 1.17, 0.91]], [13, [1.63, 1.54, 1.38]], [16.8, [1.59, 1.32, 0.96]], [18.7, [1.38, 0.83, 0.43]], [19.6, [1.05, 0.42, 0.18]], [20.3, [0, 0, 0]], [21.2, MOON], [24, MOON]];
+  const MOON = [0.055, 0.068, 0.105], GLOW = [[0, MOON], [4.4, MOON], [5.1, [0, 0, 0]], [5.9, [0.45, 0.18, 0.09]], [6.5, [0.7, 0.39, 0.21]], [8.2, [1.34, 1.17, 0.91]], [13, [1.63, 1.54, 1.38]], [18, [1.59, 1.32, 0.96]], [19.5, [1.38, 0.83, 0.43]], [20.3, [1.05, 0.42, 0.18]], [21, [0, 0, 0]], [21.7, MOON], [24, MOON]];
+  // real seconds in an hour. the day's long, dusk takes its time, and the middle of the night goes by quick. adds up to about 21 minutes
+  const secs = h => h > 6.5 && h < 19.4 ? 60 : h > 21.7 || h < 4.5 ? 40 : 50;
   // which of the five reflections it's going by (envs), and how it gets from one to the next
-  const ROOM = [[0, 0], [4.6, 0], [6.4, 1], [8.4, 1], [10.4, 2], [14, 2], [16.6, 3], [18.7, 3], [20.9, 0], [24, 0]];
+  const ROOM = [[0, 0], [4.6, 0], [6.4, 1], [8.4, 1], [10.4, 2], [15, 2], [17.8, 3], [19.5, 3], [21.4, 0], [24, 0]];
   const mix_ = (a, b, t) => Array.isArray(a) ? a.map((q, j) => lerp(q, b[j], t)) : lerp(a, b, t), spot = (T, h) => { let i = 0; while (i < T.length - 2 && T[i + 1][0] < h) i++; return [T[i], T[i + 1], (h - T[i][0]) / (T[i + 1][0] - T[i][0])]; }, at = (T, h) => { const [a, b, t] = spot(T, h); return mix_(a[1], b[1], t); };
   function dayAt(h) { const [a, b, t] = spot(DAY, h); return a.map((v, k) => mix_(v, b[k], t)); }
   const darkAt = (h, over = 0) => at(DARK, h > 12 ? Math.min(24, h + over * 0.3) : Math.max(0, h - over * 0.3));      // clouds bring it on a little sooner
-  const arc = (h, low) => { const a = (h - 5.9) / 13.6 * Math.PI, el = Math.max(low, Math.sin(a) * 1.02); return new THREE.Vector3(Math.cos(a) * 1.1, el * 1.15, 0.42).normalize(); }, moon = () => new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
+  const arc = (h, low) => { const a = (h - 5.9) / 14.3 * Math.PI, el = Math.max(low, Math.sin(a) * 1.02); return new THREE.Vector3(Math.cos(a) * 1.1, el * 1.15, 0.42).normalize(); }, moon = () => new THREE.Vector3(-0.45, 0.8, 0.35).normalize();
   // where the light comes from. it never gets lower than this, or one mailbox shades the whole block
   const sunDir = h => h > UP && h < DOWN ? arc(h, 0.3) : moon();
   // where you see it in the sky. that one does go all the way down
-  const sunSeen = h => h > 5.1 && h < 20.3 ? arc(h, -1) : moon();
+  const sunSeen = h => h > 5.1 && h < 21 ? arc(h, -1) : moon();
 
   // ---------------------------------------------------------------- lights drawn from above into one texture
   const LMAX = 900; let ln = 0, lPos, lCol, lDir, lCut; const OPEN = [1, 1, 1, 1];
@@ -306,7 +308,7 @@ const R3 = (() => {
     // reflections for a few times of day, rendered once. bounce() gets from one to the next
     const rooms = [], pm = Object.assign(new THREE.PMREMGenerator(renderer), { _setSize() { THREE.PMREMGenerator.prototype._setSize.call(this, 128); } }), es = new THREE.Scene(), s2 = new THREE.Mesh(sky.geometry, skyMat.clone()); s2.material.uniforms.uN = U.uNoise; s2.material.vertexShader = "varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }"; es.add(s2);
     // 128 across instead of the 256 it wants. the sky gets blurred more than that anyway, and it's a quarter of the memory, five times over
-    for (const [h, o] of [[0, 0], [6.6, 0], [12, 0], [18.7, 0], [12, 1]]) { const d = dayAt(h), u = s2.material.uniforms; setSky(u, d, h, o); u.uStars.value = 0; const f = pm.fromScene(es, 0.02, 1, 1000), t = f.texture; rooms.push(f); envs.push([t, ...skyNow(u)]); }
+    for (const [h, o] of [[0, 0], [6.6, 0], [12, 0], [19.5, 0], [12, 1]]) { const d = dayAt(h), u = s2.material.uniforms; setSky(u, d, h, o); u.uStars.value = 0; const f = pm.fromScene(es, 0.02, 1, 1000), t = f.texture; rooms.push(f); envs.push([t, ...skyNow(u)]); }
     { const gl = renderer.getContext(); for (const f of rooms) { const p = renderer.properties.get(f); gl.deleteFramebuffer(p.__webglFramebuffer); gl.deleteRenderbuffer(p.__webglDepthbuffer); } pm.dispose(); }      // they're done being drawn on. three.js hangs on to a depth buffer for each one and a spare, about 20 mb all together
     initHeights(); initLights(); initParticles(); initDecals(); initThings(); COCKPIT.init(scene);
     for (const k of ["lamp", "finelamp", "signal", "powerpole", "lotlamp"]) { props[k].layers.enable(4); wetPile.push(props[k]); }
@@ -539,6 +541,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { inst, place, done, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, names() { for (const [w, l] of [["far car", veh], ["car", vehNear], ["glass", vehGlass], ["parts", vehLoose], ["prop", props], ["tree", trees]]) for (const t in l) if (l[t]) l[t].name = w + " " + t; }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { secs, inst, place, done, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, names() { for (const [w, l] of [["far car", veh], ["car", vehNear], ["glass", vehGlass], ["parts", vehLoose], ["prop", props], ["tree", trees]]) for (const t in l) if (l[t]) l[t].name = w + " " + t; }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();

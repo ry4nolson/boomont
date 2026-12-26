@@ -8,7 +8,7 @@ function setup(crime) {      // same dice every time, frames stepped by hand, no
   const P = WebGL2RenderingContext.prototype; for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "clear", "blitFramebuffer", "generateMipmap"]) P[n] = () => {}; localStorage.setItem("gtb-save", JSON.stringify({ crime, cash: 500 }));
 }
 function run(crime) {
-  const out = [], S = GAME.S, say = (what, ok, more = "") => out.push([what, !!ok, String(more)]), step = s => __k.step(Math.round(s * 60)), D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), hour = h => { env.hour = h; };
+  const out = [], S = GAME.S, say = (what, ok, more = "") => out.push([what, !!ok, String(more)]), step = s => __k.step(Math.round(s * 60)), D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), hour = h => { env.frozen = true; env.hour = h; };
   R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; env.trafficMul = 0; MAIN.play(); step(1); const foot = () => { if (car !== player) GAME.leave(true); }, stand = (x, y) => { Object.assign(player, { x, y, z: 0, vx: 0, vy: 0 }); }, none = () => { keys.up = keys.punch = false; };
   const until = (f, s) => { let t = 0; for (; t < s && !f(); t += 1 / 60) __k.step(1); return t < s; };
   // plays like somebody who's paying attention: stays close, swings, and backs off when they cover up or wind up
