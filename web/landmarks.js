@@ -23,6 +23,35 @@ const LANDMARKS = T => {
       const c = F.l / 2; bump(F, c - 2.6, c + 2.6, 0, 3.2, -1, 3, [0.8, 0.82, 0.86]); bump(F, c - 2.9, c + 2.9, 3.2, 3.5, -1, 3.3, bl); for (const s of [-1, 0]) kit(F, c + s * 1.1, c + s * 1.1 + 1.1, 0.1, 2.4, 3.04, CELL.shopdoor);
       const t = h + r * 0.72; tube(x, z, 1.5, t - 0.2, t + 0.5, WHT, "kit", 1.4, 14, 0); tube(x, z, 1.2, t + 0.5, t + 3.4, bl, "kit", 0.15, 14, 0); for (const s of [1, -1]) bubble(x, z, t + 3.4, 0.45, 0.45 * s, WHT, 10, 4);
     },
+    // noperland's windmill. it doesn't turn, nobody ever got around to it
+    "the nope mill"(b, S) {
+      const x = b.cx, z = b.cy, H = 13, { E: F } = frontOf(b, S.Es, 1), wd = [0.42, 0.27, 0.17], a = Math.atan2(F.ny, F.nx), f = [Math.cos(a), Math.sin(a)], s = [-f[1], f[0]], p = (u, y, d) => [x + s[0] * u + f[0] * d, y, z + s[1] * u + f[1] * d]; tube(x, z, 5.4, 0, 3, [0.72, 0.4, 0.3], "brick", 4.9, 8, false); tube(x, z, 5.6, 3, 3.3, WHT, "kit", 5.6, 8, 0.1); tube(x, z, 4.7, 3.3, H, wd, "siding", 3, 8, 0); bubble(x, z, H, 3.2, 3, [0.16, 0.24, 0.5], 12, 4);
+      kit(F, F.l / 2 - 0.6, F.l / 2 + 0.6, 0.1, 2.3, 0.6, CELL.shopdoor); beam(p(0, H + 1, 0), p(0, H + 1, 4.6), 0.5, wd);
+      for (let i = 0; i < 4; i++) { const t = i / 4 * TAU + 0.5, c = Math.cos(t), n = Math.sin(t), at = (l, w) => p(c * l - n * w, H + 1 + n * l + c * w, 4.5); beam(at(0, 0), at(10, 0), 0.24, WHT); beam(at(2, 1.7), at(10, 1.7), 0.12, WHT); for (let l = 2; l <= 10; l += 1.6) beam(at(l, 0), at(l, 1.7), 0.1, WHT); }
+    },
+    // port nachos has one of these where other towns have a fountain
+    "the big nacho"(b) {
+      const x = b.cx, z = b.cy, ch = [0.95, 0.66, 0.22], gold = [1, 0.62, 0.06], q = v => [...v, ...plain]; tube(x, z, 4.4, 0, 0.7, [0.6, 0.58, 0.54], "concrete", 4.4, 24, 0); tube(x, z, 3.2, 0.7, 1.1, [0.8, 0.16, 0.1], "kit", 4.6, 24, 0.1);
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, r = i ? 1 + i % 3 * 0.75 : 0, cx = x + Math.cos(a) * r, cz = z + Math.sin(a) * r, h = i ? 2.4 + i % 4 * 0.5 : 5.4, w = h * 0.52, y = 1.1, u = [Math.cos(a + 1.1), Math.sin(a + 1.1)], n = [-u[1], 0.25, u[0]], tip = [cx + Math.cos(a) * 0.7, y + h, cz + Math.sin(a) * 0.7], L = [cx - u[0] * w, y, cz - u[1] * w], R = [cx + u[0] * w, y, cz + u[1] * w], m = (p, t) => p.map((v, k) => v + (tip[k] - v) * t); tri(L, R, tip, n, ch); tri(m(L, 0.38).map((v, k) => v + n[k] * 0.06), m(R, 0.38).map((v, k) => v + n[k] * 0.06), tip.map((v, k) => v + n[k] * 0.06), n, gold); tri(m(L, 0.38).map((v, k) => v - n[k] * 0.06), m(R, 0.38).map((v, k) => v - n[k] * 0.06), tip.map((v, k) => v - n[k] * 0.06), n, gold); }
+      bubble(x + 1.6, z - 1.2, 1.1, 1.3, 0.8, gold, 14, 4); bubble(x - 1.5, z + 1.4, 1.1, 1.1, 0.7, [0.35, 0.55, 0.12], 14, 4);
+    },
+    // gropes says it's the pecan capital of texas. this is the proof
+    "the big nut"(b) {
+      const x = b.cx, z = b.cy, c = [0.5, 0.26, 0.12], y = 5.2, r = 2.5; tube(x, z, 3.1, 0, 0.8, [0.6, 0.58, 0.54], "concrete", 2.8, 16, 0); tube(x, z, 0.8, 0.8, 2.2, [0.3, 0.3, 0.32], "kit", 1.1, 10, 0); bubble(x, z, y, r, 4.6, c, 22, 8); bubble(x, z, y, r, -3.6, c, 22, 8);
+      for (let i = 0; i < 7; i++) { const a = i * 0.9; for (let j = 0; j < 6; j++) { const P = k => { const t = 0.15 + k * 0.2, n = Math.cos(t); return [x + Math.cos(a) * r * n * 1.01, y + Math.sin(t) * 4.6, z + Math.sin(a) * r * n * 1.01]; }; if (j < 5) beam(P(j), P(j + 1), 0.13, [0.2, 0.1, 0.05]); } }
+    },
+    // ernge's. it sells oranges, or it did
+    "the big ernge"(b, S) {
+      const x = b.cx, z = b.cy, r = 6.2, o = [1, 0.42, 0.04], { E: F } = frontOf(b, S.Es, 1); tube(x, z, 4.4, 0, 1, [0.6, 0.58, 0.54], "concrete", 4.2, 20, 0); bubble(x, z, r - 0.4, r, r - 0.6, o, 30, 10); bubble(x, z, r - 0.4, r, -(r - 0.8), o, 30, 8); tube(x, z, 0.35, 11.2, 12.6, [0.3, 0.2, 0.08], "kit", 0.2, 8, 0);
+      for (const s of [0.4, 2.6]) { const u = [Math.cos(s), Math.sin(s)], n = [0, 1, 0]; tri([x, 11.6, z], [x + u[0] * 2.6 - u[1] * 1.1, 12.5, z + u[1] * 2.6 + u[0] * 1.1], [x + u[0] * 4.6, 11.9, z + u[1] * 4.6], n, [0.15, 0.4, 0.08]); tri([x, 11.6, z], [x + u[0] * 2.6 + u[1] * 1.1, 12.5, z + u[1] * 2.6 - u[0] * 1.1], [x + u[0] * 4.6, 11.9, z + u[1] * 4.6], n, [0.15, 0.4, 0.08]); }
+      const c = F.l / 2; bump(F, c - 1.6, c + 1.6, 1, 1.3, -1, 2.6, [0.9, 0.88, 0.8]); bump(F, c - 1.8, c + 1.8, 3.2, 3.4, -1, 2.9, [0.15, 0.4, 0.08]); kit(F, c - 1.5, c + 1.5, 1.3, 3.2, 1.9, CELL.shopdoor);
+    },
+    // the bridge between port anger and grudge city. one tower each side of the river, and the loop's hanging off of it. span is where the cables land, one list for each edge
+    "the grudge bridge"(b) {
+      const { x, y: z, a, l, r } = b.span, top = 58, w = [Math.cos(a), Math.sin(a)], P = (s, y, o) => [x + w[0] * o * s, y, z + w[1] * o * s], col = [0.72, 0.74, 0.76]; for (const s of [-1, 1]) { beam(P(s, 0, 27), P(s, 30, 21), 3, col); beam(P(s, 30, 21), P(s, top, 9), 2.4, col); } beam(P(-1, 32, 21), P(1, 32, 21), 2, col); beam(P(-1, top - 1, 9.5), P(1, top - 1, 9.5), 2.2, col);
+      for (const [s, L] of [[-1, l], [1, r]]) { L.forEach(([u, v], i) => beam(P(s, top - 12 + Math.abs(i - 4.5) * 2, 13 - Math.abs(i - 4.5) * 0.7), [u, 7.6, v], 0.24, [0.9, 0.86, 0.5])); box(...P(s, top + 0.4, 9), 0.6, 0.8, 0.6, 0, "kit", NEON.red); }
+    },
+    "bridge leg"() {},
     // and its water tower, the golf ball kind, all white
     "slumber tower"(b) {
       const x = b.cx, z = b.cy, H = 27, r = 6.4; tube(x, z, 2.9, 0, 3.5, WHT, "kit", 1.7, 20, false); tube(x, z, 1.7, 3.5, H, WHT, "kit", 1.5, 20, false); tube(x, z, 1.5, H, H + 3.2, WHT, "kit", 4.6, 24, false);

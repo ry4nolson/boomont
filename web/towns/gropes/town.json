@@ -1,0 +1,18 @@
+{
+  "name": "gropes",
+  "real": [29.944, -93.9205, 29.9495, -93.9148],
+  "at": [190, 2650],
+  "hooks": [],
+  "zones": [],
+  "streets": {"short": "too short", "lincoln": "stinkin'", "hays": "hazy", "grant": "grunt", "winona": "whinin'", "gonzales": "gone fishin'", "groves": "gropes", "hansen": "handsy", "39th": "39 again"},
+  "signs": [
+    ["^dq", "donkey quit"]
+  ],
+  "places": [
+    ["the big nut", 430, 2900, 9],
+    ["welcome to gropes", 298.5, 2937.4, 12, 1]
+  ],
+  "buildings": [
+    {"round": [430, 2900, 3], "h": 9, "t": 1}
+  ]
+}

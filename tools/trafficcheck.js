@@ -10,8 +10,10 @@ box.window = box.self = box; vm.createContext(box); const run = (s, f) => vm.run
 box.__m = require("./towns.js")(web, box); run("prepare(__m); for (const f of hooks.ready) f();");
 const PLACES = { downtown: [60, 190], "far west": [-3176, -900], "old town": [-650, 60], "west side": [-2190, 1000], "south side": [1000, 1000], south: [-369, 1880] }, dt = 1 / 60;
 if (box.__t) for (const { id, near: { box: b } } of run("TOWNS.all")) { box.X = (b[0] + b[2]) / 2; box.Y = (b[1] + b[3]) / 2; const s = run("snapToRoad(X, Y)"); PLACES[id] = [s.x, s.y]; }
+const ONLY = process.argv.includes("--only") ? process.argv[process.argv.indexOf("--only") + 1].split(",") : null;      // --only gropes,downtown, when you just want the one
 let bad = 0;
 for (const [name, [x, y]] of Object.entries(PLACES)) {
+  if (ONLY && !ONLY.includes(name)) continue;
   box.X = x; box.Y = y; run("car = player = Object.assign(makePerson(0, 0), { x: X + 9999, y: Y + 9999 }); camX = X; camY = Y; cars.length = people.length = 0; NPC.warm();");
   const cars = run("cars"), was = new Map(), hits = new Set(); let n = 0, spin = 0, slide = 0, still = 0, sum = 0, stuck = 0, right = 0, two = 0, wrecks = 0, fast = 0; const odd = new Map(), swung = new Set();
   for (let k = 0; k < secs * 60; k++) {
