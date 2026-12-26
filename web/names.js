@@ -16,7 +16,7 @@ const BRAND = [
   [/wal-?mart/i, "one open register"], [/^target/i, "went in for one thing"], [/^kroger/i, "croaker"], [/dollar general/i, "used to be a dollar"], [/family dollar/i, null], [/dollar tree/i, null],
   [/^pho\b/i, "pho gettaboutit"], [/walgreens/i, "wahblues"], [/\bcvs\b/i, null], [/best buy/i, "extended warranty"], [/home depot/i, "third trip today"], [/\blowe'?s/i, "fourth trip today"], [/autozone/i, null], [/o'?reilly/i, "oh really auto"],
   [/wells fargo/i, null], [/^chase\b/i, null], [/capital one/i, "capita none"], [/motel 6/i, "left the light off"], [/la quinta/i, "la cucaracha"], [/holiday inn/i, "inn trouble"], [/hampton inn/i, "soggy waffle inn"],
-  [/dillard'?s|jc ?penney/i, "dullard's"], [/^ross\b/i, "one left shoe"], [/cinemark|hollywood theaters/i, "the sticky floor"], [/^rao'?s/i, "holy crullers"],
+  [/dillard'?s|jc ?penney/i, "dullard's"], [/^ross\b/i, "one left shoe"], [/cinemark|hollywood theaters/i, "the sticky floor"], [/^rao'?s/i, "holy crullers"], [/^spectrum/i, "scrotum internet"],
 ];
 const BY_KIND = {
   "amenity:fast_food": ["boudin regret", "fry daddy's", "wing dingers"],
