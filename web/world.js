@@ -364,7 +364,7 @@ const WORLD = (() => {
       b.quad(q(0, hw), q(0, -hw), q(1, -hw), q(1, hw), [0, -1, 0], [0.5, 0.5, 0.5]);
       if (Math.floor(s.r._d[s.i] / 12) !== Math.floor(s.r._d[s.i + 1] / 12)) {      // a pair of legs every 12 meters or so
         const mx = (s.ax + s.bx) / 2, mz = (s.ay + s.by) / 2, top = (za + zb) / 2 - 1.1;
-        for (const k of hw > 5 ? [-0.6, 0.6] : [0]) { const px = mx - dz / L * hw * k, pz = mz + dx / L * hw * k; if (!inRoad(px, pz, top)) box(px, 0, pz, 1.1, top, 1.1, Math.atan2(dx, -dz), "concrete", [0.8, 0.79, 0.76]); }
+        for (const k of hw > 5 ? [-0.6, 0.6] : [0]) { const px = mx - dz / L * hw * k, pz = mz + dx / L * hw * k; if (!inRoad(px, pz, top) && !TRAINS.onLine(px, pz, 1)) box(px, 0, pz, 1.1, top, 1.1, Math.atan2(dx, -dz), "concrete", [0.8, 0.79, 0.76]); }
       }
     }
   }
@@ -576,7 +576,7 @@ const WORLD = (() => {
 
   // ---------------------------------------------------------------- trees, lamps, street furniture
   const GREENS = { oak: [[0.2, 0.3, 0.1], [0.16, 0.26, 0.09], [0.26, 0.32, 0.11], [0.3, 0.3, 0.1]], pine: [[0.12, 0.22, 0.1], [0.15, 0.24, 0.1], [0.1, 0.19, 0.09]], palm: [[0.25, 0.35, 0.12]], bush: [[0.17, 0.27, 0.09], [0.24, 0.3, 0.12], [0.5, 0.16, 0.26]] };
-  function clearOfRoads(x, y, pad) { for (const s of query(x - pad, y - pad, x + pad, y + pad, "segs")) { const w = s.r.w / 2 + pad + (walkW(s.r) ? 1.4 : 0); if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < w * w) return false; } return true; }
+  function clearOfRoads(x, y, pad) { for (const s of query(x - pad, y - pad, x + pad, y + pad, "segs")) { const w = s.r.w / 2 + pad + (walkW(s.r) ? 1.4 : 0); if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < w * w) return false; } return !TRAINS.onLine(x, y, pad); }      // the tracks count too
   let urban = null;                              // coarse "is this pavement" grid, also a texture
   function urbanAt(x, y) { if (PHOTO.has(x, y)) return PHOTO.paved(x, y); const u = (x - urban.x) / urban.w * urban.n | 0, v = (y - urban.y) / urban.h * urban.n | 0; return u < 0 || v < 0 || u >= urban.n || v >= urban.n ? 0 : urban.d[v * urban.n + u] / 255; }
   function makeUrban() {
@@ -656,13 +656,13 @@ const WORLD = (() => {
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
     if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); INK.place(c); CRAWDAD.place(c); AWFUL.place(c); CALDER.place(c); DANILE.place(c, prop); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
-    TALL.place(c, prop); WORKS.place(c, CH, r => Y.road + LIFT(r));
+    TALL.place(c, prop); WORKS.place(c, CH, r => Y.road + LIFT(r)); TRAINS.clean(c); TRAINS.place(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);
     }
     // parking: a car in some of the driveways and some of the stalls
-    c.spots = c.autoSpots || [];
+    c.spots = (c.autoSpots || []).filter(s => !TRAINS.over(s.x, s.y, 4.5));
     for (const b of c.blds) if (b.drive && R() < 0.62) c.spots.push(b.drive);
     c.spots.push(...c.lotSpots || []);
     for (const s of c.spots) s.used = false;
@@ -696,8 +696,8 @@ const WORLD = (() => {
   function polesOn(m) {
     const mine = [];
     for (const r of m.roads) { if (!(r.c === 6 || r.c === 4 || r.c === 3 || r.c === 2) || r.nice) continue; prepRoad(r); const T = r._d[r._d.length - 1]; if (T < 24) continue; const n = Math.max(1, Math.round(T / 44)); let last = null;
-      for (let k = 0; k < n; k++) { const d = (k + 0.5) * T / n; let i = 0; while (r._d[i + 1] < d) i++; const t = (d - r._d[i]) / (r._d[i + 1] - r._d[i]), ax = r.p[2 * i], ay = r.p[2 * i + 1], ux = r.p[2 * i + 2] - ax, uy = r.p[2 * i + 3] - ay, L = Math.hypot(ux, uy) || 1; let nx = -uy / L, ny = ux / L; if (nx + ny * 1.3 < 0) { nx = -nx; ny = -ny; }
-        const o = r.w / 2 + walkW(r) + 0.9, x = ax + ux * t + nx * o, y = ay + uy * t + ny * o; if ((r.z && (r.z[i] > 0.2 || r.z[i + 1] > 0.2)) || (x > 60 && x < 1350 && y > 20 && y < 1100) || buildingAt(x, y) || nearSegOther(x, y, r) || inWater(x, y)) { last = null; continue; }
+      for (let k = 0; k < n; k++) { const d = TRAINS.beside(r, (k + 0.5) * T / n); let i = 0; while (r._d[i + 1] < d) i++; const t = (d - r._d[i]) / (r._d[i + 1] - r._d[i]), ax = r.p[2 * i], ay = r.p[2 * i + 1], ux = r.p[2 * i + 2] - ax, uy = r.p[2 * i + 3] - ay, L = Math.hypot(ux, uy) || 1; let nx = -uy / L, ny = ux / L; if (nx + ny * 1.3 < 0) { nx = -nx; ny = -ny; }
+        const o = r.w / 2 + walkW(r) + 0.9, x = ax + ux * t + nx * o, y = ay + uy * t + ny * o; if ((r.z && (r.z[i] > 0.2 || r.z[i + 1] > 0.2)) || (x > 60 && x < 1350 && y > 20 && y < 1100) || buildingAt(x, y) || nearSegOther(x, y, r) || inWater(x, y) || TRAINS.over(x, y, 2.6)) { last = null; continue; }
         const g = Math.floor(x / PC) + "," + Math.floor(y / PC); if (polesNear(x, y, 14).some(q => Math.hypot(q.x - x, q.y - y) < 14)) { last = null; continue; }
         const q = { x, y, a: Math.atan2(uy, ux) + Math.PI / 2, ux: ux / L, uy: uy / L, to: [], n: 0, town: m.id, pr: r.back ? CALDER.lean(x, y) : 0 }; mine.push(q); if (!pg.has(g)) pg.set(g, []); pg.get(g).push(q); if (last && Math.hypot(last.x - x, last.y - y) < 62) { last.to.push(q); last.n++; q.n++; } last = q; } }
     poles.push(...mine); for (const q of mine) if (q.n < 2) { let b = null, bd = 68; for (const o of polesNear(q.x, q.y, 68)) { if (o === q || o.n > 2 || q.to.includes(o) || o.to.includes(q)) continue; const d = Math.hypot(o.x - q.x, o.y - q.y), al = Math.abs((o.x - q.x) * q.ux + (o.y - q.y) * q.uy) / d; if (al > 0.97 && Math.abs(Math.sin(o.a - q.a)) < 0.5 && d < bd) { bd = d; b = o; } } if (b) { q.to.push(b); q.n++; b.n++; } }
@@ -850,7 +850,7 @@ const WORLD = (() => {
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
     BOOTH.raise(c, { loose, box, bucket }); PURSE.raise(c, { loose, box }); COLON.raise(c, { loose, box, bucket });      // anything loose() has to go up in here, every time the block does. in scatter it'd be too late, and it'd turn up in some other block
-    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket }); TALL.raise(c, { loose, box, bucket, solid });
+    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket }); TALL.raise(c, { loose, box, bucket, solid }); TRAINS.raise(c, { bucket, solid, tw });
     BRAWL.raise(c, { loose, box, bucket }); REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); WORKS.pave(c, CH, r => Y.road + LIFT(r), (q, col) => { const [w, h] = tw.dirt; bucket("dirt").quad(...q.map(([x, y, z]) => [x, y, z, x / w, -z / h]), UP, col); }); yield;
     c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
@@ -903,7 +903,7 @@ const WORLD = (() => {
     const wet = (x, y) => m.water.some(w => w.k !== "wet" && w.o.some(o => inPoly(x, y, o)));
     for (const r of m.rivers) { const runs = []; let run = null; for (let i = 0; i + 3 < r.p.length; i += 2) { const [x0, y0, x1, y1] = r.p.slice(i, i + 4); if (wet(x0, y0) && wet(x1, y1)) { run = null; continue; } if (!run) runs.push(run = [x0, y0]); run.push(x1, y1); }
       for (const p of runs) put(p[0], p[1], () => { strip(p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(p, r.w / 2, Y.water, "water"); }); }
-    for (const p of m.rails) put(p[0], p[1], () => { strip(p, 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); rails(p); });
+    for (const p of m.rails) put(p[0], p[1], () => { strip(p, p.main ? 2.3 : 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); if (!p.main) rails(p); });      // the main line gets its own rails and ties, in trains.js
     m.flats = m.id ? [] : null; for (const l of big.values()) { if (m.id) yield* calm(); for (const f of l) f(); for (const _ of flush(m.flats)); }
 
     if (m.id) { yield* calm(); track = m.touched = new Map(); }

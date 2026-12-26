@@ -162,7 +162,7 @@ const NPC = (() => {
   }
   function walker(a, dt) {
     if (a.flee > 0) return run(a, dt); a.pose = 0; if (dodge(a)) return;
-    let [tx, ty, fx, fy, L] = trackPoint(a); const dx = tx - a.x, dy = ty - a.y, dd = Math.hypot(dx, dy);
+    let [tx, ty, fx, fy, L] = trackPoint(a); if (TRAINS.waits(a, fx, fy)) { a.amp *= 0.8; a.wait = 0; turnToward(a, fx, fy, 0.1); return; } const dx = tx - a.x, dy = ty - a.y, dd = Math.hypot(dx, dy);
     if (dd > 3.5 && !(a.goT > 0)) { if (!a.crossing && !canCross(a, dx, dy)) { a.wait += dt; a.amp *= 0.8; if (a.wait > 30) { a.side = -a.side; a.wait = 0; } turnToward(a, dx / dd, dy / dd, 0.1); return; } a.crossing = 1; } else a.crossing = 0;
     a.wait = 0; const sp = a.crossing ? a.speed * 1.35 : a.speed;
     if (dd > 0.6) { const k = Math.min(dd, sp * dt * (dd > 1.5 ? 1 : 1.3)) / dd; a.x += dx * k; a.y += dy * k; turnToward(a, dx / dd, dy / dd, 0.2); } else { a.x = tx; a.y = ty; turnToward(a, fx, fy, 0.2); }
