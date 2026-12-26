@@ -96,6 +96,15 @@ const STRESS = (() => {
   function addCalls(n) { clear(); extra = new THREE.Group(); const g = new THREE.BoxGeometry(0.4, 0.4, 0.4), ms = [0, 1, 2, 3, 4, 5, 6, 7].map(paint); for (let i = 0; i < n; i++) { const m = around(new THREE.Mesh(g, ms[i % 8])); m.frustumCulled = m.matrixAutoUpdate = false; extra.add(m); } R3.scene.add(extra); }
   function addTris(millions) { clear(); extra = new THREE.Group(); const g = new THREE.SphereGeometry(0.25, 50, 51), one = g.index.count / 3, n = Math.round(millions * 1e6 / one), m = new THREE.InstancedMesh(g, paint(0), n), o = new THREE.Object3D(); for (let i = 0; i < n; i++) m.setMatrixAt(i, around(o).matrix); m.frustumCulled = false; extra.add(m); R3.scene.add(extra); }
 
+  // how fast the phone is by itself, with a job that never changes and has nothing to do with the game. if this moved since last time, so did everything else, and it's not the game's fault
+  function phone() {
+    const R = R3.renderer, T = new THREE.WebGLRenderTarget(512, 512, { depthBuffer: false }), sc = new THREE.Scene(), px = new Uint8Array(4), ms = [], js = [], was = R.getRenderTarget(), au = R.shadowMap.autoUpdate; let sink = 0;
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, vertexShader: "varying vec2 u; void main() { u = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "varying vec2 u; void main() { vec3 a = vec3(u, 1.); for (int i = 0; i < 160; i++) a = fract(a.yzx * 1.7 + a * a.zxy + .13); gl_FragColor = vec4(a, 1.); }" })); q.frustumCulled = false; sc.add(q); R.shadowMap.autoUpdate = false;
+    const go_ = () => { R.setRenderTarget(T); R.render(sc, new THREE.Camera()); R.readRenderTargetPixels(T, 0, 0, 1, 1, px); }; go_();
+    for (let i = 0; i < 12; i++) { let t = performance.now(); go_(); ms.push(performance.now() - t); t = performance.now(); for (let k = 0; k < 1.5e6; k++) sink = (sink * 16807 + k) % 2147483647; js.push(performance.now() - t); }
+    R.setRenderTarget(was); R.shadowMap.autoUpdate = au; T.dispose(); q.geometry.dispose(); q.material.dispose(); const mid = l => r1(l.sort((a, b) => a - b)[6]); return { chip: mid(ms), js: mid(js), sink };
+  }
+
   // ---------------------------------------------------------------- the run
   const out = { rows: [] }; let bar;
   const say = (t, k) => { bar.firstChild.textContent = t; if (k !== undefined) bar.lastChild.style.width = k * 100 + "%"; };
@@ -159,13 +168,15 @@ const STRESS = (() => {
   // ---------------------------------------------------------------- the lab
   async function run() {
     warmUp(); SFX.setVol(0); const def = DEF, keep = (what, cam, r, o = {}) => { out.rows.push(Object.assign({ what, cam }, o, r)); return r; };
-    Object.assign(env, { frozen: true, forced: "clear", hour: 15, cloudy: 0, rain: 0, wet: 0 }); say("waiting on the last few models", 0.02); await models();
+    Object.assign(env, { frozen: true, forced: "clear", hour: 15, cloudy: 0, rain: 0, wet: 0 }); say("waiting on the last few models", 0.02); await models(); out.phone = [phone()];
     let k = 0.05; const tick = (t, d) => say(t, k += d);
     // 1. as busy as the game gets, at every graphics level
     for (const cam of VIEWS) {
       go(cam); await crowd(...CROWD[0]); await wait(1.5);
       for (let l = 0; l < 5; l++) { tick(`${NAME[cam]}, graphics on ${LEVELS[l]}`, 0.015); MAIN.setLevel(l); topUp(); keep("level", cam, await measure(), { level: l }); }
-      if (cam === BACK) for (const [n, q] of [["no sharp shadows", { nigh: 0 }], ["contact shadows on", { occ: true }], ["no glow", { bloom: false }], ["half the pixels", { px: 0.566 }], ["no grass", {}], ["no simple versions far away", {}], ["full detail far away", { keen: 1e6 }], ["neither one", { keen: 1e6 }], ["the way it is, again", {}]]) { MAIN.setLevel(def); R3.setQuality(q); GRASS.off = n === "no grass"; LOD.on = !/no simple|neither/.test(n); tick(`${NAME[cam]}, ${n}`, 0.01); topUp(); keep("part", cam, await measure(/far|neither|the way/.test(n) ? 4 : MEASURE), { n }); GRASS.off = false; LOD.on = true; }
+      if (cam === BACK) for (const [n, q] of [["contact shadows on", { occ: true }], ["no glow", { bloom: false }], ["half the pixels", { px: 0.566 }], ["no grass", {}], ["no simple versions far away", {}], ["full detail far away", { keen: 1e6 }], ["neither one", { keen: 1e6 }], ["the way it is, again", {}]]) { MAIN.setLevel(def); R3.setQuality(q); GRASS.off = n === "no grass"; LOD.on = !/no simple|neither/.test(n); tick(`${NAME[cam]}, ${n}`, 0.01); topUp(); keep("part", cam, await measure(/far|neither|the way/.test(n) ? 4 : MEASURE), { n }); GRASS.off = false; LOD.on = true; }
+      // traffic moves around, so the same view can be 8 ms apart a minute later. anything that costs less than that has to go on and off back to back, nothing else touched
+      if (cam === BACK) { MAIN.setLevel(def); topUp(); const l = { on: [], off: [] }; for (let i = 0; i < 10; i++) { const n = i % 4 === 1 || i % 4 === 2 ? "off" : "on"; tick(`${NAME[cam]}, sharp shadows ${n}`, 0.004); R3.setQuality({ nigh: n === "on" ? 1024 : 0 }); l[n].push(await measure(1.2, 0.5)); } out.flip = Object.fromEntries(Object.entries(l).map(([n, r]) => [n, r.map(q => r1(1000 / q.fps))])); }
       MAIN.setLevel(def); Object.assign(env, { hour: 21.5, forced: "storm", cloudy: 1, rain: 0.9, wet: 1 }); tick(`${NAME[cam]}, wet night`, 0.02); topUp(); keep("wet night", cam, await measure()); Object.assign(env, { hour: 15, forced: "clear", cloudy: 0, rain: 0, wet: 0 });
     }
     // 2. cars and people till it breaks
@@ -176,7 +187,7 @@ const STRESS = (() => {
     // 4. a drive, for the hiccups when new blocks load
     for (const cam of VIEWS) { tick(`driving, ${NAME[cam]}`, 0.03); go(cam); const q = snapToRoad(...SPOT[cam], 300, 3); drive = { r: q.r, i: 0, d: 1, s: 0, v: 25, out: 0, h: hold.a }; env.trafficMul = 1; pub.paced = true; keep("drive", cam, await measure(9, 9), { pace: MAIN.pace }); pub.paced = false; }
     // 5. the same thing as the start of 2. if it's slower now, that's heat
-    tick("one more look, to see if it got hot", 0.02); go(BACK); await crowd(...CROWD[0]); keep("again", BACK, await measure(MEASURE, 2)); say("done", 1); finish();
+    tick("one more look, to see if it got hot", 0.02); go(BACK); await crowd(...CROWD[0]); keep("again", BACK, await measure(MEASURE, 2)); out.phone.push(phone()); say("done", 1); finish();
   }
 
   // ---------------------------------------------------------------- how much room there is
@@ -209,7 +220,8 @@ const STRESS = (() => {
   function finish() {
     const R = out.rows, ln = r => `${r.fps} fps, slow ones ${r.slow} ms, code ${r.code}, gpu ${r.gpu ?? "?"}, ${r.calls} calls, ${r.tris}m tris`, of = (w, cam) => R.filter(r => r.what === w && r.cam === cam), T = [];
     const head = [TOP, BACK].map(cam => { const l = of("crowd", cam), ok = l.filter(r => r.fps >= SMOOTH).pop(), bad = l.find(r => r.fps < BROKE), first = l[0]; return `${NAME[cam]}: ${ok ? `smooth up to ${ok.c} cars and ${ok.p} people` : `${Math.round(first.fps)} fps with normal traffic, so never quite smooth`}. ${bad ? `broke at ${bad.c} cars and ${bad.p} people` : "never broke"}.`; });
-    T.push("boomont stress test, the lab one", ...about(), "", ...head);
+    T.push("boomont stress test, the lab one", ...about(), `the phone by itself: chip ${out.phone.map(p => p.chip).join(" ms at the start, ")} at the end. code ${out.phone.map(p => p.js).join(" ms at the start, ")} at the end`, "", ...head);
+    if (out.flip) { const m = l => r1(avg(l)); T.push("", `sharp shadows, on and off back to back: ${m(out.flip.on)} ms a frame on, ${m(out.flip.off)} off. on ${out.flip.on.join(" ")}, off ${out.flip.off.join(" ")}`); }
     for (const cam of VIEWS) { T.push("", NAME[cam].toUpperCase()); for (const r of of("level", cam)) T.push(`${LEVELS[r.level]}: ${ln(r)}`); for (const r of of("part", cam)) T.push(`${r.n}: ${ln(r)}`); for (const r of of("wet night", cam)) T.push(`wet night: ${ln(r)}`); for (const r of of("crowd", cam)) T.push(`${r.c} cars ${r.p} people: ${ln(r)}`); for (const r of of("draw calls", cam)) T.push(`+${r.n} calls: ${ln(r)}`); for (const r of of("million triangles", cam)) T.push(`+${r.n}m tris: ${ln(r)}`); for (const r of of("drive", cam)) T.push(`driving, holding ${r.pace}: ${ln(r)}, ${r.late}% late, worst ${r.worst} ms, ${r.long} hiccups`); for (const r of of("again", cam)) T.push(`same as the start, hot: ${ln(r)}`); }
     out.text = T.join("\n"); out.done = true; panel(head, out.text);
   }
