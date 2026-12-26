@@ -24,7 +24,7 @@ const FLAGS = (() => {
   };
   ["only flooded twice", "price improved. up.", "motivated. very.", "new roof. old leak."].forEach((t, i) => { ART["r" + i] = (g, w, h) => { g.fillStyle = i % 2 ? "#c81e2c" : "#1c3f94"; g.fillRect(0, 0, w, h); line(g, t, w / 2, h / 2 + 1, 17, w - 8, WHITE); }; });
   const sheet = () => TEX.canvas(S * PX, H * PX, g => { g.clearRect(0, 0, S * PX, H * PX); g.scale(PX, PX); g.textAlign = "center"; g.textBaseline = "middle"; for (const k in CELL) { const [x, y, w, h] = CELL[k]; g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, w, h); if (k !== "plain") g.clip(); ART[k](g, w, h); g.restore(); } });
-  const uv = (k, a, b) => { const [x, y, w, h] = CELL[k], e = 0.75; return [(x + e + (w - 2 * e) * a) / S, 1 - (y + e + (h - 2 * e) * b) / H]; };      // a goes left to right, b goes top to bottom
+  const uv = (k, a, b) => { if (typeof k === "function") return k(a, b); const [x, y, w, h] = CELL[k], e = 0.75; return [(x + e + (w - 2 * e) * a) / S, 1 - (y + e + (h - 2 * e) * b) / H]; };      // a goes left to right, b goes top to bottom. got your own picture on your own sheet? hand in a function that does this instead of a name
 
   // ---------------------------------------------------------------- cloth
   const DIM = [1.01, 1.01, 1.01];      // a hair over white means nobody plugged it in
@@ -91,5 +91,5 @@ const FLAGS = (() => {
     const PEN = [[0.72, 0.05, 0.06], [0.92, 0.92, 0.88], [0.05, 0.13, 0.5], [0.95, 0.6, 0.05]];
     DEAL.forEach(([x, y], i) => { const z = DEAL[i + 1]; if (!inside(c, x, y)) return; loose("pennant", x, y, 0, 0.07, 0.07, 5.2, () => { box(x, 0, y, 0.11, 5.2, 0.11, 0, "kit", lone); if (!z || Math.hypot(z[0] - x, z[1] - y) > 20) return; const L = Math.hypot(z[0] - x, z[1] - y), n = Math.round(L / 0.55), b = bucket("flags"), ux = (z[0] - x) / L, uy = (z[1] - y) / L, Y = t => 5.1 - 4 * t * (1 - t) * 0.75, [u, v] = uv("plain", 0.5, 0.5); for (let j = 0; j < n; j++) { const t = j / n, t1 = (j + 0.8) / n, p = t => [x + ux * L * t, Y(t), y + uy * L * t, u, v], m = p((t + t1) / 2); m[1] -= 0.5; m[0] -= uy * 0.12 * (j % 3 - 1); m[2] += ux * 0.12 * (j % 3 - 1); b.tri(p(t), p(t1), m, [-uy, 0.1, ux], PEN[j % 4]); } }, { keep: 0.93, hard: 1.5, col: lone }); });
   }
-  return { PIPE, NET, HOMES: HOMES_, CELL, GIANT, BOARDS, DEAL, sheet, uv, plate, build, raise, free, gap, get plan() { return plan || layout(); } };
+  return { PIPE, NET, HOMES: HOMES_, CELL, GIANT, BOARDS, DEAL, sheet, uv, fly, plate, build, raise, free, gap, get plan() { return plan || layout(); } };
 })();

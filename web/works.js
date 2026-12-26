@@ -5,9 +5,9 @@
 const WORKS = (() => {
   // nobody picks the spots by hand. every road gets cut into the stretches between its corners, and this is how much of that gets torn up:
   // big: share of the interstate stretches. street and block: closest together two of them can be, in meters, on the big streets and in the neighborhoods
-  const HOW_MUCH = { big: 1, street: 160, block: 110 };
+  const HOW_MUCH = { big: 1, street: 120, block: 80 };
   // spots tools/workcheck.js said no to. the number it prints, and why
-  const SKIP = { "-1928,-2096": "ramp comes in too close, barrels get clipped", "587,669b": "same, on a bend", "-2795,-366": "gps line cuts the bend over a cone", "-2501,1084b": "same", "3102,-2186": "same", "-2526,-373": "same", "617,1288b": "two cars got into each other" };
+  const SKIP = { "-1928,-2096": "ramp comes in too close, barrels get clipped", "587,669b": "same, on a bend", "-2795,-366": "gps line cuts the bend over a cone", "-2501,1084b": "same", "3102,-2186": "same", "-2526,-373": "same", "617,1288b": "two cars got into each other", "384,-385": "same", "-1430,-750": "too tight, everybody hits the barrels", "-822,-109": "gps line goes over a cone", "-2704,-370": "same", "-2699,196": "same" };
   const rng = s => () => (s = s * 16807 % 2147483647) / 2147483647, ORANGE = 0xff6a12, list = [], heading = (x, y) => Math.atan2(x, -y);
 
   // ---------------------------------------------------------------- where the barrels go
