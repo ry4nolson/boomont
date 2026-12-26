@@ -4,7 +4,7 @@
 // if the server's gone, or you never asked for any of this, none of it does anything and the game's the same as ever.
 "use strict";
 const NET = (() => {
-  const LIVE = "boomont.beard.workers.dev", V = 1, S = GAME.S, now = () => performance.now(), local = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
+  const LIVE = "play.boomont.com", V = 1, S = GAME.S, now = () => performance.now(), local = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
   const COLS = ["#7fd4ff", "#ff9ad5", "#a6f07a", "#ffd257", "#c9a6ff", "#ff9d6b", "#6ff0d0", "#f3eee0"], TYPES = Object.keys(VEH), MOUNTS = ["", "maloo", "moon"];
   const host = () => new URLSearchParams(location.search).get("server") && local ? new URLSearchParams(location.search).get("server") : local ? location.host : LIVE, all = new Map(), uid = code(16);
   let room = "", ws = null, me = 0, up = false, heard = 0, pinged = 0, rtt = 0.08, tries = 0, again = 0, sendT = 0, skyT = 0, last = null, trips = [], asked = false, still = 0, meet = false, told = 0, wait = "", here = false;

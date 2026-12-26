@@ -2,9 +2,9 @@
 
 drive around boomont, a small parody of beaumont, tx. the real neighborhoods, cut out at full size and slid together. the camera looks straight down, like gta 1 and 2, and everything leans and throws shadows so it feels taller than it is. real streets, real aerial photos on the ground, real building heights and real trees.
 
-play it: https://boomont.beard.workers.dev
+play it: https://play.boomont.com
 
-the website: https://boomont.netlify.app
+the website: https://boomont.com
 
 ## get it and run it
 
@@ -54,7 +54,7 @@ to run it at home: `npx wrangler dev` from the top folder, then open the link in
 
 ## the address
 
-the game is at play.boomont.com. cloudflare hooks that up from `routes` in `wrangler.jsonc`. the first address, boomont.beard.workers.dev, has to stay on: links to it are all over the place, and it's where everybody's old save is.
+the game is at play.boomont.com. cloudflare hooks that up from `routes` in `wrangler.jsonc`. the first address, boomont.beard.workers.dev, has to stay on: links to it are all over the place, and it's where everybody's old save is. opening it sends you to the new one, unless the new one isn't answering, then you just play there.
 
 a browser keeps saves apart by address, so a new address would start everybody at zero. the little script at the top of `web/index.html` fixes that. the first time you open the new one it goes to `/carry` on the old one, which hands your save back, and it remembers it did. one trip, once. if the old address doesn't answer it skips it and tries again next time, three times at most. it only takes a save it asked for, so nobody can send you a link that swaps yours out. played at both? it keeps the one that's further along. the old address keeps its copy.
 
@@ -62,7 +62,7 @@ a browser keeps saves apart by address, so a new address would start everybody a
 
 ## the website
 
-https://boomont.netlify.app. `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the site gets the game's address from one spot, the `/play` and `/watch` redirects in `netlify.toml`. `/watch` is the demo, and `/play?with=code` drops somebody in a friend's town. the friend button makes that code the same way `web/net.js` does, so if the rules for a code change there, change `site/drive.js` too.
+https://boomont.com (boomont.netlify.app still works too). `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the site gets the game's address from one spot, the `/play` and `/watch` redirects in `netlify.toml`. `/watch` is the demo, and `/play?with=code` drops somebody in a friend's town. the friend button makes that code the same way `web/net.js` does, so if the rules for a code change there, change `site/drive.js` too.
 
 the video at the top is bits of the demo. the calls in `site/sound/` are recordings from `web/voices/` stuck together, so if monica's lines change, redo those.
 
