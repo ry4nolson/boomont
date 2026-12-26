@@ -82,8 +82,8 @@ const GAME = (() => {
     const top = (mud ? 25 : off ? 34 : road && road.c <= 1 ? sp.top * 1.08 : sp.top) * flood * (v.boost || 1);
     if (v.sinking) { v.sinking += dt; const k = Math.exp(-3 * dt); vf *= k; vr *= k; gas = 0; }
     // a go kart. the tires stick about four times as well as real ones, turning doesn't cost you gas or brakes, and it only slides when you ask it to
-    const mu = sp.mu * (mud ? 0.72 : off && !sp.dirt ? 0.8 : 1) * (1 - wet * 0.5), MG = mu * 11.5 * grip + 0.001, LAT = (0.35 + 0.65 * mu) * 37 * grip + 0.001, s = Math.abs(vf), base = sp.len * 0.58, P = sp.pw * (v.boost || 1);
-    const BR = (0.5 + 0.5 * mu) * 30 * grip + 0.001;                             // brakes, about 3 g. grass and rain barely take any off
+    const mu = sp.mu * (mud ? 0.72 : off && !sp.dirt ? 0.8 : 1) * (1 - wet * 0.5), MG = mu * 11.5 * grip + 0.001, s = Math.abs(vf), push = 1 + (sp.press || 0) * (s / 100) ** 2, LAT = (0.35 + 0.65 * mu) * 37 * grip * push + 0.001, base = sp.len * 0.58, P = sp.pw * (v.boost || 1);
+    const BR = (0.5 + 0.5 * mu) * 30 * grip * push + 0.001;                      // brakes, about 3 g. grass and rain barely take any off. push is a big wing holding the car down, more the faster it goes
     // drifting, your car only. a tap of the handbrake, or a stomp on the brake while you're turning, kicks the back out. gas and steering keep it out for a second after you let go.
     // keep holding it off the gas and it quits drifting and stops you. going straight there's nothing to drift, so that comes right away
     const mine = v === car, turning = Math.abs(steer) > 0.35; v.hbT = hb ? (v.hbT || 0) + dt : 0; v.brT = mine && v.stomp && !hb ? (v.brT || 0) + dt : 0;
@@ -103,12 +103,17 @@ const GAME = (() => {
     const hold = slick ? MG * 0.6 : LAT * 1.6 * (MG * (mine && gas > 0 ? 1.1 : lerp(0.55, 1.4, hard)) / (LAT * 1.6)) ** D, side = vr; vr -= clamp((vr - tail) * Math.min(40, 0.9 / dt), -hold, hold) * dt; vf -= tail * v.av * dt;      // that last bit keeps turning from adding speed
     if (mine && gas > 0 && D > 0 && vf > 0) vf = Math.sqrt(vf * vf + 0.8 * Math.max(0, side * side - vr * vr));      // on the gas, the speed you scrub off sideways goes out the front
     const slide = grip && slip > 2.6 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (grip && gas < -0.95 && s > 13); v.slide = slide ? Math.min(1, slip / 7 + 0.3) : 0; v.speedF = vf;
-    const GR = [0, 7.5, 13, 20, 28, 37, 80]; let ge = v.gear || 0; if (gas >= 0 && s > GR[ge + 1] * (0.62 + 0.38 * Math.max(0, gas)) && ge < 5) { ge++; if (gas > 0.5) { v.shift = 0.16; if (v.type === "ratrod" && s > 8) for (const k of [-1, 1]) for (let i = 0; i < 5; i++) R3.puff({ x: v.x - fx * 2 + rx * k * 0.5, y: v.y - fy * 2 + ry * k * 0.5, z: v.z + 0.35, vx: v.vx * 0.8 - fx * rand(1, 4), vy: v.vy * 0.8 - fy * rand(1, 4), vz: rand(0, 0.6), life: rand(0.07, 0.2), size: 0.13, grow: 1.4, r: 6, g: rand(1.6, 3), b: 0.4, a: 0.8 }); } } else if (ge > 0 && s < GR[ge] * (0.5 + 0.38 * Math.max(0, gas)) - 0.8) ge--; v.gear = ge; v.rpm = 0.16 + 0.84 * clamp(s / GR[ge + 1], 0, 1);
+    const GR = [0, 7.5, 13, 20, 28, 37, 80], gs = s / (sp.geared || 1); let ge = v.gear || 0; if (gas >= 0 && gs > GR[ge + 1] * (0.62 + 0.38 * Math.max(0, gas)) && ge < 5) { ge++; if (gas > 0.5) { v.shift = 0.16; if (sp.fire && s > 8) flames(v, 5); } } else if (ge > 0 && gs < GR[ge] * (0.5 + 0.38 * Math.max(0, gas)) - 0.8) ge--; v.gear = ge; v.rpm = 0.16 + 0.84 * clamp(gs / GR[ge + 1], 0, 1);
+    if (sp.geared && grip && s > 12) { if (gas > 0.9 && Math.random() < dt * 14) flames(v, 1); if (v.wasGas > 0.7 && gas < 0.3) { flames(v, 6); v.wasGas = 0; } } if (gas > 0.7) v.wasGas = gas;      // it spits a little the whole time your foot's down, and pops when you lift
     v.vx = fx * vf + rx * vr; v.vy = fy * vf + ry * vr; const ox = v.x, oy = v.y; v.x += v.vx * dt; v.y += v.vy * dt;
     if (v.sinking && !sinksAt(v.x, v.y, v.z)) { v.x = ox; v.y = oy; v.vx = v.vy = 0; }      // it goes down in the water, not through the bank on the other side
     if (g.wall || !v.air && groundAt(v.x, v.y, v.z).wall) { const n = Math.hypot(v.vx, v.vy); v.x = ox - v.vx * dt; v.y = oy - v.vy * dt; v.vx *= -0.25; v.vy *= -0.25; if (n > 3) { sparks(v.x, v.y, v.z + 0.6, 6); impact(v, n); } }      // the walls under an overpass are holding up dirt
     if (v.z > 1.2 && seg && !seg.bank && !v.air) {                              // guard rails: slide along them instead of flying off
-      const q = groundAt(v.x, v.y, v.z); if (q.z < v.z - 0.9) { const dx = seg.bx - seg.ax, dy = seg.by - seg.ay, L = Math.hypot(dx, dy) || 1, al = (v.vx * dx + v.vy * dy) / L, im = Math.sqrt(Math.max(0, v.vx ** 2 + v.vy ** 2 - al * al)); v.vx = dx / L * al * 0.985; v.vy = dy / L * al * 0.985; v.x = ox + v.vx * dt; v.y = oy + v.vy * dt; if (groundAt(v.x, v.y, v.z).z < v.z - 0.9) { v.x = ox; v.y = oy; v.vx *= 0.5; v.vy *= 0.5; } if (im > 3) { sparks(v.x, v.y, v.z + 0.6, 5); impact(v, im * 0.6); } }
+      const q = groundAt(v.x, v.y, v.z); if (q.z < v.z - 0.9) { const dx = seg.bx - seg.ax, dy = seg.by - seg.ay, L = Math.hypot(dx, dy) || 1, al = (v.vx * dx + v.vy * dy) / L, im = Math.sqrt(Math.max(0, v.vx ** 2 + v.vy ** 2 - al * al)); v.vx = dx / L * al * 0.985; v.vy = dy / L * al * 0.985; v.x = ox + v.vx * dt; v.y = oy + v.vy * dt; if (groundAt(v.x, v.y, v.z).z < v.z - 0.9) {
+          // the rail bends away from you on the inside of a curve, so straight along it is off the edge. scoot in off the rail and keep going. it used to cut your speed in half every step till you'd about stopped
+          const t = segT(v.x, v.y, seg.ax, seg.ay, seg.bx, seg.by), cx = lerp(seg.ax, seg.bx, t), cy = lerp(seg.ay, seg.by, t), d = Math.hypot(v.x - cx, v.y - cy) || 1, k = Math.min(1, (seg.r.w / 2 - 0.2) / d); v.x = cx + (v.x - cx) * k; v.y = cy + (v.y - cy) * k;
+          if (groundAt(v.x, v.y, v.z).z < v.z - 0.9) { v.x = ox; v.y = oy; v.vx *= 0.5; v.vy *= 0.5; }
+        } if (im > 3) { sparks(v.x, v.y, v.z + 0.6, 5); impact(v, im * 0.6); } }
     }
     trail(v, dt, fx, fy, s, vr, off, mud || off && sp.dirt);
     const ax = clamp((vf - (v.pf || 0)) / Math.max(dt, 0.001), -14, 9); v.pf = vf; v.pitch += (clamp(ax * 0.0024, -0.026, 0.018) - v.pitch) * Math.min(1, dt * 14);
@@ -116,6 +121,11 @@ const GAME = (() => {
     v.roll += (clamp(v.av * vf * 0.001, -0.035, 0.035) * (sp.two ? 0 : sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 14);
     v.wheel = (v.wheel || 0) + (steer * Math.max(0.26, lock) - (v.wheel || 0)) * Math.min(1, dt * 20); v.bob = (off && s > 3 ? Math.sin(v.x * 0.5 + v.y * 0.35) * 0.012 : 0) + v.hop;      // grass rolls a little. a road's smooth, any faster wiggle than this reads as the car shaking
     v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
+  }
+  // out both pipes. spec.fire says where they are
+  function flames(v, n) {
+    const [fx, fy] = fwd(v.a), rx = -fy, ry = fx, [b, o, h, size] = v.spec.fire;
+    for (const k of [-1, 1]) for (let i = 0; i < n; i++) R3.puff({ x: v.x - fx * b + rx * k * o, y: v.y - fy * b + ry * k * o, z: v.z + h, vx: v.vx * 0.8 - fx * rand(1, 4), vy: v.vy * 0.8 - fy * rand(1, 4), vz: rand(0, 0.6), life: rand(0.07, 0.2), size, grow: 1.4, r: 6, g: rand(1.6, 3), b: 0.4, a: 0.8 });
   }
   // tire marks and smoke, dirt off the road. on its own because a friend's car leaves them too, and nobody drives that one here
   function trail(v, dt, fx, fy, s, vr, off, mud) {
@@ -268,14 +278,14 @@ const GAME = (() => {
   // ---------------------------------------------------------------- getting in and out
   // the rat rod always comes back: out of the water by itself, from wherever it is with the button in the pause menu, or back in its spot once you've left it somewhere (keepCars)
   function dryOff(v, x, y, z, a) { Object.assign(v, { x, y, z, a, vx: 0, vy: 0, vz: 0, av: 0, sinking: 0, dead: 0, burn: 0, hp: v.spec.hp, gone: 0, pitch: 0, roll: 0, nose: 0, tip: 0, air: 0, climb: 0, bob: 0, smolder: undefined, parked: null, mode: v === car ? "player" : "free" }); }
-  function bringRod() {
-    let v = cars.find(c => c.type === "ratrod" && !c.gone && !c.away); if (v && v === car) return "you're in it"; if (S.stars) return "lose the cops first"; if (S.dead || S.busted || S.enter) return "hang on a second"; if (v && v.driver) v.driver = 0;
-    const s = snapToRoad(player.x, player.y), spot = curb({ x: player.x, y: player.y }, -1.1); if (!v) { v = makeVehicle("ratrod", 0, 0, 0, { lock: 0, keep: 1 }); cars.push(v); } v.keep = 1; let [x, y] = [spot.x, spot.y];
+  function bringCar(type = "ratrod") {
+    let v = cars.find(c => c.type === type && !c.gone && !c.away); if (v && v === car) return "you're in it"; if (S.stars) return "lose the cops first"; if (S.dead || S.busted || S.enter) return "hang on a second"; if (v && v.driver) v.driver = 0;
+    const s = snapToRoad(player.x, player.y), spot = curb({ x: player.x, y: player.y }, -1.1); if (!v) { v = makeVehicle(type, 0, 0, 0, { lock: 0, keep: 1 }); cars.push(v); } v.keep = 1; let [x, y] = [spot.x, spot.y];
     for (let k = 0; k < 6; k++) { const o = k * 5.5, tx = spot.x + Math.sin(s.a) * o, ty = spot.y - Math.cos(s.a) * o; if (!cars.some(c => c !== v && Math.hypot(c.x - tx, c.y - ty) < 4.6) && Math.hypot(player.x - tx, player.y - ty) > 1.7) { x = tx; y = ty; break; } }
     dryOff(v, x, y, spot.z || 0, s.a); return "";
   }
   // cars that always come back. one of each, and when it isn't with you it's in its spot, fixed. to add one, add a line: what it is, its color (0 for the usual), and where it waits
-  const KEPT = [["ratrod", 0, { x: -2559.2, y: 765.5, a: Math.PI }], ["sxs", 0, { x: -2556.8, y: 765.5, a: Math.PI }], ["cart", 0, { x: -1843.4, y: -694, a: 0 }]], NEARBY = 250; let keptT = 0, wasX = null, wasY = 0;
+  const KEPT = [["ratrod", 0, { x: -2559.2, y: 765.5, a: Math.PI }], ["sxs", 0, { x: -2556.8, y: 765.5, a: Math.PI }], ["cart", 0, { x: -1843.4, y: -694, a: 0 }], ["getter", 0, { x: -2581, y: 755, a: -Math.PI / 2 }]], NEARBY = 250; let keptT = 0, wasX = null, wasY = 0;
   function keepCars(dt) {
     const hop = wasX !== null && Math.hypot(player.x - wasX, player.y - wasY) > 60; wasX = player.x; wasY = player.y;      // you jumped across town or woke up somewhere, so nothing's on screen yet
     if ((keptT -= dt) > 0 && !hop || S.dead || S.busted || S.enter) return; keptT = 0.5;
@@ -283,8 +293,8 @@ const GAME = (() => {
       let v = cars.find(c => c.type === type && !c.away && !c.gone); if (v && (v === car || v.mission)) continue;
       const off = q => Math.hypot(q.x - player.x, q.y - player.y), out = q => hop || NPC.hiddenSpot(q.x, q.y, 6);
       if (v && (!v.dead && (off(v) < NEARBY || v.hp >= v.spec.hp && !v.sinking && Math.hypot(v.x - at.x, v.y - at.y) < 7) || off(v) < 60 || !out(v)) || !out(at)) continue;      // leave it where you parked it till you're gone. a wreck goes sooner, 60 meters and out of sight
-      const y = [0, -5, 5].map(o => at.y + o).find(y => off({ x: at.x, y }) > 4 && !cars.some(c => c !== v && Math.hypot(c.x - at.x, c.y - y) < (Math.abs(c.x - at.x) > 1.9 ? 2.2 : 4.6))); if (y === undefined) continue;
-      if (!v) { v = makeVehicle(type, at.x, y, at.a, { lock: 0, ...(color ? { color } : {}) }); cars.push(v); } v.keep = 1; v.driver = 0; dryOff(v, at.x, y, 0, at.a);
+      const [fx, fy] = fwd(at.a), to = [0, -5, 5].map(o => ({ x: at.x + fx * o, y: at.y + fy * o })).find(q => off(q) > 4 && !cars.some(c => c !== v && Math.hypot(c.x - q.x, c.y - q.y) < (Math.abs((c.x - at.x) * fy - (c.y - at.y) * fx) > 1.9 ? 2.2 : 4.6))); if (!to) continue;      // somebody's in the spot, so a length up or back from it
+      if (!v) { v = makeVehicle(type, to.x, to.y, at.a, { lock: 0, ...(color ? { color } : {}) }); cars.push(v); } v.keep = 1; v.driver = 0; dryOff(v, to.x, to.y, 0, at.a);
     }
   }
   function nearestCar() { let b = null, bd = 3.4; for (const v of cars) { if (v.dead || v.away || v.sinking || Math.abs(v.z - player.z) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2, k = v.mission ? d - 2 : d; if (d < 3.4 && k < bd) { bd = k; b = v; } } return b; }   // the mission's car wins a close call
@@ -487,6 +497,9 @@ const GAME = (() => {
   function follow(v, turn, dt) {
     const g = groundAt(v.x, v.y, v.z).seg, s = v.speedF || 0; if (!g || !v.road || v.air || v.drift > 0 || v.rub > 0 || s < 9 || Math.abs(turn) > 0.12) return;
     let d = angDiff(Math.atan2(g.bx - g.ax, g.ay - g.by), v.a); if (Math.abs(d) > Math.PI / 2) d -= Math.sign(d) * Math.PI; if (Math.abs(d) < 0.3) v.a += d * Math.min(1, dt * 3);
+    if (!v.spec.press || s < 40) return;      // way too fast to steer by hand the whole time. it looks up the road, and it eases you back in before you're on the rail
+    const l = s * 0.16, sx = Math.sin(v.a), sy = -Math.cos(v.a), o = (v.x - g.ax) * -(g.by - g.ay) + (v.y - g.ay) * (g.bx - g.ax), L = Math.hypot(g.bx - g.ax, g.by - g.ay) || 1, up = ((g.bx - g.ax) * sx + (g.by - g.ay) * sy) < 0 ? -1 : 1, side = o / L * up, room = Math.max(0.5, g.r.w / 2 - 3), q = groundAt(v.x + sx * l, v.y + sy * l, v.z).seg;
+    let e = -clamp(side - clamp(side, -room, room), -3, 3) * 0.02; if (q) { let n = angDiff(Math.atan2(q.bx - q.ax, q.ay - q.by), v.a); if (Math.abs(n) > Math.PI / 2) n -= Math.sign(n) * Math.PI; if (Math.abs(n) < 0.35) e += n; } v.a += e * Math.min(1, dt * 5) * clamp((s - 40) / 25, 0, 1);
   }
 
   // ---------------------------------------------------------------- one tick
@@ -503,6 +516,6 @@ const GAME = (() => {
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
     for (const f of hooks.step) f(dt);
   }
-  return { S, player, on, tick, drive, lights, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringRod, KEPT, trail, plow, knockBack, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+  return { S, player, on, tick, drive, lights, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringCar, KEPT, trail, plow, knockBack, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
 })();
 const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };
