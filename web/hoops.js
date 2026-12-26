@@ -1,9 +1,9 @@
-// wilco park: one court off old downleaux, and the hoa that thinks it runs it. play them one at a time, make it or lose the ball.
+// raunchy park: one court off old downleaux, and the hoa that thinks it runs it. play them one at a time, make it or lose the ball.
 // it works with missions off. the mission "past due" plays the same three games and then has to get you out of there.
 // the park, the hoa and everything they say are made up. SAID is what they say, CREW is who they are and how good they are.
 "use strict";
 const HOOPS = (() => {
-  const NAME = "wilco park", C = { x: -2578, y: -1565 }, W = 7.5, L = 14, RIM = 3.05, ARC = 6.3, G = 9.8, BALL = 0.15;      // the middle of the court, half its width and length, how high the rim is, where two pointers start
+  const NAME = "raunchy park", C = { x: -2578, y: -1565 }, W = 7.5, L = 14, RIM = 3.05, ARC = 6.3, G = 9.8, BALL = 0.15;      // the middle of the court, half its width and length, how high the rim is, where two pointers start
   const H = { x: C.x, y: C.y - 12.3 }, FAR = { x: C.x, y: C.y + 12.3 }, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), fwd = a => [Math.sin(a), -Math.cos(a)], face = (p, t) => Math.atan2(t.x - p.x, p.y - t.y);
   // run is how fast they are without the ball, drive with it. aim is how often a wide open shot goes in, hands is steals, up is blocks
   const CREW = [
@@ -19,22 +19,69 @@ const HOOPS = (() => {
   };
 
   // ---------------------------------------------------------------- the sign. a 512 by 256 picture in the big picture of tall signs, so it costs no picture memory
-  const CELL = { name: [0, 0, 512, 128], rules: [0, 128, 340, 128], paid: [340, 128, 172, 128] }; let home = null;
+  const CELL = { name: [0, 0, 512, 128], rules: [0, 128, 340, 128], paid: [340, 128, 172, 84], plaque: [340, 212, 172, 44] }; let home = null;
   function panel(g) {
     const line = (t, x, y, f, max, col) => { g.font = `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`; const w = g.measureText(t).width; if (w > max) g.font = `800 ${f * max / w}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.fillStyle = col; g.fillText(t, x, y); };
-    g.fillStyle = "#4a2f1a"; g.fillRect(0, 0, 512, 128); g.fillStyle = "#5c3b20"; for (let i = 0; i < 6; i++) g.fillRect(0, i * 22, 512, 19); g.strokeStyle = "#f0dfae"; g.lineWidth = 5; g.strokeRect(9, 9, 494, 110); line("wilco park", 256, 54, 84, 440, "#f0dfae"); line("another amenity of your hoa", 256, 101, 27, 440, "#f0dfae");
+    g.fillStyle = "#4a2f1a"; g.fillRect(0, 0, 512, 128); g.fillStyle = "#5c3b20"; for (let i = 0; i < 6; i++) g.fillRect(0, i * 22, 512, 19); g.strokeStyle = "#f0dfae"; g.lineWidth = 5; g.strokeRect(9, 9, 494, 110); line("raunchy park", 256, 54, 84, 440, "#f0dfae"); line("another amenity of your hoa", 256, 101, 27, 440, "#f0dfae");
     g.fillStyle = "#f4f1e6"; g.fillRect(0, 128, 340, 128); g.fillStyle = "#2f7a78"; g.fillRect(0, 128, 340, 28); line("court rules", 170, 143, 26, 320, "#ffffff"); ["no running. no jumping.", "dribbling by appointment only.", "to dunk, file form 409.", "the hoa always has next."].forEach((t, i) => line(t, 170, 170 + i * 24, 25, 320, "#23262c"));
-    g.fillStyle = "#ffd23f"; g.fillRect(340, 128, 172, 128); line("this ball is", 426, 158, 28, 156, "#23262c"); line("PAST DUE", 426, 196, 46, 156, "#b3261e"); line("$50 a bounce", 426, 234, 28, 156, "#23262c");
+    g.fillStyle = "#ffd23f"; g.fillRect(340, 128, 172, 84); line("this ball is", 426, 144, 22, 156, "#23262c"); line("PAST DUE", 426, 172, 40, 156, "#b3261e"); line("$50 a bounce", 426, 199, 22, 156, "#23262c");
+    g.fillStyle = "#23262c"; g.fillRect(340, 212, 172, 44); line("a gift from your hoa", 426, 225, 21, 160, "#e6e2d6"); line("smelling the flowers: $409", 426, 244, 17, 160, "#e6e2d6");
   }
   function spare(g, nm, x, y, w, S) { if (nm !== NAME) return false; g.save(); g.translate(x, y); g.scale(w / 512, w / 512); g.textAlign = "center"; g.textBaseline = "middle"; panel(g); g.restore(); home = [x / S, y / S, w / 512 / S]; return true; }
 
   // ---------------------------------------------------------------- the court
   // before the map gets indexed: a clearing in the trees
-  function build(map) { map.areas.push({ k: "pitch", p: [C.x - 20, C.y - 22, C.x + 17, C.y - 22, C.x + 17, C.y + 22, C.x - 20, C.y + 22], own: 1 }); }
+  function build(map) { map.areas.push({ k: "pitch", p: [C.x - 20, C.y - 22, C.x + 17, C.y - 22, C.x + 17, C.y + 22, C.x - 20, C.y + 22], own: 1 }, { k: "clear", own: 1, p: [T.x - 9, T.y - 9, T.x + 6, T.y - 9, T.x + 6, T.y + 9, T.x - 9, T.y + 9] }); }
   const here = c => c.i === Math.floor(C.x / 250) && c.j === Math.floor(C.y / 250);
+  // ---------------------------------------------------------------- the big concrete letters out front, facing the street, in a round brick flower bed
+  // short for boomont. u runs along the street from the b to the t, n is out toward the street, and a letter is TALL of these shapes high
+  const T = { x: -2601, y: -1580 }, TALL = 3.1, DEEP = 0.66, SEAT = 0.92, RX = 5.7, RY = 2.9, onBed = (u, n) => ({ x: T.x - n, y: T.y + u });
+  const LETTERS = [
+    { k: "b", w: 0.74, out: [0, 0, 0.68, 0, 0.74, 0.07, 0.74, 0.36, 0.65, 0.43, 0.74, 0.5, 0.74, 0.94, 0.68, 1, 0, 1], holes: [[0.215, 0.16, 0.46, 0.16, 0.515, 0.21, 0.515, 0.38, 0.215, 0.38], [0.215, 0.53, 0.515, 0.53, 0.515, 0.7, 0.46, 0.75, 0.215, 0.75]] },
+    { k: "m", w: 0.86, out: [0, 0, 0.34, 0, 0.34, 0.13, 0.285, 0.13, 0.285, 0.51, 0.43, 0.37, 0.575, 0.51, 0.575, 0.13, 0.52, 0.13, 0.52, 0, 0.86, 0, 0.86, 0.13, 0.8, 0.13, 0.8, 0.71, 0.86, 0.71, 0.86, 1, 0, 1, 0, 0.71, 0.06, 0.71, 0.06, 0.13, 0, 0.13], holes: [[0.25, 0.85, 0.43, 0.67, 0.61, 0.85]] },
+    { k: "t", w: 0.74, out: [0.2, 0, 0.54, 0, 0.54, 0.13, 0.48, 0.13, 0.48, 0.71, 0.53, 0.71, 0.53, 0.61, 0.74, 0.61, 0.74, 1, 0, 1, 0, 0.61, 0.21, 0.61, 0.21, 0.71, 0.26, 0.71, 0.26, 0.13, 0.2, 0.13], holes: [] },
+  ];
+  function letters(c, { loose, bucket }, sign) {
+    let sd = 409; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, U1 = [0, 1], N1 = [-1, 0], GAP = 0.3, kit = bucket("kit"), { blob, limb } = CROWBAR.shaper(kit, onBed, U1, N1), wall = [0.46, 0.47, 0.49], dirt = [0.075, 0.045, 0.028];
+    const FERN = [[0.2, 0.36, 0.05], [0.28, 0.44, 0.07], [0.13, 0.26, 0.05]], WINE = [[0.2, 0.02, 0.05], [0.3, 0.03, 0.07]], BLOOM = [[0.75, 0.03, 0.05], [0.8, 0.08, 0.32], [0.88, 0.86, 0.8], [0.9, 0.35, 0.5], [0.5, 0.05, 0.4]], one = l => l[R() * l.length | 0];
+    const V = (u, h, n, a, b) => { const q = onBed(u, n); return [q.x, h, q.y, a / 4, b / 3.2]; }, ring = (t, k) => [Math.sin(t) * (RX - k), Math.cos(t) * (RY - k)];
+    // a bunch of leaves, both sides, lit like one round bush. r is how wide, t is how tall
+    const leaves = (u, h, n, r, t, col, m) => { for (let i = 0; i < m; i++) { const a = R() * TAU, up = 0.15 + R() * 0.85, o = r * (1.1 - up * 0.6) * (0.6 + R() * 0.5), l = 0.13 + R() * 0.12, cu = Math.cos(a), cn = Math.sin(a), x = u + cu * o, z = n + cn * o, y = h + t * up, w = l * 0.36, tip = V(x + cu * l, y + l * (0.9 - R() * 1.1), z + cn * l, 0.5, 0.5), p = [V(x - cn * w, y, z + cu * w, 0.5, 0.5), V(x + cn * w, y, z - cu * w, 0.5, 0.5), tip].map(q => [q[0], q[1], q[2], 0.125, 0.875]), lit = [-cn * 0.7, 0.75, cu * 0.7], c0 = col.map(q => q * (0.55 + up * 0.6 + R() * 0.25)); for (const f of [1, -1]) kit.tri(...p, [0, f, 0.001], c0, [lit, lit, lit]); } };
+    // the dirt. it's still there if you take the bricks out
+    { const n = 28, dirtAt = (k, h) => i => { const [u, v] = ring(i / n * TAU, k), q = onBed(u, v); return [q.x, h, q.y, 0.125, 0.875]; }, a = dirtAt(0.15, 0.03), b = dirtAt(0.34, 0.44), d = dirtAt(1.5, 0.52), mid = [T.x, 0.52, T.y, 0.125, 0.875];
+      for (let i = 0; i < n; i++) { const [u, v] = ring((i + 0.5) / n * TAU, 0), col = dirt.map(q => q * (0.8 + R() * 0.5)); kit.quad(a(i), a(i + 1), b(i + 1), b(i), [-v, 1, u], col); kit.quad(b(i), b(i + 1), d(i + 1), d(i), [0, 1, 0], col); kit.tri(d(i), d(i + 1), mid, [0, 1, 0], col); }
+      c.floors.push(addFloor(Array.from({ length: 14 }, (_, i) => { const [u, v] = ring(i / 14 * TAU, 0.34), q = onBed(u, v); return [q.x, q.y]; }).flat(), 0.48)); }
+    // the bricks, a piece at a time, so you only knock out what you hit
+    const N = 16, H0 = 0.52, brick = bucket("brick"), cap = bucket("stucco");
+    for (let i = 0; i < N; i++) { const m = (i + 0.5) / N * TAU, [mu, mn] = ring(m, 0.17), q = onBed(mu, mn), [p0, p1] = [ring(i / N * TAU, 0.17), ring((i + 1) / N * TAU, 0.17)], half = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 2;
+      loose("bedwall", q.x, q.y, Math.atan2(p1[0] - p0[0], -(p1[1] - p0[1])), half, 0.17, H0 + 0.12, () => {
+        for (let j = 0; j < 2; j++) { const t0 = (i + j / 2) / N * TAU, t1 = (i + (j + 1) / 2) / N * TAU, tm = (t0 + t1) / 2, nn = [-Math.cos(tm) * RX, 0, Math.sin(tm) * RY], l = Math.hypot(nn[0], nn[2]), o = nn.map(v => v / l), k0 = (i + j / 2) * 1.75, k1 = k0 + 0.875, P = (t, k, h, a, b) => V(...ring(t, k).slice(0, 1), h, ring(t, k)[1], a, b), W = [1.05, 0.92, 0.86], G = [0.86, 0.84, 0.79];
+          brick.quad(P(t0, 0, 0, k0, 0), P(t1, 0, 0, k1, 0), P(t1, 0, H0, k1, H0), P(t0, 0, H0, k0, H0), o, W); brick.quad(P(t0, 0.32, 0, k0, 0), P(t1, 0.32, 0, k1, 0), P(t1, 0.32, H0, k1, H0), P(t0, 0.32, H0, k0, H0), o.map(v => -v), W);
+          cap.quad(P(t0, -0.05, H0, k0, 0), P(t1, -0.05, H0, k1, 0), P(t1, -0.05, H0 + 0.12, k1, 0.12), P(t0, -0.05, H0 + 0.12, k0, 0.12), o, G); cap.quad(P(t0, 0.37, H0, k0, 0), P(t1, 0.37, H0, k1, 0), P(t1, 0.37, H0 + 0.12, k1, 0.12), P(t0, 0.37, H0 + 0.12, k0, 0.12), o.map(v => -v), G); cap.quad(P(t0, -0.05, H0 + 0.12, k0, 0), P(t1, -0.05, H0 + 0.12, k1, 0), P(t1, 0.37, H0 + 0.12, k1, 0.42), P(t0, 0.37, H0 + 0.12, k0, 0.42), [0, 1, 0], G); }
+      }, { keep: 0.86, hard: 3, col: [0.5, 0.2, 0.13] }); }
+    { const q = onBed(0, RY + 0.12); loose("plaque", q.x, q.y, Math.PI / 2, 0.75, 0.05, 0.5, () => sign("plaque", q.x, q.y, -Math.PI / 2, 1.5, 0.08), { keep: 1, hard: 0.6, col: [0.1, 0.1, 0.1] }); }
+    // the letters. each one's a solid piece of concrete with stuff growing out the top, and each one goes over by itself
+    let u0 = -(LETTERS.reduce((s, l) => s + l.w * TALL, 0) + GAP * 2) / 2;
+    for (const L of LETTERS) { const at0 = u0, w = L.w * TALL, mid = at0 + w / 2, q = onBed(mid, 0); u0 += w + GAP;
+      loose("letter" + L.k, q.x, q.y, Math.PI / 2, w / 2, DEEP / 2, SEAT + TALL, () => {
+        const b = bucket("stucco"), v2 = p => { const l = []; for (let i = 0; i < p.length; i += 2) l.push(new THREE.Vector2(p[i], p[i + 1])); return l; }, rims = [L.out, ...L.holes].map(v2), all = rims.flat(), F = (p, n, a, d) => V(at0 + p.x * TALL, SEAT + p.y * TALL, n, a, d);
+        for (const t of THREE.ShapeUtils.triangulateShape(rims[0], rims.slice(1))) for (const s of [1, -1]) { const p = t.map(i => F(all[i], s * DEEP / 2, at0 + all[i].x * TALL, all[i].y * TALL)); b.tri(p[0], p[1], p[2], [-s, 0, 0], wall); }
+        rims.forEach((r, h) => { const turn = Math.sign(THREE.ShapeUtils.area(r)) * (h ? -1 : 1); r.forEach((p, i) => { const e = r[(i + 1) % r.length], dx = e.x - p.x, dy = e.y - p.y, l = Math.hypot(dx, dy) * TALL, n = [0, -dx * turn, dy * turn], k = n[1] < 0 ? 0.72 : 0.94; b.quad(F(p, DEEP / 2, 0, 0), F(e, DEEP / 2, l, 0), F(e, -DEEP / 2, l, DEEP), F(p, -DEEP / 2, 0, DEEP), n, wall.map(q => q * k)); }); });
+        // what it stands on
+        { const g = GAP / 2, z = SEAT, y0 = 0.4, d = 0.5, a = at0 - g, e = at0 + w + g, S = wall.map(q => q * 0.86); for (const s of [1, -1]) { b.quad(V(a, y0, s * d, a, 0), V(e, y0, s * d, e, 0), V(e, z, s * d, e, z), V(a, z, s * d, a, z), [-s, 0, 0], S); const x = s > 0 ? e : a; b.quad(V(x, y0, d, 0, 0), V(x, y0, -d, 1, 0), V(x, z, -d, 1, z), V(x, z, d, 0, z), [0, 0, s], S); } b.quad(V(a, z, d, a, 0), V(e, z, d, e, 0), V(e, z, -d, e, 1), V(a, z, -d, a, 1), [0, 1, 0], S); }
+        // half fern, half red stuff. the fern hangs down the front
+        const top = SEAT + TALL, side = L.k === "m" ? 1 : L.k === "t" ? 1 : -1; for (let i = 0; i < 11; i++) { const k = (i + 0.5) / 11, u = at0 + 0.12 + k * (w - 0.24), fern = side > 0 ? k > 0.45 : k < 0.5; leaves(u, top - 0.02, (R() - 0.5) * 0.3, 0.3, fern ? 0.42 : 0.3, one(fern ? FERN : WINE), 22);
+          for (let j = 0, m = fern ? 7 : 2; j < m; j++) { const f = R() < 0.7 ? 1 : -1, r = 0.15 + R() * R() * 0.85, x = u + (R() - 0.5) * 0.4, z = f * (DEEP / 2 + 0.04 + R() * 0.1), p = [x, top + 0.12 + R() * 0.2, z * 0.7]; limb([u, top, 0], p, 0.02, 0.022, one(fern ? FERN : WINE), 3); if (fern) limb(p, [x + (R() - 0.5) * 0.25, top - r, z + f * 0.05], 0.04, 0.008, one(FERN), 3); } }
+      }, { keep: 0.55, hard: 7, col: wall }); }
+    // flowers, front and back
+    for (let i = 0; i < 22; i++) { const back = i > 14, k = back ? (i - 14.5) / 7 : (i + 0.5) / 15, t = (k - 0.5) * 2, lim = Math.sqrt(1 - t * t * 0.8), u = t * (RX - 0.95), n = (back ? -1 : 1) * lerp(0.85, Math.max(0.9, lim * (RY - 0.75)), R()), tall = Math.abs(t) > 0.82 ? 1.5 : 0.45 + R() * 0.45, q = onBed(u, n);
+      loose("flowers", q.x, q.y, 0, 0.22, 0.22, 0.5 + tall, () => { const g = R() < 0.3 ? [0.3, 0.36, 0.3] : one(FERN), hot = one(BLOOM); leaves(u, 0.5, n, 0.42, tall * 0.8, g, 34);
+        for (let j = 0; j < 6; j++) { const x = u + (R() - 0.5) * 0.7, y = 0.55 + tall * (0.45 + R() * 0.6), z = n + (R() - 0.5) * 0.6; limb([u, 0.5, n], [x, y, z], 0.014, 0.01, g, 3); blob(x, y, z, 0.08, 0.05, 0.08, hot, 5, 2); } }, { keep: 0.98, hard: 0.6, col: [0.2, 0.36, 0.05] }); }
+  }
   // the lights, once. raise() is the rest, every time the block gets built, so whatever got run over stays down
   function place(c, prop) {
     if (here(c)) for (const e of [-1, 1]) { const lx = C.x + e * 9.6, ly = C.y - 7 * e, a = Math.PI / 2; prop("lotlamp", lx, ly, 0, a, 0x55585c); for (const k of [-1, 1]) c.lamps.push({ x: lx - Math.sin(a) * 1.2 * k, y: ly, z: 8.6, wall: 24, lot: 1, rgb: [7, 6.5, 5.4] }); }
+    if (here(c)) for (const e of [-2.7, 2.7]) c.lamps.push({ x: T.x - RY - 0.6, y: T.y + e, z: 0.3, wall: 11, lot: 1, rgb: [5, 4.4, 3.3] });      // two spotlights in the grass
   }
   function raise(c, { loose, box, bucket }) {
     if (!here(c)) return;
@@ -61,7 +108,8 @@ const HOOPS = (() => {
     for (const by of [-5.5, 0.5]) { const bx = x + 10.2, q = y + by; loose("bench", bx, q, 0, 0.25, 1.1, 0.8, () => { for (const k of [-0.16, 0, 0.16]) box(bx + k, 0.44, q, 0.13, 0.05, 2.2, 0, "kit", wd); for (const k of [0.62, 0.8]) box(bx + 0.27, k, q, 0.05, 0.13, 2.2, 0, "kit", wd); for (const k of [-0.9, 0.9]) { box(bx, 0, q + k, 0.4, 0.44, 0.08, 0, "kit", st); box(bx + 0.24, 0.4, q + k, 0.06, 0.52, 0.08, 0, "kit", st); } }, { keep: 0.9, hard: 2, col: wd }); }
     { const tx = x - 10.4, ty = y - 5; loose("hoatable", tx, ty, 0, 0.4, 0.9, 1, () => { box(tx, 0.72, ty, 0.75, 0.05, 1.8, 0, "kit", wt); for (const i of [-1, 1]) for (const j of [-1, 1]) box(tx + i * 0.3, 0, ty + j * 0.8, 0.05, 0.72, 0.05, 0, "kit", st); box(tx, 0.77, ty - 0.4, 0.24, 0.02, 0.33, 0, "kit", wd); box(tx, 0.79, ty - 0.4, 0.2, 0.01, 0.28, 0, "kit", [0.95, 0.95, 0.9]); box(tx - 0.05, 0.77, ty + 0.35, 0.3, 0.22, 0.4, 0, "kit", [0.18, 0.4, 0.4]); }, { keep: 0.95, hard: 1, col: wt }); }
     const sign = (k, cx, cy, a, w, h0) => { if (!home) return; const [X, Y, sw, sh] = CELL[k], e = 0.8, [hx, hy, s] = home, u0 = hx + (X + e) * s, u1 = hx + (X + sw - e) * s, v1 = 1 - hy - (Y + e) * s, v0 = 1 - hy - (Y + sh - e) * s, nx = Math.sin(a), ny = -Math.cos(a), rx = -Math.cos(a), ry = -Math.sin(a), h = w * sh / sw, P = (i, z, p, q) => [cx + rx * i * w / 2 + nx * 0.05, z, cy + ry * i * w / 2 + ny * 0.05, p, q]; bucket("sign2").quad(P(-1, h0, u0, v0), P(1, h0, u1, v0), P(1, h0 + h, u1, v1), P(-1, h0 + h, u0, v1), [nx, 0, ny], [0.95, 0.95, 0.95]); };
-    for (const [k, sx, sy, a, w, h0] of [["rules", x - 10.3, y + 2.6, -Math.PI / 2, 2.1, 0.9], ["paid", x - 10.3, y - 8.2, -Math.PI / 2, 1.1, 0.8]]) { const h = w * CELL[k][3] / CELL[k][2], ca = Math.cos(a), sa = Math.sin(a); loose("sign", sx, sy, a, w / 2, 0.08, h0 + h, () => { box(sx, h0 - 0.05, sy, w + 0.1, h + 0.1, 0.06, a, "kit", wd); for (const e of [-1, 1]) box(sx + ca * e * (w / 2 + 0.08), 0, sy + sa * e * (w / 2 + 0.08), 0.1, h0 + h + 0.12, 0.1, a, "kit", wd); sign(k, sx, sy, a, w, h0); sign(k, sx, sy, a + Math.PI, w, h0); }, { keep: 0.9, hard: 1.5, col: wd }); }
+    for (const [k, sx, sy, a, w, h0] of [["rules", x - 10.3, y + 2.6, -Math.PI / 2, 2.1, 0.9], ["paid", x - 10.3, y - 8.2, -Math.PI / 2, 1.4, 0.8]]) { const h = w * CELL[k][3] / CELL[k][2], ca = Math.cos(a), sa = Math.sin(a); loose("sign", sx, sy, a, w / 2, 0.08, h0 + h, () => { box(sx, h0 - 0.05, sy, w + 0.1, h + 0.1, 0.06, a, "kit", wd); for (const e of [-1, 1]) box(sx + ca * e * (w / 2 + 0.08), 0, sy + sa * e * (w / 2 + 0.08), 0.1, h0 + h + 0.12, 0.1, a, "kit", wd); sign(k, sx, sy, a, w, h0); sign(k, sx, sy, a + Math.PI, w, h0); }, { keep: 0.9, hard: 1.5, col: wd }); }
+    letters(c, { loose, bucket }, sign);
   }
 
   // ---------------------------------------------------------------- what moves: the ball, the nets, the hoa
