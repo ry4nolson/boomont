@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 26, 2026
+
+- the sound's real now. real car engines, tires, sirens, crashes, rain and people yelling at you, and actual songs on the radio, three to a station. it used to be a computer humming. monica hasn't changed.
+
 ## december 25, 2026
 
 - the rest of the towns are open. port anger, port nachos, noperland, gropes, grudge city, ernge and avoider, all off the loop, all real streets with worse names. 69 ends in port anger now instead of nowhere.
