@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- the game's got a real address now: play.boomont.com. the old one sends you there, and your money, your missions and your tattoos come with you.
 - big mama wanted more lights. there's three times as many now, in every color: on the roof, down the fence, around the trees and all through the jungle out front. go at night.
 - three tattoo shops. one's on felon, one's in old town, one's downtown. walk up to the door, pick something dumb, pick where it goes, and you're stuck with it. one of them can't spell. there's a laser if you chicken out.
 - big mama's house is purple now, with string lights all over it and an eight foot wood fence around the back. she asked for it.
