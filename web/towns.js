@@ -68,5 +68,7 @@ const TOWNS = (() => {
   }
   // once boomont's up, still on the loading screen: anything you asked for, and anything around the spots you might start at
   async function first(spots) { const l = all.filter(w => w.first || spots.some(([x, y]) => far(w, x, y) < FIT.come)); for (const w of l) { const p = load1(w); let on = true; p.finally(() => on = false); while (on) { work(1e4); await new Promise(r => setTimeout(r, 0)); } } }
-  return { know, make, arrive, load, first, bring, streets, all, here, get start() { return start; }, get note() { return note; } };
+  // the game's stopped while the map's open, and so is everything in `hooks.frame`. so main.js calls this, or a town you picked on the map never shows up
+  const wait = () => { if (job && hurry) work(100); };
+  return { know, make, arrive, load, first, bring, wait, streets, all, here, get start() { return start; }, get note() { return note; } };
 })();

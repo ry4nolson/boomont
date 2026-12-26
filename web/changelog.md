@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- picking a town on the map takes you there again. it used to sit on "hang on. it's a drive" till you closed the map. and esc gets you out of the name box in the menu.
 - it doesn't get dark so early. you start in the morning now, the sun stays up till after 8, and nights go by quicker. it also quit going pitch black for a minute right before the street lights came on.
 - the turn sign goes away when you're not headed anywhere. it used to get stuck on the screen after a job ended. it says where it's taking you now, too.
 - holding your phone upright isn't so up close anymore. the camera backs up, you're above the buttons instead of under them, and you can see down the road. sideways is the same as it was.
