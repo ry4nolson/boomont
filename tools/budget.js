@@ -1,5 +1,5 @@
 // checks what the game asks a phone to do, everywhere in town, and fails if it's over the limits in budget.json.
-// node tools/budget.js [--town lumberton] [--web folder] [--base folder] [--json out.json] [--jobs 3] [--seed 409] [--pictures 60]
+// node tools/budget.js [--town lumberton] [--web folder] [--base folder] [--json out.json] [--jobs 3] [--seed 409] [--pictures 60] [--at x,y]
 // it opens the real game in a headless browser set up like a phone, visits a spot about every 260 m in every camera, and
 // counts what gets sent to the graphics chip. nothing really gets drawn, so it's the same on any machine and takes about a minute.
 // --base does the same to another copy (main, usually) so you can see what an update added.
@@ -30,20 +30,22 @@ function spy() {
   wrap("bufferData", (a, go) => { put("buf", bound["b" + a[0]], typeof a[1] === "number" ? a[1] : a[1] ? a[1].byteLength : 0); go(); }); wrap("deleteTexture", drop("tex")); wrap("deleteBuffer", drop("buf"));
 }
 // one share of the town. also in the page
-async function visit([job, jobs, dice]) {
+async function visit([job, jobs, dice, at]) {
   const T0 = performance.now(), K = window.__k, stream = WORLD.stream; WORLD.stream = (x, y, r) => stream(x, y, r, 1e9);      // blocks finish loading no matter how slow this machine is
   K.draw = false; K.step(2); MAIN.play(); SAVE.quality = "fixed"; MAIN.setLevel(1); R3.allCars(); K.step(5); if (typeof FAR !== "undefined") while (FAR.busy) K.step(1);      // the far view gets built a bit at a time
   for (let i = 0, was = -1, same = 0; i < 60 && same < 4; i++) { const n = CREW.folks.length + CREW.pets.length; same = n && n === was ? same + 1 : 0; was = n; await new Promise(r => setTimeout(r, 500)); }
   const spots = [], seen = new Set(), rows = [], blocks = {}; for (const r of MAP.roads) if (r.c <= 6) for (let i = 0; i < r.p.length; i += 2) { const k = Math.round(r.p[i] / 260) + "," + Math.round(r.p[i + 1] / 260); if (!seen.has(k)) { seen.add(k); spots.push([r.p[i], r.p[i + 1], MAP.names[r.n] ? streetName(MAP.names[r.n]) : ""]); } }
   const col = p => Math.round(p[0] / 260); spots.sort((a, b) => col(a) - col(b) || (col(a) & 1 ? b[1] - a[1] : a[1] - b[1]));      // up one column and down the next, so the next stop is close by
-  const from = Math.floor(spots.length * job / jobs), to = Math.floor(spots.length * (job + 1) / jobs); Object.assign(env, { frozen: true, forced: "clear", hour: 15, rain: 0, wet: 0, cloudy: 0 }); zoomMul = 1;
+  let from = Math.floor(spots.length * job / jobs), to = Math.floor(spots.length * (job + 1) / jobs); if (at) { from = spots.map((s, i) => [Math.hypot(s[0] - at[0], s[1] - at[1]), i]).sort((a, b) => a[0] - b[0])[0][1]; to = from + 1; } Object.assign(env, { frozen: true, forced: "clear", hour: 15, rain: 0, wet: 0, cloudy: 0 }); zoomMul = 1;
   // the second worst of five frames. the height map redraws now and then, and one frame like that isn't what it costs to look at a place
   const five = () => { const c = [], q = [], u = []; for (let i = 0; i < 5; i++) { K.step(1); c.push(K.calls); q.push(K.tris); u.push(K.sent); } return [c, q, u].map(l => l.sort((a, b) => b - a)[1]); };
+  // --at: what every triangle at one spot belongs to. the name of the thing, and what it was getting drawn for
+  let mine = null; const bill = {}; if (at) { if (R3.names) R3.names(); const R = R3.renderer, draw = R.renderBufferDirect, sizes = new THREE.Vector2(); R.renderBufferDirect = function (cam, sc, g, m, o, gr) { const b = K.tris; draw.call(R, cam, sc, g, m, o, gr); if (!mine) return; const t = R.getRenderTarget(); if (!t) R.getDrawingBufferSize(sizes); let n = o; while (n && !n.name) n = n.parent; const k = `${t ? t.width + "x" + t.height : "screen"}${cam.isOrthographicCamera ? " flat" : ""} | ${o.name || (n && n.name) || m.name || m.type}${o.isInstancedMesh ? " x" + o.count : ""} (${Math.round((K.tris - b) / (o.isInstancedMesh && o.count || 1))} each)`, e = mine[k] = mine[k] || [0, 0]; e[0] += K.tris - b; e[1]++; }; }
   for (let i = from; i < to; i++) {
     const [x, y, n] = spots[i]; K.seed(dice + i); for (const l of [cars, people]) for (let j = l.length - 1; j >= 0; j--) if (l[j] !== car && !l[j].keep && (l[j].mode || l[j].walk)) l.splice(j, 1);      // fresh traffic off the same dice, or how busy it is depends on the last stop
     for (let j = 0; j < 122; j++) stream(x, y, -80, 0); MAIN.warp(x, y);      // drops every block farther than 620 m, so a spot costs the same no matter where we were before
-    for (const cam of typeof COCKPIT === "undefined" ? [0, 2] : [0, 2, 4]) { env.camMode = cam; scale = Math.min(innerWidth, innerHeight * 1.25) / 74; let calls = 0, tris = 0, sent = 0; K.step(cam ? 3 : 12); for (const back of cam === 2 ? [false, true] : [false]) { keys.behind = back; const [c, q, u] = five(); sent = Math.max(sent, u); calls = Math.max(calls, c); tris = Math.max(tris, q); } keys.behind = false; rows.push({ cam, x: Math.round(x), y: Math.round(y), n, calls, tris, sent }); }
-    weigh(blocks); if (i % 8 === 0) await new Promise(r => setTimeout(r));
+    for (const cam of typeof COCKPIT === "undefined" ? [0, 2] : [0, 2, 4]) { env.camMode = cam; scale = Math.min(innerWidth, innerHeight * 1.25) / 74; let calls = 0, tris = 0, sent = 0; K.step(cam ? 3 : 12); for (const back of cam === 2 ? [false, true] : [false]) { keys.behind = back; if (at) { mine = bill[cam + (back ? " looking back" : "")] = {}; K.step(1); mine = null; } const [c, q, u] = five(); sent = Math.max(sent, u); calls = Math.max(calls, c); tris = Math.max(tris, q); } keys.behind = false; rows.push({ cam, x: Math.round(x), y: Math.round(y), n, calls, tris, sent }); }
+    if (at) return { spot: [x, y, n], bill, rows }; weigh(blocks); if (i % 8 === 0) await new Promise(r => setTimeout(r));
   }
   // every picture and every shape that isn't part of a block, whether or not anybody's looked at it yet. it used to be whatever had been
   // seen so far, and that came out different every time
@@ -65,7 +67,7 @@ async function visit([job, jobs, dice]) {
 
   // how big each standing block is, by where it is: [all of it but the trim, the trim]. gives back the size of everything that isn't in a block
   function weigh(to) {
-    const now = {}, seen = new Set(); let rest = 0; const one = l => { if (!l || seen.has(l)) return 0; seen.add(l); return l.byteLength; }, size = g => { let b = one(g.index && g.index.array); for (const k in g.attributes) b += one(g.attributes[k].array || g.attributes[k].data.array); return b; };      // shapes share pieces, so each piece counts once
+    const now = {}, seen = new Set(); let rest = 0; const one = l => { if (!l || seen.has(l)) return 0; seen.add(l); return l.byteLength; }, size = g => { let b = one(g.index && g.index.array) + one(g.plain && g.plain.array); for (const k in g.attributes) b += one(g.attributes[k].array || g.attributes[k].data.array); return b; };      // shapes share pieces, so each piece counts once
     R3.scene.traverse(m => { const g = m.geometry; if (!g) return; const b = size(g) + (m.isInstancedMesh ? m.instanceMatrix.array.byteLength : 0), s = g.boundingSphere; if (m.isInstancedMesh || m.matrixAutoUpdate || !(m.name in WORLD.mats || m.isLineSegments) || !s || s.radius > 400) { rest += b; return; } const k = Math.floor(s.center.x / 250) + "," + Math.floor(s.center.z / 250); (now[k] = now[k] || [0, 0])[m.name === "kit2" ? 1 : 0] += b; });
     for (const k in now) if (!to[k] || now[k][0] + now[k][1] > to[k][0] + to[k][1]) to[k] = now[k]; return rest;
   }
@@ -80,7 +82,8 @@ async function measure(web) {
       await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(spy);
       await p.goto(`http://localhost:${srv.address().port}/${arg("town") ? "?town=" + arg("town") : ""}`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 }); return p;
     };
-    const first = await open(), start = (await first.evaluate(() => ["/", ...performance.getEntriesByType("resource").filter(e => e.startTime < __k.ready).map(e => new URL(e.name).pathname)])).reduce((a, u, i, l) => a + (l.indexOf(u) === i && sizes[u] || 0), 0); const pages = [first, ...await Promise.all(Array.from({ length: JOBS - 1 }, open))], parts = await Promise.all(pages.map((p, i) => p.evaluate(visit, [i, JOBS, +arg("seed", 409)])));
+    const first = await open(), start = (await first.evaluate(() => ["/", ...performance.getEntriesByType("resource").filter(e => e.startTime < __k.ready).map(e => new URL(e.name).pathname)])).reduce((a, u, i, l) => a + (l.indexOf(u) === i && sizes[u] || 0), 0); if (arg("at")) { const { spot, bill, rows } = await first.evaluate(visit, [0, 1, +arg("seed", 409), arg("at").split(",").map(Number)]); console.log(spot.join(" ")); for (const q of rows) console.log(q.cam, q.calls, "calls", Math.round(q.tris), "triangles"); for (const c in bill) { console.log(`\ncamera ${c}`); const sum = {}; for (const [k, [t]] of Object.entries(bill[c])) { const [p, w] = k.split(" | "), q = p + " | " + w.replace(/ x\d+ .*| \(.*/, "").replace(/^(far car|car|glass|parts|tree) .*/, "$1s"); sum[q] = (sum[q] || 0) + t; } for (const [k, t] of Object.entries(sum).sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(String(Math.round(t)).padStart(8), k); console.log("\none by one"); for (const [k, [t, n]] of Object.entries(bill[c]).sort((a, b) => b[1][0] - a[1][0]).slice(0, 60)) console.log(String(Math.round(t)).padStart(8), String(n).padStart(4), k); } process.exit(0); }
+    const pages = [first, ...await Promise.all(Array.from({ length: JOBS - 1 }, open))], parts = await Promise.all(pages.map((p, i) => p.evaluate(visit, [i, JOBS, +arg("seed", 409)])));
     if (errors.length) throw new Error("the game threw an error: " + errors[0]); if (parts.some(p => !p.folks)) throw new Error("the crew never loaded, so the memory number would be wrong");
     const rows = parts.flatMap(p => p.rows), worst = (cam, k) => rows.filter(r => r.cam === cam).reduce((a, b) => b[k] > a[k] ? b : a), MB = 1048576, at = r => `${r.n || "no name"} (${r.x}, ${r.y})`, m = {};
     for (const [n, cam] of [["down", 0], ["behind", 2], ["seat", 4]]) { if (!rows.some(r => r.cam === cam)) continue; const c = worst(cam, "calls"), t = worst(cam, "tris"); m["calls_" + n] = [c.calls, at(c)]; m["tris_" + n] = [t.tris / 1e6, at(t)]; }
