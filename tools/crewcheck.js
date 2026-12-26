@@ -9,13 +9,18 @@ function setup() {      // same dice every time, frames stepped by hand, nothing
 }
 async function run() {
   const out = [], S = GAME.S, say = (what, ok, more = "") => out.push([what, !!ok, String(more)]), nap = ms => new Promise(r => setTimeout(r, ms)), until = async f => { for (let i = 0; i < 200 && !f(); i++) { __k.step(4); await nap(40); } return !!f(); }, here = () => CREW.folks.filter(f => FOLK.has(f.n)).map(f => f.n);
-  for (let i = 0; i < 400 && !CREW.done; i++) { __k.step(1); await nap(50); } const all = CREW.folks.map(f => f.n), lent = all.filter(n => n !== "ryan"), at = n => CREW.folks.find(f => f.n === n);
-  say("everybody's loaded for the lineup", here().length === all.length && all.length === CREW.list.length, here().join(" ")); SAVE.me = "ryan"; SAVE.crime = true; MAIN.play(); env.trafficMul = 0; const go = (x, y) => { if (car !== player) GAME.leave(true); MAIN.warp(x, y); __k.step(2); };
+  for (let i = 0; i < 400 && !CREW.done; i++) { __k.step(1); await nap(50); } const all = CREW.folks.filter(f => !f.town).map(f => f.n), locals = CREW.folks.filter(f => f.town), lent = all.filter(n => n !== "ryan"), at = n => CREW.folks.find(f => f.n === n);
+  say("everybody's loaded for the lineup", all.every(n => FOLK.has(n)) && all.length === CREW.list.length, here().join(" ")); SAVE.me = "ryan"; SAVE.crime = true; MAIN.play(); env.trafficMul = 0; const go = (x, y) => { if (car !== player) GAME.leave(true); MAIN.warp(x, y); __k.step(2); };
   go(-3500, -2500); await until(() => here().length === 1); say("way out of town it's only ryan", here().join() === "ryan", here().join(" ")); const meshes = () => { let n = 0; R3.scene.traverse(() => n++); return n; };
-  for (const n of ["jessica", "mary", "monica", "sara"]) { const f = at(n); go(f.x + 12, f.y + 12); await until(() => f.p); say(`${n}'s there when you pull up, as themselves`, FOLK.has(n) && f.p && f.p.who === n && !buildingAt(f.x, f.y), `${f.x.toFixed()},${f.y.toFixed()}`); }
+  for (const n of ["jessica", "mary", "monica", "hunter", "sara"]) { const f = at(n); go(f.x + 12, f.y + 12); await until(() => f.p); say(`${n}'s there when you pull up, as themselves`, FOLK.has(n) && f.p && f.p.who === n && !buildingAt(f.x, f.y), `${f.x.toFixed()},${f.y.toFixed()}`); }
   go(-3500, -2500); await until(() => here().length === 1); say("and gone again after", here().join() === "ryan", here().join(" "));
   SAVE.me = "mary"; await until(() => FOLK.has("mary")); __k.step(200); say("whoever you are never leaves", FOLK.has("mary")); SAVE.me = "ryan";
-  MAIN.pause(true); PICK.open(); await until(() => here().length === all.length); say("the lineup gets everybody back", here().length === all.length && !people.some(p => p.you && p.hidden), here().join(" ")); PICK.close(); MAIN.pause(false);
+  MAIN.pause(true); PICK.open(); await until(() => all.every(n => FOLK.has(n))); say("the lineup gets everybody back", all.every(n => FOLK.has(n)) && !people.some(p => p.you && p.hidden), here().join(" ")); PICK.close(); MAIN.pause(false);
+  // "town": 1 in list.json. they're in town and that's it
+  for (const f of locals) {
+    go(f.x + 12, f.y + 12); await until(() => f.p); say(`${f.n}'s in town`, FOLK.has(f.n) && f.p && f.p.who === f.n && !buildingAt(f.x, f.y), `${f.x.toFixed()},${f.y.toFixed()}`); const was = NET.is; NET.is = n => n === f.n; __k.step(5); say(`${f.n}: a friend saying that's them doesn't make it so`, people.includes(f.p)); NET.is = was;
+    MAIN.pause(true); PICK.open(); __k.step(60); say(`${f.n}: not in the lineup`, !PICK.line.includes(f.n) && !CREW.list.some(q => q.name === f.n) && ![...document.querySelectorAll("#p-line button")].some(b => b.textContent === f.n)); PICK.close(); MAIN.pause(false);
+  }
   // spade
   say("spade doesn't stand around town", !at("spade").at && !people.some(p => p !== player && p.who === "spade")); const night = () => { env.hour = 22; env.frozen = 1; }, bar = BRAWL.BARS[0], place = k => GAME.places.find(p => p.kind === k), lever = MISSIONS.list.find(d => d.id === "lever");
   for (const [me, no] of [["ryan", 0], ["spade", 1]]) {

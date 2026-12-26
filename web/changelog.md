@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- hunter's in. santa cowboy hat, "409 the curse lives" on the shirt. play as hunter, or go say hey over by raunchy park.
+- traci's in town too, over on mlk. say hey.
 - driving from the seat, there's no hole under the dash anymore. every car had one, you could see the road through it with your phone upright. and the mirrors out on the hood of the bus work now, they were just black. side mirrors hang straight too.
 - the big wing's off the grocery getter. it's got the little lip over the back glass it came with. still does 280.
 - there's a new town. hilsbilee, right past slumbertown, keep going north on main. it's got one hill and it's an overpass. there's a switchyard, an ice house with the last block still melting on the roof, and somebody ran out of names for the avenues.
