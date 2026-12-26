@@ -69,7 +69,7 @@ float inway(vec3 p) { float n = uNear > 0. ? smoothstep(uNear * .45, uNear, leng
 void lightUp(vec3 w, vec3 n, float thin) {
   vec3 vd = w - uCam; float d = length(vd.xz); vd = normalize(vd); vAir.x = 1. - exp(-pow(d / uFogD, 2.2)); vHaze = uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1;
   vAir.y = 1. - uCloud * smoothstep(.44, .62, textureLod(uNoise, w.xz / 900. + uT * vec2(.0035, .0016), 0.).r);
-  vGlow = vec3(0.); vec2 q = (w.xz + n.xz * .9 - uLMc.xy) / (2. * uLMc.z) + .5; if (min(q.x, q.y) > 0. && max(q.x, q.y) < 1.) { vec3 L = textureLod(uLM, q, 0.).rgb * exp(-max(0., w.y - uFocus.y - 1.5) * .4); vGlow = L / (1. + max(L.r, max(L.g, L.b)) * .28); }
+  vGlow = vec3(0.); vec2 q = (w.xz + n.xz * .9 - uLMc.xy) / (2. * uLMc.z) + .5; if (min(q.x, q.y) > 0. && max(q.x, q.y) < 1.) { vec3 L = textureLod(uLM, q, 0.).rgb * exp(-max(0., w.y - uFocus.y - 1.5) * .4); vGlow = L * vLamp.x / (1. + max(L.r, max(L.g, L.b)) * vLamp.y); }
   vGlow += thin * uSunL * vec3(1.05, 1.15, .55) * (.02 + .24 * pow(max(dot(vd, uSunD), 0.), 3.) + .02 * max(0., dot(n, uSunD)));      // leaves light up when the sun's behind them
 }`;
   const FRAG = `varying vec3 vTone, vGlow, vHaze; varying vec2 vUv2; varying vec2 vAir; varying float vKind, vGone;`;
@@ -77,8 +77,8 @@ void lightUp(vec3 w, vec3 n, float thin) {
   function dress(mat, own, vert, where, color, amb) {
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U, { uDet: D }, own); const flat = THREE.ShaderChunk.shadowmap_vertex.replace("worldPosition + vec4( shadowWorldNormal", "vec4(worldPosition.xyz + uSunD * vSkip, 1.) + vec4( shadowWorldNormal");
-      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nfloat vSkip = 0.;\n" + VERT + vert).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + where).replace("#include <shadowmap_vertex>", flat);
-      sh.fragmentShader = "#undef SHADOWMAP_TYPE_PCF_SOFT\n" + sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uNight; uniform sampler2D uPic, uBark;\n" + FRAG).replace("#include <color_fragment>", color).replace("#include <normal_fragment_begin>", "float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;")
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nfloat vSkip = 0.; vec2 vLamp = vec2(1., .28);\n" + VERT + vert).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + where).replace("#include <shadowmap_vertex>", flat);
+      sh.fragmentShader = "#undef SHADOWMAP_TYPE_PCF_SOFT\n" + sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uNight; uniform vec3 uUp; uniform sampler2D uPic, uBark;\n" + FRAG).replace("#include <color_fragment>", color).replace("#include <normal_fragment_begin>", "float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;")
         .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= ${amb}; totalEmissiveRadiance += (diffuseColor.rgb + .004) * vGlow;`)
         .replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight * vAir.y, vHaze, vAir.x);\n#include <opaque_fragment>\ngl_FragColor.a = cover;");
     };

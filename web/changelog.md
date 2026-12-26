@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- the grass looks like grass. it used to quit about 20 yards out and turn into a golf course, and at night the blades glowed. now it goes way out there, it's the right color, and nobody's watering it.
 - there's motorcycles in traffic now, a big loud cruiser and a sport bike. golf carts and side by sides too, mostly in the neighborhoods, and they're slow so good luck getting behind one. you can take any of them.
 - trains. a long slow freight across the whole town, with crossings, arms, lights and a horn. everybody waits. sometimes it stops on the crossing and takes a break. you can try to beat it. the train wins. i-10 goes over the tracks now.
 - corky crankface is on the city council and he posts about everything. knock over a pole, hit a cone, flood a street, he saw it. he's out at the road work filming holes too. go talk to him, he measured.

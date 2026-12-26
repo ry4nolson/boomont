@@ -299,7 +299,11 @@ each street level tree has a close one and a far one. the close one sheds leaves
 
 leaves stack up, so the leaf shader is kept cheap on purpose: one picture and one look at the shadows. everything else gets worked out at the corners. don't add picture lookups to the pixel half.
 
-`web/grass.js` is one patch of tufts that stays out in front of the camera. nothing gets sent to the chip for it while you drive. the aerial photo says where there's grass and what color, and a small map drawn from above keeps it off anything paved or built. if you add a new kind of flat ground that grass should grow on, put its material name in `HARD` and `SOFT` at the bottom of that file. mlk's grass is kept short and even, everybody else's isn't.
+`web/grass.js` is three patches of tufts that stay out in front of the camera, each one twice as big across and twice as spread out as the last, so they run out to about 80 m for the same number of triangles one small patch took. they thin out one tuft at a time, so there's no line where they stop. nothing gets sent to the chip for it while you drive. the aerial photo says where there's grass, and a small map drawn from above keeps it off anything paved or built.
+
+the ground and the blades have to be the same color or you can see where the blades quit. so both get it from `LAWN` in shaders.js, and the blades take the sky (`uUp`), street lights (`vLamp`) and rain the same as the ground does. change one, look at both, at noon, sunset, night and in the rain. from the street the grass scan on the ground gets bigger the farther out it is, because at its real size it blurs into a golf course past 20 m.
+
+if you add a new kind of flat ground that grass should grow on, put its material name in `HARD` and `SOFT` at the bottom of that file. mlk's grass is kept short and even, everybody else's isn't.
 
 `python3 tools/plants/sheet.py <folder>` makes the leaf, bark and grass pictures out of poly haven scans.
 

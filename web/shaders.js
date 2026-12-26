@@ -3,7 +3,7 @@
 // and fading out whatever is between the camera and you.
 "use strict";
 const U = {
-  uHeat: { value: 0 }, uLit: { value: 1 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
+  uHeat: { value: 0 }, uStreet: { value: 0 }, uUp: { value: new THREE.Vector3() }, uLit: { value: 1 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uNear: { value: 0 }, uHole: { value: new THREE.Vector3() },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTopC: { value: new THREE.Color() }, uPhR: { value: new THREE.Vector4() },
@@ -19,8 +19,25 @@ THREE.ShaderChunk.normal_fragment_maps = THREE.ShaderChunk.normal_fragment_maps.
 			shadow = (w0.x * w0.y * textureLod(shadowMap, vec3(u0, shadowCoord.z), 0.) + w1.x * w0.y * textureLod(shadowMap, vec3(u1.x, u0.y, shadowCoord.z), 0.) + w0.x * w1.y * textureLod(shadowMap, vec3(u0.x, u1.y, shadowCoord.z), 0.) + w1.x * w1.y * textureLod(shadowMap, vec3(u1, shadowCoord.z), 0.)) / 9.;
 		` + a.slice(j)).replace("uniform sampler2D directionalShadowMap", "uniform highp sampler2DShadow directionalShadowMap").replace("float getShadow( sampler2D shadowMap", "float getShadow( highp sampler2DShadow shadowMap").replace("shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );", "shadow = textureLod(shadowMap, shadowCoord.xyz, 0.);")
     .replace("shadow = VSMShadow( shadowMap, shadowCoord.xy, shadowCoord.z );", ""); }
+// the ground and the blades standing on it (grass.js) both get their color from here. if they don't agree you can see right where the blades stop
+const LAWN = `
+vec3 calm(vec3 c) { float l = dot(c, vec3(.3, .55, .15));
+  float bl = c.b / (c.r + c.g + .002); c = mix(c, vec3(l) * vec3(1.03, 1.03, .92), smoothstep(.49, .54, bl) * (1. - smoothstep(.75, .95, bl) * smoothstep(.12, .2, l)));   // shade in the photo is blue, ours isn't. pools get to stay blue
+  c = mix(vec3(l), c, .84); c *= 1. + 1.5 * smoothstep(.17, .02, l);      // somebody else's shadows. ours fall somewhere else
+  c = mix(vec3(.05, .062, .032), c, smoothstep(.0, .05, l));                       // the darkest shade has nothing in it, so call it grass
+  return c * (.60 / (l + .55));                                                      // calm the bright stuff down a little. pavement down here is nearly white and it should stay that way
+}
+// what color the grass is at a spot. p is the photo, bank is 1 where it's a slope we built. nA to nE are the noise at 310, 47, 5.3 and 1.7 meters
+vec3 lawn(vec2 w, vec3 p, float bank, vec4 nA, vec4 nB, vec4 nC, vec4 nE) {
+  float l = dot(p, vec3(.3, .55, .15)), wide = nB.b * .6 + nB.r * .4, dry = smoothstep(.52, .72, nB.g * .55 + nC.r * .3 + nA.g * .15), an = floor(fract(sin(dot(floor(w / 70.), vec2(12.99, 78.23))) * 437.58) * 6.) * .5236;
+  l = min(l, .11 + (l - .11) * .35); vec3 t = p; t.b = min(t.b, t.g * .5); t.r = clamp(t.r, t.g * .78, t.g * 1.05); t = mix(t * l / max(dot(t, vec3(.3, .55, .15)), .001), l * vec3(.98, 1.12, .4), .6 + .3 * bank);
+  t *= mix(vec3(.74, .82, .72), vec3(1.16, 1.1, 1.), smoothstep(.34, .66, wide)) * mix(.86, 1.1, smoothstep(.3, .7, nC.g)); t = mix(t, l * vec3(1.3, 1.1, .56), dry * .55);      // yellow where nobody waters
+  t = mix(t, t * vec3(.6, .74, .55), smoothstep(.58, .72, nE.b * .45 + nC.b * .55) * .6);      // dark clumps where the weeds won
+  t *= 1. + .07 * smoothstep(-.35, .35, sin(dot(w, vec2(cos(an), sin(an))) * 2.3)) * smoothstep(.42, .55, nA.b + nA.r * .3);      // somebody mowed
+  return t * (.88 + .24 * nB.r); }
+`;
 const GLSL_COMMON = `
-uniform vec3 uEnvH, uEnvT; uniform float uHeat, uLit, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR, uNear;
+uniform vec3 uEnvH, uEnvT; uniform float uStreet, uHeat, uLit, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR, uNear;
 uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear, uTar;
 uniform vec3 uLMc, uFog, uFocus, uCam, uHole; uniform vec4 uUrbanB;
 varying vec3 vWP;
@@ -41,17 +58,13 @@ float skyAt(vec3 p) {
   float o1 = a1 / sqrt(1. + a1 * a1), o2 = a2 / sqrt(1. + a2 * a2), o3 = a3 / sqrt(1. + a3 * a3);
   return 1. - k * min(.9, o1 * .3 + o2 * .38 + o3 * .38);
 }
-// past the edge of the photo it's the made up ground, same as with no photo at all
+${LAWN}// past the edge of the photo it's the made up ground, same as with no photo at all
 bool shot(vec2 w) { w += vec2(5. * sin(w.y * .19) + 2.5 * sin(w.y * .71), 5. * sin(w.x * .17) + 2.5 * sin(w.x * .67)); vec2 q = (w - uFarB.xy) / uFarB.zw; return uPhOn > .5 && min(q.x, q.y) > 0. && max(q.x, q.y) < 1.; }
 // the aerial photo at a spot. one photo pixel is 75 cm, so the lookup gets nudged by noise to keep edges from looking like a blurry jpeg
 vec3 photo(vec2 w) {
   vec3 f = texture2D(uFar, (w - uFarB.xy) / uFarB.zw).rgb; vec2 a = w - uPhR.xy, b = uPhR.zw - w; float k = smoothstep(4., 60., min(min(a.x, a.y), min(b.x, b.y)));
   vec4 n = texture2D(uNoise, w / 9.) - .5; vec2 q = (w - uFarB.xy + n.rg * .8) / uPhS; vec4 p = texture2D(uPh, q); p.rgb = max(p.rgb + (p.rgb - texture2D(uPh, q, 2.5).rgb) * .55, p.rgb * .5);      // a little crisper than it really is
-  vec3 c = mix(f, p.rgb, k * p.a); float l = dot(c, vec3(.3, .55, .15));
-  float bl = c.b / (c.r + c.g + .002); c = mix(c, vec3(l) * vec3(1.03, 1.03, .92), smoothstep(.49, .54, bl) * (1. - smoothstep(.75, .95, bl) * smoothstep(.12, .2, l)));   // shade in the photo is blue, ours isn't. pools get to stay blue
-  c = mix(vec3(l), c, .84); c *= 1. + 1.5 * smoothstep(.17, .02, l);      // somebody else's shadows. ours fall somewhere else
-  c = mix(vec3(.05, .062, .032), c, smoothstep(.0, .05, l));                       // the darkest shade has nothing in it, so call it grass
-  return c * (.60 / (l + .55));                                                      // calm the bright stuff down a little. pavement down here is nearly white and it should stay that way
+  return calm(mix(f, p.rgb, k * p.a));
 }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 `;
@@ -158,7 +171,10 @@ if (vWP.y > uFocus.y + 2.3) {
     if (o.ground) col = `
 float vegW = 0.;
 { vec4 nA = texture2D(uNoise, vWP.xz / 310.), nB = texture2D(uNoise, vWP.xz / 47.);
-  vec3 gr = diffuseColor.rgb * mix(vec3(.78, .86, .72), vec3(1.22, 1.12, .86), nA.g) * (.82 + .36 * nB.r);
+  // up close the blades in the scan are the size they are. farther off it would all blur into a golf course, so the scan gets bigger the farther out it is, two sizes at a time, one fading into the next
+  float far_ = uStreet * max(0., 1.6 * log2(max(length(vWP.xz - uCam.xz), 1.) / 9.)), big_ = 1. - abs(fract(far_ * .5) * 2. - 1.); vec2 g1 = mat2(.8, -.6, .6, .8) * vWP.xz / (6.1 * exp2(2. * floor(far_ * .5 + .5))), g2 = vWP.zx / (6.1 * exp2(2. * floor(far_ * .5) + 1.));
+  vec3 m0 = max(texture2D(map, vMapUv, 12.).rgb, .01), dg = mix(texture2D(map, g1).rgb, texture2D(map, g2).rgb, mix(.5, big_, uStreet)) / m0; dg = max(vec3(.12), 1. + (dg - 1.) * (1. + .8 * uStreet));
+  vec3 gr = m0 * vec3(1.12, 1.04, .72) * dg * mix(vec3(.78, .86, .72), vec3(1.22, 1.12, .86), nA.g) * (.82 + .36 * nB.r);
   gr = mix(gr, gr * vec3(1.35, 1.12, .8), smoothstep(.56, .72, nB.g) * .55);
   float ur = texture2D(uUrban, (vWP.xz - uUrbanB.xy) / uUrbanB.zw).r + (nB.r - .5) * .34 + (nB.b - .5) * .1;
   float k = ${o.bank ? "0." : "smoothstep(.5, .57, ur)"};
@@ -166,18 +182,15 @@ float vegW = 0.;
   gr = mix(gr, as, k);
   if (shot(vWP.xz)) { vec3 p = photo(vWP.xz); vec4 nC = texture2D(uNoise, vWP.xz / 5.3), wr = texture2D(uWear, vWP.zx / 24.); float l = dot(p, vec3(.3, .55, .15)), hi = max(p.r, max(p.g, p.b)) + .004;
     // the photo knows what's green, what's dry and what's paved. it doesn't know where one stops, so the noise decides that
-    float veg = max(smoothstep(.0, .12, p.g / (max(p.r, p.b) + .004) - 1.), smoothstep(.2, .42, (p.r - p.b) / hi)); vec4 nE = texture2D(uNoise, vWP.xz / 1.7); veg = smoothstep(.36, .56, veg + (nC.r - .5) * .16 + (nE.r - .5) * .34 + (nE.b - .5) * .2);${o.bank ? " veg = 1.; p = mix(p, l * vec3(.9, 1.12, .5), .8);" : ""}
-    vec2 g2 = mat2(.8, -.6, .6, .8) * vWP.xz; vec3 m0 = max(texture2D(map, vMapUv, 12.).rgb, .01), dg = texture2D(map, vMapUv).rgb / m0, dh = texture2D(map, g2 / 6.1).rgb / m0;
-    vec3 t = p; t.b = min(t.b, t.g * .56); t.r = max(t.r, t.g * .78); t = mix(t, vec3(l) * vec3(.93, 1.1, .5), .35);
-    float cl = texture2D(uNoise, g2 / 13.).b * .6 + nC.g * .4; vec3 G = t * mix(dg, dh, .5) * mix(vec3(.9, .93, .86), vec3(1.08, 1.06, 1.), smoothstep(.3, .7, cl)) * mix(vec3(.84, .9, .8), vec3(1.14, 1.08, .98), smoothstep(.35, .65, nB.b * .6 + nB.r * .4)); G = mix(G, vec3(l) * vec3(1.32, 1.08, .74), smoothstep(.6, .72, nC.g * .5 + nB.g * .5) * .4);
+    float veg = max(smoothstep(.0, .12, p.g / (max(p.r, p.b) + .004) - 1.), smoothstep(.2, .42, (p.r - p.b) / hi)); vec4 nE = texture2D(uNoise, vWP.xz / 1.7); veg = smoothstep(.36, .56, veg + (nC.r - .5) * .16 + (nE.r - .5) * .34 + (nE.b - .5) * .2);${o.bank ? " veg = 1.;" : ""}
+    vec3 G = lawn(vWP.xz, p, ${o.bank ? "1." : "0."}, nA, nB, nC, nE) * mix(vec3(dot(dg, vec3(.3, .55, .15))), dg, .6);
     vec3 a0 = max(texture2D(uAsph, vWP.xz / 7., 12.).rgb, .01); vec3 A = mix(p, vec3(l) * vec3(1.05, 1., .93), .45) * mix(vec3(1.), texture2D(uAsph, vWP.xz / 7.).rgb / a0, .8);
     A *= .66; A *= 1. - .26 * wr.r; A *= 1. + .1 * (wr.b - .3); A = mix(A, A * .3, wr.g * .7);
     A *= mix(vec3(.62, .6, .57), vec3(1.07, 1.06, 1.03), smoothstep(.36, .62, nA.r * .5 + nB.g * .5)); A = mix(A, A * vec3(.45, .43, .42), smoothstep(.6, .7, nC.b * .55 + nB.r * .45) * .7); A = mix(A, vec3(l) * vec3(1.02, .84, .6) * .8, smoothstep(.57, .68, nB.b * .6 + nC.r * .4) * .6);      // old and new pours, oil, and dirt that blew in A = mix(A, t * .8, smoothstep(.25, .6, wr.g) * smoothstep(.5, .62, nC.g) * .8);      // weeds come up through the cracks
-    { float an = floor(h21(floor(vWP.xz / 70.)) * 6.) * .5236, w = sin(dot(vWP.xz, vec2(cos(an), sin(an))) * 2.3); G *= 1. + .07 * smoothstep(-.35, .35, w) * smoothstep(.42, .55, nA.b + nA.r * .3) - .02; }      // somebody mowed
     { float bare = smoothstep(.66, .74, nC.b * .45 + nB.r * .55); G = mix(G, vec3(.3, .235, .16) * (.8 + .4 * nE.r), bare * .75); }
     { vec2 gp = vWP.xz; float gu = sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31), rip = texture2D(uNoise, (gp - vec2(uT * 3.4, uT * 1.1)) / 31.).g; G *= 1. + (.05 + .13 * max(0., gu)) * smoothstep(.42, .66, rip) * (1. - uNight); }      // and you can see it cross the grass
-    { float cl2 = smoothstep(.6, .72, nE.b * .55 + nC.b * .45), dry = smoothstep(.5, .66, nB.g * .6 + nC.r * .4); G = mix(G, vec3(l) * vec3(1.3, 1.16, .52), dry * .55); G = mix(G, G * vec3(.5, .68, .45), cl2 * .8); float dirt_ = smoothstep(.62, .7, nC.g * .6 + nE.g * .4); G = mix(G, vec3(.25, .2, .135), dirt_ * .5); }      // yellow where nobody waters, dark clumps where the weeds won
-    vegW = veg; gr = mix(A, G, veg) * (.88 + .24 * nB.r); gr *= 1. - .35 * smoothstep(.12, .0, abs(veg - .5) - .3) * smoothstep(.5, .6, nC.g); }
+    G = mix(G, vec3(.25, .2, .135), smoothstep(.64, .74, nC.g * .6 + nE.g * .4) * .4);      // dirt coming through
+    vegW = veg; gr = mix(A * (.88 + .24 * nB.r), G, veg); gr *= 1. - .35 * smoothstep(.12, .0, abs(veg - .5) - .3) * smoothstep(.5, .6, nC.g); }
   diffuseColor.rgb = gr; }`;
     if (o.road) col = `
 { float n = texture2D(uNoise, vWP.xz / 83.).g, m = texture2D(uNoise, vWP.xz / 19.).r; diffuseColor.rgb *= .8 + .36 * n + .16 * (m - .5); ${o.p ? `
