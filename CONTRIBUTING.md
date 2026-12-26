@@ -70,11 +70,11 @@ each town is its own folder in `web/towns/`. you never touch boomont's map, so n
 | `web/towns/lumberton/near.json` | the same tool. where the town is, for the game to know before it's loaded |
 | `web/towns/list.json` | the towns that are in the game. yours goes in last |
 
-there's a starter piece of lumberton in there: main street and about 420 buildings, hooked to the end of 69. it isn't in the list, so you won't see it unless you ask for it. look at it first:
+lumberton's already in there, it's called slumbertown in the game: main street, the loop over the top of it and about 380 buildings. it's a good one to copy. start in it with
 
 http://localhost:8000/?town=lumberton
 
-that starts you on main street in lumberton. there's a line at the bottom of the screen that says it's a preview, so nobody thinks it's done. boomont is still there, 69 south takes you to it.
+a town that isn't in the list yet gets a line at the bottom of the screen that says it's a preview, so nobody thinks it's done. boomont is still there, 69 south takes you back.
 
 ## 1. pick your box
 
@@ -86,17 +86,17 @@ go to openstreetmap.org, hit export, and "manually select a different area". you
 
 ```json
 {
-  "name": "lumbertown",
+  "name": "slumbertown",
   "real": [30.2562, -94.2030, 30.2668, -94.1925],
-  "at": [-2975, -4830],
+  "at": [-3060, -4170],
   "hooks": [
-    { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [[-2580, -2900], [-2632, -2965], [-2666, -3050], [-2672, -3150], [-2650, -3270], [-2590, -3440], ["town", 30.2563, -94.1981]] },
-    { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [["town", 30.2563, -94.1981], [-2616, -3432], [-2677, -3264], [-2700, -3150], [-2693, -3042], [-2657, -2951], [-2608, -2900]] }
+    { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [[-2580, -2900], [-2574, -2945], ["town", 30.2563, -94.1981]] },
+    { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [["town", 30.2563, -94.1981], [-2608, -2945], [-2608, -2900]] }
   ],
   "zones": [],
   "streets": { "main": "timber" },
   "signs": [["^sonic", "sub sonic boom"], ["^walton", null]],
-  "places": [["welcome to lumbertown", -2560, -3600, 11, 1]]
+  "places": [["welcome to slumbertown", -2554, -2972, 13, 1]]
 }
 ```
 
@@ -108,6 +108,10 @@ go to openstreetmap.org, hit export, and "manually select a different area". you
 - `signs` are your business jokes. the left side matches the start of the real name. null means no sign. the big chains already have boomont's names.
 - `zones` are parts of town, if you want any: `["name", x0, y0, x1, y1]`.
 - `places` are signs you want standing somewhere: name, x, y, how wide, and 1 to put it on a pole.
+- `buildings` are ones you want made by hand. `round` is x, y and how big around, or give it `p`, a list of corners. `h` is how tall. whatever was in the way goes. to give one its own look, put its name in `web/landmarks.js` and stand a sign with that name on it, or give it an `lm`.
+- `areas` are patches of ground. `{ "k": "pines", "p": [corners] }` is a stand of pine trees.
+- `tar` paves a street: `{ "North Main Street": 2 }`. 1 is new dark asphalt, 2 is the pinkish kind. works on a hook too.
+- `under` says which streets go under the loop and out the other side, if the loop runs through your town. leave it out and the big ones do. the rest stop at the feeder.
 
 where 69 leaves boomont: northbound ends at `-2580, -2900`, southbound starts at `-2608, -2900`. lumberton and kountze both go through there.
 
@@ -152,15 +156,14 @@ send it early. a main street with nothing on it is fine, as long as it isn't in 
 kountze hangs off the top of lumberton, so lumberton goes first. give lumberton a road out the north side by adding a hook with `"exit": 1`. it starts in town and stops out in the grass:
 
 ```json
-{ "n": "Highway 69", "c": 2, "w": 10, "exit": 1, "p": [["town", 30.2667, -94.1996], [-2690, -5100], [-2700, -5400]] }
+{ "n": "Highway 69", "c": 2, "w": 10, "exit": 1, "p": [["town", 30.2667, -94.1996], [-2770, -4300], [-2780, -4500]] }
 ```
 
-build lumberton again, then make `web/towns/kountze/town.json` with a hook that starts at `[-2700, -5400]`. look at both with `?town=lumberton,kountze`. keep the empty stretch between them short. nobody wants to drive that for real, and the map in the corner has to cover it. they load one at a time as you get close, in any order.
+build lumberton again, then make `web/towns/kountze/town.json` with a hook that starts at `[-2780, -4500]`. look at both with `?town=lumberton,kountze`. keep the empty stretch between them short. nobody wants to drive that for real, and the map in the corner has to cover it. they load one at a time as you get close, in any order.
 
 ## what towns can't do yet
 
 - no aerial photo on the ground, and trees and parking lots are made up. boomont's are real, from a photo and a laser scan, and that part takes a lot more work.
 - one box per folder. want two parts of town slid together? make two folders, like `lumberton` and `lumberton-south`.
-- no buildings made by hand. those live in `web/landmarks.js` and `web/homes.js`, and that's a normal pull request.
 
 need one of those? open an issue.
