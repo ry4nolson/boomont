@@ -64,7 +64,7 @@ const BEARD = (() => {
   }
 
   // ---------------------------------------------------------------- facial hair on cars. about one in seven has a beard, and half the police have a mustache. nobody's explained it
-  let beardM = null, stacheM = null; const FACE = { compact: [0.64, 0], sedan: [0.66, 0], taxi: [0.66, 0], sports: [0.56, 0], muscle: [0.62, 0], cop: [0.68, 0.24], pickup: [0.86, 0], suv: [0.84, 0], van: [0.86, 0], truck: [0.95, 0], bus: [1.05, 0], swat: [0.95, 0], lifted: [1.35, 0] };
+  let beardM = null, stacheM = null; const FACE = { compact: [0.64, 0], sedan: [0.66, 0], taxi: [0.66, 0], sports: [0.56, 0], muscle: [0.62, 0], cop: [0.68, 0.24], pickup: [0.86, 0], suv: [0.84, 0], van: [0.86, 0], stepvan: [0.9, 0], truck: [0.95, 0], bus: [1.05, 0], swat: [0.95, 0], lifted: [1.35, 0] };
   const hair = v => v.fuzz ?? (v.fuzz = !FACE[v.type] ? 0 : v.type === "cop" || v.type === "swat" ? v.id % 2 * 2 : v.id * 37 % 100 < 14 ? 1 : 0);
   function grow() {
     const P = [], N_ = [], K = [], put = (g, col) => { g = g.index ? g.toNonIndexed() : g; P.push(...g.attributes.position.array); N_.push(...g.attributes.normal.array); for (let j = 0; j < g.attributes.position.count; j++) K.push(...col); g.dispose(); };
