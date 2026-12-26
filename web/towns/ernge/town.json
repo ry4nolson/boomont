@@ -1,0 +1,18 @@
+{
+  "name": "ernge",
+  "real": [30.088, -93.743, 30.101, -93.7349],
+  "at": [2130, -1178],
+  "hooks": [],
+  "zones": [],
+  "streets": {"front": "back", "fm 1006": "fm static", "john": "porta john", "cherry": "cherry pickin'", "green": "not green", "elm": "elm's fudge", "henderson": "hinder some", "border": "borderline", "division": "long division"},
+  "signs": [
+    ["woodmen|heritage|sims|stark", null]
+  ],
+  "places": [
+    ["the big ernge", 2576.9, -206.2, 10],
+    ["welcome to ernge", 2330, -120, 12, 1]
+  ],
+  "buildings": [
+    {"round": [2576.9, -206.2, 5], "h": 12, "t": 1}
+  ]
+}

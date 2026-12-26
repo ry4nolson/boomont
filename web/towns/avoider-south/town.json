@@ -1,0 +1,18 @@
+{
+  "name": "avoider",
+  "real": [30.1272, -94.0178, 30.131, -94.0138],
+  "at": [1590, -470],
+  "hooks": [],
+  "zones": [],
+  "streets": {"courtland": "courtship"},
+  "signs": [
+    ["lyons", "game over"],
+    ["citgo", "shoulda gone before"],
+    ["dunkin", "holy crullers"],
+    ["baskin", "31 regrets"],
+    ["best western", "the worst eastern"]
+  ],
+  "places": [
+    ["welcome to avoider", 1712, -330, 12, 1]
+  ]
+}

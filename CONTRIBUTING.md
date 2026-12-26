@@ -164,7 +164,7 @@ build lumberton again, then make `web/towns/kountze/town.json` with a hook that 
 
 ## what towns can't do yet
 
-- no aerial photo on the ground, and trees and parking lots are made up. boomont's are real, from a photo and a laser scan, and that part takes a lot more work.
+- no aerial photo on the ground, and trees and parking lots are made up, if your town's past the edge of boomont. the ones inside the edge get the real photo from `tools/ground.py`.
 - one box per folder. want two parts of town slid together? make two folders, like `lumberton` and `lumberton-south`.
 
 need one of those? open an issue.

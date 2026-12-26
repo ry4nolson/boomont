@@ -1,0 +1,17 @@
+{
+  "name": "avoider",
+  "real": [30.1322, -94.019, 30.1362, -94.015],
+  "at": [1590, -920],
+  "hooks": [],
+  "zones": [],
+  "streets": {"fillmore": "feel more"},
+  "signs": [
+    ["t & t", "kaboom pharmacy"],
+    ["pnc", "no interest"],
+    ["waffle", "scattered & smothered"]
+  ],
+  "tamales": [[1863.8, -588.6, 1.37]],
+  "places": [
+    ["welcome to avoider", 1690, -800, 12, 1]
+  ]
+}

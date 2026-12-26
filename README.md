@@ -664,10 +664,15 @@ a town only gets loaded when you're within 2000 m of it, and it's let go once yo
 - picking a spot in a town that isn't loaded waits for it (`TOWNS.bring`), then puts you there.
 - `PHOTO.has(x, y)` says if the aerial photo covers a spot. where it doesn't, the ground, trees and lots are the made up kind.
 
-**loop 409** goes around boomont and through the middle of every town, 12.3 miles. it's in boomont's own map because a town can't build a bridge over a boomont street. `tools/loop.py` draws it, it runs on map.json after `river.py`. `LOOP` in there is the line it follows and `FEEDERS` says where it's got frontage roads and exits. it moves 69 and cardinal over to join it, and takes out what was in the way. the whole thing is `"up": 1`. on the west side and by cardinal there's nothing to hook up to yet, those are for the next towns.
+**loop 409** goes around boomont and through the middle of every town, 12.3 miles. it's in boomont's own map because a town can't build a bridge over a boomont street. `tools/loop.py` draws it, it runs on map.json after `river.py`. `LOOP` in there is the line it follows and `FEEDERS` says where it's got frontage roads and exits. it moves 69 and cardinal over to join it, and takes out what was in the way. the whole thing is `"up": 1`. the exits on the west side don't go to a town, those are just for getting on and off.
 
 - `tools/town.py` knows about it. a street that runs into a feeder ends at the feeder, the big ones go under and get a light on each side, and nothing gets built under it or where one of boomont's roads or buildings is. so a town can sit inside boomont's edges now, as long as the spot's empty.
 - `tar` on a road is what it's paved with: 1 is new dark asphalt, 2 is pinkish. 69 goes dark on the way out of boomont and pinkish at slumbertown, same as the real one.
+- `tools/tie.py` runs after it. it ends 69 in port anger instead of off the edge of the map, and puts i-10 up on stilts through ernge.
+- the other eight are noperland, port nachos, gropes, port anger, grudge city, ernge and avoider (avoider's two folders, one on each side of i-10). they sit inside boomont's edges, so `tools/ground.py` puts the real aerial photo under them, plus their own trees and pavement. it says what it's done in real.json and won't do one twice. to do one over, put `web/p`, `web/far.webp` and `web/real.json` back first.
+- a `places` name in town.json that lands on a building and has the same name as something in `LANDMARKS` gets that built there: the nope mill, the big nacho, the big nut, the big ernge. the loop's two cable towers over the river are "the grudge bridge".
+- `straight` in town.json is streets that shouldn't bend right before they hit a feeder. traffic slides sideways through a kink there.
+- `tamales` in town.json is where the tamale truck parks, x, y and which way it faces.
 - slumbertown (`lumberton`, so the old link still works) has the snoredome and the white water tower, both in `landmarks.js`. the any day now is open. the sign out front says coming soon.
 
 `node tools/towncheck.js lumberton` goes there and back a few times and makes sure boomont comes out the way it went in, with nothing left over. about 4 minutes.
