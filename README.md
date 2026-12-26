@@ -447,7 +447,7 @@ ryan's utv, off two photos of the real one. it lives in `web/sxs.js`, and traffi
 
 ## the golf cart
 
-green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at the science fair. traffic never spawns it. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
+green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at methica's lab. traffic never spawns it. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
 
 it's open, so `open: 1` in its `CABIN` line (cockpit.js) means no doors, no roof lining, no wipers, one bench, and the cabin doesn't get hollowed out. from the driver's seat the cage and roof you see are the outside of the thing. the windshield's scratched: seam numbers past 30 on the glass do that in shaders.js, `uOld` does it from the inside.
 
@@ -832,7 +832,7 @@ ryan's clothes change in the pause menu: shirt, what's on it, shorts. it's `web/
 
 ## the cats
 
-30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at the science fair. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
+30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at methica's lab. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
 
 they sleep, loaf, wash, wander off, climb on things and get out of the rain. cars scare them and nothing can hurt them. stand still on foot and the friendly ones come over. they only exist when you're within about 150 meters, and every player's game runs its own, so a friend sees the same cats in different spots.
 
