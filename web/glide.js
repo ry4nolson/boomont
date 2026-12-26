@@ -34,7 +34,7 @@ const GLIDE = (() => {
   function after(camera, f, dt, pos, aim, down) {
     const sit = seated(f), lo = lowest(); if (!live) { back = COCKPIT.on ? SEAT : pos.distanceTo(aim); low = lo; return; }
     let far = SEAT; if (sit) { if (COCKPIT.on) lens = camera.fov; else { lens = COCKPIT.fov(camera, f); camera.position.copy(eye); camera.up.set(0, 1, 0); camera.lookAt(p.copy(eye).add(eyeD)); } }
-    else { far = pos.distanceTo(aim); lens = env.camMode < 2 ? down : f.isPed ? 55 : 58 + Math.min(16, Math.hypot(f.vx, f.vy) * 0.32); camera.position.copy(pos); if (env.camMode >= 2) camera.up.set(0, 1, 0); else if (!UNDER.k) camera.up.set(0, env.camMode, env.camMode - 1); camera.lookAt(aim); }
+    else { far = pos.distanceTo(aim); lens = env.camMode < 2 ? down : lowLens(f, camera.aspect); camera.position.copy(pos); if (env.camMode >= 2) camera.up.set(0, 1, 0); else if (!UNDER.k) camera.up.set(0, env.camMode, env.camMode - 1); camera.lookAt(aim); }
     measure(camera, far, lens, lo, to); back = far; low = lo;
     if (redo) { redo = false; for (let i = 0; i < N; i++) gap[i] = cur[i] - to[i]; gap[YAW] = angDiff(cur[YAW], to[YAW]); gap[ROLL] = angDiff(cur[ROLL], to[ROLL]); }
     const e = Math.exp(-W * dt); for (let i = 0; i < N; i++) { const k = (vel[i] + W * gap[i]) * dt; vel[i] = (vel[i] - W * k) * e; gap[i] = (gap[i] + k) * e; cur[i] = to[i] + gap[i]; }      // a spring that never overshoots. hit the button again partway and it keeps its speed
