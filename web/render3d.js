@@ -174,7 +174,7 @@ const R3 = (() => {
 
   // ---------------------------------------------------------------- instanced things
   function inst(geo, mat, max, attrs, shadow = true) {
-    const m = new THREE.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.count = 0; m.A = {};
+    const m = new THREE.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.count = 0; m.pile = true; m.A = {};
     for (const [n, s] of attrs) { const b = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); b.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, b); m.A[n] = b; }
     m.max = max; scene.add(m); return m;
   }
@@ -199,7 +199,7 @@ const R3 = (() => {
     if (m.whole || tris < 100 || m.customDepthMaterial && !(A.grp && A.skI)) return null;
     LOD.ask(g, l => { if (m.lodOf !== g || !m.parent) return; let was = tris; g.simple = l.map(a => new THREE.BufferAttribute(a, 1)); m.lod = g.simple.slice(0, -1).map(ix => {
       const n = ix.count / 3; if (n > was * 0.75) return null; was = n; const q = new THREE.BufferGeometry(); for (const k in A) if (!m.A[k]) q.setAttribute(k, A[k]); q.setIndex(ix); q.simple = g.simple; q.boundingSphere = g.boundingSphere; const f = new THREE.InstancedMesh(q, m.material, m.max); f.instanceMatrix.setUsage(THREE.DynamicDrawUsage); f.frustumCulled = false; f.receiveShadow = m.receiveShadow; f.renderOrder = m.renderOrder; f.customDepthMaterial = m.customDepthMaterial; f.count = f.casts = f.shown = 0; f.tris = n; f.bufs = [f.instanceMatrix];
-      for (const k in m.A) { const b = new THREE.InstancedBufferAttribute(new Float32Array(m.A[k].array.length), m.A[k].itemSize); b.setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, b); f.bufs.push(b); } f.order = new Uint16Array(m.max); f.name = m.name && m.name + " simple"; kids.push(f); scene.add(f); return f; }); m.lodTris = tris; });
+      for (const k in m.A) { const b = new THREE.InstancedBufferAttribute(new Float32Array(m.A[k].array.length), m.A[k].itemSize); b.setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, b); f.bufs.push(b); } f.order = new Uint16Array(m.max); f.pile = true; f.name = m.name && m.name + " simple"; kids.push(f); scene.add(f); return f; }); m.lodTris = tris; });
     m.addEventListener("dispose", () => { for (const f of m.lod || []) if (f) { scene.remove(f); f.dispose(); kids.splice(kids.indexOf(f), 1); } m.lod = null; }); return null;
   }
   // all: everything, for the height map. mir: only what's in the mirrors, for their turn
@@ -300,8 +300,9 @@ const R3 = (() => {
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 3000);
     hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; scene.add(hemi, sun, sun.target); for (const l of [hemi, sun]) l.layers.enable(4); shadowRoom();
     WORLD.init(scene, renderer); PHOTO.init(renderer);
-    skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uStars: { value: 0 }, uOver: { value: 0 }, uTime: U.uT, uN: U.uNoise }, vertexShader: "varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }", fragmentShader: SKY_FRAG });
-    sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), skyMat); sky.frustumCulled = false; sky.renderOrder = -10; sky.layers.enable(4); scene.add(sky);
+    skyMat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSun: { value: new THREE.Vector3() }, uSunC: { value: new THREE.Color() }, uStars: { value: 0 }, uOver: { value: 0 }, uTime: U.uT, uN: U.uNoise }, vertexShader: "varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(viewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }", fragmentShader: SKY_FRAG });
+    sky = new THREE.Mesh(new THREE.SphereGeometry(500, 32, 20), skyMat); sky.frustumCulled = false; sky.renderOrder = 50;      // after everything solid, so it only gets drawn where you can see it
+    sky.layers.enable(4); scene.add(sky);
     // reflections for a few times of day, rendered once. bounce() gets from one to the next
     const rooms = [], pm = Object.assign(new THREE.PMREMGenerator(renderer), { _setSize() { THREE.PMREMGenerator.prototype._setSize.call(this, 128); } }), es = new THREE.Scene(), s2 = new THREE.Mesh(sky.geometry, skyMat.clone()); s2.material.uniforms.uN = U.uNoise; s2.material.vertexShader = "varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }"; es.add(s2);
     // 128 across instead of the 256 it wants. the sky gets blurred more than that anyway, and it's a quarter of the memory, five times over
@@ -334,7 +335,7 @@ const R3 = (() => {
     { const gl = renderer.getContext(); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); gl.drawBuffers([gl.NONE]); gl.deleteTexture(renderer.properties.get(color).__webglTexture); } renderer.setRenderTarget(null);      // three.js wants a color picture on there too. nobody looks at it, and it's 4 mb
     m.texture = d; sun.shadow.map = m; shadowOld = () => { m.texture = color; d.dispose(); m.dispose(); };      // three.js hands the shaders whatever .texture is
   }
-  function setQuality(q) { Object.assign(quality, q); uUnder.value = quality.occ ? 0 : 1; if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) shadowRoom(); } resize(); }
+  function setQuality(q) { Object.assign(quality, q); U.uKeen.value = quality.keen; uUnder.value = quality.occ ? 0 : 1; if (sun.shadow.mapSize.x !== quality.shadow) { sun.shadow.mapSize.set(quality.shadow, quality.shadow); if (sun.shadow.map) shadowRoom(); } resize(); }
   function setSky(u, d, h, over) { const g = over * 0.75, lum = (d[7][0] + d[7][1] + d[7][2]) / 3; u.uTop.value.setRGB(...d[6].map(v => lerp(v, lum * 0.36, g))); u.uHor.value.setRGB(...d[7].map(v => lerp(v, lum * 0.55, g))); u.uSun.value.copy(sunSeen(h)); u.uSunC.value.setRGB(...at(GLOW, h)); u.uStars.value = clamp((darkAt(h) - 0.55) * 2.4, 0, 1) * (1 - over); u.uOver.value = over; }
   // about how bright a sky is, down low and up top, with the sun spread around in it
   function skyNow(u) { const f = c => ["r", "g", "b"].map(k => c[k] + u.uSunC.value[k] * 0.023); return [f(u.uHor.value), f(u.uTop.value)]; }

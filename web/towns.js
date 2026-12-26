@@ -5,7 +5,7 @@
 // a map does it for a town too (hooks.arrive) and puts it all back when you leave (hooks.leave)
 "use strict";
 const TOWNS = (() => {
-  const COME = 2000, GO = 2700;      // how close you get before it's loaded, and how far off you are when it's let go. meters from its edge. the gap's there so you can't sit on the line and load it over and over
+  // FIT.come and FIT.go: 2000 and 2700, less on a phone that's short on room. how close you get before it's loaded, and how far off you are when it's let go. meters from its edge. the gap's there so you can't sit on the line and load it over and over
   const streets = {}, all = [], here = new Map();      // every town there is, and the ones that are standing
   let start = null, note = "";      // where ?town= puts you, and what the screen says about it
   const get = async f => { return (await LOAD.get("towns/" + f)).json(); };
@@ -37,7 +37,7 @@ const TOWNS = (() => {
   function work(ms) { const t = performance.now(); while (job) { const j = job; try { if (j.g.next().done) { job = null; j.ok(); } } catch (e) { job = null; j.no(e); } if (performance.now() - t > ms) break; } }
   hooks.frame.push(() => {      // a few milliseconds a frame, more if you're about to run out of road
     if (job) return work(hurry ? 200 : far(job.w, car.x, car.y) < 900 ? 12 : 3); const now = performance.now(); if (now < lookT) return; lookT = now + 500;
-    for (const w of all) { const d = Math.min(far(w, car.x, car.y), far(w, camX, camY)); if (d < COME) { if (!here.has(w.id) && !w.busy && now > w.wait) load1(w); } else if (d > GO && here.has(w.id) && !hurry) leave(w); }
+    for (const w of all) { const d = Math.min(far(w, car.x, car.y), far(w, camX, camY)); if (d < FIT.come) { if (!here.has(w.id) && !w.busy && now > w.wait) load1(w); } else if (d > FIT.go && here.has(w.id) && !hurry) leave(w); }
   });
   // for getting put somewhere all at once. gets whatever's around there up first, or says there's nothing to wait for
   let hurry = 0;
@@ -67,6 +67,6 @@ const TOWNS = (() => {
     note = lost.length ? `couldn't load ${lost.join(" or ")}. check the link` : early.length ? `${early.join(" and ")} preview. not in the game yet` : "";
   }
   // once boomont's up, still on the loading screen: anything you asked for, and anything around the spots you might start at
-  async function first(spots) { const l = all.filter(w => w.first || spots.some(([x, y]) => far(w, x, y) < COME)); for (const w of l) { const p = load1(w); let on = true; p.finally(() => on = false); while (on) { work(1e4); await new Promise(r => setTimeout(r, 0)); } } }
+  async function first(spots) { const l = all.filter(w => w.first || spots.some(([x, y]) => far(w, x, y) < FIT.come)); for (const w of l) { const p = load1(w); let on = true; p.finally(() => on = false); while (on) { work(1e4); await new Promise(r => setTimeout(r, 0)); } } }
   return { know, make, arrive, load, first, bring, streets, all, here, get start() { return start; }, get note() { return note; } };
 })();

@@ -870,7 +870,7 @@ const WORLD = (() => {
   const up = new Set();                          // the blocks that are standing. going through all of them would get slower with every town
   // how far off a block gets before it's thrown away. far enough past what you can see that turning around doesn't build it all over again.
   // never under 800, so going from straight down to behind the car has most of it ready
-  const keep = radius => radius < 0 ? radius + 700 : Math.max(radius + 350, 800);
+  const keep = radius => radius < 0 ? radius + 700 : Math.max(radius + FIT.keep, 450 + FIT.keep);
   // build what's near (closest first). returns true if anything changed
   function stream(x, y, radius, budget) {
     const i0 = Math.floor((x - radius) / CH), i1 = Math.floor((x + radius) / CH), j0 = Math.floor((y - radius) / CH), j1 = Math.floor((y + radius) / CH), want = [];

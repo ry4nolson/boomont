@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- the game fits itself to your phone now. if it can't keep up it turns things down in a few seconds, not a minute, and remembers for next time. if your phone ran out of room and the page died, it comes back lighter.
 - 11th hour goes under i-10 now and keeps going, all the way up to fine print, with a whole neighborhood off of it. the tornado, famished hamish's and the whispering overpass moved up there, where they should've been.
 - corky and mayor ron look like themselves now. corky's got the boots and the belt buckle, ron's got the loud blue suit and talks with his hands. they used to be the same guy in two costumes.
 - the house with the giant skeleton has a name now. it's No HOA, and it's on the map, so you can tap it and go straight there.

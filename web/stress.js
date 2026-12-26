@@ -165,7 +165,7 @@ const STRESS = (() => {
     for (const cam of VIEWS) {
       go(cam); await crowd(...CROWD[0]); await wait(1.5);
       for (let l = 0; l < 5; l++) { tick(`${NAME[cam]}, graphics on ${LEVELS[l]}`, 0.015); MAIN.setLevel(l); topUp(); keep("level", cam, await measure(), { level: l }); }
-      if (cam === BACK) for (const [n, q] of [["contact shadows on", { occ: true }], ["no glow", { bloom: false }], ["half the pixels", { px: 0.566 }], ["no grass", {}]]) { MAIN.setLevel(def); R3.setQuality(q); GRASS.off = n === "no grass"; tick(`${NAME[cam]}, ${n}`, 0.01); topUp(); keep("part", cam, await measure(), { n }); GRASS.off = false; }
+      if (cam === BACK) for (const [n, q] of [["contact shadows on", { occ: true }], ["no glow", { bloom: false }], ["half the pixels", { px: 0.566 }], ["no grass", {}], ["no simple versions far away", {}], ["full detail far away", { keen: 1e6 }], ["neither one", { keen: 1e6 }], ["the way it is, again", {}]]) { MAIN.setLevel(def); R3.setQuality(q); GRASS.off = n === "no grass"; LOD.on = !/no simple|neither/.test(n); tick(`${NAME[cam]}, ${n}`, 0.01); topUp(); keep("part", cam, await measure(/far|neither|the way/.test(n) ? 4 : MEASURE), { n }); GRASS.off = false; LOD.on = true; }
       MAIN.setLevel(def); Object.assign(env, { hour: 21.5, forced: "storm", cloudy: 1, rain: 0.9, wet: 1 }); tick(`${NAME[cam]}, wet night`, 0.02); topUp(); keep("wet night", cam, await measure()); Object.assign(env, { hour: 15, forced: "clear", cloudy: 0, rain: 0, wet: 0 });
     }
     // 2. cars and people till it breaks
