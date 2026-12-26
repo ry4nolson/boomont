@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- there's a new town. hilsbilee, right past slumbertown, keep going north on main. it's got one hill and it's an overpass. there's a switchyard, an ice house with the last block still melting on the roof, and somebody ran out of names for the avenues.
 - crockpot street's open again. it's the brick block downtown between pearl clutcher and mainge, with the lit arches, eight doors and a band out in the street. 7 at night till 2. hit all eight doors in one night and it pays for itself. park first.
 - sara's ride is parked by her chair. it's the blue heeler, a little two door with a hard top and big tires, and it goes anywhere. "bring here" works on it.
 - the white whale's parked out behind no hoa. big white suv, blacked out windows, loudest thing on four wheels. "bring here" works on it.

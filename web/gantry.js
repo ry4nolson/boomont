@@ -6,7 +6,7 @@ const GANTRY = (() => {
   const MILE = 1609, SEE = 900, ROAD = 15.6, W = 26, UP = 6.2, OVER = 5;      // how far off they show up, how wide the road is, how wide a sign can get, how high the bottom of the green is, and how far it hangs out over the right side. they're about twice the size of a real one, so you can read them on a phone
   // the ramp that comes down closest to here, what's off of it (up to three), and its letter. every exit's 409
   const EXITS = [
-    [-3333, 350, ["boomont", "felon"], "a"], [-1720, 2800, ["i-10 west"], "b"], [-1290, 1830, ["69 & i-10", "boomont"], "c"], [-2768, -3132, ["slumbertown"], "d"], [-2100, -3173, ["slumbertown"], "d"], [1471, -939, ["avoider", "ernge"], "e"],
+    [-3333, 350, ["boomont", "felon"], "a"], [-1720, 2800, ["i-10 west"], "b"], [-1290, 1830, ["69 & i-10", "boomont"], "c"], [-2768, -3132, ["slumbertown", "hilsbilee"], "d"], [-2100, -3173, ["slumbertown", "hilsbilee"], "d"], [1471, -939, ["avoider", "ernge"], "e"],
     [2512, 328, ["ernge", "avoider"], "f"], [2448, 1089, ["grudge city"], "g"], [2435, 1912, ["grudge city"], "g"], [1822, 3043, ["port anger", "gropes", "port nachos"], "h"], [-656, 2653, ["port nachos", "gropes", "port anger"], "j"],
   ];
   // the same for the ramps that go up to the loop from i-10, by where they get on it

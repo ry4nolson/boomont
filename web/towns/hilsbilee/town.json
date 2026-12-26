@@ -1,0 +1,65 @@
+{
+  "name": "hilsbilee",
+  "real": [30.3405, -94.1868, 30.3515, -94.1738],
+  "at": [-3190, -5662],
+  "hooks": [
+    {"n": "5th Street", "c": 2, "w": 13.6, "p": [[-2753.8, -4153.8], [-2755, -4210], [-2757, -4278], [-2760, -4322], [-2768, -4390], ["town", 30.3406, -94.1827]], "up": [2, 3]},
+    {"n": "East Avenue N", "c": 4, "w": 9, "o": 1, "exit": 1, "p": [["town", 30.341462, -94.174769], [-2016, -4546], [-2009, -4556], [-2016, -4570], ["town", 30.341792, -94.174985]]}
+  ],
+  "zones": [
+    ["the switchyard", -2990, -5662, -2420, -5440]
+  ],
+  "streets": {"5th": "plead the 5th", "1st": "1st base", "2nd": "2nd hand", "3rd": "3rd wheel", "4th": "4th and long", "6th": "6th sense", "7th": "7th inning stretch", "8th": "8th wonder", "9th": "9th life", "12th": "12th of never", "avenue f": "avenue f around", "avenue g": "avenue g whiz", "avenue h": "avenue h double hockey sticks", "avenue j": "avenue j walk", "avenue k": "avenue k bye", "avenue l": "avenue take the l", "avenue m": "avenue m kay", "avenue n": "avenue n denial", "avenue o": "avenue o no", "avenue p": "avenue p break", "r avenue": "avenue r we there yet", "avenue p extended": "longer p break", "santa fe": "santa who", "long leaf": "leaf me alone", "cherry": "cherry on top", "boll": "boll weevil", "library": "shhh", "maxwell": "max volume", "welborn": "well bored", "dillon": "dill pickle", "hardin": "hardly", "watts": "watts up", "creekmore": "creaks more", "earnest": "less than earnest", "perry": "scary perry", "hickman": "hiccup", "woodrow": "would row"},
+  "signs": [
+    ["brookshire", "the other brothers"],
+    ["^waffle", "awful house no. 3"],
+    ["^longhorn", "long gone liquor"],
+    ["^aaron", null],
+    ["^topline", "bad hair of the dog"],
+    ["silsbee post", "lost office"],
+    ["silsbee fire", "fire's over there"],
+    ["^ice house", "ice ice maybe"],
+    ["silsbee|laura|^read", null]
+  ],
+  "places": [
+    ["welcome to hilsbilee", -2747, -4448, 13, 1],
+    ["mount hilsbilee", -2741, -4178, 12, 1],
+    ["elevation: 22 feet", -2767, -4176, 12, 1],
+    ["use low gear", -2790, -4424, 10, 1],
+    ["ice ice maybe", -2304.7, -5348.2, 9],
+    ["no hills. we looked", -2316, -5432, 12, 1]
+  ],
+  "towers": [
+    [-2535, -4995, "ball", 1.5707963267948966, "hilsbilee"]
+  ],
+  "buildings": [
+    {"p": [-2688.9, -5527.6, -2701.1, -5534.0, -2699.8, -5536.6, -2687.5, -5530.3], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2702.6, -5534.7, -2714.8, -5541.1, -2713.4, -5543.7, -2701.2, -5537.4], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2716.2, -5541.8, -2728.5, -5548.2, -2727.1, -5550.8, -2714.8, -5544.5], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2729.9, -5548.9, -2742.1, -5555.3, -2740.7, -5557.9, -2728.5, -5551.6], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2743.5, -5556.0, -2755.8, -5562.4, -2754.4, -5565.1, -2742.2, -5558.7], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2637.1, -5637.8, -2628.2, -5627.3, -2630.4, -5625.3, -2639.4, -5635.8], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2627.1, -5626.0, -2618.2, -5615.5, -2620.5, -5613.6, -2629.4, -5624.1], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2617.1, -5614.3, -2608.2, -5603.8, -2610.5, -5601.9, -2619.4, -5612.4], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2607.2, -5602.6, -2598.2, -5592.1, -2600.5, -5590.1, -2609.5, -5600.6], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2597.2, -5590.8, -2588.2, -5580.3, -2590.5, -5578.4, -2599.5, -5588.9], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2587.2, -5579.1, -2578.3, -5568.6, -2580.6, -5566.7, -2589.5, -5577.2], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2577.2, -5567.4, -2568.3, -5556.9, -2570.6, -5554.9, -2579.5, -5565.4], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2746.9, -5645.9, -2737.6, -5635.7, -2739.9, -5633.7, -2749.2, -5643.9], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2736.6, -5634.6, -2727.3, -5624.3, -2729.5, -5622.3, -2738.8, -5632.5], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2726.3, -5623.2, -2716.3, -5613.7, -2718.4, -5611.5, -2728.4, -5621.0], "h": 4, "t": 1, "lm": "parked freight"},
+    {"p": [-2715.1, -5612.6, -2705.0, -5603.2, -2707.1, -5601.0, -2717.2, -5610.4], "h": 4, "t": 1, "lm": "parked freight"}
+  ],
+  "rails": [
+    [-2401.9, -4439.6, -2425, -4396, -2460, -4357, -2510, -4327, -2580, -4309, -2660, -4302, -2760, -4300, -2860, -4300, -2960, -4306, -3040, -4318]
+  ],
+  "areas": [
+    {"k": "clear", "own": 1, "p": [-2900, -5650, -2400, -5395, -2560, -5570, -2620, -5662, -2880, -5662]},
+    {"k": "clear", "own": 1, "p": [-2762, -4452, -2732, -4452, -2732, -4385, -2762, -4385]},
+    {"k": "clear", "own": 1, "p": [-2548, -5008, -2522, -5008, -2522, -4982, -2548, -4982]},
+    {"k": "pines", "p": [-3040, -4425, -2800, -4425, -2800, -4312, -3040, -4312]},
+    {"k": "pines", "p": [-3000, -4290, -2790, -4290, -2790, -4185, -3000, -4185]},
+    {"k": "pines", "p": [-2725, -4290, -2560, -4290, -2560, -4185, -2725, -4185]},
+    {"k": "pines", "p": [-2725, -4425, -2520, -4425, -2520, -4335, -2725, -4335]}
+  ]
+}
