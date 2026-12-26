@@ -168,6 +168,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `cats.js` the cats that live at three of the houses
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
+- `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
 - `crawdad.js` the crawfish guy and his stand
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
 - `tamale.js` the tamale truck and its fifteen flags
@@ -498,7 +499,7 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 ## tacos and car washes
 
-`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells) or famished hamish's, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
+`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells), famished hamish's or an awful house, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
 
 - the crawfish guy (`web/crawdad.js`) is a food place with a person. he's on 11th hour from 8 in the morning to 9:30 at night, and if you run him off nobody's selling. same $12, same two minutes. he's made up, no name. his signs are in the picture of tall signs, and they're painted `[1.02, 1.02, 1.02]` because anything over 1 on a sign means don't light it up at night. he's in `PAINT` and not `LOOK` (places.js) on purpose: the picture of tall signs is full, and one more in `LOOK` knocks out every small sign, the hoops ones too. new food place: push one into `GAME.places` with `go: PERKS.eat`, `what` and `said`.
 - tacos: full health, and for two minutes you run about half again as fast and hits take 40% less. pull up in the car or walk up.
@@ -655,6 +656,8 @@ raunchy park is a basketball court on old downleaux, and the hoa thinks it's the
 all of it is `web/hoops.js`, no map tool to run. how good each one is lives in `CREW` and what they say is in `SAID`. whether a shot goes in gets decided when you let go, and the ball just flies there. `doing` picks the move (dribble, shot, dunk, guard) and `web/ballin.js` works out the arms and legs from where the ball is, so hands stay on it on anybody, any size. everything falls over, hoops too, and nobody plays till the block comes back if you run over the north one. `raise` builds what can fall over every time the block gets built, `place` only does the lights. `plans/hoops.jpg` is what it looks like.
 
 the big concrete letters out front are `letters` in the same file, short for boomont. each one is an outline in `LETTERS` that gets cut out and made thick. every letter, every piece of the brick wall and every bunch of flowers is its own `loose`, so only what you hit goes over. the dirt stays. `plans/letters.jpg` is what it looks like.
+
+awful house is the diner that never closes. there's two, right across i-10 from each other south of the plazas, and each one's sign says the good one's across the highway. all of it is `web/awful.js`, no map tool to run. `SITES` is where they are and which way they face, and `build` puts the building, the lot and a driveway off the frontage road on the map when the game loads, so another one is one more line there and one in `LOT`. there's a real room behind the glass, with two people working. the big yellow letters are shapes and not a picture (`ABC`), so they're sharp from any distance and cost no picture memory. the little signs are one 512 by 256 picture of their own, because the big picture of tall signs is full. eating there is `PERKS.eat` with its own lines, and different ones late at night or with water in the street. the fight in the lot at the southbound one is the third bar in `web/brawl.js`, and it goes from 11 at night to 5. the jokes are on the place and the hour, not on who works there. the waffle on the roof is how you find it from straight above. the one in avoider is only a sign on a regular store, in its `town.json`, but the food works. `plans/awful.jpg` is what it looks like.
 
 pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
