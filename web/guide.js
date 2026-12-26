@@ -85,7 +85,7 @@ const GUIDE = (() => {
         vec3 c = mix(mix(vec3(1., .16, .004) * .85, vec3(1., .22, .008) * 2.2, rim), vec3(1., .4, .07) * 2.6, v); float o = max(.7, max(v, rim));
         gl_FragColor = vec4((c * o * in_ + vec3(1., .22, .01) * out_ * out_ * .42 * (1. - in_)) * uK * a, o * in_ * a); }` });
     mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 3.7; mesh.visible = false; R3.scene.add(mesh);
-    tag = document.createElement("div"); tag.id = "turn"; tag.hidden = true; tag.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><b></b><i></i>'; $("hud").insertBefore(tag, $("tags")); arrow = tag.querySelector("path"); words = [tag.children[1], tag.children[2]];
+    tag = document.createElement("div"); tag.id = "turn"; tag.hidden = true; tag.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg><b></b><i></i><small></small>'; $("hud").insertBefore(tag, $("tags")); arrow = tag.querySelector("path"); words = [...tag.children].slice(1);
   }
   function load(p) {
     const A = geo.attributes.position, B = geo.attributes.uv, a = A.array, b = B.array;
@@ -108,7 +108,7 @@ const GUIDE = (() => {
 
   // ---------------------------------------------------------------- the next turn, floating over the line
   const TURN = { 1: "M4 22V12a4 4 0 0 1 4-4h7V2l8 8-8 8v-6H9v10z", "-1": "M20 22V12a4 4 0 0 0-4-4H9V2l-8 8 8 8v-6h6v10z", 0: "M18 22V9A6 6 0 0 0 6 9v4H1l7 8 7-8h-5V9a2 2 0 0 1 4 0v13z" };
-  function say(way, a, b) { const k = way + a + "|" + b; if (k === said) return; said = k; arrow.setAttribute("d", TURN[way]); words[0].textContent = a; words[1].textContent = b; }
+  function say(way, a, b) { const to = HUD.going, k = way + a + "|" + b + "|" + to; if (k === said) return; said = k; words[2].textContent = to && "to " + to; arrow.setAttribute("d", TURN[way]); words[0].textContent = a; words[1].textContent = b; }
   // monica, the map, the clock and the touch buttons share the screen with it. where they are right now, checked a few times a second
   let boxes = [], boxT = 0, slid = 0, tw = 150, th = 30; const crowd = dt => { if ((boxT -= dt) > 0) return; boxT = 0.15; boxes = [...$("low").children].filter(e => e.id !== "toast" || e.classList.contains("on")).concat($("timer"), $("meter"), $("tr"), $("radar"), $("street"), $("gun"), $("speedo"), touch.on ? [...$("tc").querySelectorAll("button")] : []).map(e => e.getBoundingClientRect()).filter(b => b.width && b.height); };
   // the closest spot straight up or down from y that nothing else is using. null if there isn't one, then it stays off the screen
@@ -118,7 +118,7 @@ const GUIDE = (() => {
   }
   // runs after the picture's drawn, same as the names over people's heads
   function sign(dt) {
-    if (!tag) return; crowd(dt); let on = P && mesh.visible && GAME.S.state === "play" && !HUD.mapOpen && !document.body.classList.contains("cine");
+    if (!tag) return; crowd(dt); let on = !!P && mesh.visible && GAME.S.state === "play" && !HUD.mapOpen && !document.body.classList.contains("cine");
     if (on) {
       const [x1, y1] = spot(s0), [x2, y2] = spot(s0 + 6), sp = Math.hypot(car.vx, car.vy), low = GLIDE.low > 0.5, head = Math.atan2(x2 - x1, y1 - y2), back = car !== player && Math.hypot(x1 - car.x, y1 - car.y) < 20 && s0 + 6 < P.T && Math.cos(head - car.a) < -0.4; lost = back ? lost + dt : 0; let q = null;
       const ahead = low ? 45 : Math.min(innerWidth, innerHeight) * 0.3 / scale;
