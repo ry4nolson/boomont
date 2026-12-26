@@ -2,7 +2,7 @@
 // olson's garage is still the only place that fixes one, a wash won't touch the dents.
 "use strict";
 const PERKS = (() => {
-  const S = GAME.S, FED = 120, SHINE = 120, FOOD = ["hyena's", "taco smells", ELEVENTH.NAME], ATE = ["tacos. you could run through a wall.", "chips, salsa, three tacos. you feel fast.", "you ate the whole thing. nobody can hurt you. much."], PLATE = ["you cleaned the plate. hamish looked proud, then scared.", "ribs, wings, and something in a basket. you feel fast.", "all you can eat. it turns out that's a lot."];
+  const S = GAME.S, FED = 120, SHINE = 120, FOOD = ["hyena's", "taco smells", ELEVENTH.NAME, AWFUL.NAME], ATE = ["tacos. you could run through a wall.", "chips, salsa, three tacos. you feel fast.", "you ate the whole thing. nobody can hurt you. much."], PLATE = ["you cleaned the plate. hamish looked proud, then scared.", "ribs, wings, and something in a basket. you feel fast.", "all you can eat. it turns out that's a lot."];
   let foamT = 0, glint = 0, ate = "the tacos";
   const cost = n => SAVE.crime ? n : 0, broke = (p, n) => cost(n) > SAVE.cash ? `${p.n} is $${n}. you don't have $${n}.` : "", stopped = () => Math.hypot(car.vx, car.vy) < 2.5;
   // on foot or in the car, they'll bring it out
@@ -19,7 +19,7 @@ const PERKS = (() => {
     for (const p of m.pois) {
       const n = p.sign || parody(p), food = FOOD.includes(n), tub = p.k === "amenity:car_wash" && n; if (!food && !tub) continue;
       const thru = m.buildings.find(b => b.wash && Math.hypot(b.cx - p.x, b.cy - p.y) < 20); let q = thru ? { x: thru.cx, y: thru.cy, z: 0 } : snapToRoad(p.x, p.y, 200, 7); if (!thru && buildingAt(q.x, q.y)) q = snapToRoad(p.x, p.y, 200, 6);
-      GAME.places.push({ kind: food ? "food" : "wash", n, x: q.x, y: q.y, z: q.z || 0, r: 4.2, thru: !!thru, go: food ? eat : wash, town: m.id });
+      GAME.places.push({ kind: food ? "food" : "wash", n, x: q.x, y: q.y, z: q.z || 0, r: 4.2, thru: !!thru, go: food ? eat : wash, town: m.id, ...n === AWFUL.NAME ? { go: AWFUL.FOOD.go, what: AWFUL.FOOD.what } : {} });
     }
   }
   hooks.ready.push(() => open(MAP)); hooks.arrive.push(open);      // game.js closes them when you leave
