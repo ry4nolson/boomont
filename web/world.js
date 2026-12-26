@@ -892,7 +892,10 @@ const WORLD = (() => {
     const big = new Map(), put = (x, y, f) => { const k = Math.floor(x / BIG) + "," + Math.floor(y / BIG); if (!big.has(k)) big.set(k, []); big.get(k).push(f); };
     for (const a of m.areas) { const s = AREA[a.k]; if (s && (a.own || !PHOTO.has(a.p[0], a.p[1]))) put(a.p[0], a.p[1], () => flat(a.p, [], a.k === "lot" || a.k === "pad" ? Y.lot : a.k === "turf" || a.k === "gravel" || a.k === "plant" ? Y.drive : Y.area, s[0], s[1])); }
     for (const w of m.water) for (const o of w.o) put(o[0], o[1], () => w.k === "wet" ? PHOTO.has(o[0], o[1]) || flat(o, [], Y.wet, "lawn", [0.5, 0.6, 0.5]) : flat(o, w.i, Y.water, "water"));
-    for (const r of m.rivers) put(r.p[0], r.p[1], () => { strip(r.p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(r.p, r.w / 2, Y.water, "water"); });
+    // the middle line of a big river runs down water that's already drawn. its mud banks only go where there isn't any, or they come up through it
+    const wet = (x, y) => m.water.some(w => w.k !== "wet" && w.o.some(o => inPoly(x, y, o)));
+    for (const r of m.rivers) { const runs = []; let run = null; for (let i = 0; i + 3 < r.p.length; i += 2) { const [x0, y0, x1, y1] = r.p.slice(i, i + 4); if (wet(x0, y0) && wet(x1, y1)) { run = null; continue; } if (!run) runs.push(run = [x0, y0]); run.push(x1, y1); }
+      for (const p of runs) put(p[0], p[1], () => { strip(p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(p, r.w / 2, Y.water, "water"); }); }
     for (const p of m.rails) put(p[0], p[1], () => { strip(p, 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); rails(p); });
     m.flats = m.id ? [] : null; for (const l of big.values()) { if (m.id) yield* calm(); for (const f of l) f(); for (const _ of flush(m.flats)); }
 

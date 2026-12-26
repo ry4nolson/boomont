@@ -12,6 +12,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - wilco park is raunchy park now. same court, same hoa.
 - maloo's collar is orange now, like his real one.
 - that giant lake by downtown is gone. it was never real. it's just the river now, with woods on the other side, and there's a reason we needed the room.
+- and there isn't a strip of mud running down the middle of it anymore.
 - maloo and moon run like animals now. their paws land, their backs bend, they lean in the turns, and you hold on. it used to look like riding a coffee table.
 - the flood in the title screen show looks like water now. it looked like it snowed in boomont.
 - people at the store quit vanishing. they jump out of the way when you drive at them, go back for their buggy, walk in the door, and get in their truck like a normal person. the buggy stays in the parking lot, also like a normal person.
