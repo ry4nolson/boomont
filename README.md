@@ -552,7 +552,7 @@ ryan's family suv, with everything done to it that a family suv shouldn't have. 
 
 it's the fastest thing in the game, about 278 mph, and it's supposed to be easy anyway. three numbers in `VEH` do that, and any car can have them:
 
-- `press` is the wing. it adds grip and brakes the faster it goes. over 90 mph, a car with `press` also reads the road ahead and eases itself back from the edges, so on the loop you can let go of the wheel.
+- `press` is the air pushing down on it, like a wing would. it adds grip and brakes the faster it goes. over 90 mph, a car with `press` also reads the road ahead and eases itself back from the edges, so on the loop you can let go of the wheel.
 - `geared` stretches the gears out, so it doesn't run out of them at 160.
 - `fire` is where the flames come out: how far back, how far to the side, how high, how big. they pop when it shifts and when you let off.
 
