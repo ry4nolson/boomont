@@ -57,6 +57,19 @@ const LANDMARKS = T => {
       const x = b.cx, z = b.cy, H = 27, r = 6.4; tube(x, z, 2.9, 0, 3.5, WHT, "kit", 1.7, 20, false); tube(x, z, 1.7, 3.5, H, WHT, "kit", 1.5, 20, false); tube(x, z, 1.5, H, H + 3.2, WHT, "kit", 4.6, 24, false);
       bubble(x, z, H + 6.4, r, 5, WHT); bubble(x, z, H + 6.4, r, -4.6, WHT); for (const y of [H + 5.6, H + 7.1]) tube(x, z, r + 0.05, y, y + 0.22, [0.16, 0.24, 0.5], "kit", r + 0.05, 28, false); tube(x, z, 0.5, H + 11.2, H + 12.3, [0.7, 0.72, 0.75], "kit", 0.5, 10, 0.2); box(x, H + 12.4, z, 0.35, 0.5, 0.35, 0, "kit", NEON.red);
     },
+    // hilsbilee's. the old ice house down by the tracks, with the last block on the roof. it's been going for a hundred years and it's mostly drip now
+    "ice ice maybe"(b, S) {
+      const { E: F } = start(b, S, "siding", WHT, 1), x = b.cx, z = b.cy, h = b.h, ice = [0.62, 0.86, 0.98], wet = [0.45, 0.72, 0.9], red = [0.72, 0.12, 0.1], ir = [0.16, 0.16, 0.18]; flat(b.p, [], h, "kit", [0.5, 0.5, 0.52]); const c = F.l / 2;
+      bump(F, c - 1.4, c + 1.4, 0.9, 3.2, -1, 0.12, [0.5, 0.33, 0.2]); bump(F, c - 2.6, c + 2.6, 0, 0.8, -0.2, 1.5, [0.55, 0.52, 0.48]); bump(F, c - 2.9, c + 2.9, 3.35, 3.5, -0.2, 1.9, red);      // the dock they slid it out of
+      const y = h + 0.5, a = F.a + 0.22; box(x, h, z, 4.6, 0.5, 4.6, a, "kit", ir); box(x, y, z, 3.5, 3.3, 3.5, a, "kit", ice); box(x, y + 3.3, z, 2.9, 0.35, 2.9, a, "kit", WHT); box(x + 0.3, y, z + 0.2, 3.9, 0.7, 3.8, a, "kit", wet);
+      const u = [Math.cos(a), Math.sin(a)], p = (e, k) => [x + u[0] * e, y + k, z + u[1] * e]; for (const s of [-1, 1]) { beam(p(s * 1.7, 1.5), p(s * 2.7, 2.6), 0.2, ir); beam(p(s * 2.7, 2.6), p(s * 2.2, 4.5), 0.2, ir); beam(p(s * 2.2, 4.5), p(-s * 0.7, 6.1), 0.2, ir); }      // the tongs
+      for (let i = 0; i < 9; i++) { const e = F.l * (i + 0.5) / 9, l = 0.35 + i * 7 % 5 * 0.22; bump(F, e - 0.09, e + 0.09, h - l, h + 0.05, 0, 0.16, ice); }
+    },
+    // a boxcar that's been sitting in the yard so long it's a building
+    "parked freight"(b) {
+      const p = b.p, L = Math.hypot(p[2] - p[0], p[3] - p[1]), a = Math.atan2(p[3] - p[1], p[2] - p[0]), u = [Math.cos(a), Math.sin(a)], x = b.cx, z = b.cy, q = (e, d) => [x + u[0] * e - u[1] * d, z + u[1] * e + u[0] * d], n = Math.floor(Math.abs(Math.sin(x * 12.9 + z * 7.3)) * 997), c = [[0.42, 0.16, 0.1], [0.3, 0.33, 0.24], [0.52, 0.3, 0.12], [0.2, 0.28, 0.38]][n % 4], dk = mul(c, 0.7), put = (e, d, y0, w, h, t, col) => { const [X, Z] = q(e, d); box(X, y0, Z, w, h, t, a, "kit", col); };
+      put(0, 0, 1.05, L, 2.75, 2.9, c); put(0, 0, 3.8, L + 0.1, 0.14, 3, dk); put(0, 0, 0.85, L, 0.22, 2.3, [0.12, 0.12, 0.13]); for (const s of [-1, 1]) { put(0, s * 1.47, 1.15, 3, 2.5, 0.1, dk); for (const e of [-5.6, -4, -2.6, 2.6, 4, 5.6]) put(e, s * 1.47, 1.1, 0.12, 2.65, 0.08, dk); for (const e of [-L / 2 + 1.9, L / 2 - 1.9]) { put(e, s * 0.72, 0.42, 2.5, 0.35, 0.16, [0.2, 0.19, 0.18]); for (const w of [-0.85, 0.85]) put(e + w, s * 0.72, 0.1, 0.76, 0.76, 0.12, [0.24, 0.17, 0.13]); } }
+    },
     ...HOMES.build({ ...T, NEON, blk, tri, slab, beam, start }), ...YARD.build({ ...T, blk }), ...DANCE.build({ ...T, slab, beam }), ...BOOKEM.build({ ...T, beam, blk }), ...DUDDS.build({ ...T, beam }), ...ELEVENTH.build({ ...T, NEON, blk, slab, beam }), ...DANILE.build({ ...T, blk }), ...BRAWL.shapes(T), ...AWFUL.shapes(T), ...TORNADO.shapes(T), ...CROCKPOT.shapes(T), ...INK.shapes({ ...T, beam }), ...CALDER.build(T),
     // black brick, fire along the top, horns over the door
     HELL(b, S) {
