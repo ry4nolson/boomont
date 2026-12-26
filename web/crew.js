@@ -7,7 +7,7 @@ const CREW = (() => {
   // s: walking around size, big: riding size. the rest is in the model's own size. leg: hip to paw, reach: how far a step goes for that leg, toe: how far the toes are ahead of the ankle, front and back,
   // back: how high the back is where you sit, seat: how far forward that is, wide: how far out the ribs go, grip: where your hands go (one side, up, forward), tail: how far up it flies at a run
   const KIND = {
-    maloo: { s: 0.6, big: 1.5, back: 0.975, seat: 0.1, leg: 0.68, reach: 1, toe: [0.1, 0.09], wide: 0.21, grip: [0.11, 0.42, 0.45], tail: 1, say: p => SFX.bark(p) },
+    maloo: { s: 0.6, big: 1.5, back: 0.975, seat: 0.1, leg: 0.68, reach: 1, toe: [0.1, 0.09], wide: 0.21, grip: [0.11, 0.42, 0.45], tail: 1, gas: 1, say: p => SFX.bark(p) },
     moon: { s: 0.44, big: 1.65, back: 0.81, seat: 0.2, leg: 0.48, reach: 1.2, toe: [0.06, 0.09], wide: 0.25, grip: [0.12, 0.3, 0.48], tail: 0.55, say: p => SFX.meow(p) },
   };
   // the models are 3 or 4 mb, so they load once the game's already up
@@ -39,6 +39,14 @@ const CREW = (() => {
     p.a += angDiff(Math.atan2(dx, -dy), p.a) * Math.min(1, dt * 9); const s = Math.min(p.v * dt, d), ux = dx / (d || 1) * s, uy = dy / (d || 1) * s; let moved = 1;
     if (!buildingAt(p.x + ux, p.y + uy)) { p.x += ux; p.y += uy; } else if (!buildingAt(p.x + ux, p.y)) p.x += ux; else if (!buildingAt(p.x, p.y + uy)) p.y += uy; else moved = 0; BUMP.around(p, tx, ty, p.v, dt); p.stuck = moved && d < 12 ? 0 : (p.stuck || 0) + dt;
   }
+  // the real maloo's known for it. his tail goes up, it comes out green, and anybody walking by finds somewhere else to be
+  let told = 0;
+  function fart(p) {
+    const s = size(p), [fx, fy] = fwd(p.a), x = p.x - fx * 0.85 * s, y = p.y - fy * 0.85 * s, z = p.z + p.up + 0.75 * s; p.toot = 1; p.gas = rand(25, 75); SFX.fart(p);
+    for (let i = 0; i < 9; i++) R3.puff({ x: x + rand(-0.1, 0.1) * s, y: y + rand(-0.1, 0.1) * s, z: z + rand(-0.05, 0.1) * s, vx: Math.sin(p.a) * p.v * 0.7 - fx * rand(0.4, 1.4) + rand(-0.3, 0.3), vy: -Math.cos(p.a) * p.v * 0.7 - fy * rand(0.4, 1.4) + rand(-0.3, 0.3), vz: rand(0.1, 0.5), life: rand(1, 2), size: rand(0.1, 0.2) * s, grow: 0.5 * s, r: 0.36, g: 0.5, b: 0.12, a: 0.34, drag: 1.6 });
+    for (const q of NPC.near(x, y, 3 + 3 * s)) if (q.walk && !q.down && !(q.flee > 0)) { const dx = q.x - x, dy = q.y - y, d = Math.hypot(dx, dy) || 1; if (d < 2.5 + 3 * s) { q.flee = rand(1.2, 2.2); q.fx = dx / d; q.fy = dy / d; } }
+    if (!told) { told = 1; HUD.toast("that was maloo", 2.4); }
+  }
   function stepPets(dt) {
     const foot = car === player && !player.hidden; if (S.mount && (!foot || S.dead || S.busted || S.enter)) off(true);
     for (const p of pets) {
@@ -46,7 +54,7 @@ const CREW = (() => {
       if (!foot) { p.hidden = 1; continue; } if (p.hidden) { p.hidden = 0; put(p); }      // they ride along when you drive
       const on = S.mount === p; p.big += ((on ? 1 : 0) - p.big) * Math.min(1, dt * 7);
       if (on) { p.x = player.x; p.y = player.y; p.z = player.z; p.a = player.a; p.v = Math.hypot(player.vx, player.vy); p.hop = player.hop || 0; } else { p.hop = 0; follow(p, dt); const g = groundAt(p.x, p.y, p.z); p.z += (g.z - p.z) * Math.min(1, dt * 12); }
-      if ((p.upT = (p.upT || 0) - dt) < 0) { p.upT = 0.1; p.up = footing(p.x, p.y, p.z, 0.06); } gait(p, dt); if (on) { player.perch = sit(p) * clamp(p.big * 1.05, 0, 1); player.seat = seat(p); }
+      if ((p.upT = (p.upT || 0) - dt) < 0) { p.upT = 0.1; p.up = footing(p.x, p.y, p.z, 0.06); } if (p.k.gas && !DEMO.on && !STRESS.on) { p.toot = Math.max(0, (p.toot || 0) - dt * 0.9); if (on && p.hop > 0.05 && !p.was && Math.random() < 0.2 || (p.gas = (p.gas ?? rand(12, 40)) - dt) < 0) fart(p); p.was = p.hop > 0.05; } gait(p, dt); if (on) { player.perch = sit(p) * clamp(p.big * 1.05, 0, 1); player.seat = seat(p); }
     }
     if (!S.mount) player.perch = player.seat = 0;
     else if (player.vx || player.vy) { const v = Math.hypot(player.vx, player.vy); if (v > 5) for (const q of NPC.near(player.x, player.y, 6)) if (q.walk && !q.down && !(q.flee > 0)) { const dx = q.x - player.x, dy = q.y - player.y, d = Math.hypot(dx, dy); if (d < 5 && dx * player.vx + dy * player.vy > 0) { const k = Math.sign(dx * -player.vy + dy * player.vx) || 1; q.flee = 0.8; q.fx = -player.vy / v * k; q.fy = player.vx / v * k; } } }
@@ -73,7 +81,7 @@ const CREW = (() => {
     const up = (-Math.cos((c - down / 2) * 2 * TAU) * 0.018 * go * (1 - fast) - (lerp(wave(0.38), Math.cos((c - 0.16) * 2 * TAU), 0.3 + full * 0.5) * 0.032 + 0.05 + full * 0.045) * fast) * (1 - air) + b0 * 0.35; p.bob = up * s;
     const look = Math.sin(now * 0.43) * Math.sin(now * 0.9) * 0.5 * still, bend = clamp(-turn * 0.09, -0.2, 0.2) * go, wag = p.n === "maloo" ? Math.sin(now * (still > 0.5 ? 11 : 7)) * (0.32 + still * 0.12) * (1 - fast * 0.6) : Math.sin(now * 1.4) * 0.22;
     set(0, b0, 0, wave(0.1) * 0.03 * go * (1 - fast)); set(1, b1, look * 0.1 + bend, -wave(0.1) * 0.03 * go * (1 - fast)); set(2, fast * 0.2 - tip * 0.55 + Math.cos((c - 0.1) * 2 * TAU) * 0.03 * go * (1 - fast), look * 0.4 + bend); set(3, -fast * 0.2 - tip * 0.4, look * 0.8 + bend, look * 0.15);
-    set(4, k.tail * (0.2 * go + 0.85 * fast) - b0 + wave(0.35) * 0.12 * fast, wag * 0.7 - bend); set(5, k.tail * 0.32 * fast + wave(0.5) * 0.2 * fast + Math.sin(now * 1.1) * 0.05, wag * 0.6 - bend); set(6, k.tail * 0.25 * fast + wave(0.65) * 0.26 * fast, wag * 0.6);
+    set(4, k.tail * (0.2 * go + 0.85 * fast) + Math.min(1, (p.toot || 0) * 2) * (1.1 - fast * 0.8) - b0 + wave(0.35) * 0.12 * fast, wag * 0.7 - bend); set(5, k.tail * 0.32 * fast + wave(0.5) * 0.2 * fast + Math.sin(now * 1.1) * 0.05, wag * 0.6 - bend); set(6, k.tail * 0.25 * fast + wave(0.65) * 0.26 * fast, wag * 0.6);
     for (let l = 0; l < 4; l++) {
       const b = 7 + l * 3, front = l < 2, lands = mid(WALK[l], TROT[l], LOPE[l], RUN[l]), t = ((c - lands) % 1 + 1) % 1, far = 1 + (front ? -0.08 : 0.1) * fast, dn = down * far, st = step * far, on = t < dn, q = on ? t / dn : (t - dn) / (1 - dn), up_ = on ? 0 : Math.sin(Math.PI * Math.pow(q, 0.85)); let z, y = 0, flex;
       if (on) { z = st * (1 - 2 * q); flex = lerp(-0.08, front ? 0.6 : 0.75, q * q); } else { const e = q * q * (3 - 2 * q), pull = 2 * st * Math.min(1.1, (1 - dn) / dn); z = lerp(-st, st, e) - pull * (q * (1 - q) * (1 - q) - q * q * (1 - q)); y = up_ * k.leg * mid(0.1, 0.16, 0.3, 0.42) * (front ? 1 : 0.75); flex = lerp(front ? 0.6 : 0.75, -0.08, e) + up_ * (front ? 1.5 : 0.3) * (0.5 + fast * 0.5); }
@@ -102,5 +110,5 @@ const CREW = (() => {
   }
   hooks.step.push(dt => { stepPets(dt); if ((t -= dt) < 0) { t = 0.05; stepFolks(0.05); } if ((uiT -= dt) < 0) { uiT = 0.15; near_ = S.mount || car !== player ? null : pick_(); ui(); } });
   // only nags you about it the first few times
-  return { on, off, ui, swap, say, size, sit, seat, lend, get hint() { return near_ && !HOOPS.on && !S.carry && !BRAWL.foe && !BRAWL.out && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, get done() { return all; }, get list() { return list; }, pets };
+  return { on, off, ui, swap, say, fart, size, sit, seat, lend, get hint() { return near_ && !HOOPS.on && !S.carry && !BRAWL.foe && !BRAWL.out && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, get done() { return all; }, get list() { return list; }, pets };
 })();

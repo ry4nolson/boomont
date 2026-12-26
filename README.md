@@ -170,6 +170,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `perks.js` tacos and car washes
 - `crawdad.js` the crawfish guy and his stand
 - `tamale.js` the tamale truck and its fifteen flags
+- `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
 - `four.js` the big 409s on the roofs, and 4:09
@@ -337,7 +338,7 @@ before and after: `plans/refinery-before-after.jpg`
 
 ## bad roads
 
-on purpose. real boomont streets are tan concrete slabs held together with tar. `made()` in world.js picks what a road is made of and how old it is, and packs that in one number: neighborhood concrete (the worst), big road, asphalt, interstate (the best of the bunch, you still have to drive on it), mlk, and the dark ring road at the mall. the `o.lane` part of shaders.js draws it: slabs, joints, sealed cracks, shattered slabs, broken corners, patches, potholes and puddles. `bad` in there is the one number to turn up or down. `TEX.tar` is the crack picture: red is tar, green is shattered, blue is pebbles.
+on purpose. real boomont streets are tan concrete slabs held together with tar. `made()` in world.js picks what a road is made of and how old it is, and packs that in one number: neighborhood concrete (the worst), big road, asphalt, interstate (the best of the bunch, you still have to drive on it), mlk, the dark ring road at the mall, and calder, which is old gray asphalt. the `o.lane` part of shaders.js draws it: slabs, joints, sealed cracks, shattered slabs, broken corners, patches, potholes and puddles. `bad` in there is the one number to turn up or down. `TEX.tar` is the crack picture: red is tar, green is shattered, blue is pebbles.
 
 the potholes and cracks don't change how anything drives. the curbs on the big roads do, see "curbs".
 
@@ -358,7 +359,7 @@ the map file draws a curve as a few straight pieces. `smooth()` in core.js round
 
 ## curbs
 
-the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown and so on) have real sidewalks, 18 cm up, that you bump over. neighborhood streets keep the flat ones. so do feeders and a couple of country roads (`NO_WALK` in core.js), they've got ditches.
+the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown and so on) have real sidewalks, 18 cm up, that you bump over. neighborhood streets keep the flat ones. so do feeders and a couple of country roads (`NO_WALK` in core.js), they've got ditches. calder west of old town has nothing at all, the grass starts where the road stops.
 
 `kerbAt(x, y)` in core.js is the whole thing: 0 is the street or the grass, 1 is up on the walk. world.js draws from it (`lip` is the curb, `walkway` is the walk and the grass behind it) and everything else asks it, so what you see is what you hit. it ramps down at driveways, side streets, lots, train tracks and corners. `groundAt().z` doesn't include it, so add `kerbAt(x, y) * CURB` if you're standing something on the ground. props do that by themselves.
 
@@ -394,7 +395,7 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 ## road work
 
-the whole city's torn up and all of it opens sometime around 2030. there are about 430 work zones: every stretch of interstate with room for one, spots on the big streets, and holes by the curb all through the neighborhoods. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
+the whole city's torn up and all of it opens sometime around 2030. there are about 530 work zones, counting the loop and slumbertown: every stretch of interstate with room for one, spots on the big streets, and holes by the curb all through the neighborhoods. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
 
 ![road work](plans/road-work.jpg)
 
@@ -623,6 +624,8 @@ lil' woozy's is on the end of a strip on felon, and poor decisions is a two stor
 
 all of it's `web/brawl.js`. who you fight and how hard they hit is `FOES`, the spots are `BARS`. anybody in the lot has `p.brawl`, and `hurt` in game.js turns them back into a regular person first, so guns and cars work like always. it's only on your screen, friends don't see your fight. `node tools/brawlcheck.js` watches one at both bars, wins five, loses one on purpose and scares everybody off, in under a minute. picture: `plans/bar-fights.jpg`.
 
+calder west of old town (it's "colder" in the game) is built to look like the real one: one skinny lane each way, no curb, big oaks reaching over from both sides, a wall of vines and brush, then shops, then somebody's back fence, then woods again. `tools/calder.py` makes the road skinny, it runs after `loop.py`. the piece by the light at downleaux stays wide and the curb quits right after it. any road with `back` on it gets this treatment, and the two numbers say how far down calder each end is, in meters from the east. everything growing on it is in `web/calder.js`, in lists that go by that distance: `BRUSH`, `OAKS`, `FENCES`, `MYRTLE`. it stays out of driveways, side streets and lots by itself. the shops with the shingles, the white building with the porches, the red and white tower behind scratch-off city and the barriers on the little bridge are in there too. what's where along it is our guess. picture: `plans/calder.jpg`
+
 the corner of 11th hour and i-10 has famished hamish's, a bar and grill, and whispering overpass, the apartments behind it. people asked for that corner. both places are made up, and so are the names. `tools/eleventh.py` puts them on the map, it runs after `brutus.py`. two plain stores and a little loop road made room. everything else is `web/eleventh.js`: `hamish` is the bar, `wing` is one apartment building (doors off a walk, stairs in the middle, and `bad` is the one door that doesn't match) and `pool` is the pool. nobody cleans it. the buildings are 1, 2 and 4. on a phone the signs go in the bar's own spot in the big picture of tall signs, same as big brutus. the clean plate on the roof is how you find the bar from straight above, and eating there works like the tacos do. jokes are on the pool, the landlord and the trucks, not on whoever lives there. `plans/eleventh.jpg` is what it looks like.
 
 all your bad sides is a 360 photo booth on laurel by the interstate. it's made up, and so's the name. stop on the round platform, in a car or on foot, and time slows down, the camera goes around you twice and the arm shoots fake money at you. it works with missions off. there's no map tool to run, `web/booth.js` builds all of it, and its signs use their own spot in the big picture of tall signs. the arm always stays on the far side from you so you can't run into it. `plans/booth.jpg` is what it looks like.
@@ -800,7 +803,7 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`. nothing can hurt them.
 
-how they move is `gait` in crew.js, all worked out, no clips. each paw gets a spot on the ground, stays on it while the body goes over, and the leg bends to fit. they walk, trot or run depending on how fast that is for their size, so little maloo keeping up with you is running at a speed big maloo walks. the back folds and stretches at a run and they lean into turns. the flat out run is copied off a video of the real maloo. whoever's riding is `ride` in people.js: legs around the ribs, hands on the neck, and the back bends till the hands get there. the pets' bones and what skin goes with which are in `tools/crew/pets.mjs`. the top joint of each leg sits way up in the body like on a real one, so the shoulder and the hip move too. change something in there, run `node tools/crew/pets.mjs` and it redoes the models already in the game. `tools/crew/collar.py` makes maloo's collar orange, run it after pack.mjs. louis can't reach, he just stands there. run `node tools/petcheck.js` after touching any of it.
+how they move is `gait` in crew.js, all worked out, no clips. each paw gets a spot on the ground, stays on it while the body goes over, and the leg bends to fit. they walk, trot or run depending on how fast that is for their size, so little maloo keeping up with you is running at a speed big maloo walks. the back folds and stretches at a run and they lean into turns. the flat out run is copied off a video of the real maloo. he also farts every minute or so (`fart` in crew.js, the sound's in audio.js) and people behind him leave. whoever's riding is `ride` in people.js: legs around the ribs, hands on the neck, and the back bends till the hands get there. the pets' bones and what skin goes with which are in `tools/crew/pets.mjs`. the top joint of each leg sits way up in the body like on a real one, so the shoulder and the hip move too. change something in there, run `node tools/crew/pets.mjs` and it redoes the models already in the game. `tools/crew/collar.py` makes maloo's collar orange, run it after pack.mjs. louis can't reach, he just stands there. run `node tools/petcheck.js` after touching any of it.
 
 sara's purse is `web/purse.js`. `OWN` says who carries one. punch swings it, slower than a fist, and it gets everybody in front of you. after dark it throws spots of light on the ground. `CHAIR` is where she sits at HELL, `raise` builds the chair and the backup purses, and `lounge` is how she sits. run `node tools/pursecheck.js` after touching any of it.
 

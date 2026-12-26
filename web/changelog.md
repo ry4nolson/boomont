@@ -6,15 +6,18 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- there's a lot more road work. they also started a new interchange by i-10 and the eastex. it's columns.
+- flags. there weren't any and now they're everywhere: porches, schools, banks, gas stations, and two really big ones.
+- boomont's got water towers. four of them. they come down if you hit them hard enough.
+- half the neighborhood's for sale by ream ass realty. plumber's crack supply and scrotum internet opened up too, and they all bought billboards.
+- colder's the real road now, west of the old part of town. skinny, no curb, oaks over the top, and vines right up to the paint. good luck passing anybody.
+- the science fair got rebuilt to look like it should: one big gable with a carport under it, a dragonfly on the wall that's as wide as a car, and a butterfly up top. the boat and the cats made it.
+- maloo farts now. the real one does too, a lot. don't stand behind him.
 - there's a loop. 409, 12 miles, all of it up in the air, all the way around boomont. get on from 69, i-10 or cardinal. most of the exits go to towns that aren't there yet.
 - the first one that is: slumbertown, straight up 69. it's got a dome with a night cap on, a water tower, a lot of pine trees and a place that's been coming soon for a month. it's open.
 - maloo runs like the real maloo now. we watched a video of him flat out and copied it, one paw at a time. moon got it too and nobody asked moon.
 - there's a big concrete BMT out front of the basketball court on old downleaux, in a brick flower bed. the hoa says it's a gift. hit it hard enough and the letters go over one at a time.
 - wilco park is raunchy park now. same court, same hoa.
-- there's a lot more road work. they also started a new interchange by i-10 and the eastex. it's columns.
-- flags. there weren't any and now they're everywhere: porches, schools, banks, gas stations, and two really big ones.
-- boomont's got water towers. four of them. they come down if you hit them hard enough.
-- half the neighborhood's for sale by ream ass realty. plumber's crack supply and scrotum internet opened up too, and they all bought billboards.
 - maloo's collar is orange now, like his real one.
 - that giant lake by downtown is gone. it was never real. it's just the river now, with woods on the other side, and there's a reason we needed the room.
 - and there isn't a strip of mud running down the middle of it anymore.
