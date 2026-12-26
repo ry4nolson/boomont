@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- picking who you play as makes sense now if you don't know any of us. it says who's real, who's made up, and that you can switch any time.
 - there's a lot more road work. they also started a new interchange by i-10 and the eastex. it's columns.
 - flags. there weren't any and now they're everywhere: porches, schools, banks, gas stations, and two really big ones.
 - boomont's got water towers. four of them. they come down if you hit them hard enough.
