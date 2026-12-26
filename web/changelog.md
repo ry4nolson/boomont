@@ -6,6 +6,9 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- the science fair is methica's lab again.
+- picking who you play as makes sense now if you don't know any of us. it says who's real, who's made up, and that you can switch any time.
+- awful house is open. there's two of them, right across i-10 from each other, and each one's sign says the other one's better. they never close. get some hash browns, and after 11 at night somebody's fighting in the parking lot. there's one in avoider too.
 - there's a guy in avoider selling tamales out of a truck with fifteen flags on it. no two of them agree. the tamales are good. don't ask about the flags.
 - it gets dark like it gets dark now. the sun goes all the way down, the sky takes its time, and the street lights and windows come on one at a time. it used to flip like somebody hit the switch. mornings too.
 - the menu can skip to sunrise, noon, sunset or night. you get to watch the sun go over. friends in your game go with you.
@@ -14,11 +17,12 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - flags. there weren't any and now they're everywhere: porches, schools, banks, gas stations, and two really big ones.
 - boomont's got water towers. four of them. they come down if you hit them hard enough.
 - half the neighborhood's for sale by ream ass realty. plumber's crack supply and scrotum internet opened up too, and they all bought billboards.
+- danile opened a delivery station out on waldon't. the vans are all over town now, throwing boxes at people's houses. your package was delivered, they've got a picture. run one over and find out what it was.
 - the rest of the towns are open. port anger, port nachos, noperland, gropes, grudge city, ernge and avoider, all off the loop, all real streets with worse names. 69 ends in port anger now instead of nowhere.
 - things to go look at: a windmill in noperland, a nacho in port nachos, a very big nut in gropes, a very big ernge in ernge, and a bridge at grudge city that's way too nice for grudge city.
 - there's a loop. 409, 12 miles, all of it up in the air, all the way around boomont. get on from 69, i-10 or cardinal. it goes right through the middle of every town.
 - colder's the real road now, west of the old part of town. skinny, no curb, oaks over the top, and vines right up to the paint. good luck passing anybody.
-- the science fair got rebuilt to look like it should: one big gable with a carport under it, a dragonfly on the wall that's as wide as a car, and a butterfly up top. the boat and the cats made it.
+- methica's lab got rebuilt to look like it should: one big gable with a carport under it, a dragonfly on the wall that's as wide as a car, and a butterfly up top. the boat and the cats made it.
 - maloo farts now. the real one does too, a lot. don't stand behind him.
 - the first one that is: slumbertown, straight up 69. it's got a dome with a night cap on, a water tower, a lot of pine trees and a place that's been coming soon for a month. it's open.
 - maloo runs like the real maloo now. we watched a video of him flat out and copied it, one paw at a time. moon got it too and nobody asked moon.
@@ -34,7 +38,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - big mama wanted more lights. there's three times as many now, in every color: on the roof, down the fence, around the trees and all through the jungle out front. go at night.
 - three tattoo shops. one's on felon, one's in old town, one's downtown. walk up to the door, pick something dumb, pick where it goes, and you're stuck with it. one of them can't spell. there's a laser if you chicken out.
 - big mama's house is purple now, with string lights all over it and an eight foot wood fence around the back. she asked for it.
-- there's a jacked up green golf cart in the driveway at the science fair. take it. it's always back when you come back.
+- there's a jacked up green golf cart in the driveway at methica's lab. take it. it's always back when you come back.
 - the game can't get stuck on the black screen anymore. if a file won't come down it tries again, and if it still won't, it says why and gives you a button. if your graphics card quits, you go right back to where you were.
 - some of the cars grew beards. half the police have mustaches. there's also a giant bottle by the interstate and nobody will say what's in it.
 - the game calls you with jobs now. tap the button and you're on it, or ignore it and keep driving. do all 11 and you win, for real, with fireworks. the ones you already did count.
