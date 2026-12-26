@@ -311,6 +311,10 @@ a store with a parking lot faces the lot (`lotSide`). the sides nobody comes in 
 
 wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
 
+**day into night.** a whole day is 20 minutes, and it takes about two of them to get dark. it's four little tables at the top of render3d.js, by the hour. `DAY` is the light and the colors, `DARK` is how dark it counts as (lamps, windows, headlights and stars all go by that one, not by how strong the sun is), `GLOW` is the light in the sky around the sun, and `ROOM` is which reflection it's using. there are only five of those pictures and swapping them used to flip the whole town dark in one frame, so `bounce()` scales the light coming off them to match right before and right after a swap. two rules if you change any of it: the sun has to be at 0 when it trades places with the moon (`UP` and `DOWN`), and nothing gets to go by `env.hour > something` if you can see it happen.
+
+"skip to" in the pause menu runs the clock ahead in a few seconds (`skip` and `leapTo` in main.js). it won't during a job. with friends around it goes to whoever's clock it is and everybody follows.
+
 **the top level.** `top` in `Q` (main.js) is for computers with room to spare. it gets shadows twice as sharp and sun shafts (`RAY_FRAG`, a quarter size pass that walks from every pixel toward the sun and counts open sky). phones start one level down and don't pay for any of it. the daytime color grade is in `COMPOSITE_FRAG` and everybody gets that one, it's about free.
 
 **contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on. only the top level has it. phones start one level down, and reading the depth back costs them a lot, so there the dark patch under each car (`under` in render3d.js) gets bigger instead. the driver's seat skips it.
