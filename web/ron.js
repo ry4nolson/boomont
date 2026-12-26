@@ -37,15 +37,20 @@ const RON = (() => {
   const PARK = [{ n: "city hall", x: 711, y: 462 }, { n: "marked casket", x: -3031, y: 300 }, { n: "downtown", x: 236, y: 313 }, { n: "one open register", x: -2462, y: -1330 }];
   let spots = null, him = null, truck = null, ribbon = null, mat = null, talk = null, rest = 0, lookT = 0, jump = 0, lx = 0, ly = 0, cut = 0, back = null; const bags = {};
   const find = () => CORKY.find(1100, CORKY.spots);
-  const who = (x, y, o) => Object.assign(makePerson(x, y), { who: "long", kit: "ron", safe: 1, tall: 1.07, wide: 1, shirt: "#1b2442", pants: "#1b2442", locks: "#dedcd6" }, o);
+  const who = (x, y, o) => Object.assign(makePerson(x, y), { who: "ron", safe: 1, tall: 1.03, wide: 1, shirt: "#1b3a8c", pants: "#1b3a8c" }, o);
 
   // arm out, phone up. q is where every bone points (people.js), grip's the hand that goes with the phone
   function selfie(q, grip) {
     const t = U.uT.value, w = Math.sin(t * 0.7) * 0.05, set = (b, x, y, z) => { const l = Math.hypot(x, y, z), X = x / l, Y = y / l, Z = z / l, W = 1 - X, k = Math.hypot(Z, Y, W); q[b * 4] = 0; q[b * 4 + 1] = Z / k; q[b * 4 + 2] = -Y / k; q[b * 4 + 3] = W / k; };      // from straight out to his right, the shortest way around
     set(12, 0.02, -0.25 + w, 1); set(13, 0.3, 0.55 + w, 1); q.set(grip, 56); q.set(grip, 60);
+    if (!talk) return; const left = (b, x, y, z) => { const l = Math.hypot(x, y, z), X = x / l, Y = y / l, Z = z / l, W = 1 + X, k = Math.hypot(Z, Y, W); q[b * 4] = 0; q[b * 4 + 1] = -Z / k; q[b * 4 + 2] = Y / k; q[b * 4 + 3] = W / k; }, s = Math.sin(t * 3.1), c = Math.sin(t * 4.7 + 1);      // the other one, talking
+    left(7, 0.35, -0.8 + c * 0.1, 0.5); left(8, -0.15 + s * 0.3, 0.45 + c * 0.35, 0.8); left(9, -0.1 + s * 0.4, 0.6 + c * 0.4, 0.7); left(10, -0.1 + s * 0.4, 0.6 + c * 0.4, 0.7);
   }
+  hooks.ready.push(() => FOLK.lend("ron", "long", () => him || truck));      // his own body comes down when you get close (people.js)
+  // talking. one hand's got the scissors and the other one's all over the place
+  const wave = t => { const a = Math.sin(t * 3.1), b = Math.sin(t * 4.7 + 1); return { q: 9, look: b * 0.05, turn: a * 0.1, R: { p: [-0.27 - a * 0.05, 1.02 + b * 0.05, 0.27], n: [1, 0, 0], f: [-0.15, 0.1 + b * 0.15, 1], q: 10 }, L: { p: [0.32 + a * 0.11, 1.17 + b * 0.13, 0.33 + a * 0.05], n: [-0.4, 0.9, 0.2], f: [0.35 + a * 0.4, 0.35 + b * 0.3, 1], q: 10 } }; };
   // both hands on the big scissors, and he snips at nothing
-  function snip(p, a, set, aim, K) { const t = U.uT.value, w = Math.max(0, Math.sin(t * 1.1)) * Math.sin(t * 9) * 0.02; BALLIN.pose(p, a, K, p.off || p.down ? null : { q: 9, R: { p: [-0.09, 1.08 + w, 0.36], n: [1, 0, 0], f: [0.1, 0.12, 1], q: 20 }, L: { p: [0.12, 1.07 - w, 0.36], n: [-1, 0, 0], f: [-0.25, 0.1, 1], q: 20 } }); }
+  function snip(p, a, set, aim, K) { const t = U.uT.value; if (talk && p === him && !p.off && !p.down) return BALLIN.pose(p, a, K, wave(t)); const w = Math.max(0, Math.sin(t * 1.1)) * Math.sin(t * 9) * 0.02; BALLIN.pose(p, a, K, p.off || p.down ? null : { q: 9, R: { p: [-0.09, 1.08 + w, 0.36], n: [1, 0, 0], f: [0.1, 0.12, 1], q: 20 }, L: { p: [0.12, 1.07 - w, 0.36], n: [-1, 0, 0], f: [-0.25, 0.1, 1], q: 20 } }); }
 
   // two gold posts and a red ribbon with a bow. one of them, and it moves to wherever he is
   function tape() {

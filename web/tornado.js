@@ -1,10 +1,10 @@
-// the tornado. a little music place on 11th hour by i-10, with a stage out in the lot and a band that's too loud for it, 8 at night till 2.
+// the tornado. a little music place on 11th hour, north of i-10 and a ways past hamish's, with a stage out in the lot and a band that's too loud for it, 8 at night till 2.
 // you hear it before you see it. pull in and your ears ring for two minutes, and so does your horn: it shoves whatever's in front of you out of the way.
 // nobody in here is real, and neither are the bands. SONGS is where real local music goes, and nothing goes in it till whoever made it said yes.
 // to move the place, change C. `build` puts it on the map when the game loads, there's no map tool to run.
 "use strict";
 const TORNADO = (() => {
-  const NAME = "the tornado", C = { x: -921, y: -311 }, U_ = [0, -1], N = [-1, 0], W = 5.2, D = 15, H = 4.6, OPEN = 20, CLOSE = 2, LOUD = 120;      // u is up the street, n is out toward it. half as wide and half as deep as it is, and how tall
+  const NAME = "the tornado", C = { x: -963.5, y: -1195 }, U_ = [0, -1], N = [-1, 0], W = 5.2, D = 15, H = 4.6, OPEN = 20, CLOSE = 2, LOUD = 120;      // u is up the street, n is out toward it. half as wide and half as deep as it is, and how tall
   const at = (u, n) => ({ x: C.x + U_[0] * u + N[0] * n, y: C.y + U_[1] * u + N[1] * n }), OUT = Math.atan2(N[0], -N[1]), ALONG = Math.atan2(U_[1], U_[0]), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
   const LOT = [-42, W, -D, 22], WAY = -33, STAGE = { u: -18, n: -9.6, w: 9.6, d: 6.4, h: 1 }, MID = at(STAGE.u, STAGE.n), SPOT = at(-27, 12.5), POLE = { u: 4.5, n: 20.5, z: 6.6 }, STALLS = [-11, -8, -5, -2, 1, 4];
 

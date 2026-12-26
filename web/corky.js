@@ -97,8 +97,9 @@ const CORKY = (() => {
     const t = U.uT.value, w = Math.sin(t * 2.3) * 0.5 + 0.5, on = p.off || p.down ? null : { q: 9, R: { p: [-0.07, 1.5 + Math.sin(t * 0.9) * 0.015, 0.4], n: [1, 0, 0], f: [0.06, -0.22, 1], q: 30 }, L: Math.sin(t * 0.43) > -0.1 ? { p: [0.27, 1.12 + w * 0.12, 0.5], n: [0, -1, 0], f: [-0.15, -0.35, 1], q: 14 } : { p: [0.24, 0.98, 0.16], n: [-1, 0, 0], f: [0, -0.3, 1], q: 14 } };
     BALLIN.pose(p, a, K, on);
   }
+  hooks.ready.push(() => FOLK.lend("corky", "long", () => him));      // his own body comes down when you get close (people.js)
   const drop = () => { const i = people.indexOf(him); if (i >= 0) people.splice(i, 1); him = null; talk = null; };
-  function put(s) { him = makePerson(s.x, s.y, { who: "long", kit: "corky", oils: "corky", safe: 1, tall: 1, wide: 1.12, job: "stand", look: s.a, a: s.a, bend: film, shirt: "#c9b88e", pants: "#2f3d57", locks: "#4a2413" }); him.home = [s.x, s.y]; him.was = him.hp; him.s = s; people.push(him); talk = null; rest = 0; }
+  function put(s) { him = makePerson(s.x, s.y, { who: "corky", oils: "corky", safe: 1, tall: 1.05, wide: 1, job: "stand", look: s.a, a: s.a, bend: film, shirt: "#c9b88e", pants: "#2f3d57" }); him.home = [s.x, s.y]; him.was = him.hp; him.s = s; people.push(him); talk = null; rest = 0; }
 
   function person(dt) {
     jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; rest -= dt; if (DEMO.on || STRESS.on) return drop(); if (!spots) spots = find();
