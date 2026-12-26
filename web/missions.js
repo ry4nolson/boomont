@@ -122,7 +122,7 @@ const MISSIONS = (() => {
         const leg = (a, b, k = 16.5) => drivetime(a, b, k), have = () => m.items.filter(i => i.on || i.fly && i.fly.into).length;
         const TALK = [[5.2, "boss: i put some barrels in the ground around town. for safekeeping."], [8.8, "you: what's in them?"], [11, "boss: the label said don't open it. i respected that."], [14.4, "boss: the state calls it dumping. i call it planting."], [17.8, "you: what'd you think was gonna grow?"], [20.2, "boss: so far, lawyers."]];
         const FOUND = ["one. it's warm. that's probably fine.", "two. right by the sheriff's office. nobody looks there.", "three. the radio's picking up a ball game from 1974.", "that's all four. you can see your bones. they look good."];
-        m.vital = v; m.leak = m.hit = m.c = m.drip = m.up = 0; m.t = 45 + leg(v, dig[0]); env.hour = 20.9; S.cap = S.slip = 2; HUD.fade();
+        m.vital = v; m.leak = m.hit = m.c = m.drip = m.up = 0; m.t = 45 + leg(v, dig[0]); env.hour = 21.4; S.cap = S.slip = 2; HUD.fade();
         const hum = dt => {
           const was = m.c; m.c += dt; for (const [t, s] of TALK) if (was < t && m.c >= t) HUD.toast(s, 3.3);
           if (!old.down) { Object.assign(old, { x: old.home.x, y: old.home.y, vx: 0, vy: 0, amp: 0 }); old.a = Math.atan2(car.x - old.x, old.y - car.y); }

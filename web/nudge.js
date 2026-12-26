@@ -41,7 +41,7 @@ const NUDGE = (() => {
     $("w-t").textContent = `all ${n} jobs. boomont's yours. nobody else wanted it.`; $("w-p").textContent = `the county sent $409. that was the whole budget.`; $("won").className = ""; $("won").hidden = false; $("hud").hidden = true; HUD.toast("", 0.01); HUD.fade(); SFX.clear(); SFX.win(); title();
   }
   function party(dt) {
-    const w = show, was = w.t; w.t += dt; Object.assign(env, { hour: 21.2, cloudy: 0, rain: 0, wet: 0, flood: 0, flash: 0, grey: 0, hurt: 0, forced: null, floodTo: 0 });
+    const w = show, was = w.t; w.t += dt; Object.assign(env, { hour: 21.7, cloudy: 0, rain: 0, wet: 0, flood: 0, flash: 0, grey: 0, hurt: 0, forced: null, floodTo: 0 });
     Object.assign(player, { ...AT, z: groundAt(AT.x, AT.y).z, a: Math.PI, vx: 0, vy: 0, amp: 0, down: 0, hidden: 0, hp: 100, pose: w.t > 0.8 ? 2 : 0 });
     for (const q of w.crowd) { const hop = Math.max(0, Math.sin(w.t * 6 + q.r)); Object.assign(q.p, { x: q.x, y: q.y, vx: 0, vy: 0, amp: 0, down: 0, hidden: 0, flee: 0, up: hop * 0.16, pose: Math.sin(w.t * 0.9 + q.r) > -0.5 ? 2 : 0 }); }
     if ((w.roar -= dt) < 0) { w.roar = 1.6 + Math.random() * 1.6; SFX.cheer(AT.x, AT.y, 0.8); }
