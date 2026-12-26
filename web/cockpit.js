@@ -28,12 +28,16 @@ const COCKPIT = (() => {
     // no doors and no roof lining. what you see around you is the outside of it, so all this makes is the dash, the bench and the windshield
     sxs: { eye: [-0.34, 0.235, 0.42], wheel: [0.175, 0.62, 0.36, 0.44], g: "analog", look: { top: [0x232426, 0.1], face: [0x2b2c2e, 0.12], accent: [0x3a3b3d, 0.3], seat: [0x1b1b1d, 0.2], seat2: [0x161617, 0.2], floor: [0x1c1b1a, 0.02] }, spokes: 3, column: 1, open: 0.45 },
     cart: { eye: [-0.27, 0.33, 0.55], wheel: [0.165, 0.9, 0.42, 0.47], g: "analog", look: { top: [0x2b2c2d, 0.1], face: [0x2b2c2d, 0.12], accent: [0x3a3b3d, 0.3], seat: [0xb79a70, 0.2], seat2: [0x7d6442, 0.2], floor: [0x232324, 0.02] }, spokes: 3, column: 1, open: CART.FLOOR },      // open is how high the floor is
+    creek: { eye: [-0.34, 0.235, 0.42], wheel: [0.175, 0.62, 0.36, 0.44], g: "analog", look: { top: [0x232426, 0.1], face: [0x2b2c2e, 0.12], accent: [0x3a3b3d, 0.3], seat: [0x2a2b2e, 0.2], seat2: [0x161617, 0.2], floor: [0x1c1b1a, 0.02] }, spokes: 3, column: 1, open: 0.45 },
+    earlybird: { eye: [-0.27, 0.33, 0.55], wheel: [0.165, 0.9, 0.42, 0.47], g: "analog", look: { top: [0x2b2c2d, 0.1], face: [0x2b2c2d, 0.12], accent: [0x3a3b3d, 0.3], seat: [0xd9d2be, 0.2], seat2: [0xa89f88, 0.2], floor: [0x232324, 0.02] }, spokes: 3, column: 1, open: CART.STREET },
   };
   // the bus wasn't made with a cab() of its own, so here's one the right size. the rat rod's is the same one it wears outside, with fewer pieces
   const OWN = {
     ratrod: m => RATROD.cab(m),
     sxs: m => SXS.cab(m),
     cart: m => CART.cab(m),
+    creek: m => SXS.cab(m),
+    earlybird: m => CART.cab(m, CART.LOW),
     bus: m => CARS.cab(m, { zf: -3.5, zr: 4.95, w: 1.19, Rf: 0.1, Rr: 0.1, nf: 9, nr: 9, bot: () => 1.5, top: () => 2.74, front: [[0, 0], [0.72, 0.03], [1, 0.1]], rear: [[0, 0], [1, 0.05]], side: [[0, 0], [0.7, 0.02], [0.9, 0.08], [1, 0.3]], g0: 0.08, g1: 0.72, wins: Array.from({ length: 9 }, (_, i) => [-3.3 + i * 0.9, -2.52 + i * 0.9, -3.3 + i * 0.9, -2.52 + i * 0.9, "G", "p"]), rx: 0.6, wx: 0.95, wipe: [] }),
   };
   const SIDEM = { bus: [1.36, 1.86, -3.6, 0.1, 0.17], van: [1.13, 1.42, -1.3, 0.1, 0.17], stepvan: [1.2, 1.615, -2.04, 0.06, 0.165], truck: [1.2, 1.77, -2.67, 0.065, 0.17], swat: [1.29, 1.79, -1.36, 0.045, 0.14], ratrod: [0.888, 0.905, -0.285, 0.085, 0.055] };
