@@ -800,7 +800,7 @@ a slick car doesn't get its grip back till it's done sliding. then `shaken` puts
 
 ## popups
 
-`web/pops.js`. on a phone nothing's allowed on you, your car or what you're riding, the road in front of you or a button. it knows where all of those are on the screen, tries every spot, and takes the closest clear one. so a new button or a new phone size doesn't need its own rule.
+`web/pops.js`. on a phone nothing's allowed on you, your car or what you're riding, the road in front of you, a button, the clock or your money. it knows where all of those are on the screen, tries every spot, and takes the closest clear one. so a new button or a new phone size doesn't need its own rule.
 
 - one at a time: whatever you just did, then a post, then the radio. a new instruction gets four seconds to itself first. on a job the instruction can share.
 - they go away up to 1.7 times faster the faster you're going, except on a job. one that's too long for a short screen shows three lines, then the rest.
@@ -808,7 +808,7 @@ a slick car doesn't get its grip back till it's done sliding. then `shaken` puts
 - `HUD.toast` is for things you need to know. `HUD.chat` is for people talking and place names. chat never knocks out a toast. it says true if it got said, so anybody with more than one line waits for that instead of losing one (`HUD.cut` means a toast knocked it out early, so say it again). it's off with popups on "just what matters" in the pause menu. so are the posts, the radio captions (you still hear them) and people calling with jobs.
 - a shop, hoops, the crowbar and a computer screen keep everything where it always was.
 
-`node tools/popupcheck.js`, eight phone sizes, about three minutes. `node tools/popupcheck.js 393x660` for one.
+`node tools/popupcheck.js`, nine phone sizes, about three minutes. `node tools/popupcheck.js 393x660` for one.
 
 ## the missions
 
