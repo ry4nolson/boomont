@@ -87,6 +87,16 @@ const BUILDS = K => {
   const lotAt = (x, y) => query(x, y, x, y, "areas").some(q => q.k === "lot" && inPoly(x, y, q.p));
   function lotSide(Es) { const m = Math.max(...Es.map(e => e.l)); let E = null, best = 0.45; for (const e of Es) { if (e.blind || e.l < 12 || e.l < m * 0.45) continue; let k = 0; for (const t of [0.15, 0.4, 0.6, 0.85]) for (const d of [12, 22, 34]) if (lotAt(...at(e, e.l * t, d))) k += 1 / 12; k += 0.2 * (e.l / m - 1); if (k > best) { best = k; E = e; } } return E; }
 
+  // how much of each wall you'd see driving by: 1 is right up on a big road, 0 is nobody ever sees it. looks straight out from three spots on the wall for a road with nothing in the way
+  const BUSY = [0.6, 1, 1, 1, 0.9, 0.6, 0.4];
+  function seen(b, Es) {
+    const far = 66, segs = query(b.bb[0] - far, b.bb[1] - far, b.bb[2] + far, b.bb[3] + far, "segs").filter(s => s.r.c <= 6);
+    for (const E of Es) { E.see = 0; if (E.blind || E.l < 5) continue; for (const t of [0.2, 0.5, 0.8]) { const [x, y] = at(E, E.l * t, 1); let best = 0, bd = 0;
+      for (const s of segs) { const dx = s.bx - s.ax, dy = s.by - s.ay, k = E.nx * dy - E.ny * dx; if (Math.abs(k) < 1e-6) continue; const ax = s.ax - x, ay = s.ay - y, d = (ax * dy - ay * dx) / k, q = (ax * E.ny - ay * E.nx) / k; if (d < 0 || d > far || q < 0 || q > 1) continue; const v = BUSY[s.r.c] * (1 - d / 90); if (v > best) { best = v; bd = d; } }
+      if (best && clearLine(x, y, x + E.nx * bd, y + E.ny * bd)) E.see += best / 3; }
+      if (E.l >= 12 && E.see < 0.5) { let k = 0; for (const t of [0.2, 0.5, 0.8]) for (const d of [8, 16, 24]) k += lotAt(...at(E, E.l * t, d)); if (k > 1) E.see = 0.5; } }      // people park there, that counts
+  }
+
   // ---------------------------------------------------------------- houses
   const BRICKS = new Set(["brick", "awning", "apartment"]);
   function garage(E, u0, u1, hs, tc) { kit(E, u0, u1, 0.05, 2.25, 0.04, CELL.garage, hs % 3 ? W1 : [0.72, 0.62, 0.5]); bump(E, u0 - 0.14, u0, 0, 2.4, 0, 0.1, tc); bump(E, u1, u1 + 0.14, 0, 2.4, 0, 0.1, tc); bump(E, u0 - 0.14, u1 + 0.14, 2.25, 2.42, 0, 0.12, tc); }
@@ -137,9 +147,9 @@ const BUILDS = K => {
   const PAL = [[0.6, 0.12, 0.08], [0.09, 0.2, 0.4], [0.1, 0.3, 0.17], [0.62, 0.52, 0.36], [0.17, 0.17, 0.19], [0.55, 0.28, 0.1], [0.12, 0.34, 0.36]];
   const proud = (b, E, u0, u1, d) => (b.proud = b.proud || []).push([E.i, u0, u1, d]);
   // what kind of place it is, for the room behind the glass: 0 shelves, 1 somewhere to eat, 2 clothes, 3 an office, 4 closed down, 5 washers. shaders.js draws them, and it reads the kind out of r
-  const PLACE = [0, 1, 0, 3, 1, 2, 4, 5, 1, 0, 3, 4, 2], place = k => PLACE[Math.abs(k) % PLACE.length] * 16;
+  const PLACE = [0, 1, 0, 3, 1, 2, 4, 5, 1, 0, 3, 4, 2], place = (b, k) => { const v = PLACE[Math.abs(k) % PLACE.length]; return (b.sells ?? (b.signed && v === 4 ? 0 : v)) * 16; };      // if it's got its name up, it's open, and it's got the right stuff in it
   // glass and piers along a stretch of wall
-  function shopfront(b, E, u0, u1, y1, hs, o = {}) { const n = Math.max(1, Math.round((u1 - u0) / (o.bay || 3.4))), w = (u1 - u0) / n, pc = o.pier || [0.95, 0.9, 0.82], dn = o.doors || Math.max(1, Math.round(n / 6)); for (let i = 0; i < n; i++) { const a = u0 + i * w, dr = i % Math.ceil(n / dn) === (Math.ceil(n / dn) >> 1); kit(E, a + 0.1, a + w - 0.1, 0.02, y1, 0.03, dr ? CELL.shopdoor : CELL.shop, W1, (hs + i * 3) % 11 + place((hs >> 3) + (o.units ? Math.floor(i / o.units) * 5 : 0))); if (o.sill !== 0 && !dr) bump(E, a + 0.1, a + w - 0.1, 0, 0.42, 0, 0.09, mul(pc, 0.7), o.pm || "kit"); } for (let i = 0; i <= n; i++) { const a = clamp(u0 + i * w, u0 + 0.16, u1 - 0.16); bump(E, a - 0.16, a + 0.16, 0, y1 + 0.05, 0, 0.2, pc, o.pm || "kit"); } E.res.push([u0, u1]); }
+  function shopfront(b, E, u0, u1, y1, hs, o = {}) { const n = Math.max(1, Math.round((u1 - u0) / (o.bay || 3.4))), w = (u1 - u0) / n, pc = o.pier || [0.95, 0.9, 0.82], dn = o.doors || Math.max(1, Math.round(n / 6)); for (let i = 0; i < n; i++) { const a = u0 + i * w, dr = i % Math.ceil(n / dn) === (Math.ceil(n / dn) >> 1); kit(E, a + 0.1, a + w - 0.1, 0.02, y1, 0.03, dr ? CELL.shopdoor : CELL.shop, W1, (hs + i * 3) % 11 + place(b, (hs >> 3) + (o.units ? Math.floor(i / o.units) * 5 : 0))); if (o.sill !== 0 && !dr) bump(E, a + 0.1, a + w - 0.1, 0, 0.42, 0, 0.09, mul(pc, 0.7), o.pm || "kit"); } for (let i = 0; i <= n; i++) { const a = clamp(u0 + i * w, u0 + 0.16, u1 - 0.16); bump(E, a - 0.16, a + 0.16, 0, y1 + 0.05, 0, 0.2, pc, o.pm || "kit"); } E.res.push([u0, u1]); }
   // the sides nobody comes in: piers, a steel door, roll up doors in back, a high window here and there
   function backs(b, S, E, hs, o = {}) {
     if (E.blind || E.l < 3) return; const { h, wc } = S, L = E.l, n = Math.max(1, Math.round(L / 7)), w = L / n, pc = o.pier || mul(wc, 0.92), pm = S.pm || "kit", mt = pm === "kit" ? S.wall : pm, gray = [0.55, 0.57, 0.56], long = L > 17 && h > 3.8 && h < 13;
@@ -159,26 +169,44 @@ const BUILDS = K => {
       else if (k === 7 && long && hs % 2) { bump(E, u - w / 2 + 0.7, u + w / 2 - 0.7, 2.75, 2.95, d, d + 1.3, o.col || [0.35, 0.36, 0.38]); kit(E, u - 1, u + 1, 0.05, 2.3, 0.06 + d, CELL.shopdoor, W1, (hs + i) % 9 + 48); } }
     const sp = long ? 3 : n; for (let i = 0; i < n; i += sp) { const u = i * w + 0.5; bump(E, u, u + 0.13, 0.15, h - 0.3, 0.12, 0.25, [0.75, 0.73, 0.7]); bump(E, u - 0.12, u + 0.25, h - 0.55, h - 0.2, 0.05, 0.3, [0.75, 0.73, 0.7]); }
   }
+  // a side you can see from the road that isn't the front: some glass, a door that sticks out on a long one, painted panels in between, a ledge over all of it
+  function side(b, S, E, hs, o = {}) {
+    const { h, wc } = S, L = E.l, n = Math.max(1, Math.round(L / 4.4)), w = L / n, fy = Math.min(3, h - 0.9), pc = o.pier || mul(wc, 0.92), col = o.col || mul(wc, 0.6), base = mul(pc, 0.7), pm = S.pm || "kit", pl = place(b, hs >> 3), dr = n > 2 ? (hs >> 1) % 2 ? 1 : n - 2 : n >> 1, out = L > 20 && h > 3.6 && clearOut(E, 1.2) ? 0.5 : 0;
+    for (let i = 0; i <= n; i++) { const u = clamp(i * w, 0.17, L - 0.17); bump(E, u - 0.17, u + 0.17, 0, h, 0, 0.16, pc, pm); }
+    for (let i = 0; i < n; i++) { const a = i * w + 0.17, c = a + w - 0.34;
+      if (i === dr) { if (out) { const H = h + 0.8; bump(E, a - 0.5, c + 0.5, 0, H, -0.5, out, mul(wc, 1.06), S.wall); bump(E, a - 0.65, c + 0.65, H, H + 0.25, -0.6, out + 0.12, o.cap || pc); proud(b, E, a - 0.5, c + 0.5, out); bump(E, a - 0.2, c + 0.2, fy + 0.1, fy + 0.4, out, out + 1.1, col); } kit(E, a, c, 0.02, fy, out + 0.03, CELL.shopdoor, W1, (hs + i * 3) % 11 + pl); }
+      else if ((i + hs) % 4 === 3 && n > 3) { bump(E, a + 0.35, c - 0.35, 0.6, fy, 0, 0.09, mix3(col, wc, 0.4)); }
+      else { kit(E, a, c, 0.42, fy, 0.03, CELL.shop, W1, (hs + i * 3) % 11 + pl); bump(E, a, c, 0, 0.42, 0, 0.09, base, pm); } }
+    for (const [a, c] of out ? [[0, dr * w - 0.33], [(dr + 1) * w + 0.33, L]] : [[0, L]]) if (c - a > 0.5) { const D = out ? 0.7 : 0.22; bump(E, a, c, fy + 0.1, fy + 0.4, 0, D, col); }
+    E.res.push([0, L]);
+  }
   function awning(E, u0, u1, y, D, col, stripe) { const n = stripe ? Math.max(4, Math.round((u1 - u0) / 0.55)) : 1, T = bucket("tarp"), f = (u, d, yy) => [...pt(E, u, d, yy), u / 4, d / 8]; for (let i = 0; i < n; i++) { const a = mix(u0, u1, i / n), c = mix(u0, u1, (i + 1) / n), cc = i % 2 ? [0.62, 0.6, 0.55] : col; T.quad(f(a, 0, y + 0.6), f(c, 0, y + 0.6), f(c, D, y), f(a, D, y), [E.nx * 0.4, 0.9, E.ny * 0.4], cc); T.quad(f(a, D, y), f(c, D, y), f(c, D, y - 0.28), f(a, D, y - 0.28), [E.nx, 0, E.ny], cc); } }
   const mix = (a, b, t) => a + (b - a) * t, mix3 = (a, b, t) => a.map((v, i) => mix(v, b[i], t));
   const clearOut = (E, D) => [0.08, 0.5, 0.92].every(t => { const [x, y] = at(E, E.l * t, D); return !buildingAt(x, y) && clearOfRoads(x, y, 0.1); });
   // a taller piece of the front, with depth, for names and doors
   function tower(b, E, u0, u1, h, d, mat, col, cap, gab, rc) { proud(b, E, u0, u1, d); bump(E, u0, u1, 0, h, -0.6, d, col, mat); if (gab) gablet(E, (u0 + u1) / 2, u1 - u0, -1.6, d, h, (u1 - u0) * 0.24, "shingle", rc, mat, col, cap); else { bump(E, u0 - 0.15, u1 + 0.15, h, h + 0.28, -0.75, d + 0.15, cap); bump(E, u0 - 0.07, u1 + 0.07, h - 0.5, h - 0.36, -0.6, d + 0.07, cap); } }
 
+  // which side's the front. a parking lot wins, then whatever road it used to be, unless some other side gets seen a lot more. the rest that get seen are marked show
+  function pick(b, S, was, area) {
+    const { Es } = S; seen(b, Es); const val = E => E.see * E.l; let F = !b.fuel && !S.big && area > 700 && lotSide(Es);
+    if (!F) { F = was; if (!S.big) for (const E of Es) if (E.l >= 5 && val(E) > (F ? val(F) : 0) * 1.6) F = E; }
+    const open = Es.filter(E => E !== F && !E.blind && E.l >= 6), show = open.filter(E => E.see > 0.24).sort((x, y) => val(y) - val(x)); if (show.length > 1 && show.length === open.length && show[show.length - 1].see < 0.6) show.pop();      // somebody's got to have the dumpsters
+    for (const E of show) E.show = 1; b.fronts = new Set(Es.filter(E => E === F || E.show).map(E => E.i)); return F;
+  }
   function store(b, S) {
-    const { p, h, hs, R, wall, wc, area, Es } = S, road = frontOf(b, Es, 5, 2), nr = road.nr, F = !b.fuel && !S.big && area > 700 && lotSide(Es) || road.E, col = PAL[(hs >> 3) % PAL.length], cap = TRIM[(hs >> 2) % 4], zone = SPOTS.where(b.cx, b.cy), row = (zone === "old town" || zone === "downturn") && area < 1700 && (!S.big || b.lm === COLON.CLUB); S.pm = wall === "brick" || wall === "awning" ? wall : "kit"; const pc = S.pm === "kit" ? mul(wc, 1.02) : wc;
+    const { p, h, hs, R, wall, wc, area, Es } = S, road = frontOf(b, Es, 5, 2), nr = road.nr, F = pick(b, S, road.E, area), col = PAL[(hs >> 3) % PAL.length], cap = TRIM[(hs >> 2) % 4], zone = SPOTS.where(b.cx, b.cy), row = (zone === "old town" || zone === "downturn") && area < 1700 && (!S.big || b.lm === COLON.CLUB); S.pm = wall === "brick" || wall === "awning" ? wall : "kit"; const pc = S.pm === "kit" ? mul(wc, 1.02) : wc;
     walls(p, 0, h, wall, wc, 3.2, hs % 57, false); if (!F) return deck(b, p, h, 0.6, wall, wc, cap, R); const open = clearOut(F, 2.6), fy = Math.min(3, h - 0.9);
-    if (b.fuel) fuel(b, F, nr, col, hs);
+    if (b.fuel) fuel(b, F, nr, col, hs); const rest = (E, o) => E.show ? side(b, S, E, hs, { ...o, cap }) : backs(b, S, E, hs, o);
     if (row && h > 3.4) {                         // main street: brick, a cornice, awnings, tall windows upstairs
       shopfront(b, F, 0.25, F.l - 0.25, fy, hs, { pier: mul(wc, 0.85), pm: S.pm, bay: 3, units: 3 + hs % 2 }); F.top = 1; bump(F, 0, F.l, fy + 0.08, fy + 0.5, 0, 0.24, cap); const up = h - fy - 1.1, nf = up > 2 ? Math.max(1, Math.round(up / 3.3)) : 0;
-      for (const E of Es) { if (E.blind || E.l < 3) continue; const n = Math.max(1, Math.floor(E.l / 2.5)); for (let f = 0; f < nf; f++) for (let i = 0; i < n; i++) windw(E, (i + 0.5) * E.l / n, 1.15, fy + 0.95 + f * up / nf, Math.min(1.9, up / nf - 1), CELL.sash, (hs + i * 3 + f * 5) % 13, { trim: cap, head: 1 }); if (E !== F) backs(b, S, E, hs, {}); }
+      for (const E of Es) { if (E.blind || E.l < 3) continue; const n = Math.max(1, Math.floor(E.l / 2.5)); for (let f = 0; f < nf; f++) for (let i = 0; i < n; i++) windw(E, (i + 0.5) * E.l / n, 1.15, fy + 0.95 + f * up / nf, Math.min(1.9, up / nf - 1), CELL.sash, (hs + i * 3 + f * 5) % 13, { trim: cap, head: 1 }); if (E !== F) rest(E, {}); }
       if (!nf && up > 0.7) for (let i = 0, n = Math.max(1, Math.round(F.l / 7)); i < n; i++) { const c = (i + 0.5) * F.l / n, w = F.l / n - 1.2; if (w > 1) { bump(F, c - w / 2, c + w / 2, fy + 0.75, h - 0.4, 0, 0.09, cap); bump(F, c - w / 2 + 0.16, c + w / 2 - 0.16, fy + 0.9, h - 0.55, 0, 0.12, col); } }
       const st = hs % 3, H = h + 0.7; deck(b, p, h, 0.7, wall, wc, cap, R); bump(F, 0, F.l, h - 0.25, h + 0.05, 0, 0.3, cap); bump(F, 0, F.l, H - 0.1, H + 0.22, 0, 0.42, cap); for (let i = 0, n = Math.round(F.l / 0.9); i < n; i++) bump(F, (i + 0.5) * F.l / n - 0.09, (i + 0.5) * F.l / n + 0.09, H - 0.42, H - 0.1, 0, 0.3, cap);
       if (st < 2) { const w = Math.min(F.l * 0.42, 6), c = F.l / 2; bump(F, c - w / 2, c + w / 2, H + 0.2, H + (st ? 1.1 : 0.85), -0.35, 0.12, wc, wall); bump(F, c - w / 2 - 0.12, c + w / 2 + 0.12, H + (st ? 1.1 : 0.85), H + (st ? 1.3 : 1.05), -0.45, 0.24, cap); } for (const u of [0.3, F.l - 0.3]) bump(F, u - 0.3, u + 0.3, H, H + 0.55, -0.4, 0.2, cap);
       if (open && hs % 4) awning(F, 0.4, F.l - 0.4, Math.min(fy, 2.75), 1.5, col, hs % 2); return;
     }
-    const others = () => { for (const E of Es) if (E !== F) backs(b, S, E, hs, { dock: area > 700, pier: pc, col }); };
-    const l = F.l, big = area > 1700 || l > 46, strip2 = l > 26 && !S.big && (S.signs || hs % 3);
+    const others = () => { for (const E of Es) if (E !== F) rest(E, { dock: area > 700, pier: pc, col }); };
+    const l = F.l, big = area > 1700 || l > 46, strip2 = l > 26 && !S.big && (S.signs || !b.signed && hs % 3);
     if (strip2 && open) {                         // strip mall: a covered walk down the front with taller bits over it
       shopfront(b, F, 0.3, l - 0.3, fy, hs, { pier: pc, doors: Math.max(2, Math.round(l / 8)), units: 3 }); others(); const D = 2.5, tile = hs % 3, m = tile === 0 ? "shingle" : "metal", mc = tile === 0 ? [0.9, 0.5, 0.36] : tile === 1 ? mul(col, 1.5) : [0.8, 0.82, 0.84], yy = Math.max(2.7, fy - 0.1);
       lean(F, 0, l, 0, Math.min(h + 0.5, yy + 1.5), D, yy, m, mc, cap, 0.3); proud(b, F, 0, l, 1.3); const n = Math.max(2, Math.round(l / 5)); for (let i = 0; i <= n; i++) { const u = clamp(i * l / n, 0.2, l - 0.2); post(F, u, D - 0.25, 0.8, yy, 0.24, cap); post(F, u, D - 0.25, 0, 0.8, 0.46, W1, "brick"); } bump(F, 0, l, 0, 0.15, 0, D, [1, 0.98, 0.94], "concrete");
@@ -186,7 +214,7 @@ const BUILDS = K => {
       return deck(b, p, h, 0.75, wall, wc, cap, R);
     }
     if (big) {                                    // big box: piers, a stripe, one or two entrances you can see from the freeway
-      for (const E of Es) if (E !== F) backs(b, S, E, hs, { dock: 1, pier: pc, col }); const n = Math.max(2, Math.round(l / 8)); for (let i = 0; i <= n; i++) { const u = clamp(i * l / n, 0.4, l - 0.4); bump(F, u - 0.4, u + 0.4, 0, h, 0, 0.28, pc, S.pm); } band(p, h - 1.1, h - 0.45, 0.14, col); band(p, 0, 0.9, 0.08, mul(wc, 0.72), S.pm, false);
+      for (const E of Es) if (E !== F) rest(E, { dock: 1, pier: pc, col }); const n = Math.max(2, Math.round(l / 8)); for (let i = 0; i <= n; i++) { const u = clamp(i * l / n, 0.4, l - 0.4); bump(F, u - 0.4, u + 0.4, 0, h, 0, 0.28, pc, S.pm); } band(p, h - 1.1, h - 0.45, 0.14, col); band(p, 0, 0.9, 0.08, mul(wc, 0.72), S.pm, false);
       const t = l > 60 ? 2 : 1, D = open ? 2.2 : 0.7; for (let i = 0; i < t; i++) { const c = t === 1 ? l * (hs % 2 ? 0.5 : 0.36) : l * (i ? 0.78 : 0.24), w = Math.min(13, l * 0.42), H = h + 1.9; proud(b, F, c - w / 2, c + w / 2, D); bump(F, c - w / 2, c + w / 2, 0, H, -1, D, mul(wc, 1.06), wall); bump(F, c - w / 2 - 0.2, c + w / 2 + 0.2, H, H + 0.35, -1.2, D + 0.2, cap); const G = { ...F, x: at(F, 0, D)[0], y: at(F, 0, D)[1], res: [] }; shopfront(b, G, c - w / 2 + 1, c + w / 2 - 1, Math.min(3.3, h - 1), hs, { pier: col, doors: 2, sill: 0, bay: 2.8 }); if (open) { bump(G, c - w / 2 + 0.4, c + w / 2 - 0.4, Math.min(3.4, h - 0.9), Math.min(3.8, h - 0.5), 0, 1.9, col); for (const e of [-1, 1]) post(G, c + e * (w / 2 - 0.7), 1.6, 0, Math.min(3.4, h - 0.9), 0.3, cap); } F.res.push([c - w / 2, c + w / 2]); }
       for (let i = 0; i < n; i++) { const u = (i + 0.5) * l / n; if (free(F, u - 2, u + 2)) windw(F, u, Math.min(4.4, l / n - 1.6), 0.9, Math.min(1.9, h - 2.4), CELL.wide, i % 9, { trim: cap, sill: 0 }); }
       return deck(b, p, h, 0.9, wall, wc, cap, R);
@@ -197,7 +225,7 @@ const BUILDS = K => {
       const rc = [[0.62, 0.2, 0.14], [0.32, 0.4, 0.3], [0.46, 0.4, 0.36], [0.3, 0.32, 0.36]][(hs >> 5) % 4], m = hs % 2 ? "metal" : "shingle"; Q.R.forEach(r => roof(Q, r, h, 0.5, k ? 1 : 0, m, rc, "stucco", wc, cap, 0.8)); for (const E of Es) proud(b, E, 0, E.l, 0.95); b.flatY = 0; b.signY = h + 0.6 + Math.max(...Q.R.map(r => Math.min(r[2] - r[0], r[3] - r[1]))) * 0.25; const w = Math.min(6, l * 0.5); if (open) { gablet(F, l / 2, w, -3, 1.9, Math.max(2.8, h - 0.5), w * 0.26, m, rc, "stucco", wc, cap); for (const e of [-1, 1]) post(F, l / 2 + e * (w / 2 - 0.3), 1.6, 0, Math.max(2.8, h - 0.5), 0.3, cap); proud(b, F, l / 2 - w / 2, l / 2 + w / 2, 2); } return;
     }
     if (k === 2 || k === 3) {                     // mansard: a skirt of shingles around the top
-      const o = inset(p, -0.75), t = h + 1.0; if (o) { const rc = [[0.5, 0.36, 0.28], [0.42, 0.2, 0.15], [0.34, 0.38, 0.36]][(hs >> 5) % 3]; slope(o, p, h - 0.75, t, "shingle", rc); band(p, h - 0.95, h - 0.73, 0.75, cap); deck(b, p, t - 0.5, 0.5, wall, wc, cap, R); proud(b, F, 0, l, 0.55); b.flatY = t - 0.5; } else deck(b, p, h, 0.75, wall, wc, cap, R); if (open) awning(F, l * 0.25, l * 0.75, Math.min(2.7, fy), 1.4, col, 0); return;
+      const o = inset(p, -0.75), t = h + 1.0; if (o) { const rc = [[0.5, 0.36, 0.28], [0.42, 0.2, 0.15], [0.34, 0.38, 0.36]][(hs >> 5) % 3]; slope(o, p, h - 0.75, t, "shingle", rc); band(p, h - 0.95, h - 0.73, 0.75, cap); deck(b, p, t - 0.5, 0.5, wall, wc, cap, R); for (const E of Es) proud(b, E, 0, E.l, 0.55); b.flatY = t - 0.5; } else deck(b, p, h, 0.75, wall, wc, cap, R); if (open) awning(F, l * 0.25, l * 0.75, Math.min(2.7, fy), 1.4, col, 0); return;
     }
     deck(b, p, h, 0.7, wall, wc, cap, R); { const y0 = fy + 0.5, y1 = h - 0.35, t = y1 - y0; if (t > 0.6) { bump(F, 0, l, y0 - 0.1, y0 + 0.06, 0, 0.16, cap); const m = Math.max(1, Math.round(l / 6)); for (let i = 0; i < m; i++) { const u = (i + 0.5) * l / m, w2 = l / m / 2 - 0.45; if (t > 2 && hs % 2) for (const e of [-0.5, 0.5]) windw(F, u + e * w2, 1.1, y0 + 0.5, Math.min(1.7, t - 0.9), CELL.sash, (hs + i * 3) % 13, { trim: cap, head: 1 }); else if (w2 > 0.6) { bump(F, u - w2, u + w2, y0 + 0.22, y1 - 0.1, 0, 0.07, cap); bump(F, u - w2 + 0.13, u + w2 - 0.13, y0 + 0.35, y1 - 0.23, 0, 0.1, (hs >> 2) % 3 ? mul(wc, 0.86) : mix3(col, wc, 0.35)); } } } }
     if (k === 4 || k === 0) { const w = Math.min(l * 0.55, 9), c = l * (hs % 2 ? 0.5 : 0.34); bump(F, 0, l, h + 0.1, h + 0.75, -0.3, 0.1, wc, wall); bump(F, c - w / 2, c + w / 2, h + 0.1, h + 1.7, -0.34, 0.22, wc, wall); bump(F, c - w / 2 - 0.12, c + w / 2 + 0.12, h + 1.7, h + 1.92, -0.45, 0.34, cap); proud(b, F, 0, l, 0.1); }      // false front
