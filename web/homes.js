@@ -4,7 +4,7 @@
 const HOMES = (() => {
   const P = PART, AT = { mama: [-1783, -382], fortress: [-2290, 1142], methica: [-1842, -676], plantation: [-2560, 1622], notok: [-1150, 1508], school: [-4080, 262], district: [-1008, 1240] };
   // labels only. the ones with a real sign out front are in places.js
-  const LABELS = [["big mama's house", ...AT.mama], ["the fortress", ...AT.fortress], ["methica's lab", ...AT.methica], ["the plantation house", ...AT.plantation]];
+  const LABELS = [["big mama's house", ...AT.mama], ["the fortress", ...AT.fortress], ["methica's lab", ...AT.methica], ["the plantation house", ...AT.plantation], ["No HOA", -2578, 768]];      // that last one is the house with the giant skeleton. it's built in yard.js and colossus.js
   const KINDS = ["hoop", "secucam", "floodlight", "tub", "carcover"];
   // letters out of little flat bricks, for the side of a bus
   const GLYPH = { b: ["110", "101", "110", "101", "110"], o: ["111", "101", "101", "101", "111"], m: ["101", "111", "111", "101", "101"], n: ["110", "101", "101", "101", "101"], t: ["111", "010", "010", "010", "010"], i: ["1", "1", "1", "1", "1"], s: ["111", "100", "111", "001", "111"], l: ["100", "100", "100", "100", "111"], v: ["101", "101", "101", "101", "010"], e: ["111", "100", "110", "100", "111"], c: ["111", "100", "100", "100", "111"], h: ["101", "101", "111", "101", "101"], d: ["110", "101", "101", "101", "110"], r: ["111", "101", "110", "101", "101"], " ": ["00", "00", "00", "00", "00"] };

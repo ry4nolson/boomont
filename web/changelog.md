@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - the game fits itself to your phone now. if it can't keep up it turns things down in a few seconds, not a minute, and remembers for next time. if your phone ran out of room and the page died, it comes back lighter.
+- the house with the giant skeleton has a name now. it's No HOA, and it's on the map, so you can tap it and go straight there.
 - the tornado's open, on 11th hour by i-10. there's a band out in the lot from 8 at night till 2, and you'll hear it before you see it. pull in for a minute and your ears ring. so does your horn, and for two minutes it moves traffic.
 - boomont's got a mayor. ron south. he's in his truck in a full suit filming himself, or he's cutting a ribbon on something that didn't need one. when corky posts about a problem, ron posts that it's going great.
 - corky's got his hat now, and the mustache to go with it. he's friendlier too. he still can't stand a pothole.
