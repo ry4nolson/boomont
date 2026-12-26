@@ -247,8 +247,9 @@ const LOAD = (() => {
   // done for. the game's not coming up without a reload
   function fail(t, go = "try again") { if (over) return; over = true; el("load").hidden = false; el("l-go").textContent = go; said(t, true); el("l-go").focus(); let was = true; setInterval(() => { const d = [...navigator.getGamepads ? navigator.getGamepads() : []].some(g => g && g.buttons[0] && g.buttons[0].pressed); if (d && !was) el("l-go").click(); was = d; }, 60); }
   const ours = u => { try { return new URL(u).origin === location.origin; } catch (e) { return false; } }, short = u => u.split("?")[0].split("/").pop();
+  // only our own files count. cloudflare or a browser add on can stick a script in here, and if an ad blocker stops that one the game doesn't care
   // a script that never came, or came back as something that isn't a script (a sign in page from a router does that)
-  addEventListener("error", e => { if (up) return; if (e.target.tagName === "SCRIPT") bad.add(e.target.src); else if (/SyntaxError/.test(e.message) && ours(e.filename)) bad.add(e.filename); }, true);
+  addEventListener("error", e => { if (up) return; if (e.target.tagName === "SCRIPT") { if (ours(e.target.src)) bad.add(e.target.src); } else if (/SyntaxError/.test(e.message) && ours(e.filename)) bad.add(e.filename); }, true);
   const missing = () => fail(`part of the game didn't get here (${[...bad].slice(0, 2).map(short).join(", ")}). ${NET}`);
   document.addEventListener("DOMContentLoaded", () => { quiet = 0; if (bad.size) missing(); });
   // seconds since anything showed up. counted in ticks and not on the clock, so a computer that's just busy doesn't look like a dead connection
