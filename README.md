@@ -180,7 +180,6 @@ plain scripts, loaded in this order, all in `web/`:
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `corky.js` the councilman, his posts, and where he stands
 - `ron.js` the mayor, his truck and his ribbons
-- `hat.js` what those two wear
 - `boards.js` the message boards over the interstate
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
 - `four.js` the big 409s on the roofs, and 4:09
@@ -535,7 +534,7 @@ all the mirrors share one small picture of what's behind you. `mir` in `Q` (main
 
 six of them (skirt, dad, gym, polo, jeans, tank) aren't from there anymore, ryan made them in meshy. they kept the old names so saves and missions don't notice. the order is `tools/crew/pull.js` with `SIZE=2048`, `locals.py`, `pack.mjs`, `swap.py`. in meshy, ask for a plain white shirt and light gray pants. `locals.py` works out which is which and puts it in the picture's alpha, and the shader dyes it (`dye` in shaders.js). it also paints over real logos, meshy puts them on shoes, so look at the feet and the hats every time. if you rebake everybody, run `swap.py` again after.
 
-the boss, the oils lady, the hoa president and the crawfish guy are too big to have around all the time. `FOLK.lend(name, stand in, where)` gets them when you're within 170 m and throws them out past 260, and the stand in covers till they show up.
+the boss, the oils lady, the hoa president, the crawfish guy, corky and ron are too big to have around all the time. `FOLK.lend(name, stand in, where)` gets them when you're within 170 m and throws them out past 260, and the stand in covers till they show up.
 
 the police are four of those same people in uniform, plus one for swat. `tools/crew/cop.py web` does it: paints the shirt and pants by where they are on the body, then lays the belt, badge, patches, radio and glasses on top. "cop" and "swat" are always loaded. `cop2`, `cop3` and `cop4` sit in `web/crew/`, and `police` in people.js gets them when there's a cop around and throws them out after. a phone holds one extra at a time, a computer all three. `env.police = 1` loads everybody, for pictures. a new one is a file in `web/crew/` with `many: 24` in it and its name in `FORCE`. the badge says 409 and it isn't anybody's real one, keep it that way. `node tools/copcheck.js` gets itself chased and looks at who shows up.
 
@@ -593,7 +592,8 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 - corky picks his own spots off the road work list, one every 420 meters or so, never on the interstate. the ribbons do the same, farther apart and never by corky. you can't hurt either one, they run and come back.
 - `PARK` in ron.js is where he parks. he takes the closest parking spot. you can have the truck, he's fine with it. drive through the ribbon, he's fine with that too.
 - city problems only. streets, ditches, lights, water, trash. no parties, no elections, no national anything, and nobody's crooked or bad at their job.
-- what they wear is `web/hat.js`, drawn in code on top of a regular person. put `kit: "corky"` or `kit: "ron"` on somebody and that's them. no pictures.
+- both bodies are ryan's, out of meshy, in `web/crew/`. they come down when you get close and go away after, same as the boss (`FOLK.lend`). it's pull.js, locals.py, pack.mjs in `tools/crew/`, with near 8000, far 2000, face 2, uv 8 in odd.json, and palms 1.4 for ron.
+- `talk` in ron.js is him waving his hands around, `selfie` is the same thing in the truck.
 - `safe` on a person means they can't get hurt, and `prop` is something in their hand that isn't a gun.
 
 the orange message boards over the interstate are `web/boards.js`. `RHYMES` is what they say, three lines, 16 letters each at most. the spots come off the map, never near one of the green signs.
