@@ -124,6 +124,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `refinery.js` the effoff refinery: racks, towers, tanks, flares
 - `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
+- `flags.js` flags, pennants, for sale signs and billboards. `tall.js` water towers, and the interchange they started building
 - `lines.js` everything said on the 911 radio, monica, carolyn, the callers and the units. calm, kind, never cusses. never the butt of the joke
 - `monica.js` when it gets said, on the scanner station and in chases. now and then she thinks it's her son. that's `SON` in lines.js, it goes on the end of a regular call, five minutes apart at least, and only when you're playing as ryan or nobody special
 - `voices/` the recordings. made by `tools/voices.js`, which only redoes the lines that changed. how each line is read is in `tools/voices/acting.txt`, who reads it is in `tools/voices/cast.json`
@@ -167,9 +168,13 @@ plain scripts, loaded in this order, all in `web/`:
 - `cats.js` the cats that live at three of the houses
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
+- `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
 - `crawdad.js` the crawfish guy and his stand
+- `danile.js` the delivery station on walden, the vans, and every box they throw at a house
+- `tamale.js` the tamale truck and its fifteen flags
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
+- `corky.js` the councilman, his posts, and where he stands
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
 - `four.js` the big 409s on the roofs, and 4:09
 - `update.js` updates and the what's new list, `changelog.md` is the list
@@ -307,9 +312,13 @@ windows are real glass, sort of. the mask picture says what's a window (red), wh
 
 what kind of place it is comes from `PLACE` in builds.js: shelves, somewhere to eat, clothes, an office, washers, or closed down with paper over the glass. it rides along in the texture coordinate, so it doesn't cost a draw. a strip mall gets a different one every few doors.
 
-a store with a parking lot faces the lot (`lotSide`). the sides nobody comes in are `backs`: painted base, a stripe, pieces that stand out, doors, docks, ladders, meters. ranch houses get an end room or a garage that comes forward under its own gable.
+a store with a parking lot faces the lot (`lotSide`). the rest face whatever road sees them most: `seen` looks straight out from three spots on every wall for a road with nothing in the way, and `pick` takes it from there. any other wall people drive past gets `side` (glass, a door, painted panels), so a corner store isn't blank on the corner. one side always stays the back, unless every one of them is right on a road. what's behind the glass matches the name on the sign (`SELLS` in world.js), and a place with its name up is never boarded up. `node tools/frontcheck.js` counts the ones showing a big road a blank wall, about 15 seconds. it used to be about 4 in 10. picture: `plans/store-fronts.jpg`. the sides nobody comes in are `backs`: painted base, a stripe, pieces that stand out, doors, docks, ladders, meters. ranch houses get an end room or a garage that comes forward under its own gable.
 
 wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
+
+**day into night.** a whole day is 20 minutes, and it takes about two of them to get dark. it's four little tables at the top of render3d.js, by the hour. `DAY` is the light and the colors, `DARK` is how dark it counts as (lamps, windows, headlights and stars all go by that one, not by how strong the sun is), `GLOW` is the light in the sky around the sun, and `ROOM` is which reflection it's using. there are only five of those pictures and swapping them used to flip the whole town dark in one frame, so `bounce()` scales the light coming off them to match right before and right after a swap. two rules if you change any of it: the sun has to be at 0 when it trades places with the moon (`UP` and `DOWN`), and nothing gets to go by `env.hour > something` if you can see it happen.
+
+"skip to" in the pause menu runs the clock ahead in a few seconds (`skip` and `leapTo` in main.js). it won't during a job. with friends around it goes to whoever's clock it is and everybody follows.
 
 **the top level.** `top` in `Q` (main.js) is for computers with room to spare. it gets shadows twice as sharp and sun shafts (`RAY_FRAG`, a quarter size pass that walks from every pixel toward the sun and counts open sky). phones start one level down and don't pay for any of it. the daytime color grade is in `COMPOSITE_FRAG` and everybody gets that one, it's about free.
 
@@ -383,6 +392,7 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 - `lanework` gets over before a turn, or around somebody slow. `pass` goes around a wreck or a parked car.
 - nobody shows up or leaves while you're looking. `hiddenSpot` in npc.js asks the real camera, buildings included, so use it for anything you add or take away. way down the road, where there's nowhere to hide, cars grow in over a second or two (`a.show` and `edge` in render3d.js).
 - everybody keeps right. one lane each way, they stay over by the curb. two or more, the left lane is for getting by somebody or turning left (`lanework`).
+- there's always a delivery van working the neighborhood you're in, if it's got houses. `another` in danile.js brings one in where you can't see it.
 - some of them are bad at it. `BAD` in traffic.js is how many (about 1 in 8, no buses or big trucks) and `a.nuts` is what's wrong with them. `late` goes half again too fast, tailgates, honks, runs the end of the yellow and swings around you on a two lane (`swing`). `phone` wanders in the lane and looks down for a few seconds (`eyes`), and about 1 look in 5 it doesn't look up in time. `lost` is slow, brakes for nothing and never turns the blinker off. they always see people on foot. when one of them hits another traffic car at more than 3 m/s it's a real wreck, not the usual step back (`hold` in bump.js). none in the stress test or its movie, so those stay the same every time. they do show up in missions.
 - if two traffic cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends. it only ever works on other traffic. yours, a wreck or anything else that isn't driving itself stays solid.
 - can't get by your car? they honk, look for a way around (a little grass is fine), then `turnBack`. `plan` looks two moves ahead, every way to turn the wheel, forward and back, and picks what leaves them best off. it does that every time they stop, so they keep working at it instead of sitting there. it thinks a slice at a time so it never costs a frame. the longer they're stuck the less they care about the grass. whoever's on their bumper backs up (`giveRoom`). on a one way they back up and get a run at going around.
@@ -393,7 +403,7 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 ## road work
 
-the whole city's torn up and all of it opens sometime around 2030. there are about 250 work zones: 14 miles of interstate, spots on the big streets, and holes by the curb all through the neighborhoods. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
+the whole city's torn up and all of it opens sometime around 2030. there are about 700 work zones, counting the loop and the towns: every stretch of interstate with room for one, spots on the big streets, and holes by the curb all through the neighborhoods. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
 
 ![road work](plans/road-work.jpg)
 
@@ -406,7 +416,7 @@ the whole city's torn up and all of it opens sometime around 2030. there are abo
 - all of it falls over. barrels don't cost you anything, a digger does. the water filled walls are full of water. the trucks parked in there are real, so you can take one.
 - one guy digs and the rest look at the hole. they run if you come through the barrels, then walk back when it's quiet. half the jobs on the interstate have nobody at them.
 - the signs are letters made out of flat strips (`STROKES` in models.js), so they don't use any picture memory.
-- after touching it, or a road, run `node tools/workcheck.js 45`. it drives traffic through every zone and says who got stuck, who hit a barrel and whether the gps line goes over one. all of them takes about 10 minutes. `node tools/workcheck.js 45 1 street` does one kind.
+- after touching it, or a road, run `node tools/workcheck.js 45`. it drives traffic through every zone and says who got stuck, who hit a barrel and whether the gps line goes over one. all of them takes about 20 minutes. `node tools/workcheck.js 45 1 street` does one kind.
 
 ## the cars
 
@@ -438,7 +448,7 @@ ryan's utv, off two photos of the real one. it lives in `web/sxs.js`, and traffi
 
 ## the golf cart
 
-green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at the science fair. traffic never spawns it. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
+green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at methica's lab. traffic never spawns it. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
 
 it's open, so `open: 1` in its `CABIN` line (cockpit.js) means no doors, no roof lining, no wipers, one bench, and the cabin doesn't get hollowed out. from the driver's seat the cage and roof you see are the outside of the thing. the windshield's scratched: seam numbers past 30 on the glass do that in shaders.js, `uOld` does it from the inside.
 
@@ -490,7 +500,7 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 ## tacos and car washes
 
-`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells) or famished hamish's, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
+`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells), famished hamish's or an awful house, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
 
 - the crawfish guy (`web/crawdad.js`) is a food place with a person. he's on 11th hour from 8 in the morning to 9:30 at night, and if you run him off nobody's selling. same $12, same two minutes. he's made up, no name. his signs are in the picture of tall signs, and they're painted `[1.02, 1.02, 1.02]` because anything over 1 on a sign means don't light it up at night. he's in `PAINT` and not `LOOK` (places.js) on purpose: the picture of tall signs is full, and one more in `LOOK` knocks out every small sign, the hoops ones too. new food place: push one into `GAME.places` with `go: PERKS.eat`, `what` and `said`.
 - tacos: full health, and for two minutes you run about half again as fast and hits take 40% less. pull up in the car or walk up.
@@ -521,6 +531,33 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 - it's captions only, nobody's recorded it.
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
+
+## corky crankface
+
+![corky filming a hole, and one of his posts](plans/corky.jpg)
+
+`web/corky.js`. he's on the city council and he posts about everything that's wrong with it. break something and a few seconds later there's a post about it, with the street you did it on. he also stands around at the road work filming holes. walk up or pull up slow and he'll tell you about it.
+
+- `POSTS` is what he says, by what happened. `{st}` is the street, `{car}` is what you're in, `{mph}` is how fast. keep it short, it has to fit on a phone held sideways.
+- `KIND` says which broken thing gets which posts. when two things happen at once, `RANK` picks.
+- anything else in the game can set him off: `CORKY.post("train")`. the name has to be in `POSTS`.
+- one post every 38 seconds at most, five minutes before the same thing gets another one, and none on a job. on a phone it goes where monica's line goes, so they never stack up.
+- he picks his own spots off the road work list, one every 420 meters or so, never on the interstate. 65 of them. you can't hurt him, he runs and comes back.
+- city problems only. streets, ditches, lights, water, trash. no parties, no elections, no national anything, and he's never crooked.
+- `safe` on a person means they can't get hurt, and `prop` is something in their hand that isn't a gun.
+
+`node tools/corkycheck.js`, under a minute.
+
+## the tamale truck
+
+`web/tamale.js`. a beat up pickup with fifteen flags on it that don't agree with each other, and a guy selling tamales out of the back. $12 with cops and missions on, free without, and they do what the tacos do. he's there from 7 in the morning to 9 at night.
+
+- a town parks it with a line in its town.json: `"tamales": [[x, y, which way the road goes]]`. it wants a flat dry spot about 10 by 6 m next to a street. there's only one truck, so one town at a time.
+- it's a regular pickup with a mesh bolted on, so you can steal it, wreck it or drive it off a bridge and the flags come along. leave it somewhere and it's back in its spot once you're gone. the paint (`PAINT`) isn't on any other car, and that's how a friend's game knows to put the flags on.
+- the flags are in `ART`, 128 by 64 each, and what's on which pole is `POLES`. they wave the same way the ones in `flags.js` do. each one's got a back you can read, which a real one wouldn't. it's full at twelve flags, so to add one take one out. the picture doesn't get made till you're close to the truck.
+- **every flag's made up.** nothing off a real flag, no army, no police, no real candidates. the joke's on the guy with all the flags. it's never on tamales or whoever makes them.
+
+`node tools/tamalecheck.js` eats, scares him off, steals the truck and brings it back, in about 20 seconds. picture: `plans/tamale-truck.jpg`.
 
 ## the ad (spoilers)
 
@@ -613,6 +650,8 @@ all of it's `web/brawl.js`. who you fight and how hard they hit is `FOES`, the s
 
 calder west of old town (it's "colder" in the game) is built to look like the real one: one skinny lane each way, no curb, big oaks reaching over from both sides, a wall of vines and brush, then shops, then somebody's back fence, then woods again. `tools/calder.py` makes the road skinny, it runs after `loop.py`. the piece by the light at downleaux stays wide and the curb quits right after it. any road with `back` on it gets this treatment, and the two numbers say how far down calder each end is, in meters from the east. everything growing on it is in `web/calder.js`, in lists that go by that distance: `BRUSH`, `OAKS`, `FENCES`, `MYRTLE`. it stays out of driveways, side streets and lots by itself. the shops with the shingles, the white building with the porches, the red and white tower behind scratch-off city and the barriers on the little bridge are in there too. what's where along it is our guess. picture: `plans/calder.jpg`
 
+danile is the delivery station out on walden ("waldon't" in the game): a big white warehouse, a row of dark vans, and a sign with zero days on it. there wasn't any of walden on the map, so `tools/danile.py` adds it, from a corner on washyursister down to the loop's feeder, and the lot too. it runs last, on whatever map's there. the spot's a guess at where there was room, not the real one. everything else is `web/danile.js`: `build` is the building and the lot, `place` is the lights, pallets and parked vans, and on a phone the signs go in its own spot in the big picture of tall signs, same as big brutus. the van is `stepvan` in models.js and carkinds.js. ones in traffic throw a box at a house every few seconds when there's one in reach (`aim`, `toss`), it bounces off the wall, lands wherever, and they take the picture. `SAID` is what it tells you when that's close to you. run a box over and it breaks, `BROKE` is what was in it. a house gets one every two minutes at most, and it keeps quiet in missions and with cops on you. jokes are on the company, never on whoever's driving. it's only on your screen, friends see their own boxes. `plans/danile.jpg` is what it looks like.
+
 the corner of 11th hour and i-10 has famished hamish's, a bar and grill, and whispering overpass, the apartments behind it. people asked for that corner. both places are made up, and so are the names. `tools/eleventh.py` puts them on the map, it runs after `brutus.py`. two plain stores and a little loop road made room. everything else is `web/eleventh.js`: `hamish` is the bar, `wing` is one apartment building (doors off a walk, stairs in the middle, and `bad` is the one door that doesn't match) and `pool` is the pool. nobody cleans it. the buildings are 1, 2 and 4. on a phone the signs go in the bar's own spot in the big picture of tall signs, same as big brutus. the clean plate on the roof is how you find the bar from straight above, and eating there works like the tacos do. jokes are on the pool, the landlord and the trucks, not on whoever lives there. `plans/eleventh.jpg` is what it looks like.
 
 all your bad sides is a 360 photo booth on laurel by the interstate. it's made up, and so's the name. stop on the round platform, in a car or on foot, and time slows down, the camera goes around you twice and the arm shoots fake money at you. it works with missions off. there's no map tool to run, `web/booth.js` builds all of it, and its signs use their own spot in the big picture of tall signs. the arm always stays on the far side from you so you can't run into it. `plans/booth.jpg` is what it looks like.
@@ -635,6 +674,8 @@ all of it is `web/hoops.js`, no map tool to run. how good each one is lives in `
 
 the big concrete letters out front are `letters` in the same file, short for boomont. each one is an outline in `LETTERS` that gets cut out and made thick. every letter, every piece of the brick wall and every bunch of flowers is its own `loose`, so only what you hit goes over. the dirt stays. `plans/letters.jpg` is what it looks like.
 
+awful house is the diner that never closes. there's two, right across i-10 from each other south of the plazas, and each one's sign says the good one's across the highway. all of it is `web/awful.js`, no map tool to run. `SITES` is where they are and which way they face, and `build` puts the building, the lot and a driveway off the frontage road on the map when the game loads, so another one is one more line there and one in `LOT`. there's a real room behind the glass, with two people working. the big yellow letters are shapes and not a picture (`ABC`), so they're sharp from any distance and cost no picture memory. the little signs are one 512 by 256 picture of their own, because the big picture of tall signs is full. eating there is `PERKS.eat` with its own lines, and different ones late at night or with water in the street. the fight in the lot at the southbound one is the third bar in `web/brawl.js`, and it goes from 11 at night to 5. the jokes are on the place and the hour, not on who works there. the waffle on the roof is how you find it from straight above. the one in avoider is only a sign on a regular store, in its `town.json`, but the food works. `plans/awful.jpg` is what it looks like.
+
 pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
 ## the towns
@@ -655,7 +696,9 @@ a town only gets loaded when you're within 2000 m of it, and it's let go once yo
 
 - `tools/town.py` knows about it. a street that runs into a feeder ends at the feeder, the big ones go under and get a light on each side, and nothing gets built under it or where one of boomont's roads or buildings is. so a town can sit inside boomont's edges now, as long as the spot's empty.
 - `tar` on a road is what it's paved with: 1 is new dark asphalt, 2 is pinkish. 69 goes dark on the way out of boomont and pinkish at slumbertown, same as the real one.
-- `tools/tie.py` runs after it. it ends 69 in port anger instead of off the edge of the map, and puts i-10 up on stilts through ernge.
+- the green signs over it are `web/gantry.js`. it walks the loop both ways when the game starts, finds the ramps and the towns, and puts up signs ahead of them. `EXITS` is what each ramp says, `SAYS` is what each town's welcome sign says. a new ramp needs a line in `EXITS`. every exit is 409. they're twice as big as real ones so you can read them on a phone, and they aren't hung right behind another bridge. all the letters are one small one-color picture, 0.17 mb.
+- **the stack** is where i-10, 69 and the loop all meet, on the southwest side. `tools/stack.py` draws it, it runs on map.json after `danile.py`. it swings i-10 over so it crosses the loop close to square, 69 rides along with i-10 down to there, and there's a ramp from any of them to any other, eight in all. `I10` in there is the line i-10 follows, and every `ramp` line says where one gets off, where it turns and where it gets on. the game works the heights out by itself. 69 south is on top, 72 feet up. a ramp needs room beside its road before it turns over it, or the game thinks they're one road and the whole thing climbs. no road work on the ramps. its signs are `UPTO` in `web/gantry.js`.
+- `tools/tie.py` runs after `loop.py`. it ends 69 in port anger instead of off the edge of the map, and puts i-10 up on stilts through ernge.
 - the other eight are noperland, port nachos, gropes, port anger, grudge city, ernge and avoider (avoider's two folders, one on each side of i-10). they sit inside boomont's edges, so `tools/ground.py` puts the real aerial photo under them, plus their own trees and pavement. it says what it's done in real.json and won't do one twice. to do one over, put `web/p`, `web/far.webp` and `web/real.json` back first.
 - a `places` name in town.json that lands on a building and has the same name as something in `LANDMARKS` gets that built there: the nope mill, the big nacho, the big nut, the big ernge. the loop's two cable towers over the river are "the grudge bridge".
 - `straight` in town.json is streets that shouldn't bend right before they hit a feeder. traffic slides sideways through a kink there.
@@ -721,7 +764,7 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 
 ## what's solid and what breaks
 
-buildings, overpasses, their pillars and the port cranes stay put. everything else comes down if you hit it: trees, poles, signs, signals, fences, trailers, the fortress wall, the derrick. power lines drop with their pole. go too slow to snap something and you lean on it till it gives. it all comes back when you reload.
+buildings, overpasses, their pillars, the columns for the new interchange and the port cranes stay put. everything else comes down if you hit it: trees, poles, signs, signals, fences, trailers, the fortress wall, the derrick. power lines drop with their pole. go too slow to snap something and you lean on it till it gives. it all comes back when you reload.
 
 it's in bump.js. everything is a box that can be turned, and cars check their whole box against it. `KEEP` is how much speed you keep after breaking a thing, `hard` is how fast you have to be going, in meters a second.
 
@@ -749,6 +792,22 @@ poleSigns() in world.js stands a tall two sided sign on the street in front of e
 
 HELL is the one name that isn't type. its two Ls sit one on top of the other, and `TEX.hell` at the bottom of textures.js draws it for the wall sign, the tall sign and the map label. a longer name that starts with HELL, like the car wash, gets the same thing from `TEX.name`. anywhere new that shows a business name should draw it with that.
 
+## flags, water towers and the other stuff you see driving around
+
+![flags and water towers](plans/flags.jpg)
+
+ryan drove around town with the camera on and called out what was missing. it's two files.
+
+`web/flags.js` is everything flat with a picture on it. it's all one small sheet (`CELL` says where each picture is, `ART` draws it) and one material, so a block full of flags is one draw call.
+
+- nobody places the regular ones. police, schools, banks, gas stations and so on get poles out front, about one house in seven flies one off the porch, and a few houses are for sale by ream ass realty. `layout` works that out once, and stays away from the houses somebody built by hand.
+- `GIANT` is the two huge ones, `BOARDS` is the billboards, `DEAL` is the pennants at the car lot. those are by hand.
+- the waving is `o.flag` in shaders.js. a corner that moves has 2 plus how many meters it swings for its red and how late it is for its green, so nothing gets worked out in javascript.
+
+`web/tall.js` is the water towers. `TOWERS` is where: x, y, what kind (`legs`, `ball` or `tin`), which way the name faces, and which picture in `CELL` is painted on it if it isn't boomont's. a town gets its own by having the same kind of list called `towers` on its map. far.js draws a cheap one from the same rings, so you can see it from across town. hit a leg hard enough and the whole thing comes down.
+
+`RAMPS` in there is the columns for the new interchange, by i-10 and the eastex. three of them have a road on top. they're solid, and they're not getting finished.
+
 ## street names and mlk
 
 the names are in the STREET list at the bottom of web/names.js. real name on the left without the north, south, street or drive, ours on the right. anything not in the list keeps its real name. web/streets.js puts them on the hud, the big map, monica's calls and the green signs on the corners. missions still match roads by their real names, so changing a joke can't break one.
@@ -767,7 +826,7 @@ folsom ("foul drive") is on the map only so there's a corner of foul and odor. i
 
 ![who are you](plans/pick.jpg)
 
-`web/pick.js`. the first time you hit start it asks. everybody you can be is lined up in the lot by the start, and the one you're on walks out to you. after that start just starts, and it's behind a button on the title and "you are" in the pause menu. arrows, a swipe, the names along the bottom, tapping somebody in the picture, or a controller all work.
+`web/pick.js`. the first time you hit start it asks. it's written for somebody who's never heard of any of these people: it says pick somebody to play as, says who's real and who's made up (`tag` in pick.js, new crew get theirs by themselves), and says you can switch later. keep new lines so they work on a stranger. everybody you can be is lined up in the lot by the start, and the one you're on walks out to you. after that start just starts, and it's behind a button on the title and "playing as" in the pause menu. arrows, a swipe, the names along the bottom, tapping somebody in the picture, or a controller all work.
 
 the crew comes out of `web/crew/list.json`, so somebody new shows up in the line by themselves. the regulars are `TOWN` in pick.js: a body from people.json, a name, a line, and what color everything is. your friends see who you picked (net.js sends the name). `SAVE.picked` is 2 once you've been asked. until then start always asks, and it starts on ryan (`START`), whatever the save says and however you got there (an update, a friend's link). a 1 is from the first night, when a double tap could pick for you, so those get asked again.
 
@@ -785,7 +844,7 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 
 ## the crew, maloo and moon
 
-`web/crew.js` and `web/crew/`. ryan, adam, madi, louis, daryl and sara each have one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
+`web/crew.js` and `web/crew/`. ryan, adam, madi, louis, daryl and sara each have one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "playing as" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
 
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`. nothing can hurt them.
 
@@ -801,7 +860,7 @@ ryan's clothes change in the pause menu: shirt, what's on it, shorts. it's `web/
 
 ## the cats
 
-30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at the science fair. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
+30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at methica's lab. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
 
 they sleep, loaf, wash, wander off, climb on things and get out of the rain. cars scare them and nothing can hurt them. stand still on foot and the friendly ones come over. they only exist when you're within about 150 meters, and every player's game runs its own, so a friend sees the same cats in different spots.
 

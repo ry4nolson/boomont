@@ -13,14 +13,18 @@ function run(crime) {
   const until = (f, s) => { let t = 0; for (; t < s && !f(); t += 1 / 60) __k.step(1); return t < s; };
   // plays like somebody who's paying attention: stays close, swings, and backs off when they cover up or wind up
   const play = (b, s, bad) => { let t = 0; for (; t < s && BRAWL.foe && !BRAWL.out; t += 1 / 60) { const f = BRAWL.foe, q = f.brawl, d = D(f, player), away = !bad && (q.guard > 0 || q.swing > 0.42); keys.punch = !bad && d < 1.85 && !away; const want = away ? 2.5 : 1.45, k = Math.max(-1, Math.min(1, (d - want) * 3)) * 3.2 / 60; if (!q.jolt) { let x = player.x + (f.x - player.x) / d * k, y = player.y + (f.y - player.y) / d * k; const r = Math.hypot(x - b.x, y - b.y); if (r > 3.9) { x = b.x + (x - b.x) / r * 3.9 + (y - b.y) / r * 0.05; y = b.y + (y - b.y) / r * 3.9 - (x - b.x) / r * 0.05; } player.x = x; player.y = y; } __k.step(1); } none(); return t; };
+  // it watches from out past where a fight keeps the saucer off you, so some runs it got abducted halfway through and the lot emptied out
+  const calm = () => { ALIENS.ship = null; ALIENS.wait = 1e9; }; calm();
   for (const b of BRAWL.BARS) {
     hour(13); MAIN.warp(b.x - 20, b.y); step(3); say(`${b.n}: nobody's out there at lunch`, !b.phase);
-    const q = buildingAt(b.door[0] + (b.n === BRAWL.POOR ? -5 : 6), b.door[1] + (b.n === BRAWL.POOR ? 5 : 5)); say("the building's there with the right name on it", q && q.lm === b.n, q && q.lm);
-    hour(21.5); MAIN.warp(b.x - 20, b.y); step(12); say("there's a crowd at 9:30", b.all.length === 13 && b.all.every(p => !p.hidden), `${b.all.length}, ${b.all.filter(p => p.hidden).length} still inside`);
+    const [ox, oy] = b.n === BRAWL.POOR ? [-5, 5] : b.n === AWFUL.NAME ? [-7, 0] : [6, 5], q = buildingAt(b.door[0] + ox, b.door[1] + oy); say("the building's there with the right name on it", q && q.lm === b.n, q && q.lm);
+    hour(b.open + 0.75); MAIN.warp(b.x - 20, b.y); step(12); say(`there's a crowd ${b.when}`, b.all.length === 13 && b.all.every(p => !p.hidden), `${b.all.length}, ${b.all.filter(p => p.hidden).length} still inside`);
     say("two of them go at it", until(() => b.phase === "spar", 12)); say("somebody lands one", until(() => b.f.some(p => p.brawl && p.brawl.hp < 45), 20)); say("somebody goes down", until(() => b.phase === "won", 60)); const d = b.all.find(p => p.down); say("and gets back up", d && until(() => !d.down, 9)); say("then there's another one", until(() => b.phase === "spar", 20));
     step(1); say("the crowd stays out of the circle", b.all.filter(p => !b.f.includes(p) && !p.down && D(p, b) < 4.2).length < 2); say("nobody's standing in anybody", b.all.every(p => b.all.every(o => o === p || o.down || p.down || D(o, p) > 0.4)));
   }
   const b = BRAWL.BARS[0]; hour(21.5); MAIN.warp(b.x - 20, b.y); step(2); foot(); stand(b.x - 7.5, b.y); step(1); say("the hit button works out here", BRAWL.near); step(6); say("standing there doesn't get you in it", !BRAWL.foe && player.hp === 100);
+  { ALIENS.wait = 0; let came = 0; for (let i = 0; i < 25; i++) { step(1); came += !!ALIENS.ship || !!S.up; } calm(); say("the saucer leaves you alone at a fight", ALIENS.on && !came && b.phase); }
+  { MAIN.warp(b.x - 400, b.y); step(3); const gone = !b.phase; MAIN.warp(b.x - 20, b.y); step(3); foot(); say("get taken away from one and there's another when you're back", gone && until(() => b.phase === "spar", 30)); stand(b.x - 7.5, b.y); step(1); }
   let cash = SAVE.cash, won = 0; S.god = false; stand(b.x - 2, b.y); step(0.2); say("walking in does", !!BRAWL.foe); const hp = [];
   for (let i = 0; i < 5 && BRAWL.foe; i++) { play(b, 90); if (BRAWL.out) break; if (!BRAWL.foe) won++; hp.push(Math.round(player.hp)); if (i < 4) until(() => BRAWL.foe, 12); } say("you can win all five", won === 5, `won ${won}, health after each: ${hp.join(", ")}`); say("it pays", SAVE.cash - cash === 525 || won < 5, SAVE.cash - cash); say("no cops for it", !S.stars); say("then it's over", until(() => b.phase === "spar", 40) && !BRAWL.foe);
   // just holding the button down and walking at them
@@ -39,7 +43,7 @@ function run(crime) {
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), broke = new Set();
   const one = async crime => {
     const c = await browser.newContext(), p = await c.newPage(); p.setDefaultTimeout(180000); p.on("pageerror", e => broke.add(e.message));
-    await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(setup, crime); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 });
+    await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(setup, crime); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 }); await p.waitForFunction(() => ALIENS.on, null, { polling: 200 });
     return p.evaluate(run, crime);
   };
   const all = await Promise.all([false, true].map(one)); await browser.close(); srv.close();

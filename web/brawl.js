@@ -7,8 +7,8 @@ const BRAWL = (() => {
   const WOOZY = "lil' woozy's", POOR = "poor decisions", R = 4.3, OPEN = 20.75, CLOSE = 3, HEADS = 13, F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`;
   // where poor decisions sits. it's turned to face the street, so u is along the front and v is toward the back
   const AT = { x: -2739, y: -1241, c: 0.793, s: 0.609, w: 13, d: 7.5 }, L = (u, v) => [AT.x + AT.c * u - AT.s * v, AT.y + AT.s * u + AT.c * v], TURN = Math.atan2(AT.s, AT.c);
-  const bar = (n, ring, door) => ({ n, x: ring[0], y: ring[1], door, all: [], f: [], phase: "", t: 0, hype: 0, shut: 0, wave: 0 });
-  const BARS = [bar(WOOZY, [-1767.4, 70.5], [-1759.3, 60.5]), bar(POOR, L(0, -16.5), L(-3, -8.4))];
+  const bar = (n, ring, door, open = OPEN, close = CLOSE, when = "after 9") => ({ n, open, close, when, x: ring[0], y: ring[1], door, all: [], f: [], phase: "", t: 0, hype: 0, shut: 0, wave: 0 });
+  const BARS = [bar(WOOZY, [-1767.4, 70.5], [-1759.3, 60.5]), bar(POOR, L(0, -16.5), L(-3, -8.4)), bar(AWFUL.NAME, [AWFUL.RING.x, AWFUL.RING.y], [AWFUL.DOOR.x, AWFUL.DOOR.y], 23, 5, "after 11")];
 
   // ---------------------------------------------------------------- the signs. they use empty rows in the picture with everybody's wall signs in it (world.js), so they cost no picture memory
   const ROWS = { "woozy board": ["#f3efe0", "#1c1a18", "turtle wrestling thursday"], "woozy rule": ["#f3efe0", "#a3221a", "no fighting till 9"], "poor board": ["#15161c", "#ffd257", "now with a second floor"], "poor rule": ["#15161c", "#ff6fae", "you can see the fights from it"] }; let rows = null;
@@ -99,7 +99,7 @@ const BRAWL = (() => {
   const ROUGH = ["tee", "gym", "overall", "dad", "polo", "long", "suit", "stripes", "plant"], WATCH = ["jeans", "shorts", "track", "skirt", "dress", "tank", "sunday"];
   const YELL = ["hit him with the other one!", "my money's on the pavement!", "somebody hold my nachos!", "watch the truck! watch the truck!", "he's got a job interview tomorrow!", "that's my ride home!", "work the body! whatever that means!"];
   const S = () => GAME.S, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), face_ = (p, t, k) => { p.a += angDiff(Math.atan2(t.x - p.x, -(t.y - p.y)), p.a) * Math.min(1, k); };
-  const late = () => env.hour >= OPEN || env.hour < CLOSE, quiet = () => DEMO.on || STRESS.on || S().state !== "play";
+  const late = b => env.hour >= b.open || env.hour < b.close, quiet = () => DEMO.on || STRESS.on || S().state !== "play";
   let cur = null, foe = null, round = 0, out = 0, grace = 0, streak = 0, meter = false, wasX = null, wasY = 0;      // cur is the bar you're near, foe is who you're fighting
 
   // ---------------------------------------------------------------- who's standing around
@@ -190,7 +190,7 @@ const BRAWL = (() => {
   let left = true;      // you have to step out before the circle takes you again
 
   hooks.ready.push(() => { for (const b of BARS) GAME.places.push({ kind: "fight", n: b.n, x: b.x, y: b.y, z: 0, r: R + 5, go }); });
-  function go(p) { const b = BARS.find(q => q.n === p.n); if (foe || out || MISSIONS.cur) return ""; if (!b.phase) return late() ? S().stars ? "nobody fights with the cops here" : b.shut > 0 ? "everybody left. give it a minute." : "" : "they fight out here after 9. nobody's proud of it."; if (b.phase === "next") return "next one's coming. step out if you're done."; return car === player ? D(b, player) > R - 0.5 ? "watch, or step in the circle" : "" : "get out if you want some of this"; }
+  function go(p) { const b = BARS.find(q => q.n === p.n); if (foe || out || MISSIONS.cur) return ""; if (!b.phase) return late(b) ? S().stars ? "nobody fights with the cops here" : b.shut > 0 ? "everybody left. give it a minute." : "" : `they fight out here ${b.when}. nobody's proud of it.`; if (b.phase === "next") return "next one's coming. step out if you're done."; return car === player ? D(b, player) > R - 0.5 ? "watch, or step in the circle" : "" : "get out if you want some of this"; }
   hooks.step.push(dt => {
     const s = S(); if (quiet()) { for (const b of BARS) if (b.phase) clear(b); return; }
     const jump = wasX !== null && Math.hypot(car.x - wasX, car.y - wasY) > 60; wasX = car.x; wasY = car.y;
@@ -199,8 +199,8 @@ const BRAWL = (() => {
     cur = null;
     for (const b of BARS) {
       const d = D(b, car); if (b.shut > 0) b.shut -= dt; if (d > 190) { if (b.phase) clear(b); continue; }
-      if (!b.phase) { if (d < 165 && late() && b.shut <= 0 && !s.stars) gather(b, jump || wasX === null); if (!b.phase) continue; }
-      if (!late()) { if (foe) continue_(b, dt); else scatter(b, "", false); continue; }
+      if (!b.phase) { if (d < 165 && late(b) && b.shut <= 0 && !s.stars) gather(b, jump || wasX === null); if (!b.phase) continue; }
+      if (!late(b)) { if (foe) continue_(b, dt); else scatter(b, "", false); continue; }
       continue_(b, dt); if (d < 26) cur = b;
     }
   });
@@ -208,7 +208,7 @@ const BRAWL = (() => {
     const s = S(), sp = Math.hypot(car.vx, car.vy), d = D(b, car); if (s.stars && d < 70) return scatter(b, "somebody yelled cops"); if (car !== player && (d < R + 4 + sp * 0.35 && sp > 2.3 || d < R + 1)) return scatter(b, "you parked in the middle of a fight. fight's over.");
     b.hype = Math.max(0, b.hype - dt * 0.12); b.all = b.all.filter(p => p.brawl && people.includes(p)); if (b.all.length < 6) return scatter(b, "");
     if ((b.wave -= dt) < 0) { b.wave = rand(1.1, 2.2); SFX.crowd(b.x, b.y, 0.35 + b.hype * 0.5); }
-    for (const p of b.all) if (!b.f.includes(p)) { p.stance = 0; if (!p.brawl.jolt) p.jolt = undefined; stand(b, p, dt); }
+    for (const p of b.all) if (!b.f.includes(p)) { p.stance = 0; if (!p.brawl.jolt) p.jolt = undefined; stand(b, p, dt); if (!p.down && !p.hidden) for (const o of b.f) { const d = D(o, p); if (!o.down && d < 0.55 && d > 0.01) { p.x += (p.x - o.x) / d * (0.55 - d); p.y += (p.y - o.y) / d * (0.55 - d); } } }      // on the way back to their spot they step around whoever's going in
     const inside = car === player && D(b, player) < R - 0.7; if (!inside && D(b, player) > R + 0.6) left = false;
     if (foe && foe.brawl && foe.brawl.b === b) {
       if (!can(b)) { quit(); b.phase = "won"; b.t = 3; return; } if (D(b, player) > R + 3) { quit("you left. they're going to talk about that."); b.phase = "won"; b.t = 4; round = 0; return; }

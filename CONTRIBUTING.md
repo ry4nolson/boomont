@@ -36,9 +36,11 @@ run these on your own machine before you send it. github's copy is only there to
 | nudge.js, or a new mission | `node tools/nudgecheck.js` | the game calls you with it, and you can still win |
 | getting in and out, dying, cars that come back | `node tools/keptcheck.js` | no line says BAD |
 | the cats, or the yards they live in | `node tools/catcheck.js` | no line says BAD |
+| stores, builds.js | `node tools/frontcheck.js` | under 1 in 20 show a big road a blank wall |
 | the big map, tags.js, a new landmark | `node tools/mapcheck.js` | no line says BAD |
 | the ad at the end, beard.js | `node tools/beardcheck.js` | no line says BAD |
 | places you stop at, perks.js | `node tools/perkcheck.js` | no line says BAD |
+| the tamale truck, or the pickup under it | `node tools/tamalecheck.js` | no line says BAD |
 | what gets saved, update.js, checkpoints | `node tools/updatecheck.js` | no line says BAD |
 | keys and mouse | `node tools/keycheck.js` | no line says BAD |
 | phone buttons | `node tools/touchcheck.js` | no line says BAD |
