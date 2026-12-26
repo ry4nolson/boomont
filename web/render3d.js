@@ -497,7 +497,7 @@ const R3 = (() => {
   }
   let frameDt = 0.016;
   let tickV = 0;
-  const WHEEL = { compact: 0.315, tantrum: 0.305, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, stepvan: 0.39, truck: 0.46, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32, sxs: 0.33, cart: 0.35, dirtbike: 0.34, quad: 0.275, possum: 0.33, badidea: 0.305, earlybird: 0.27, creek: 0.33, getter: 0.375, dreamsicle: 0.345 };      // how big around the tires are
+  const WHEEL = { compact: 0.315, tantrum: 0.305, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, stepvan: 0.39, truck: 0.46, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32, sxs: 0.33, cart: 0.35, dirtbike: 0.34, quad: 0.275, possum: 0.33, badidea: 0.305, earlybird: 0.27, creek: 0.33, getter: 0.375, dreamsicle: 0.345, whale: 0.392 };      // how big around the tires are
   const NOB = [0, 0, 0];
   function drawVehicles(night, inLM, edge) {
     tickV++;
