@@ -1,14 +1,16 @@
-// the big green signs over loop 409, so you know where you are without the map. they're worked out from the map when the game starts: it walks
-// the loop both ways, finds the ramps that get off of it and the towns it runs into, and hangs a sign ahead of each one. all of it is up at bridge height, so that is where they stand.
+// the big green signs over loop 409 and over i-10 where it meets it, so you know where you are without the map. they're worked out from the map when the game starts: it walks
+// the loop both ways, finds the ramps that get off of it and the towns it runs into, and hangs a sign ahead of each one. all of the loop is up at bridge height, so that is where they stand.
 // EXITS says what every ramp's called, SAYS says what each town has to say for itself. add a town or a ramp there and it gets signs.
 "use strict";
 const GANTRY = (() => {
   const MILE = 1609, SEE = 900, ROAD = 15.6, W = 26, UP = 6.2, OVER = 5;      // how far off they show up, how wide the road is, how wide a sign can get, how high the bottom of the green is, and how far it hangs out over the right side. they're about twice the size of a real one, so you can read them on a phone
   // the ramp that comes down closest to here, what's off of it (up to three), and its letter. every exit's 409
   const EXITS = [
-    [-3333, 350, ["boomont", "felon"], "a"], [-1750, 2290, ["i-10"], "b"], [-1233, 1498, ["69 & i-10", "boomont"], "c"], [-2768, -3132, ["slumbertown"], "d"], [-2100, -3173, ["slumbertown"], "d"], [1471, -939, ["avoider", "ernge"], "e"],
+    [-3333, 350, ["boomont", "felon"], "a"], [-1720, 2800, ["i-10 west"], "b"], [-1290, 1830, ["69 & i-10", "boomont"], "c"], [-2768, -3132, ["slumbertown"], "d"], [-2100, -3173, ["slumbertown"], "d"], [1471, -939, ["avoider", "ernge"], "e"],
     [2512, 328, ["ernge", "avoider"], "f"], [2448, 1089, ["grudge city"], "g"], [2435, 1912, ["grudge city"], "g"], [1822, 3043, ["port anger", "gropes", "port nachos"], "h"], [-656, 2653, ["port nachos", "gropes", "port anger"], "j"],
   ];
+  // the same for the ramps that go up to the loop from i-10, by where they get on it
+  const UPTO = [[-1950, 2270, ["loop 409", "slumbertown"], "b"], [-1100, 2400, ["69 & loop 409", "port anger"], "c"]];
   const SAYS = { slumbertown: "keep it down", avoider: "now on both sides of i-10", ernge: "nothing rhymes with it", "grudge city": "we remember", "port anger": "what are you looking at", gropes: "come see the nut", "port nachos": "extra cheese", noperland: "nope" };
   const GREEN = [0.004, 0.17, 0.065], STEEL = [0.36, 0.37, 0.38], ALL = "abcdefghijklmnopqrstuvwxyz0123456789HEL.,'&-½¼↗";
   let list = [], scene = null, mat = null, glyph = null;
@@ -63,6 +65,19 @@ const GANTRY = (() => {
       for (const e of exits) for (const [d, t] of [[402, "¼ mile"], [805, "½ mile"]]) for (const o of [0, 50, -50, 100]) if (put(e.s - d - o, [...e.to.map(t => line(t, e.to.length > 2 ? 3.7 : 5.2)), line("exit 409" + e.id, 3.2, "l", t)])) break;
       const ahead = places.filter(q => !q.again); for (let s = 0; s < L; s += 300) { const l = []; for (const q of ahead.map(q => [wrap(q.s - s), q.n]).sort((a, b) => a[0] - b[0])) if (q[0] > 250 && !l.some(v => v[1] === q[1]) && l.length < 3) l.push(q); if (!mine.some(q => { const d = wrap(q.s - s); return Math.min(d, L - d) < 520; })) put(s, l.map(([d, n]) => line(n, 3.9, "l", (d / MILE).toFixed(1))), 520); }
       out.push(...mine);
+    }
+    out.push(...freeway());
+    return out;
+  }
+  // i-10 on the way in to the stack. from every ramp that goes up to the loop, back down the road it leaves
+  function freeway() {
+    const out = [], into = new Map(), on = new Map(); for (const r of MAP.roads) if (r.c === 0 && !r.b && MAP.names[r.n] !== "Loop 409") { into.set(r.p.slice(-2).join(), r); for (let i = 2; i < r.p.length; i += 2) on.set(r.p[i] + "," + r.p[i + 1], [r, i]); }
+    const back = (r, i, d) => { for (;;) { if (i < 2) { r = into.get(r.p[0] + "," + r.p[1]); if (!r) return null; i = r.p.length - 2; } const x = r.p[i], y = r.p[i + 1], dx = x - r.p[i - 2], dy = y - r.p[i - 1], L = Math.hypot(dx, dy); if (L >= d) return { x: x - dx / L * d, y: y - dy / L * d, a: Math.atan2(dy, dx), r }; d -= L; i -= 2; } };
+    // how high its own road is right there. i-10 climbs over the train tracks
+    const top = q => { let d = 9, z = groundAt(q.x, q.y, 3).z; for (const s of query(q.x, q.y, q.x, q.y, "segs")) { if (s.r !== q.r) continue; const t = segT(q.x, q.y, s.ax, s.ay, s.bx, s.by), e = Math.hypot(lerp(s.ax, s.bx, t) - q.x, lerp(s.ay, s.by, t) - q.y); if (e < d) { d = e; z = lerp(s.az, s.bz, t); } } return z; };
+    for (const r of MAP.roads) {
+      if (r.x !== "stack" || !r.b) continue; const at = on.get(r.p[0] + "," + r.p[1]); if (!at) continue; const [x, y] = r.p.slice(-2), e = UPTO.slice().sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0], to = e[2].map(t => line(t, 5.2));
+      for (const [d, l] of [[25, [line("exit 409" + e[3] + " ↗", 3.2, "r"), ...to]], [402, [...to, line("exit 409" + e[3], 3.2, "l", "¼ mile")]], [805, [...to, line("exit 409" + e[3], 3.2, "l", "½ mile")]]]) for (const o of [0, 60, 120]) { const q = back(...at, d + o); if (!q || out.some(s => Math.hypot(s.x - q.x, s.y - q.y) < 70 && Math.cos(s.a - q.a) > 0)) continue; out.push({ ...q, z: top(q), lines: l }); break; }
     }
     return out;
   }

@@ -149,7 +149,7 @@ const MOVIE = (() => {
       { name: "downtown", say: "before anybody's awake", go: [[60, -200], [90, 30], [330, 290], [520, 480]], fast: 14, hour: [9.5, 10.2], shots: [["pass", 5], ["down", 6], ["front", 5], ["seat", 6], ["drone", 5]] },
       { name: "mlk", say: "the nice road", go: [[-860, 60], [-820, 360], [-350, 860], [150, 1360]], fast: 20, hour: [16.4, 17.4], shots: [["drone", 5], ["behind", 6], ["wheel", 4], ["seat", 6], ["orbit", 6]] },
       { name: "i-10", say: "nobody uses a blinker", go: [[-1300, 1250], [-1330, 400], [-1330, -260], [-900, -520], [-300, -590]], fast: 30, hour: [18.7, 19.3], shots: [["drone", 6], ["front", 5], ["behind", 6], ["pass", 4], ["seat", 6]] },
-      { name: "the refinery", say: "smells like money", go: [[1470, 2602], [1276, 2538], [763, 2390]], fast: 24, hour: [20.6, 21.2], shots: [["skyline", 7], ["behind", 6], ["side", 5, -1], ["seat", 5]] },
+      { name: "the refinery", say: "smells like money", go: [[1310, 2560], [763, 2390]], fast: 20, hour: [20.6, 21.2], shots: [["skyline", 7], ["behind", 6], ["side", 5, -1], ["seat", 5]] },
       { name: "by the mall", say: "open late", go: [[-2380, -1000], [-2200, -1240], [-1700, -1290], [-1420, -1500]], fast: 16, hour: [21.3, 21.8], shots: [["orbit", 6], ["seat", 6], ["pass", 5], ["down", 5], ["rise", 6]] },
       { name: "downtown again", say: "and of course it's raining", go: [[420, 900], [250, 680], [20, 390], [-25, -40]], fast: 13, hour: [22.4, 22.9], rain: 1, shots: [["pass", 5], ["behind", 6], ["front", 5], ["seat", 6], ["side", 4]] },
     ],

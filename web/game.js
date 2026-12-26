@@ -13,7 +13,7 @@ const GUNS = {
 
 const GAME = (() => {
   const S = { state: "load", armor: 0, heat: 0, stars: 0, unseen: 0, guns: { fist: Infinity }, gun: "fist", cool: 0, dead: 0, busted: 0, slow: 1, enter: null, bustT: 0, stats: { hit: 0, wrecked: 0 }, lastSafe: [0, 0] };
-  const on = { death: [], hurtCar: [], crash: [], killed: [], enter: [], exit: [] };
+  const on = { broke: [], death: [], hurtCar: [], crash: [], killed: [], enter: [], exit: [] };
   const fire = (k, ...a) => { for (const f of on[k]) f(...a); };
   const fwd = a => [Math.sin(a), -Math.cos(a)];
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -113,7 +113,7 @@ const GAME = (() => {
     trail(v, dt, fx, fy, s, vr, off, mud || off && sp.dirt);
     const ax = clamp((vf - (v.pf || 0)) / Math.max(dt, 0.001), -14, 9); v.pf = vf; v.pitch += (clamp(ax * 0.0024, -0.026, 0.018) - v.pitch) * Math.min(1, dt * 14);
     // the body leans a little to the outside of the turn, two degrees at most. plus is right side up
-    v.roll += (clamp(v.av * vf * 0.001, -0.035, 0.035) * (v.type === "dirtbike" ? 0 : sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 14);
+    v.roll += (clamp(v.av * vf * 0.001, -0.035, 0.035) * (sp.two ? 0 : sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 14);
     v.wheel = (v.wheel || 0) + (steer * Math.max(0.26, lock) - (v.wheel || 0)) * Math.min(1, dt * 20); v.bob = (off && s > 3 ? Math.sin(v.x * 0.5 + v.y * 0.35) * 0.012 : 0) + v.hop;      // grass rolls a little. a road's smooth, any faster wiggle than this reads as the car shaking
     v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
   }
@@ -161,7 +161,7 @@ const GAME = (() => {
       if (e.soft) { if (sp > 1) smash(e, v.vx, v.vy); continue; }
       const vn = (v.vx - v.av * (cy - v.y)) * nx + (v.vy + v.av * (cx - v.x)) * ny, m = Math.sqrt(v.spec.mass || 1), gas = v === car && Math.abs(S.pedal || 0) > 0.3; let go = !e.solid && vn > e.hard / m;
       if (!e.solid && !go && gas) { lean = true; v.leanT = (v.leanT || 0) + dt; if (v.leanT > 0.45) { go = true; v.leanT = 0; } }      // too slow to snap it off, so you push till it gives
-      if (go) { const k = clamp(1 - (1 - e.keep) / m, 0.25, 1), lost = sp * (1 - k); smash(e, v.vx + nx * 0.5, v.vy + ny * 0.5); v.vx *= k; v.vy *= k; hurtCar(v, dent(lost * 0.55), null, cx, cy); if (LIGHT.has(e.k)) SFX.slap(cx, cy, sp); else SFX.crash(cx, cy, 3 + lost); if (e.keep < 0.8 && sp > 8) v.av += clamp(((cx - v.x) * ny - (cy - v.y) * nx) * -lost * 0.06, -1.2, 1.2); if (v === car) { shake = Math.max(shake, Math.min(14, lost * 0.8)); fire("crash", lost); } continue; }
+      if (go) { const k = clamp(1 - (1 - e.keep) / m, 0.25, 1), lost = sp * (1 - k); smash(e, v.vx + nx * 0.5, v.vy + ny * 0.5); if (v === car) fire("broke", e.k); v.vx *= k; v.vy *= k; hurtCar(v, dent(lost * 0.55), null, cx, cy); if (LIGHT.has(e.k)) SFX.slap(cx, cy, sp); else SFX.crash(cx, cy, 3 + lost); if (e.keep < 0.8 && sp > 8) v.av += clamp(((cx - v.x) * ny - (cy - v.y) * nx) * -lost * 0.06, -1.2, 1.2); if (v === car) { shake = Math.max(shake, Math.min(14, lost * 0.8)); fire("crash", lost); } continue; }
       v.x -= nx * pen; v.y -= ny * pen; const n = v.vx * nx + v.vy * ny; if (n > 0) { v.vx -= nx * n * 1.25; v.vy -= ny * n * 1.25; if (n > 3) { impact(v, n); sparks(cx, cy, v.z + 0.7, 4); } if (n > 6) v.knock = 0.3; }
     }
     if (!lean) v.leanT = Math.max(0, (v.leanT || 0) - dt * 0.5); BUMP.trample(v);
@@ -245,7 +245,7 @@ const GAME = (() => {
   function hurt(p, n, dx = 0, dy = 0, by = null) {
     if (p.down || p.away || S.dead && p === player) return;
     if (p === player) { if (S.god) return; if (S.fed > 0) n *= 0.6; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
-    if (p.alien) return ALIENS.hurt(p, n, dx, dy);
+    if (p.alien) return ALIENS.hurt(p, n, dx, dy); if (p.safe) { const l = Math.hypot(dx, dy) || 1; p.spook = 5; p.fx = dx / l || 1; p.fy = dy / l; return SFX.scream(p); }      // some people you can't hurt. they just run
     if (p.picket) CROWBAR.scatter("that's not how a protest works. everybody left.");
     if (p.brawl) BRAWL.scatter(p.brawl.b, "that's not how this works. everybody left.");      // a gun or a car. fists go through BRAWL.punch
     p.hp -= n; blood(p.x, p.y, p.z, Math.min(9, 3 + n / 10), dx, dy); if (p.cop && by === player) crime(0.5);

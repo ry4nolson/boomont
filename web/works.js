@@ -25,7 +25,7 @@ const WORKS = (() => {
     const big = [], street = [], block = [], meet = new Map();      // how many roads touch each spot
     for (const r of m.roads) if (r.c <= 9 && r.c !== 8) for (let i = 0; i < r.p.length; i += 2) { const k = r.p[i] + "," + r.p[i + 1]; meet.set(k, (meet.get(k) || 0) + 1); }
     let tick = 0; for (const r of m.roads) { if (!(++tick % 150)) yield;
-      if (r.c > 6 || perfect(r)) continue; const L = NPC.lanes(r), n = L.length, len = measure(r)[r.p.length / 2 - 1];
+      if (r.c > 6 || perfect(r) || r.x === "stack" && r.b) continue; const L = NPC.lanes(r), n = L.length, len = measure(r)[r.p.length / 2 - 1];
       for (const [s0, s1] of stretches(r, meet)) for (const d of r.o ? [1] : [1, -1]) {
         const u0 = d > 0 ? s0 : len - s1, u1 = d > 0 ? s1 : len - s0, l = u1 - u0, q = at({ r, d, flip: 1 }, (u0 + u1) / 2, 0), R = rng(1 + Math.abs(Math.round(q.x * 7 + q.y * 13 + d * 31))); for (let i = 0; i < 3; i++) R();
         const z = { r, d, w: L, x: q.x, y: q.y, u0, u1, R, luck: R() }; if (r.c <= 1) { z.n = n > 3 && R() < 0.65 ? 2 : 1; if (n > 2 && l > 230 + z.n * 45) big.push(z); } else if (n > 1) { z.n = 1; if (l > (r.o ? 165 : 135)) street.push(z); } else if (!r.o && r.w >= 7 && l > 75 && q.z < 0.3) { z.n = 0; block.push(z); }
@@ -50,7 +50,8 @@ const WORKS = (() => {
     z.b = z.a + z.taper; z.id = Math.round(z.x) + "," + Math.round(z.y) + (d > 0 ? "" : "b"); if (SKIP[z.id]) return;
     // how far along the angled row gets in each lane's way
     z.neck = L.map((l, k) => k < z.first || k > z.last ? null : z.a + z.taper * clamp((l + S * 1.3 - z.edge) / (z.line - z.edge), 0, 1)); z.wide = Math.abs(z.edge - z.line);
-    lay(z); z.bb = [1e9, 1e9, -1e9, -1e9]; for (const q of z.items) { z.bb[0] = Math.min(z.bb[0], q.x); z.bb[1] = Math.min(z.bb[1], q.y); z.bb[2] = Math.max(z.bb[2], q.x); z.bb[3] = Math.max(z.bb[3], q.y); }
+    lay(z); if (z.items.some(q => q.z < 1 && TRAINS.over(q.x, q.y, 5))) return;      // not on the train tracks. even they know better
+    z.bb = [1e9, 1e9, -1e9, -1e9]; for (const q of z.items) { z.bb[0] = Math.min(z.bb[0], q.x); z.bb[1] = Math.min(z.bb[1], q.y); z.bb[2] = Math.max(z.bb[2], q.x); z.bb[3] = Math.max(z.bb[3], q.y); }
     (r._wk = r._wk || []).push(z); list.push(z);
   }
 

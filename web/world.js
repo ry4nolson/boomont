@@ -23,11 +23,13 @@ const WORLD = (() => {
     t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); users.set(canvas, (users.get(canvas) || 0) + 1 + (keep ? 1e6 : 0));
     t.onUpdate = () => { t.onUpdate = null; const n = users.get(canvas) - 1; users.set(canvas, n); if (n) return; for (const k in TEX) if (TEX[k] && TEX[k].c === canvas) average(k); canvas.width = canvas.height = 0; }; return t;      // toned() still wants to know what color it was
   }
+  // which way a bumpy surface leans. only red and green get kept, shaders.js works out the blue, so it takes half the room
+  const bumps = canvas => { const t = tex(canvas, false); t.format = THREE.RGFormat; return t; };
   function makeMaterials() {
     const def = (name, src, w, h, opt, extra = {}) => {
       const T = TEX[src]; tw[name] = [w, h];
       const m = new THREE.MeshStandardMaterial(Object.assign({ map: tex(T.c), vertexColors: true, roughness: 0.92, metalness: 0 }, extra));
-      if (T.n) { m.normalMap = tex(T.n, false); m.normalScale.set(0.8, 0.8); }
+      if (T.n) { m.normalMap = bumps(T.n); m.normalScale.set(0.8, 0.8); }
       if (T.m) opt.mask = tex(T.m, false);
       mats[name] = patch(m, opt);
     };
@@ -38,8 +40,8 @@ const WORLD = (() => {
     for (const k of ["siding", "brick", "office", "corrugated", "stone", "apartment"]) def(k, k, 4, 3.2, { fade: 1 }, k === "office" ? { roughness: 0.45, metalness: 0.25 } : {});
     for (const k of ["stucco", "awning", "block"]) def(k, TEX[k] ? k : "stucco", 4, 3.2, { fade: 1 });
     def("kit", "kit", 4, 4, { fade: 1, kit: 1 }, { roughness: 0.7 }); mats.kit2 = mats.kit; tw.kit2 = tw.kit;
-    tw.tarp = [8, 8]; mats.tarp = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, normalMap: tex(TEX.water.n, false), normalScale: new THREE.Vector2(0.25, 0.25) }), { fade: 1 });
-    mats.water = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0.02, normalMap: tex(TEX.water.n, false) }), { water: 1 });
+    tw.tarp = [8, 8]; mats.tarp = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, normalMap: bumps(TEX.water.n), normalScale: new THREE.Vector2(0.25, 0.25) }), { fade: 1 });
+    mats.water = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0.02, normalMap: mats.tarp.normalMap }), { water: 1 });
     mats.paint = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, transparent: true, opacity: 0.88, depthWrite: false }), { road: 1, p: 1 });
     for (const [m, o] of [["asphalt", { road: 1, lane: 1 }], ["concrete", { road: 1, slab: 1 }], ["paint", { road: 1, p: 1 }]]) { mats[m + "Up"] = patch(mats[m].clone(), { ...o, up: 1 }); tw[m + "Up"] = tw[m]; }
     mats.ao = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexShader: "attribute float k; varying float vK; void main() { vK = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "varying float vK; void main() { gl_FragColor = vec4(0., 0., 0., vK * vK * .55); }" });
@@ -364,7 +366,7 @@ const WORLD = (() => {
       b.quad(q(0, hw), q(0, -hw), q(1, -hw), q(1, hw), [0, -1, 0], [0.5, 0.5, 0.5]);
       if (Math.floor(s.r._d[s.i] / 12) !== Math.floor(s.r._d[s.i + 1] / 12)) {      // a pair of legs every 12 meters or so
         const mx = (s.ax + s.bx) / 2, mz = (s.ay + s.by) / 2, top = (za + zb) / 2 - 1.1;
-        for (const k of hw > 5 ? [-0.6, 0.6] : [0]) { const px = mx - dz / L * hw * k, pz = mz + dx / L * hw * k; if (!inRoad(px, pz, top)) box(px, 0, pz, 1.1, top, 1.1, Math.atan2(dx, -dz), "concrete", [0.8, 0.79, 0.76]); }
+        for (const k of hw > 5 ? [-0.6, 0.6] : [0]) { const px = mx - dz / L * hw * k, pz = mz + dx / L * hw * k; if (!inRoad(px, pz, top) && !TRAINS.onLine(px, pz, 1)) box(px, 0, pz, 1.1, top, 1.1, Math.atan2(dx, -dz), "concrete", [0.8, 0.79, 0.76]); }
       }
     }
   }
@@ -445,15 +447,19 @@ const WORLD = (() => {
   function polyArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
 
   // ---------------------------------------------------------------- signs
-  // boomont's names are on one sheet, 4 across and 24 down, and it's full. every town gets a sheet of its own, only as tall as it needs. on is whichever sheet a sign's painted on
-  const tall = (n, h) => Math.min(2048, 2 ** Math.ceil(Math.log2(Math.max(1, n) * h))), signUV = s => ({ u: (s.row % 4) * 0.25, v: 1 - (Math.floor(s.row / 4) + 1) * 85 / s.on.h, dv: 85 / s.on.h });
+  // boomont's names are on one sheet, 4 across and 24 down, and it's full. every town gets a sheet of its own, only as tall as it needs, and a name boomont already has comes off boomont's. on is whichever sheet a sign's painted on
+  const ours = {};      // boomont's two sheets, for the towns to borrow from
+  const tall = (n, h) => Math.min(2048, Math.ceil(Math.max(1, n) * h / 32) * 32), signUV = s => ({ u: (s.row % s.on.n) / s.on.n, v: 1 - (Math.floor(s.row / s.on.n) + 1) * 85 / s.on.h, dv: 85 / s.on.h, du: 1 / s.on.n });
+  // how many across leaves the least empty room
+  const across = (n, most, h) => { let a = most; for (let k = most - 1; k; k--) if (Math.ceil(n / k) * h <= 2048 && k * tall(Math.ceil(n / k), h) < a * tall(Math.ceil(n / a), h)) a = k; return a; };
   const SIGN_COL = ["#c8281e", "#1d4f9e", "#e08a12", "#19683c", "#6d2a84", "#0f7f88", "#d9b21c", "#222428"];
   const signCol = nm => (SPOTS.LOOK[nm] || [SIGN_COL[hashS(nm) % SIGN_COL.length]])[0];
   // what you'd see through the glass: 0 shelves, 1 somewhere to eat, 2 clothes, 3 an office, 5 washers
   const SELLS = k => /restaurant|fast_food|cafe|:bar|:pub|ice_cream/.test(k) ? 1 : /clothes|shoes|boutique|jewel|fashion|tailor/.test(k) ? 2 : /laundry|dry_clean/.test(k) ? 5 : /shop:(car_repair|tyres|hairdresser|beauty|massage|tattoo)|amenity:(?!pharmacy|fuel|marketplace)|office|clinic|healthcare/.test(k) ? 3 : 0;
   function makeSigns(m) {
-    const cells = new Map(), all = [], signRow = new Map(), on = { m: "sign" + (m.id ? "@" + m.id : ""), h: 2048 };
-    const add = (nm, x, y, b, max, pole) => { if (!signRow.has(nm)) { if (signRow.size >= 96) return console.warn("out of room for signs, starting at " + nm); signRow.set(nm, signRow.size); } chunkAt(x, y).signs.push({ on, x: b ? b.cx : x, y: b ? b.cy : y, h: b ? b.h + 1.0 : 5, w: b ? clamp((b.bb[2] - b.bb[0]) * 0.62, 5, max) : max > 15 || pole ? max : 5, pole: !b, nm, row: signRow.get(nm) }); const c = chunkAt(x, y), q = c.signs[c.signs.length - 1]; q.big = nm in SPOTS.LOOK; q.px = x; q.py = y; q.b = buildingAt(x, y); all.push(q); };
+    const cells = new Map(), all = [], signRow = new Map(), on = { m: "sign" + (m.id ? "@" + m.id : ""), h: 2048, n: 4 };      // n is how many across
+    if (!m.id) ours.walls = { on, rows: signRow };
+    const add = (nm, x, y, b, max, pole) => { const lent = m.id && ours.walls.rows.has(nm); if (!lent && !signRow.has(nm)) { if (signRow.size >= 96) return console.warn("out of room for signs, starting at " + nm); signRow.set(nm, signRow.size); } chunkAt(x, y).signs.push({ on: lent ? ours.walls.on : on, x: b ? b.cx : x, y: b ? b.cy : y, h: b ? b.h + 1.0 : 5, w: b ? clamp((b.bb[2] - b.bb[0]) * 0.62, 5, max) : max > 15 || pole ? max : 5, pole: !b, nm, row: (lent ? ours.walls.rows : signRow).get(nm) }); const c = chunkAt(x, y), q = c.signs[c.signs.length - 1]; q.big = nm in SPOTS.LOOK; q.px = x; q.py = y; q.b = buildingAt(x, y); all.push(q); };
     for (const [nm, x, y, max, pole] of m.id ? m.signs : SPOTS.SIGNS) { const b = pole ? null : buildingAt(x, y); if (b) { b.signed = 1; b.lm = nm; b.lmAt = [x, y]; } add(nm, x, y, b, max, pole); }
     for (const p of [...m.pois].sort((a, b) => (parody(b) in SPOTS.LOOK) - (parody(a) in SPOTS.LOOK))) {      // the ones that matter get first pick of the spots
       const nm = parody(p); if (!nm || (/^memorial|:memorial|:parking/.test(p.k))) continue;
@@ -464,11 +470,11 @@ const WORLD = (() => {
       if (b && nm in SPOTS.LOOK && !b.lm) { b.lm = nm; b.lmAt = [p.x, p.y]; } if (strip) { b.signs = (b.signs || 0) + 1; b.sells = b.signs > 1 ? undefined : SELLS(p.k); } if (b && b.signed && !strip) continue; if (b && !strip) { b.signed = 1; b.sells = SELLS(p.k); }
       p.sign = nm; if (strip) add(nm, p.x, p.y, { cx: p.x, cy: p.y, h: b.h, bb: [0, 0, nm in SPOTS.LOOK ? 22 : 15] }, 15); else add(nm, p.x, p.y, b, nm in SPOTS.LOOK ? SPOTS.LOOK[nm][3] : 15);
     }
-    if (!m.id) { for (const k in BRAWL.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); BRAWL.rows = signRow; for (const k in INK.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); INK.rows = signRow; INK.doors(); } else if (signRow.size) on.h = tall(Math.ceil(signRow.size / 4), 85);
-    const c = m.id && !signRow.size ? null : TEX.canvas(2048, on.h, (g, W) => {
+    if (!m.id) { for (const k in BRAWL.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); BRAWL.rows = signRow; for (const k in INK.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); INK.rows = signRow; INK.doors(); } else if (signRow.size) { on.n = across(signRow.size, 4, 85); on.h = tall(Math.ceil(signRow.size / on.n), 85); }
+    const c = m.id && !signRow.size ? null : TEX.canvas(on.n * 512, on.h, (g, W) => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, i] of signRow) {
-        if (BRAWL.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85) || INK.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85)) continue; const x = (i % 4) * 512, y = Math.floor(i / 4) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
+        if (BRAWL.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85) || INK.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85)) continue; const x = (i % on.n) * 512, y = Math.floor(i / on.n) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
         g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 2, y + 2, 508, 81); g.fillStyle = col; g.fillRect(x + 8, y + 7, 496, 71);
         let fs = 68; g.font = `800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (TEX.nameWide(g, nm, fs) > 470) g.font = `800 ${--fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
         if (nm === "HELL") {                     // flames up from the bottom
@@ -495,11 +501,11 @@ const WORLD = (() => {
   // the tall ones out by the road, for whoever's driving. same name stacked on two or three lines so the letters can be big
   const landmarks = [];
   function poleSigns(m, all) {
-    const cell2 = new Map(), on = { m: "sign2" + (m.id ? "@" + m.id : ""), cells: cell2, h: 2048 };
-    const names = [...new Set(all.map(s => s.nm))].filter(n => !BRAWL.own(n) && !INK.shop(n)).sort((a, b) => (b in SPOTS.LOOK) - (a in SPOTS.LOOK)); let x = 0, y = 0, was = 0;
-    for (const nm of names) { const w = nm in SPOTS.LOOK ? 512 : 256; if (was && w !== was && x) { x = 0; y += was / 2; } was = w; if (y + w / 2 > 2048) break; cell2.set(nm, [x, y, w]); x += w; if (x >= 2048) { x = 0; y += w / 2; } }
-    if (m.id) { if (!cell2.size) return; on.h = tall(Math.max(...[...cell2.values()].map(q => q[1] + q[2] / 2)), 1); }
-    const c = TEX.canvas(2048, on.h, g => {
+    const cell2 = new Map(), on = { m: "sign2" + (m.id ? "@" + m.id : ""), cells: cell2, w: 2048, h: 2048 };
+    const names = [...new Set(all.map(s => s.nm))].filter(n => !BRAWL.own(n) && !INK.shop(n) && !(m.id && ours.poles.cells.has(n))).sort((a, b) => (b in SPOTS.LOOK) - (a in SPOTS.LOOK)); let x = 0, y = 0, was = 0; if (m.id && !names.some(n => n in SPOTS.LOOK)) on.w = 256 * across(names.length, 8, 128);
+    for (const nm of names) { const w = nm in SPOTS.LOOK ? 512 : 256; if (was && w !== was && x) { x = 0; y += was / 2; } was = w; if (y + w / 2 > 2048) break; cell2.set(nm, [x, y, w]); x += w; if (x >= on.w) { x = 0; y += w / 2; } }
+    if (!m.id) ours.poles = on; else if (cell2.size) on.h = tall(Math.max(...[...cell2.values()].map(q => q[1] + q[2] / 2)), 1);
+    const c = cell2.size && TEX.canvas(on.w, on.h, g => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, [x, y, w]] of cell2) {
         if (LOCKEDUP.spare(g, nm, x, y, w, 2048) || BRUTUS.spare(g, nm, x, y, w, 2048) || ELEVENTH.spare(g, nm, x, y, w, 2048) || BOOTH.spare(g, nm, x, y, w, 2048) || HOOPS.spare(g, nm, x, y, w, 2048) || COLON.spare(g, nm, x, y, w) || CROWBAR.spare(g, nm, x, y, w, 2048) || CRAWDAD.spare(g, nm, x, y, w, 2048) || DANILE.spare(g, nm, x, y, w, 2048)) continue;
@@ -512,16 +518,17 @@ const WORLD = (() => {
         const [f, l] = best, sp = Math.min(f * 0.92, (h - 20 * k) / l.length); g.font = F(f); g.fillStyle = ink; l.forEach((t, i) => TEX.name(g, t, x + w / 2, y + h / 2 + (i - (l.length - 1) / 2) * sp + f * 0.05, f));
       }
     });
-    const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats[on.m] = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.55 }), { sign: 1 }); tw[on.m] = [1, 1];
+    if (c) { const t = tex(c); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats[on.m] = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.55 }), { sign: 1 }); tw[on.m] = [1, 1]; }
+    const its = nm => cell2.has(nm) ? on : ours.poles;      // whichever sheet has it
     const used = [];
     for (const s of all.sort((a, b) => b.big - a.big || (b.nm === "HELL") - (a.nm === "HELL") || (b.b ? Math.abs(polyArea(b.b.p)) : 0) - (a.b ? Math.abs(polyArea(a.b.p)) : 0))) {
       const hello = /^welcome to /.test(s.nm);
-      if (!cell2.has(s.nm) && !BRAWL.own(s.nm) || s.pole && hello || s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME) continue;
+      if (!its(s.nm).cells.has(s.nm) && !BRAWL.own(s.nm) || s.pole && hello || s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME) continue;
       const nr = [[150, 4], [110, 6], ...s.big ? [[240, 4], [220, 7]] : []].map(([d, k]) => nearestRoad(s.px, s.py, d, false, k)).find(q => q && q.s.r.c > 1 && q.s.r.c !== 5 && !(q.s.az > 0.3)); if (!nr) continue;
       const r = nr.s, L = Math.hypot(r.bx - r.ax, r.by - r.ay) || 1, ux = (r.bx - r.ax) / L, uy = (r.by - r.ay) / L, t0 = segT(s.px, s.py, r.ax, r.ay, r.bx, r.by) * L, side = (s.px - r.ax) * -uy + (s.py - r.ay) * ux > 0 ? 1 : -1, w = s.nm === "HELL" ? 15 : s.big ? 11 : 6.4, top = s.nm === "HELL" ? 21 : s.big ? 15 : 8.6;
       const edge = r.r.w / 2 + walkW(r.r); let at = null;
       for (const off of [w / 2 + 0.8, w / 4 + 1, 1.3]) { for (const d of [0, 9, -9, 18, -18, 28, -28, 40, -40, 55, -55, ...s.big ? [75, -75, 100, -100, 125, -125] : []]) { const o = (edge + off) * side, x = r.ax + ux * (t0 + d) - uy * o, y = r.ay + uy * (t0 + d) + ux * o; if ([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => buildingAt(x + a * 1.4, y + b * 1.4)) || INK.door(x, y) || !clearOfRoads(x, y, 0.5) || inWater(x, y) || [-0.5, 0.5].some(e => { const b = buildingAt(x - uy * w * e, y + ux * w * e); return b && b.h > top - w / 2 - 1; }) || used.some(q => Math.hypot(q[0] - x, q[1] - y) < (s.big && q[2] ? 14 : 22))) continue; at = [x, y]; break; } if (at) break; }
-      if (!at) continue; used.push([...at, s.big]); s.at = { x: at[0], y: at[1], r: r.r, ux, uy, d: Math.hypot(at[0] - s.px, at[1] - s.py) }; chunkAt(...at).posts.push({ on, x: at[0], y: at[1], s: 1.5, ux, uy, w, top, nm: s.nm });
+      if (!at) continue; used.push([...at, s.big]); s.at = { x: at[0], y: at[1], r: r.r, ux, uy, d: Math.hypot(at[0] - s.px, at[1] - s.py) }; chunkAt(...at).posts.push({ on: its(s.nm), x: at[0], y: at[1], s: 1.5, ux, uy, w, top, nm: s.nm });
     }
   }
   // what the map labels. the way in is the street its tall sign is on, a little short of it so you see it when you land
@@ -543,7 +550,7 @@ const WORLD = (() => {
     if (q.nm === ELEVENTH.NAME) return ELEVENTH.tall(q, { box, bucket });
     if (q.nm === DANILE.NAME) return DANILE.tall(q, { box, bucket });
     if (q.nm === BOOKEM.NAME) return BOOKEM.tall(q, { box, bucket });      // it hangs between two poles, and they aren't the same height
-    const [cx, cy, cw] = q.on.cells.get(q.nm), H = q.on.h, h = q.w / 2, y1 = q.top, y0 = y1 - h, u0 = cx / 2048, u1 = (cx + cw) / 2048, v1 = 1 - cy / H, v0 = 1 - (cy + cw / 2) / H, a = Math.atan2(q.ux, -q.uy), b = bucket(q.on.m), T = 0.32;
+    const [cx, cy, cw] = q.on.cells.get(q.nm), H = q.on.h, h = q.w / 2, y1 = q.top, y0 = y1 - h, u0 = cx / q.on.w, u1 = (cx + cw) / q.on.w, v1 = 1 - cy / H, v0 = 1 - (cy + cw / 2) / H, a = Math.atan2(q.ux, -q.uy), b = bucket(q.on.m), T = 0.32;
     for (const k of [1, -1]) { const nx = q.ux * k, nz = q.uy * k, X = nz, Z = -nx, P = (e, y, u, v) => [q.x + X * e * q.w / 2 + nx * T, y, q.y + Z * e * q.w / 2 + nz * T, u, v]; b.quad(P(-1, y0, u0, v0), P(1, y0, u1, v0), P(1, y1, u1, v1), P(-1, y1, u0, v1), [nx, 0, nz], WHITE); }
     box(q.x, y0 - 0.12, q.y, q.w + 0.2, h + 0.24, T * 1.9, a, "metal", [0.34, 0.34, 0.36]);
     for (const e of q.w > 9 ? [-0.3, 0.3] : [0]) box(q.x - q.uy * e * q.w, 0, q.y + q.ux * e * q.w, q.w > 9 ? 0.5 : 0.34, y0, q.w > 9 ? 0.5 : 0.34, a, "metal", [0.55, 0.55, 0.57]);
@@ -551,9 +558,9 @@ const WORLD = (() => {
   const hashS = s => { let h = 7; for (const c of s) h = (h * 33 + c.charCodeAt(0)) | 0; return Math.abs(h); };
   // a gas station's name goes flat on top of the canopy and on both long sides of it
   function gasSign(s, g) {
-    const { x, y, ux, uy, L, D, top } = g.top, { u, v, dv } = signUV(s), b = bucket(s.on.m), k = ux < -0.05 ? -1 : 1, rx = ux * k, ry = uy * k, W = Math.min(L * 0.8, 15, (D - 1) / 0.166), h = W * 0.166, q = (e, t) => [x + rx * e * W / 2 + ry * t * h / 2, top + 0.06, y + ry * e * W / 2 - rx * t * h / 2, u + (e > 0 ? 0.25 : 0), v + (t > 0 ? dv : 0)];
+    const { x, y, ux, uy, L, D, top } = g.top, { u, v, dv, du } = signUV(s), b = bucket(s.on.m), k = ux < -0.05 ? -1 : 1, rx = ux * k, ry = uy * k, W = Math.min(L * 0.8, 15, (D - 1) / 0.166), h = W * 0.166, q = (e, t) => [x + rx * e * W / 2 + ry * t * h / 2, top + 0.06, y + ry * e * W / 2 - rx * t * h / 2, u + (e > 0 ? du : 0), v + (t > 0 ? dv : 0)];
     b.quad(q(-1, -1), q(1, -1), q(1, 1), q(-1, 1), [0, 1, 0], WHITE);
-    for (const e of [-1, 1]) { const nx = -uy * e, ny = ux * e, w = Math.min(L * 0.5, 8), H = w * 0.166, P = (i, z, a, c) => [x + nx * (D / 2 + 0.14) + ny * i * w / 2, z, y + ny * (D / 2 + 0.14) - nx * i * w / 2, a, c]; b.quad(P(-1, top + 0.25 - H, u, v), P(1, top + 0.25 - H, u + 0.25, v), P(1, top + 0.25, u + 0.25, v + dv), P(-1, top + 0.25, u, v + dv), [nx, 0, ny], WHITE); box(x + nx * (D / 2 + 0.03), top + 0.19 - H, y + ny * (D / 2 + 0.03), w + 0.12, H + 0.12, 0.16, Math.atan2(uy, ux), "metal", [0.3, 0.3, 0.32]); }
+    for (const e of [-1, 1]) { const nx = -uy * e, ny = ux * e, w = Math.min(L * 0.5, 8), H = w * 0.166, P = (i, z, a, c) => [x + nx * (D / 2 + 0.14) + ny * i * w / 2, z, y + ny * (D / 2 + 0.14) - nx * i * w / 2, a, c]; b.quad(P(-1, top + 0.25 - H, u, v), P(1, top + 0.25 - H, u + du, v), P(1, top + 0.25, u + du, v + dv), P(-1, top + 0.25, u, v + dv), [nx, 0, ny], WHITE); box(x + nx * (D / 2 + 0.03), top + 0.19 - H, y + ny * (D / 2 + 0.03), w + 0.12, H + 0.12, 0.16, Math.atan2(uy, ux), "metal", [0.3, 0.3, 0.32]); }
   }
   function sign(s) {
     if (s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME) return;      // it's on the tent
@@ -562,21 +569,21 @@ const WORLD = (() => {
   }
   function sign2(s) {
     const gas = s.pole ? null : query(s.x - 1, s.y - 1, s.x + 1, s.y + 1, "buildings").find(b => b.top && inPoly(s.x, s.y, b.p)); if (gas) return gasSign(s, gas); if (s.b && s.b.ownSign && !s.pole) return;      // it did its own
-    const w = s.w, t = w * 0.166, { u, v, dv } = signUV(s), own = s.b && !s.pole && s.x === s.b.cx, y0 = Math.max(s.h, own && s.b.signY || 0), up = t * 0.62, bk = t * 0.78, z = s.y + bk / 2, b = bucket(s.on.m);
-    b.quad([s.x - w / 2, y0, z, u, v], [s.x + w / 2, y0, z, u + 0.25, v], [s.x + w / 2, y0 + up, z - bk, u + 0.25, v + dv], [s.x - w / 2, y0 + up, z - bk, u, v + dv], [0, 0.78, 0.62], WHITE);
+    const w = s.w, t = w * 0.166, { u, v, dv, du } = signUV(s), own = s.b && !s.pole && s.x === s.b.cx, y0 = Math.max(s.h, own && s.b.signY || 0), up = t * 0.62, bk = t * 0.78, z = s.y + bk / 2, b = bucket(s.on.m);
+    b.quad([s.x - w / 2, y0, z, u, v], [s.x + w / 2, y0, z, u + du, v], [s.x + w / 2, y0 + up, z - bk, u + du, v + dv], [s.x - w / 2, y0 + up, z - bk, u, v + dv], [0, 0.78, 0.62], WHITE);
     { const q = (e, y, d) => [s.x + e * w / 2, y, z - d - 0.06, u + 0.02, v + 0.02]; b.quad(q(-1, y0, 0), q(1, y0, 0), q(1, y0 + up, bk), q(-1, y0 + up, bk), [0, -0.78, -0.62], [0.12, 0.12, 0.12]); }
     // and flat on the walls, over the doors, where a driver looks
     if (s.b && !s.pole) {
       const p = s.b.p, n = p.length / 2, H = s.b.h, E = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, ax = p[2 * i], ay = p[2 * i + 1], dx = p[2 * j] - ax, dy = p[2 * j + 1] - ay, l = Math.hypot(dx, dy); if (l < 6 || own && s.b.fronts && s.b.fronts.size && !s.b.fronts.has(i)) continue; const tt = clamp(((s.px - ax) * dx + (s.py - ay) * dy) / l / l, 0, 1), W = Math.min(l * 0.82, s.b.signMax || (s.big ? 24 : 13), (H + 0.8) * 3.4); let nx = dy / l, ny = -dx / l; const mx = ax + dx / 2, my = ay + dy / 2; if (buildingAt(mx + nx * 0.4, my + ny * 0.4) === s.b) { nx = -nx; ny = -ny; } const strip = s.x !== s.b.cx, t = strip ? clamp(tt, W / 2 / l, 1 - W / 2 / l) : 0.5, x = ax + dx * t, y = ay + dy * t; if (buildingAt(x + nx * 4, y + ny * 4)) continue; E.push({ i, u: t * l, x, y, nx, ny, W, d: strip ? Math.hypot(ax + dx * tt - s.px, ay + dy * tt - s.py) : -l }); }
       E.sort((a, b) => a.d - b.d); const done = []; for (const e of E) { if (done.length >= (s.x !== s.b.cx ? 1 : 4)) break; if (done.some(q => q.nx * e.nx + q.ny * e.ny > 0.5)) continue; done.push(e); const h = e.W * 0.166, y0 = Math.max(2.6, H - h * 0.45), X = e.ny, Z = -e.nx; for (const q of s.b.proud || []) if (q[0] === e.i && q[1] < e.u + e.W / 2 && q[2] > e.u - e.W / 2) e.o = Math.max(e.o || 0, q[3]); e.x += e.nx * (e.o || 0); e.y += e.ny * (e.o || 0); const P = (k, y, uu, vv, o) => [e.x + X * k * e.W / 2 + e.nx * o, y, e.y + Z * k * e.W / 2 + e.ny * o, uu, vv];
-        b.quad(P(-1, y0, u, v, 0.42), P(1, y0, u + 0.25, v, 0.42), P(1, y0 + h, u + 0.25, v + dv, 0.42), P(-1, y0 + h, u, v + dv, 0.42), [e.nx, 0, e.ny], WHITE); box(e.x + e.nx * 0.2, y0 - 0.06, e.y + e.ny * 0.2, e.W + 0.12, h + 0.12, 0.38, Math.atan2(Z, X), "metal", [0.3, 0.3, 0.32]); }
+        b.quad(P(-1, y0, u, v, 0.42), P(1, y0, u + du, v, 0.42), P(1, y0 + h, u + du, v + dv, 0.42), P(-1, y0 + h, u, v + dv, 0.42), [e.nx, 0, e.ny], WHITE); box(e.x + e.nx * 0.2, y0 - 0.06, e.y + e.ny * 0.2, e.W + 0.12, h + 0.12, 0.38, Math.atan2(Z, X), "metal", [0.3, 0.3, 0.32]); }
     }
     for (const k of [-0.4, 0.4]) box(s.x + w * k, s.pole ? 0 : y0 - 1, z - bk * 0.7, 0.16, (s.pole ? y0 : 1) + up * 0.6, 0.16, 0, "metal", [0.4, 0.4, 0.4]);
   }
 
   // ---------------------------------------------------------------- trees, lamps, street furniture
   const GREENS = { oak: [[0.2, 0.3, 0.1], [0.16, 0.26, 0.09], [0.26, 0.32, 0.11], [0.3, 0.3, 0.1]], pine: [[0.12, 0.22, 0.1], [0.15, 0.24, 0.1], [0.1, 0.19, 0.09]], palm: [[0.25, 0.35, 0.12]], bush: [[0.17, 0.27, 0.09], [0.24, 0.3, 0.12], [0.5, 0.16, 0.26]] };
-  function clearOfRoads(x, y, pad) { for (const s of query(x - pad, y - pad, x + pad, y + pad, "segs")) { const w = s.r.w / 2 + pad + (walkW(s.r) ? 1.4 : 0); if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < w * w) return false; } return true; }
+  function clearOfRoads(x, y, pad) { for (const s of query(x - pad, y - pad, x + pad, y + pad, "segs")) { const w = s.r.w / 2 + pad + (walkW(s.r) ? 1.4 : 0); if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < w * w) return false; } return !TRAINS.onLine(x, y, pad); }      // the tracks count too
   let urban = null;                              // coarse "is this pavement" grid, also a texture
   function urbanAt(x, y) { if (PHOTO.has(x, y)) return PHOTO.paved(x, y); const u = (x - urban.x) / urban.w * urban.n | 0, v = (y - urban.y) / urban.h * urban.n | 0; return u < 0 || v < 0 || u >= urban.n || v >= urban.n ? 0 : urban.d[v * urban.n + u] / 255; }
   function makeUrban() {
@@ -656,13 +663,13 @@ const WORLD = (() => {
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
     if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); INK.place(c); CRAWDAD.place(c); AWFUL.place(c); CALDER.place(c); DANILE.place(c, prop); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
-    TALL.place(c, prop); WORKS.place(c, CH, r => Y.road + LIFT(r));
+    TALL.place(c, prop); WORKS.place(c, CH, r => Y.road + LIFT(r)); TRAINS.clean(c); TRAINS.place(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
       const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);
     }
     // parking: a car in some of the driveways and some of the stalls
-    c.spots = c.autoSpots || [];
+    c.spots = (c.autoSpots || []).filter(s => !TRAINS.over(s.x, s.y, 4.5));
     for (const b of c.blds) if (b.drive && R() < 0.62) c.spots.push(b.drive);
     c.spots.push(...c.lotSpots || []);
     for (const s of c.spots) s.used = false;
@@ -696,8 +703,8 @@ const WORLD = (() => {
   function polesOn(m) {
     const mine = [];
     for (const r of m.roads) { if (!(r.c === 6 || r.c === 4 || r.c === 3 || r.c === 2) || r.nice) continue; prepRoad(r); const T = r._d[r._d.length - 1]; if (T < 24) continue; const n = Math.max(1, Math.round(T / 44)); let last = null;
-      for (let k = 0; k < n; k++) { const d = (k + 0.5) * T / n; let i = 0; while (r._d[i + 1] < d) i++; const t = (d - r._d[i]) / (r._d[i + 1] - r._d[i]), ax = r.p[2 * i], ay = r.p[2 * i + 1], ux = r.p[2 * i + 2] - ax, uy = r.p[2 * i + 3] - ay, L = Math.hypot(ux, uy) || 1; let nx = -uy / L, ny = ux / L; if (nx + ny * 1.3 < 0) { nx = -nx; ny = -ny; }
-        const o = r.w / 2 + walkW(r) + 0.9, x = ax + ux * t + nx * o, y = ay + uy * t + ny * o; if ((r.z && (r.z[i] > 0.2 || r.z[i + 1] > 0.2)) || (x > 60 && x < 1350 && y > 20 && y < 1100) || buildingAt(x, y) || nearSegOther(x, y, r) || inWater(x, y)) { last = null; continue; }
+      for (let k = 0; k < n; k++) { const d = TRAINS.beside(r, (k + 0.5) * T / n); let i = 0; while (r._d[i + 1] < d) i++; const t = (d - r._d[i]) / (r._d[i + 1] - r._d[i]), ax = r.p[2 * i], ay = r.p[2 * i + 1], ux = r.p[2 * i + 2] - ax, uy = r.p[2 * i + 3] - ay, L = Math.hypot(ux, uy) || 1; let nx = -uy / L, ny = ux / L; if (nx + ny * 1.3 < 0) { nx = -nx; ny = -ny; }
+        const o = r.w / 2 + walkW(r) + 0.9, x = ax + ux * t + nx * o, y = ay + uy * t + ny * o; if ((r.z && (r.z[i] > 0.2 || r.z[i + 1] > 0.2)) || (x > 60 && x < 1350 && y > 20 && y < 1100) || buildingAt(x, y) || nearSegOther(x, y, r) || inWater(x, y) || TRAINS.over(x, y, 2.6)) { last = null; continue; }
         const g = Math.floor(x / PC) + "," + Math.floor(y / PC); if (polesNear(x, y, 14).some(q => Math.hypot(q.x - x, q.y - y) < 14)) { last = null; continue; }
         const q = { x, y, a: Math.atan2(uy, ux) + Math.PI / 2, ux: ux / L, uy: uy / L, to: [], n: 0, town: m.id, pr: r.back ? CALDER.lean(x, y) : 0 }; mine.push(q); if (!pg.has(g)) pg.set(g, []); pg.get(g).push(q); if (last && Math.hypot(last.x - x, last.y - y) < 62) { last.to.push(q); last.n++; q.n++; } last = q; } }
     poles.push(...mine); for (const q of mine) if (q.n < 2) { let b = null, bd = 68; for (const o of polesNear(q.x, q.y, 68)) { if (o === q || o.n > 2 || q.to.includes(o) || o.to.includes(q)) continue; const d = Math.hypot(o.x - q.x, o.y - q.y), al = Math.abs((o.x - q.x) * q.ux + (o.y - q.y) * q.uy) / d; if (al > 0.97 && Math.abs(Math.sin(o.a - q.a)) < 0.5 && d < bd) { bd = d; b = o; } } if (b) { q.to.push(b); q.n++; b.n++; } }
@@ -850,7 +857,7 @@ const WORLD = (() => {
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
     BOOTH.raise(c, { loose, box, bucket }); PURSE.raise(c, { loose, box }); COLON.raise(c, { loose, box, bucket });      // anything loose() has to go up in here, every time the block does. in scatter it'd be too late, and it'd turn up in some other block
-    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket }); TALL.raise(c, { loose, box, bucket, solid });
+    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket }); TALL.raise(c, { loose, box, bucket, solid }); TRAINS.raise(c, { bucket, solid, tw });
     BRAWL.raise(c, { loose, box, bucket }); REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); WORKS.pave(c, CH, r => Y.road + LIFT(r), (q, col) => { const [w, h] = tw.dirt; bucket("dirt").quad(...q.map(([x, y, z]) => [x, y, z, x / w, -z / h]), UP, col); }); yield;
     c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
@@ -903,7 +910,7 @@ const WORLD = (() => {
     const wet = (x, y) => m.water.some(w => w.k !== "wet" && w.o.some(o => inPoly(x, y, o)));
     for (const r of m.rivers) { const runs = []; let run = null; for (let i = 0; i + 3 < r.p.length; i += 2) { const [x0, y0, x1, y1] = r.p.slice(i, i + 4); if (wet(x0, y0) && wet(x1, y1)) { run = null; continue; } if (!run) runs.push(run = [x0, y0]); run.push(x1, y1); }
       for (const p of runs) put(p[0], p[1], () => { strip(p, r.w / 2 + 1.6, Y.water - 0.008, "dirt", [0.55, 0.52, 0.4]); strip(p, r.w / 2, Y.water, "water"); }); }
-    for (const p of m.rails) put(p[0], p[1], () => { strip(p, 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); rails(p); });
+    for (const p of m.rails) put(p[0], p[1], () => { strip(p, p.main ? 2.3 : 1.7, Y.lot + 0.004, "gravel", [0.62, 0.58, 0.54]); if (!p.main) rails(p); });      // the main line gets its own rails and ties, in trains.js
     m.flats = m.id ? [] : null; for (const l of big.values()) { if (m.id) yield* calm(); for (const f of l) f(); for (const _ of flush(m.flats)); }
 
     if (m.id) { yield* calm(); track = m.touched = new Map(); }

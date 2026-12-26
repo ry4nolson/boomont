@@ -25,10 +25,12 @@ const HELD = (() => {
       m.loft([[-0.06, 0.066, 0.012, 0.016], [-0.12, 0.034, -0.026, 0.016], [-0.2, 0.026, -0.05, 0.017], [-0.36, 0.022, -0.1, 0.019]].map(([z, t, b, w]) => [[-w, b, z], [w, b, z], [w, t, z], [-w, t, z]]), P.wood); m.box(0, -0.1, -0.368, 0.038, 0.124, 0.016, P.rubber);
       m.box(0, -0.022, 0.03, 0.008, 0.004, 0.06, P.gun);
     },
+    // not a gun. the councilman's always filming something (corky.js). held sideways, the bright side faces him. keep it last, net.js counts the ones before it
+    phone(m) { m.box(-0.05, 0, 0.03, 0.165, 0.08, 0.01, P.black); m.box(-0.05, 0.005, 0.0235, 0.15, 0.07, 0.003, P.head); m.box(-0.11, 0.05, 0.037, 0.03, 0.022, 0.006, P.alloy); },
   };
   // where the grip goes, from the wrist, once the hand's lined up with the barrel: right, up, ahead, and how big. townspeople all have the same hand,
   // so theirs goes by its length. the crew's hands are all different, so those are by eye
-  const GRIP = { adam: [0, 0.03, 0.11, 1.1], madi: [0.02, 0.03, 0.09, 1.05], louis: [0.018, 0.015, 0.045, 0.8], daryl: [0.005, 0, 0.075, 1], sara: [0.01, -0.005, 0.065, 1] };
+  const GRIP = { adam: [0, 0.03, 0.11, 1.1], madi: [0.02, 0.03, 0.09, 1.05], louis: [0.018, 0.015, 0.045, 0.8], daryl: [0.005, 0, 0.075, 1], sara: [0.01, -0.005, 0.065, 1], jessica: [0.01, -0.005, 0.065, 1], mary: [0.009, -0.005, 0.06, 0.93] };
   const meshes = {}, M = new THREE.Matrix4(), H = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
   function init(inst) { const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.5 }), { veh: 1, inst: 1, held: 1 }); for (const k in MAKE) { const m = new Mesh3(); MAKE[k](m); meshes[k] = inst(m.geometry(), mat, 48, [["iCol", 3], ["iSt", 4]]); } }
   // how the gun sits in somebody's hand before any bones move. aim is which way the hand turns in the aiming move, so that's when it points dead ahead

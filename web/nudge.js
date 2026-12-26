@@ -7,7 +7,7 @@ const NUDGE = (() => {
   const S = GAME.S, FIRST = 45, SOON = 15, UP = 25, MOST = 600; let quiet = 0, due = 0, up = 0, no = 0, had = -1, ready = 0, show = null; const flops = {};
   const left = () => MISSIONS.list.filter(d => !SAVE.done[d.id]), done = () => MISSIONS.list.length - left().length, all = () => MISSIONS.list.length > 0 && !left().length;
   // the first one you haven't done. blow the same one three times and somebody else calls first
-  const next = () => { const l = left(); return l.find(d => !(flops[d.id] > 2)) || l[0] || null; };
+  const next = () => { const l = left().filter(d => !MISSIONS.shut(d)); return l.find(d => !(flops[d.id] > 2)) || l[0] || null; };
   const clear = () => S.state === "play" && !DEMO.on && !STRESS.on && !TOWNS.start && !MISSIONS.cur && !MISSIONS.again() && !MAIN.busy() && !HOOPS.on && !BOOTH.on && !BRAWL.near && !CROWBAR.job && !GAME.shop;
 
   function offer(won) {

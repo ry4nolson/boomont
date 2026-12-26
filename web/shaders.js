@@ -9,6 +9,8 @@ const U = {
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTopC: { value: new THREE.Color() }, uPhR: { value: new THREE.Vector4() },
   uLD: { value: null }, uEnvH: { value: new THREE.Vector3(1, 1, 1) }, uEnvT: { value: new THREE.Vector3(1, 1, 1) }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: new THREE.Vector4() },
 };
+// bump pictures only carry red and green (bumps in world.js). the blue is whatever's left over, the arrow's always 1 long
+THREE.ShaderChunk.normal_fragment_maps = THREE.ShaderChunk.normal_fragment_maps.replace("vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;", "vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2. - 1., 0.); mapN.z = sqrt(max(0., 1. - dot(mapN.xy, mapN.xy)));");
 // shadows. three.js reads the shadow map 16 times for every pixel to blur the edge. the chip can compare and blend four at once by itself,
 // so four reads in the right spots come out the same. render3d.js makes the map that works with this (shadowRoom)
 { const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.indexOf("#elif defined( SHADOWMAP_TYPE_PCF_SOFT )"), j = a.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )", i);
