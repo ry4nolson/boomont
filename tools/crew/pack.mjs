@@ -12,7 +12,7 @@ const MAP = { Hips: "hips", LowerSpine: "spine1", Spine: "spine2", Chest: "spine
 // meshy's newer rigs name everything mixamorig and count the back from the bottom. they come with fingers too, those all go on one bone and the thumb stays with the hand
 const MIX = { mixamorigHips: "hips", mixamorigSpine: "spine1", mixamorigSpine1: "spine2", mixamorigSpine2: "spine3", mixamorigNeck: "neck", mixamorigHead: "head" }; for (const s of ["Left", "Right"]) { for (const [k, v] of Object.entries(LIMB(s))) MIX["mixamorig" + k] = v + s[0]; for (const i of [1, 2, 3]) { MIX[`mixamorig${s}HandThumb${i}`] = "hand" + s[0]; for (const f of ["Middle", "Index", "Ring", "Pinky"]) MIX[`mixamorig${s}Hand${f}${i}`] = "fingers" + s[0]; } }
 // palms is for somebody modeled with their hands facing ahead instead of in, how far to turn them, in radians
-// anything odd about one of them goes in odd.json next to the pulled files: { name: { map: { their bone: ours }, headYaw, palms, near, far, face } }. near and far are how many triangles, face is how much more a face counts when it's getting thinned out, uv is the same for sliding around on the picture (too low and specks of the next piece show up at the seams)
+// anything odd about one of them goes in odd.json next to the pulled files: { name: { map: { their bone: ours }, headYaw, palms, near, far, face } }. near and far are how many triangles, face is how much more a face counts when it's getting thinned out, skin is like map for a bone that only pulls on skin and isn't a joint (meshy sticks extras halfway down the arms and legs), uv is the same for sliding around on the picture (too low and specks of the next piece show up at the seams)
 const ODD = fs.existsSync(`${src}/odd.json`) ? JSON.parse(fs.readFileSync(`${src}/odd.json`)) : {};
 // the hand clip from the aiming move, so a gun points straight ahead
 const AIM = (() => { const c = JSON.parse(fs.readFileSync(`${out}/../people.json`)).clips.aim, b = Buffer.from(c.q, "base64"); return [0, 1, 2, 3].map(k => b.readInt16LE((14 * 4 + k) * 2) / 32767); })();
@@ -29,6 +29,7 @@ function gun(J, A) {
 
 function person(n, d) {
   const odd = ODD[n] || {}, map = Object.assign({}, MAP, MIX, d.bones.Spine02 && { Spine02: "spine1", Spine01: "spine2", Spine: "spine3" }, odd.map), J = [], id = b => BONES.indexOf(b); for (const k in d.bones) if (map[k] && !/Hand(Thumb|Index|Ring|Pinky|Middle[23])/.test(k)) J[id(map[k])] = d.bones[k];
+  Object.assign(map, odd.skin);
   if (!J[1]) J[1] = lerp(J[0], J[3], 0.35); if (!J[2]) J[2] = lerp(J[0], J[3], 0.68); if (!J[4]) J[4] = lerp(J[3], J[5], 0.6);
   for (const [s, k] of [[6, 1], [11, -1]]) { if (!J[s]) J[s] = lerp(J[3], J[s + 1], 0.25); J[s + 4] ||= J[s + 3].map((v, i) => v + (v - J[s + 2][i]) * 0.4); } for (const s of [16, 20]) if (!J[s + 3]) J[s + 3] = [J[s + 2][0], 0.02, J[s + 2][2] + 0.13];
   const A = BONES.map(() => [0, 0, 0, 1]); for (const s of [6, 11]) for (const b of [s + 1, s + 2, s + 3]) { const p = b > s + 1 ? A[b - 1] : [0, 0, 0, 1]; A[b] = qm(between(qr(p, sub(J[b + 1], J[b])), sub(REST[b + 1], REST[b])), p); } if (odd.palms) for (const s of [6, 11]) for (const [b, k] of [[s + 2, 0.5], [s + 3, 1]]) A[b] = qm([Math.sin(odd.palms * k / 2), 0, 0, Math.cos(odd.palms * k / 2)], A[b]); A[10] = A[9]; A[15] = A[14];

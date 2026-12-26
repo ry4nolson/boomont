@@ -4,16 +4,22 @@
 # it changes the files in place, so start from a fresh pull every time.
 import json, os, sys, numpy as np
 from PIL import Image, ImageFilter
-from scipy.ndimage import binary_erosion, distance_transform_edt, gaussian_filter, median_filter
+from scipy.ndimage import binary_erosion, distance_transform_edt, gaussian_filter, map_coordinates, median_filter
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../people")); import light
 DYE = {"big", "work", "young", "aunt", "girl", "grandma"}
 SHOES = {"hoa": .42, "oils": .17, "young": .3, "girl": .1, "aunt": .14}      # everything white below here gets wiped clean, socks too
 PATCH = {"crawdad": [([-.062, 1.677, .03], [.028, 1.722, .4], [206, 192, 160]), ([-.004, 1.062, 0], [.054, 1.094, .4], [200, 178, 158])]}      # the patch on the hat and the tag on the bib. from, to, color
+PRINT = {"monica": [("monica/christmas.png", -.15, .15, 1.155)]}      # white lettering for the front of a shirt, since meshy can't spell. picture, from, to, middle height
+SCRAPS = {"monica"}      # has a few loose triangles floating next to the body that need to go
 src, names = sys.argv[1], sys.argv[2:]
 def one(n):
     d = json.load(open(f"{src}/{n}.json")); m = d["meshes"][0]; im = Image.open(f"{src}/{n}.webp").convert("RGB"); im = im.resize((im.width * 1024 // im.height, 1024), Image.LANCZOS).filter(ImageFilter.UnsharpMask(1, 60, 2)); T = np.asarray(im).astype(np.float32); H, W = T.shape[:2]
     P, N, uv, F = [np.array(m[k]).reshape(-1, c) for k, c in (("pos", 3), ("nor", 3), ("uv", 2), ("idx", 3))]; uv = uv * [W, H]; bone = np.array(m["bone"]).reshape(-1, 4); wt = np.array(m["wt"]).reshape(-1, 4); own = bone[np.arange(len(P)), wt.argmax(1)]
+    if n in SCRAPS:
+        w = np.unique(P.round(5), axis=0, return_inverse=True)[1].ravel()[F]; piece = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[w[:, 0], w[:, 1]], np.r_[w[:, 1], w[:, 2]])), (w.max() + 1,) * 2), directed=False)[1][w[:, 0]]; F = F[np.bincount(piece)[piece] > len(F) * .01]; m["idx"] = F.ravel().tolist(); json.dump(d, open(f"{src}/{n}.json", "w"))
     pos = np.zeros((H, W, 3)); nor = np.zeros((H, W, 3)); bon = np.zeros((H, W), int); got = np.zeros((H, W), bool)
     for t in F:
         q = uv[t]; x0, y0 = np.maximum(0, np.floor(q.min(0)).astype(int) - 1); x1, y1 = np.minimum([W - 1, H - 1], np.ceil(q.max(0)).astype(int) + 1); D = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (q[1, 1] - q[0, 1])
@@ -26,8 +32,12 @@ def one(n):
         s = got & (y < SHOES[n]) & gray & (nor[..., 1] > -.75); base = np.median(T[s & (lo > 200)], 0); dark = near(s & (lo < 212), 5) & s; T[dark] = base
     for a, b, color in PATCH.get(n, []):
         k = got & (pos > a).all(-1) & (pos < b).all(-1); T[k] = color; print(n, "patch", k.sum())
+    chest = got & (nor[..., 2] > .1) & np.isin(bon, [i for i, b in enumerate(nm) if b.startswith("Spine")])
+    for f, x0, x1, mid in PRINT.get(n, []):      # straight on from the front, like it was ironed on
+        q = np.asarray(Image.open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f)).convert("L")).astype(np.float32) / 255; w = (x1 - x0) / q.shape[1]; u, v = (pos[..., 0] - x0) / w, (mid - pos[..., 1]) / w + q.shape[0] / 2
+        k = np.where(chest, map_coordinates(gaussian_filter(q, 1.5), [v, u], order=1, mode="constant"), 0)[..., None]; T = T * (1 - k) + np.array([232, 234, 230]) * k; print(n, f, "%.0f dots" % k.sum())
     # meshy lets the next piece over leak into the edge of this one. so the edges ask whatever's right next to them on the body, and if it's way off, they copy it
-    core = binary_erosion(got, iterations=3); rim = got & ~core; tree = cKDTree(pos[core]); dd, ii = tree.query(pos[rim], 7); cc = T[core]; mid = np.median(cc[ii], 1); off = np.abs(T[rim] - mid).max(1) > (60 if n in ("crawdad", "boss") else 999 if n == "hoa" else 34); c = T[rim]; c[off] = cc[ii[:, 0]][off]; T[rim] = c; lo, hi = T.min(-1), T.max(-1); gray = hi - lo < 30
+    core = binary_erosion(got, iterations=3); rim = got & ~core; tree = cKDTree(pos[core]); dd, ii = tree.query(pos[rim], 7); cc = T[core]; mid = np.median(cc[ii], 1); off = np.abs(T[rim] - mid).max(1) > (60 if n in ("crawdad", "boss") else 999 if n in ("hoa", "monica") else 34); c = T[rim]; c[off] = cc[ii[:, 0]][off]; T[rim] = c; lo, hi = T.min(-1), T.max(-1); gray = hi - lo < 30
     A = np.full((H, W), 204, np.float32)
     if n in DYE:
         hip, knee, neck = J["Hips"][1], J["LeftLeg"][1], J["Neck"][1]; head = on("Head"); feet = on("LeftFoot", "RightFoot", "LeftToe", "RightToe") & (y < J["LeftFoot"][1] - .03); head &= (y > neck + .11) | (lo < 205); cloth = got & gray & ~head & ~feet
