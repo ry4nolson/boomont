@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- the cops look like cops now. real uniforms, badges, belts full of stuff, and there's four of them instead of the same guy over and over. one's got the mustache. swat got redone too.
 - stores have fronts now. about 4 in 10 had their back to the road, wahblues was one of them. doors and windows face the street, corner stores get glass on both sides, and you can see what they sell.
 - the science fair is methica's lab again.
 - picking who you play as makes sense now if you don't know any of us. it says who's real, who's made up, and that you can switch any time.

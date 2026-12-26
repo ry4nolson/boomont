@@ -416,7 +416,7 @@ const GAME = (() => {
     let gas = clamp((want - sp) * 0.4, -1, 1), st = clamp(da * 2.3, -1, 1), hb = ad > 0.9 && sp > 13; if (v.rev > 0) { v.rev -= dt; gas = -1; st = -st; hb = false; } drive(v, gas, st, hb, dt);
     if (S.stars >= 3 && los && d < 34 && (v.cool = (v.cool || 1) - dt) < 0) { v.cool = (v.type === "swat" ? 0.45 : 1) * (S.stars === 3 ? 1.8 : S.stars === 4 ? 1.2 : 0.8); const s = { x: v.x, y: v.y, z: v.z, inCar: v, aimK: 2.2, cop: 1 }; shoot(s, Math.atan2(car.x - v.x, -(car.y - v.y)), "pistol", 0.55); }
   }
-  function deploy(v) { v.outT = 0; const [fx, fy] = fwd(v.a); for (let i = 0; i < v.crew; i++) { const k = i ? 1 : -1, p = makeCop(makePerson(v.x - fy * k * (v.wid / 2 + 0.6), v.y + fx * k * (v.wid / 2 + 0.6), { z: v.z, a: v.a }), v.type === "swat"); p.car = v; people.push(p); } v.crew = 0; v.driver = 0; SFX.door(v.x, v.y); if (S.stars <= 2) SFX.shout(v); }
+  function deploy(v) { v.outT = 0; const [fx, fy] = fwd(v.a); for (let i = 0; i < v.crew; i++) { const k = i ? 1 : -1, p = makeCop(makePerson(v.x - fy * k * (v.wid / 2 + 0.6), v.y + fx * k * (v.wid / 2 + 0.6), { z: v.z, a: v.a }), v.type === "swat"); p.car = v; if (!i && v.who && v.who.cop) p.who = v.who.who; people.push(p); } v.crew = 0; v.driver = 0; SFX.door(v.x, v.y); if (S.stars <= 2) SFX.shout(v); }
   function officer(p, dt) {
     if (p.down) { p.downT = (p.downT || 0) + dt; return; } const d = dist(p, car), los = d < 40 && clearLine(p.x, p.y, car.x, car.y); p.cool -= dt; let mx = 0, my = 0, sp = 5.1;
     const go = (x, y) => { const l = Math.hypot(x - p.x, y - p.y) || 1; mx = (x - p.x) / l; my = (y - p.y) / l; };
