@@ -1,5 +1,6 @@
 // puts the pulled models on the game's own bones and thins them out. node pack.mjs <pull.js out dir> <meshopt_simplifier.module.js> <web/crew> name name ...
 // people go on the same 24 bones as everybody else, so they walk with the same moves. the pets come with no bones at all, so they get some here.
+import { PETS, pet, skin } from "./pets.mjs";
 import fs from "fs";
 const [src, mo, out, ...names] = process.argv.slice(2), { MeshoptSimplifier: S } = await import(mo); await S.ready;
 const b64 = a => Buffer.from(a.buffer, a.byteOffset, a.byteLength).toString("base64"), sub = (a, b) => a.map((v, i) => v - b[i]), lerp = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
@@ -41,24 +42,8 @@ function person(n, d) {
   return { J, A, weigh: (m, i, p) => { const w = new Float64Array(24); for (let k = 0; k < 4; k++) if (m.wt[i * 4 + k]) for (const [b, v] of pull(m.names[m.bone[i * 4 + k]], p)) w[b] += v * m.wt[i * 4 + k]; return w; }, gun: gun(J, A), near: odd.near || 9000, far: odd.far || 2200 };
 }
 
-// the pets. joints in the model's own size: nose at +z, y up. 0 body, 1 chest, 2 neck, 3 head, 4 to 6 tail, then three per leg: front left, front right, back left, back right
-const PETPAR = [-1, 0, 1, 2, 0, 4, 5, 1, 7, 8, 1, 10, 11, 0, 13, 14, 0, 16, 17];
-const PETS = {
-  maloo: { body: [[0, 0.12, -0.5], [0, 0.1, -0.02]], chest: [[0, 0.1, 0.02], [0, 0.12, 0.3]], neck: [0, 0.22, 0.36], head: [0, 0.4, 0.58], nose: [0, 0.32, 0.92], ear: [0, 0.58, 0.64], tail: [[0, 0.2, -0.7], [0, 0.03, -0.81], [0, -0.17, -0.88], [0, -0.38, -0.95]], front: [[0.13, -0.02, 0.34], [0.15, -0.22, 0.31], [0.15, -0.52, 0.32], [0.15, -0.64, 0.42]], back: [[0.12, 0.05, -0.56], [0.13, -0.18, -0.55], [0.13, -0.4, -0.76], [0.13, -0.64, -0.68]], fat: 0.2, legTop: -0.08 },
-  moon: { body: [[0, 0.02, -0.25], [0, 0.02, 0.05]], chest: [[0, 0.02, 0.1], [0, 0.04, 0.45]], neck: [0, 0.14, 0.58], head: [0, 0.27, 0.7], nose: [0, 0.25, 0.88], ear: [0, 0.42, 0.76], tail: [[0, 0.12, -0.34], [0, -0.08, -0.53], [0, -0.28, -0.72], [0, -0.42, -0.9]], front: [[0.1, -0.08, 0.5], [0.1, -0.27, 0.53], [0.1, -0.44, 0.55], [0.1, -0.52, 0.62]], back: [[0.1, -0.05, -0.18], [0.1, -0.24, -0.12], [0.1, -0.4, -0.2], [0.1, -0.52, -0.1]], fat: 0.2, legTop: -0.2 },
-};
-function pet(n, d) {
-  const P = PETS[n]; let lo = 1e9, hi = -1e9; const all = d.meshes[0].pos; for (let i = 1; i < all.length; i += 3) { lo = Math.min(lo, all[i]); hi = Math.max(hi, all[i]); }
-  // the tail swings off to one side on moon, so its joints follow the hair
-  for (const t of P.tail) { let s = 0, c = 0; for (let i = 0; i < all.length; i += 3) if (Math.abs(all[i + 2] - t[2]) < 0.06 && Math.abs(all[i + 1] - t[1]) < 0.14) { s += all[i]; c++; } if (c > 5) t[0] = s / c; }
-  const leg = (l, k) => l.map(p => [p[0] * k, p[1], p[2]]), legs = [leg(P.front, 1), leg(P.front, -1), leg(P.back, 1), leg(P.back, -1)], J = [P.body[0], P.chest[0], P.neck, P.head, ...P.tail.slice(0, 3)], SEG = [[...P.body, P.fat], [...P.chest, P.fat], [P.neck, P.head, 0.13], [P.head, P.nose, 0.1], [P.tail[0], P.tail[1], 0.03], [P.tail[1], P.tail[2], 0.03], [P.tail[2], P.tail[3], 0.03]]; for (const l of legs) for (let i = 0; i < 3; i++) { J.push(l[i]); SEG.push([l[i], l[i + 1], 0.05]); }
-  const far = (p, a, b) => { const e = sub(b, a), t = Math.min(1, Math.max(0, e.reduce((s, v, i) => s + v * (p[i] - a[i]), 0) / e.reduce((s, v) => s + v * v, 0))); return Math.hypot(...p.map((v, i) => v - a[i] - e[i] * t)); };
-  const weigh = (m, i, p) => { const w = new Float64Array(24); SEG.forEach(([a, b, r], s) => { let k = 1; if (s >= 7) { const f = Math.floor((s - 7) / 3); if ((f % 2 ? -p[0] : p[0]) < -0.01) return; k = Math.min(1, Math.max(0, (P.legTop + 0.12 - p[1]) / 0.2)); } else if (s < 4) k = Math.min(1, Math.max(0, (p[1] - P.legTop + 0.2) / 0.2)); if (s === 3 && far(p, P.head, P.ear) < 0.16) k = 4; const q = Math.max(0.015, Math.min(far(p, a, b), s === 3 ? far(p, P.head, P.ear) : 9) - r); w[s] = k / q ** 4; }); if (!w.some(v => v)) w[0] = 1; return w; };
-  return { J: [...J, ...Array(24 - J.length).fill([0, 0, 0])], A: BONES.map(() => [0, 0, 0, 1]), weigh, near: 1e5, far: 3000, pet: { low: +lo.toFixed(4), high: +hi.toFixed(4), par: PETPAR } };
-}
-
 for (const n of names) {
-  const d = JSON.parse(fs.readFileSync(`${src}/${n}.json`)), odd = ODD[n] || {}, R = PETS[n] ? pet(n, d) : person(n, d), lod = [], total = d.meshes.reduce((s, m) => s + m.idx.length / 3, 0);
+  const d = JSON.parse(fs.readFileSync(`${src}/${n}.json`)), odd = ODD[n] || {}, R = PETS[n] ? { ...pet(n, d.meshes[0].pos), near: 1e5, far: 3000 } : person(n, d), lod = [], total = d.meshes.reduce((s, m) => s + m.idx.length / 3, 0);
   // one vertex per place where nothing differs, or the thinning can't close seams
   for (const want of [R.near, R.far]) {
     const V = [], I = []; let nv = 0;
@@ -76,6 +61,7 @@ for (const n of names) {
     });
     lod.push({ n: nv, t: I.length / 3, pos: b64(a), nor: b64(nr), uv: b64(uv), bone: b64(bn), wt: b64(wt), idx: b64(new Uint16Array(I)) });
   }
-  fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(`${out}/${n}.json`, JSON.stringify({ name: n, tail: d.tail, dye: d.dye, J: R.J.flat().map(x => +x.toFixed(4)), A: R.A.flat().map(x => +x.toFixed(5)), pet: R.pet, lod })); fs.copyFileSync(`${src}/${n}.webp`, `${out}/${n}.webp`);
+  const done = { name: n, tail: d.tail, dye: d.dye, J: R.J.flat().map(x => +x.toFixed(4)), A: R.A.flat().map(x => +x.toFixed(5)), pet: R.pet, lod };
+  fs.mkdirSync(out, { recursive: true }); fs.writeFileSync(`${out}/${n}.json`, JSON.stringify(PETS[n] ? skin(n, done) : done)); fs.copyFileSync(`${src}/${n}.webp`, `${out}/${n}.webp`);
   console.log(n, lod.map(l => l.t + " tris " + l.n + " verts").join(", "), Math.round((fs.statSync(`${out}/${n}.json`).size + fs.statSync(`${out}/${n}.webp`).size) / 1024) + " KB");
 }
