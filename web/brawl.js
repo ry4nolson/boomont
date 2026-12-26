@@ -208,7 +208,7 @@ const BRAWL = (() => {
     const s = S(), sp = Math.hypot(car.vx, car.vy), d = D(b, car); if (s.stars && d < 70) return scatter(b, "somebody yelled cops"); if (car !== player && (d < R + 4 + sp * 0.35 && sp > 2.3 || d < R + 1)) return scatter(b, "you parked in the middle of a fight. fight's over.");
     b.hype = Math.max(0, b.hype - dt * 0.12); b.all = b.all.filter(p => p.brawl && people.includes(p)); if (b.all.length < 6) return scatter(b, "");
     if ((b.wave -= dt) < 0) { b.wave = rand(1.1, 2.2); SFX.crowd(b.x, b.y, 0.35 + b.hype * 0.5); }
-    for (const p of b.all) if (!b.f.includes(p)) { p.stance = 0; if (!p.brawl.jolt) p.jolt = undefined; stand(b, p, dt); }
+    for (const p of b.all) if (!b.f.includes(p)) { p.stance = 0; if (!p.brawl.jolt) p.jolt = undefined; stand(b, p, dt); if (!p.down && !p.hidden) for (const o of b.f) { const d = D(o, p); if (!o.down && d < 0.55 && d > 0.01) { p.x += (p.x - o.x) / d * (0.55 - d); p.y += (p.y - o.y) / d * (0.55 - d); } } }      // on the way back to their spot they step around whoever's going in
     const inside = car === player && D(b, player) < R - 0.7; if (!inside && D(b, player) > R + 0.6) left = false;
     if (foe && foe.brawl && foe.brawl.b === b) {
       if (!can(b)) { quit(); b.phase = "won"; b.t = 3; return; } if (D(b, player) > R + 3) { quit("you left. they're going to talk about that."); b.phase = "won"; b.t = 4; round = 0; return; }
