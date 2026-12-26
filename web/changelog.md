@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- maloo runs like the real maloo now. we watched a video of him flat out and copied it, one paw at a time. moon got it too and nobody asked moon.
 - maloo's collar is orange now, like his real one.
 - that giant lake by downtown is gone. it was never real. it's just the river now, with woods on the other side, and there's a reason we needed the room.
 - maloo and moon run like animals now. their paws land, their backs bend, they lean in the turns, and you hold on. it used to look like riding a coffee table.
