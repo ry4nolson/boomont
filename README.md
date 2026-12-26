@@ -311,7 +311,7 @@ windows are real glass, sort of. the mask picture says what's a window (red), wh
 
 what kind of place it is comes from `PLACE` in builds.js: shelves, somewhere to eat, clothes, an office, washers, or closed down with paper over the glass. it rides along in the texture coordinate, so it doesn't cost a draw. a strip mall gets a different one every few doors.
 
-a store with a parking lot faces the lot (`lotSide`). the sides nobody comes in are `backs`: painted base, a stripe, pieces that stand out, doors, docks, ladders, meters. ranch houses get an end room or a garage that comes forward under its own gable.
+a store with a parking lot faces the lot (`lotSide`). the rest face whatever road sees them most: `seen` looks straight out from three spots on every wall for a road with nothing in the way, and `pick` takes it from there. any other wall people drive past gets `side` (glass, a door, painted panels), so a corner store isn't blank on the corner. one side always stays the back, unless every one of them is right on a road. what's behind the glass matches the name on the sign (`SELLS` in world.js), and a place with its name up is never boarded up. `node tools/frontcheck.js` counts the ones showing a big road a blank wall, about 15 seconds. it used to be about 4 in 10. picture: `plans/store-fronts.jpg`. the sides nobody comes in are `backs`: painted base, a stripe, pieces that stand out, doors, docks, ladders, meters. ranch houses get an end room or a garage that comes forward under its own gable.
 
 wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
 
@@ -447,7 +447,7 @@ ryan's utv, off two photos of the real one. it lives in `web/sxs.js`, and traffi
 
 ## the golf cart
 
-green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at the science fair. traffic never spawns it. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
+green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at methica's lab. traffic never spawns it. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
 
 it's open, so `open: 1` in its `CABIN` line (cockpit.js) means no doors, no roof lining, no wipers, one bench, and the cabin doesn't get hollowed out. from the driver's seat the cage and roof you see are the outside of the thing. the windshield's scratched: seam numbers past 30 on the glass do that in shaders.js, `uOld` does it from the inside.
 
@@ -808,7 +808,7 @@ folsom ("foul drive") is on the map only so there's a corner of foul and odor. i
 
 ![who are you](plans/pick.jpg)
 
-`web/pick.js`. the first time you hit start it asks. everybody you can be is lined up in the lot by the start, and the one you're on walks out to you. after that start just starts, and it's behind a button on the title and "you are" in the pause menu. arrows, a swipe, the names along the bottom, tapping somebody in the picture, or a controller all work.
+`web/pick.js`. the first time you hit start it asks. it's written for somebody who's never heard of any of these people: it says pick somebody to play as, says who's real and who's made up (`tag` in pick.js, new crew get theirs by themselves), and says you can switch later. keep new lines so they work on a stranger. everybody you can be is lined up in the lot by the start, and the one you're on walks out to you. after that start just starts, and it's behind a button on the title and "playing as" in the pause menu. arrows, a swipe, the names along the bottom, tapping somebody in the picture, or a controller all work.
 
 the crew comes out of `web/crew/list.json`, so somebody new shows up in the line by themselves. the regulars are `TOWN` in pick.js: a body from people.json, a name, a line, and what color everything is. your friends see who you picked (net.js sends the name). `SAVE.picked` is 2 once you've been asked. until then start always asks, and it starts on ryan (`START`), whatever the save says and however you got there (an update, a friend's link). a 1 is from the first night, when a double tap could pick for you, so those get asked again.
 
@@ -816,7 +816,7 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 
 ## the crew, maloo and moon
 
-`web/crew.js` and `web/crew/`. ryan, adam, madi, louis, daryl and sara each have one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "you are" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
+`web/crew.js` and `web/crew/`. ryan, adam, madi, louis, daryl and sara each have one spot in town and never show up in a crowd. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "playing as" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
 
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`. nothing can hurt them.
 
@@ -832,7 +832,7 @@ ryan's clothes change in the pause menu: shirt, what's on it, shorts. it's `web/
 
 ## the cats
 
-30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at the science fair. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
+30 of them, all in `web/cats.js`: 4 in the skeleton yard, 20 at big mama's, 6 at methica's lab. picture: `plans/cats.jpg`. moon isn't one of them, moon stays one of a kind.
 
 they sleep, loaf, wash, wander off, climb on things and get out of the rain. cars scare them and nothing can hurt them. stand still on foot and the friendly ones come over. they only exist when you're within about 150 meters, and every player's game runs its own, so a friend sees the same cats in different spots.
 

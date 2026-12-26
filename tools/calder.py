@@ -22,6 +22,6 @@ def fix(x, y, lm, **k):
     b = [b for b in B if min(b["p"][::2]) < x < max(b["p"][::2]) and min(b["p"][1::2]) < y < max(b["p"][1::2])]; assert len(b) == 1, (x, y); b[0].update(lm=lm, **k)
 fix(-1944, 369, "calder shops", h=3.9); fix(-1971, 399, "calder shops", h=3.9); fix(-2599, 501, "calder shops", h=3.7)      # the low brick ones with the shingles
 fix(-1774, 300, "calder porches", h=6.1)
-B.append({"p": [-1825.0, -673.0, -1811.0, -673.0, -1811.0, -661.0, -1825.0, -661.0], "h": 3.1, "t": 0, "lm": "tan house"})      # not on calder. it goes next to the science fair
+B.append({"p": [-1825.0, -673.0, -1811.0, -673.0, -1811.0, -661.0, -1825.0, -661.0], "h": 3.1, "t": 0, "lm": "tan house"})      # not on calder. it goes next to methica's lab
 json.dump(m, open(F, "w"), separators=(",", ":"), ensure_ascii=False)
 print("calder's", round(d), "meters")
