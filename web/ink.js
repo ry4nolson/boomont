@@ -165,7 +165,7 @@ const INK = (() => {
     const g = new THREE.BufferGeometry(), a = (n, v, s, norm) => g.setAttribute(n, new THREE.BufferAttribute(v, s, norm)), n = c.pos.length / 3; a("position", Float32Array.from(c.pos), 3); a("normal", Int8Array.from(c.nor), 4, true); a("at", Float32Array.from(c.at), 2); a("skI", Uint8Array.from(c.si), 4); a("skW", Uint8Array.from(c.sw), 4, true); a("grp", new Uint8Array(n), 1); a("uv", new Float32Array(n * 2), 2); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
     const m = inst(g, mat, 4, [["iRow", 2], ["iCell", 4], ["iFit", 4]], false); m.renderOrder = 2; meshes.set(id, m); m.piece = c; return m;
   }
-  const good = (s, name) => { const o = {}; if (s && typeof s === "object") for (const k in SITES) if (Object.hasOwn(s, k) && typeof s[k] === "string" && Object.hasOwn(ART, s[k]) && !(TAKEN[name] || []).includes(k)) o[k] = s[k]; return o; };      // it might come from a friend or an old save
+  const good = (s, name) => { const o = {}; if (name !== "spade" && s && typeof s === "object") for (const k in SITES) if (Object.hasOwn(s, k) && typeof s[k] === "string" && Object.hasOwn(ART, s[k]) && !(TAKEN[name] || []).includes(k)) o[k] = s[k]; return o; };      // it might come from a friend or an old save
   const key = () => SAVE.me || "nobody", own = () => good(SAVE.ink && SAVE.ink[key()], SAVE.me);
   let mineKey = "", mineIs = {}; const on_ = () => { const s = key() + JSON.stringify(SAVE.ink && SAVE.ink[key()] || 0); if (s !== mineKey) { mineKey = s; mineIs = own(); } return mineIs; };
   function clear() { for (const m of meshes.values()) if (m) m.count = 0; }
@@ -185,6 +185,7 @@ const INK = (() => {
   const S = () => GAME.S, body = () => SAVE.me && FOLK.data && FOLK.data.people.some(p => p.name === SAVE.me) ? SAVE.me : "tee", price = n => SAVE.crime ? n : 0, el = id => document.getElementById(id);
   let open_ = null, armed = true, last = null, was = null, cam = null, t = 0, stickD = 0, buzz = 0, said = "";
   function go(p) {
+    if (CREW.no()) return Math.hypot(p.x - car.x, p.y - car.y) < 3 ? "they shake their head and point at the door." : "";
     const d = Math.hypot(p.x - car.x, p.y - car.y), s = p.shop; if (open_ || S().dead || S().busted || S().enter || DEMO.on || STRESS.on) return ""; if (car !== player) return Math.hypot(car.vx, car.vy) < 3 ? "they can't do it through the window. get out." : "";
     if (S().mount) return "no pets on the table. hop off."; if (d > 1.9 || !armed) return ""; if (S().stars) return "not with the cops outside. lose them first."; if (MISSIONS.cur) return "you're on the clock. finish the job first."; if (S().carry || Math.hypot(player.vx, player.vy) > 6) return ""; start(s); return "";
   }

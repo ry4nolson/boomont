@@ -32,12 +32,12 @@ const FOLK = (() => {
   }
   const find = n => data.people.find(q => q.name === n), look = n => find(n) || LENT[n] && find(LENT[n].sub) || data.people[0];
   // made up people with one spot in town (the oils lady, the hoa president, the boss, the crawfish guy). they come down when you get close and go away again when you leave,
-  // so having a lot of them costs a phone nothing. sub is who stands in till they're here. at says where they'd be right now, or nothing
+  // so having a lot of them costs a phone nothing. sub is who stands in till they're here. at says where they'd be right now, or nothing. 1 is right here, don't let go of them
   const LENT = {}; let lendT = 0;
-  function lend(n, sub, at) { LENT[n] = { sub, at, on: 0 }; }
+  function lend(n, sub, at) { LENT[n] = { sub, at, on: data && find(n) ? 2 : 0 }; }
   function lending(x, y, dt) {
     if ((lendT -= dt) > 0) return; lendT = 0.5;
-    for (const n in LENT) { const l = LENT[n], q = l.at(), d = q ? Math.hypot(q.x - x, q.y - y) : 1e9; if (!l.on && d < 170) { l.on = 1; add(n).then(ok => { l.on = ok ? 2 : 0; if (!ok) l.at = () => null; }); } else if (l.on === 2 && d > 260) { l.on = 0; drop(n); } }
+    for (const n in LENT) { const l = LENT[n], q = l.at(), d = q === 1 ? 0 : q ? Math.hypot(q.x - x, q.y - y) : 1e9; if (!l.on && d < 170) { l.on = 1; add(n).then(ok => { l.on = ok ? 2 : 0; if (!ok) l.at = () => null; }); } else if (l.on === 2 && d > 260) { l.on = 0; drop(n); } }
   }
   function drop(n) { const p = find(n); if (!p) return; data.people.splice(data.people.indexOf(p), 1); for (const m of p.m) { meshes.splice(meshes.indexOf(m), 1); m.parent.remove(m); m.geometry.dispose(); m.dispose(); } const t = p.m[0].material; t.map.dispose(); t.dispose(); }
   // ---------------------------------------------------------------- drawing them
@@ -247,5 +247,5 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     }
     for (const m of meshes) done(m); if (BIKES.lids) { done(BIKES.lids); done(BIKES.shells); } HELD.done(done); PURSE.done(done); INK.finish(done); tex.needsUpdate = true;
   }
-  return { load, init, draw, add, lend, get, hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
+  return { load, init, draw, add, lend, get, has: n => !!data && !!find(n), hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
 })();

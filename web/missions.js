@@ -257,7 +257,9 @@ const MISSIONS = (() => {
 
   // ---------------------------------------------------------------- running one
   hooks.ready.push(() => { list = DEFS.map(d => { let at = null; try { at = d.at(); } catch (e) { console.error(d.id, e); } return at && Object.assign(d, { at }); }).filter(Boolean); });
+  const shut = d => d.id === "lever" && CREW.no();      // the crowbar club won't hand spade a crowbar
   function start(d, from) {
+    if (shut(d)) { fresh = d; return HUD.toast("they won't hand you a crowbar. come back as somebody else.", 4); }
     last = d; lastT = 0; saved = null; HUD.clearWay(); cur = { d, at: d.at, ents: [], items: [], folks: [], i: -1, bonus: 0, crash: null, spray: null }; GAME.setStars(0); try { cur.steps = d.run(cur); if (from) resume(cur, from); } catch (e) { console.error(e); cleanup(); cur = null; return; } HUD.big(d.name, "#ffb03a", from ? "back to the checkpoint" : d.tale || "true story: " + d.story, from ? 2.5 : 5); SFX.clear(); if (from) begin(); else next();
   }
   function next() { const m = cur, o = m.steps[m.i]; if (o && o.after) o.after(); if (cur !== m) return; m.i++; begin(); }
@@ -276,7 +278,7 @@ const MISSIONS = (() => {
   // back to the last checkpoint, or to where it started if you didn't get to one. over = from the top no matter what
   const again = () => !cur && SAVE.crime && lastT > 0 && !S.dead && !S.busted && !S.enter ? last : null;
   function retry(any, over) { return go(any ? last : again(), over ? null : saved); }
-  function go(d, c) { if (!d || S.dead || S.busted || S.enter) return false; if (cur) fail(""); if (S.mount) CREW.off(); for (const l of [cars, people]) for (let i = l.length - 1; i >= 0; i--) if (l[i].cop && l[i] !== car) l.splice(i, 1); GAME.setStars(0); GAME.clearHeli(); if (car !== player) GAME.leave(true); player.hp = 100; const p = c ? c.at : d.at; MAIN.warp(p.x, p.y, 7); start(d, c); return true; }
+  function go(d, c) { if (!d || shut(d) || S.dead || S.busted || S.enter) return false; if (cur) fail(""); if (S.mount) CREW.off(); for (const l of [cars, people]) for (let i = l.length - 1; i >= 0; i--) if (l[i].cop && l[i] !== car) l.splice(i, 1); GAME.setStars(0); GAME.clearHeli(); if (car !== player) GAME.leave(true); player.hp = 100; const p = c ? c.at : d.at; MAIN.warp(p.x, p.y, 7); start(d, c); return true; }
   GAME.on.death.push(() => { if (cur) fail(""); }); GAME.on.crash.push(n => { if (cur && cur.crash) cur.crash(n); }); GAME.on.exit.push(v => { if (v.spray && cur && cur.spray) { cur.spray(); cur.spray = null; } });
   // what's in the bed. two across, three deep, then another layer, so nothing hangs out the tailgate. a tv rides on the roof and a gator gets the whole bed
   function trunk(it, v, f, n) { const o = -v.len * (0.37 + (n >> 2) * 0.062), w = (n % 4 - 1.5) * 0.34; it.x = v.x + f[0] * o - f[1] * w; it.y = v.y + f[1] * o + f[0] * w; it.z = v.z + 1; it.a = v.a; }      // jugs go on the trunk lid, four across. they don't fit in it
@@ -294,5 +296,5 @@ const MISSIONS = (() => {
   // for an update (update.js): the last job and its checkpoint, in a shape that fits in localStorage, and back again
   const keep = () => last ? { id: last.id, at: saved && { ...saved, d: 0, nums: Object.fromEntries(Object.entries(saved.nums).filter(e => Number.isFinite(e[1]))) } } : null;
   function bring(q) { const d = q && list.find(o => o.id === q.id); if (!d) return; last = d; saved = q.at ? { ...q.at, d } : null; }
-  return { keep, bring, take: d => go(d, null), open: () => cur || !SAVE.crime ? [] : list, get cur() { return cur; }, get target() { return target; }, start, fail, again, retry, get last() { return last; }, get saved() { return saved; }, get list() { return list; }, next };
+  return { keep, bring, shut, take: d => go(d, null), open: () => cur || !SAVE.crime ? [] : list.filter(d => !shut(d)), get cur() { return cur; }, get target() { return target; }, start, fail, again, retry, get last() { return last; }, get saved() { return saved; }, get list() { return list; }, next };
 })();
