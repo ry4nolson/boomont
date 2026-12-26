@@ -104,16 +104,18 @@ const SFX = (() => {
       const o = [["sawtooth", 1, 0.6], ["square", 0.5, 0.34], ["sawtooth", 2.01, 0.16]].map(([w, k, a]) => { const q = ac.createOscillator(), h = ac.createGain(); q.type = w; h.gain.value = a; q.connect(h).connect(sh); q.start(); q.k = k; return q; }); n.start(0, Math.random()); sh.connect(body).connect(far).connect(g).connect(p).connect(fx); buzz.push({ o, body, far, g, p, v: null, r: 0.2, gear: 0 }); }
   }
   // who gets a voice. whoever has one keeps it till they're gone or a lot quieter than somebody waiting, so it doesn't skip around
+  // how low, how far up it goes, the same for the box it rattles in, how loud, and how far off you hear it
+  const VOICE = { dirtbike: [62, 250, 620, 1500, 0.075, HEAR], quad: [38, 128, 240, 620, 0.085, HEAR], possum: [25, 78, 170, 430, 0.095, 230], badidea: [56, 330, 520, 1700, 0.055, 250] };
   function hear(dt, t, set) {
-    const l = []; for (const c of cars) if (c.spec.bike && c !== car && c.driver && !c.dead && !c.sinking) { const d = Math.hypot(c.x - car.x, c.y - car.y); if (d < HEAR) l.push([d - (buzz.some(b => b.v === c) ? 15 : 0), c]); } l.sort((a, b) => a[0] - b[0]); const top = l.slice(0, buzz.length).map(q => q[1]);
+    const l = []; for (const c of cars) if (c.spec.bike && c !== car && c.driver && !c.dead && !c.sinking) { const d = Math.hypot(c.x - car.x, c.y - car.y); if (d < VOICE[c.type][5]) l.push([d - (buzz.some(b => b.v === c) ? 15 : 0), c]); } l.sort((a, b) => a[0] - b[0]); const top = l.slice(0, buzz.length).map(q => q[1]);
     for (const b of buzz) if (b.v && !top.includes(b.v)) { b.v = null; set(b.g.gain, 0, 0.15); b.off = t + 0.4; }
     for (const c of top) if (!buzz.some(b => b.v === c)) { const b = buzz.find(b => !b.v && !(b.off > t)); if (b) { b.v = c; b.r = 0.2; b.gear = 0; } }
     for (const b of buzz) {
-      const c = b.v; if (!c) continue; const two = c.type === "dirtbike", d = Math.hypot(c.x - car.x, c.y - car.y), s = Math.hypot(c.vx, c.vy), G = [0, 6, 10, 15, 21, 29, 60]; if (s > G[b.gear + 1] * 0.96 && b.gear < 5) { b.gear++; b.cut = 0.13; } else if (b.gear > 0 && s < G[b.gear] * 0.72) b.gear--; b.cut = Math.max(0, (b.cut || 0) - dt);
+      const c = b.v; if (!c) continue; const [lo, up, box, rise, loud, reach] = VOICE[c.type], d = Math.hypot(c.x - car.x, c.y - car.y), s = Math.hypot(c.vx, c.vy), G = [0, 6, 10, 15, 21, 29, 60]; if (s > G[b.gear + 1] * 0.96 && b.gear < 5) { b.gear++; b.cut = 0.13; } else if (b.gear > 0 && s < G[b.gear] * 0.72) b.gear--; b.cut = Math.max(0, (b.cut || 0) - dt);
       const acc = c.accS || 0, gas = clamp(0.45 + acc * 0.2 + (c.pop > 0 ? 0.3 : 0), 0.08, 1), on = b.cut > 0 ? 0.15 : gas, want = s < 1.5 ? 0.13 + (c.rev > 0 ? 0.65 : 0) : 0.18 + 0.72 * clamp(s / G[b.gear + 1], 0, 1) + gas * 0.1; b.r += (want - b.r) * Math.min(1, dt * (want > b.r ? 8 : 6)); const flut = 1 + 0.025 * Math.sin(t * 31 + c.id) * (1 - gas) + 0.012 * Math.sin(t * 7.3 + c.id * 2);
       // coming at you it's higher, going away it's lower
-      const dop = d > 3 ? clamp(1 - ((c.vx - (car.vx || 0)) * (c.x - car.x) + (c.vy - (car.vy || 0)) * (c.y - car.y)) / d / 343, 0.88, 1.14) : 1, f = (two ? 62 + b.r * 250 : 38 + b.r * 128) * flut * dop, q = at(c.x, c.y), k = 1 / (1 + (d / 60) ** 1.1) * clamp((HEAR - d) / 90, 0, 1), night = 1 + 0.9 * U.uNight.value;
-      for (const o of b.o) set(o.frequency, f * o.k, 0.025); set(b.body.frequency, two ? 620 + b.r * 1500 : 240 + b.r * 620, 0.04); set(b.far.frequency, (340 + 5200 / (1 + (d / 85) ** 1.25)) * (0.55 + on * 0.45), 0.05); set(b.g.gain, k * (0.35 + 0.65 * on) * (two ? 0.075 : 0.085) * night, 0.05); set(b.p.pan, q.p, 0.08);
+      const dop = d > 3 ? clamp(1 - ((c.vx - (car.vx || 0)) * (c.x - car.x) + (c.vy - (car.vy || 0)) * (c.y - car.y)) / d / 343, 0.88, 1.14) : 1, f = (lo + b.r * up) * flut * dop, q = at(c.x, c.y), k = 1 / (1 + (d / 60) ** 1.1) * clamp((reach - d) / 90, 0, 1), night = 1 + 0.9 * U.uNight.value;
+      for (const o of b.o) set(o.frequency, f * o.k, 0.025); set(b.body.frequency, box + b.r * rise, 0.04); set(b.far.frequency, (340 + 5200 / (1 + (d / 85) ** 1.25)) * (0.55 + on * 0.45), 0.05); set(b.g.gain, k * (0.35 + 0.65 * on) * loud * night, 0.05); set(b.p.pan, q.p, 0.08);
     }
   }
   let thunderT = 8;
@@ -122,7 +124,7 @@ const SFX = (() => {
     let skid = 0, dirt = 0, wind = 0;
     if (eng) {
       const v = eng.v, gas = Math.abs(S.gas || 0), f = v.rpm || 0.16;
-      const want = 0.04 + clamp(f, 0, 1.1) * 0.74 + gas * 0.14 + (v.slide > 0.3 && gas ? 0.2 : 0); eng.rpm += (want - eng.rpm) * Math.min(1, dt * 7); const big = v.spec.mass > 1.5 ? 0.72 : v.type === "sports" ? 1.4 : v.type === "muscle" ? 0.82 : v.type === "ratrod" ? 0.76 : v.type === "sxs" ? 1.12 : v.type === "cart" ? 1.45 : v.type === "dirtbike" ? 2.3 : v.type === "quad" ? 1.3 : 1; for (const o of eng.o) set(o.frequency, (48 + eng.rpm * 190) * o.k * big, 0.03); set(eng.lp.frequency, 260 + eng.rpm * 1500 + gas * 900); set(eng.g.gain, v.sinking ? 0 : 0.045 + eng.rpm * 0.06 + gas * 0.04);
+      const want = 0.04 + clamp(f, 0, 1.1) * 0.74 + gas * 0.14 + (v.slide > 0.3 && gas ? 0.2 : 0); eng.rpm += (want - eng.rpm) * Math.min(1, dt * 7); const big = v.spec.mass > 1.5 ? 0.72 : v.type === "sports" ? 1.4 : v.type === "muscle" ? 0.82 : v.type === "ratrod" ? 0.76 : v.type === "sxs" ? 1.12 : v.type === "cart" ? 1.45 : v.type === "dirtbike" ? 2.3 : v.type === "quad" ? 1.3 : v.type === "possum" ? 0.55 : v.type === "badidea" ? 2 : v.type === "creek" ? 1.12 : v.type === "earlybird" ? 1.5 : 1; for (const o of eng.o) set(o.frequency, (48 + eng.rpm * 190) * o.k * big, 0.03); set(eng.lp.frequency, 260 + eng.rpm * 1500 + gas * 900); set(eng.g.gain, v.sinking ? 0 : 0.045 + eng.rpm * 0.06 + gas * 0.04);
       const spd = Math.hypot(v.vx, v.vy); skid = v.slide && v.road ? v.slide * Math.min(1, spd / 9) * (1 - env.wet * 0.6) : 0; dirt = !v.road && spd > 2 ? Math.min(1, spd / 14) : 0; wind = clamp((spd - 14) / 40, 0, 1);
     }
     for (const c of cars) if (c !== car && c.slide > 0.4 && (c.cop || c.away)) { const q = at(c.x, c.y, 16); skid = Math.max(skid, q.v * 0.6); }

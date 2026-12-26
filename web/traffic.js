@@ -39,8 +39,9 @@ const TRAFFIC = K => {
     }
     const at = off(a); let best = 0; lanes(b.r).forEach((o, k) => { if (Math.abs(o - at) < Math.abs(lanes(b.r)[best] - at)) best = k; }); b.lane = best;
   }
-  function choose(l, straight, wild) {
+  function choose(l, straight, wild, slow) {
     let o = options(l.r, l.i + l.d, l.fx, l.fy, carOK, true); if (straight) o = o.filter(q => q.dx * l.fx + q.dy * l.fy > 0.83); if (!o.length) return null; if (wild) { const q = o.filter(q => q.r.c > 1); if (q.length) o = q; o = o.map(q => (q.dx * (car.x - l.x) + q.dy * (car.y - l.y) > 0 ? { ...q, w: q.w * 4 } : q)); }      // dirt bikes stay off the interstate, and mostly somewhere you can hear them
+    if (slow) { const q = o.filter(q => q.r.c > 1 && q.r.c !== 5); if (q.length) o = q; o = o.map(q => q.r.c < 4 && l.r.c >= q.r.c + 1 ? { ...q, w: q.w * 0.3 } : q); }      // a golf cart's got no business on a ramp
     for (const q of o) if (!q.r.o && o.length > 1 && deadEnd(q.r, q.d)) q.w *= 0.08; let t = Math.random() * o.reduce((s, q) => s + q.w, 0); for (const q of o) if ((t -= q.w) <= 0) return q; return o[o.length - 1];
   }
   // plan more road. true if there isn't any more. legs are never changed in place, so whoever kept the old list still has a good one
@@ -48,7 +49,7 @@ const TRAFFIC = K => {
     let legs = a.legs; const cur = a.cur || 0, drop = Math.max(0, cur - 5); if (drop) legs = legs.slice(drop); else legs = legs.slice(); a.cur = cur - drop;
     let have = 0; for (let j = from ?? a.cur; j < legs.length; j++) have += legs[j].L; const want = AHEAD + CAR_SPEED[a.r.c] * 4; let end = false;
     while (have < want && legs.length < 90) {
-      const j = legs.length - 1, l = legs[j] = { ...legs[j] }, q = l.pick || choose(l, false, a.wild); let b;
+      const j = legs.length - 1, l = legs[j] = { ...legs[j] }, q = l.pick || choose(l, false, a.wild, a.spec.slow); let b;
       if (q) { b = leg(q.r, q.i, q.d, 0); meet(l, b); } else if (!l.r.o) { b = leg(l.r, l.i + l.d, -l.d, 0); l.th = -Math.PI; l.turn = -1; l.want = 0; l.uturn = 1; } else { end = true; break; }
       legs.push(b); have += b.L;
     }
@@ -96,8 +97,8 @@ const TRAFFIC = K => {
     add(...on(L[L.length - 1], L[L.length - 1].L)); const slow = roadwork(L, P), n = X.length, S = P.S; start.push(S[n - 1]); P.len = S[n - 1];
     // speed for the bend, looked at over the length of a car so a kink in the map isn't a hairpin. then work backwards so there's room to slow down
     const H = []; for (let i = 0; i + 1 < n; i++) { let h = Math.atan2(Y[i + 1] - Y[i], X[i + 1] - X[i]); if (i) h = H[i - 1] + angDiff(h, H[i - 1]); H.push(h); } H.push(H[n - 2] || 0);
-    const heavy = a.spec.mass > 3, rush = a.nuts === "late", pace = a.wild ? 1.15 : rush ? 1.5 : a.nuts === "lost" ? 0.7 : 1, side = (heavy ? 1.9 : 2.6) + a.temper * 1.2 + (a.wild || rush ? 2 : 0), wet = env.rain > 0.4 ? 0.85 : 1, V = P.V; let lo = 0, hi = 0, j = 0;
-    for (let i = 0; i < n; i++) { while (S[lo] < S[i] - 6) lo++; while (hi + 1 < n && S[hi + 1] < S[i] + 6) hi++; while (j + 1 < L.length && S[i] > start[j + 1]) j++; const c = Math.abs(H[hi] - H[Math.max(0, lo - 1)]) / 12; V[i] = Math.min(CAR_SPEED[L[j].r.c] * (0.88 + a.temper * 0.24) * wet * pace, Math.sqrt(side / Math.max(c, 1e-4)) * wet, L[j].r.c >= 6 && L[j].uturn ? 8 : 99); for (const q of slow) if (S[i] > q[0] - 1 && S[i] < q[1] + 1) V[i] = Math.min(V[i], q[2] * (0.9 + a.temper * 0.25)); }
+    const heavy = a.spec.mass > 3, rush = a.nuts === "late", pace = a.wild ? 1.15 : rush ? 1.5 : a.nuts === "lost" ? 0.7 : 1, side = (heavy ? 1.9 : a.spec.slow ? 1.5 : 2.6) + a.temper * 1.2 + (a.wild || rush ? 2 : 0), wet = env.rain > 0.4 ? 0.85 : 1, V = P.V; let lo = 0, hi = 0, j = 0;
+    for (let i = 0; i < n; i++) { while (S[lo] < S[i] - 6) lo++; while (hi + 1 < n && S[hi + 1] < S[i] + 6) hi++; while (j + 1 < L.length && S[i] > start[j + 1]) j++; const c = Math.abs(H[hi] - H[Math.max(0, lo - 1)]) / 12; V[i] = Math.min(CAR_SPEED[L[j].r.c] * (0.88 + a.temper * 0.24) * wet * pace, a.spec.cruise ? a.spec.cruise * (0.88 + a.temper * 0.24) : 99, Math.sqrt(side / Math.max(c, 1e-4)) * wet, L[j].r.c >= 6 && L[j].uturn ? 8 : 99); for (const q of slow) if (S[i] > q[0] - 1 && S[i] < q[1] + 1) V[i] = Math.min(V[i], q[2] * (0.9 + a.temper * 0.25)); }
     for (let i = n - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * (heavy ? 1.5 : rush ? 3.2 : 2.1) * (S[i + 1] - S[i])));
     marks(a, L, P, cut); a.path = P; if (old) { a.s = clamp(a.s - old.start[a.cur + drop] + start[a.cur], 0, P.len); a.stopS = undefined; a.lead = null; } a.pi = 0; a.cfT = 0; a.tk = 0;
   }
@@ -191,7 +192,7 @@ const TRAFFIC = K => {
   }
   function lanework(a, sf, L, lead, dt) {
     const l = L[a.cur], n = lanes(l.r).length; if ((a.laneT = (a.laneT || 0) - dt) > 0) return; a.laneT = 0.25; let want = -1, room = 0, due = false; const P = a.path, rush = a.nuts === "late";
-    for (let j = a.cur; j < L.length; j++) { room = P.start[j + 1] - sf; if (room > 60 + a.v * 7) break; if (L[j].want >= 0) { due = true; want = lanes(L[j].r).length === n ? L[j].want : L[j].want ? n - 1 : 0; if (L[j].lane === L[j].want) want = -1; else if (room < 26 && room > 14 && !L[j].uturn) { const q = choose(L[j], true); if (q) { const legs = L.slice(0, j + 1); legs[j] = { ...legs[j], pick: q }; a.legs = legs; extend(a); return; } } break; } }      // missed it. go straight, turn somewhere else
+    for (let j = a.cur; j < L.length; j++) { room = P.start[j + 1] - sf; if (room > 60 + a.v * 7) break; if (L[j].want >= 0) { due = true; want = lanes(L[j].r).length === n ? L[j].want : L[j].want ? n - 1 : 0; if (L[j].lane === L[j].want) want = -1; else if (room < 26 && room > 14 && !L[j].uturn) { const q = choose(L[j], true, 0, a.spec.slow); if (q) { const legs = L.slice(0, j + 1); legs[j] = { ...legs[j], pick: q }; a.legs = legs; extend(a); return; } } break; } }      // missed it. go straight, turn somewhere else
     if (n < 2 || a.v < 2 || Math.abs(a.sh) > 0.6) return;
     if (want < 0 && lead && (lead.who.mode === "lane" || rush && lead.who === car) && lead.vel < vmax(P, a.pi, a.s) * (rush ? 0.9 : 0.65) && lead.s - sf < (rush ? 40 : 25)) { if ((a.slowT = (a.slowT || 0) + 0.25) > (rush ? 0.3 : 2) && !P.marks.some(m => m.line > sf && m.line < sf + (rush ? 25 : 70))) want = l.lane ? l.lane - 1 : 1; } else a.slowT = 0;
     // the left lane's for getting by somebody or turning left. done with that, get back over
@@ -219,8 +220,9 @@ const TRAFFIC = K => {
   // late: half again too fast, on your bumper, on the horn, through the yellow, around you on a two lane
   // phone: wanders in the lane and looks down for a few seconds at a time. usually looks up before it hits something
   // lost: slow, brakes for nothing, blinker's been on since tuesday
+  // nobody texts on a motorcycle, so those are only ever late, and the fast ones usually are. a golf cart can only be lost
   const BAD = 0.14;
-  function oddball(a) { if (a.spec.mass > 3 || Math.random() > BAD) return; const t = Math.random(); a.nuts = t < 0.5 ? "late" : t < 0.8 ? "phone" : "lost"; a.temper = a.nuts === "late" ? 1 : a.nuts === "lost" ? 0 : a.temper; a.oddT = rand(2, 7); a.wrong = Math.random() < 0.5 ? 1 : -1; }
+  function oddball(a) { if (a.spec.mass > 3 || Math.random() > (a.type === "badidea" ? 0.45 : BAD)) return; const t = a.spec.slow ? 1 : a.spec.bike ? 0 : Math.random(); a.nuts = t < 0.5 ? "late" : t < 0.8 ? "phone" : "lost"; a.temper = a.nuts === "late" ? 1 : a.nuts === "lost" ? 0 : a.temper; a.oddT = rand(2, 7); a.wrong = Math.random() < 0.5 ? 1 : -1; }
   const honk = (a, d) => { if ((a.hornT || 0) > clock) return; a.hornT = clock + rand(3, 7); SFX.horn(a, d); };
   // they looked down. what they'd have stopped for doesn't count till they look up. most look up just in time and stand on it. people on foot always get seen
   function eyes(a, sf, stop) {
@@ -282,14 +284,15 @@ const TRAFFIC = K => {
     // the wheel. aim at a spot down the line and turn the front tires toward it
     const want = pulled ? Math.max(0, l.r.w / 2 - a.wid / 2 - 0.2 - off(l)) : a.around ? a.to : a.nuts === "phone" && !a.work && a.v > 4 ? wander(a) : 0, most = a.back ? a.v * 0.7 : a.swing ? 3 : a.around ? a.v * 0.45 : Math.min(1.8, a.v * 0.24), rate = clamp((want - a.sh) * 1.1, -most, most); a.shv = (a.shv || 0) + (rate - (a.shv || 0)) * Math.min(1, dt * 4); a.sh += a.shv * dt;
     const fx = Math.sin(a.a), fy = -Math.cos(a.a), wb = a.len * 0.58; let rx = a.x - fx * a.len * REAR, ry = a.y - fy * a.len * REAR; const ld = clamp(a.v * 0.42 + wb * 0.7, wb * 0.9, 16), q = loc(P, a.s + ld, a.pi), sh = a.sh + a.shv * ld / Math.max(3, a.v), tx = q.x - q.hy * sh - rx, ty = q.y + q.hx * sh - ry;
-    const al = angDiff(Math.atan2(tx, -ty), a.a), full = Math.min(0.66, Math.atan(wb * 7.5 / Math.max(1, a.v * a.v))), aim = Math.abs(al) > 1.5 ? full * Math.sign(al) : clamp(Math.atan2(2 * wb * Math.sin(al), Math.max(1, Math.hypot(tx, ty))), -full, full); a.wheel = (a.wheel || 0) + clamp(aim - (a.wheel || 0), -dt * 2.6, dt * 2.6) * Math.min(1, 0.25 + a.v * 0.5);
+    // something this short could whip around on its own nose, so it doesn't get all the wheel it's got
+    const al = angDiff(Math.atan2(tx, -ty), a.a), full = Math.min(0.66, Math.atan(wb * 7.5 / Math.max(1, a.v * a.v)), a.len < 3 ? Math.atan(wb * 1.6 / Math.max(1, a.v)) : 1), aim = Math.abs(al) > 1.5 ? full * Math.sign(al) : clamp(Math.atan2(2 * wb * Math.sin(al), Math.max(1, Math.hypot(tx, ty))), -full, full); a.wheel = (a.wheel || 0) + clamp(aim - (a.wheel || 0), -dt * 2.6, dt * 2.6) * Math.min(1, 0.25 + a.v * 0.5);
     const yaw = a.v * Math.tan(a.wheel) / wb, step = a.v * dt; a.a += yaw * dt; const gx = Math.sin(a.a), gy = -Math.cos(a.a); rx += (fx + gx) / 2 * step; ry += (fy + gy) / 2 * step; const ox = a.x, oy = a.y; a.x = rx + gx * a.len * REAR; a.y = ry + gy * a.len * REAR; a.av = yaw;
     // where that put the back axle along the line
     { const c = loc(P, a.s + step, a.pi), e = (rx - c.x) * c.hx + (ry - c.y) * c.hy; a.s = clamp(a.s + step + clamp(e, -step * 0.6, step * 0.6 + 0.02), 0, P.len); const u = loc(P, a.s, c.i); a.pi = u.i; a.lost = Math.abs(-(rx - u.x) * u.hy + (ry - u.y) * u.hx - a.sh); }
     // height, and leaning on the springs
     // both axles sit on the road, so the car tips with an overpass instead of pushing its tires through it. k is only there for the odd step in the map
     const e = a.len * 0.32, zr = loc(P, Math.max(0, a.s + a.len * REAR - e), a.pi).z, zf = loc(P, Math.min(P.len, a.s + a.len * REAR + e), a.pi).z, rise = (zf - zr) / (2 * e), k = Math.min(1, dt * 14); a.z += rise * step; a.z += ((zf + zr) / 2 - a.z) * k; a.nose = (a.nose || 0) + (Math.atan(rise) - (a.nose || 0)) * k;
-    a.pitch += (clamp(a.acc * 0.0035, -0.026, 0.018) - a.pitch) * Math.min(1, dt * 5); a.roll += (clamp(yaw * a.v * 0.007, -0.035, 0.035) * (a.type === "dirtbike" ? 0 : 1) - a.roll) * Math.min(1, dt * 5); a.bob = 0;
+    a.pitch += (clamp(a.acc * 0.0035, -0.026, 0.018) - a.pitch) * Math.min(1, dt * 5); a.roll += (clamp(yaw * a.v * 0.007, -0.035, 0.035) * (a.spec.two ? 0 : 1) - a.roll) * Math.min(1, dt * 5); a.bob = 0;
     a.vx = (a.x - ox) / dt; a.vy = (a.y - oy) / dt;
     // blinkers, a few seconds before the turn. about one in seven down here doesn't bother
     let sig = 0; if (a.temper < 0.85) { for (let j = a.cur; j < a.legs.length; j++) { if (P.start[j + 1] - sf > 14 + a.v * 3) break; if (a.legs[j].turn) { sig = a.legs[j].turn; break; } } if (!sig && a.cur && a.legs[a.cur - 1].turn && a.s - P.start[a.cur] < 5) sig = a.legs[a.cur - 1].turn; if (!sig && (a.blink || a.around)) sig = a.around ? Math.sign(a.to) : a.blink; } if (a.laneT < 0.1 && Math.abs(a.sh) < 0.5) a.blink = 0; a.sig = rush ? 0 : a.nuts === "lost" ? a.wrong : sig;

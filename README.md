@@ -154,7 +154,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `traffic.js` how traffic drives: routes, lanes, corners, right of way
 - `npc.js` people, and what shows up on the road and when
 - `game.js` driving, walking, guns, cops, shops
-- `bikes.js` dirt bikes, quads, and whoever's sitting on one. `riders.js` is where they ride
+- `bikes.js` dirt bikes, quads, motorcycles, and whoever's sitting on one. `riders.js` is where they ride
 - `detour.js` the gps that keeps sending you down pinch-my-ass
 - `audio.js`, `hud.js`, `missions.js`, `nudge.js`
 - `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
@@ -420,7 +420,7 @@ the whole city's torn up and all of it opens sometime around 2030. there are abo
 
 ## the cars
 
-every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 13 its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
+every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each one its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
 
 a body is a skin stretched around the car's outline with the wheel arches cut out. lamps, grilles, bumpers and trim are patches laid on that skin, so they wrap the corners. the cab is a second skin on top. to change a car, edit its numbers in carkinds.js. size and how it drives live in `VEH` in models.js, and the wheels sit where they always did.
 
@@ -444,17 +444,29 @@ it says itself what breaks off: anything made inside `m.piece("front", ...)` lea
 
 ## the side by side
 
-ryan's utv, off two photos of the real one. it lives in `web/sxs.js`, and traffic never spawns it. about 12,500 triangles up close. same idea as the rat rod: meters, z is minus at the nose, `both` mirrors the right side to the left. `hood` is the height of the hood anywhere on it, so the stripes laid on top follow it. `cage` is the bent tube, `cab` is a shape nobody sees that the windshield gets cut from and the seats get measured off of. the bumper and the tailgate break off, nothing else does. no names or badges on it, keep it that way.
+ryan's utv, off two photos of the real one. it lives in `web/sxs.js`, and traffic never spawns his. the plain ones you see around town are `creek`, same file with `plain` on: no stripes, no winch, a painted roof. about 12,500 triangles up close. same idea as the rat rod: meters, z is minus at the nose, `both` mirrors the right side to the left. `hood` is the height of the hood anywhere on it, so the stripes laid on top follow it. `cage` is the bent tube, `cab` is a shape nobody sees that the windshield gets cut from and the seats get measured off of. the bumper and the tailgate break off, nothing else does. no names or badges on it, keep it that way.
 
 ## the golf cart
 
-green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at methica's lab. traffic never spawns it. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
+green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at methica's lab. traffic never spawns that one. the stock ones you see around town are `earlybird`, same file with `stock` on: not lifted, golf bags on the back. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
 
 it's open, so `open: 1` in its `CABIN` line (cockpit.js) means no doors, no roof lining, no wipers, one bench, and the cabin doesn't get hollowed out. from the driver's seat the cage and roof you see are the outside of the thing. the windshield's scratched: seam numbers past 30 on the glass do that in shaders.js, `uOld` does it from the inside.
 
 `dirt: 1` in `VEH` is what makes it an off road rig. grass and mud don't cost it any grip or speed, standing water barely slows it down, and it throws dirt. it does about 63 on the street and on grass, where the rat rod, the sedan and the lifted truck top out around 56. any car can have it.
 
 it's in `KEPT` right next to the rat rod, so it's always in its spot too.
+
+## motorcycles, carts and side by sides in traffic
+
+four kinds, all at the bottom of `VEH` in models.js. new kinds go at the end, playing with friends sends the number.
+
+![what's on the street](plans/street-rigs.jpg)
+
+- `possum` is the big cruiser and `badidea` is the sport bike. both are built in bikes.js and sit in regular traffic, they don't run with the dirt bikes. `two: 1` means it's got two wheels, so it leans and falls over. `w` is how often traffic picks one.
+- `earlybird` is a stock golf cart and `creek` is a plain side by side. `slow: 1` keeps them off the interstate, the ramps and the biggest roads (`choose` in traffic.js), and `cruise` is as fast as they'll go in m/s. `SLOW` in npc.js is how many, by what kind of street it is. mostly neighborhoods.
+- `paints` is what colors a kind comes in. leave it out and it gets a regular car color.
+- some of the riders wear helmets. `lid` in people.js says how many. this is texas.
+- each bike has its own sound, `VOICE` in audio.js.
 
 ## dirt bikes and quads
 
@@ -468,7 +480,7 @@ ryan heard some go by outside, so now the town has them. the machines and whoeve
 
 **parts that turn.** `whl.w` on the model is 1 for a wheel. 2 turns with the bars, 3 turns and spins. they go around a slanted line, `RAKE`, the way real forks do.
 
-**the sound.** `hear` in audio.js. the four closest ones get a voice, up to 460 m off, louder at night. the dirt bike's a two stroke, the quad's a thumper. far away you only get the low end.
+**the sound.** `hear` in audio.js. the four closest ones get a voice, up to 460 m off, louder at night. the dirt bike's a two stroke, the quad's a thumper, the cruiser's a big lazy twin and the sport bike screams. far away you only get the low end.
 
 to add one: a line in `VEH` with `bike: 1`, its measurements in `KIND` (bikes.js), and a function that builds it.
 

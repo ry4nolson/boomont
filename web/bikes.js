@@ -1,14 +1,18 @@
-// the dirt bike and the quad: what they look like, how the rider sits on one, and how they lean. riders.js has the ones out riding around.
+// the dirt bike, the quad and the two motorcycles: what they look like, how the rider sits on one, and how they lean. riders.js has the ones out tearing around, the motorcycles are just in traffic.
 // made from numbers like the rest (cars.js is the toolbox). z is minus at the nose, y 0 is the ground. no real makes, no badges, keep it that way.
 "use strict";
 const BIKES = (() => {
   const { Car, crv, mix, span } = CARS, P = PART, { hex } = SXS, sq = (v, k) => Math.sign(v) * Math.pow(Math.abs(v), k);
-  const C = { plas: hex(0x222325), dark: hex(0x121213), seat: hex(0x18181a), motor: hex(0x3c3e40), steel: hex(0x8d9094), gold: hex(0xb8862e), red: hex(0xc22018), pipe: hex(0x6e655c), grip: hex(0x0c0c0d), num: hex(0xe9e6dc), ink: hex(0x141416), chain: hex(0x4a4640) };
+  const C = { plas: hex(0x222325), dark: hex(0x121213), seat: hex(0x18181a), motor: hex(0x3c3e40), steel: hex(0x8d9094), gold: hex(0xb8862e), red: hex(0xc22018), pipe: hex(0x6e655c), grip: hex(0x0c0c0d), num: hex(0xe9e6dc), ink: hex(0x141416), chain: hex(0x4a4640), hide: hex(0x2a1d15) };
   const both = f => { for (const k of [1, -1]) f(k); };
   // what steers does it around a line that leans back, like real forks. shaders.js knows the same slant. hub is the bottom of that line
   const RAKE = [0.891, 0.454], KIND = {
     dirtbike: { hub: [0, 0.35, -0.74], rear: [0, 0.33, 0.74], grip: [0.35, 1.215, -0.235], peg: [0.2, 0.40, 0.17], sit: [0, 0.965, 0.22], bar: 0.93, top: 0.42, lean: 0.78, wheelie: 0.72, lamp: [0.98, -0.62], tail: [0.93, 1.03] },
     quad: { hub: [0, 0.44, -0.55], rear: [0, 0.27, 0.6], grip: [0.35, 1.085, -0.16], peg: [0.31, 0.36, 0.06], sit: [0, 0.80, 0.27], bar: 0.62, top: 0.34, lean: 0, wheelie: 0.5, lamp: [0.72, -0.94], tail: [0.72, 0.93] },
+    // feet out front, laid back, nose stays down. sits: nobody stands up on one of these
+    possum: { hub: [0, 0.33, -0.86], rear: [0, 0.32, 0.76], grip: [0.40, 1.08, -0.17], peg: [0.26, 0.31, -0.40], sit: [0, 0.70, 0.33], bar: 0.80, top: 0.4, lean: 0.55, wheelie: 0, sits: 1, lamp: [0.80, -0.75], tail: [0.62, 1.05] },
+    // folded up over the tank
+    badidea: { hub: [0, 0.30, -0.70], rear: [0, 0.31, 0.66], grip: [0.31, 0.90, -0.30], peg: [0.19, 0.42, 0.34], sit: [0, 0.80, 0.30], bar: 0.66, top: 0.4, lean: 0.85, wheelie: 0.6, sits: 1, hunch: 0.62, lamp: [0.78, -0.86], tail: [0.86, 0.98] },
   };
   const slant = (hub, s, o = 0) => [0, hub[1] + RAKE[0] * s + RAKE[1] * o, hub[2] + RAKE[1] * s - RAKE[0] * o];      // s up that line, o out in front of it
 
@@ -27,22 +31,24 @@ const BIKES = (() => {
   // a coil spring from a to b, around a shock
   function coil(m, a, b, r, n, part) { m.tube([a, b], r * 0.42, C.steel, 6); if (!m.hi) return m.tube([a.map((v, i) => mix(v, b[i], 0.15)), a.map((v, i) => mix(v, b[i], 0.9))], r, part, 4); const T = n * 8, d = a.map((v, i) => b[i] - v), L = Math.hypot(...d), u = [1, 0, 0], w = [0, d[2] / L, -d[1] / L]; m.tube(Array.from({ length: T + 1 }, (_, i) => { const t = i / T, q = i / 8 * TAU, k = 0.12 + t * 0.8; return a.map((v, e) => v + d[e] * k + (u[e] * Math.cos(q) + w[e] * Math.sin(q)) * r); }), 0.0075, part, 4); }
   // one skinny wheel down the middle: knobs, a rim, and wires out to it
-  function hoop(m, z, r, w, front, rim) {
+  // street is a smooth round tire. it's how many fat spokes it's got, or 1 for wires
+  function hoop(m, z, r, w, front, rim, street) {
     const s0 = m.p.length / 3, hi = m.hi, seg = hi ? 30 : 12, T = P.rubber, h = w / 2, in_ = r - 0.085, y = r;
-    m.lathe(0, 1, y, z, hi ? [[-h * 0.55, in_, T], [-h, r - 0.05, T], [-h * 0.86, r - 0.022, T], [-h * 0.4, r - 0.012, T], [h * 0.4, r - 0.012, T], [h * 0.86, r - 0.022, T], [h, r - 0.05, T], [h * 0.55, in_, T]] : [[-h * 0.6, in_, T], [-h, r - 0.04, T], [-h * 0.5, r, T], [h * 0.5, r, T], [h, r - 0.04, T], [h * 0.6, in_, T]], seg);
+    if (street) m.lathe(0, 1, y, z, (hi ? [-1, -0.92, -0.62, -0.2, 0.2, 0.62, 0.92, 1] : [-1, -0.7, 0.7, 1]).map(u => [u * h * (Math.abs(u) === 1 ? 0.7 : 1), Math.abs(u) === 1 ? in_ : r - 0.06 * Math.pow(Math.abs(u), 2.6), T]), seg); else m.lathe(0, 1, y, z, hi ? [[-h * 0.55, in_, T], [-h, r - 0.05, T], [-h * 0.86, r - 0.022, T], [-h * 0.4, r - 0.012, T], [h * 0.4, r - 0.012, T], [h * 0.86, r - 0.022, T], [h, r - 0.05, T], [h * 0.55, in_, T]] : [[-h * 0.6, in_, T], [-h, r - 0.04, T], [-h * 0.5, r, T], [h * 0.5, r, T], [h, r - 0.04, T], [h * 0.6, in_, T]], seg);
     m.lathe(0, 1, y, z, [[h * 0.55, in_, rim], [h * 0.5, in_ - 0.02, rim], [-h * 0.5, in_ - 0.02, rim], [-h * 0.55, in_, rim]], seg);
     const at = (x, q, a) => [x, y + Math.cos(a) * q, z + Math.sin(a) * q];
-    if (hi) for (let i = 0; i < 28; i++) for (const [x, xw, d] of i & 1 ? [[0, 0.3, 0]] : [[-0.62, 0.24, 0.008], [0.62, 0.24, 0.008]]) { const a = i / 28 * TAU, c = 0.052, R = r - d, X0 = (x - xw) * h, X1 = (x + xw) * h, o = at(x * h, r - 0.06, a); m.q4(at(X0, R, a - c), at(X1, R, a - c), at(X1, R, a + c), at(X0, R, a + c), T, o); for (const e of [-c, c]) m.q4(at(X0, R, a + e), at(X1, R, a + e), at(X1, r - 0.03, a + e * 1.2), at(X0, r - 0.03, a + e * 1.2), T, o); for (const X of [X0, X1]) m.q4(at(X, R, a - c), at(X, R, a + c), at(X, r - 0.035, a + c), at(X, r - 0.035, a - c), T, o); }
-    m.cyl(0, y, z, 0.034, 0.15, "x", C.steel, hi ? 10 : 5); const n = hi ? 24 : 6; for (let i = 0; i < n; i++) { const a = i / n * TAU, e = i & 1 ? 1 : -1; m.tube([at(e * 0.05, 0.03, a + (i & 2 ? 0.5 : -0.5)), at(0, in_ - 0.015, a)], hi ? 0.0028 : 0.006, C.steel, 3); }
+    if (hi && !street) for (let i = 0; i < 28; i++) for (const [x, xw, d] of i & 1 ? [[0, 0.3, 0]] : [[-0.62, 0.24, 0.008], [0.62, 0.24, 0.008]]) { const a = i / 28 * TAU, c = 0.052, R = r - d, X0 = (x - xw) * h, X1 = (x + xw) * h, o = at(x * h, r - 0.06, a); m.q4(at(X0, R, a - c), at(X1, R, a - c), at(X1, R, a + c), at(X0, R, a + c), T, o); for (const e of [-c, c]) m.q4(at(X0, R, a + e), at(X1, R, a + e), at(X1, r - 0.03, a + e * 1.2), at(X0, r - 0.03, a + e * 1.2), T, o); for (const X of [X0, X1]) m.q4(at(X, R, a - c), at(X, R, a + c), at(X, r - 0.035, a + c), at(X, r - 0.035, a - c), T, o); }
+    m.cyl(0, y, z, 0.034, 0.15, "x", C.steel, hi ? 10 : 5); if (street > 1) for (let i = 0; i < street; i++) { const a = i / street * TAU, c = 0.13; for (const e of [1, -1]) m.q4(at(e * 0.035, 0.03, a - c * 2), at(e * 0.035, 0.03, a + c * 2), at(e * 0.022, in_, a + c), at(e * 0.022, in_, a - c), rim, [-e, y, z]); if (hi) for (const e of [1, -1]) m.q4(at(-0.03, 0.03, a + e * c * 2), at(0.03, 0.03, a + e * c * 2), at(0.022, in_, a + e * c), at(-0.022, in_, a + e * c), rim, at(0, 0.1, a)); }
+    const n = street > 1 ? 0 : hi ? 24 : 6; for (let i = 0; i < n; i++) { const a = i / n * TAU, e = i & 1 ? 1 : -1; m.tube([at(e * 0.05, 0.03, a + (i & 2 ? 0.5 : -0.5)), at(0, in_ - 0.015, a)], hi ? 0.0028 : 0.006, C.steel, 3); }
     // the brake, and a sprocket on the other side out back
-    const X = front ? -0.066 : 0.066; m.disc([X, y, z], [Math.sign(X), 0, 0], front ? 0.125 : 0.105, 0.004, C.steel, C.steel, 16); if (!front) m.disc([-0.064, y, z], [-1, 0, 0], 0.1, 0.005, C.gold, C.gold, 16);
+    if (street && front) m.disc([0.066, y, z], [1, 0, 0], 0.15, 0.004, C.steel, C.steel, 16); const X = front ? -0.066 : 0.066; m.disc([X, y, z], [Math.sign(X), 0, 0], street && front ? 0.15 : front ? 0.125 : 0.105, 0.004, C.steel, C.steel, 16); if (!front) m.disc([-0.064, y, z], [-1, 0, 0], 0.1, 0.005, C.gold, C.gold, 16);
     m.w.push([s0, m.p.length / 3, 0, r, z, front ? 3 : 0]);
   }
   // everything made in f turns with the bars
   const steers = (m, hub, f) => { const s = m.p.length / 3; f(); m.w.push([s, m.p.length / 3, ...hub, 2]); };
-  function bars(m, hub, s, grip, pad) {
-    const c = slant(hub, s), g = grip; both(k => { m.tube([[k * 0.04, c[1], c[2]], [k * 0.12, c[1] + 0.004, c[2]], [k * 0.21, g[1] - 0.008, mix(c[2], g[2], 0.5)], [k * 0.27, g[1], g[2] - 0.025], [k * 0.415, g[1], g[2] + 0.02]], 0.0125, C.steel, 7); m.tube([[k * 0.285, g[1], g[2] - 0.021], [k * 0.415, g[1], g[2] + 0.02]], 0.019, C.grip, 8); if (m.hi) { m.tube([[k * 0.25, g[1] - 0.004, g[2] - 0.045], [k * 0.29, g[1] - 0.008, g[2] - 0.075], [k * 0.40, g[1] - 0.014, g[2] - 0.05]], 0.006, C.steel, 5); m.tube([[k * 0.26, g[1] - 0.01, g[2] - 0.03], [k * 0.17, g[1] - 0.05, g[2] - 0.10], [k * 0.06, c[1] - 0.14, c[2] - 0.05]], 0.005, C.dark, 4); } });
-    m.tube([[-0.19, g[1] - 0.012, mix(c[2], g[2], 0.42)], [0.19, g[1] - 0.012, mix(c[2], g[2], 0.42)]], 0.008, C.steel, 5); loft(m, [[[-0.0, g[1] - 0.012, mix(c[2], g[2], 0.42) - 0.03], 0.085, 0.022], [[0, g[1] - 0.012, mix(c[2], g[2], 0.42) + 0.03], 0.085, 0.022]], pad, 8, 0.6);
+  function bars(m, hub, s, grip, pad, tube = C.steel) {
+    const c = slant(hub, s), g = grip; both(k => { m.tube([[k * 0.04, c[1], c[2]], [k * 0.12, c[1] + 0.004, c[2]], [k * (g[0] - 0.14), g[1] - 0.008, mix(c[2], g[2], 0.5)], [k * (g[0] - 0.08), g[1], g[2] - 0.025], [k * (g[0] + 0.065), g[1], g[2] + 0.02]], 0.0125, tube, 7); m.tube([[k * (g[0] - 0.065), g[1], g[2] - 0.021], [k * (g[0] + 0.065), g[1], g[2] + 0.02]], 0.019, C.grip, 8); if (m.hi && pad !== null) { m.tube([[k * 0.25, g[1] - 0.004, g[2] - 0.045], [k * 0.29, g[1] - 0.008, g[2] - 0.075], [k * 0.40, g[1] - 0.014, g[2] - 0.05]], 0.006, C.steel, 5); m.tube([[k * 0.26, g[1] - 0.01, g[2] - 0.03], [k * 0.17, g[1] - 0.05, g[2] - 0.10], [k * 0.06, c[1] - 0.14, c[2] - 0.05]], 0.005, C.dark, 4); } });
+    if (pad !== null) m.tube([[-0.19, g[1] - 0.012, mix(c[2], g[2], 0.42)], [0.19, g[1] - 0.012, mix(c[2], g[2], 0.42)]], 0.008, C.steel, 5); if (pad !== null) loft(m, [[[-0.0, g[1] - 0.012, mix(c[2], g[2], 0.42) - 0.03], 0.085, 0.022], [[0, g[1] - 0.012, mix(c[2], g[2], 0.42) + 0.03], 0.085, 0.022]], pad, 8, 0.6);
   }
   // a big number on a plate, out of strokes. it's anybody's guess what it means
   const SEG = { 4: "bcfg", 0: "abcdef", 9: "abcdfg", 7: "abc", 2: "abdeg" }, LINE = { a: [0, 1, 1, 1], b: [1, 0.5, 1, 1], c: [1, 0, 1, 0.5], d: [0, 0, 1, 0], e: [0, 0, 0, 0.5], f: [0, 0.5, 0, 1], g: [0, 0.5, 1, 0.5] };
@@ -112,11 +118,74 @@ const BIKES = (() => {
     m.piece("front", () => { t([[-0.20, 0.36, -0.86], [-0.15, 0.40, -1.03], [0.15, 0.40, -1.03], [0.20, 0.36, -0.86]], 0.017, C.steel); both(k => t([[k * 0.13, 0.40, -1.03], [k * 0.12, 0.54, -1.05], [k * 0.05, 0.57, -1.05], [0, 0.57, -1.05]], 0.014, C.steel)); m.box(0, 0.30, -0.88, 0.26, 0.20, 0.02, C.plas); });
     m.piece("rear", () => { t([[-0.12, 0.70, 0.80], [-0.17, 0.74, 1.0], [0, 0.75, 1.04], [0.17, 0.74, 1.0], [0.12, 0.70, 0.80]], 0.014, C.steel); m.box(0, 0.68, 0.96, 0.14, 0.04, 0.025, P.tail); });
   }
-  function geometry(type, hi) { const m = new Car(hi); m.half = VEH[type].wid / 2; (type === "quad" ? quad : dirtbike)(m); m.cuts = []; return m.done(); }
+  // ---------------------------------------------------------------- the two you see in traffic
+  // a fender that follows the tire. a is where it starts and stops, 0 is straight up and minus is toward the front
+  function fender(m, y, z, r, w, a0, a1, part, side = 0.05) {
+    const n = m.hi ? 12 : 5, us = [-1, -0.92, -0.5, 0.5, 0.92, 1], row = a => us.map(u => { const q = r - (Math.abs(u) === 1 ? side : Math.abs(u) > 0.9 ? 0.012 : 0); return [u * w, y + Math.cos(a) * q, z + Math.sin(a) * q]; }), As = span(a0, a1, n);
+    for (let i = 0; i < n; i++) { const p = row(As[i]), q = row(As[i + 1]); for (let j = 0; j < 5; j++) { m.q4(p[j], p[j + 1], q[j + 1], q[j], part, [0, y, z]); if (m.hi) { const d = e => [e[0] * 0.95, y + (e[1] - y) * 0.985, z + (e[2] - z) * 0.985]; m.q4(d(p[j]), d(p[j + 1]), d(q[j + 1]), d(q[j]), C.dark, [p[j][0] * 3, y + (p[j][1] - y) * 3, z + (p[j][2] - z) * 3]); } } }
+  }
+  // a cylinder with fins on it, from a to b
+  function jug(m, a, b, r, part) { m.tube([a, b], r * 0.78, C.dark, m.hi ? 10 : 5); const n = m.hi ? 7 : 2; for (let i = 0; i < n; i++) { const t0 = 0.12 + i / n * 0.6, p = t => a.map((v, e) => mix(v, b[e], t)); m.tube([p(t0), p(t0 + 0.045)], r, part, m.hi ? 12 : 6); } m.tube([a.map((v, e) => mix(v, b[e], 0.8)), b], r * 0.95, P.chrome, m.hi ? 12 : 6); }
+  // the big loud one
+  function possum(m) {
+    const K = KIND.possum, H = K.hub, hi = m.hi, A = (s, o, x = 0) => { const p = slant(H, s, o); p[0] = x; return p; }, seg = hi ? 14 : 6, Z = K.rear[2];
+    hoop(m, H[2], 0.33, 0.12, 1, P.chrome, 1); hoop(m, Z, 0.32, 0.18, 0, P.chrome, 1);
+    steers(m, H, () => {
+      both(k => { m.tube([A(-0.03, 0, k * 0.105), A(0.30, 0, k * 0.105)], 0.030, P.chrome, 10); m.tube([A(0.28, 0, k * 0.105), A(0.78, 0, k * 0.105)], 0.036, P.chrome, 10); });
+      for (const s of [0.50, 0.76]) loft(m, [[A(s, 0.05), 0.14, 0.022], [A(s, -0.05), 0.13, 0.022]], P.chrome, 8, 0.6);
+      fender(m, H[1], H[2], 0.375, 0.085, -0.75, 1.55, P.paint, 0.11);
+      // one big headlight and a little one on each side of it
+      { const q = A(0.62, 0.13); m.tube([[0, q[1], q[2] + 0.12], [0, q[1], q[2] + 0.06], [0, q[1], q[2] - 0.05]], 0.098, P.chrome, seg); m.disc([0, q[1], q[2] - 0.052], [0, 0, -1], 0.088, 0.012, P.chrome, P.head, seg); both(k => { m.tube([[k * 0.19, q[1] - 0.05, q[2] + 0.05], [k * 0.19, q[1] - 0.05, q[2] - 0.03]], 0.05, P.chrome, hi ? 10 : 5); m.disc([k * 0.19, q[1] - 0.05, q[2] - 0.032], [0, 0, -1], 0.043, 0.008, P.chrome, P.head, hi ? 10 : 5); m.box(k * 0.19, q[1] - 0.135, q[2], 0.05, 0.035, 0.05, P.amber); }); m.tube([[-0.19, q[1] - 0.05, q[2] + 0.04], [0.19, q[1] - 0.05, q[2] + 0.04]], 0.013, P.chrome, 5); }
+      bars(m, H, K.bar, K.grip, null, P.chrome); both(k => { m.egg(k * 0.42, 1.20, -0.30, 0.062, 0.042, 0.018, P.chrome, P.glass, 0.7); m.tube([[k * 0.33, 1.08, -0.20], [k * 0.41, 1.185, -0.28]], 0.008, P.chrome, 4); });
+    });
+    const t = (l, r = 0.017, part = C.dark) => m.tube(l, r, part, 7); t([A(0.72, -0.03), [0, 0.80, -0.20], [0, 0.66, 0.25]], 0.03); both(k => { t([A(0.60, -0.03, k * 0.03), [k * 0.10, 0.30, -0.42], [k * 0.13, 0.20, -0.30], [k * 0.13, 0.20, 0.35], [k * 0.12, 0.44, 0.50], [k * 0.05, 0.66, 0.30]], 0.02); m.tube([[k * 0.12, 0.33, 0.38], [k * 0.125, 0.32, Z + 0.03]], 0.024, P.chrome, 7); m.tube([[k * 0.135, 0.34, Z - 0.02], [k * 0.14, 0.62, 0.62]], 0.026, P.chrome, 8); });
+    // the motor. two cylinders in a v, and more chrome than it needs
+    loft(m, [[[0, 0.33, -0.27], 0.09, 0.08], [[0, 0.335, -0.20], 0.135, 0.13], [[0, 0.34, 0.10], 0.14, 0.135], [[0, 0.36, 0.30], 0.12, 0.10], [[0, 0.36, 0.38], 0.08, 0.06]], C.motor, 12, 0.55); jug(m, [0, 0.42, -0.10], [0, 0.72, -0.25], 0.092, C.steel); jug(m, [0, 0.42, 0.02], [0, 0.71, 0.13], 0.092, C.steel);
+    m.disc([0.14, 0.34, -0.06], [1, 0, 0], 0.105, 0.03, P.chrome, P.chrome, hi ? 18 : 8); m.disc([0.15, 0.61, -0.05], [1, 0, 0], 0.088, 0.045, P.chrome, C.dark, hi ? 16 : 8, 0.06); loft(m, [[[-0.15, 0.33, -0.18], 0.012, 0.06], [[-0.155, 0.33, -0.10], 0.03, 0.10], [[-0.155, 0.33, 0.24], 0.03, 0.095], [[-0.15, 0.33, 0.32], 0.012, 0.05]], P.chrome, 10, 0.7);
+    if (hi) for (const [z, e] of [[-0.10, -0.12], [0.0, 0.10]]) for (const o of [-0.015, 0.02]) m.tube([[0.10, 0.44, z + o], [0.085, 0.67, z + o + e]], 0.007, P.chrome, 5);
+    // both pipes down the right side, all the way out the back
+    pipe(m, [[[0.07, 0.62, -0.30], 0.024], [[0.13, 0.50, -0.40], 0.026], [[0.17, 0.27, -0.33], 0.027], [[0.185, 0.24, 0.10], 0.028], [[0.19, 0.24, 0.40], 0.044], [[0.195, 0.245, 1.02], 0.046], [[0.195, 0.246, 1.05], 0.036]], P.chrome, 10); pipe(m, [[[0.08, 0.61, 0.15], 0.024], [[0.15, 0.52, 0.18], 0.026], [[0.185, 0.37, 0.28], 0.027], [[0.195, 0.345, 0.45], 0.042], [[0.20, 0.35, 0.96], 0.044], [[0.20, 0.352, 0.99], 0.034]], P.chrome, 10);
+    // tank, seat, back fender, bags
+    loft(m, [[[0, 0.86, -0.50], 0.05, 0.05], [[0, 0.865, -0.44], 0.115, 0.10], [[0, 0.86, -0.28], 0.155, 0.12], [[0, 0.83, -0.06], 0.135, 0.105], [[0, 0.785, 0.12], 0.075, 0.07], [[0, 0.76, 0.20], 0.03, 0.035]], P.paint, 14, 0.85); m.disc([0, 0.975, -0.28], [0, 1, 0.1], 0.062, 0.016, P.chrome, C.dark, hi ? 14 : 6); both(k => { if (hi) m.egg(k * 0.147, 0.86, -0.27, 0.012, 0.035, 0.10, P.chrome, undefined, 0.8); });
+    loft(m, [[[0, 0.735, 0.06], 0.07, 0.03], [[0, 0.70, 0.18], 0.14, 0.05], [[0, 0.69, 0.36], 0.175, 0.055], [[0, 0.735, 0.50], 0.155, 0.065], [[0, 0.775, 0.56], 0.11, 0.045], [[0, 0.775, 0.76], 0.10, 0.04], [[0, 0.76, 0.86], 0.06, 0.015]], C.hide, 12, 0.6);
+    fender(m, K.rear[1], Z, 0.385, 0.118, -0.62, 1.5, P.paint, 0.14); m.box(0, 0.56, Z + 0.375, 0.09, 0.05, 0.04, P.tail); both(k => { m.box(k * 0.15, 0.55, Z + 0.33, 0.04, 0.04, 0.05, P.amber); m.tube([[0, 0.565, Z + 0.33], [k * 0.15, 0.565, Z + 0.33]], 0.008, P.chrome, 4); }); m.box(0, 0.42, Z + 0.40, 0.17, 0.09, 0.008, P.white);
+    m.tube([[-0.10, 0.70, 0.84], [-0.10, 1.02, 0.94], [0.10, 1.02, 0.94], [0.10, 0.70, 0.84]], 0.012, P.chrome, 6); loft(m, [[[0, 0.93, 0.885], 0.10, 0.07], [[0, 0.93, 0.93], 0.10, 0.07]], C.hide, 8, 0.7);
+    m.piece("rear", () => both(k => { loft(m, [[[k * 0.25, 0.56, 0.48], 0.05, 0.09], [[k * 0.255, 0.55, 0.54], 0.085, 0.13], [[k * 0.26, 0.54, 0.98], 0.085, 0.125], [[k * 0.255, 0.545, 1.06], 0.045, 0.075]], P.paint, 12, 0.55); if (hi) { m.box(k * 0.342, 0.585, 0.76, 0.008, 0.012, 0.42, P.chrome); m.box(k * 0.345, 0.555, 0.76, 0.012, 0.05, 0.05, P.chrome); m.box(k * 0.26, 0.53, 1.06, 0.07, 0.04, 0.02, P.tail); } }));
+    both(k => { m.box(k * 0.255, 0.275, -0.38, 0.10, 0.018, 0.27, C.dark); m.tube([[k * 0.12, 0.27, -0.34], [k * 0.24, 0.27, -0.34]], 0.012, P.chrome, 5); }); m.tube([[-0.14, 0.24, 0.02], [-0.24, 0.10, 0.20]], 0.010, P.chrome, 5);
+    m.piece("front", () => both(k => { m.tube([[k * 0.10, 0.62, -0.42], [k * 0.33, 0.58, -0.42], [k * 0.34, 0.34, -0.44], [k * 0.12, 0.24, -0.38]], 0.015, P.chrome, 7); }));
+  }
+  // the fast one. all plastic, and the plastic's all there is to look at
+  function badidea(m) {
+    const K = KIND.badidea, H = K.hub, hi = m.hi, A = (s, o, x = 0) => { const p = slant(H, s, o); p[0] = x; return p; };
+    hoop(m, H[2], 0.30, 0.12, 1, C.dark, 5); hoop(m, K.rear[2], 0.31, 0.18, 0, C.dark, 5);
+    steers(m, H, () => {
+      both(k => { m.tube([A(-0.03, 0, k * 0.10), A(0.28, 0, k * 0.10)], 0.027, C.dark, 9); m.tube([A(0.26, 0, k * 0.10), A(0.68, 0, k * 0.10)], 0.031, C.gold, 9); const c = A(0.66, 0, k * 0.10); m.tube([c, [k * 0.38, K.grip[1], K.grip[2] + 0.03]], 0.012, C.dark, 6); m.tube([[k * 0.25, K.grip[1] + 0.004, K.grip[2] - 0.035], [k * 0.38, K.grip[1], K.grip[2] + 0.03]], 0.018, C.grip, 8); if (hi) m.tube([[k * 0.22, 0.895, -0.37], [k * 0.27, 0.885, -0.41], [k * 0.36, 0.88, -0.36]], 0.006, C.dark, 4); if (hi) m.box(k * 0.085, 0.36, H[2] + 0.13, 0.03, 0.10, 0.06, C.gold); });
+      loft(m, [[A(0.64, 0.05), 0.13, 0.016], [A(0.64, -0.05), 0.12, 0.016]], C.dark, 8, 0.6); fender(m, H[1], H[2], 0.33, 0.075, -0.9, 0.9, P.paint, 0.07);
+    });
+    // frame, motor, swingarm
+    both(k => { pipe(m, [[[k * 0.05, 0.80, -0.40], 0.035], [[k * 0.13, 0.70, -0.15], 0.04], [[k * 0.12, 0.50, 0.18], 0.04], [[k * 0.11, 0.40, 0.24], 0.035]], C.steel, 8); pipe(m, [[[k * 0.10, 0.40, 0.22], 0.035], [[k * 0.115, 0.38, 0.45], 0.034], [[k * 0.118, 0.31, 0.68], 0.028]], C.steel, 8); }); loft(m, [[[0, 0.42, -0.30], 0.12, 0.12], [[0, 0.41, -0.18], 0.16, 0.17], [[0, 0.40, 0.12], 0.16, 0.17], [[0, 0.40, 0.22], 0.10, 0.10]], C.motor, 10, 0.5); coil(m, [0, 0.42, 0.28], [0, 0.66, 0.24], 0.04, 5, C.red);
+    // the nose, two mean little eyes in it, and a bubble on top
+    const fr = [[[0, 0.76, -1.02], 0.045, 0.03], [[0, 0.78, -0.97], 0.12, 0.075], [[0, 0.79, -0.86], 0.185, 0.115], [[0, 0.79, -0.70], 0.215, 0.13], [[0, 0.785, -0.52], 0.205, 0.105]]; m.piece("front", () => {
+      loft(m, hi ? fr : [fr[0], fr[2], fr[4]], P.paint, 14, 0.75); both(k => { const e = [[k * 0.045, 0.775, -1.003], [k * 0.135, 0.805, -0.945], [k * 0.165, 0.80, -0.895], [k * 0.135, 0.755, -0.955], [k * 0.055, 0.745, -1.006]].map(p => [p[0] * 1.03, p[1], p[2] - 0.022]); for (let i = 1; i < 4; i++) m.tri3(e[0], e[i], e[i + 1], P.head, [0, 0.77, -0.7]); });
+      const g = (u, v) => [u * mix(0.155, 0.10, v), mix(0.865, 1.07, Math.sin(v * 1.35)) - u * u * mix(0.05, 0.075, v), mix(-0.90, -0.52, v) + u * u * 0.09], n = hi ? 4 : 2; for (let i = -n; i < n; i++) for (let j = 0; j < n; j++) m.q4(g(i / n, j / n), g((i + 1) / n, j / n), g((i + 1) / n, (j + 1) / n), g(i / n, (j + 1) / n), P.glass, [0, 0.8, -0.5]);
+      both(k => { m.egg(k * 0.29, 0.99, -0.62, 0.055, 0.032, 0.022, C.dark, P.glass, 0.7); m.tube([[k * 0.16, 0.89, -0.72], [k * 0.27, 0.98, -0.63]], 0.009, C.dark, 5); });
+    });
+    // side plastic, one bent sheet each, with a slash through it
+    const poly = (k, l, part, off = 0) => { const q = l.map(([x, y, z]) => [k * (x + off), y, z]), c = [0, 1, 2].map(e => q.reduce((s, p) => s + p[e], 0) / q.length); c[0] += k * 0.015; q.forEach((a, i) => { const b = q[(i + 1) % q.length]; m.tri3(c, a, b, part, [0, c[1], c[2]]); }); };
+    both(k => m.piece(k < 0 ? "left" : "right", () => { poly(k, [[0.205, 0.87, -0.66], [0.20, 0.80, -0.30], [0.185, 0.66, -0.06], [0.175, 0.36, 0.10], [0.13, 0.20, 0.08], [0.13, 0.20, -0.28], [0.18, 0.42, -0.42], [0.205, 0.68, -0.66]], P.paint); poly(k, [[0.215, 0.74, -0.58], [0.205, 0.68, -0.30], [0.185, 0.34, 0.02], [0.18, 0.32, -0.10], [0.20, 0.52, -0.38]], C.dark, 0.014); m.tri3([k * 0.236, 0.70, -0.52], [k * 0.226, 0.66, -0.34], [k * 0.215, 0.46, -0.20], P.white, [0, 0.6, -0.3]); }));
+    loft(m, [[[0, 0.24, -0.34], 0.07, 0.03], [[0, 0.22, -0.24], 0.13, 0.05], [[0, 0.21, 0.06], 0.125, 0.045], [[0, 0.22, 0.14], 0.07, 0.03]], P.paint, 10, 0.6);
+    // tank, seat, and a tail that sticks up in the air
+    loft(m, [[[0, 0.86, -0.42], 0.08, 0.05], [[0, 0.885, -0.32], 0.145, 0.10], [[0, 0.88, -0.16], 0.155, 0.11], [[0, 0.83, 0.04], 0.11, 0.09], [[0, 0.79, 0.14], 0.07, 0.05]], P.paint, 12, 0.7); m.disc([0, 0.995, -0.22], [0, 1, 0], 0.035, 0.012, C.dark, C.dark, 10);
+    loft(m, [[[0, 0.80, 0.08], 0.07, 0.03], [[0, 0.785, 0.22], 0.12, 0.035], [[0, 0.80, 0.42], 0.13, 0.035], [[0, 0.84, 0.50], 0.09, 0.02]], C.seat, 10, 0.6); m.piece("rear", () => { loft(m, [[[0, 0.72, 0.28], 0.10, 0.04], [[0, 0.77, 0.46], 0.125, 0.06], [[0, 0.845, 0.72], 0.10, 0.055], [[0, 0.90, 0.92], 0.055, 0.03], [[0, 0.915, 0.98], 0.025, 0.012]], P.paint, 12, 0.6); m.box(0, 0.855, 0.955, 0.09, 0.03, 0.03, P.tail); m.tube([[0, 0.82, 0.80], [0, 0.66, 0.92]], 0.012, C.dark, 5); m.box(0, 0.57, 0.93, 0.17, 0.09, 0.008, P.white); both(k => m.box(k * 0.12, 0.67, 0.92, 0.07, 0.025, 0.03, P.amber)); });
+    pipe(m, [[[0.10, 0.26, 0.05], 0.026], [[0.15, 0.30, 0.25], 0.028], [[0.175, 0.36, 0.36], 0.045], [[0.20, 0.47, 0.68], 0.05], [[0.20, 0.475, 0.70], 0.036]], C.steel, 10); both(k => { m.box(k * 0.17, 0.41, 0.34, 0.12, 0.018, 0.04, C.steel); m.tube([[k * 0.10, 0.44, 0.24], [k * 0.13, 0.42, 0.34]], 0.012, C.dark, 5); }); m.tube([[-0.12, 0.26, 0.14], [-0.22, 0.09, 0.24]], 0.010, C.dark, 5);
+  }
+  const MAKE = { dirtbike, quad, possum, badidea };
+  function geometry(type, hi) { const m = new Car(hi); m.half = VEH[type].wid / 2; MAKE[type](m); m.cuts = []; return m.done(); }
 
-  // a helmet with a bill on it. it's made around the middle of a head that's looking down z
-  function helmet() {
-    const m = new Car(true); m.egg(0, 0.02, -0.012, 0.122, 0.135, 0.148, P.paint, undefined, 0.9); m.egg(0, 0.008, 0.052, 0.098, 0.052, 0.092, C.dark, undefined, 0.8); m.egg(0, 0.012, 0.085, 0.078, 0.036, 0.066, P.lens, undefined, 0.8);
+  // a helmet with a bill on it, or without one for the street. it's made around the middle of a head that's looking down z
+  function helmet(street) {
+    const m = new Car(true); m.egg(0, 0.02, -0.012, 0.122, 0.135, 0.148, P.paint, undefined, 0.9); if (street) { m.egg(0, 0.014, 0.036, 0.108, 0.046, 0.105, C.dark, undefined, 0.8); m.egg(0, 0.014, 0.05, 0.102, 0.04, 0.098, P.lens, undefined, 0.8); m.egg(0, -0.062, 0.05, 0.094, 0.05, 0.10, P.paint, undefined, 0.8); m.cuts = []; return m.done(); }
+    m.egg(0, 0.008, 0.052, 0.098, 0.052, 0.092, C.dark, undefined, 0.8); m.egg(0, 0.012, 0.085, 0.078, 0.036, 0.066, P.lens, undefined, 0.8);
     const bar = l => l.map(([x, y, z]) => [x, y, z]); both(k => pipe(m, bar([[k * 0.108, -0.055, 0.0], [k * 0.098, -0.068, 0.07], [k * 0.058, -0.076, 0.135], [0, -0.078, 0.155]]).map((p, i) => [p, [0.042, 0.042, 0.038, 0.034][i]]), P.paint, 8)); m.box(0, -0.09, 0.186, 0.05, 0.026, 0.006, C.dark);
     const row = t => [-1, -0.6, 0, 0.6, 1].map(u => [u * mix(0.098, 0.072, t), mix(0.112, 0.155, t) - Math.abs(u) ** 2.4 * 0.03, mix(0.055, 0.215, t)]); for (let i = 0; i < 3; i++) { const a = row(i / 3), b = row((i + 1) / 3); for (let j = 0; j < 4; j++) { const d = p => [p[0], p[1] - 0.007, p[2]]; m.q4(a[j], a[j + 1], b[j + 1], b[j], P.paint, [0, 0, 0.1]); m.q4(d(a[j]), d(a[j + 1]), d(b[j + 1]), d(b[j]), C.dark, [0, 2, 0.1]); } } m.cuts = []; return m.done();
   }
@@ -135,7 +204,7 @@ const BIKES = (() => {
     // where the grips are, with the bars turned
     const a = -(v.wheel || 0) * BAR, ax = [0, RAKE[0], RAKE[1]], qb = [ax[0] * Math.sin(a / 2), ax[1] * Math.sin(a / 2), ax[2] * Math.sin(a / 2), Math.cos(a / 2)], grip = k => { const p = [k * K.grip[0], K.grip[1] - K.hub[1], K.grip[2] - K.hub[2]], r = turn(qb, p); return toP([r[0], r[1] + K.hub[1], r[2] + K.hub[2]]); };
     // bend at the waist till the hands get there
-    let lean = mix(0.3, 0.64, st) + tuck * 0.45, body; const L1 = d3(J(7), J(8)), L2 = d3(J(8), J(9)), roll = about(0, 0, 1, side * 0.35);
+    let lean = mix(K.hunch || 0.3, 0.64, st) + tuck * 0.45, body; const L1 = d3(J(7), J(8)), L2 = d3(J(8), J(9)), roll = about(0, 0, 1, side * 0.35);
     for (let i = 0; i < 14; i++) { body = qm(roll, about(1, 0, 0, lean)); let far = 0; for (const [b, k] of [[7, 1], [12, -1]]) { const S = turn(body, J(b).map((v, e) => v - j0[e])), G = grip(-k); far = Math.max(far, d3(S, [G[0], G[1] + 0.02, G[2] - 0.05]) / (L1 + L2)); } if (far < 0.93) break; if (i === 13) { lean = 0.3; body = qm(roll, about(1, 0, 0, lean)); } else lean += 0.07; }      // some people's arms will never get there, those sit up
     for (const b of [0, 1, 2, 3, 6, 11]) put(b, qm(roll, about(1, 0, 0, b === 0 ? lean * 0.7 : b === 1 ? lean * 0.9 : b === 2 ? lean * 1.05 : lean))); const look = clamp(-(v.wheel || 0) * 0.8 + (v.gaze || 0), -0.7, 0.7); put(4, qm(about(0, 1, 0, look * 0.4), about(1, 0, 0, lean * 0.45 + (v.wh || 0) * 0.3))); put(5, qm(about(0, 1, 0, look), about(1, 0, 0, 0.05 + lean * 0.1 + (v.wh || 0) * 0.55)));
     // where the shoulders really ended up, one bone at a time down the back
@@ -157,9 +226,9 @@ const BIKES = (() => {
       const K = KIND[v.type]; if (!K) continue; const sp = Math.hypot(v.vx, v.vy), vf = v.vx * Math.sin(v.a) - v.vy * Math.cos(v.a), on = v.driver && !v.dead, e = t => Math.min(1, dt * t), acc = dt > 0 ? clamp((vf - (v.vfWas ?? vf)) / dt, -20, 14) : 0; v.vfWas = vf; v.accS = (v.accS || 0) + (acc - (v.accS || 0)) * e(8);
       if (on) v.fell = 0; const side = clamp((v.av || 0) * vf / 9.8, -1, 1); let to = K.lean ? on || sp > 1.5 && !v.fell ? -Math.atan(side * 1.1) : v.fell ? v.fell * 1.38 : 0.17 : 0; to = clamp(to, -1.4, 1.4); if (K.lean && on) to = clamp(to, -K.lean, K.lean); v.lean = (v.lean || 0) + (to - (v.lean || 0)) * e(v.fell ? 5 : 8); v.hang = (v.hang || 0) + (side * (K.lean ? 0.5 : 1.6) - (v.hang || 0)) * e(6); v.hang = clamp(v.hang, -1, 1);
       // on the gas from slow the front end comes up. riders.js sets pop when one of them's showing off
-      const mine = v === car, gas = mine ? GAME.S.gas || 0 : 0; if (mine && on && gas > 0.9 && vf > 2.2 && vf < 9 && Math.abs(v.av || 0) < 0.5 && !(v.pop > 0) && !(v.popRest > 0)) { v.pop = 1.9; v.popRest = 5; } if (v.popRest > 0 && gas < 0.5) v.popRest = 0; else if (v.popRest > 0) v.popRest -= dt; if (v.pop > 0) { v.pop -= dt; if (mine && gas < 0.6 || !on || vf < 2 || Math.abs(v.av || 0) > 0.9 || v.air) v.pop = 0; }
+      const mine = v === car, gas = mine ? GAME.S.gas || 0 : 0; if (mine && on && K.wheelie && gas > 0.9 && vf > 2.2 && vf < 9 && Math.abs(v.av || 0) < 0.5 && !(v.pop > 0) && !(v.popRest > 0)) { v.pop = 1.9; v.popRest = 5; } if (v.popRest > 0 && gas < 0.5) v.popRest = 0; else if (v.popRest > 0) v.popRest -= dt; if (v.pop > 0) { v.pop -= dt; if (mine && gas < 0.6 || !on || vf < 2 || Math.abs(v.av || 0) > 0.9 || v.air) v.pop = 0; }
       const up = v.pop > 0 ? K.wheelie * (0.85 + 0.15 * Math.sin((v.pop + v.id) * 5)) * Math.min(1, v.pop * 2.5) : on ? clamp(v.accS * 0.008, -0.05, 0.05) : 0; v.whV = (v.whV || 0) + ((up - (v.wh || 0)) * 26 - (v.whV || 0) * 7) * dt; v.wh = (v.wh || 0) + v.whV * dt; if (v.wh < -0.07) { v.wh = -0.07; v.whV = 0; }
-      const rough = !v.road && !(v.mode === "lane") && sp > 5; v.stand = (v.stand || 0) + ((on && (rough || v.air || v.hv) ? 1 : v.pop > 0 ? 0.35 : 0) - (v.stand || 0)) * e(5); v.tuck = (v.tuck || 0) + (clamp((sp - 19) / 12, 0, 1) * (1 - v.stand) - (v.tuck || 0)) * e(3); v.foot = K.lean && on && sp < 0.8 ? 1 : 0;
+      const rough = !K.sits && !v.road && !(v.mode === "lane") && sp > 5; v.stand = (v.stand || 0) + ((on && (rough || !K.sits && (v.air || v.hv)) ? 1 : v.pop > 0 ? 0.35 : 0) - (v.stand || 0)) * e(5); v.tuck = (v.tuck || 0) + (clamp((sp - 19) / 12, 0, 1) * (1 - v.stand) - (v.tuck || 0)) * e(3); v.foot = K.lean && on && sp < 0.8 ? 1 : 0;
     }
   }
   // what the drawing needs: nose up, over on its side, and how far to lift it so the back tire stays on the ground
@@ -174,5 +243,5 @@ const BIKES = (() => {
   function seat(camera, v, sx, sy) { eye(v, E.p, E.d); camera.position.copy(E.p); camera.position.y += sy * 0.02; camera.near = 0.14; camera.far = 2600; camera.up.set(0, 1, 0).applyQuaternion(E.q).lerp(E.u.set(0, 1, 0), 0.3).normalize(); camera.lookAt(E.d.add(camera.position)); }
   const rides = v => env.camMode === 4 && !!v && !v.isPed && !!KIND[v.type] && !v.dead && !env.cine;
   hooks.step.push(step);
-  return { geometry, helmet, pose, step, stand, eye, seat, rides, KIND, BAR, is: v => !!KIND[v.type], lids: null };
+  return { geometry, helmet, pose, step, stand, eye, seat, rides, KIND, BAR, is: v => !!KIND[v.type], lids: null, shells: null };
 })();
