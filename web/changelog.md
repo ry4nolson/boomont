@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 25, 2026
 
+- the loop's got big green signs now. what's next, how far, and which exit, plus a welcome sign over the road at every town. you can put the map away. every exit is exit 409.
 - there's a lot more road work. they also started a new interchange by i-10 and the eastex. it's columns.
 - flags. there weren't any and now they're everywhere: porches, schools, banks, gas stations, and two really big ones.
 - boomont's got water towers. four of them. they come down if you hit them hard enough.
