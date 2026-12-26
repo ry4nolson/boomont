@@ -73,8 +73,8 @@ const RON = (() => {
     const v = makeVehicle("pickup", best.x, best.y, best.a, { parked: best, driver: 1, sat: 1, lock: 0, color: PAINT, ron: s, who: who(best.x, best.y, { selfie }) }); if (BUMP.hits(v, v.x, v.y, v.a)) return; best.used = true; cars.push(v); truck = v; rest = 0; talk = null;
   }
   function chat(l, k, at, near, dt) {
-    rest -= dt; const busy = S.stars || S.dead || S.busted || MISSIONS.cur, slow = Math.hypot(car.vx, car.vy) < 7; if (!talk) { if (near && slow && !busy && rest <= 0 && !CORKY.up) { const b = bags[k] && bags[k].length ? bags[k] : bags[k] = l.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]); talk = { l: b.pop(), i: 0, t: 0 }; } return; }
-    if (busy || D(at, car) > 24) { talk = null; rest = 8; return; } if ((talk.t -= dt) > 0) return; if (talk.i >= talk.l.length) { talk = null; rest = 16; return; } const t = talk.l[talk.i++]; talk.t = 1.7 + t.length * 0.045; HUD.chat(`${talk.i === 1 ? NAME : "ron"}: "${t}"`, talk.t + 0.3);
+    rest -= dt; const busy = S.stars || S.dead || S.busted || MISSIONS.cur, slow = Math.hypot(car.vx, car.vy) < 7; if (!talk) { if (near && slow && !busy && rest <= 0 && !CORKY.up && !POPS.few()) { const b = bags[k] && bags[k].length ? bags[k] : bags[k] = l.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]); talk = { l: b.pop(), i: 0, t: 0 }; } return; }
+    if (busy || D(at, car) > 24) { talk = null; rest = 8; return; } if (HUD.cut && talk.i && talk.t > 0) { talk.i--; talk.t = 0; } if ((talk.t -= dt) > 0) return; if (talk.i >= talk.l.length) { talk = null; rest = 16; return; } const t = talk.l[talk.i], long = 1.7 + t.length * 0.045; if (HUD.chat(`${talk.i ? "ron" : NAME}: "${t}"`, long + 0.3)) { talk.i++; talk.t = long; }
   }
   hooks.step.push(dt => {
     jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; if (DEMO.on || STRESS.on) { if (him) gone(); if (truck) scrap(); return; } if (!spots) spots = find();

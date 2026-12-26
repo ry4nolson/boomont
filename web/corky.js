@@ -108,9 +108,9 @@ const CORKY = (() => {
       if (him && (!people.includes(him) || (him.s !== s || !open) && ok(him) && D(him, me) > 60)) drop(); if (!him && open && D(s, me) < 200 && ok(s)) put(s);
     }
     if (!him) return; him.prop = him.off ? "" : "phone"; if (him.off) { if (him.spook > 0 && D(him, car) < 25 && Math.hypot(car.vx, car.vy) > 5) post("him"); talk = null; rest = 4; return; }
-    const near = D(him, car) < (car === player ? 8 : 13) && Math.hypot(car.vx, car.vy) < 7, busy = S.stars || S.dead || S.busted || MISSIONS.cur; if (!talk) { if (near && !busy && rest <= 0 && !want) { if (!bag.length) bag = BITS.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]); talk = { l: bag.pop(), i: 0, t: 0 }; } return; }
-    if (busy || D(him, car) > 24) { talk = null; rest = 8; return; } if ((talk.t -= dt) > 0) return; if (talk.i >= talk.l.length) { talk = null; rest = 16; return; }
-    const t = talk.l[talk.i++]; talk.t = 1.7 + t.length * 0.045; HUD.chat(`${talk.i === 1 ? NAME : "corky"}: "${t}"`, talk.t + 0.3);
+    const near = D(him, car) < (car === player ? 8 : 13) && Math.hypot(car.vx, car.vy) < 7, busy = S.stars || S.dead || S.busted || MISSIONS.cur; if (!talk) { if (near && !busy && rest <= 0 && !want && !POPS.few()) { if (!bag.length) bag = BITS.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]); talk = { l: bag.pop(), i: 0, t: 0 }; } return; }
+    if (busy || D(him, car) > 24) { talk = null; rest = 8; return; } if (HUD.cut && talk.i && talk.t > 0) { talk.i--; talk.t = 0; } if ((talk.t -= dt) > 0) return; if (talk.i >= talk.l.length) { talk = null; rest = 16; return; }
+    const t = talk.l[talk.i], long = 1.7 + t.length * 0.045; if (HUD.chat(`${talk.i ? "corky" : NAME}: "${t}"`, long + 0.3)) { talk.i++; talk.t = long; }
   }
 
   // ---------------------------------------------------------------- what he keeps an eye on
