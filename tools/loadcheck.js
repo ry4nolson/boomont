@@ -12,13 +12,14 @@ const nogl = () => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanva
 const CASES = [      // what, which file, what happens to it, and what the screen should say. nothing means the game starts anyway
   ["the map never comes", /\/map\.json/, hang, /map\.json didn't get here/], ["the map's a web page", /\/map\.json/, page, /map\.json didn't get here/], ["the map's blocked", /\/map\.json/, gone, /map\.json didn't get here/],
   ["three.js is blocked", /three\.min/, gone, /three\.min\.js/], ["a script's blocked", /\/net\.js/, gone, /net\.js/], ["a script's a web page", /\/core\.js/, page, /core\.js/], ["a script's empty", /\/net\.js/, empty, /couldn't start/],
-  ["one person's picture never comes", /people-tee/, hang], ["the photo never comes", /real\.json/, hang], ["the letters never come", /\/fonts\//, hang], ["no 3d at all", null, nogl, /graphics card/]];
+  ["one person's picture never comes", /people-tee/, hang], ["the photo never comes", /real\.json/, hang], ["the letters never come", /\/fonts\//, hang], ["no 3d at all", null, nogl, /graphics card/],
+  ["somebody else's script got stuck in the page and it's blocked", /:\d+\/$/, async r => { const q = await r.fetch(); r.fulfill({ response: q, body: (await q.text()).replace("</body>", '<script defer src="https://counter.invalid/beacon.js"></script></body>') }); }]];
 (async () => {
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), url = `http://localhost:${srv.address().port}/`;
   const open = async (still = true) => { const p = await (await browser.newContext({ viewport: { width: 1000, height: 560 } })).newPage(); p.setDefaultTimeout(100000); if (still) await p.addInitScript(() => { const P = WebGL2RenderingContext.prototype; for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"]) P[n] = () => {}; }); return p; };
   const settled = p => p.waitForFunction(() => typeof LOAD !== "undefined" && (LOAD.over || document.getElementById("title") && !document.getElementById("title").hidden)), outside = [];
   const broken = async ([what, file, how, want]) => {
-    const p = await open(); p.on("request", r => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); }); if (file) await p.route(file, how); else await p.addInitScript(how);
+    const p = await open(); p.on("request", r => { if (!r.url().startsWith(url) && !/^(data|blob):|counter\.invalid/.test(r.url())) outside.push(r.url()); }); if (file) await p.route(file, how); else await p.addInitScript(how);
     await p.goto(url, { waitUntil: "commit" }); await settled(p); if (how === empty) await p.waitForTimeout(3000); const s = await look(p); say(what + (want ? ", so it says so" : ", and it starts anyway"), want ? s.over && s.go && want.test(s.t) : s.up && !s.over, s.t.slice(0, 60)); await p.context().close();
   };
   const slow = async () => { const p = await open(); await p.route(/\/core\.js/, hang); await p.goto(url, { waitUntil: "commit" }); await p.waitForFunction(() => /nothing's coming down/.test(document.getElementById("loadt").textContent)); say("a script that never comes gets a message and a button while it waits", (await look(p)).go); await p.context().close(); };

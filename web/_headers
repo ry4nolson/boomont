@@ -1,0 +1,7 @@
+# no-transform keeps cloudflare from sticking its visitor counter in the page. ad blockers stop that, and the game shouldn't have to wait on anybody else's script
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+# so the two addresses can check on each other before sending anybody over (the top of index.html)
+/carry
+  Access-Control-Allow-Origin: *

@@ -10,13 +10,13 @@
 # netlify passes along whatever's after the ?, so /play?with=code is a link to a friend's town
 [[redirects]]
   from = "/play"
-  to = "https://boomont.beard.workers.dev/"
+  to = "https://play.boomont.com/"
   status = 302
 
 # the demo that plays itself. it needs the =1, netlify drops a bare ?demo
 [[redirects]]
   from = "/watch"
-  to = "https://boomont.beard.workers.dev/?demo=1"
+  to = "https://play.boomont.com/?demo=1"
   status = 302
 
 [[headers]]
