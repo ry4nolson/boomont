@@ -29,6 +29,8 @@ const HELD = (() => {
     phone(m) { m.box(0.055, 0, 0.03, 0.165, 0.08, 0.01, P.black); m.box(0.055, 0.005, 0.0235, 0.15, 0.07, 0.003, P.head); m.box(0.115, 0.05, 0.037, 0.03, 0.022, 0.006, P.alloy); },
     // the mayor's, for ribbons (ron.js). two feet long
     scissors(m) { for (const k of [-1, 1]) { m.loft([[0.02, 0.05, 0.028], [0.3, 0.03, 0.026], [0.62, 0.006, 0.004]].map(([z, x, w]) => [[k * x - w, 0.03 + k * 0.004, z], [k * x + w, 0.03 + k * 0.004, z], [k * x + w, 0.038 + k * 0.004, z], [k * x - w, 0.038 + k * 0.004, z]]), P.chrome); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU; m.box(k * 0.06 + Math.cos(a) * 0.055, 0.022, -0.06 + Math.sin(a) * 0.075, 0.036, 0.024, 0.05, P.tail); } } m.cyl(0, 0.036, 0.06, 0.016, 0.03, "y", P.alloy, 8); },
+    // goes with the costume (suit.js). it's yellow, and it's as long as your arm
+    comb(m) { m.box(0, 0.022, 0.13, 0.012, 0.03, 0.4, P.paint); for (const z of [-0.064, 0.324]) m.box(0, -0.018, z, 0.012, 0.07, 0.012, P.paint); for (let i = 0; i < 40; i++) m.box(0, -0.02, -0.05 + i * 0.0093, 0.007, 0.06, 0.0042, P.paint); },
   };
   // where the grip goes, from the wrist, once the hand's lined up with the barrel: right, up, ahead, and how big. townspeople all have the same hand,
   // so theirs goes by its length. the crew's hands are all different, so those are by eye
@@ -44,7 +46,7 @@ const HELD = (() => {
   // body: where they stand. buf and o: their bones, and where their row starts
   function put(kind, p, aim, body, buf, o) {
     const m = meshes[kind] || meshes.pistol; if (!m || m.count >= m.max) return; const h = p.hold || (p.hold = hold(p, aim)); o += 14 * 12;
-    H.set(buf[o], buf[o + 1], buf[o + 2], buf[o + 3], buf[o + 4], buf[o + 5], buf[o + 6], buf[o + 7], buf[o + 8], buf[o + 9], buf[o + 10], buf[o + 11], 0, 0, 0, 1); m.setMatrixAt(m.count, M.copy(body).multiply(H).multiply(h)); m.A.iCol.setXYZ(m.count, 0.1, 0.1, 0.1); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++;
+    H.set(buf[o], buf[o + 1], buf[o + 2], buf[o + 3], buf[o + 4], buf[o + 5], buf[o + 6], buf[o + 7], buf[o + 8], buf[o + 9], buf[o + 10], buf[o + 11], 0, 0, 0, 1); m.setMatrixAt(m.count, M.copy(body).multiply(H).multiply(h)); if (kind === "comb") m.A.iCol.setXYZ(m.count, 1, 0.68, 0.06); else m.A.iCol.setXYZ(m.count, 0.1, 0.1, 0.1); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++;
   }
   const KINDS = Object.keys(MAKE);
   return { init, put, KINDS, GRIP, clear() { for (const k in meshes) meshes[k].count = 0; }, done(f) { for (const k in meshes) f(meshes[k]); } };
