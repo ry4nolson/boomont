@@ -393,7 +393,7 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 ## road work
 
-the whole city's torn up and all of it opens sometime around 2030. there are about 430 work zones: every stretch of interstate with room for one, spots on the big streets, and holes by the curb all through the neighborhoods. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
+the whole city's torn up and all of it opens sometime around 2030. there are about 530 work zones, counting the loop and slumbertown: every stretch of interstate with room for one, spots on the big streets, and holes by the curb all through the neighborhoods. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.
 
 ![road work](plans/road-work.jpg)
 
