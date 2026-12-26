@@ -51,7 +51,7 @@ def one(n):
         for k, to in ((1, .5), (2, .42)):      # tint times two times the picture is the color you asked for
             q = kind == k; L = (T[q] / 255) ** 2.2; T[q] = (L * to / np.median(L)).clip(0, 1) ** (1 / 2.2) * 255
     at = np.nonzero(got); ao = np.ones((H, W), np.float32); ao[at] = light.sky(pos[at], nor[at] / np.maximum(np.linalg.norm(nor[at], axis=1, keepdims=True), 1e-9), P[F]); hd = on("Head"); k = .55 + .5 * ao; k[hd] = .8 + .22 * ao[hd]; blur = lambda q: gaussian_filter(q.astype(np.float32), 1.6)
-    k = blur(np.where(got, k, 0)) / np.maximum(blur(got), .02); T *= np.clip(k, .4, 1.05)[..., None]; q = A == 204; top = np.maximum(1, T[q].max(-1, keepdims=True)); T[q] *= np.where(top > 130, 130 + (top - 130) * .6, top) / top if n in SOFT else np.minimum(1, 205 / top); T += 9 * (1 - T / 255) * (n in SOFT)      # pure white shoes glow in the sun
+    k = blur(np.where(got, k, 0)) / np.maximum(blur(got), .02); T *= np.clip(k, .4, 1.05)[..., None]; q = A == 204; top = np.maximum(1, T[q].max(-1, keepdims=True)); T[q] *= np.where(top > 130, 130 + (top - 130) * .6, top) / top if n in SOFT else np.minimum(1, 205 / top); T += 26 * (1 - T / 255) ** 3 * (n in SOFT)      # pure white shoes glow in the sun
     ix = distance_transform_edt(~got, return_indices=True)[1]; T, A = T[tuple(ix)], A[tuple(ix)]      # the blank gets whatever's closest
     out = np.dstack([T, A]) if n in DYE else T; Image.fromarray(out.clip(0, 255).astype(np.uint8)).save(f"{src}/{n}.webp", quality=84, alpha_quality=90, exact=True, method=6)
     if n in DYE: d["dye"] = 1; json.dump(d, open(f"{src}/{n}.json", "w"))
