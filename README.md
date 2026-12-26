@@ -171,6 +171,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
 - `crawdad.js` the crawfish guy and his stand
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
+- `trains.js` the freight line, the crossings and what happens if you race it
 - `tamale.js` the tamale truck and its fifteen flags
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
@@ -416,6 +417,22 @@ the whole city's torn up and all of it opens sometime around 2030. there are abo
 - one guy digs and the rest look at the hole. they run if you come through the barrels, then walk back when it's quiet. half the jobs on the interstate have nobody at them.
 - the signs are letters made out of flat strips (`STROKES` in models.js), so they don't use any picture memory.
 - after touching it, or a road, run `node tools/workcheck.js 45`. it drives traffic through every zone and says who got stuck, who hit a barrel and whether the gps line goes over one. all of them takes about 20 minutes. `node tools/workcheck.js 45 1 street` does one kind.
+
+## trains
+
+there's a freight line all the way across town, 5 miles, west edge to east edge. a train comes by about every three minutes at 34 mph. it's all in `web/trains.js`.
+
+![trains](plans/trains.jpg)
+
+- `WAY` is the line. it follows the real tracks about as close as the small map lets it, and goes over the river on its own bridge. both ends go in a hill that isn't there in real life. there's a sign.
+- anywhere a street crosses it, there's a crossing: arms, lights, a bell. nobody places them, so a new street gets one by itself. traffic waits and so do people walking.
+- i-10 goes over the tracks now. it used to go right through them (`lift`). the frontage roads still wait.
+- every third train stops for a break, 14 to 32 seconds, parked on a crossing. never on mlk, never by i-10 or 409, and not while you're on a mission or playing with friends.
+- you can't stop it, you can't dent it, and it doesn't care what you're driving. the arms snap off and come back a minute later.
+- where a train is comes from the clock and nothing else, so friends see the same one in the same spot.
+- keep new stuff off the tracks. props and road work move over by themselves, buildings don't. `TRAINS.onLine(x, y, pad)` says if you're too close.
+- the names on the cars are strokes, same as the road signs, so no picture memory. no real railroads.
+- after touching it, or a road near it, run `node tools/traincheck.js`. it runs a train through every crossing with traffic on, then parks one of everything on the tracks. `--only 0,5` does some of them.
 
 ## the cars
 

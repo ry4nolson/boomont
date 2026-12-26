@@ -50,7 +50,8 @@ const WORKS = (() => {
     z.b = z.a + z.taper; z.id = Math.round(z.x) + "," + Math.round(z.y) + (d > 0 ? "" : "b"); if (SKIP[z.id]) return;
     // how far along the angled row gets in each lane's way
     z.neck = L.map((l, k) => k < z.first || k > z.last ? null : z.a + z.taper * clamp((l + S * 1.3 - z.edge) / (z.line - z.edge), 0, 1)); z.wide = Math.abs(z.edge - z.line);
-    lay(z); z.bb = [1e9, 1e9, -1e9, -1e9]; for (const q of z.items) { z.bb[0] = Math.min(z.bb[0], q.x); z.bb[1] = Math.min(z.bb[1], q.y); z.bb[2] = Math.max(z.bb[2], q.x); z.bb[3] = Math.max(z.bb[3], q.y); }
+    lay(z); if (z.items.some(q => q.z < 1 && TRAINS.over(q.x, q.y, 5))) return;      // not on the train tracks. even they know better
+    z.bb = [1e9, 1e9, -1e9, -1e9]; for (const q of z.items) { z.bb[0] = Math.min(z.bb[0], q.x); z.bb[1] = Math.min(z.bb[1], q.y); z.bb[2] = Math.max(z.bb[2], q.x); z.bb[3] = Math.max(z.bb[3], q.y); }
     (r._wk = r._wk || []).push(z); list.push(z);
   }
 
