@@ -107,10 +107,10 @@ const TAMALE = (() => {
       if (!guy && isOpen() && d < 200 && unseen) { guy = makePerson(spot.gx, spot.gy, { who: "dad", job: "stand", look: spot.look, a: spot.look, oils: "tamale" }); guy.home = [spot.gx, spot.gy]; guy.was = guy.hp; people.push(guy); }      // oils.js knows how to stand somewhere, run from a car and walk back
     }
     const sp = Math.hypot(car.vx, car.vy), quiet = !S.stars && !S.dead && !S.busted && !MISSIONS.cur;
-    if (truck && truck === car && quiet && sp > 9 && (honk -= dt) < 0) { honk = rand(22, 40); SFX.horn({ x: car.x + 8, y: car.y, id: n }, 0.5); HUD.toast(DRIVE[n++ % DRIVE.length], 3.5); }
+    if (truck && truck === car && quiet && sp > 9 && (honk -= dt) < 0) { honk = rand(22, 40); SFX.horn({ x: car.x + 8, y: car.y, id: n }, 0.5); HUD.chat(DRIVE[n++ % DRIVE.length], 3.5); }
     if (!spot || !home() || Math.hypot(camX - spot.x, camY - spot.y) > 70) return;
     if ((puff -= dt) < 0) { puff = 0.2; const q = at(0.32, 1.72); R3.puff({ x: q.x + rand(-0.1, 0.1), y: q.y + rand(-0.1, 0.1), z: truck.z + 1.4, vx: rand(0, 0.25), vy: rand(-0.05, 0.15), vz: rand(0.4, 0.8), life: rand(1, 1.7), size: 0.16, grow: 0.4, r: 0.85, g: 0.84, b: 0.82, a: 0.2 }); }
-    talk -= dt; if (talk < 0 && quiet && working() && sp < 9 && Math.hypot(car.x - spot.gx, car.y - spot.gy) < 13) { talk = 18; HUD.toast(TALK[n++ % TALK.length], 4.2); }
+    talk -= dt; if (talk < 0 && quiet && working() && sp < 9 && Math.hypot(car.x - spot.gx, car.y - spot.gy) < 13) { talk = 18; HUD.chat(TALK[n++ % TALK.length], 4.2); }
   });
   GAME.on.enter.push(v => { if (!mine(v) || v.away) return; HUD.carName(NAME); honk = 6; if (working() && Math.hypot(v.x - guy.x, v.y - guy.y) < 14) { SFX.scream(guy); HUD.toast(pick(["\"HEY! that's my whole personality!\"", "\"you can't take that! it says so right on the- hang on, other side!\""]), 4); } });
   return { NAME, PAINT, FLAG, CELL, ART, sheet, park, leave, mine, draw, get spot() { return spot; }, get truck() { return truck; }, get guy() { return guy; }, get mesh() { return mesh; } };

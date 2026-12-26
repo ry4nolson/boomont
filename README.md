@@ -157,6 +157,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bikes.js` dirt bikes, quads, motorcycles, and whoever's sitting on one. `riders.js` is where they ride
 - `detour.js` the gps that keeps sending you down pinch-my-ass
 - `audio.js`, `hud.js`, `missions.js`, `nudge.js`
+- `pops.js` where messages go when you're driving on a phone, see "popups"
 - `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
 - `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. it's glowing orange for everything. on the minimap purple is a spot you picked and yellow is a job. if a place is in a parking lot or down a dirt road, the route goes in after it, but only close to the end, so nobody gets sent through a lot as a shortcut
 - `bump.js` what's solid, what breaks, and how things fall over
@@ -570,7 +571,7 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 - `POSTS` is what he says, by what happened. `{st}` is the street, `{car}` is what you're in, `{mph}` is how fast. keep it short, it has to fit on a phone held sideways.
 - `KIND` says which broken thing gets which posts. when two things happen at once, `RANK` picks.
 - anything else in the game can set him off: `CORKY.post("train")`. the name has to be in `POSTS`.
-- one post every 38 seconds at most, five minutes before the same thing gets another one, and none on a job. on a phone it goes where monica's line goes, so they never stack up.
+- one post every 38 seconds at most, five minutes before the same thing gets another one, and none on a job. on a phone only one thing's up at a time, so they never stack up.
 - he picks his own spots off the road work list, one every 420 meters or so, never on the interstate. 65 of them. you can't hurt him, he runs and comes back.
 - city problems only. streets, ditches, lights, water, trash. no parties, no elections, no national anything, and he's never crooked.
 - `safe` on a person means they can't get hurt, and `prop` is something in their hand that isn't a gun.
@@ -761,6 +762,18 @@ everybody else's tires hold as well as yours until you touch them. a hit sets `v
 a slick car doesn't get its grip back till it's done sliding. then `shaken` puts it back in its lane if it's on the road and pointed the right way. if not, it brakes, sits a couple seconds and drives back slow. if there's a building in the way or the car's too beat up, the driver gets out and leaves it there. chasing cops spin the same way.
 
 `node tools/shovecheck.js` shoves, taps and rear ends one of each on a straight street and says what broke. `--all` does every kind of car.
+
+## popups
+
+`web/pops.js`. on a phone, in a car, nothing's allowed on the car, the road in front of you or a button. it knows where all of those are on the screen, tries every spot, and takes the closest clear one. so a new button or a new phone size doesn't need its own rule.
+
+- one at a time: whatever you just did, then a post, then the radio. a new instruction gets four seconds to itself first. on a job the instruction can share.
+- they go away up to 1.7 times faster the faster you're going, except on a job. one that's too long for a short screen shows three lines, then the rest.
+- tap one and it's gone. steering or looking around from on top of one still works.
+- `HUD.toast` is for things you need to know. `HUD.chat` is for people talking and place names. chat never knocks out a toast, and it's off with popups on "just what matters" in the pause menu. so are the posts, the radio captions (you still hear them) and people calling with jobs.
+- on foot and on a computer everything's where it always was.
+
+`node tools/popupcheck.js`, eight phone sizes, about three minutes. `node tools/popupcheck.js 393x660` for one.
 
 ## the missions
 

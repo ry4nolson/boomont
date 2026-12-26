@@ -69,7 +69,7 @@ const RON = (() => {
   }
   function chat(l, k, at, near, dt) {
     rest -= dt; const busy = S.stars || S.dead || S.busted || MISSIONS.cur, slow = Math.hypot(car.vx, car.vy) < 7; if (!talk) { if (near && slow && !busy && rest <= 0 && !CORKY.up) { const b = bags[k] && bags[k].length ? bags[k] : bags[k] = l.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]); talk = { l: b.pop(), i: 0, t: 0 }; } return; }
-    if (busy || D(at, car) > 24) { talk = null; rest = 8; return; } if ((talk.t -= dt) > 0) return; if (talk.i >= talk.l.length) { talk = null; rest = 16; return; } const t = talk.l[talk.i++]; talk.t = 1.7 + t.length * 0.045; HUD.toast(`${talk.i === 1 ? NAME : "ron"}: "${t}"`, talk.t + 0.3);
+    if (busy || D(at, car) > 24) { talk = null; rest = 8; return; } if ((talk.t -= dt) > 0) return; if (talk.i >= talk.l.length) { talk = null; rest = 16; return; } const t = talk.l[talk.i++]; talk.t = 1.7 + t.length * 0.045; HUD.chat(`${talk.i === 1 ? NAME : "ron"}: "${t}"`, talk.t + 0.3);
   }
   hooks.step.push(dt => {
     jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; if (DEMO.on || STRESS.on) { if (him) gone(); if (truck) scrap(); return; } if (!spots) spots = find();

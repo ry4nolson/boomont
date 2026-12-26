@@ -31,6 +31,6 @@ const SPOTS = (() => {
   const PAINT = { ...INK.LOOK, [AWFUL.NAME]: ["#ffc814", "#17150f", "#17150f"], [CRAWDAD.NAME]: ["#c9a26a", "#b3140c", "#2a1408"], "congr ts cla s of 26": ["#f6f3e6", "#16181a", "#14305e"], "budget meeting canc led": ["#f6f3e6", "#16181a", "#5a6066"], effoff: ["#f4f1e8", "#b81c28", "#1d3f8a", "#1d3f8a"], "effpress mart": ["#b81c28", "#fff8e6", "#f4f1e8"], immobile: ["#16326e", "#ffffff", "#d3202c", "#16326e"] };
   // tells you what part of town you just drove into
   let zone = null, t = 0; const where = (x, y) => { for (const [n, a, b, c, d] of ZONES) if (x >= a && x < c && y >= b && y < d) return n; return null; };
-  hooks.step.push(dt => { if ((t -= dt) > 0) return; t = 0.5; const z = where(car.x, car.y); if (z !== zone) { zone = z; if (z) HUD.toast(z, 2.4); } });
+  hooks.step.push(dt => { if ((t -= dt) > 0) return; t = 0.5; const z = where(car.x, car.y); if (z !== zone) { zone = z; if (z) HUD.chat(z, 2.4); } });
   return { KINDS, AT, SIGNS, LOOK, PAINT, build, place, where };
 })();
