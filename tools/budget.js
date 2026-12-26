@@ -1,5 +1,5 @@
 // checks what the game asks a phone to do, everywhere in town, and fails if it's over the limits in budget.json.
-// node tools/budget.js [--town lumberton] [--web folder] [--base folder] [--json out.json] [--jobs 3] [--seed 409]
+// node tools/budget.js [--town lumberton] [--web folder] [--base folder] [--json out.json] [--jobs 3] [--seed 409] [--pictures 60]
 // it opens the real game in a headless browser set up like a phone, visits a spot about every 260 m in every camera, and
 // counts what gets sent to the graphics chip. nothing really gets drawn, so it's the same on any machine and takes about a minute.
 // --base does the same to another copy (main, usually) so you can see what an update added.
@@ -21,11 +21,11 @@ function spy() {
   for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"]) wrap(n, (a, go) => { K.calls++; if (a[0] === 4) K.tris += (n.includes("Elements") ? a[1] : a[2]) / 3 * (n.includes("Instanced") ? a[a.length - 1] : 1); if (K.draw) go(); });
   for (const n of ["clear", "blitFramebuffer", "generateMipmap", "invalidateFramebuffer"]) wrap(n, (a, go) => { if (K.draw) go(); });
   // memory: how big every texture and buffer on the chip is
-  const size = new Map(), bound = {}; let unit = 0; const put = (kind, o, v) => { if (!o) return; K[kind] += v - (size.get(o) || 0); size.set(o, v); }, drop = kind => (a, go) => { if (size.has(a[0])) { K[kind] -= size.get(a[0]); size.delete(a[0]); } go(); };
+  const size = K.size = new Map(), bound = {}; let unit = 0; const put = (kind, o, v) => { if (!o) return; K[kind] += v - (size.get(o) || 0); size.set(o, v); }, info = K.info = new Map(), note = (o, w, h, f, l) => { if (o) info.set(o, `${w}x${h}${l > 1 ? " with small copies" : ""} ${f.toString(16)}`); }, drop = kind => (a, go) => { if (size.has(a[0])) { K[kind] -= size.get(a[0]); size.delete(a[0]); info.delete(a[0]); } go(); };
   const BPP = { 0x8058: 4, 0x8C43: 4, 0x881A: 8, 0x8814: 16, 0x8229: 1, 0x822B: 2, 0x822D: 2, 0x822F: 4, 0x8CAC: 4, 0x81A6: 4, 0x81A5: 2, 0x88F0: 4, 0x8C3A: 4 }, bpp = f => BPP[f] || 4, face = g => g >= 0x8515 && g <= 0x851A ? 0x8513 : g;
   wrap("activeTexture", (a, go) => { unit = a[0]; go(); }); wrap("bindTexture", (a, go) => { bound[unit + "," + a[0]] = a[1]; go(); }); wrap("bindBuffer", (a, go) => { bound["b" + a[0]] = a[1]; go(); });
-  wrap("texStorage2D", (a, go) => { const [g, levels, f, w, h] = a; put("tex", bound[unit + "," + g], w * h * bpp(f) * (levels > 1 ? 4 / 3 : 1) * (g === 0x8513 ? 6 : 1)); go(); });
-  wrap("texImage2D", (a, go) => { const src = a.length < 9 ? a[a.length - 1] : null, w = src ? src.width : a[3], h = src ? src.height : a[4], g = face(a[0]); if (a[1] === 0) put("tex", bound[unit + "," + g], w * h * bpp(a[2]) * (g === 0x8513 ? 6 : 1)); go(); });
+  wrap("texStorage2D", (a, go) => { const [g, levels, f, w, h] = a; note(bound[unit + "," + g], w, h, f, levels); put("tex", bound[unit + "," + g], w * h * bpp(f) * (levels > 1 ? 4 / 3 : 1) * (g === 0x8513 ? 6 : 1)); go(); });
+  wrap("texImage2D", (a, go) => { const src = a.length < 9 ? a[a.length - 1] : null, w = src ? src.width : a[3], h = src ? src.height : a[4], g = face(a[0]); if (a[1] === 0) note(bound[unit + "," + g], w, h, a[2], 1), put("tex", bound[unit + "," + g], w * h * bpp(a[2]) * (g === 0x8513 ? 6 : 1)); go(); });
   wrap("bufferSubData", (a, go) => { K.sent += a[4] ? a[4] * a[2].BYTES_PER_ELEMENT : a[2].byteLength - (a[3] || 0) * (a[2].BYTES_PER_ELEMENT || 1); go(); });
   wrap("bufferData", (a, go) => { put("buf", bound["b" + a[0]], typeof a[1] === "number" ? a[1] : a[1] ? a[1].byteLength : 0); go(); }); wrap("deleteTexture", drop("tex")); wrap("deleteBuffer", drop("buf"));
 }
@@ -49,7 +49,19 @@ async function visit([job, jobs, dice]) {
   // seen so far, and that came out different every time
   const hold = v => { if (v && v.isTexture && !v.isRenderTargetTexture && v.image && (v.image.width || v.image.data)) try { R3.renderer.initTexture(v); } catch (e) { } };
   R3.scene.traverse(m => { for (const q of [m.material].flat()) if (q) { for (const k in q) hold(q[k]); for (const k in q.uniforms) hold(q.uniforms[k].value); } }); for (const k in U) hold(U[k].value);
-  return { ms: performance.now() - T0, rows, tex: K.tex, rest: weigh({}), blocks, folks: CREW.folks.length };
+  // --pictures: every one of them by name, so you can see who's hogging it
+  const who = new Map(), call = (v, n) => { const g = v && v.isTexture && R3.renderer.properties.get(v).__webglTexture; if (g && !who.has(g)) who.set(g, n); }; for (const k in U) call(U[k].value, "U." + k); for (const k in WORLD.mats) for (const q in WORLD.mats[k]) call(WORLD.mats[k][q], k + "." + q);
+  R3.scene.traverse(m => { for (const q of [m.material].flat()) if (q) { for (const k in q) call(q[k], (m.name || q.name || m.type) + "." + k); for (const k in q.uniforms) call(q.uniforms[k].value, (m.name || q.name || m.type) + "." + k); } });
+  const pictures = [...K.info].map(([o, t]) => [K.size.get(o) || 0, who.get(o) || "no name", t]).sort((a, b) => b[0] - a[0]);
+  // the towns bring their own signs, and which ones happened to be loaded when we stopped is luck. so: everything that isn't a town's, and the most the towns could ever add at one spot
+  const own = pictures.filter(p => p[1].includes("@")).reduce((a, p) => a + p[0], 0), towns = {}; let most = [0, 0, 0];
+  if (!job && typeof TOWNS !== "undefined") {
+    for (const w of TOWNS.all) { const [a, b, c, d] = w.near.bounds; let up = TOWNS.here.has(w.id); if (!up) { const p = TOWNS.bring((a + c) / 2, (b + d) / 2); if (p) p.then(() => { up = true; }, () => { up = true; }); for (let i = 0; i < 4000 && p && !up; i++) { K.step(1); await new Promise(r => setTimeout(r)); } }
+      const seen = new Set(); for (const k in WORLD.mats) if (k.endsWith("@" + w.id)) for (const v of Object.values(WORLD.mats[k])) if (v && v.isTexture) { hold(v); const g = R3.renderer.properties.get(v).__webglTexture; if (g && !seen.has(g)) { seen.add(g); towns[w.id] = (towns[w.id] || 0) + (K.size.get(g) || 0); } } }
+    const far = (w, x, y) => { const [a, b, c, d] = w.near.bounds; return Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d)); }, at = [...spots, ...TOWNS.all.map(w => [(w.near.bounds[0] + w.near.bounds[2]) / 2, (w.near.bounds[1] + w.near.bounds[3]) / 2])];
+    for (const [x, y] of at) { const n = TOWNS.all.reduce((a, w) => a + (far(w, x, y) < 2700 ? towns[w.id] || 0 : 0), 0); if (n > most[0]) most = [n, Math.round(x), Math.round(y)]; }      // 2700 is GO in towns.js
+  }
+  return { ms: performance.now() - T0, rows, pictures, towns, most, tex: K.tex, plain: pictures.reduce((a, p) => a + p[0], 0) - own, rest: weigh({}), blocks, folks: CREW.folks.length };
 
   // how big each standing block is, by where it is: [all of it but the trim, the trim]. gives back the size of everything that isn't in a block
   function weigh(to) {
@@ -73,7 +85,7 @@ async function measure(web) {
     const rows = parts.flatMap(p => p.rows), worst = (cam, k) => rows.filter(r => r.cam === cam).reduce((a, b) => b[k] > a[k] ? b : a), MB = 1048576, at = r => `${r.n || "no name"} (${r.x}, ${r.y})`, m = {};
     for (const [n, cam] of [["down", 0], ["behind", 2], ["seat", 4]]) { if (!rows.some(r => r.cam === cam)) continue; const c = worst(cam, "calls"), t = worst(cam, "tris"); m["calls_" + n] = [c.calls, at(c)]; m["tris_" + n] = [t.tris / 1e6, at(t)]; }
     { const u = rows.reduce((a, b) => b.sent > a.sent ? b : a); m.sent = [u.sent / MB, at(u)]; }
-    m.textures = [Math.max(...parts.map(p => p.tex)) / MB];
+    m.textures = [(Math.max(...parts.map(p => p.plain)) + parts[0].most[0]) / MB, parts[0].most[0] ? `(${parts[0].most.slice(1).join(", ")}), ${(parts[0].most[0] / MB).toFixed(1)} of it is towns` : ""]; if (arg("pictures")) for (const k in parts[0].towns) console.log(k, (parts[0].towns[k] / MB).toFixed(1), "mb"); if (arg("pictures")) for (const [b, n, t] of parts.reduce((a, b) => b.tex > a.tex ? b : a).pictures.slice(0, +arg("pictures"))) console.log((b / MB).toFixed(2).padStart(7), "mb ", n.padEnd(28), t);
     // the most that can be loaded at once: a spot, and every block that's still hanging around when you drive through it. WORLD.keep says how far off that is, and it only looks every 120 frames, so it can be another 120 m
     const blocks = Object.assign({}, ...parts.map(p => p.blocks)), keep = 120 + await first.evaluate(() => WORLD.keep ? WORLD.keep(620) : 1320), trim = await first.evaluate(() => WORLD.keep ? 350 : 1440), list = Object.entries(blocks).map(([k, v]) => [...k.split(",").map(q => (+q + 0.5) * 250), ...v]), here = r => list.reduce((a, [x, y, b, t]) => { const d = Math.hypot(x - r.x, y - r.y); return a + (d < keep ? b : 0) + (d < trim ? t : 0); }, 0);
     { const l = rows.filter(r => r.cam === 2).map(r => [here(r), r]), t = l.reduce((a, b) => b[0] > a[0] ? b : a); if (arg("weigh")) console.log("not in a block", parts.map(p => (p.rest / MB).toFixed(1)).join(", "), "blocks", (t[0] / MB).toFixed(1), "whole town", (list.reduce((a, l) => a + l[2] + l[3], 0) / MB).toFixed(1), "heaviest", JSON.stringify(list.sort((a, b) => b[2] + b[3] - a[2] - a[3]).slice(0, 6).map(l => l.map(v => v > 9999 ? +(v / MB).toFixed(1) : v)))); m.shapes = [(t[0] + Math.max(...parts.map(p => p.rest))) / MB, at(t[1])]; } m.download = [start / MB]; return { m, rows };

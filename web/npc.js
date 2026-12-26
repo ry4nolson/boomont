@@ -10,7 +10,7 @@ const SKINS = ["#e3b592", "#b97f52", "#7d4a22", "#d19a62", "#4f3120", "#f0cdb0"]
 
 function makeVehicle(type, x, y, a, o = {}) {
   const spec = VEH[type], r = Math.random;
-  return Object.assign({ id: ++vehId, type, spec, x, y, z: 0, a, vx: 0, vy: 0, av: 0, len: spec.len, wid: spec.wid, ht: spec.ht, hp: spec.hp, color: spec.paint || pick(spec.bike ? BIKE_PAINTS : PAINTS), mode: "free", driver: 0, steer: 0, brake: 0, roll: 0, pitch: 0, lock: r() < 0.3 }, o);
+  return Object.assign({ id: ++vehId, type, spec, x, y, z: 0, a, vx: 0, vy: 0, av: 0, len: spec.len, wid: spec.wid, ht: spec.ht, hp: spec.hp, color: spec.paint || pick(spec.paints || (spec.bike ? BIKE_PAINTS : PAINTS)), mode: "free", driver: 0, steer: 0, brake: 0, roll: 0, pitch: 0, lock: r() < 0.3 }, o);
 }
 function makePerson(x, y, o = {}) {
   const cap = Math.random() < 0.28 ? pick(["#a8322a", "#23395c", "#d9d4c4", "#c9b27c", "#2c2f33", "#c56a24"]) : null, big = Math.random();
@@ -22,6 +22,8 @@ const NPC = (() => {
   const GREEN = 14, YELLOW = 3, ALLRED = 1.5, CYCLE = 2 * (GREEN + YELLOW + ALLRED);
   const TYPES = Object.keys(VEH).filter(t => VEH[t].w), TW = TYPES.reduce((s, t) => s + VEH[t].w, 0);
   const pickType = () => { let t = Math.random() * TW; for (const k of TYPES) if ((t -= VEH[k].w) <= 0) return k; return "sedan"; };
+  // golf carts and side by sides. mostly in the neighborhoods, a few on the main streets, none on the highway. by road class, the share of traffic that's one of them
+  const SLOW = [0, 0, 0.025, 0.045, 0.08, 0, 0.16], slowpoke = r => !r.z && Math.random() < SLOW[r.c] ? Math.random() < 0.55 ? "earlybird" : "creek" : null;
   let trafficMax = 46, pedMax = 34, busy = 0.5;
 
   // ---------------------------------------------------------------- road graph and controls
@@ -100,7 +102,7 @@ const NPC = (() => {
       const cand = query(x0 - 40, y0 - 40, x0 + 40, y0 + 40, "roads").filter(carOK); if (!cand.length) continue;
       let t = Math.random() * cand.reduce((s, r) => s + CLASS_W[r.c], 0), r = cand[0]; for (const c of cand) if ((t -= CLASS_W[c.c]) <= 0) { r = c; break; }
       const n = lastIdx(r); if (n < 1) continue;
-      const i = Math.floor(Math.random() * n), d = r.o || Math.random() < 0.5 ? 1 : -1, a = makeVehicle(type || pickType(), 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random() }), at = d === 1 ? i : i + 1;
+      const i = Math.floor(Math.random() * n), d = r.o || Math.random() < 0.5 ? 1 : -1, a = makeVehicle(type || slowpoke(r) || pickType(), 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random() }), at = d === 1 ? i : i + 1;
       if (!type && !env.frozen) DRIVE.oddball(a); DRIVE.start(a, r, at, d, Math.random() * segDir(r, at, d)[2]); const { x, y } = a;
       if ((!warm && (env.camMode < 2 ? inView(x, y, 8) : Math.hypot(x - camX, y - camY) < 100)) || Math.hypot(x - camX, y - camY) > most || near(x, y, 13).some(o => !o.isPed) || cars.some(o => Math.hypot(o.x - x, o.y - y) < (o.mode === "lane" ? 13 : 8)) || (warm && Math.hypot(x - car.x, y - car.y) < 14)) continue;
       if (!warm && !hiddenSpot(x, y, 8)) { if (--looks) continue; return; }      // looking takes a while, so only a few a turn
@@ -126,7 +128,7 @@ const NPC = (() => {
     open.sort((a, b) => a[0] - b[0]);      // closest first, or the lot you're in sits empty while one two blocks over fills up
     for (const [d, s] of open) {
       if (n > (s.t ? lotMax + 14 : lotMax)) continue; if (Math.hypot(s.x - car.x, s.y - car.y) < 6) continue; const hid = warm || hiddenSpot(s.x, s.y, 7); if (!hid && (env.camMode < 2 || d < 150)) continue;
-      const t = s.t || (Math.random() < 0.05 && WORLD.urbanAt(s.x, s.y) < 0.9 ? pick(["dirtbike", "quad"]) : pickType()); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus" || t === "stepvan")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s, lean: 0.17, ...s.as }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; if (!hid) v.show = 0; cars.push(v); fresh.push(v); n++;
+      const t = s.t || (Math.random() < 0.07 && WORLD.urbanAt(s.x, s.y) < 0.9 ? pick(["dirtbike", "quad", "earlybird", "creek"]) : pickType()); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus" || t === "stepvan")) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s, lean: 0.17, ...s.as }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; if (!hid) v.show = 0; cars.push(v); fresh.push(v); n++;
     }
   }
 
@@ -160,7 +162,7 @@ const NPC = (() => {
   }
   function walker(a, dt) {
     if (a.flee > 0) return run(a, dt); a.pose = 0; if (dodge(a)) return;
-    let [tx, ty, fx, fy, L] = trackPoint(a); const dx = tx - a.x, dy = ty - a.y, dd = Math.hypot(dx, dy);
+    let [tx, ty, fx, fy, L] = trackPoint(a); if (TRAINS.waits(a, fx, fy)) { a.amp *= 0.8; a.wait = 0; turnToward(a, fx, fy, 0.1); return; } const dx = tx - a.x, dy = ty - a.y, dd = Math.hypot(dx, dy);
     if (dd > 3.5 && !(a.goT > 0)) { if (!a.crossing && !canCross(a, dx, dy)) { a.wait += dt; a.amp *= 0.8; if (a.wait > 30) { a.side = -a.side; a.wait = 0; } turnToward(a, dx / dd, dy / dd, 0.1); return; } a.crossing = 1; } else a.crossing = 0;
     a.wait = 0; const sp = a.crossing ? a.speed * 1.35 : a.speed;
     if (dd > 0.6) { const k = Math.min(dd, sp * dt * (dd > 1.5 ? 1 : 1.3)) / dd; a.x += dx * k; a.y += dy * k; turnToward(a, dx / dd, dy / dd, 0.2); } else { a.x = tx; a.y = ty; turnToward(a, fx, fy, 0.2); }

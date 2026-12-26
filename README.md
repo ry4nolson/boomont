@@ -154,7 +154,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `traffic.js` how traffic drives: routes, lanes, corners, right of way
 - `npc.js` people, and what shows up on the road and when
 - `game.js` driving, walking, guns, cops, shops
-- `bikes.js` dirt bikes, quads, and whoever's sitting on one. `riders.js` is where they ride
+- `bikes.js` dirt bikes, quads, motorcycles, and whoever's sitting on one. `riders.js` is where they ride
 - `detour.js` the gps that keeps sending you down pinch-my-ass
 - `audio.js`, `hud.js`, `missions.js`, `nudge.js`
 - `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
@@ -171,6 +171,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
 - `crawdad.js` the crawfish guy and his stand
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
+- `trains.js` the freight line, the crossings and what happens if you race it
 - `tamale.js` the tamale truck and its fifteen flags
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
@@ -272,7 +273,7 @@ the scenes are a list at the bottom of `web/movie.js`: a few spots to drive thro
 
 `?stress=room` finds out how much memory a phone has. it piles up 64 mb of pictures at a time till the page dies. it's supposed to crash. open the same link again and it says how far it got.
 
-**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. shapes in memory is the most you could have at once: everything that's always loaded, every kind of car and prop, plus every block the game could still be holding at the worst spot. it comes out the same every time. `--weigh 1` says where it goes.
+**the budget** is `tools/budget.js`, with the limits in `tools/budget.json`. it opens the game set up like a phone, stops about every 260 m in every camera, and counts draw calls, triangles, how much gets sent to the graphics chip each frame, memory and download size at the worst spot in town. run it on your own machine first. it also runs by itself on pull requests (`.github/workflows/budget.yml`) next to a copy of main, so you can see what an update added. going over a limit fails it. shapes in memory is the most you could have at once: everything that's always loaded, every kind of car and prop, plus every block the game could still be holding at the worst spot. it comes out the same every time. `--weigh 1` says where it goes. pictures work the same way: everything that isn't a town's, plus every town the game could be holding at the worst spot. `--pictures 40` lists the 40 biggest ones.
 
 ```
 npm install --no-save playwright three@0.158.0
@@ -418,9 +419,25 @@ the whole city's torn up and all of it opens sometime around 2030. there are abo
 - the signs are letters made out of flat strips (`STROKES` in models.js), so they don't use any picture memory.
 - after touching it, or a road, run `node tools/workcheck.js 45`. it drives traffic through every zone and says who got stuck, who hit a barrel and whether the gps line goes over one. all of them takes about 20 minutes. `node tools/workcheck.js 45 1 street` does one kind.
 
+## trains
+
+there's a freight line all the way across town, 5 miles, west edge to east edge. a train comes by about every three minutes at 34 mph. it's all in `web/trains.js`.
+
+![trains](plans/trains.jpg)
+
+- `WAY` is the line. it follows the real tracks about as close as the small map lets it, and goes over the river on its own bridge. both ends go in a hill that isn't there in real life. there's a sign.
+- anywhere a street crosses it, there's a crossing: arms, lights, a bell. nobody places them, so a new street gets one by itself. traffic waits and so do people walking.
+- i-10 goes over the tracks now. it used to go right through them (`lift`). the frontage roads still wait.
+- every third train stops for a break, 14 to 32 seconds, parked on a crossing. never on mlk, never by i-10 or 409, and not while you're on a mission or playing with friends.
+- you can't stop it, you can't dent it, and it doesn't care what you're driving. the arms snap off and come back a minute later.
+- where a train is comes from the clock and nothing else, so friends see the same one in the same spot.
+- keep new stuff off the tracks. props and road work move over by themselves, buildings don't. `TRAINS.onLine(x, y, pad)` says if you're too close.
+- the names on the cars are strokes, same as the road signs, so no picture memory. no real railroads.
+- after touching it, or a road near it, run `node tools/traincheck.js`. it runs a train through every crossing with traffic on, then parks one of everything on the tracks. `--only 0,5` does some of them.
+
 ## the cars
 
-every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each of the 13 its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
+every car is made from numbers when the game loads, no model files. `web/cars.js` is the toolbox, `web/carkinds.js` is what makes each one its own car, and the rat rod has its own file, `web/ratrod.js`. no real makes or badges.
 
 a body is a skin stretched around the car's outline with the wheel arches cut out. lamps, grilles, bumpers and trim are patches laid on that skin, so they wrap the corners. the cab is a second skin on top. to change a car, edit its numbers in carkinds.js. size and how it drives live in `VEH` in models.js, and the wheels sit where they always did.
 
@@ -444,17 +461,29 @@ it says itself what breaks off: anything made inside `m.piece("front", ...)` lea
 
 ## the side by side
 
-ryan's utv, off two photos of the real one. it lives in `web/sxs.js`, and traffic never spawns it. about 12,500 triangles up close. same idea as the rat rod: meters, z is minus at the nose, `both` mirrors the right side to the left. `hood` is the height of the hood anywhere on it, so the stripes laid on top follow it. `cage` is the bent tube, `cab` is a shape nobody sees that the windshield gets cut from and the seats get measured off of. the bumper and the tailgate break off, nothing else does. no names or badges on it, keep it that way.
+ryan's utv, off two photos of the real one. it lives in `web/sxs.js`, and traffic never spawns his. the plain ones you see around town are `creek`, same file with `plain` on: no stripes, no winch, a painted roof. about 12,500 triangles up close. same idea as the rat rod: meters, z is minus at the nose, `both` mirrors the right side to the left. `hood` is the height of the hood anywhere on it, so the stripes laid on top follow it. `cage` is the bent tube, `cab` is a shape nobody sees that the windshield gets cut from and the seats get measured off of. the bumper and the tailgate break off, nothing else does. no names or badges on it, keep it that way.
 
 ## the golf cart
 
-green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at methica's lab. traffic never spawns it. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
+green, lifted, light bar, back seat facing the wrong way. it lives in `web/cart.js`, and there's one, parked at methica's lab. traffic never spawns that one. the stock ones you see around town are `earlybird`, same file with `stock` on: not lifted, golf bags on the back. about 11,000 triangles up close. everything but the axles is drawn at the stock height and then moved up by `LIFT`, so that's the number to change if it needs to be more ridiculous. `open` in cockpit.js is how high the floor is, for things with no doors. no badges on this one either. picture: plans/golf-cart.jpg
 
 it's open, so `open: 1` in its `CABIN` line (cockpit.js) means no doors, no roof lining, no wipers, one bench, and the cabin doesn't get hollowed out. from the driver's seat the cage and roof you see are the outside of the thing. the windshield's scratched: seam numbers past 30 on the glass do that in shaders.js, `uOld` does it from the inside.
 
 `dirt: 1` in `VEH` is what makes it an off road rig. grass and mud don't cost it any grip or speed, standing water barely slows it down, and it throws dirt. it does about 63 on the street and on grass, where the rat rod, the sedan and the lifted truck top out around 56. any car can have it.
 
 it's in `KEPT` right next to the rat rod, so it's always in its spot too.
+
+## motorcycles, carts and side by sides in traffic
+
+four kinds, all at the bottom of `VEH` in models.js. new kinds go at the end, playing with friends sends the number.
+
+![what's on the street](plans/street-rigs.jpg)
+
+- `possum` is the big cruiser and `badidea` is the sport bike. both are built in bikes.js and sit in regular traffic, they don't run with the dirt bikes. `two: 1` means it's got two wheels, so it leans and falls over. `w` is how often traffic picks one.
+- `earlybird` is a stock golf cart and `creek` is a plain side by side. `slow: 1` keeps them off the interstate, the ramps and the biggest roads (`choose` in traffic.js), and `cruise` is as fast as they'll go in m/s. `SLOW` in npc.js is how many, by what kind of street it is. mostly neighborhoods.
+- `paints` is what colors a kind comes in. leave it out and it gets a regular car color.
+- some of the riders wear helmets. `lid` in people.js says how many. this is texas.
+- each bike has its own sound, `VOICE` in audio.js.
 
 ## dirt bikes and quads
 
@@ -468,7 +497,7 @@ ryan heard some go by outside, so now the town has them. the machines and whoeve
 
 **parts that turn.** `whl.w` on the model is 1 for a wheel. 2 turns with the bars, 3 turns and spins. they go around a slanted line, `RAKE`, the way real forks do.
 
-**the sound.** `hear` in audio.js. the four closest ones get a voice, up to 460 m off, louder at night. the dirt bike's a two stroke, the quad's a thumper. far away you only get the low end.
+**the sound.** `hear` in audio.js. the four closest ones get a voice, up to 460 m off, louder at night. the dirt bike's a two stroke, the quad's a thumper, the cruiser's a big lazy twin and the sport bike screams. far away you only get the low end.
 
 to add one: a line in `VEH` with `bike: 1`, its measurements in `KIND` (bikes.js), and a function that builds it.
 
@@ -687,7 +716,7 @@ a town only gets loaded when you're within 2000 m of it, and it's let go once yo
 - a town never goes in `MAP`. that's boomont and only boomont. a town has its own roads, buildings, pois and so on in the same shape. `hooks.arrive` gets that when it shows up and `hooks.leave` gets it when it's gone. **if you add something that gets built once out of `MAP.roads` or `MAP.pois`, do it in a function that takes a map**, run it on `MAP` when the game starts, push it on `hooks.arrive`, and undo it in `hooks.leave`. `game.js` and `perks.js` are short ones to copy. if it's slow, make it a generator and `yield`.
 - boomont doesn't move for anybody. where a town hooks on, its road bends to match ours and makes up any difference in height over 60 m (`settle` and `level` in core.js). the spots in `hooks` are kept as they are even when the town isn't there. the points where 69 leaves the map are `-2580, -2900` and `-2608, -2900`. if those move, rebuild the towns.
 - a freeway in boomont's map that goes over a town needs `"up": 1` on that stretch in map.json. it's built at bridge height (`DECK`, 6.6 m) from the start, so the town's streets go under it. without it a freeway only gets high where one of boomont's own streets crosses it, and it's 1.4 m off the ground everywhere else. a ramp coming off it needs about 130 m after it splits away to get back down, and the town hooks on at the bottom. don't put a town street under the low half of a ramp, or a building under any of it. nothing checks for the building.
-- every town has its own signs. boomont's store sign sheet is full, 96 names, so a new name in boomont pushes one out and the console says so. a town's are on `sign@lumberton`, `blade@lumberton` and so on, only as big as it needs, and they go when it goes.
+- every town has its own signs. boomont's store sign sheet is full, 96 names, so a new name in boomont pushes one out and the console says so. if a town has a store boomont already has, it uses boomont's picture of the sign. the rest are on `sign@lumberton`, `blade@lumberton` and so on, packed as tight as they'll go, and they go when it goes. up to nine towns can be loaded at once in the middle of boomont, so an empty corner in one of those costs you nine times.
 - a town's street names carry a tag in `MAP.names` ("North Main Street@lumberton"), so its jokes and ours stay apart. those stay after it's gone, and so does its spot on the big map. it's blank on there till you've been close to it once.
 - picking a spot in a town that isn't loaded waits for it (`TOWNS.bring`), then puts you there.
 - `PHOTO.has(x, y)` says if the aerial photo covers a spot. where it doesn't, the ground, trees and lots are the made up kind.
@@ -839,7 +868,7 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 - **loading.** about 700 kb, after you press start, so the title doesn't wait on it. until one's here you get the made up version from before, and if it never shows up you keep that. `hit` plays a one shot and says false if it hasn't got it, which is when the old one gets made.
 - **adding one.** put the original in a folder, add a line to `LIST` in `tools/sounds/make.py`, run `python3 tools/sounds/make.py thatfolder name`, then `hit(o, t, "name", volume)` in audio.js. the originals aren't in the repo.
 - **loops** have a little extra on both ends and `list.json` says where the real start and end are. without that you hear a click every time an mp3 goes around.
-- **engines** are one motor recorded holding still at three speeds (`MOTORS`). `turn` fades between the closest two and bends them to match. trucks, cops and the swindletop use the same one turning slower. dirt bikes, the quad, the side by side and the golf cart are still made up: drop in `two-a`, `two-b` and `two-c` and they switch over by themselves.
+- **engines** are one motor recorded holding still at three speeds (`MOTORS`). `turn` fades between the closest two and bends them to match. trucks, cops and the swindletop use the same one turning slower. anything with handlebars, the side by sides and the golf carts are still made up: drop in `two-a`, `two-b` and `two-c` and they switch over by themselves.
 - **the radio** plays off one audio tag, because a whole song unpacked is 60 mb of memory. a station remembers where it was. if two songs in a row won't load, that station goes back to the music the game makes up.
 
 ## the crew, maloo and moon
