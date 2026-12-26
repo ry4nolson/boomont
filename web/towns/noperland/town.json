@@ -1,0 +1,21 @@
+{
+  "name": "noperland",
+  "real": [29.9715, -93.995, 29.977, -93.9888],
+  "at": [-1170, 2140],
+  "hooks": [],
+  "zones": [],
+  "streets": {"boston": "lost in boston", "atlanta": "hotlanta", "detroit": "detour", "chicago": "chica-no", "twin city": "evil twin city", "nederland": "noperland"},
+  "signs": [
+    ["^dq", "donkey quit"],
+    ["citgo", "shoulda gone before"],
+    ["butcher", "meat cute"],
+    ["^nederland|dutch|maison|tex ritter", null]
+  ],
+  "places": [
+    ["the nope mill", -1063.2, 2560.8, 10],
+    ["welcome to noperland", -900, 2490, 12, 1]
+  ],
+  "buildings": [
+    {"round": [-1063.2, 2560.8, 5.4], "h": 13, "t": 1}
+  ]
+}

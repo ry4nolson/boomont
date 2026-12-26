@@ -21,7 +21,7 @@ const TOWNS = (() => {
   function make(w, m) {
     if (w.N < 0) { w.N = MAP.names.length; w.C = MAP.ctrls.length; for (const n of m.names) MAP.names.push(n + "@" + w.id); MAP.ctrls.push(...m.ctrls); }      // the @ keeps their main street from being our main street
     for (const r of m.roads) if (r.n !== undefined) r.n += w.N; const signs = (w.t.signs || []).map(([re, to]) => [new RegExp(re, "i"), to]); for (const p of m.pois) { const s = signs.find(([re]) => re.test(p.n || "")); if (s) p.as = s[1]; }
-    return { id: w.id, first: 1e5 * (w.k + 1), bounds: m.bounds, box: m.box, signs: w.t.places || [], signals: m.signals.map(s => [s[0], s[1], s[2] + w.C]), ...Object.fromEntries(["roads", "buildings", "water", "rivers", "areas", "rails", "stops", "crossings", "pois"].map(k => [k, m[k]])) };
+    return { id: w.id, first: 1e5 * (w.k + 1), bounds: m.bounds, box: m.box, signs: w.t.places || [], tamales: w.t.tamales || [], signals: m.signals.map(s => [s[0], s[1], s[2] + w.C]), ...Object.fromEntries(["roads", "buildings", "water", "rivers", "areas", "rails", "stops", "crossings", "pois"].map(k => [k, m[k]])) };
   }
   // all of it, a piece at a time
   function* arrive(w, m) { const T = make(w, m); yield; yield* settle(T); for (const f of hooks.arrive) { yield; const g = f(T); if (g && g.next) yield* g; } here.set(w.id, T); }

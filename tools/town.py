@@ -135,6 +135,7 @@ def gap(q, up=None):                      # how far to the edge of the closest o
     return min(((to_seg(q, a, b) - r["w"] / 2, r) for r, a, b in grid.get((math.floor(q[0] / CELL), math.floor(q[1] / CELL)), []) if up is None or bool(r.get("up")) == up), key=lambda v: v[0], default=(99, None))
 TIES = [v for r in LOW if r["c"] in (3, 4, 6) for v in r["p"]]
 UNDER = T.get("under"); crossed = []
+street = lambda r: r.get("name") or (m["names"][r["n"]] if "n" in r else "")
 def weave(r):
     hw = r["w"] / 2; q = [r["p"][0]]
     for a, b in zip(r["p"], r["p"][1:]):
@@ -163,13 +164,13 @@ def weave(r):
             if not 0 <= k < len(runs): continue
             t = tie(i, p[-e])
             if t is None: ends[e] = True; continue
-            if len(p) > 2 and math.dist(p[-e], p[-2 if e else 1]) < 8: p.pop(-e)
+            if len(p) > 1 and (math.dist(p[-e], p[-2 if e else 1]) < 8 and len(p) > 2 or street(r) in T.get("straight", [])): p.pop(-e)      # a kink right at the feeder makes traffic slide through it
             p = [t] + p if e == 0 else p + [t]; ends[e] = False; tied[(i, e)] = t
         if sum(math.dist(a, b) for a, b in zip(p, p[1:])) > 25: out.append({**r, "p": p, "cut": tuple(ends)})
     for i, k in zip(clear, clear[1:]):    # through to the other side
         A, B = tied.get((i, 1)), tied.get((k, 0))
         if not A or not B or A == B or not any(x[0] == 3 for x in runs[i:k]): continue
-        n = r.get("name") or (m["names"][r["n"]] if "n" in r else "")
+        n = street(r)
         if (n in UNDER) if UNDER is not None else r["c"] <= 4: out.append({**r, "p": [A, B], "cut": (False, False)}); crossed.append((A, B, n))
     return out
 if LOW: R = [p for r in R for p in weave(r)]
@@ -193,7 +194,7 @@ for h in T["hooks"]:
         if o: need.add(o)
         else: bad.append(f"hook: neither end of {h['n']} is a point on a road that's already there. it has to match to the decimal")
     H.append({"c": h["c"], "w": h["w"], "name": h["n"], "p": p, **{k: h[k] for k in ("o", "b", "tar") if h.get(k)}})
-if not H: bad.append("no hooks, so there's no way to drive there")
+if not H and not hooked: bad.append("no hooks, so there's no way to drive there")
 
 # no street just stops. anything the box cut off gets trimmed back to its last corner
 use = {}
@@ -290,7 +291,8 @@ water = [w for w in ({**w, "o": rings(w["o"]), "i": rings(w["i"])} for w in m["w
 rivers = [{**r, "p": flat(p)} for r in m["rivers"] for p, *_ in line(pts(r["p"]))]
 rails = [flat(p) for r in m["rails"] for p, *_ in line(pts(r))]
 areas = [{**a, "p": flat(p)} for a in m["areas"] for p in [poly(pts(a["p"]))] if p] + T.get("areas", [])
-pois = [{**p, "x": x, "y": y} for p in m["pois"] for x, y in [move(p["x"], p["y"])] if inside((x, y))]
+pois = [{**p, "x": x, "y": y} for p in m["pois"] if not p["k"].startswith("historic")       # markers, mostly families and their houses. nobody needs those in here
+        for x, y in [move(p["x"], p["y"])] if inside((x, y))]
 xs, ys = [v for r in roads for v in r["p"][::2]], [v for r in roads for v in r["p"][1::2]]
 bounds = [min(BOX[0], *xs), min(BOX[1], *ys), max(BOX[2], *xs), max(BOX[3], *ys)]
 
