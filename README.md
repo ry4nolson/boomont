@@ -737,7 +737,7 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - to put somebody else on skates, change `WHO`. the skates and knee pads get drawn right over whatever shoes they've got on, so give them small shoes or none.
 - she looks up the sidewalk eight times a second and picks a side to go by on. a car that's moving, she looks at where it's going to be. guns and cars coming at her send her off fast. hit her and she's back once you've been gone a bit.
 - the wheels light up at night.
-- `tools/people/skater.py` takes the shoes off and hangs the ponytail on its own bone. it runs after bake.py and again after pack.mjs, how is at the top of the file.
+- her body's one ryan made in meshy. to rebuild her it's `pull.js` with `SIZE=2048`, `skater.py`, `locals.py`, `pack.mjs`, all in `tools/crew/`, with near 8000, far 2000, face 2.5, uv 8 in odd.json. `skater.py` takes her feet off at the ankle, since the skates cover all that, and makes the ponytail swing.
 
 `node tools/skatecheck.js` looks at every route, rides along on each one, then parks cars in her way, scares her and knocks her down. about 40 seconds. picture: `plans/skater.jpg`.
 
