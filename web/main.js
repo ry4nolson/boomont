@@ -45,27 +45,40 @@ const MAIN = (() => {
   function setCrime(on) { SAVE.crime = on; save(); $("o-crime").textContent = on ? "on" : "off"; document.body.classList.toggle("calm", !on); if (!on) { GAME.setStars(0); GAME.clearHeli(); if (MISSIONS.cur) MISSIONS.fail(""); if (HUD.waypoint && HUD.waypoint.job) HUD.clearWay(); } touch.was = null; HUD.dirty(); }
 
   // ---------------------------------------------------------------- weather and time
+  // the date in beaumont says when it gets dark, and the weather's whatever it's really doing there (sky.js). a job, the menu's wet night and friends all beat it
+  let held = 0, theirs = null; const real = () => theirs && performance.now() < theirs.till ? theirs.sky : held ? null : SKY.real;
+  // clouds, rain, fog, wind and thunder it's headed for. storms the game makes up are the last two lines
+  function headed() {
+    if (env.forced === "storm") return [1, 0.9, 0, 1, 1]; if (env.forced === "clear") return [0, 0, 0, 1, 0];
+    return real() || (storm ? [1, 0.9, 0, 1, 1] : [0, 0, 0, 1, 0]);
+  }
   // skipping ahead. the clock runs there in a few seconds, so you see the sun go over. anything else that sets the clock wins
   let leap = null; const until = h => ((h - env.hour) % 24 + 24) % 24;
   function leapTo(h) { let d = until(h); if (d > 21) d -= 24; leap = { from: env.hour, to: h, d, t: 0, n: clamp(1.4 + Math.abs(d) * 0.3, 1.6, 5), at: env.hour }; }
-  const TIMES = { sunrise: 5.6, noon: 12, sunset: 19.4, night: 21.8 };
+  const TIMES = { get sunrise() { return SKY.back(5.6); }, noon: 12, get sunset() { return SKY.back(19.4); }, get night() { return SKY.back(21.8); } };
   function skip(n) {
     const h = TIMES[n]; if (MISSIONS.cur) return HUD.toast("finish the job first"); if (Math.min(until(h), 24 - until(h)) < 0.15) return HUD.toast(n === "noon" || n === "night" ? `it's already ${n}` : "that's right now. look up");
     leapTo(h); NET.skip();
   }
   // the same thing by the hour. sitting through a movie uses it
   function later(h) { if (env.frozen) return; leapTo((env.hour + h) % 24); NET.skip(); }
+  const soak = r => r > 0.1 ? Math.min(1, 0.5 + r * 0.6) : 0;      // a drizzle doesn't soak the road like a storm does
+  // at the title nobody's driving in it yet, so there's no easing in. whatever it's doing out there, it's been doing it
+  let met = null; function settle() { SKY.tick(); const w = SKY.staged ? null : SKY.real; if (!w || w === met) return; met = w; const [cloudy, rain, fog, wind] = w; Object.assign(env, { cloudy, rain, wet: soak(rain), fog, wind }); }
   function weather(dt) {
-    if (leap && (env.frozen || env.hour !== leap.at)) leap = null;
-    if (leap) { const k = Math.min(1, (leap.t += dt) / leap.n); env.hour = leap.at = k < 1 ? (leap.from + leap.d * k * k * (3 - 2 * k) + 24) % 24 : leap.to; if (k === 1) leap = null; } else if (!env.frozen) env.hour = (env.hour + dt / R3.secs(env.hour)) % 24; if ((weatherT -= dt) < 0) { storm = !storm && Math.random() < 0.45 ? 1 : 0; weatherT = storm ? 90 + Math.random() * 90 : 150 + Math.random() * 200; }
-    const w = env.forced === "storm" || storm ? 1 : 0, go = (k, to, r) => { env[k] = (env[k] || 0) + clamp(to - (env[k] || 0), -dt * r, dt * r); }; go("cloudy", w, 0.09); go("rain", env.cloudy > 0.7 && w ? 0.9 : 0, 0.12); go("wet", env.rain > 0.1 ? 1 : 0, env.rain > 0.1 ? 0.07 : 0.016); go("flood", env.floodTo || 0, 0.06); env.flash = Math.max(0, env.flash - dt * 4);
+    SKY.tick(); if (leap && (env.frozen || env.hour !== leap.at)) leap = null;
+    if (leap) { const k = Math.min(1, (leap.t += dt) / leap.n); env.hour = leap.at = k < 1 ? (leap.from + leap.d * k * k * (3 - 2 * k) + 24) % 24 : leap.to; if (k === 1) leap = null; }
+    else if (!env.frozen) { const h = SKY.hour; env.hour = SKY.back((h + dt / R3.secs(h)) % 24) % 24; }      // you get the same minutes of daylight in december as in june, the clock just goes by slower
+    if ((weatherT -= dt) < 0) { held = 0; storm = !storm && !real() && Math.random() < 0.45 ? 1 : 0; weatherT = storm ? 90 + Math.random() * 90 : 150 + Math.random() * 200; }
+    const [cloud, rain, fog, wind, thunder] = headed(), go = (k, to, r) => { env[k] = (env[k] || 0) + clamp(to - (env[k] || 0), -dt * r, dt * r); };
+    go("cloudy", cloud, 0.09); go("rain", env.cloudy > 0.7 ? rain : 0, 0.12); go("wet", env.rain > 0.1 ? soak(env.rain) : 0, env.rain > 0.1 ? 0.07 : 0.016); go("fog", fog, 0.05); env.wind ??= 1; go("wind", wind, 0.1); env.thunder = thunder > 0.5 && env.cloudy > 0.7; go("flood", env.floodTo || 0, 0.06); env.flash = Math.max(0, env.flash - dt * 4);
   }
 
   // graphics levels. it only goes down one when it can't hold a steady 30, never to go faster than that
   const Q = [{ keen: 200, px: 1, occ: true, top: true, mir: 2, wet: 2, shadow: 4096, nigh: 2048, bloom: true, trace: true, sky: true, half: false }, { keen: 90, px: 0.8, occ: false, top: false, mir: 2, wet: 4, shadow: 2048, nigh: 1024, bloom: true, trace: true, sky: true, half: false }, { keen: 65, px: 0.72, occ: false, top: false, mir: 3, wet: 4, shadow: 1024, nigh: 0, bloom: true, trace: false, sky: true, half: true }, { keen: 45, view: 480, lean: true, px: 0.55, occ: false, top: false, mir: 6, wet: 0, shadow: 1024, nigh: 0, bloom: true, trace: false, sky: true, half: true }, { keen: 30, view: 380, lean: true, px: 0.5, occ: false, top: false, mir: 0, wet: 0, shadow: 512, nigh: 0, bloom: false, trace: false, sky: false, half: true }];
   // soft is how many tenths of the pixels are gone each way, few is how much of the traffic. FIT remembers the level
   let soft = 0, few = 0; const crowd = () => { NPC.density = (qLevel > 3 ? 0.6 : 1) * [1, 0.7, 0.45][few]; NPC.lot = [qLevel ? 32 : 110, 20, 12][few]; };
-  function setLevel(n, s = 0) { qLevel = n; soft = s; R3.setQuality({ view: 620, lean: false, ...Q[n], px: Q[n].px * (1 - s / 10), most: FIT.most(n) * (1 - s / 10) ** 2 }); crowd(); }
+  function setLevel(n, s = 0) { qLevel = n; soft = s; WORLD.level = n; R3.setQuality({ view: 620, lean: false, ...Q[n], px: Q[n].px * (1 - s / 10), most: FIT.most(n) * (1 - s / 10) ** 2 }); crowd(); }
   function soften(n) { if (soft !== n) setLevel(qLevel, n); }
   // an even 30 looks smoother than something that wanders between 30 and 50. so each camera gets a try at 60, and if too many frames
   // show up late it locks to 30. it gets another try later on, and waits twice as long every time that doesn't work out.
@@ -107,7 +120,7 @@ const MAIN = (() => {
   function frame(t) {
     if (LOAD.over) return; requestAnimationFrame(tock); if (early(t - last)) return; const raw = (t - last) / 1000 || 0.016; last = t; const dt = Math.min(0.05, raw); watchPace(raw * 1000, t); countFps(raw); NET.frame(raw); pollPad(); padUI(); if (touch.on && !DEMO.on) touchDrive(dt); { const z = (keys.Equal || keys.NumpadAdd ? 1 : 0) - (keys.Minus || keys.NumpadSubtract ? 1 : 0) + (pad.down && Math.abs(pad.ry) > 0.3 ? -pad.ry : 0) + (touch.z || 0); if (z && playing() && !DEMO.on) zoomBy(Math.exp(z * 1.3 * dt)); } mouse.moved = Math.max(0, mouse.moved - dt);
     if (!playing()) look.held = false; const dot = SAVE.crime && looking() && ((mouse.on || touch.on && car === player && S.gun !== "fist") && look.held || pad.on && car === player && pad.brake > 0.3); if (dot !== dotWas) show("dot", dotWas = dot);
-    if (BEARD.on) return BEARD.frame(dt); if (PICK.on) return PICK.frame(dt); if (INK.on) return INK.frame(dt); if (DEMO.on) DEMO.frame(raw); if (S.state === "title") { if (!UPDATE.open && !INSTALL.open && !MOVE.open) DEMO.idle(raw); titleT += dt; const a = titleT * 0.045 + 2.3, r = 235, [hx, hy] = home; env.cine = { pos: [hx + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, hy + Math.sin(a) * r], look: [hx - 20, 24, hy - 20] }; camX = hx; camY = hy; scale = 4; NPC.step(dt); R3.frame(dt, { x: hx, y: hy, z: 0, vx: 0, vy: 0, len: 4 }); return; }
+    if (BEARD.on) return BEARD.frame(dt); if (PICK.on) return PICK.frame(dt); if (INK.on) return INK.frame(dt); if (DEMO.on) DEMO.frame(raw); if (S.state === "title") { if (!UPDATE.open && !INSTALL.open && !MOVE.open) DEMO.idle(raw); settle(); titleT += dt; const a = titleT * 0.045 + 2.3, r = 235, [hx, hy] = home; env.cine = { pos: [hx + Math.cos(a) * r, 46 + Math.sin(titleT * 0.13) * 9, hy + Math.sin(a) * r], look: [hx - 20, 24, hy - 20] }; camX = hx; camY = hy; scale = 4; NPC.step(dt); R3.frame(dt, { x: hx, y: hy, z: 0, vx: 0, vy: 0, len: 4 }); return; }
     if (S.state === "pause" || HUD.mapOpen) { TOWNS.wait(); if (S.state === "pause") { if (pad.ry) $("pause").scrollTop += pad.ry * dt * 900; menuStick(dt); return; } HUD.mapPad(dt); SFX.update(dt); return; }
     FIT.tick(dt); const g = dt * S.slow; for (let i = 0; i < 2; i++) GAME.tick(g / 2); weather(g); moveCamera(DEMO.on ? g : dt); if (helpT > 0 && (helpT -= dt) <= 0) $("help").classList.add("gone");
     R3.frame(g, car); NET.tags(); GUIDE.sign(dt); HUD.update(dt); SFX.update(dt);
@@ -125,7 +138,7 @@ const MAIN = (() => {
   function play() { if (DEMO.on) DEMO.stop(true); if (S.state !== "title") return; SFX.start(); S.state = "play"; AWAKE.check(); env.cine = null; HUD.fade(); show("title", false); show("hud", true); document.body.classList.add("playing"); camX = player.x; camY = player.y; scale = Math.min(innerWidth, innerHeight) / 60; NPC.warm(); if (!SAVE.crime) { const v = cars.find(c => c.keep && c.type === "ratrod" && !c.away); if (v) { GAME.enterNow(v); camX = v.x; camY = v.y; faceCam(v.a); } } UPDATE.seen(); const back = UPDATE.resume(); if (back) { NET.stay(); camX = car.x; camY = car.y; faceCam(car.a); NPC.warm(); HUD.dirty(); } else if (hasStart) warp(...START); if (matchMedia("(pointer: coarse)").matches) fullScreen(true); helpT = 26; setTimeout(() => HUD.toast(back ? "right where you left off" : TOWNS.note || (SAVE.crime ? "nice car. whose is it?" : "take it easy out there"), TOWNS.note ? 6 : 3.5), 900); $("gl").focus && document.activeElement && document.activeElement.blur(); }
   // t, d-pad up or the orange button: try again, take the job somebody called with, or start the one you're parked on. only when you're stopped, so nobody gets sent across town by a stray thumb
   function takeJob() { if (!MISSIONS.again() && !NUDGE.line && !MISSIONS.here) return false; if (Math.hypot(car.vx, car.vy) > MISSIONS.STOP) { HUD.toast("stop first, then take it", 2.5); return false; } return MISSIONS.retry() || NUDGE.take() || MISSIONS.pull(); }
-  function pause(p) { if (S.state !== "play" && S.state !== "pause") return; S.state = p ? "pause" : "play"; AWAKE.check(); show("pause", p); SFX.pause(p); if (p) UPDATE.maybe(30); if (p && pad.on) $("b-resume").focus(); if (p) { $("done").textContent = MISSIONS.cur ? "right now: " + $("obj").textContent : NUDGE.word; NUDGE.menu(); show("b-again", !!MISSIONS.last); show("b-quit", !!MISSIONS.cur); if (MISSIONS.last) $("b-again").textContent = (MISSIONS.cur ? "start over: " : MISSIONS.saved ? "pick it back up: " : "try again: ") + MISSIONS.last.name; } }
+  function pause(p) { if (S.state !== "play" && S.state !== "pause") return; S.state = p ? "pause" : "play"; AWAKE.check(); show("pause", p); SFX.pause(p); if (p) UPDATE.maybe(30); if (p && pad.on) $("b-resume").focus(); if (p) { show("r-row", !!SKY.say); $("r-say").textContent = SKY.say; $("done").textContent = MISSIONS.cur ? "right now: " + $("obj").textContent : NUDGE.word; NUDGE.menu(); show("b-again", !!MISSIONS.last); show("b-quit", !!MISSIONS.cur); if (MISSIONS.last) $("b-again").textContent = (MISSIONS.cur ? "start over: " : MISSIONS.saved ? "pick it back up: " : "try again: ") + MISSIONS.last.name; } }
   // picked on the map. you land with your car, even if you'd left it somewhere
   const busy = () => MISSIONS.cur ? "finish the job first" : S.stars ? "lose the cops first" : S.dead || S.busted || S.enter || S.up || S.out ? "hang on a second" : "";      // why you can't go anywhere right now, or nothing
   function jump(x, y, k = 6) {
@@ -199,7 +212,7 @@ const MAIN = (() => {
     gl.addEventListener("wheel", e => { e.preventDefault(); if (playing()) zoomBy(Math.exp(-clamp(e.deltaY * (e.deltaMode ? 33 : 1) * (e.ctrlKey ? 6 : 1), -100, 100) * 0.00085)); }, { passive: false });      // a pinch on a trackpad comes in as a scroll with ctrl held
     $("title").addEventListener("click", start);
     // the test blocks: a corner of old town where the look gets pushed first
-    const tryOut = wet => { pause(false); if (S.stars) return HUD.toast("lose the cops first"); warp(-650, 60); env.hour = wet ? 21.5 : 15; storm = wet; weatherT = wet ? 240 : 200; Object.assign(env, wet ? { cloudy: 1, rain: 0.9, wet: 1 } : { cloudy: 0, rain: 0, wet: 0 }); };
+    const tryOut = wet => { pause(false); if (S.stars) return HUD.toast("lose the cops first"); warp(-650, 60); env.hour = wet ? 21.5 : 15; storm = wet; held = 1; theirs = null; weatherT = wet ? 240 : 200; Object.assign(env, wet ? { cloudy: 1, rain: 0.9, wet: 1 } : { cloudy: 0, rain: 0, wet: 0 }); };
     for (const n in TIMES) $("o-" + n).onclick = () => { pause(false); skip(n); };
     $("b-day").onclick = () => tryOut(0); $("b-wet").onclick = () => tryOut(1);
     $("b-resume").onclick = () => pause(false); $("b-keys").onclick = () => document.querySelector(pad.on ? "#pause .padkeys" : touch.on ? "#pause .touchkeys" : "#pause dl").scrollIntoView(); $("b-unstuck").onclick = () => { pause(false); if (!S.stars) warp(car.x, car.y); else HUD.toast("lose the cops first"); }; $("b-quit").onclick = () => { pause(false); if (MISSIONS.cur) MISSIONS.fail("you walked away"); }; $("b-again").onclick = () => { pause(false); if (!MISSIONS.retry(true, !!MISSIONS.cur)) HUD.toast("hang on a second"); }; $("again").onclick = () => { if (HUD.jobUp > 0.4) takeJob(); }; $("b-map").onclick = () => { pause(false); HUD.openMap(true); };
@@ -281,6 +294,6 @@ const MAIN = (() => {
   }
   addEventListener("DOMContentLoaded", boot);
   // what the sky's doing, so friends in the same room get the same day
-  function sky(q, slow) { if (!q) return { hour: leap ? leap.to : env.hour, storm: storm ? 1 : 0, left: weatherT }; const off = Math.abs(angDiff(q.hour / 24 * TAU, (leap ? leap.to : env.hour) / 24 * TAU)); if (off > 0.08 && slow) leapTo(q.hour); else if (off > 0.02 && !(slow && leap)) env.hour = q.hour; storm = q.storm; weatherT = q.left; }
+  function sky(q, slow) { if (!q) return { hour: leap ? leap.to : env.hour, storm: (real() ? real()[1] > 0.3 : storm) ? 1 : 0, left: weatherT, real: real() }; const off = Math.abs(angDiff(q.hour / 24 * TAU, (leap ? leap.to : env.hour) / 24 * TAU)); if (off > 0.08 && slow) leapTo(q.hour); else if (off > 0.02 && !(slow && leap)) env.hour = q.hour; if (NET.room) theirs = { sky: q.real || null, till: performance.now() + 45000 }; if (q.real) return; storm = q.storm; weatherT = q.left; }
   return { sky, later, warp, jump, busy, setCrime, setCam, setLevel, get pace() { return pace().fps; }, get soft() { return soft; }, get few() { return few; }, watch: watchPace, setQual, pause, play, get level() { return qLevel; } };
 })();
