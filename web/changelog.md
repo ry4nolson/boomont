@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 27, 2026
 
 - a bunch of people around town have actual eyes now instead of smudges, and the little white scratches all over everybody's clothes are gone.
+- the guns and vests you pick up look like guns and vests now, not boxes. and people pushing carts and lawn mowers finally have their hands on the handle.
 - louis, daryl, adam and madi got their faces back. they were cracked up like old paint up close, now you can tell who they are.
 - people hold guns like they've held one before, both hands on it, and pointed at the ground till they mean it. everybody also quit standing around with their knees bent like they're skiing, and they don't run doubled over anymore.
 - trees quit covering your car on the feeder by mlk and other raised roads. and with your phone upright, long street names stop before the menu button instead of running under it.
