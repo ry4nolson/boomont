@@ -3,17 +3,19 @@
 // it's an ok driver, not a good one. it gets stuck in pileups you'd drive around. if it wins some of the time a person can win.
 window.BOT=(()=>{const D=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);let log=[],T=0,path=null,pt=null,ri=0,stuck=0,rev=0,wT=0,side=1,opt={},seenObj="";
 const m0=()=>MISSIONS.cur;
+// cops, or two million bees. that one's so fast it follows the orange line, like you would, so it isn't mowing down a mile of barrels
+const hurry=()=>GAME.S.stars>0||m0().d.id==="bees"&&!!m0().steps[m0().i].fast;
 const say=s=>log.push(T.toFixed(0)+"s "+s);
 const wrap=(o,k,f)=>{const g=o[k];o[k]=function(...a){f(a);return g.apply(this,a);};};
 wrap(HUD,"objective",a=>{if(a[0]!==seenObj&&a[0]){seenObj=a[0];say("obj: "+a[0]);}});wrap(HUD,"big",a=>say("BIG "+a[0]+" / "+a[2]));wrap(HUD,"toast",a=>{if(!/nice car/.test(a[0]))say("toast: "+a[0]);});
-function drive(t,lim){const v=car;if(!path||D(pt,t)>12||path.off){path=HUD.findRoute(v.x,v.y,t.x,t.y)||[[t.x,t.y]];pt={x:t.x,y:t.y};ri=0;path.off=0;}
+function drive(t,lim){const v=car;if(!path||D(pt,t)>12||path.off){path=HUD.findRoute(v.x,v.y,t.x,t.y)||[[t.x,t.y]];const g=m0().d.id==="bees"&&path.length>1&&GUIDE.build(path);if(g)path=[...g.x].map((x,i)=>[x,g.y[i]]);pt={x:t.x,y:t.y};ri=0;path.off=0;}
  let bd=1e9,bi=ri,bt=0;for(let i=ri;i<Math.min(path.length-1,ri+30);i++){const q=segT(v.x,v.y,...path[i],...path[i+1]),d=Math.hypot(lerp(path[i][0],path[i+1][0],q)-v.x,lerp(path[i][1],path[i+1][1],q)-v.y);if(d<bd-0.01){bd=d;bi=i;bt=q;}}ri=bi;if(bd>45){path.off=1;}
  const sp=v.speedF||0,s=Math.abs(sp);const at=L=>{let i=bi,q=bt,x,y;for(;i<path.length-1;i++){const l=Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]);const r=l*(1-q);if(r>=L){q+=L/(l||1);return[lerp(path[i][0],path[i+1][0],q),lerp(path[i][1],path[i+1][1],q)];}L-=r;q=0;}return path[path.length-1];};
  const [ax,ay]=at(5+s*0.45);let ang=Math.atan2(ax-v.x,-(ay-v.y)),da=angDiff(ang,v.a);
  const far=at(8+s*1.5),h1=Math.atan2(far[0]-ax,-(far[1]-ay)),bend=Math.abs(angDiff(h1,ang));
- let want=Math.min((GAME.S.stars&&m0().d.id!=="tv"?38:26),D(v,t)<200&&!m0().steps[m0().i].fast?4+D(v,t)*0.33:99);{const ch=GAME.S.stars>0&&m0().d.id!=='tv';if(Math.abs(da)>0.5)want=Math.min(want,ch?13:9);if(bend>0.4)want=Math.min(want,ch?17:12);}if(D(v,t)<5&&!m0().steps[m0().i].fast)want=0;if(lim)want=Math.min(want,lim);
+ let want=Math.min((hurry()&&m0().d.id!=="tv"?38:26),D(v,t)<200&&!m0().steps[m0().i].fast?4+D(v,t)*0.33:99);{const ch=hurry()&&m0().d.id!=='tv';if(Math.abs(da)>0.5)want=Math.min(want,ch?13:9);if(bend>0.4)want=Math.min(want,ch?17:12);}if(D(v,t)<5&&!m0().steps[m0().i].fast)want=0;if(lim)want=Math.min(want,lim);
  // pick the clearest way to point the nose
- const chase=GAME.S.stars>0&&m0().d.id!=="tv";
+ const chase=hurry()&&m0().d.id!=="tv";
  {const near=cars.filter(o=>o!==v&&Math.abs(o.x-v.x)<60&&Math.abs(o.y-v.y)<60&&Math.abs(o.z-v.z)<2),R=chase?[5,8,12,17,23,30]:[5,8,12,16,20];let bestC=1e9,bo=0,bfree=99;const hd=v.a+da;
  for(let k=-8;k<=8;k++){const off=k*0.11,h=hd+off;let c=Math.abs(off)*(chase?1.3:2.2)+Math.abs(angDiff(h,v.a))*0.4,free=99;const spx=Math.max(6,s);for(const r of R){const x=v.x+Math.sin(h)*r,y=v.y-Math.cos(h)*r,t=r/spx;let hit=0;for(const o of near){const qx=o.x+o.vx*t,qy=o.y+o.vy*t,dx=x-qx,dy=y-qy,f=Math.abs(dx*Math.sin(o.a)-dy*Math.cos(o.a)),l=Math.abs(dx*Math.cos(o.a)+dy*Math.sin(o.a));if(f<o.len/2+1.2&&l<o.wid/2+1.2){hit=1;break;}}if(!hit&&v.z<1&&(buildingAt(x,y)||inWater(x,y)&&!nearestRoad(x,y,6)))hit=2;if(!hit&&BUMP.near(x,y,1.2).some(e=>!e.soft&&(e.solid||e.keep<0.85)))c+=0.5;if(!hit&&!groundAt(x,y,v.z).road)c+=chase?0.05:0.4;if(hit){free=r;c+=14/r+(hit===2?1:0);break;}}
  if(c<bestC){bestC=c;bo=off;bfree=free;}}

@@ -281,6 +281,53 @@ const MISSIONS = (() => {
           getIn(v, "it's really warm in here. get back in the truck."),
           save(Object.assign(lose("everybody's calling in a green thing. that's you now. lose them."), { need: v, enter: () => { SUIT.lend(1); S.copK = 0.7; GAME.setStars(2); } }), m => { SUIT.lend(1); q.suit = q.prop = 0; q.bend = null; S.copK = 0.6; })];
       }, prize: () => { SAVE.suit = 1; }, end: "the costume's yours. it's under costume in the pause menu." },
+    { id: "bees", letter: "q", name: "beeline", call: "a bee truck tipped over out in grudge city. they need a driver who's not thinking about it.", story: "june 2026. a truck full of beehives tipped over one county east of here. two million bees got out. the guy filming it got stung. once.", pay: 2100,
+      at: () => road({ x: 2489, y: 1500 }),
+      // four hives fell off the truck. drive by and they hop in, and every one you've got makes the rest madder. then it's 409 most of the way around with two million bees behind you, and they go about 55. the bees are in bees.js
+      run(m) {
+        const N = 4, LOOP = 23, home = m.at, v = spawnCar("pickup", curbSpot(home, 10), { color: 0xd9a514 }), side = { x: home.x + Math.sin(home.a) * 21 - Math.cos(home.a) * 9.5, y: home.y - Math.cos(home.a) * 21 - Math.sin(home.a) * 9.5, z: 0, a: home.a + 0.45 }, big = spawnCar("truck", side, { color: 0xf0efe8, lock: 1 }), half = road({ x: -37, y: -1788 }), off = road({ x: -2330, y: -3277 }), lot = { x: -2676, y: -3727, z: 0 }, DOOR = { x: -2646, y: -3722.6, z: 0, r: 1.4 };
+        const lay = (x, y) => { const q = snapToRoad(x, y, 60, 6), w = (q.r ? q.r.w / 2 : 3.5) + 1.3; return { x: q.x, y: q.y, z: q.z, it: item("hive", { x: q.x + Math.cos(q.a) * w, y: q.y + Math.sin(q.a) * w, z: q.z }, { col: 0xf4f1e6, a: q.a + rand(-0.6, 0.6) }) }; };
+        const hives = [lay(2494, 1395), lay(2499, 1295), lay(2504, 1200), lay(2510, 1110)], guy = makePerson(home.x, home.y, { who: "plant", crew: 1, safe: 1 }), keeper = makePerson(lot.x, lot.y, { who: "overall", crew: 1, safe: 1, hidden: 1 });
+        Object.assign(guy, reach({ x: home.x + Math.cos(home.a) * 6.5 + Math.sin(home.a) * 3, y: home.y + Math.sin(home.a) * 6.5 - Math.cos(home.a) * 3 })); guy.home = { x: guy.x, y: guy.y }; people.push(guy, keeper); m.folks.push(guy, keeper);
+        m.vital = v; v.armorK = 0.5; m.n = m.sting = m.need = m.grace = m.worst = m.c = m.law = m.lawT = m.inside = m.town = 0; S.cap = 1; S.slip = 3; S.lockHeat = 1;
+        const TALK = [[0.6, "driver: queen's in that one. they want their queen back."], [4.6, "driver: a bee goes about 15. a mad one goes about 55."], [9, "driver: beekeeper's up in slumbertown. i'd hurry."]], HALF = [[1, "you: there's one in here. it's just looking at me."], [6.5, "driver: how many you got left?"], [9.5, "you: i'm not counting them."], [12, "driver: well, the beekeeper's gonna."]];
+        const lines = (dt, l) => { const was = m.c; m.c += dt; for (const [t, s, d = 3] of l) if (was < t && m.c >= t) HUD.toast(s, d); };
+        const stand = () => { if (!guy.down) Object.assign(guy, { x: guy.home.x, y: guy.home.y, vx: 0, vy: 0, amp: 0, a: Math.atan2(car.x - guy.home.x, guy.home.y - car.y), chat: D(guy, car) < 14 ? 1 : 0 }); const l = hives.filter(h => !h.it.on && !h.it.fly).map(h => ({ x: h.it.x, y: h.it.y, z: h.it.z, r: 1.1, n: 12 })); l.push({ x: big.x, y: big.y, z: 1.2, r: 3.4, n: 60 }); BEES.idle(l); };
+        // word got out. most of the traffic goes home, but nobody disappears right in front of you
+        const thin = () => { env.trafficMul = 0.15; for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i]; if (c.legs && !c.cop && !c.keep && c !== car && D(c, car) > 110 && Math.random() < 0.85) cars.splice(i, 1); } };
+        // slower than they are and they catch up, faster and they fall back. on foot it's a run
+        const swarm = dt => {
+          stand(); const foot = car === player, sp = speed(car), r = v.road; m.grace = Math.max(0, m.grace - dt);
+          if (foot) m.need = 3.4; else { const want = m.n < N ? [0, 4, 7, 9][m.n] : m.town ? 7.5 : r && r.c === 0 ? LOOP : 12; m.need += clamp(want - m.need, -8 * dt, 1.4 * dt); }
+          if (m.n) m.sting = clamp(m.sting + (sp < m.need ? m.grace > 0 ? 0 : 2 + (m.need - sp) * 0.2 : -8) * dt, 0, 101); m.worst = Math.max(m.worst, m.sting);
+          HUD.meter(m.n && sp < m.need ? "bees  hurry up" : "bees", m.sting, true); BEES.chase(foot ? player : v, m.n / N, m.sting / 100); for (const p of people) if (p.walk && !p.down && !(p.flee > 0) && D(p, car) < 15) { p.flee = 2.5; const a = Math.atan2(p.y - car.y, p.x - car.x); p.fx = Math.cos(a); p.fy = Math.sin(a); SFX.scream(p); }
+          if (m.sting > 55 && !m.inside) { m.inside = 1; HUD.toast("one's in the cab. don't swat it. it has friends.", 3.4); }
+          if (m.sting >= 100) fail(foot ? "you were so close. you're so puffy." : "they're in the cab. they're driving now.");
+        };
+        // one cop thinks you're speeding. then he's right behind you, which is where the bees are
+        const law = dt => {
+          swarm(dt); if (cur !== m || m.law === 2) return; if (!m.law) { if (v.x < 1250 && car === v) { m.law = 1; S.lockHeat = 0; GAME.setStars(1); S.lockHeat = 1; S.copK = 1; HUD.toast("somebody called in a speeder", 2.6); } return; }
+          m.lawT += dt; const c = cars.find(c => c.cop && c.mode === "cop" && !c.dead && D(c, v) < 24); if (!c && m.lawT < 26) return;
+          m.law = 2; S.lockHeat = 0; GAME.setStars(0); S.lockHeat = 1; if (c) { Object.assign(c, { cop: 0, mode: "free", nav: null, siren: 0 }); BEES.sting(c); SFX.scream(c); } HUD.toast(c ? "cop: nope. nope. nope nope nope." : "the cops heard what's in the truck. they said good luck.", 3.4);
+        };
+        const pick = h => { const it = h.it; it.slot = v.load = (v.load || 0) + 1; it.slot--; it.fly = { t: 0, x: it.x, y: it.y, z: it.z, into: v }; m.n++; SFX.pickup(); }, GOT = ["that's one. they noticed.", "that's two. they're telling the others.", "that's three. roll your window up."], easy = m => { m.sting = Math.min(m.sting, 20); m.grace = 8; m.need = 0; };
+        const steps = [Object.assign(getIn(v, "bee truck tipped over. the driver's fine. take his pickup."), { tick: stand, enter: () => { thin(); HUD.toast("driver: i took the turn a little fast.", 3.2); } })];
+        hives.forEach((h, i) => steps.push(goTo(h, i ? `${N - i} to go. don't slow down` : "four hives fell off. drive by close, they'll hop in.", { need: v, r: 8.5, fast: 1, tick: swarm, enter: i ? null : () => HUD.toast("driver: it's two million, give or take. mostly take.", 3.4), after: () => { pick(h); if (GOT[i]) HUD.toast(GOT[i], 2.8); } })));
+        const RUN = "get on 409 and stay over 55, or they catch you.", scene = 13;
+        steps.push(save(goTo(half, RUN, { need: v, r: 24, fast: 1, enter: () => { m.c = 0; thin(); }, tick: dt => { lines(dt, TALK); law(dt); } }), easy),
+          save(goTo(off, "stay over 55. slumbertown's the next one.", { need: v, r: 14, fast: 1, enter: () => { m.c = 0; thin(); }, tick: dt => { lines(dt, HALF); law(dt); } }), easy),
+          save(goTo(lot, "beekeeper's at the any day now, up snooze. stay over 20.", { need: v, r: 9, enter: () => { m.town = 1; m.law = 2; GAME.setStars(0); }, tick: swarm }), easy),
+          { text: "leave the truck. get inside. run.", target: () => DOOR, tick: swarm, done: () => car === player && D(player, DOOR) < 1.9, after: () => { m.bonus = Math.round((100 - m.worst) * 6); HUD.meter("", null); } },
+          // from across the lot: the beekeeper smokes them back into the box, then counts
+          { text: "", target: () => null, enter: () => { m.c = 0; const b = { x: v.x - Math.sin(v.a) * (v.len / 2 + 1.5), y: v.y + Math.cos(v.a) * (v.len / 2 + 1.5) }; Object.assign(keeper, reach({ ...b, z: v.z })); Object.assign(keeper, { home: { x: keeper.x, y: keeper.y }, hidden: 0, a: Math.atan2(v.x - keeper.x, keeper.y - v.y) }); }, done: () => m.c >= scene, tick: dt => {
+            const k = m.c / scene, bed = { x: v.x - Math.sin(v.a) * 1.4, y: v.y + Math.cos(v.a) * 1.4, z: v.z }; lines(dt, [[0.3, "clerk: we're open. the sign's just wrong.", 2.7], [3.3, "beekeeper: is that all of them?", 2.2], [5.8, "you: all two million.", 2], [8.1, "beekeeper: i count 1,999,999.", 2.6], [11, "you: ow.", 2]]);
+            v.vx = v.vy = v.av = 0; Object.assign(player, { x: DOOR.x, y: DOOR.y, vx: 0, vy: 0, amp: 0, hidden: 1 }); Object.assign(keeper, { x: keeper.home.x, y: keeper.home.y, vx: 0, vy: 0, amp: 0, chat: m.c > 3 ? 1 : 0 }); BEES.settle(bed, clamp((m.c - 1.5) / 7, 0, 1));
+            if (m.c < 7.5 && Math.random() < dt * 9) R3.puff({ x: keeper.x + (bed.x - keeper.x) * 0.35, y: keeper.y + (bed.y - keeper.y) * 0.35, z: (v.z || 0) + 1.25, vx: (bed.x - keeper.x) * 0.5, vy: (bed.y - keeper.y) * 0.5, vz: 0.5, life: 1.8, size: 0.3, grow: 0.9, r: 0.75, g: 0.75, b: 0.76, a: 0.4, drag: 0.8 });
+            const a = v.a + 2.2 + k * 0.35, r = innerWidth < innerHeight ? 10 : 7.5, at = { x: (v.x + keeper.x) / 2, y: (v.y + keeper.y) / 2 }; env.cine = { pos: [at.x + Math.sin(a) * r, (v.z || 0) + 2.5, at.y - Math.cos(a) * r], look: [at.x, (v.z || 0) + 1.1, at.y], fov: 48 };
+          }, after: () => { player.hidden = 0; env.cine = null; GLIDE.go(); } });
+        m.draw = () => { big.roll = 1.52; big.bob = 1.16; big.pitch = 0; };
+        return steps;
+      }, end: "the last one was in your shirt." },
   ];
   // parked at the curb a little ways down the street, and never in a corner where it plugs up traffic
   function curbSpot(p, along = 7) {
@@ -306,7 +353,7 @@ const MISSIONS = (() => {
     const v = m.vital, p = curbSpot(c.at, 0); for (let i = cars.length - 1; i >= 0; i--) if (cars[i] !== v && !cars[i].keep && D(cars[i], p) < 9) cars.splice(i, 1); const q = fits(v.type, p); Object.assign(v, { x: q.x, y: q.y, a: q.a, z: q.z || 0, vx: 0, vy: 0, av: 0 });
     c.items.forEach((o, i) => { const it = m.items[i] || item(o.k, v); it.on = o.on ? v : null; if (o.on) it.slot = o.slot; else if (it.k === "crate" || it.k === "jug") it.hide = 1; }); v.load = c.items.filter(o => o.on).length; Object.assign(m, c.nums); m.steps[m.i].save(m); Object.assign(player, { x: v.x, y: v.y, z: v.z }); GAME.enterNow(v); GAME.setStars(c.stars);
   }
-  function cleanup() { if (cur && env.cine && !BOOTH.on) env.cine = null; HOOPS.stop(true); HOOPS.angry(false); CROWBAR.stop(); SUIT.lend(0); S.lockHeat = S.lockSpray = S.forceHeli = S.cap = 0; S.slip = 1; S.copK = 1; S.carry = null; env.forced = null; env.floodTo = 0; env.trafficMul = 1; HUD.meter("", null); HUD.timer(null); HUD.objective(""); if (cur) { for (const v of cur.ents) { v.keep = 0; v.mission = 0; v.boost = 0; v.armorK = 0; } for (const i of cur.items) { const k = GAME.items.indexOf(i); if (k >= 0) GAME.items.splice(k, 1); } for (const p of cur.folks) { const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); } } HUD.dirty(); }
+  function cleanup() { if (cur && env.cine && !BOOTH.on) env.cine = null; HOOPS.stop(true); HOOPS.angry(false); CROWBAR.stop(); SUIT.lend(0); BEES.stop(); if (car === player) player.hidden = 0; S.lockHeat = S.lockSpray = S.forceHeli = S.cap = 0; S.slip = 1; S.copK = 1; S.carry = null; env.forced = null; env.floodTo = 0; env.trafficMul = 1; HUD.meter("", null); HUD.timer(null); HUD.objective(""); if (cur) { for (const v of cur.ents) { v.keep = 0; v.mission = 0; v.boost = 0; v.armorK = 0; } for (const i of cur.items) { const k = GAME.items.indexOf(i); if (k >= 0) GAME.items.splice(k, 1); } for (const p of cur.folks) { const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); } } HUD.dirty(); }
   function win() { const d = cur.d, first = !SAVE.done[d.id], pay = Math.round((d.pay + cur.bonus) * (first ? 1 : 0.4)); SAVE.done[d.id] = 1; if (first && d.prize) d.prize(); saved = null; cleanup(); cur = null; wait = 5; fresh = d; GAME.pay(pay); SFX.win(); HUD.big("mission passed", "#8fd672", `$${pay.toLocaleString("en-US")}  ·  ${d.end}`, 5); }
   function fail(why) { if (!cur) return; NUDGE.flop(cur.d); cleanup(); cur = null; wait = 4; lastT = 25; SFX.fail(); if (!S.dead && !S.busted) { HUD.big("mission failed", "#ff5a3c", why, 4.5); GAME.setStars(Math.min(S.stars, 1)); } }
   // back to the last checkpoint, or to where it started if you didn't get to one. over = from the top no matter what
