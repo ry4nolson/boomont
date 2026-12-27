@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- playing the hoa with your phone upright, you can read the score now. it was hiding behind everything they had to say.
 - trees quit covering your car on the feeder by mlk and other raised roads. and with your phone upright, long street names stop before the menu button instead of running under it.
 - holding your phone upright, the sign for your next turn doesn't sit on top of your car anymore.
 - bumholds. it's onion rings. there's 8 of them in boomont and 9 more out in the towns, because there's always another one up the road. try the mackydeeznutz. the ice cream machine works at exactly one of them, and the other 16 will tell you which.
