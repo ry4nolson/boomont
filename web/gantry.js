@@ -13,6 +13,8 @@ const GANTRY = (() => {
   ];
   // the same for the ramps that go up to the loop from i-10, by where they get on it
   const UPTO = [[-1950, 2270, ["loop 409", "slumbertown"], "b"], [-1100, 2400, ["69 & loop 409", "port anger"], "c"]];
+  // exits off i-10 with a lane of their own (x is "hook" in map.json), by where they come down. one so far. tools/hook.py draws it
+  const HOOKS = [[-1514, 1403, ["washyursister"], "k"]];
   const SAYS = { slumbertown: "keep it down", avoider: "now on both sides of i-10", ernge: "nothing rhymes with it", "grudge city": "we remember", "port anger": "what are you looking at", gropes: "come see the nut", "port nachos": "extra cheese", noperland: "nope" };
   const GREEN = [0.004, 0.17, 0.065], YELLOW = [0.85, 0.5, 0.02], STEEL = [0.36, 0.37, 0.38], ALL = "abcdefghijklmnopqrstuvwxyz0123456789HEL.,'&-½¼↗↓";
   let list = [], loop = [], scene = null, mat = null, glyph = null;
@@ -76,38 +78,53 @@ const GANTRY = (() => {
       // the ramps up to it. they say which way you're about to go
       for (const [r, s] of ups.splice(0)) { const to = ahead.map(q => [wrap(q.s - s), q.n]).filter(q => q[0] > 250).sort((a, b) => a[0] - b[0])[0], q = along(r, 24); if (!q) continue; const half = r.w / 2 + 0.75, small = [line("loop 409 ↗", 2, "", ""), ...(to ? [line("to " + to[1], 1.5)] : [])]; out.push({ ...q, z: top(q), lines: small, right: half, left: half, mid: 0, up: 5.4, see: 320 }); }
     }
-    out.push(...freeway());
+    hooks10(out); out.push(...freeway(out));
     return out;
   }
   // so many meters down a road
   function along(r, d) { for (let i = 0; i + 3 < r.p.length; i += 2) { const [x, y, X, Y] = r.p.slice(i, i + 4), l = Math.hypot(X - x, Y - y); if (d <= l) return { x: lerp(x, X, d / l), y: lerp(y, Y, d / l), a: Math.atan2(Y - y, X - x), r }; d -= l; } return null; }
   // the closest spot on the right for a leg that isn't in somebody's lane
-  function clear(q) { for (let d = ROAD / 2 + 0.75; d < 20; d += 0.5) { const x = q.x - Math.sin(q.a) * d, y = q.y + Math.cos(q.a) * d; if (!query(x, y, x, y, "segs").some(s => s.r.c <= 5 && MAP.names[s.r.n] !== "Loop 409" && Math.max(s.az, s.bz) > DECK - 2 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 0.6) ** 2)) return d; } return ROAD / 2 + 0.75; }
+  function clear(q, low = DECK - 2) { for (let d = ROAD / 2 + 0.75; d < 20; d += 0.5) { const x = q.x - Math.sin(q.a) * d, y = q.y + Math.cos(q.a) * d; if (!query(x, y, x, y, "segs").some(s => s.r.c <= 5 && MAP.names[s.r.n] !== "Loop 409" && Math.max(s.az, s.bz) > low && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 0.6) ** 2)) return d; } return ROAD / 2 + 0.75; }
   // where the ramp's walls and the loop's walls are far enough apart to stand a sign between them
   function gore(e) {
     const r = e.r; for (let d = r.aux ? r.aux[1] : 35; d < 400; d += 5) { const q = along(r, d); if (!q) return null; const n = nearLoop(q.x, q.y, 40); if (!n) return null; const gap = n.d - r.w / 2 - 7.5; if (gap < 2) continue;
-      const x = q.x - n.x, y = q.y - n.y, k = (7.5 + gap / 2) / n.d; return { x: n.x + x * k, y: n.y + y * k, a: n.a, z: DECK, up: 4.4, mid: 0, gore: 0, lines: [line("exit", 1.9), line("409" + e.id + " ↗", 2.6)] }; } return null;
+      const x = q.x - n.x, y = q.y - n.y, k = (7.5 + gap / 2) / n.d; return { x: n.x + x * k, y: n.y + y * k, a: n.a, z: n.s.r.up ? DECK : top({ x: n.x, y: n.y, r: n.s.r }), up: 4.4, mid: 0, gore: 0, lines: [line("exit", 1.9), line("409" + e.id + " ↗", 2.6)] }; } return null;
   }
-  // the closest bit of the loop. z is how high you are, so the street underneath doesn't count
-  function nearLoop(x, y, R, z, a) { let b = null; for (const s of query(x - R, y - R, x + R, y + R, "segs")) { if (!s.r.up || MAP.names[s.r.n] !== "Loop 409" || z !== undefined && Math.abs(s.az - z) > 2.5) continue; const h = Math.atan2(s.by - s.ay, s.bx - s.ax); if (a !== undefined && Math.cos(h - a) < 0) continue; const t = segT(x, y, s.ax, s.ay, s.bx, s.by), X = lerp(s.ax, s.bx, t), Y = lerp(s.ay, s.by, t), d = Math.hypot(X - x, Y - y); if (d < R && (!b || d < b.d)) b = { d, x: X, y: Y, a: h, s, t }; } return b; }
+  // the closest bit of the loop, or of i-10 by one of HOOKS. z is how high you are, so the street underneath doesn't count
+  function nearLoop(x, y, R, z, a) { let b = null; for (const s of query(x - R, y - R, x + R, y + R, "segs")) { if (!s.r.hooked && (!s.r.up || MAP.names[s.r.n] !== "Loop 409") || z !== undefined && Math.abs(s.az - z) > 2.5) continue; const h = Math.atan2(s.by - s.ay, s.bx - s.ax); if (a !== undefined && Math.cos(h - a) < 0) continue; const t = segT(x, y, s.ax, s.ay, s.bx, s.by), X = lerp(s.ax, s.bx, t), Y = lerp(s.ay, s.by, t), d = Math.hypot(X - x, Y - y); if (d < R && (!b || d < b.d)) b = { d, x: X, y: Y, a: h, s, t }; } return b; }
   // the next exit on your side of the loop: { id, to, d } and d is meters till its lane starts. less than nothing means you're beside it right now. null if you're not on the loop. a is which way you're headed, atan2 style
   function next(x, y, z, a) {
     const n = nearLoop(x, y, 15, z, a); if (!n || n.d > 9 && query(x, y, x, y, "segs").some(({ r, i, ax, ay, bx, by }) => { if (!r.aux || r.aux[0] > 60 || segDist2(x, y, ax, ay, bx, by) > 16) return false; let d = Math.hypot(x - ax, y - ay); for (let j = 0; j < i; j++) d += Math.hypot(r.p[2 * j + 2] - r.p[2 * j], r.p[2 * j + 3] - r.p[2 * j + 1]); return d > r.aux[1] + 15; })) return null; const k = n.s.ax + "," + n.s.ay, R = loop.find(R => R.key.has(k)); if (!R) return null; const s = R.key.get(k) + n.t * Math.hypot(n.s.bx - n.s.ax, n.s.by - n.s.ay); let b = null, low = 1e9;
-    for (const e of R.exits) { const d = ((e.split - s) % R.L + R.L) % R.L; if (d < low) { low = d; b = e; } } return b && { e: b, id: b.id, to: b.to, d: low - (b.split - b.s), left: low };
+    for (const e of R.exits) { const d = ((e.split - s) % R.L + R.L) % R.L; if (d < low) { low = d; b = e; } } return b && low < R.L / 2 && { e: b, id: b.id, to: b.to, d: low - (b.split - b.s), left: low };
   }
   // what the exit that gets off at this corner's called
   const called = (x, y) => { for (const R of loop) for (const e of R.exits) if (e.x === x && e.y === y) return "exit 409" + e.id; return ""; };
   // how high its own road is right there. i-10 climbs over the train tracks
   const top = q => { let d = 9, z = groundAt(q.x, q.y, 3).z; for (const s of query(q.x, q.y, q.x, q.y, "segs")) { if (s.r !== q.r) continue; const t = segT(q.x, q.y, s.ax, s.ay, s.bx, s.by), e = Math.hypot(lerp(s.ax, s.bx, t) - q.x, lerp(s.ay, s.by, t) - q.y); if (e < d) { d = e; z = lerp(s.az, s.bz, t); } } return z; };
   // i-10 on the way in to the stack. from every ramp that goes up to the loop, back down the road it leaves
-  function freeway() {
+  // there are signs up there already (HOOKS). it hangs its own around those
+  function freeway(up) {
     const out = [], into = new Map(), on = new Map(); for (const r of MAP.roads) if (r.c === 0 && !r.b && MAP.names[r.n] !== "Loop 409") { into.set(r.p.slice(-2).join(), r); for (let i = 2; i < r.p.length; i += 2) on.set(r.p[i] + "," + r.p[i + 1], [r, i]); }
     const back = (r, i, d) => { for (;;) { if (i < 2) { r = into.get(r.p[0] + "," + r.p[1]); if (!r) return null; i = r.p.length - 2; } const x = r.p[i], y = r.p[i + 1], dx = x - r.p[i - 2], dy = y - r.p[i - 1], L = Math.hypot(dx, dy); if (L >= d) return { x: x - dx / L * d, y: y - dy / L * d, a: Math.atan2(dy, dx), r }; d -= L; i -= 2; } };
     for (const r of MAP.roads) {
       if (r.x !== "stack" || !r.b) continue; const at = on.get(r.p[0] + "," + r.p[1]); if (!at) continue; const [x, y] = r.p.slice(-2), e = UPTO.slice().sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0], to = e[2].map(t => line(t, 5.2));
-      for (const [d, l] of [[25, [line("exit 409" + e[3] + " ↗", 3.2, "r"), ...to]], [402, [...to, line("exit 409" + e[3], 3.2, "l", "¼ mile")]], [805, [...to, line("exit 409" + e[3], 3.2, "l", "½ mile")]]]) for (const o of [0, 60, 120]) { const q = back(...at, d + o); if (!q || out.some(s => Math.hypot(s.x - q.x, s.y - q.y) < 70 && Math.cos(s.a - q.a) > 0)) continue; out.push({ ...q, z: top(q), lines: l }); break; }
+      for (const [d, l] of [[25, [line("exit 409" + e[3] + " ↗", 3.2, "r"), ...to]], [402, [...to, line("exit 409" + e[3], 3.2, "l", "¼ mile")]], [805, [...to, line("exit 409" + e[3], 3.2, "l", "½ mile")]]]) for (const o of d > 100 ? [0, 60, -60, 120] : [0, 60, 120]) { const q = back(...at, d + o); if (!q || [...up, ...out].some(s => Math.hypot(s.x - q.x, s.y - q.y) < 70 && Math.cos(s.a - q.a) > 0)) continue; out.push({ ...q, z: top(q), right: clear(q, 0.5), lines: l }); break; }
     }
     return out;
+  }
+  // the exits in HOOKS. they go in with the loop's, so next() and called() know them too. a loop goes around and i-10 doesn't, so its L is just huge
+  function hooks10(out) {
+    const roads = MAP.roads.filter(r => r.c === 0 && r.o && !r.b && MAP.names[r.n] !== "Loop 409");
+    for (const r of MAP.roads) {
+      if (r.x !== "hook") continue; const has = q => { for (let i = 0; i < q.p.length; i += 2) if (q.p[i] === r.p[0] && q.p[i + 1] === r.p[1]) return i; return -1; }, own = roads.find(q => has(q) >= 0); if (!own) continue;
+      const [x, y] = r.p.slice(-2), to = HOOKS.slice().sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0], p = [], at = has(own); let s = 0;
+      for (let i = at; i < own.p.length && s < 400; i += 2) { p.push([own.p[i], own.p[i + 1], s, own]); s += Math.hypot(own.p[i + 2] - own.p[i], own.p[i + 3] - own.p[i + 1]); }
+      s = 0; for (let q = own, i = at; q && s > -1000;) { if (i < 2) { q = roads.find(o => o.p.slice(-2).join() === q.p[0] + "," + q.p[1]); i = q ? q.p.length - 2 : 0; continue; } s -= Math.hypot(q.p[i] - q.p[i - 2], q.p[i + 1] - q.p[i - 1]); i -= 2; p.unshift([q.p[i], q.p[i + 1], s, q]); }
+      for (const q of p) q[3].hooked = 1; const e = { s: 0, r, x: r.p[0], y: r.p[1], to: to[2], id: to[3], split: r.aux[1] }; loop.push({ L: 1e7, key: new Map(p.map(q => [q[0] + "," + q[1], q[2]])), exits: [e] }); e.gore = gore(e);
+      const put = (s, lines) => { const i = p.findIndex((q, i) => i + 1 < p.length && p[i + 1][2] > s), a = p[i], b = p[i + 1]; if (!a || s < a[2]) return null; const t = (s - a[2]) / (b[2] - a[2]), q = { x: lerp(a[0], b[0], t), y: lerp(a[1], b[1], t), a: Math.atan2(b[1] - a[1], b[0] - a[0]), r: a[3], lines }; if (out.some(o => Math.hypot(o.x - q.x, o.y - q.y) < 70 && Math.cos(o.a - q.a) > 0)) return null; q.z = top(q); q.right = clear(q, 0.5); out.push(q); return q; };
+      const name = e.to.map(t => line(t, 4.6)), q = put(66, [line("exit 409" + e.id + " ↗", 3.2, "r"), ...name, line("this lane ↓", 2.6)]); if (q) { q.strip = 1; q.mid = 8; q.gore = e.gore; }
+      for (const d of [402, 342, 462]) if (put(-d, [...name, line("exit 409" + e.id, 3.2, "l", "¼ mile")])) break;
+    }
   }
   function init(sc) {
     scene = sc; const t = letters(); mat = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { fade: 1, gantry: 1 }); const was = mat.onBeforeCompile;
