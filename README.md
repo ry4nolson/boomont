@@ -230,6 +230,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `tamale.js` the tamale truck and its fifteen flags
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
+- `goth.js` the goth out front of the mall
 - `skates.js` the roller skater, her skates and how she moves
 - `corky.js` the councilman, his posts, and where he stands
 - `ron.js` the mayor, his truck and his ribbons
@@ -728,6 +729,17 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - it's captions only, nobody's recorded it.
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
+
+## the goth at the mall
+
+`web/goth.js`. somebody in all black out front of parkfail, 10 in the morning till 10 at night, in this heat. walk up or pull up slow and you hear about it. she's made up, she isn't anybody real.
+
+- `SPOT` is where she stands and which way she faces, `WHO` is whose body it is, `NAME` is what the captions call her. change any of them and nothing else has to move.
+- `BITS` is what she says. the first one's always first, then it's a shuffle. `DARK` and `WET` are for night and rain. keep it short, it has to fit on a phone. the jokes are the heat, the mall and the band, never how she looks.
+- standing there, running from a car and walking back is `work` in oils.js, same as the oils lady and the crawfish guy.
+- she comes out of `tools/people/` like the first 18, with the line at the end of `cast.py`. `bake.py ... goth`, `pack.mjs ... goth`, then the one person in out.json is `web/crew/goth.json` and the picture's `web/crew/goth.webp`. the band shirt, tights, striped sleeves, makeup, thick soles and buckles are all made in `bake.py`. if somebody makes her a better body in meshy, it goes through `tools/crew/` like the skater's did and keeps the same name.
+
+`node tools/gothcheck.js` walks up, listens, runs at her with a car and comes back at 3 in the morning. about 20 seconds. picture: `plans/goth.jpg`.
 
 ## the skater
 
