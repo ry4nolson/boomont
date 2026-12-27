@@ -10,6 +10,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - the bands hold their guitars by the neck now, and the drummers finally bought sticks. the guy at badison's isn't floating anymore.
 - the police helicopter's got doors, windows and a tail that isn't a refrigerator. it's still after you.
 - a few people were walking around in real brand shoes. not anymore.
+- some of the newest android phones draw a bad patch of street now and then, and we paint over it. the paint matches at night, in fog and when the sun's low now. it used to be a black square.
 - prying the crown off: the pull gauge isn't sitting on top of the words anymore, and it doesn't offer you a ride on maloo while you're up there.
 - you can find the exits on loop 409 now, and make them. every one's got its own lane way ahead of the split, a sign that says which lane, and a box under the street name that counts you down to it. on a phone, a little push right takes it. all the construction's still there.
 - the glass offices come in different glass, and they've got names up top. there's a lot of lawyers. church steeples have cut stone and slats where the bell goes.
