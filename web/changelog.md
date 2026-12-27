@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- people on bikes and scooters put their elbows down.
 - the bands hold their guitars by the neck now, and the drummers finally bought sticks. the guy at badison's isn't floating anymore.
 - the police helicopter's got doors, windows and a tail that isn't a refrigerator. it's still after you.
 - a few people were walking around in real brand shoes. not anymore.
