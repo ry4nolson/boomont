@@ -37,9 +37,9 @@ const WORLD = (() => {
     def("asphalt", "asphalt", 10, 10, { road: 1, lane: 1 }); U.uAsph.value = mats.asphalt.map; def("concrete", "concrete", 3, 3, { road: 1, slab: 1 }); def("dirt", "dirt", 8, 8, { road: 1 });
     def("lot", "lot", 6, 16, { road: 1 }); def("lawn", "grass", 14, 14, { road: 1 });
     def("shingle", "shingle", TEX.shingle.c.width > 512 ? 7 : 5, TEX.shingle.c.width > 512 ? 7 : 5, { fade: 1, roof: 1 }); def("gravel", "gravel", 10, 10, { fade: 1, roof: 1, flat: 1 }); def("metal", "metal", 4, 4, { fade: 1, roof: 1, flat: 1 }, { roughness: 0.5, metalness: 0.35 });
-    for (const k of ["siding", "brick", "office", "corrugated", "stone", "apartment"]) def(k, k, 4, 3.2, { fade: 1 }, k === "office" ? { roughness: 0.45, metalness: 0.25 } : {});
+    for (const k of ["siding", "clad", "brick", "office", "corrugated", "stone", "apartment"]) def(k, k, 4, 3.2, { fade: 1 }, k === "office" ? { roughness: 0.45, metalness: 0.25 } : {});
     for (const k of ["stucco", "awning", "block"]) def(k, TEX[k] ? k : "stucco", 4, 3.2, { fade: 1 });
-    def("kit", "kit", 4, 4, { fade: 1, kit: 1 }, { roughness: 0.7 }); mats.kit2 = mats.kit; tw.kit2 = tw.kit;
+    def("kit", "kit", 4, 4, { fade: 1, kit: 1 }, { roughness: 0.7 }); mats.kit2 = mats.kit3 = mats.kit; tw.kit2 = tw.kit3 = tw.kit;
     tw.tarp = [8, 8]; mats.tarp = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide, normalMap: bumps(TEX.water.n), normalScale: new THREE.Vector2(0.25, 0.25) }), { fade: 1 });
     mats.water = patch(new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.07, metalness: 0.02, normalMap: mats.tarp.normalMap }), { water: 1 });
     mats.paint = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, transparent: true, opacity: 0.88, depthWrite: false }), { road: 1, p: 1 });
@@ -67,17 +67,23 @@ const WORLD = (() => {
       let i = 0; for (const v of [a, b, c]) { const m = N ? N[i++] : n; this.pos.push(v[0], v[1], v[2]); this.nor.push(m[0], m[1], m[2]); this.uv.push(v[3], v[4]); this.col.push(col[0], col[1], col[2]); if (this.rd) this.rd.push(v[5] || 0, v[6] || 0, v[7] || 0, v[8] || 0); }
     }
     quad(a, b, c, d, n, col, N) { this.tri(a, b, c, n, col, N && [N[0], N[1], N[2]]); this.tri(a, c, d, n, col, N && [N[0], N[2], N[3]]); }      // N is a direction for every corner, for things that are round
+    // almost everything's made of quads, and two corners of every quad come up twice. those get used twice instead of kept twice, and colors take half the room. a third less of everything.
+    // the list of corners stays in the order things went in, one for one, because loose() goes by it
     geometry() {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3)); g.setAttribute("normal", small(this.nor));
-      g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2)); g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
-      if (this.rd) g.setAttribute("rd", new THREE.Float32BufferAttribute(this.rd, 4));
-      g.computeBoundingSphere(); return g;
+      const { pos: P, nor: N, uv: T, col: C, rd: D } = this, n = P.length / 3, ix = new Uint32Array(n), keep = []; let m = 0;
+      const same = (i, j) => { for (let k = 0; k < 3; k++) if (P[i * 3 + k] !== P[j * 3 + k] || N[i * 3 + k] !== N[j * 3 + k] || C[i * 3 + k] !== C[j * 3 + k]) return false; if (T[i * 2] !== T[j * 2] || T[i * 2 + 1] !== T[j * 2 + 1]) return false; if (D) for (let k = 0; k < 4; k++) if (D[i * 4 + k] !== D[j * 4 + k]) return false; return true; };
+      for (let i = 0; i < n; i++) { let j = -1; if (i % 6 > 2) for (let q = i - i % 6; q < i - i % 6 + 3; q++) if (same(i, q)) { j = ix[q]; break; } if (j < 0) { j = m++; keep.push(i); } ix[i] = j; }
+      const take = (l, k) => { const a = new Float32Array(m * k); for (let i = 0, o = 0; i < m; i++) for (let q = 0, s = keep[i] * k; q < k; q++) a[o++] = l[s + q]; return a; }, half = new Uint16Array(m * 4); for (let i = 0; i < m; i++) for (let k = 0; k < 3; k++) half[i * 4 + k] = THREE.DataUtils.toHalfFloat(C[keep[i] * 3 + k]);
+      const g = new THREE.BufferGeometry(), paint = new THREE.InterleavedBuffer(half, 4); paint.isFloat16BufferAttribute = true;
+      g.setAttribute("position", new THREE.BufferAttribute(take(P, 3), 3)); g.setAttribute("normal", small(take(N, 3)));
+      g.setAttribute("uv", new THREE.BufferAttribute(take(T, 2), 2)); g.setAttribute("color", new THREE.InterleavedBufferAttribute(paint, 3, 0));      // three and a spare. apple's chips want every corner to start on an even four bytes
+      if (D) g.setAttribute("rd", new THREE.BufferAttribute(take(D, 4), 4));
+      g.setIndex(new THREE.BufferAttribute(m > 65535 ? ix : Uint16Array.from(ix), 1)); g.computeBoundingSphere(); return g;
     }
   }
   let out = {};                                  // material name -> Bucket, for whatever is being built right now
   let high = false;                              // building a piece of bridge. those get their own copy of the material, the kind you can see through when you're under it
-  const bucket = m => { if (high && mats[m + "Up"]) m += "Up"; return out[m] || (out[m] = new Bucket(m.startsWith("asphalt"))); };
+  const bucket = m => { if (KK.still && m === "siding") m = "clad"; if (high && mats[m + "Up"]) m += "Up"; return out[m] || (out[m] = new Bucket(m.startsWith("asphalt"))); };
   let aoP = [], aoK = [];
   // ---------------------------------------------------------------- what you can hit
   // the block being built keeps a list of what's in it. solids stay put: porch posts, bridge legs, whatever's holding up a roof.
@@ -103,8 +109,9 @@ const WORLD = (() => {
   const _m = new THREE.Matrix4();
   function topple(c, id, p) {
     if (!p.mesh) { c.broke.add(id); p.mesh = []; if (!c.meshes) return;
-      for (const [m, n0, n1] of p.parts) { const from = c.meshes.find(q => q.name === m); if (!from) continue; const g = new THREE.BufferGeometry(), A = from.geometry.attributes; for (const k in A) { const s = A[k].itemSize; g.setAttribute(k, new THREE.BufferAttribute(A[k].array.slice(n0 * s, n1 * s), s, A[k].normalized)); }
-        const q = g.attributes.position.array, w = A.position.array; for (let i = 0; i < q.length; i += 3) { q[i] -= p.x0; q[i + 2] -= p.y0; } g.computeBoundingSphere(); w.fill(0, n0 * 3, n1 * 3); A.position.needsUpdate = true;      // what's left behind is a pile of triangles with no size
+      for (const [m, n0, n1] of p.parts) { const from = c.meshes.find(q => q.name === m); if (!from) continue; const g = new THREE.BufferGeometry(), A = from.geometry.attributes, ix = from.geometry.index, l = ix.array;
+        for (const k in A) { const S = A[k].isInterleavedBufferAttribute ? A[k].data : A[k], s = S.stride || S.itemSize, a = new S.array.constructor((n1 - n0) * s); for (let i = n0; i < n1; i++) for (let j = 0; j < s; j++) a[(i - n0) * s + j] = S.array[l[i] * s + j]; if (S === A[k]) g.setAttribute(k, new THREE.BufferAttribute(a, s, S.normalized)); else { const d = new THREE.InterleavedBuffer(a, s); d.isFloat16BufferAttribute = true; g.setAttribute(k, new THREE.InterleavedBufferAttribute(d, A[k].itemSize, 0)); } }
+        const q = g.attributes.position.array; for (let i = 0; i < q.length; i += 3) { q[i] -= p.x0; q[i + 2] -= p.y0; } g.computeBoundingSphere(); l.fill(l[n0], n0, n1); ix.needsUpdate = true;      // what's left behind is a pile of triangles with no size
         const me = new THREE.Mesh(g, mats[m]); me.name = "down"; me.matrixAutoUpdate = false; me.castShadow = from.castShadow; me.receiveShadow = true; me.renderOrder = from.renderOrder; me.layers.mask = from.layers.mask; scene.add(me); c.meshes.push(me); p.mesh.push(me); } }
     BUMP.pose(p, _m); for (const m of p.mesh) { m.matrix.copy(_m); m.matrixWorldNeedsUpdate = true; m.visible = !p.gone; }
   }
@@ -442,7 +449,7 @@ const WORLD = (() => {
     }
   }
   function spire(x, y, z, r, h) { const b = bucket("shingle"), c = [0.4, 0.44, 0.5]; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + TAU / 8, e = a + TAU / 4, m = a + TAU / 8; b.tri([x + Math.cos(a) * r * 1.41, y, z + Math.sin(a) * r * 1.41, 0, 0], [x + Math.cos(e) * r * 1.41, y, z + Math.sin(e) * r * 1.41, 0.5, 0], [x, y + h, z, 0.25, 1.5], [Math.cos(m) * 0.96, 0.28, Math.sin(m) * 0.96], c); } }
-  const shapes = BUILDS({ loose, solid, floor, chunkAt, bucket, tw, box, flat, inset, slope, walls, strip, spire, rng, toned, SHING, Y, polyArea: p => polyArea(p), clearOfRoads: (...a) => clearOfRoads(...a) });
+  const KK = { loose, solid, floor, chunkAt, bucket, tw, box, flat, inset, slope, walls, strip, spire, rng, toned, SHING, Y, polyArea: p => polyArea(p), notes: b => cur ? cur.notes[quarter(b)] : null, clearOfRoads: (...a) => clearOfRoads(...a) }, shapes = BUILDS(KK);
   const streets = STREETS({ loose, bucket, tw, box, tex, patch, mats, rng, Y, clearOfRoads: (...a) => clearOfRoads(...a) });
   function polyArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
 
@@ -841,8 +848,8 @@ const WORLD = (() => {
   }
 
   // ---------------------------------------------------------------- building and dropping blocks
-  const WETS = new Set(["siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "sign2", "bookem", "dudds", "lockedup", "brutus", "eleventh", "awful", "bumholds", "tornado", "lettering", "flicks", "badisons", "buttskin", "trucks", "beard", "flags", "kit", "kit2", "blade"]);      // what shows up in a wet street
-  const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete", "tarp", "kit", "blade", "concreteUp", "bookemd"]);
+  const WETS = new Set(["siding", "clad", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "sign2", "bookem", "dudds", "lockedup", "brutus", "eleventh", "awful", "bumholds", "tornado", "lettering", "flicks", "badisons", "buttskin", "trucks", "beard", "flags", "kit", "kit2", "kit3", "blade"]);      // what shows up in a wet street
+  const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "clad", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete", "tarp", "kit", "blade", "concreteUp", "bookemd"]);
   function* flush(list) {
     for (const k in out) {
       yield; const m = k.split("@")[0];      // sign@lumberton is a sign
@@ -854,7 +861,7 @@ const WORLD = (() => {
   }
   // done in small bites so a new block doesn't hitch the game. it stops at every yield if the frame's time is up
   function* buildChunk(c) {
-    cur = c; (c.floors || []).forEach(dropFloor); c.floors = []; c.solids = []; c.things = []; c.broke = c.broke || new Set(); let k0 = 0; for (const s of c.segs) { segGeom(s); if (++k0 % 12 === 0) yield; }
+    cur = c; (c.floors || []).forEach(dropFloor); c.floors = []; c.solids = []; c.things = []; c.notes = [[], [], [], []]; c.broke = c.broke || new Set(); let k0 = 0; for (const s of c.segs) { segGeom(s); if (++k0 % 12 === 0) yield; }
     yield;
     for (const [r, k] of c.ends) {
       const { x, z, h, ww, q, wide, rad, gx, gz, drawn } = roundEnd(r, k), lift = LIFT(r);
@@ -870,17 +877,31 @@ const WORLD = (() => {
     BOOTH.raise(c, { loose, box, bucket }); PURSE.raise(c, { loose, box }); COLON.raise(c, { loose, box, bucket });      // anything loose() has to go up in here, every time the block does. in scatter it'd be too late, and it'd turn up in some other block
     HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); PLAZA.raise(c, { loose, box, bucket }); HYDRANT.raise(c, { loose, bucket }); SHACK.raise(c, { loose, box, bucket, solid }); TORNADO.raise(c, { loose, box, bucket, solid }); CROCKPOT.raise(c, { loose, box, bucket, solid }); FRAUD.raise(c, { loose, box, bucket, solid }); BUTCH.raise(c, { loose, box, bucket, solid }); FLICKS.raise(c, { loose, box, bucket }); BADISONS.raise(c, { loose, box, bucket, solid }); BUTTSKIN.raise(c, { loose, box, bucket }); TRUCKS.raise(c, { loose, box, bucket }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket, named }); TALL.raise(c, { loose, box, bucket, solid }); TRAINS.raise(c, { bucket, solid, tw });
     BRAWL.raise(c, { loose, box, bucket }); REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); WORKS.pave(c, CH, r => Y.road + LIFT(r), (q, col) => { const [w, h] = tw.dirt; bucket("dirt").quad(...q.map(([x, y, z]) => [x, y, z, x / w, -z / h]), UP, col); }); yield;
-    c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
+    c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); c.notes = c.notes.map(l => Float32Array.from(l)); c.close = []; lastSweep = 0; wires(c);
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
     c.built = true; up.add(c); BUMP.index(c);
   }
-  function dropChunk(c) { BUMP.clear(c); c.floors.forEach(dropFloor); c.floors = []; c.wire = null; for (const m of c.meshes) { scene.remove(m); m.geometry.dispose(); } c.meshes = c.fine = null; c.built = c.sent = false; up.delete(c); }
+  function dropChunk(c) { BUMP.clear(c); c.floors.forEach(dropFloor); c.floors = []; c.wire = null; for (const m of c.meshes) { scene.remove(m); m.geometry.dispose(); } for (const m of c.close) if (m) { scene.remove(m); m.geometry.dispose(); } if (fancy && fancy.c === c) fancy = null; c.meshes = c.fine = c.close = c.notes = null; c.built = c.sent = false; up.delete(c); }
 
   let version = 0, lastSweep = 0, job = null;        // job is the block that's half built
   const up = new Set();                          // the blocks that are standing. going through all of them would get slower with every town
   // how far off a block gets before it's thrown away. far enough past what you can see that turning around doesn't build it all over again.
   // never under 800, so going from straight down to behind the car has most of it ready
   const keep = radius => radius < 0 ? radius + 700 : Math.max(radius + FIT.keep, 450 + FIT.keep);
+  // the close up stuff (the notes in builds.js), a quarter of a block at a time: [how far it's drawn, how far its shadows go] for every graphics level. how high up you
+  // are counts too, so it's gone from way up top. it goes up a little per frame, closest first, and comes down when you leave
+  const NEAR = [[140, 45], [100, 30], [70, 0], [45, 0], [0, 0]]; let level = 1, fancy = null, todo = [];
+  const quarter = b => (b.cx % CH + CH) % CH > CH / 2 ? ((b.cy % CH + CH) % CH > CH / 2 ? 3 : 1) : (b.cy % CH + CH) % CH > CH / 2 ? 2 : 0;
+  function near3(x, y) {
+    const [far, sh] = NEAR[level], high_ = Math.max(0, U.uCam.value.y - 12), H = CH / 2; todo = [];
+    for (const c of up) { let least = 1e9; for (let q = 0; q < 4; q++) { const x0 = c.i * CH + q % 2 * H, y0 = c.j * CH + (q >> 1) * H, d = Math.hypot(Math.max(x0 - x, x - x0 - H, 0), Math.max(y0 - y, y - y0 - H, 0), high_), m = c.close[q]; least = Math.min(least, d);
+      if (!m) { if (c.notes[q].length && d < far + 25) todo.push([d, c, q]); } else if (d > far + 60) { scene.remove(m); m.geometry.dispose(); c.close[q] = null; } else { m.visible = d < far; m.castShadow = d < sh; } } if (c.fine) c.fine.castShadow = least < Math.max(sh, 40); }
+    todo.sort((a, b) => a[0] - b[0]);
+  }
+  function dress(late) {
+    while (fancy || todo.length) { if (!fancy) { const [d, c, q] = todo.shift(); if (!c.built || c.close[q]) continue; const b = new Bucket(); fancy = { d, c, q, b, go: shapes.grow(c.notes[q], b) }; }
+      while (!fancy.go.next().done) if (late()) return; const { d, c, q, b } = fancy, m = new THREE.Mesh(b.geometry(), mats.kit3); m.name = "kit3"; m.matrixAutoUpdate = false; m.receiveShadow = true; m.renderOrder = 0; m.layers.enable(1); m.layers.enable(4); m.visible = d < NEAR[level][0]; m.castShadow = d < NEAR[level][1]; scene.add(m); c.close[q] = m; fancy = null; if (late()) return; }
+  }
   // build what's near (closest first). returns true if anything changed
   function stream(x, y, radius, budget) {
     const i0 = Math.floor((x - radius) / CH), i1 = Math.floor((x + radius) / CH), j0 = Math.floor((y - radius) / CH), j1 = Math.floor((y + radius) / CH), want = [];
@@ -888,10 +909,11 @@ const WORLD = (() => {
       const c = chunks.get(i + "," + j) || chunkAt(i * CH + 1, j * CH + 1); if (c.built) continue;
       const d = Math.hypot((i + 0.5) * CH - x, (j + 0.5) * CH - y); if (d < radius + CH * 0.6) want.push([d, c]);
     }
-    want.sort((a, b) => a[0] - b[0]); if (lastSweep % 10 === 0) for (const c of up) if (c.fine) { const d = Math.hypot((c.i + 0.5) * CH - x, (c.j + 0.5) * CH - y); c.fine.visible = d < 230; if (d > 330 && c.sent) { c.fine.geometry.dispose(); c.sent = false; } else if (d < 230) c.sent = true; }      // the sills and rails are hidden from far off, so the graphics chip gets that memory back too. three.js sends them again when you come back
+    want.sort((a, b) => a[0] - b[0]); if (lastSweep % 10 === 0) for (const c of up) if (c.fine) { const d = Math.hypot((c.i + 0.5) * CH - x, (c.j + 0.5) * CH - y); c.fine.visible = d < 230; if (d > 330 && c.sent) { c.fine.geometry.dispose(); c.sent = false; } else if (d < 230) c.sent = true; } if (lastSweep % 10 === 0) near3(x, y);      // the sills and rails are hidden from far off, so the graphics chip gets that memory back too. three.js sends them again when you come back
     const t0 = performance.now(); let n = 0;
     const late = () => performance.now() - t0 > budget;
     for (let i = -1; i < want.length; i++) { if (i >= 0) { if (want[i][1].built) continue; if (late()) break; job = buildChunk(want[i][1]); } else if (!job) continue; while (job) { if (job.next().done) { job = null; n++; version++; } else if (late()) break; } if (job) break; }
+    if (!job) { if (n) near3(x, y); dress(late); }
     if (++lastSweep > 120) { lastSweep = 0; for (const c of up) if (Math.hypot((c.i + 0.5) * CH - x, (c.j + 0.5) * CH - y) > keep(radius)) { dropChunk(c); version++; } }
     return want.length - n;
   }
@@ -976,5 +998,5 @@ const WORLD = (() => {
   }
   // put a block back the way it was before somebody drove through it
   function mend(x, y) { const c = chunks.get(ck(x, y)); if (c && c.built) { c.broke.clear(); dropChunk(c); version++; } }
-  return { init, stream, near, mend, signs: streets.see, hang, treesAt, standing(f) { for (const c of up) f(c.i, c.j); }, keep, snip, landmarks, get blades() { return [...chunks.values()].flatMap(c => c.blades || []); }, get posts() { return [...chunks.values()].flatMap(c => c.posts); }, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
+  return { set level(v) { level = v; lastSweep = 0; }, init, stream, near, mend, signs: streets.see, hang, treesAt, standing(f) { for (const c of up) f(c.i, c.j); }, keep, snip, landmarks, get blades() { return [...chunks.values()].flatMap(c => c.blades || []); }, get posts() { return [...chunks.values()].flatMap(c => c.posts); }, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
 })();
