@@ -1,19 +1,20 @@
-// somebody in all black, out front of the mall, in southeast texas. boots, tights, the band shirt nobody can read. it's fine. it's a dry heat (it isn't).
-// she's made up. somebody else can have the job: change WHO. somewhere else to stand: change SPOT.
+// L. all black, in southeast texas, at the skate plaza downtown. boots, tights, the band shirt nobody can read. it's fine. it's a dry heat (it isn't).
+// somebody else can have the job: change WHO. somewhere else to stand: change SPOT.
 "use strict";
 const GOTH = (() => {
-  const S = GAME.S, NAME = "the goth at the mall", WHO = { who: "goth", sub: "tank", shirt: "#141416", pants: "#141416", hair: "#0d0c0f", tall: 1, wide: 1 }, SPOT = { x: -1754.2, y: -1473, a: -2.2 }, OPEN = 10, CLOSE = 22;
+  const S = GAME.S, NAME = "L", WHO = { who: "goth", sub: "tank", shirt: "#141416", pants: "#141416", hair: "#0d0c0f", tall: 1, wide: 1 }, SPOT = { ...PLAZA.at(-2.55, 20.2), a: PLAZA.OUT - 0.15 }, OPEN = 10, CLOSE = 22;
   // one of these the first time you walk up, then the rest in no order. keep them short, they have to fit on a phone
   const BITS = [
     ["yes. i'm hot.", "everybody asks. nobody brings a fan."],
     ["the shirt? it's a band.", "it says boomont.", "you've got to kind of squint."],
-    ["there's four stores left in there.", "two of them are the same store."],
-    ["people think i'm sad.", "i'm having a great day. i got a pretzel."],
-    ["these boots weigh nine pounds.", "each. i've jumped a curb in them once."],
-    ["i don't burn. i've been outside for an hour.", "ok i burn a little."],
+    ["it's called pretty flat.", "it's the only hill downtown."],
+    ["it's just L.", "no, it's not short for anything."],
+    ["these boots weigh nine pounds. each.", "i've cleared the seven stairs in them once."],
+    ["people think i'm sad.", "i'm having a great day. nobody's fallen yet."],
+    ["somebody drove a truck in there once.", "best trick anybody's landed all year."],
     ["my favorite color? black.", "second favorite's that sky right before it floods."],
     ["it's eyeliner. it's waterproof.", "it's not humidity proof. nothing is."],
-    ["i used to come here for one store.", "it's a mattress place now.", "i bought a mattress."],
+    ["concrete's a hundred and forty degrees.", "so nobody stays down for long."],
     ["the refinery at night, though.", "all those lights. the big flame.", "prettiest thing in town."],
     ["somebody asked if i was in a play.", "i said yeah. it's called tuesday."],
   ];
@@ -25,7 +26,7 @@ const GOTH = (() => {
     if (!met) { met = 1; bag = deal(BITS.slice(1)); return BITS[0]; } if (env.rain > 0.3 && Math.random() < 0.6) return pick(WET); if ((env.hour > 20 || env.hour < 6) && Math.random() < 0.4) return pick(DARK);
     if (!bag.length) bag = deal(BITS); return bag.pop();
   }
-  hooks.ready.push(() => FOLK.lend(WHO.who, WHO.sub, () => SPOT));      // her body comes down when you get close (people.js)
+  hooks.ready.push(() => FOLK.lend(WHO.who, WHO.sub, () => SPOT));      // the body comes down when you get close (people.js)
   hooks.step.push(dt => {
     rest -= dt; jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; if (DEMO.on || STRESS.on) return drop();
     if ((t -= dt) < 0 || jump > 0) {

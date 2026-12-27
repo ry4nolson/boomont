@@ -70,7 +70,7 @@ roughnessFactor = clamp(.22 + .26 * id + .3 * dirt * streak + .3 * seam, .1, 1.)
     // the beam. brightest up at the ship, thin where you look straight through it, with slow bands going up
     const cg = new THREE.CylinderGeometry(1, 1, 1, 40, 1, true); cg.translate(0, 0.5, 0); coneM = new THREE.ShaderMaterial({ uniforms: { ...uShip, uT: U.uT, uR: { value: new THREE.Vector2(1.2, 3.4) }, uK: { value: 0 }, uH: { value: 10 } }, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
       vertexShader: "uniform vec2 uR; varying float h; varying vec3 n, v; void main() { h = position.y; vec3 p = position; p.xz *= mix(uR.y, uR.x, h); vec4 q = modelViewMatrix * vec4(p, 1.); n = normalMatrix * vec3(position.x, 0., position.z); v = -q.xyz; gl_Position = projectionMatrix * q; }",
-      fragmentShader: "uniform float uT, uK, uH; varying float h; varying vec3 n, v; void main() { float f = abs(dot(normalize(n), normalize(v))), a = pow(f, 1.6) * (.35 + .65 * h * h) * smoothstep(0., .07, h); a *= .8 + .2 * sin((h * uH * 1.1 - uT * 3.2)); gl_FragColor = vec4(vec3(.42, .95, .78) * a * uK, 1.); }" });
+      fragmentShader: "uniform float uT, uK, uH; varying float h; varying vec3 n, v; void main() { float f = abs(dot(normalize(n), normalize(v))), a = pow(max(f, 0.), 1.6) * (.35 + .65 * h * h) * smoothstep(0., .07, h); a *= .8 + .2 * sin((h * uH * 1.1 - uT * 3.2)); gl_FragColor = vec4(vec3(.42, .95, .78) * a * uK, 1.); }" });
     cone = new THREE.Mesh(cg, coneM); cone.frustumCulled = false; cone.renderOrder = 12; cone.visible = false; R3.scene.add(cone);
   }
   // s: where it is and what it's doing. missions.js uses this one too
