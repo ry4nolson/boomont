@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- the houses and stores that were sunk in the ground aren't anymore. about 500 of them in boomont and more in the towns, some were just a roof sitting on the grass.
 - there's an exit off i-10 south at washyursister now, right past the bridge. it goes around behind twinkletoe flix. you used to be stuck on there till loop 409.
 - ride a motorcycle through the grass under loop 409 and there's no spotlight on the ground behind you anymore. it was dust.
 - on loop 409 the exit box quit telling you "take this one" at exits your directions go right past. a little nudge to the right won't pull you off at those either.
