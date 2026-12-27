@@ -425,6 +425,8 @@ if you add a new kind of flat ground that grass should grow on, put its material
 
 every door, window and painted board is one square of one picture (`T.kit` in textures.js), so a whole block of them is one draw. walls have no windows painted on them anymore. a color over 3 is neon: paint in the day, light at night. thin stuff (sills, rails) goes in `kit2`, which has no shadow and turns off past 230 m. a small unsigned store on a street of houses gets treated as a house, because the scan got a lot of those wrong.
 
+**nobody's sunk in the ground.** a lot of the heights that came with the map are wrong, some are zero. `stand()` in core.js won't let a building be shorter than its own door, and `unbury()` adds back whatever a road ramp's dirt covered up. hand built places and the refinery get left alone. when a height got changed, the old one's in `b.was`.
+
 **the old ones downtown.** two out of five offices under 55 m are `uptown` in builds.js: brick or limestone, a window for every room, a cornice, a fire escape down the longest side that isn't the front, and sometimes letters on the roof. the rest are glass.
 
 **letters over the door.** any store or warehouse without a name gets a plain word for what it sells, out of `SAYS` in builds.js. the list it picks from goes with the room behind the glass, so the washers say washateria. they're the straight line letters from lettering.js, shapes and not a picture, so they're sharp from anywhere and cost no picture memory. add words to the lists all you want, just check every letter's in `ABC`, and never a real place's name or a real brand.
