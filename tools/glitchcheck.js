@@ -15,6 +15,7 @@ function setup([odd, bad, apple]) {      // a phone, frames stepped by hand, dic
   // an ipad: pow() of anything under zero is garbage, even squared. everybody else's chip lets it slide, so it never shows up here unless we make it
   const POW = "float apow(float a, float b) { return a < 0. ? sqrt(-1. - a * a) : pow(a, b); } vec2 apow(vec2 a, vec2 b) { return vec2(apow(a.x, b.x), apow(a.y, b.y)); } vec3 apow(vec3 a, vec3 b) { return vec3(apow(a.x, b.x), apow(a.y, b.y), apow(a.z, b.z)); } vec4 apow(vec4 a, vec4 b) { return vec4(apow(a.xyz, b.xyz), apow(a.w, b.w)); }\n";
   window.__pow = 0; if (apple) { const s0 = P.shaderSource; P.shaderSource = function (s, src) { const at = src.indexOf("precision highp int;"); if (at > 0) { const i = at + 20, rest = src.slice(i).replace(/\bpow\s*\(/g, () => { window.__pow++; return "apow("; }); src = src.slice(0, i) + "\n" + POW + rest; } return s0.call(this, s, src); }; }
+  window.__loops = []; { const s0 = P.shaderSource; P.shaderSource = function (s, src) { for (const l of src.match(/\b(for|while)\s*\([^;{]*[;{][^;{]*/g) || []) if (!/^for\s*\(\s*int (\w+) = -?\w+;\s*\1 <=? [\dA-Z_]+\s*$/.test(l) && !/int i = 1; i < n$/.test(l) && !window.__loops.includes(l)) window.__loops.push(l); return s0.call(this, s, src); }; }      // the i < n one's three.js blurring the sky, once, while it loads
   window.__hit = 0; const ss = P.shaderSource, k = "float d = length(vWP.xz - uCam.xz); float fg"; P.shaderSource = function (s, src) { if (bad && src.includes("vec2 vRd") && src.includes(k)) { window.__hit++; src = src.replace(k, "{ vec2 q = gl_FragCoord.xy; if (q.x > 190. && q.x < 350. && q.y > 560. && q.y < 850.) outgoingLight = vec3(sqrt(-1. - uFogD)); }\n" + k); } return ss.call(this, s, src); };
 }
 (async () => {
@@ -31,13 +32,13 @@ function setup([odd, bad, apple]) {      // a phone, frames stepped by hand, dic
       }, [h, wet]);
       if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `${name} ${when}.png`) });
     }
-    [res.hit, res.pow] = await p.evaluate(() => [__hit, __pow]); await p.close(); return res;
+    [res.hit, res.pow, res.loops] = await p.evaluate(() => [__hit, __pow, __loops]); await p.close(); return res;
   };
   const [a, b, c, d, e] = await Promise.all([run("regular", false, false), run("adreno 840", true, false), run("regular, broken", false, true), run("adreno 840, broken", true, true), run("ipad", false, false, true)]);
   const off = (x, y) => x.reduce((s, v, i) => s + Math.abs(v - y[i]), 0) / x.length, wrong = (x, y) => x.filter((v, i) => Math.abs(v - y[i]) > 70).length / x.length;
   say("it can tell which chip it's on", !a.odd && b.odd && d.odd); say("the street really got broken", c.hit && d.hit, `${c.hit} and ${d.hit} shaders`);
   for (const w of ["day", "wet night"]) say(`both kinds of shadow look the same, ${w}`, off(a[w], b[w]) < 3, off(a[w], b[w]).toFixed(1) + " of 255 apart");
   say("a broken square on a regular phone doesn't show", wrong(a.day, c.day) < 0.01 && off(a.day, c.day) < 6, `${off(a.day, c.day).toFixed(1)} apart, ${(wrong(a.day, c.day) * 100).toFixed(1)}% way off`);
-  say("same on the 840", wrong(b.day, d.day) < 0.01 && off(b.day, d.day) < 6, `${off(b.day, d.day).toFixed(1)} apart, ${(wrong(b.day, d.day) * 100).toFixed(1)}% way off`); for (const w of ["day", "wet night"]) say(`an ipad that can't square a minus sees the same picture, ${w}`, e.pow > 100 && wrong(a[w], e[w]) < 0.01 && off(a[w], e[w]) < 3, `${off(a[w], e[w]).toFixed(1)} apart, ${(wrong(a[w], e[w]) * 100).toFixed(1)}% way off, ${e.pow} swapped`); say("no errors", !errs.length, errs[0]);
+  say("same on the 840", wrong(b.day, d.day) < 0.01 && off(b.day, d.day) < 6, `${off(b.day, d.day).toFixed(1)} apart, ${(wrong(b.day, d.day) * 100).toFixed(1)}% way off`); for (const w of ["day", "wet night"]) say(`an ipad that can't square a minus sees the same picture, ${w}`, e.pow > 100 && wrong(a[w], e[w]) < 0.01 && off(a[w], e[w]) < 3, `${off(a[w], e[w]).toFixed(1)} apart, ${(wrong(a[w], e[w]) * 100).toFixed(1)}% way off, ${e.pow} swapped`); say("every loop in a shader counts to a plain number", !d.loops.length, d.loops[0]); say("no errors", !errs.length, errs[0]);
   await browser.close(); srv.close(); for (const [what, ok, more] of out) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`); process.exit(out.every(r => r[1]) ? 0 : 1);
 })().catch(e => { console.error(e); process.exit(1); });
