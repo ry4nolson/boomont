@@ -239,7 +239,7 @@ const COCKPIT = (() => {
   }
   const lin = (h, o) => { const f = v => Math.pow(v / 255, 2.2); return o.set(f(h >> 16 & 255) + 0.018, f(h >> 8 & 255) + 0.018, f(h & 255) + 0.0185, 0); };
   // what you're wearing. nobody special gets the player's own colors
-  const SLEEVE = { ryan: 0x17181a, adam: 0x2b3340, madi: 0x3a3540, louis: 0x2f3a33, daryl: 0x39434d, sara: 0xa9c4ad, jessica: 0x6f3441, mary: 0x7c79a8, monica: 0x46614f, hunter: 0xa8937f, spade: 0x8f9196 };
+  const SLEEVE = { ryan: 0x17181a, adam: 0x2b3340, madi: 0x3a3540, louis: 0x2f3a33, daryl: 0x39434d, sara: 0xa9c4ad, jessica: 0x6f3441, mary: 0x7c79a8, monica: 0x46614f, hunter: 0xa8937f, aaron: 0x57503f, spade: 0x8f9196 };
   function dress(v) { const look = cur.cfg.look || {}; TAGS.forEach((k, i) => { const q = look[k] || BASE[k], o = U2.uPal.value[i]; lin(q[0], o); o.w = q[1]; }); const hx = s => typeof s === "number" ? s : parseInt(String(s).slice(1), 16); if (v.color !== undefined && !look.paint) lin(hx(v.color), U2.uPal.value[T.paint]).w = 0.6; const me = SUIT.sleeve || WEAR.sleeve || SLEEVE[SAVE.me]; lin(hx(me === undefined ? player.shirt : me), U2.uPal.value[T.sleeve]).w = 0.03; U2.uBare.value = SUIT.on ? -1 : WEAR.sleeve ? 0.8 : 0;      // under 0 is the green thing, that's a lot of blanket
     lin(hx(player.skin), U2.uPal.value[T.skin]).w = 0.22; }
 

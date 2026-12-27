@@ -1,5 +1,6 @@
 // the shack. way out past the last house, on the road up by the bayou, somebody built a place to get away from everybody and you found it.
-// he's not coming out. he's got plenty to say through the door though, and it changes with how close you get and what time it is.
+// he'll come out and stand there, that's as friendly as it gets. what he says changes with how close you get and what time it is.
+// he's in crew/list.json with "at": "shack", so whoever's playing as him isn't also standing in the yard yelling at you.
 "use strict";
 const SHACK = (() => {
   const NAME = "go away", C = { x: -572.1, y: -1702.8 }, U_ = [-0.146, 0.989], N = [0.989, 0.146];      // the middle of the shack, along the road (south), and toward the road
@@ -82,12 +83,15 @@ const SHACK = (() => {
 
   // ---------------------------------------------------------------- him
   const SAY = {
-    road: ["i can hear you slowing down. don't.", "whatever it is, i already got one.", "you lost? good. stay that way.", "there's signs. there's a bunch of signs.", "road goes both ways. pick the other one.", "i'm not home."],
-    yard: ["who is it? no. don't answer that.", "i moved out here to get away from you. i don't even know you.", "i've seen some things. i've seen the mall parking lot in december.", "you selling something? i'm not home. giving something away? leave it.", "it was quiet out here. it was real quiet.", "you want directions? turn around. there's your directions.", "i had a doorbell. somebody rang it.", "don't step on the flower. there's one flower."],
-    porch: ["that's the porch. we talked about the porch.", "i can see your feet under the door.", "you read all five signs and you're still up here.", "okay. i'm looking at you through the foil. you look about how i figured.", "sit down if you want. not in the chair."],
+    road: ["i can hear you slowing down. don't.", "whatever it is, i already got one.", "you lost? good. stay that way.", "there's signs. there's a bunch of signs.", "road goes both ways. pick the other one.", "i'm not home. this is somebody else."],
+    yard: ["who is it? no. don't answer that.", "i moved out here to get away from you. i don't even know you.", "i've seen some things. i've seen the mall parking lot in december.", "you selling something? no. giving something away? leave it.", "it was quiet out here. it was real quiet.", "you want directions? turn around. there's your directions.", "i had a doorbell. somebody rang it.", "don't step on the flower. there's one flower."],
+    porch: ["that's the porch. we talked about the porch.", "you're standing on the good board.", "you read all five signs and you're still up here.", "okay. i've had a look at you. you're about how i figured.", "sit down if you want. not in the chair."],
     late: ["it's the middle of the night. even i'm asleep.", "i'm asleep. this is me talking in my sleep. go home.", "nobody with good news ever came by at this hour."],
-    broke: ["that was mine! that was the good one!", "i heard that. i've got more boards.", "that's fine. i'll just build it back meaner.", "you're the reason there's signs!"],
+    broke: ["that was mine! that was the good one!", "i saw that. i've got more boards.", "that's fine. i'll just build it back meaner.", "you're the reason there's signs!"],
+    home: ["finally. nobody.", "still quiet. good.", "flower's fine.", "somebody's been in this yard. it was me."],      // you're him
   };
+  // out in front of the step, where you can see him from straight above. on the porch he'd be under the tin
+  const POST = { ...at(-1.75, 4.5), z: 0, a: Math.atan2(N[0], -N[1]) }, him = () => CREW.folks.find(f => f.at === "shack");
   const bag = {}, next = k => { const l = bag[k] && bag[k].length ? bag[k] : bag[k] = SAY[k].map(s => [Math.random(), s]).sort((a, b) => a[0] - b[0]).map(q => q[1]); return l[l.length - 1]; };      // never the same one twice till you've heard them all
   let t = 0, talk = 0, deep = 0, down = null, puff = 0;
   const things = () => WORLD.near(C.x, C.y, 6).flatMap(c => c.things || []).filter(q => Math.hypot(q.x0 - C.x, q.y0 - C.y) < 17), quiet = () => { const S = GAME.S; return !S.stars && !S.dead && !S.busted && !MISSIONS.cur && !DEMO.on && !STRESS.on; };
@@ -96,10 +100,10 @@ const SHACK = (() => {
   hooks.step.push(dt => {
     const far = Math.hypot(camX - C.x, camY - C.y); if (far > 90) { deep = 0; down = null; return; }
     if ((puff -= dt) < 0) { puff = 0.28; const q = at(-1.86, -0.86); R3.puff({ x: q.x, y: q.y, z: 4.35, vx: rand(0.1, 0.35), vy: rand(0, 0.2), vz: rand(0.5, 0.8), life: rand(1.6, 2.6), size: 0.16, grow: 0.4, r: 0.6, g: 0.6, b: 0.61, a: 0.2 }); }
-    talk -= dt; if ((t -= dt) > 0) return; t = 0.25; if (!quiet()) return;
+    talk -= dt; if ((t -= dt) > 0) return; t = 0.25; if (!quiet()) return; const f = him(), me = f && SAVE.me === f.n; if (f && !me && (NET.is(f.n) || f.p && f.p.down)) return;      // a friend's him, or he's laying down for a minute
     const n = things().filter(q => q.hit).length, w = where(), was = down; down = n; let k = null;
-    if (was !== null && n > was) k = "broke"; else if (!w) { deep = 0; return; } else if (Math.hypot(car.vx, car.vy) < 8 && (talk < 0 || w > deep && talk < 9)) k = w === 3 ? "porch" : env.hour > 22.5 || env.hour < 5.5 ? "late" : w === 2 ? "yard" : "road";
-    if (!k) return; const s = next(k); if (!HUD.chat(`from inside: "${s}"`, 1.8 + s.length * 0.05)) return; bag[k].pop(); deep = Math.max(deep, w); talk = 13;      // walk farther in and he's got something to say about it right then
+    if (was !== null && n > was) k = "broke"; else if (!w) { deep = 0; return; } else if (Math.hypot(car.vx, car.vy) < 8 && (talk < 0 || w > deep && talk < 9)) k = me ? "home" : w === 3 ? "porch" : env.hour > 22.5 || env.hour < 5.5 ? "late" : w === 2 ? "yard" : "road";
+    if (!k || me && k !== "home") return; const s = next(k); if (!HUD.chat(me ? s : `${f && f.p ? f.n : "from inside"}: "${s}"`, 1.8 + s.length * 0.05)) return; bag[k].pop(); deep = Math.max(deep, w); talk = me ? 40 : 13;      // walk farther in and he's got something to say about it right then
   });
-  return { NAME, C, N, SAY, at, sheet, build, place, raise, where, things };
+  return { NAME, C, N, SAY, POST, at, sheet, build, place, raise, where, things };
 })();
