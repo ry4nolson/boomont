@@ -14,7 +14,7 @@ SHOES = {"hoa": .42, "oils": .17, "young": .3, "girl": .1, "aunt": .14}      # e
 PATCH = {"crawdad": [([-.062, 1.677, .03], [.028, 1.722, .4], [206, 192, 160]), ([-.004, 1.062, 0], [.054, 1.094, .4], [200, 178, 158])]}      # the patch on the hat and the tag on the bib. from, to, color
 # what's on the front of a shirt, since meshy can't spell. picture, from, to, middle height. a gray picture goes on white, one that's see through goes on in its own colors
 PRINT = {"monica": [("monica/christmas.png", -.15, .15, 1.155)], "hunter": [("hunter/curse.png", -.125, .125, 1.17)], "traci": [("traci/trees.png", -.145, .145, 1.08)]}
-SOFT = {"traci", "hunter"}      # bright parts ease off instead of all stopping at the same white, so blond hair and a tie dye shirt keep their stripes. and nothing fixes up their edges, those came clean
+SOFT = {"traci", "hunter", "cop", "cop2", "cop3", "cop4"}      # bright parts ease off instead of all stopping at the same white, so blond hair and a tie dye shirt keep their stripes. and nothing fixes up their edges, those came clean
 SCRAPS = {"monica"}      # has a few loose triangles floating next to the body that need to go
 src, names = sys.argv[1], sys.argv[2:]
 def one(n):

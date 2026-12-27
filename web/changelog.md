@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- four brand new cops. the mustache, one who's already tired of you, a new kid whose uniform doesn't fit, and a guy who's been about to retire for ten years.
 - somebody's roller skating around town. she does spins, she goes backwards, and her wheels light up at night. look for her downtown, on mlk, or by dudd's, HELL and raunchy park.
 - a job calling you doesn't put a line on the road anymore. it looked like the job had already started. you only get a line to places you pick on the map, and nobody calls till you've been driving a while.
 - the big map stays sharp when you zoom in. roads and buildings used to turn to mush. sliding it around is quicker too.
