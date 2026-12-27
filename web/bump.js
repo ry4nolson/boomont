@@ -83,7 +83,7 @@ const BUMP = (() => {
   function scene(v, reach = 0, slack = 0.03) {
     const r = v.len / 2 + 1 + reach, z = v.z || 0, c = carBox(v, v.x, v.y, v.a, 0.12), w = corners(c), all = near(v.x, v.y, r).filter(e => !e.soft && e.z1 > z + 0.2 && e.z0 < z + 1.2).map(e => ({ b: e, r: Math.hypot(e.hw, e.hl) }));
     for (const o of NPC.near(v.x, v.y, r + 6)) if (o !== v && !o.gone && !o.hidden && !(o.isPed && o.down) && Math.abs((o.z || 0) - z) < 2) { const b = o.isPed ? { x: o.x, y: o.y, c: 1, s: 0, hw: 0.45, hl: 0.45 } : carBox(o); all.push({ b, r: Math.hypot(b.hw, b.hl) }); }
-    for (const e of all) { const h = over(c, e.b); e.h = h ? h[2] : 0; } const R = Math.hypot(c.hw, c.hl), homes = query(v.x - r, v.y - r, v.x + r, v.y + r, "buildings").filter(b => !b.gas && !b.thin), was = homes.map(b => w.map(q => inPoly(q[0], q[1], b.p)));
+    for (const e of all) { const h = over(c, e.b); e.h = h ? h[2] : 0; } const R = Math.hypot(c.hw, c.hl), homes = z > 3.5 ? [] : query(v.x - r, v.y - r, v.x + r, v.y + r, "buildings").filter(b => !b.gas && !b.thin), was = homes.map(b => w.map(q => inPoly(q[0], q[1], b.p)));
     return (x, y, a) => {
       let b = null; for (const e of all) { if (Math.hypot(e.b.x - x, e.b.y - y) > e.r + R) continue; b = b || carBox(v, x, y, a, 0.12); const h = over(b, e.b); if (h && h[2] > Math.max(e.h, slack) + 0.0005) return true; }
       return homes.some((q, k) => corners(b = b || carBox(v, x, y, a, 0.12)).some(([m, n], i) => !was[k][i] && inPoly(m, n, q.p)));
@@ -182,8 +182,10 @@ const BUMP = (() => {
   }
   let DT = 1 / 120; const stats = { ghost: 0, freed: 0 };
 
+  // would it be sitting in the wall of an overpass?
+  const railed = (v, x, y) => query(x, y, x, y, "segs").some(s => s.r.z && railWalls(s).some(w => v.z + 0.25 < Math.max(w.t0, w.t1) && v.z + v.ht > Math.min(w.b0, w.b1) && over(carBox(v, x, y), w)));
   // closest spot nearby that's clear, for a car that got itself wedged
-  function open(v, r0 = 1) { for (let r = r0; r < 30; r += 1) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = v.x + Math.cos(a) * r, y = v.y + Math.sin(a) * r; if (!hits(v, x, y, v.a, 0.1) && !inWater(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1) return [x, y]; } return null; }
+  function open(v, r0 = 1) { for (let r = r0; r < 30; r += 1) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = v.x + Math.cos(a) * r, y = v.y + Math.sin(a) * r; if (!hits(v, x, y, v.a, 0.1) && !inWater(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1 && !railed(v, x, y)) return [x, y]; } return null; }
 
   hooks.step.push(dt => { DT = dt; step(dt); });
   return { carBox, pokes, over, round, corners, inside, learn, near, hits, scene, blocked, house, index, clear, addProp, put, take, knock, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };

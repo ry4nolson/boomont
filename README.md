@@ -201,7 +201,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `detour.js` the gps that keeps sending you down pinch-my-ass
 - `audio.js`, `hud.js`, `missions.js`, `nudge.js`
 - `pops.js` where messages go when you're driving on a phone, see "popups"
-- `gore.js` blood on the screen when you're hurt. it starts under 75 health (`FINE`) and a fresh hit throws extra that runs off. it's one flat canvas under the buttons, out of the middle of the screen, drawn again only when it changes. the bar under the little map is the exact number: green, orange under 60, red under 30. a vest gets its own blue bar while you've got one. `node tools/gorecheck.js` checks it at three sizes in about half a minute
+- `gore.js` blood on the screen when you're hurt. it starts under 50 health (`FINE`), which is as far as you heal by yourself (`heal` in game.js: nobody hits you and no cop sees you for 8 seconds, then 4 a second). food, hearts and the hospital do the rest and a fresh hit throws extra that runs off. it's one flat canvas under the buttons, out of the middle of the screen, drawn again only when it changes. the bar under the little map is the exact number: green, orange under 60, red under 30. a vest gets its own blue bar while you've got one. `node tools/gorecheck.js` checks it at three sizes in about half a minute
 - `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. jobs and big places pick their spots first, the small shops fit in around them. big means it's in `BIG` in places.js: a big place, one a job goes through, or somebody's house. a new shop needs nothing. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
 - `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. it's glowing orange for everything. on the minimap purple is a spot you picked and yellow is a job. if a place is in a parking lot or down a dirt road, the route goes in after it, but only close to the end, so nobody gets sent through a lot as a shortcut. the sign says where it's going (`HUD.going`), and no route means no sign. `node tools/guidecheck.js` checks that in about 15 seconds
 - `bump.js` what's solid, what breaks, and how things fall over
@@ -590,7 +590,7 @@ ryan's family suv, with everything done to it that a family suv shouldn't have. 
 
 it's the fastest thing in the game, about 278 mph, and it's supposed to be easy anyway. three numbers in `VEH` do that, and any car can have them:
 
-- `press` is the air pushing down on it, like a wing would. it adds grip and brakes the faster it goes. over 90 mph, a car with `press` also reads the road ahead and eases itself back from the edges, so on the loop you can let go of the wheel.
+- `press` is the air pushing down on it, like a wing would. it adds grip and brakes the faster it goes. over 90 mph, a car with `press` also reads the road ahead and eases itself back from the edges, so on the loop you can let go of the wheel. past 180 it helps you turn, too, if you're already turning that way.
 - `geared` stretches the gears out, so it doesn't run out of them at 160.
 - `fire` is where the flames come out: how far back, how far to the side, how high, how big. they pop when it shifts and when you let off.
 
@@ -851,6 +851,16 @@ elevate() decides three things. where two roads cross without a corner, one goes
 shrink.py can't tell when a hand made freeway link ends up on the wrong side of the road, so `tools/interchange.py` redraws those (i-10 at eastex, i-10 by mlk, cardinal, pine) and spreads the two sides of the freeway apart. run it after shrink.py.
 
 `node tools/drivecheck.js` drives every lane in town the legal way, about 550 km in 8 seconds, and lists walls, steps, low bridges and anything stacked too high. it should say 0 bad spots. run it after any change to the map or to core.js.
+
+## guard rails
+
+every wall on a raised road stops the whole car, not just the middle of it. railWalls() in core.js turns what railsOf() draws into boxes, and hitRails() in game.js does the hitting. come in at an angle and it turns the nose down the road and you slide along. fly over one and nothing stops you. where a wall's still coming up out of the road (under 25 cm) you can hop it.
+
+- the ground up high stops at the outside of the wall. it used to reach 70 cm past, so two highways side by side had a floor between them that you couldn't see, and a car that missed a jump sat there in midair.
+- the point where a ramp splits off kicks you over to whichever road you're mostly on. aim right between them and it stops you.
+- come down sideways on a ramp skinnier than the car is long, and the walls swing it around till it fits.
+
+`node tools/railcheck.js` crashes into rails all over the map about 850 times, then drops 1,200 cars around them like they missed a jump and tries to drive off. `--part 1/3` (and 2/3 and 3/3, at the same time) does a third of it, about a minute each. run it after touching drive(), groundAt() or the rails.
 
 ## places that got added by hand
 

@@ -120,7 +120,7 @@ const GAME = (() => {
     // the body leans a little to the outside of the turn, two degrees at most. plus is right side up
     v.roll += (clamp(v.av * vf * 0.001, -0.035, 0.035) * (sp.two ? 0 : sp.ht > 1.7 ? 1.35 : 1) - v.roll) * Math.min(1, dt * 14);
     v.wheel = (v.wheel || 0) + (steer * Math.max(0.26, lock) - (v.wheel || 0)) * Math.min(1, dt * 20); v.bob = (off && s > 3 ? Math.sin(v.x * 0.5 + v.y * 0.35) * 0.012 : 0) + v.hop;      // grass rolls a little. a road's smooth, any faster wiggle than this reads as the car shaking
-    v.brake = (gas < 0 && vf > 0.5) || hb; hitWalls(v); hitProps(v);
+    v.brake = (gas < 0 && vf > 0.5) || hb; hitRails(v, ox, oy, dt); hitWalls(v); hitProps(v);
   }
   // out both pipes. spec.fire says where they are
   function flames(v, n) {
@@ -141,6 +141,31 @@ const GAME = (() => {
     let bd = Infinity, bx = 0, by = 0, ex = 0, ey = 1; for (let i = 0, n = p.length, j = n - 2; i < n; j = i, i += 2) { const t = segT(x, y, p[j], p[j + 1], p[i], p[i + 1]), cx = lerp(p[j], p[i], t), cy = lerp(p[j + 1], p[i + 1], t), d = (x - cx) ** 2 + (y - cy) ** 2; if (d < bd) { bd = d; bx = cx; by = cy; ex = p[i] - p[j]; ey = p[i + 1] - p[j + 1]; } }
     const D = Math.sqrt(bd), pen = D + 0.02; if (D > 0.01) return [(bx - x) / D, (by - y) / D, pen];      // straight at the closest spot on the wall. square off the wall is wrong next to a corner, that sent you through the building
     const L = Math.hypot(ex, ey) || 1, nx = ey / L, ny = -ex / L; return inPoly(x + nx * pen, y + ny * pen, p) ? [-nx, -ny, pen] : [nx, ny, pen];
+  }
+  // the walls along anything raised, the whole car and not just the middle of it. in the air you go over one if you're above it. (ox, oy) is where the car was, so nobody's too fast to get stopped.
+  // the point where a ramp splits off kicks you over to whichever road you're mostly on. it only stops you dead if you were headed for the hole in between
+  // come down on top of one and it slides you off whichever side most of you is on
+  function hitRails(v, ox, oy, dt) {
+    const near = query(v.x, v.y, v.x, v.y, "segs"), R = Math.hypot(v.len, v.wid) / 2, fast = Math.hypot(v.vx, v.vy); let most = fast * dt + 5 * dt, hard = 0, hx = 0, hy = 0, px = 0, py = 0, wide = 0;
+    for (let it = 0; it < 3; it++) {
+      let hit = false; const [fx, fy] = fwd(v.a), hl = v.len / 2, hw = v.wid / 2;
+      for (const s of near) { if (!s.r.z) continue; for (const w of railWalls(s)) {
+        const dx = v.x - w.x, dy = v.y - w.y, u = dx * w.dx + dy * w.dy, n = dx * w.nx + dy * w.ny, on = Math.abs(fx * w.dx + fy * w.dy), sq = Math.abs(fx * w.nx + fy * w.ny); if (Math.abs(u) > w.hl + R || Math.abs(n) > R + fast * dt + w.hw) continue;
+        const k = clamp((u / w.hl + 1) / 2, 0, 1); if (v.z + 0.25 > lerp(w.t0, w.t1, k) || v.z + v.ht < lerp(w.b0, w.b1, k)) continue;
+        const pu = on * hl + sq * hw + w.hl - Math.abs(u); if (pu <= 0) continue; const was = (ox - w.x) * w.nx + (oy - w.y) * w.ny, side = was < 0 ? -1 : 1, pn = sq * hl + on * hw + w.hw - n * side; if (pn <= 0) continue;
+        const thru = was * n < 0; if (!thru && !BUMP.over(BUMP.carBox(v), w)) continue; if (thru && Math.abs(u) > w.hl) continue;
+        const e = u < 0 ? -1 : 1, tip = (u < 0 ? w.e0 : w.e1) && Math.abs(u) > w.hl && pu < pn && pn > 0.5 && !carriesOn(w, e, near), end = tip && n < 0 && !groundAt(v.x, v.y, v.z).road; if (tip && !end && (n < 0 || px * w.nx + py * w.ny < -0.5)) continue; const nx = end ? w.dx * e : w.nx * side, ny = end ? w.dy * e : w.ny * side, pen = Math.min(end ? pu : pn, Math.max(0, most)); hit = true;
+        if (px * nx + py * ny < -0.5) wide = w; px = nx; py = ny; v.x += nx * pen; v.y += ny * pen; const vn = v.vx * nx + v.vy * ny; if (vn >= 0) continue; v.vx -= vn * nx * 1.1; v.vy -= vn * ny * 1.1; if (-vn > hard) { hard = -vn; hx = v.x - nx * hw; hy = v.y - ny * hw; }
+        if (!end && fast > 2) { let d = angDiff(Math.atan2(w.dx, -w.dy), v.a); if (Math.abs(d) > Math.PI / 2) d -= Math.sign(d) * Math.PI; if (Math.abs(d) < 0.9) v.a += d * Math.min(1, dt * 9); }      // it turns the nose down the road, so you slide along it
+      } }
+      if (!hit) break;
+    }
+    if (wide) { let d = angDiff(Math.atan2(wide.dx, -wide.dy), v.a); if (Math.abs(d) > Math.PI / 2) d -= Math.sign(d) * Math.PI; v.a += clamp(d, -dt * 2, dt * 2); }      // came down sideways on a ramp skinnier than the car is long. both walls push, so it swings around till it fits
+    if (hard > 3) { sparks(hx, hy, v.z + 0.6, 5); impact(v, hard * 0.6); }
+  }
+  // does somebody else's wall pick up where this one quits? then that's a bend and not an end. e is which end, 1 or -1
+  function carriesOn(w, e, near) {
+    const x = w.x + w.dx * w.hl * e, y = w.y + w.dy * w.hl * e; return near.some(s => s.r.z && railWalls(s).some(o => o !== w && Math.abs((x - o.x) * o.nx + (y - o.y) * o.ny) < 0.6 && Math.abs((x - o.x) * o.dx + (y - o.y) * o.dy) < o.hl + 0.6 && ((o.x - x) * w.dx + (o.y - y) * w.dy) * e > 0));
   }
   function hitWalls(v) {
     if (v.z > 3.5) return; const near = query(v.x - 6, v.y - 6, v.x + 6, v.y + 6, "buildings").filter(b => !b.gas && !b.thin); if (!near.length) return;
@@ -179,7 +204,7 @@ const GAME = (() => {
   // still stuck inside something after all that? then you get set down next to it
   let wedge = 0, boxed = 0, ways = 0; const wedgeAt = [0, 0], boxAt = [0, 0];
   function unstick(dt) {
-    if (car === player || S.dead || car.sinking || car.air) { wedge = boxed = ways = 0; return; } const gas = Math.abs(S.pedal || 0) > 0.4;
+    if (car === player || S.dead || car.sinking || car.air && car.air < 5) { wedge = boxed = ways = 0; return; } const gas = Math.abs(S.pedal || 0) > 0.4;
     if (Math.hypot(car.x - wedgeAt[0], car.y - wedgeAt[1]) > 0.8) { wedge = 0; wedgeAt[0] = car.x; wedgeAt[1] = car.y; }
     if (Math.hypot(car.x - boxAt[0], car.y - boxAt[1]) > 3.5) { boxed = ways = 0; boxAt[0] = car.x; boxAt[1] = car.y; }
     if (!gas) return; wedge += dt; boxed += dt; ways |= S.pedal > 0 ? 1 : 2; const box = boxed > 6 && ways === 3;      // gas and reverse both tried for six seconds and you're still in the same spot
@@ -503,17 +528,22 @@ const GAME = (() => {
 
   // hands off the wheel and pointed nearly down the road already: the car straightens out to match it. any real steering turns this off
   function follow(v, turn, dt) {
-    const g = groundAt(v.x, v.y, v.z).seg, s = v.speedF || 0; if (!g || !v.road || v.air || v.drift > 0 || v.rub > 0 || s < 9 || Math.abs(turn) > 0.12) return;
-    let d = angDiff(Math.atan2(g.bx - g.ax, g.ay - g.by), v.a); if (Math.abs(d) > Math.PI / 2) d -= Math.sign(d) * Math.PI; if (Math.abs(d) < 0.3) v.a += d * Math.min(1, dt * 3);
+    const g = groundAt(v.x, v.y, v.z).seg, s = v.speedF || 0; if (!g || !v.road || v.air || v.drift > 0 || v.rub > 0 || s < 9) return; const hand = Math.abs(turn) > 0.12; if (hand && !(v.spec.press && s > 80)) return;
+    let d = angDiff(Math.atan2(g.bx - g.ax, g.ay - g.by), v.a); if (Math.abs(d) > Math.PI / 2) d -= Math.sign(d) * Math.PI; if (Math.abs(d) < 0.3 && !hand) v.a += d * Math.min(1, dt * 3);
     if (!v.spec.press || s < 40) return;      // way too fast to steer by hand the whole time. it looks up the road, and it eases you back in before you're on the rail
     const l = s * 0.16, sx = Math.sin(v.a), sy = -Math.cos(v.a), o = (v.x - g.ax) * -(g.by - g.ay) + (v.y - g.ay) * (g.bx - g.ax), L = Math.hypot(g.bx - g.ax, g.by - g.ay) || 1, up = ((g.bx - g.ax) * sx + (g.by - g.ay) * sy) < 0 ? -1 : 1, side = o / L * up, room = Math.max(0.5, g.r.w / 2 - 3), q = groundAt(v.x + sx * l, v.y + sy * l, v.z).seg;
-    let e = -clamp(side - clamp(side, -room, room), -3, 3) * 0.02; if (q) { let n = angDiff(Math.atan2(q.bx - q.ax, q.ay - q.by), v.a); if (Math.abs(n) > Math.PI / 2) n -= Math.sign(n) * Math.PI; if (Math.abs(n) < 0.35) e += n; } v.a += e * Math.min(1, dt * 5) * clamp((s - 40) / 25, 0, 1);
+    let e = -clamp(side - clamp(side, -room, room), -3, 3) * 0.02; if (q) { let n = angDiff(Math.atan2(q.bx - q.ax, q.ay - q.by), v.a); if (Math.abs(n) > Math.PI / 2) n -= Math.sign(n) * Math.PI; if (Math.abs(n) < 0.35) e += n; } if (hand && e * turn < 0) return;      // past 180 it helps you turn too, if you're already turning that way. a wide line there used to be fine because you'd go right through the point where a ramp splits off
+    v.a += e * Math.min(1, dt * 5) * clamp((s - 40) / 25, 0, 1);
   }
 
   // ---------------------------------------------------------------- one tick
   let clockT = 0;
+  // not while a cop can see you, or one cop could never get you on a fast pet.
+  // leave him alone for a bit and he gets about half of it back. the rest takes food, a heart or the hospital
+  const HALF = 50, REST = 8, HEAL = 4; let hpWas = 100, calm = 0;
+  function heal(dt) { if (player.hp < hpWas || S.stars && S.unseen < 1) calm = 0; else calm += dt; if (calm > REST && player.hp < HALF && !S.dead && !S.busted && !S.out) player.hp = Math.min(HALF, player.hp + HEAL * dt); hpWas = player.hp; }
   function tick(dt) {
-    clockT += dt; NPC.step(dt);
+    clockT += dt; NPC.step(dt); heal(dt);
     if (S.up || S.out) { S.gas = S.st = 0; } else if (car === player) walk(dt); else { const v = car, turn = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), fast = v.rub > 0 ? 0 : clamp((Math.abs(v.speedF || 0) - 11) / 20, 0, 1), st = turn * lerp(1, Math.abs(turn), lerp(0.4, 0.75, fast)), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const to = stop ? 0 : st, was = S.st || 0, rate = dt * (Math.abs(to) < Math.abs(was) || to * was < 0 ? 16 : lerp(13, 4.5, fast)); S.st = was + clamp(to - was, -rate, rate); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 14, dt * 10); if (S.pedal * gas < 0) S.pedal = 0; v.stomp = !!(keys.down || pad.brake > 0.6 || touch.b); if (v.rub > 0) v.rub -= dt; follow(v, turn, dt); drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
     if (car.sig && Math.abs(angDiff(car.a, S.sigA)) > 1 && Math.abs(S.st) < 0.2) car.sig = 0;      // the blinker shuts off after the turn
     for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.sinking || v.trip || v.vx || v.vy || v.vz || v.av || v.hv)) { shaken(v, dt); if (v.mode === "lane" || v.trip) continue; if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
