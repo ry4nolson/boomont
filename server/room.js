@@ -2,8 +2,10 @@
 //
 // playing with friends. this passes messages between the people on the same link, and that's all it does.
 // it keeps nothing, knows nothing about the game, and doesn't trust anybody: it says who a message is from, and drops anything too big or too often.
-// web/net.js is the other half. the game itself is still plain files, cloudflare only runs this for /room/, /save/ and /weather.
+// web/net.js is the other half. the game itself is still plain files, cloudflare only runs this for /room/, /save/ and /weather, plus /count and /numbers/ (count.js).
 import { DurableObject } from "cloudflare:workers";
+import { Count, count } from "./count.js";
+export { Count };
 
 const MOST = 8, WORDS = 700, BYTES = 120, RATE = 45, QUIET = 25000;      // people in a room, longest text, longest position, messages a second, and how long till we figure they're gone
 const KINDS = new Set(["me", "hit", "honk", "sky"]);                       // what people can say to each other
@@ -11,6 +13,7 @@ const KINDS = new Set(["me", "hit", "honk", "sky"]);                       // wh
 export default {
   async fetch(req, env) {
     if (new URL(req.url).pathname === "/weather") return weather(req);
+    if (/^\/(count$|numbers\/)/.test(new URL(req.url).pathname)) return count(req, env);
     if (new URL(req.url).pathname.startsWith("/save/")) return env.SAVES.getByName("all").fetch(req);
     const m = /^\/room\/([a-z0-9]{6,16})$/.exec(new URL(req.url).pathname);
     if (!m) return new Response("nothing here", { status: 404 });

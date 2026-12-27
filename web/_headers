@@ -5,3 +5,9 @@
 # so the two addresses can check on each other before sending anybody over (the top of index.html)
 /carry
   Access-Control-Allow-Origin: *
+
+# the numbers page. nothing on it without the key, but it doesn't need to be in google either
+/numbers
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer

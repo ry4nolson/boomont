@@ -123,6 +123,19 @@ the install button is on the title screen (phones only, till you've opened it on
 
 `node tools/carrycheck.js` moves one from a pretend phone to a pretend computer on a local server. under a minute.
 
+## counting
+
+how many people play, how long, what they're on, and which missions they take, beat or quit. it's tallies and nothing else: no names, no ids, no cookies, no addresses kept. there's no way to look at one person, on purpose, because kids play this.
+
+- `web/count.js` sends them from the game, `site/count.js` from the website, `server/count.js` adds them up, one row a day. days are beaumont days.
+- the phone remembers the last day it played, so it can say "one more person today" without the server knowing it's the same phone.
+- time only counts while somebody's really playing. paused, in another app, or three minutes parked without touching anything doesn't.
+- only the real game counts. your copy, pull request previews, robots and the demo don't. `?count` on a local copy turns it on, for testing.
+- the server only takes what's on its list (`OK`). a new thing to count goes there, in `web/count.js` and on the page. a new mission counts by itself.
+- the page is `/numbers`, and it needs a key on the end of the link. ryan's got it. the repo only has a scrambled copy (`LOCK`), and changing that shuts off the old link.
+
+`node tools/countcheck.js` plays the game against a local server and checks the math. under a minute.
+
 ## when it won't load
 
 one file that never showed up used to leave you on the black screen forever, with nothing saying why. now the page has its own little script (`LOAD`, right in index.html so it can't go missing) that watches everything come down.
@@ -252,6 +265,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `install.js` the home screen icon: the install button, and where to tap on an iphone
 - `move.js` taking your save to another device with a code
 - `update.js` updates and the what's new list, `changelog.md` is the list
+- `count.js` counts how many people play, never who. `numbers.html` is the page that shows it
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `under.js` what the camera does when there's a bridge over you

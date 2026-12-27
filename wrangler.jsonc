@@ -1,6 +1,6 @@
 {
   // the live site. cloudflare serves everything in web/ as plain files, free. the only server code is server/room.js:
-  // one small room for each "play with a friend" link, a shelf for saves on their way to another device, and what the weather's doing. it only runs for /room/, /save/ and /weather.
+  // one small room for each "play with a friend" link, a shelf for saves on their way to another device, what the weather's doing, and the tallies of how many people play (server/count.js). it only runs for /room/, /save/, /weather, /count and /numbers/.
   "$schema": "https://unpkg.com/wrangler/config-schema.json",
   "name": "boomont",
   "main": "server/room.js",
@@ -8,9 +8,9 @@
   // the game's address. the old one (workers_dev) has to stay on: it's posted around, and it's where old saves come from
   "routes": [{ "pattern": "play.boomont.com", "custom_domain": true }],
   "workers_dev": true,
-  "assets": { "directory": "./web", "run_worker_first": ["/room/*", "/save/*", "/weather"] },
-  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "SAVES", "class_name": "Saves" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Saves"] }],
+  "assets": { "directory": "./web", "run_worker_first": ["/room/*", "/save/*", "/weather", "/count", "/numbers/*"] },
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }, { "name": "SAVES", "class_name": "Saves" }, { "name": "COUNT", "class_name": "Count" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }, { "tag": "v2", "new_sqlite_classes": ["Saves"] }, { "tag": "v3", "new_sqlite_classes": ["Count"] }],
   // has to be here, even empty, or cloudflare's build fails on every pull request
   "previews": {}
 }
