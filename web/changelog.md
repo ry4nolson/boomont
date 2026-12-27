@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - you heal by yourself now. get away from the cops, stay out of trouble for a few seconds and you get back up to about half, and the blood goes away. eat something for the rest.
+- cops can't shoot like that anymore. they used to hit you every time, even at a full run. now they take turns, and the faster you're moving the more they miss. that goes for maloo and moon too. hiding behind a car works.
 - blood on the screen when you're hurt. the more there is, the worse off you are, and it stays till you get patched up or eat something. it keeps to the edges so you can still see the road. the health bar under the little map's bigger too, with a heart on it.
 - buttskin brewing is open, in the corner between hyena's and lil' woozy's. pizza, four beers, and a deer that went through the roof head first. stop out front and eat.
 - there's a goth out front of the mall. all black, big boots, 97 degrees. go say hey, and don't ask about the heat.

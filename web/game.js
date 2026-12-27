@@ -346,6 +346,7 @@ const GAME = (() => {
   function spray(back, wide, up) { const [fx, fy] = fwd(player.a); R3.puff({ x: player.x + fx * back + rand(-0.3, 0.3), y: player.y + fy * back + rand(-0.3, 0.3), z: 0.1, vx: rand(-wide, wide), vy: rand(-wide, wide), vz: rand(up / 2, up), life: 0.5, size: 0.1, grow: 0.35, r: 0.7, g: 0.78, b: 0.8, a: 0.45, grav: 9 }); }
 
   // ---------------------------------------------------------------- guns
+  // cops miss a lot, so what they hit by accident only gets scared (people) or scratched (cars)
   // first thing a bullet meets: a wall, a car or a person
   function ray(x, y, z, a, range, self, selfCar) {
     const [dx, dy] = fwd(a); let best = range, what = null;
@@ -359,7 +360,7 @@ const GAME = (() => {
     for (let i = 0; i < (g.pellets || 1); i++) {
       const b = a + (Math.random() - 0.5) * 2 * g.spread * (who.aimK || 1), [d, hit, hx, hy] = ray(x, y, z, b, g.range, who, inCar), n = Math.min(9, Math.ceil(d / 3)); for (let k = 0; k < n; k++) { const t = (k + Math.random()) / n; R3.puff({ x: lerp(x, hx, t), y: lerp(y, hy, t), z: z + 1.3, vx: (hx - x) * 1.5, vy: (hy - y) * 1.5, vz: 0, life: 0.06, size: 0.1, grow: 0, r: 5, g: 3.6, b: 1.6, a: 1, add: 1 }); }
       if (!hit) continue; if (hit === "wall") { sparks(hx, hy, z + 1.2, 3); continue; } const dm = g.dmg * dmgK * (0.8 + Math.random() * 0.4), bfx = Math.sin(b), bfy = -Math.cos(b);
-      if (hit.isPed) hurt(hit, dm, bfx * 7, bfy * 7, who); else { sparks(hx, hy, z + 0.9, 3); SFX.ping(hx, hy); hurtCar(hit, dm * (hit === car ? 0.38 : 0.7), who, null); if (hit === car && who !== player) { if (Math.random() < 0.35) hurt(player, dm * 0.35, 0, 0, who); } else if (who === player) { if (hit.cop) crime(0.2); if (hit.driver && hit !== car && hit.mode === "lane") { hit.panic = 7; if (Math.random() < 0.16) { loosen(hit); eject(hit, true); } } } }
+      if (hit.isPed && who.cop && hit !== player) NPC.scare(hx, hy, 8, 4); else if (hit.isPed) hurt(hit, dm, bfx * 7, bfy * 7, who); else { sparks(hx, hy, z + 0.9, 3); SFX.ping(hx, hy); hurtCar(hit, dm * (hit === car ? 0.38 : who.cop ? 0.2 : 0.7), who, null); if (hit === car && who !== player) { if (Math.random() < 0.35) hurt(player, dm * 0.35, 0, 0, who); } else if (who === player) { if (hit.cop) crime(0.2); if (hit.driver && hit !== car && hit.mode === "lane") { hit.panic = 7; if (Math.random() < 0.16) { loosen(hit); eject(hit, true); } } } }
     }
     if (who === player) { NPC.scare(x, y, 32, 5); let w = 0; for (const p of people) if (!p.down && p !== player && dist(p, src) < 45) w++; crime(w ? 0.07 : 0.015); shake = Math.max(shake, gun === "shotgun" ? 5 : 2); }
   }
@@ -394,7 +395,10 @@ const GAME = (() => {
   // ---------------------------------------------------------------- the law
   function crime(n) { if (S.dead || S.immune || !SAVE.crime) return; const was = S.stars; if (was >= 3) n *= 0.45; else if (was >= 1) n *= 0.75; S.heat = Math.min((S.cap || 5) + 0.95, S.heat + n); S.unseen = 0; S.stars = Math.floor(S.heat); if (S.stars > was) HUD.stars(S.stars); }
   function setStars(n) { S.heat = n ? n + 0.4 : 0; S.stars = n; S.unseen = 0; HUD.stars(n); }
-  function makeCop(p, swat) { Object.assign(p, { cop: 1, walk: 0, hp: swat ? 75 : 45, shirt: swat ? "#15171b" : "#1b2a4a", pants: swat ? "#15171b" : "#141c2e", hair: "#10131c", gun: swat ? "smg" : "pistol", swat, cool: 1, aimK: 1.6 }); return p; }
+  function makeCop(p, swat) { Object.assign(p, { cop: 1, walk: 0, hp: swat ? 75 : 45, shirt: swat ? "#15171b" : "#1b2a4a", pants: swat ? "#15171b" : "#141c2e", hair: "#10131c", gun: swat ? "smg" : "pistol", swat, cool: 1 }); return p; }
+  // where a cop points the gun. the faster you're going the wider they miss, and they take turns: GAP is the least time between any two police shots, by stars
+  const GAP = [1, 0.8, 0.5, 0.36, 0.24, 0.18]; let gapT = 0;
+  function sights(o) { const d = dist(o, car), off = (0.95 + Math.hypot(car.vx, car.vy) * (car === player ? 0.2 : 0.1)) * clamp(d / 14, 0.5, 1.3); return Math.atan2(car.x - o.x, -(car.y - o.y)) + rand(-off, off) / Math.max(d, 3); }
   const COPS = [0, 2, 3, 5, 6, 8]; let copT = 0, blockT = 20, heli = null;
   function spawnCop() {
     for (let i = 0; i < 12; i++) {
@@ -424,7 +428,7 @@ const GAME = (() => {
     if (car === player || ps < 2.5) { if (d < 15 && los) { want = 0; if (Math.abs(sp) < 3 && v.crew > 0) { v.outT = (v.outT || 0) + dt; if (v.outT > 0.35) deploy(v); } } }
     if (Math.abs(sp) < 1.2 && want > 5) v.stuckT = (v.stuckT || 0) + dt; else v.stuckT = Math.max(0, (v.stuckT || 0) - dt); if (v.stuckT > 1.1) { v.rev = 1.1; v.stuckT = 0; }
     let gas = clamp((want - sp) * 0.4, -1, 1), st = clamp(da * 2.3, -1, 1), hb = ad > 0.9 && sp > 13; if (v.rev > 0) { v.rev -= dt; gas = -1; st = -st; hb = false; } drive(v, gas, st, hb, dt);
-    if (S.stars >= 3 && los && d < 34 && (v.cool = (v.cool || 1) - dt) < 0) { v.cool = (v.type === "swat" ? 0.45 : 1) * (S.stars === 3 ? 1.8 : S.stars === 4 ? 1.2 : 0.8); const s = { x: v.x, y: v.y, z: v.z, inCar: v, aimK: 2.2, cop: 1 }; shoot(s, Math.atan2(car.x - v.x, -(car.y - v.y)), "pistol", 0.55); }
+    if (S.stars >= 3 && los && d < 34 && (v.cool = (v.cool || 1) - dt) < 0 && gapT <= 0) { gapT = GAP[S.stars]; v.cool = (v.type === "swat" ? 0.45 : 1) * (S.stars === 3 ? 1.8 : S.stars === 4 ? 1.2 : 0.8); const s = { x: v.x, y: v.y, z: v.z, inCar: v, cop: 1 }; shoot(s, sights(v), "pistol", 0.55); }
   }
   function deploy(v) { v.outT = 0; const [fx, fy] = fwd(v.a); for (let i = 0; i < v.crew; i++) { const k = i ? 1 : -1, p = makeCop(makePerson(v.x - fy * k * (v.wid / 2 + 0.6), v.y + fx * k * (v.wid / 2 + 0.6), { z: v.z, a: v.a }), v.type === "swat"); p.car = v; if (!i && v.who && v.who.cop) p.who = v.who.who; people.push(p); } v.crew = 0; v.driver = 0; SFX.door(v.x, v.y); if (S.stars <= 2) SFX.shout(v); }
   function officer(p, dt) {
@@ -435,13 +439,13 @@ const GAME = (() => {
     else {
       const v = p.car, away = car !== player && Math.hypot(car.vx, car.vy) > 7 && d > 18; if (away && v && !v.dead && v !== car && dist(p, v) < 40 && (!v.driver || v.crew)) { go(v.x, v.y); if (dist(p, v) < 2.6) { p.gone = 1; v.crew = (v.crew || 0) + 1; v.driver = 1; v.cop = 1; v.mode = "cop"; v.siren = 1; } }
       else if (p.hold > 0) { p.hold -= dt; if (d < 14) p.hold = 0; } else if (S.stars <= 2 || d > 13 || !los) { if (car !== player || d > 1.3) go(car.x, car.y); } else if (d < 5) { go(car.x, car.y); mx = -mx; my = -my; sp = 2; }
-      const a = Math.atan2(car.x - p.x, -(car.y - p.y)); if (los && d < 24) { p.a += angDiff(a, p.a) * Math.min(1, dt * 9); p.pose = 1; if (p.cool <= 0 && (S.stars >= 2 && !(S.stars === 2 && d < 5) || p.hold > 0)) { p.cool = p.swat ? 0.28 : 0.8 + Math.random() * 0.5; if (!(car !== player && S.stars < 3 && Math.hypot(car.vx, car.vy) < 2)) shoot(p, a, p.swat ? "smg" : "pistol", 0.55); } } else p.pose = 0;
+      const a = Math.atan2(car.x - p.x, -(car.y - p.y)); if (los && d < 24) { p.a += angDiff(a, p.a) * Math.min(1, dt * 9); p.pose = 1; if (p.cool <= 0 && gapT <= 0 && (S.stars >= 2 && !(S.stars === 2 && d < 5) || p.hold > 0)) { p.cool = p.swat ? 0.28 : 0.8 + Math.random() * 0.5; if (!(car !== player && S.stars < 3 && Math.hypot(car.vx, car.vy) < 2)) { gapT = GAP[S.stars]; shoot(p, sights(p), p.swat ? "smg" : "pistol", 0.55); } } } else p.pose = 0;
       if (d < (car === player ? 1.5 : car.wid / 2 + 2.1) && Math.hypot(car.vx, car.vy) < (car === player ? 4.2 : 1.6) && S.stars <= 3) S.bustNow = 1;
     }
     const l = Math.hypot(mx, my); if (l > 0.1) { let x = p.x + mx * sp * dt, y = p.y + my * sp * dt; const b = buildingAt(x, y); if (b && p.z < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3) - ny * sp * dt; y += ny * (pen + 0.3) + nx * sp * dt; } p.x = x; p.y = y; BUMP.around(p, x + mx * 6, y + my * 6, sp, dt); const g = groundAt(p.x, p.y, p.z); p.z += (g.z - p.z) * Math.min(1, dt * 10); p.phase += dt * sp * 2.6; p.amp = sp > 3 ? 1 : 0.55; if (!p.pose) p.a += angDiff(Math.atan2(mx, -my), p.a) * Math.min(1, dt * 9); } else p.amp *= 0.85;
   }
   function law(dt) {
-    let near = 0, seen = false; for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; if (!v.cop || v === car) continue; copCar(v, dt); const d = dist(v, car); if (v.block && (v.t -= dt) < 0 && NPC.hiddenSpot(v.x, v.y, 8)) v.gone = 1; if (d > 300 || (!v.driver && d > 130 && NPC.hiddenSpot(v.x, v.y, 8))) { v.gone = 1; continue; } if (v.driver && !v.dead) near++; if (S.stars && !seen && canSee(v, 75)) seen = true; }
+    let near = 0, seen = false; gapT -= dt; for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; if (!v.cop || v === car) continue; copCar(v, dt); const d = dist(v, car); if (v.block && (v.t -= dt) < 0 && NPC.hiddenSpot(v.x, v.y, 8)) v.gone = 1; if (d > 300 || (!v.driver && d > 130 && NPC.hiddenSpot(v.x, v.y, 8))) { v.gone = 1; continue; } if (v.driver && !v.dead) near++; if (S.stars && !seen && canSee(v, 75)) seen = true; }
     S.bustNow = 0; for (let i = people.length - 1; i >= 0; i--) { const p = people[i]; if (!p.cop) continue; officer(p, dt); if (p.gone || (dist(p, car) > 120 && NPC.hiddenSpot(p.x, p.y, 5))) { people.splice(i, 1); continue; } if (!p.down) { near += 0.4; if (S.stars && !seen && canSee(p, 40)) seen = true; } }
     if (S.stars && !S.dead && !S.busted) {
       if ((copT -= dt) < 0 && near < COPS[S.stars] * (S.copK ?? 1)) { copT = S.stars === 1 ? 2.4 : 1.3; spawnCop(); } if (S.stars >= 3 && (blockT -= dt) < 0) blockT = roadblock() ? 24 : 2;
@@ -453,7 +457,7 @@ const GAME = (() => {
   }
   function flyHeli(dt) {
     const h = heli, tx = h.leave ? h.x + 300 : car.x - car.vx * 0.2 + Math.cos(clockT * 0.35) * 17, ty = h.leave ? h.y - 300 : car.y + Math.sin(clockT * 0.35) * 17; h.vx += clamp((tx - h.x) * 0.9 - h.vx * 1.15, -24, 24) * dt; h.vy += clamp((ty - h.y) * 0.9 - h.vy * 1.15, -24, 24) * dt; const s = Math.hypot(h.vx, h.vy); if (s > 46) { h.vx *= 46 / s; h.vy *= 46 / s; } h.x += h.vx * dt; h.y += h.vy * dt; const face = s > 5 ? Math.atan2(h.vx, -h.vy) : Math.atan2(car.x - h.x, -(car.y - h.y)); h.a += angDiff(face, h.a) * Math.min(1, dt * 2); h.tilt = -Math.min(0.35, s * 0.009); h.z += ((env.camMode >= 2 ? 30 : 24) + (car.z || 0) - h.z) * dt;
-    const k = Math.min(1, dt * 1.9); h.sx += (car.x + car.vx * 0.25 - h.sx) * k; h.sy += (car.y + car.vy * 0.25 - h.sy) * k; if (S.stars >= 4 && !h.leave && (h.cool -= dt) < 0 && Math.hypot(h.sx - car.x, h.sy - car.y) < 7) { h.cool = 0.42; const s2 = { x: h.x, y: h.y, z: car.z || 0, h: 0 }, a = Math.atan2(car.x - h.x, -(car.y - h.y)); SFX.shot("pistol", h.x, h.y); if (Math.random() < 0.4) car === player ? hurt(player, 6, 0, 0, s2) : hurtCar(car, 5, null); sparks(car.x + rand(-2, 2), car.y + rand(-2, 2), (car.z || 0) + 0.3, 4); }
+    const k = Math.min(1, dt * 1.9); h.sx += (car.x + car.vx * 0.25 - h.sx) * k; h.sy += (car.y + car.vy * 0.25 - h.sy) * k; if (S.stars >= 4 && !h.leave && (h.cool -= dt) < 0 && Math.hypot(h.sx - car.x, h.sy - car.y) < 7) { h.cool = 0.42; const s2 = { x: h.x, y: h.y, z: car.z || 0, h: 0 }, a = Math.atan2(car.x - h.x, -(car.y - h.y)); SFX.shot("pistol", h.x, h.y); if (Math.random() < 0.4 / (1 + Math.hypot(car.vx, car.vy) * 0.12)) car === player ? hurt(player, 6, 0, 0, s2) : hurtCar(car, 5, null); sparks(car.x + rand(-2, 2), car.y + rand(-2, 2), (car.z || 0) + 0.3, 4); }
     if (h.leave && dist(h, car) > 330) heli = null;
   }
   hooks.frame.push((dt, night) => { R3.drawHeli(heli); if (heli && !heli.leave) { const k = 0.5 + night * 1.5; R3.light(heli.sx, heli.sy, 11, 3 * k, 3.2 * k, 3.6 * k); R3.glow(heli.x + Math.sin(heli.a), heli.y - Math.cos(heli.a), heli.z + 0.5, 1.8, 3, 3.2, 3.8); if (night > 0.3) for (let i = 1; i < 14; i++) { const t = i / 14; R3.haze(lerp(heli.x, heli.sx, t), lerp(heli.y, heli.sy, t), lerp(heli.z, car.z || 0, t), 0.9 + t * 5, 0.035, 0.038, 0.045); } } });
