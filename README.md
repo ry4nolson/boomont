@@ -150,7 +150,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 
 - day and night, storms, wet roads, headlights and street lights, bloom, shadows. three.js. models and textures are generated in code, the ground is real aerial photos.
 - on foot, carjacking, fists and guns, car damage and fire, up to five stars, cruisers, roadblocks, swat, a helicopter, busted and wasted.
-- paint shops clear your stars. pawn shops sell guns. both sit where osm says those businesses are.
+- paint shops clear your stars. pawn shops sell guns, four of them, the blue dots with a pistol on the map. both sit where osm says those businesses are. the pawn shops are on the map with cops off too, and tell you to turn on "cops and missions" if you stop at one. `node tools/guncheck.js` tests that.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
 - twelve missions. eight come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage. action shots, past due, clean getaway and bad hair day are made up. how they work is under "the missions".
@@ -1126,7 +1126,7 @@ monica's the dispatcher on the radio, out of meshy. pull.js with `SIZE=2048`, lo
 
 hunter and traci are out of meshy too, same steps and same numbers as monica, plus `tall` in odd.json: 1.85 for hunter with the hat on, 1.575 for traci, who's 5'2. the shirts are `PRINT` again, in color this time. traci's only in town, that's the `"town": 1`. names in `SOFT` in locals.py get less shading painted on the face, and their picture gets cleaned up off the full size one so there's no dark streaks.
 
-aaron's the same again: `tall` is 1.8 with the hat, and `skin` is `Bone_025` and `Bone_023` for his forearms, `Bone_018` and `Bone_021` for his shins. he's in `SUN` in locals.py, which takes the face down a notch so it doesn't go white in the sun, and brings his eyes out.
+aaron's the same again: `tall` is 1.8 with the hat, and `skin` is `Bone_025` and `Bone_023` for his forearms, `Bone_018` and `Bone_021` for his shins. he's in `SUN` in locals.py, which takes the face down a notch so it doesn't go white in the sun, and brings his eyes out. his arms are too short to cross over that jacket, so `build` in people.js gives him hands on hips. it works that out for anybody new. look at them in all four poses, from the front and the side.
 
 everybody gets some light bounced back up off the ground in the daytime (`o.folk` in shaders.js). take it out and the whole town has a beard at noon. it's off at night, faces were fine there.
 

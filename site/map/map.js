@@ -4,7 +4,7 @@
 {
   const $ = id => document.getElementById(id), HERE = document.currentScript.src, clamp = (v, a, b) => v < a ? a : v > b ? b : v, calm = matchMedia("(prefers-reduced-motion: reduce)");
   const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif', ROAD = ["#ffb35c", "#f0a65a", "#cfc7b4", "#bdb6a6", "#a9a498", "#c08c56", "#807d76", "#55534d"], THICK = [3.2, 2.8, 2.3, 1.9, 1.6, 1.3, 0.9, 0.5];      // the same colors as the map in the game
-  const KIND = { food: ["#ff8f4a", "food"], wash: ["#5fd4ec", "car wash"], spray: ["#5fd08a", "paint and body"], booth: ["#ff6fae", "photo booth"], hoops: ["#ff9a3c", "hoops"], fight: ["#e8563a", "a bar. mind the parking lot"], ink: ["#58c7a0", "tattoos"], show: ["#9d86ff", "live music"], movie: ["#ff6a5c", "movies"], fair: ["#ffc83a", "the fair"] };
+  const KIND = { food: ["#ff8f4a", "food"], wash: ["#5fd4ec", "car wash"], spray: ["#5fd08a", "paint and body"], booth: ["#ff6fae", "photo booth"], hoops: ["#ff9a3c", "hoops"], fight: ["#e8563a", "a bar. mind the parking lot"], ink: ["#58c7a0", "tattoos"], show: ["#9d86ff", "live music"], movie: ["#ff6a5c", "movies"], fair: ["#ffc83a", "the fair"], pawn: ["#7db7ff", "guns"] };
   const HELL = typeof Path2D === "function" && new Path2D("M0 0h15v71h-15zM35 0h15v71h-15zM14 28.8h22v13.5h-22zM60 0h15v71h-15zM74 0h36v13.5h-36zM74 28.8h31v13.5h-31zM74 57.5h36v13.5h-36zM120 0h15v30.9h-15zM134 19.9h32.5v11h-32.5zM120 40.1h15v30.9h-15zM134 60h36v11h-36z");      // same shape as the sign on the front page
 
   // ---------------------------------------------------------------- getting it
