@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- there's a guy dancing on college dropout, right by the corner with nachos. he's got a boombox and one song. honk at him.
 - four people asked to be in the game, so they're in it. one's getting a picture with hot flash. one's waiting on a tattoo at that's permanent. one's by the port anger sign, counting ones. the other one works everywhere. you'll see.
 - there's an exit off i-10 south at washyursister now, right past the bridge. it goes around behind twinkletoe flix. you used to be stuck on there till loop 409.
 - ride a motorcycle through the grass under loop 409 and there's no spotlight on the ground behind you anymore. it was dust.

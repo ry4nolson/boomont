@@ -68,7 +68,7 @@ const SKATES = (() => {
   const spun = (q, x, y, z) => { const [a, b, c, w] = q, u = 2 * (b * z - c * y), v = 2 * (c * x - a * z), n = 2 * (a * y - b * x); return [x + w * u + b * n - c * v, y + w * v + c * u - a * n, z + w * n + a * v - b * u]; };
   // puts it on their bones. it all goes by how long their legs are, so anybody fits
   function bend(p, a, setQ, aim, { T, P, h, two }) {
-    const g = p.roll, J = P.J; if (!g) return; a.mix = 1; const u = (J[49] - J[55]) / 0.703, k0 = J[1] / FOLK.data.hips, lift = RIDE * size(J), on = l => { const q = LOOK[l.n](l.t, g.w, l.T || 1); return l.flip ? mirror(q) : q; };
+    const g = p.roll || p.groove, J = P.J; if (!g) return; a.mix = 1; const u = (J[49] - J[55]) / 0.703, k0 = J[1] / FOLK.data.hips, lift = g.looks ? 0 : RIDE * size(J), on = l => { const q = (g.looks || LOOK)[l.n](l.t, g.w, l.T || 1); return l.flip ? mirror(q) : q; };
     let q = on(g.now); if (g.was && g.mix < 1) { const o = on(g.was), e = ease(g.mix); q = q.map((v, i) => lerp(o[i], v, e)); } const [hx, drop, hz, lean, turn, roll, nod, look] = q, set = (b, x, y, z) => { const r = tip(x, y, z); setQ(b, ...r); return r; };
     const at = [J[0] + hx * u, J[1] + lift - drop * u, J[2] + hz * u]; for (let e = 0; e < 3; e++) h[e] = (at[e] - J[e]) / k0;
     const q0 = set(0, lean * 0.45, turn * -0.4, roll * 0.5); set(1, lean * 0.65, turn * 0.1, roll * 0.7); set(2, lean * 0.88, turn * 0.6, roll); for (const b of [3, 6, 11]) set(b, lean, turn, roll); const see = look + (g.see || 0); set(4, lean * 0.7 + nod * 0.5, turn * 0.6 + see * 0.4, roll * 0.5); set(5, lean + nod, see, 0);

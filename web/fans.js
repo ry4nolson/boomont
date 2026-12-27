@@ -1,4 +1,4 @@
-// four people who asked to be in the game, so they are. the temp, who has every job in town. somebody taking pictures of herself with the big hydrant, somebody waiting on a tattoo, and
+// people somebody asked for. four of them asked to be in the game themselves, so they are. the temp, who has every job in town. somebody taking pictures of herself with the big hydrant, somebody waiting on a tattoo, and
 // a guy in port anger who keeps losing count. nobody's name is in here. the bodies come out of tools/crew/fans.py. one more person is one more entry in ALL.
 "use strict";
 const FANS = (() => {
@@ -11,6 +11,12 @@ const FANS = (() => {
   function brim(m, y, z, w, out, drop, part) { const N = 12, row = (r, dy) => Array.from({ length: N + 1 }, (_, i) => { const t = (i / N - 0.5) * Math.PI; return [Math.sin(t) * w, y + dy - drop * Math.cos(t) * r - Math.abs(Math.sin(t)) ** 2 * 0.012, z + Math.cos(t) * (0.02 + out * r)]; }); const a = row(0, 0), b = row(1, 0), c = row(1, -0.006), d = row(0, -0.006), up = [0, y - 9, z], dn = [0, y + 9, z]; for (let i = 0; i < N; i++) { m.quad(a[i], a[i + 1], b[i + 1], b[i], part, up); m.quad(d[i], d[i + 1], c[i + 1], c[i], part, dn); m.quad(b[i], b[i + 1], c[i + 1], c[i], part, HEAD); } }
   const MAKE = {
     cap: { b: 5, f(m) { dome(m, 1.32, 1.42, CLOTH, 20, 7, 1.23); brim(m, HEAD[1] + 0.022, HEAD[2] + 0.095, 0.1, 0.1, 0.026, CLOTH); m.box(0, HEAD[1] + 0.132, HEAD[2], 0.014, 0.008, 0.014, CLOTH); } },
+    // a headband and sunglasses. it's sized to the polo guy's head
+    party: { b: 5, f(m) {
+      const X = -0.008, N = 28, B = RGB(4, 4, 6), at = (t, k, y) => [X + Math.sin(t) * (0.0955 + k), y, -0.002 + Math.cos(t) * (0.1035 + k)], tilt = t => 1.682 + Math.cos(t) * 0.008; m.loft([[-0.002, -0.018], [0.0035, -0.015], [0.005, 0], [0.0035, 0.015], [-0.002, 0.018]].map(([k, y]) => Array.from({ length: N }, (_, i) => at(i / N * TAU, k, tilt(i / N * TAU) + y))), CLOTH, false);
+      for (const s of [-1, 1]) { const lens = (d, k) => Array.from({ length: 14 }, (_, i) => { const a = i / 14 * TAU, c = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.65, n = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.65, x = s * (0.036 + c * 0.029 * k); return [X + x, 1.6235 + n * 0.0215 * k - Math.max(0, -n) * Math.abs(x) * 0.04, 0.1165 + d - x * x * 3.4]; }); m.loft([lens(-0.004, 1), lens(0.003, 1), lens(0.0045, 0.9)], P.black); m.loft([lens(0.0045, 0.86), lens(0.009, 0.8)], RGB(6, 10, 16)); const side = [[0.063, 1.63, 0.1], [0.085, 1.632, 0.06], [0.097, 1.632, 0.0], [0.097, 1.622, -0.03]]; m.loft(side.map(([x, y, z]) => [[-0.0025, -0.005], [0.0025, -0.005], [0.0025, 0.005], [-0.0025, 0.005]].map(([u, v]) => [X + s * x + u, y + v, z])), B); }
+      m.box(X, 1.626, 0.115, 0.022, 0.006, 0.006, B);
+    } },
     hardhat: { b: 5, f(m) { dome(m, 1.38, 1.44, P.paint, 22, 7); brim(m, HEAD[1] + 0.02, HEAD[2] + 0.1, 0.115, 0.05, 0.008, P.paint); for (const x of [-0.03, 0, 0.03]) m.loft([-0.8, -0.4, 0, 0.4, 0.8].map(t => { const y = HEAD[1] + Math.cos(t) * 0.107 * 1.38, z = HEAD[2] + Math.sin(t) * 0.108 * 1.38, d = x ? -0.006 : 0; return [[x - 0.007, y - 0.004 + d, z], [x + 0.007, y - 0.004 + d, z], [x + 0.007, y + 0.008 + d, z], [x - 0.007, y + 0.008 + d, z]]; }), P.paint); } },
     // money. it's all ones
     cash: { b: 14, f(m) { const C = [-0.358, 0.818, 0.011], D = [-0.282, -0.941, 0.188], N = [0.959, -0.277, 0.055], Z = [0.000, 0.196, 0.981]; for (let i = 0; i < 11; i++) { const a = (i / 10 - 0.5) * 1.7, up = (i - 5) * 0.0018, c = Math.cos(a), s = Math.sin(a), at = (u, v, h) => C.map((o, e) => o + D[e] * (u * c + v * s) + Z[e] * (v * c - u * s) + N[e] * (up + h)), K = [i & 1 ? RGB(20, 24, 17) : RGB(24, 27, 20), RGB(12, 19, 11), RGB(21, 25, 18), RGB(9, 14, 8)], R = [[0.032, 0.025, 0.181], [0.026, 0.035, 0.171], [0.021, 0.042, 0.164], [0.012, 0.085, 0.121], 0];
@@ -85,6 +91,23 @@ const FANS = (() => {
         ["i cut my own hair. in the dark.", "best one i ever got."],
       ],
     },
+    // the dancing guy on college dropout. his moves, his song and the boombox are in groove.js. body's one that's always here, so there's nothing to load
+    groove: {
+      as: { who: "polo", shirt: "#dd7a17", pants: "#cbc5b6", hair: "#8f8a84", tall: 1, wide: 1, bend: GROOVE.bend, gear: ["party", "#e0301e"] }, home: 1, each: GROOVE.step, name: "the dancing guy", from: 9, to: 23, spots: [{ n: "college dropout", ...GROOVE.SPOT }],
+      bits: [
+        ["best day of my life.", "yesterday was too."],
+        ["i'm not late for anything.", "this is where i was going."],
+        ["that one's called the lawn mower.", "you've got to pull it twice."],
+        ["nobody asked me to.", "that's the best part."],
+        ["honk if you've got a request.", "i only know the one song. i know it GOOD."],
+        ["a guy rolled his window down to yell at me once.", "he yelled \"GET IT.\""],
+        ["you can dance in a car, you know.", "i can see your shoulders. go on."],
+        ["they named it college dropout.", "so i teach out here. it's free."],
+        ["eight batteries.", "only bill i like paying."],
+        ["it's a hundred and two out here.", "a hundred and nine with the spins."],
+        ["bad day? stand right there.", "ok. now move your left foot. see?"],
+      ],
+    },
     locs: {
       as: { who: "locs", sub: "gym", shirt: "#1c1d20", pants: "#1d1e22", hair: "#15110f", tall: 0.98, wide: 1, bend: count, gear: ["cash", "#ffffff"] }, from: 9, to: 22, spots: [{ n: "port anger", x: 851.5, y: 3042.8, a: -2.8 }],
       bits: [
@@ -101,7 +124,7 @@ const FANS = (() => {
 
   // ---------------------------------------------------------------- them being there
   let lx = 0, ly = 0, jump = 0, lookT = 0; const seen = new Set(), deal = l => l.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]), near = l => l.reduce((a, b) => Math.hypot(b.x - camX, b.y - camY) < Math.hypot(a.x - camX, a.y - camY) ? b : a);
-  for (const k in ALL) { const F = ALL[k]; F.p = F.s = F.play = null; F.rest = 0; F.bag = []; hooks.ready.push(() => FOLK.lend(F.as.who, F.as.sub, () => near(F.spots))); }      // the body comes down when you get close
+  for (const k in ALL) { const F = ALL[k]; F.p = F.s = F.play = null; F.rest = 0; F.bag = []; if (!F.home) hooks.ready.push(() => FOLK.lend(F.as.who, F.as.sub, () => near(F.spots))); }      // the body comes down when you get close
   const here = F => F.p && people.includes(F.p) && !F.p.down;
   function drop(F) { const i = F.p ? people.indexOf(F.p) : -1; if (i >= 0 && !F.p.down) people.splice(i, 1); F.p = F.s = F.play = null; }
   function stand(F, s) { const p = F.p = makePerson(s.x, s.y, { shirt: s.shirt, pants: "#26272c", ...F.as, ...s.gear ? { gear: s.gear } : {}, job: "stand", look: s.a, a: s.a, oils: F.as.who }); F.s = s; p.home = [s.x, s.y]; p.was = p.hp; people.push(p); F.rest = 0; F.hi = 0; }      // oils.js knows how to stand somewhere, run from a car and walk back
@@ -117,7 +140,7 @@ const FANS = (() => {
       if (!F.p && open && d < 200 && unseen(s)) stand(F, s);
     }
     if (!here(F)) { F.play = null; return; } const p = F.p, w = { shirt: F.s.shirt, pants: "#26272c", ...F.as }; p.hush = !F.play || !!p.bend; p.shirt = w.shirt; p.pants = w.pants; if (p.body) { p.body.hair = w.hair; if (F.way) p.body.way = F.way; }
-    if (F.as.prop) p.prop = p.off ? "" : F.as.prop; p.shed = p.off && p.gear && p.gear[0] === "cash" ? p.gear : 0; if (p.off) { F.play = null; F.rest = 4; return; }
+    if (F.each) F.each(p, F.s, dt); if (F.as.prop) p.prop = p.off ? "" : F.as.prop; p.shed = p.off && p.gear && p.gear[0] === "cash" ? p.gear : 0; if (p.off) { F.play = null; F.rest = 4; return; }
     const d = D(p, car), busy = S.stars || S.dead || S.busted || MISSIONS.cur || BOOTH.on || GAME.shop;
     if (!F.play) { if (d < (car === player ? 7 : 11) && Math.hypot(car.vx, car.vy) < 7 && !busy && F.rest <= 0 && !POPS.few()) F.play = { l: bit(F), i: 0, t: 0 }; return; }
     if (busy || d > 22) { F.play = null; F.rest = 8; return; } if (HUD.cut && F.play.i && F.play.t > 0) { F.play.i--; F.play.t = 0; } if ((F.play.t -= dt) > 0) return;
