@@ -7,7 +7,7 @@ const BUTCH = (() => {
   // u is east, n is north, from the fifty yard line
   const C = { x: -3835, y: -2560 }, at = (u, n) => ({ x: C.x + u, y: C.y - n }), rel = p => [p.x - C.x, C.y - p.y], L = 50 * YD, E = 60 * YD, W = 26.65 * YD, GATE = [-3643.1, -2431.3], STATUE = at(0, -71), BOARD = { u: 69, w: 17, h: 8.5, y: 5 };
   const PURPLE = [0.2, 0.07, 0.36], GOLD = [1, 0.72, 0.1], LIT = [3.4, 2.2, 0.2], WHT = [0.95, 0.94, 0.9], CON = [0.72, 0.71, 0.68], ST = [0.55, 0.57, 0.6], BK = [0.05, 0.055, 0.06], TEAL = [0.05, 0.4, 0.42], dim = (c, k) => c.map(v => v * k);
-  const R = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]].flatMap(([u, n]) => { const p = at(u, n); return [p.x, p.y]; }), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const R = (a, b, c, d) => [[a, d], [b, d], [b, c], [a, c]].flatMap(([u, n]) => { const p = at(u, n); return [p.x, p.y]; }), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
   // ---------------------------------------------------------------- before the map gets indexed. a road clear across from the feeder to south major, with the lot on it
   function build(map) {
