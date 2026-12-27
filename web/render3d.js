@@ -155,12 +155,12 @@ const R3 = (() => {
     pA = mk(false); pB = mk(true); pC = mk(true); pC.mesh.layers.set(4);
   }
   function stepParticles(dt) {
-    let n = 0;
+    let n = 0; const shade = lerp(1, 0.3, clamp(UNDER.k, 0, 1));      // dust and smoke are in the shade too when you're under a bridge. without this it looks like a spotlight on the ground behind you
     for (let i = 0; i < parts.length; i++) {
       const p = parts[i]; p.t += dt; if (p.t >= p.life) continue; parts[n++] = p;
       if (p.leaf) { p.vx += Math.sin(p.t * 5 + p.rot) * dt * 2.4; p.vy += Math.cos(p.t * 4.1 + p.rot * 2) * dt * 2; if (p.z < 0.2) p.vx = p.vy = p.vz = 0; } const f = Math.exp(-(p.drag || 0) * dt); p.vx *= f; p.vy *= f; p.vz = p.vz * f - (p.grav || 0) * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.z < 0.05 && p.grav) { p.z = 0.05; p.vz *= -0.35; p.vx *= 0.6; p.vy *= 0.6; }
       const k = p.t / p.life, a = p.a * (p.add ? 1 - k : Math.min(1, k * 8) * (1 - k)), s = p.size + p.grow * p.t;
-      if (p.add) pushP(pB, pnB++, p.x, p.z, p.y, s, p.r, p.g, p.b, a, 1); else pushP(pA, pnA++, p.x, p.z, p.y, s, p.r, p.g, p.b, a, i % 7 * 0.13);
+      const lit = p.r > 1 ? 1 : shade; if (p.add) pushP(pB, pnB++, p.x, p.z, p.y, s, p.r, p.g, p.b, a, 1); else pushP(pA, pnA++, p.x, p.z, p.y, s, p.r * lit, p.g * lit, p.b * lit, a, i % 7 * 0.13);
     }
     parts.length = n;
   }
