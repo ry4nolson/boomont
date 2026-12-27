@@ -222,7 +222,7 @@ const TRAFFIC = K => {
   // lost: slow, brakes for nothing, blinker's been on since tuesday
   // nobody texts on a motorcycle, so those are only ever late, and the fast ones usually are. a golf cart can only be lost
   const BAD = 0.14;
-  function oddball(a) { if (a.spec.mass > 3 || Math.random() > (a.type === "badidea" ? 0.45 : BAD)) return; const t = a.spec.slow ? 1 : a.spec.bike ? 0 : Math.random(); a.nuts = t < 0.5 ? "late" : t < 0.8 ? "phone" : "lost"; a.temper = a.nuts === "late" ? 1 : a.nuts === "lost" ? 0 : a.temper; a.oddT = rand(2, 7); a.wrong = Math.random() < 0.5 ? 1 : -1; }
+  function oddball(a) { if (a.spec.sway || a.spec.mass > 3 || Math.random() > (a.type === "badidea" ? 0.45 : BAD)) return; const t = a.spec.slow ? 1 : a.spec.bike ? 0 : Math.random(); a.nuts = t < 0.5 ? "late" : t < 0.8 ? "phone" : "lost"; a.temper = a.nuts === "late" ? 1 : a.nuts === "lost" ? 0 : a.temper; a.oddT = rand(2, 7); a.wrong = Math.random() < 0.5 ? 1 : -1; }
   const honk = (a, d) => { if ((a.hornT || 0) > clock) return; a.hornT = clock + rand(3, 7); SFX.horn(a, d); };
   // they looked down. what they'd have stopped for doesn't count till they look up. most look up just in time and stand on it. people on foot always get seen
   function eyes(a, sf, stop) {
@@ -235,6 +235,8 @@ const TRAFFIC = K => {
     for (const q of near(a.x + fx * 70, a.y + fy * 70, 90)) { if (q === a || q === o.who) continue; const dx = q.x - a.x, dy = q.y - a.y, al = dx * fx + dy * fy, la = -dx * fy + dy * fx; if (Math.abs(la) < l.r.w && al > -8 && al < (Math.sin(q.a) * fx - Math.cos(q.a) * fy < 0 && !q.parked ? 150 : (o.s - sf) + 40)) return; }
     const e = o.who, to = -(e.x - a.x) * fy + (e.y - a.y) * fx + a.sh - (a.wid + e.wid) / 2 - 0.9; if (off(l) + to < a.wid / 2 - l.r.w / 2) return; a.around = e; a.to = to; a.swing = clock + 7; honk(a, 0.5);
   }
+  // swangin. a slab with nobody in front of it drifts from one side of its lane to the other, nice and slow
+  const swang = a => Math.sin(clock * 1.15 + a.id) * a.spec.sway;
   const wander = a => { const s = Math.sin(clock * 0.8 + a.id * 1.7) * 0.6 + Math.sin(clock * 0.31 + a.id) * 0.5; return s * (a.text > 0 ? 1.1 : 0.55); };
   // what they feel like doing right now. runs when they look around, not every step
   function whim(a, sf, stop, t) {
@@ -282,7 +284,7 @@ const TRAFFIC = K => {
     if (a.around) { const o = a.around, dx = o.x - a.x, dy = o.y - a.y, al = dx * Math.sin(a.a) - dy * Math.cos(a.a); if (al < -(a.len + o.len) / 2 - 0.5 || Math.hypot(dx, dy) > 24 || o.gone) { a.around = null; a.to = 0; } }
 
     // the wheel. aim at a spot down the line and turn the front tires toward it
-    const want = pulled ? Math.max(0, l.r.w / 2 - a.wid / 2 - 0.2 - off(l)) : a.around ? a.to : a.nuts === "phone" && !a.work && a.v > 4 ? wander(a) : 0, most = a.back ? a.v * 0.7 : a.swing ? 3 : a.around ? a.v * 0.45 : Math.min(1.8, a.v * 0.24), rate = clamp((want - a.sh) * 1.1, -most, most); a.shv = (a.shv || 0) + (rate - (a.shv || 0)) * Math.min(1, dt * 4); a.sh += a.shv * dt;
+    const want = pulled ? Math.max(0, l.r.w / 2 - a.wid / 2 - 0.2 - off(l)) : a.around ? a.to : a.nuts === "phone" && !a.work && a.v > 4 ? wander(a) : a.spec.sway && !a.work && !lead && a.v > 5 ? swang(a) : 0, most = a.back ? a.v * 0.7 : a.swing ? 3 : a.around ? a.v * 0.45 : Math.min(1.8, a.v * 0.24), rate = clamp((want - a.sh) * 1.1, -most, most); a.shv = (a.shv || 0) + (rate - (a.shv || 0)) * Math.min(1, dt * 4); a.sh += a.shv * dt;
     const fx = Math.sin(a.a), fy = -Math.cos(a.a), wb = a.len * 0.58; let rx = a.x - fx * a.len * REAR, ry = a.y - fy * a.len * REAR; const ld = clamp(a.v * 0.42 + wb * 0.7, wb * 0.9, 16), q = loc(P, a.s + ld, a.pi), sh = a.sh + a.shv * ld / Math.max(3, a.v), tx = q.x - q.hy * sh - rx, ty = q.y + q.hx * sh - ry;
     // something this short could whip around on its own nose, so it doesn't get all the wheel it's got
     const al = angDiff(Math.atan2(tx, -ty), a.a), full = Math.min(0.66, Math.atan(wb * 7.5 / Math.max(1, a.v * a.v)), a.len < 3 ? Math.atan(wb * 1.6 / Math.max(1, a.v)) : 1), aim = Math.abs(al) > 1.5 ? full * Math.sign(al) : clamp(Math.atan2(2 * wb * Math.sin(al), Math.max(1, Math.hypot(tx, ty))), -full, full); a.wheel = (a.wheel || 0) + clamp(aim - (a.wheel || 0), -dt * 2.6, dt * 2.6) * Math.min(1, 0.25 + a.v * 0.5);
