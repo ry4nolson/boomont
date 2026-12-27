@@ -1,4 +1,5 @@
-# puts a boomont pd uniform on somebody who's already in the game: python3 cop.py <web> [name ...]     needs numpy, scipy, pillow, trimesh, embreex and meshoptimizer
+# puts a boomont pd uniform on somebody who's already in the game: python3 cop.py <web> [name ...]
+# or takes one of ryan's cops out of meshy, who came dressed, and swaps the badge and the patches meshy made up for ours: python3 cop.py <web> cop=<pack.mjs out dir> ...     needs numpy, scipy, pillow, trimesh, embreex and meshoptimizer
 # reads the packed people (people.json and crew/), writes cop and swat into people.json and cop2, cop3, cop4 into crew/. the cloth gets painted by where it is on the body,
 # and the collar, belt, badge and the rest are little shapes laid on whatever the body does there, so it works on anybody.
 import base64, json, os, sys, numpy as np
@@ -11,13 +12,16 @@ WEB = sys.argv[1]
 B = ["hips", "spine1", "spine2", "spine3", "neck", "head"] + [b + s for s in "LR" for b in ["shoulder", "upper", "fore", "hand", "fingers"]] + [b + s for s in "LR" for b in ["thigh", "shin", "foot", "toe"]]
 # base: whose body. belt: how high it sits, front and back. neck: where cloth stops, front and back. sleeve: how far down the upper arm it goes (1 is the elbow). shoe: ankle height
 CAST = {
-    "cop":  dict(base="boss", sex="male", belt=(.90, .93), neck=(1.475, 1.50), shoe=.07, tee=1, shades=1, eye=1.628, off=.007, mic=.66, hair=[1.5, 1.35, 1.15, 10]),
-    "cop2": dict(base="tank", sex="female", belt=(.955, .985), neck=(1.40, 1.47), shoe=.085, collar=1, legs=(.30, .012)),
-    "cop3": dict(base="gym", sex="male", belt=(.935, .955), neck=(1.45, 1.52), shoe=.10, collar=1, trouser=1),
-    "cop4": dict(base="dad", sex="male", belt=(.885, .945), neck=(1.415, 1.47), shoe=.085, collar=1, cap=1, shades=1, hair=[1.0, 1.1, 1.25, 22]),
+    "swat": dict(base="gym", sex="male", belt=(.935, .955), neck=(1.45, 1.52), shoe=.10, trouser=1, swat=1, shades=1, eye=1.625, off=.010),
 }
-CAST["swat"] = dict(CAST["cop3"], swat=1, shades=1, eye=1.625, off=.010); CAST["swat"].pop("collar")
-SHIRT, PANTS, BLACK = np.array([48, 62, 98.]), np.array([35, 41, 61.]), np.array([44, 46, 50.]); STRIP = 64      # the badge and the leather get their own strip down the right side of the picture
+# out of meshy, already in uniform. badge and name: where on the chest, x and y in meters. old: how far around those to paint over what was there. patch: how far down the upper arm the patch sits, and how much of the arm to clean off
+CAST |= {
+    "cop":  dict(dressed=1, sex="male", badge=(.120, 1.422), name=(-.120, 1.420), old=.045, patch=(.27, .6)),
+    "cop2": dict(dressed=1, sex="female", badge=(.104, 1.345), name=(-.104, 1.319), old=.045, patch=(.31, .66)),
+    "cop3": dict(dressed=1, sex="male", badge=(.117, 1.354), name=(-.110, 1.313), old=.045, patch=(.27, .62)),
+    "cop4": dict(dressed=1, sex="male", badge=(.141, 1.412), name=(-.141, 1.408), old=.045, patch=(.30, .6)),
+}
+SHIRT, PANTS, BLACK = np.array([52, 56, 78.]), np.array([47, 50, 67.]), np.array([44, 46, 50.]); STRIP = 64      # the badge and the leather get their own strip down the right side of the picture
 import ctypes as C; _f = meshoptimizer.simplifier.lib.meshopt_simplifyWithAttributes; _z = C.c_size_t; _f.argtypes = [C.POINTER(C.c_uint), C.POINTER(C.c_uint), _z, C.POINTER(C.c_float), _z, _z, C.POINTER(C.c_float), _z, C.POINTER(C.c_float), _z, C.POINTER(C.c_ubyte), _z, C.c_float, C.c_uint, C.POINTER(C.c_float)]; _f.restype = _z      # the python package has this list one short
 un = lambda s, t, k: np.frombuffer(base64.b64decode(s), t).reshape(-1, k)
 b64 = lambda a: base64.b64encode(a.tobytes()).decode()
@@ -91,6 +95,15 @@ class Gear:
         if dome: q += d * np.array([dome * (1 - (2 * x - 1) ** 2) for x, y in g])[:, None]
         n = np.array([d + r * (x - .5) * (1.2 if dome else .3) for x, y in g]); f = [t for y in range(ny) for x in range(nx) for a in [y * (nx + 1) + x] for t in ([a, a + 1, a + nx + 2], [a, a + nx + 2, a + nx + 1])]; s.add(q, n, s.uv(tex, [x for x, _ in g], [y for _, y in g]), f, bone)
 
+    # the one on the shoulder. down: how far down the upper arm, 1 is the elbow
+    def patch(s, sd, down):
+        k = 1 if sd == "L" else -1; u, e = s.J[B.index("upper" + sd)], s.J[B.index("fore" + sd)]; ax = (e - u) / np.linalg.norm(e - u); d = np.array([k, 0, 0]) - ax * ax[0] * k; G_c = u + (e - u) * down
+        r = -ax; d = d / np.linalg.norm(d); fr = [np.cross(-ax, d), -ax, d]; K = 2 if len(s.m["f"]) < 3000 else 5; g = [(x / K, y / K) for y in range(K + 1) for x in range(K + 1)]; o = np.array([G_c + fr[0] * (x - .5) * .066 + fr[1] * (.5 - y) * .074 for x, y in g]); q = s.out(o, np.tile(d, (len(g), 1)), s.all); ok = ~np.isnan(q[:, 0]); q[~ok] = q[ok].mean(0); q += d * (.008 if K == 2 else .004); s.add(q, [d + fr[0] * (x - .5) for x, y in g], s.uv("patch", [x for x, y in g], [y for x, y in g]), [t for y in range(K) for x in range(K) for a in [y * (K + 1) + x] for t in ([a, a + 1, a + K + 2], [a, a + K + 2, a + K + 1])])
+    def done(s):
+        m = s.m; out = {q: np.concatenate([m[q]] + [x[q] for x in s.parts]) for q in "p n uv b w".split()}; at, F = len(m["p"]), [m["f"]]
+        for x in s.parts: F.append(x["f"] + at); at += len(x["p"])
+        out["f"] = np.concatenate(F); return out
+
 def dress(name, c, m, J, W, H, far):
     G = Gear(m, J, W, H); j = lambda b: J[B.index(b)]; N = 16 if far else 30; bf, bb = c["belt"]
     # the belt
@@ -135,9 +148,7 @@ def dress(name, c, m, J, W, H, far):
         G.add(P, Nn, T, F, "head")
     if not c.get("swat"): G.decal([ux * .50, hi, mid[2]], .058, .066, [.12, .10, 1], "badge", .006, 4 if not far else 2, 4 if not far else 2, "mid", lambda x, y: .5 + (x - .5) * (1 if y < .6 else 1 - (y - .6) * 1.55), dome=.006)
     if not c.get("swat"): G.decal([-ux * .50, hi - .012, mid[2]], .062, .018, [-.12, .10, 1], "name", .006, 1, 1, "mid")
-    for sd in "LR":
-        k = 1 if sd == "L" else -1; u, e = j("upper" + sd), j("fore" + sd); ax = (e - u) / np.linalg.norm(e - u); d = np.array([k, 0, 0]) - ax * ax[0] * k; G_c = u + ax * .062
-        r = -ax; d = d / np.linalg.norm(d); fr = [np.cross(-ax, d), -ax, d]; g = [(x / 2, y / 2) for y in range(3) for x in range(3)]; o = np.array([G_c + fr[0] * (x - .5) * .066 + fr[1] * (.5 - y) * .074 for x, y in g]); q = G.out(o, np.tile(d, (9, 1)), G.all); ok = ~np.isnan(q[:, 0]); q[~ok] = q[ok].mean(0); q += d * .003; G.add(q, [d + fr[0] * (x - .5) for x, y in g], G.uv("patch", [x for x, y in g], [y for x, y in g]), [t for y in range(2) for x in range(2) for a in [y * 3 + x] for t in ([a, a + 1, a + 4], [a, a + 4, a + 3])])
+    for sd in "LR": G.patch(sd, .23)
     sh = G.out([[-ux * c.get("mic", .76), top + .02, mid[2]]], [[-.1, .35, 1]])[0]
     if c.get("swat"): sh = sh * np.nan
     if not np.isnan(sh[0]): fr = G.frame([-.1, .35, 1]); G.box(sh + fr[2] * .012, (.044, .062, .030), fr, "black", "mid", "mic")
@@ -168,30 +179,30 @@ def dress(name, c, m, J, W, H, far):
             for i in range(M): a, d = b + i * 2, b + (i + 1) % M * 2; F += [[a, d, d + 1], [a, d + 1, a + 1]]
             G.add(P, Nn, T, F, "head"); ear = np.abs(G.out([[0, ey + .004, z - .035], [0, ey + .004, z - .085]], [[k, 0, 0]] * 2)[:, 0]); ear = np.where(np.isnan(ear), .08, ear) + .002; ex, e2 = max(ear[0], .066), ear[1]; tm = np.array([[k * .064, ey + .010, z - .009], [k * .064, ey + .005, z - .009], [k * ex, ey + .010, z - .035], [k * ex, ey + .005, z - .035], [k * e2, ey + .008, z - .090], [k * e2, ey + .003, z - .090]]); G.add(tm, [[k, 0, .3]] * 6, [G.uv(rim, .5, .5)] * 6, [[0, 1, 3], [0, 3, 2], [2, 3, 5], [2, 5, 4]], "head")
         G.add([[-.010, ey + .008, z + .003], [.010, ey + .008, z + .003], [.010, ey + .004, z + .003], [-.010, ey + .004, z + .003]], [[0, 0, 1]] * 4, [G.uv(rim, .5, .5)] * 4, [[0, 1, 2], [0, 2, 3]], "head")
-    out = {q: np.concatenate([m[q]] + [x[q] for x in G.parts]) for q in "p n uv b w".split()}; at, F = len(m["p"]), [m["f"]]
-    for x in G.parts: F.append(x["f"] + at); at += len(x["p"])
-    out["f"] = np.concatenate(F); return out
+    return G.done()
 
 # ---------------------------------------------------------------- the paint
-def paint(c, m, J, T, A):
-    H, W = T.shape[:2]; P, N, F = m["p"], m["n"], m["f"]; uv = m["uv"] * [W, H]; own = m["b"][np.arange(len(P)), m["w"].argmax(1)]; pos = np.zeros((H, W, 3)); nor = np.zeros((H, W, 3)); bon = np.zeros((H, W), int); got = np.zeros((H, W), bool)
+# where every dot of the picture is on the body
+def spread(m, H, W):
+    P, N, F = m["p"], m["n"], m["f"]; uv = m["uv"] * [W, H]; own = m["b"][np.arange(len(P)), m["w"].argmax(1)]; pos = np.zeros((H, W, 3)); nor = np.zeros((H, W, 3)); bon = np.zeros((H, W), int); got = np.zeros((H, W), bool)
     for t in F:
         q = uv[t]; x0, y0 = np.maximum(0, np.floor(q.min(0)).astype(int) - 1); x1, y1 = np.minimum([W - 1, H - 1], np.ceil(q.max(0)).astype(int) + 1); D = (q[1, 0] - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (q[1, 1] - q[0, 1])
         if abs(D) < 1e-6 or x1 < x0 or y1 < y0: continue
         gx, gy = np.meshgrid(np.arange(x0, x1 + 1) + .5, np.arange(y0, y1 + 1) + .5); b = ((gx - q[0, 0]) * (q[2, 1] - q[0, 1]) - (q[2, 0] - q[0, 0]) * (gy - q[0, 1])) / D; d = ((q[1, 0] - q[0, 0]) * (gy - q[0, 1]) - (gx - q[0, 0]) * (q[1, 1] - q[0, 1])) / D
         w = np.stack([1 - b - d, b, d], -1); k = w.min(-1) >= -.02; ys, xs = np.nonzero(k); w = w[k]; ys += y0; xs += x0; pos[ys, xs] = w @ P[t]; nor[ys, xs] = w @ N[t]; bon[ys, xs] = own[t[w.argmax(1)]]; got[ys, xs] = True
+    return pos, nor, bon, got
+
+def paint(c, m, J, T, A):
+    H, W = T.shape[:2]; P, N, F = m["p"], m["n"], m["f"]; pos, nor, bon, got = spread(m, H, W)
     at = np.nonzero(got); p = pos[at]; n = nor[at] / np.maximum(np.linalg.norm(nor[at], axis=1, keepdims=True), 1e-9); bn = bon[at]; x, y, z = p.T; col = T[at].copy(); j = lambda b: J[B.index(b)]; isin = lambda *q: np.isin(bn, [B.index(b) for b in q])
     orig, lo, hi = col.copy(), col.min(1), col.max(1)
     if "hair" in c:
-        boss = c["base"] == "boss"; k = (isin("head", "neck") if boss else isin("head") & (y < 1.565) & (z > .02)) * soft(*((95, 45) if boss else (150, 95)), hi); f = c["hair"]; col = col + (col * (np.array(f[:3]) - 1) + f[3] * np.array([1, .8, .62] if boss else [1, 1, 1])) * k[:, None]
+        k = (isin("head") & (y < 1.565) & (z > .02)) * soft(150, 95, hi); f = c["hair"]; col = col + (col * (np.array(f[:3]) - 1) + f[3] * 1) * k[:, None]
     zc = j("neck")[2]; nf, nb = c["neck"]; edge = nb + (nf - nb) * soft(-.03, .10, z - zc); bf, bb = c["belt"]; beltz = np.where(z > j("hips")[2], bf, bb); arm = np.zeros(len(p)); hand = np.zeros(len(p), bool)
     for s in "LR":
         u, e = j("upper" + s), j("fore" + s); a = (e - u) / np.linalg.norm(e - u); k = isin("upper" + s, "fore" + s, "hand" + s, "fingers" + s); arm[k] = ((p[k] - u) @ a) / np.linalg.norm(e - u); hand |= k
     al = A[at] if A is not None else None; white = np.abs(al - 255) < 20 if al is not None else (lo > 150) | (orig[:, 0] - orig[:, 1] > 60) & (hi < 175); up = isin("upperL", "upperR", "foreL", "foreR") & (arm > .3) & (arm < 1.3) & white; end = np.percentile(arm[up], 97) + .015      # the sleeves stop where they already did
     skin = (y > edge) & ~hand | hand & (arm > end)
-    if c["base"] == "tank": skin |= ~hand & (al < 220) & (al > 180) & (hi < 80) & (y > 1.1) & (z < .02)      # her ponytail
-    if c["base"] == "boss":      # his collar had flowers on it. anything with flowers right next to it is collar
-        q = np.nonzero(~hand & (y > 1.40) & (y < 1.575) & (z < .07))[0]; near = cKDTree(p[q]).query(p[q], 40)[1]; skin[q[(white[q][near].mean(1) > .04)]] = False
     shoe = ~hand & ((y < c["shoe"]) | isin("footL", "footR", "toeL", "toeR") & (y < c["shoe"] + .012)); cloth = ~skin & ~shoe; shirt = cloth & (hand | (y > beltz - .005)); pants = cloth & ~shirt
     tris = P[F]; ao = light.sky(p, n, tris); M = lambda q: gaussian_filter(q.astype(np.float32), 1.4); buf = np.zeros((H, W), np.float32); buf[at] = ao; ao = (M(buf) / np.maximum(M(got), .02))[at]
     if c.get("trouser"): ao = np.where(~hand & (y < .74), np.maximum(ao, .8), ao)
@@ -206,21 +217,41 @@ def paint(c, m, J, T, A):
     px = np.abs(np.abs(x) - ux * .50); ph = top - .085; inp = front & (px < .055); flap = ph - .030 + px * .28; sew -= inp * (.45 * line(y - flap, .004) + .22 * line(y - ph, .003)); sew -= front * .35 * line(px - .055, .003) * ((y < ph) & (y > ph - .125)); sew -= inp * .35 * line(y - (ph - .125), .003)
     yoke = shirt & ~hand & (n[:, 2] < 0); sew -= yoke * .3 * line(y - (top - .02), .0035)
     for b in np.arange(bf + .06, nf - .03, .088): dot = front & (np.hypot(x, y - b) < .0062); base = np.where(dot[:, None], np.array([96, 104, 128.]), base) if not c.get("swat") else base
-    for s in "LR": k_ = j("shin" + s); t = np.clip((y - j("foot" + s)[1]) / (j("thigh" + s)[1] - j("foot" + s)[1]), 0, 1); cx = j("foot" + s)[0] + (j("thigh" + s)[0] - j("foot" + s)[0]) * t; g = pants & ((x > 0) == (k_[0] > 0)); sew += g * (n[:, 2] > .3) * (y < bf - .10) * .28 * line(x - cx, .007); fz = j("foot" + s)[2] + .01 + (j("thigh" + s)[2] - j("foot" + s)[2] - .01) * t; side = g & (np.sign(k_[0]) * (x - cx) > 0) & (np.sign(k_[0]) * n[:, 0] > .2) & (np.abs(z - fz) < .011); base = np.where(side[:, None], np.array([58, 72, 116.]), base) if not c.get("swat") else base
+    for s in "LR": k_ = j("shin" + s); t = np.clip((y - j("foot" + s)[1]) / (j("thigh" + s)[1] - j("foot" + s)[1]), 0, 1); cx = j("foot" + s)[0] + (j("thigh" + s)[0] - j("foot" + s)[0]) * t; g = pants & ((x > 0) == (k_[0] > 0)); sew += g * (n[:, 2] > .3) * (y < bf - .10) * .28 * line(x - cx, .007); fz = j("foot" + s)[2] + .01 + (j("thigh" + s)[2] - j("foot" + s)[2] - .01) * t; side = g & (np.sign(k_[0]) * (x - cx) > 0) & (np.sign(k_[0]) * n[:, 0] > .2) & (np.abs(z - fz) < .011); base = np.where(side[:, None], np.array([64, 72, 104.]), base) if not c.get("swat") else base
     col[cloth] = (base * (h * sew * (1 + weave))[:, None])[cloth]
     col[shoe] = np.array([22, 22, 24.]) * (np.clip(lum[shoe] / 150, .55, 1.35) * np.clip(.5 + .55 * ao[shoe], 0, 1))[:, None] + 34 * soft(.55, 1, n[shoe, 1])[:, None] * soft(.02, .05, y[shoe])[:, None]
-    if c.get("tee"): v = cloth & ~hand & (y > 1.32) & (z > .02) & (np.abs(x) < (y - 1.315) * .52); col[v] = np.array([19, 20, 23.]) * np.clip(.45 + .7 * ao[v], 0, 1.1)[:, None]
     if c.get("collar"): v = cloth & ~hand & (z > zc) & (np.abs(x) < (y - nf + .075) * .55); col[v] = np.array([19, 20, 23.]) * np.clip(.45 + .7 * ao[v], 0, 1.1)[:, None]
-    if c["base"] == "boss": gold = (orig[:, 0] - orig[:, 1] < 42) & (orig[:, 1] - orig[:, 2] > 30); g = skin & (y < 1.56) & ~hand & gold; s_ = skin & ~g & isin("neck", "spine3") & (hi > 120); g |= skin & ~hand & white & (y < 1.575) & (z < .07); col[g] = np.median(col[s_], 0); w_ = hand & (arm > 1.4) & (gold | (lo > 185)); col[w_] = np.array([26, 26, 28.]) + (lum[w_] / 12)[:, None]      # the gold chain's gone and the watch is a plain one
-    if c["base"] == "boss": k = isin("head") & (z > 0); ok = k & (np.abs(x + .060) < .012) & (np.abs(y - 1.590) < .008); f = k * soft(.024, .014, np.abs(x + .064)) * soft(.032, .020, np.abs(y - 1.626)) * .85; col = col + (np.median(col[ok], 0) - col) * f[:, None]      # one eye came out looking punched. most of it's behind the glasses, this is the corner that isn't
     if c.get("cap"): k = isin("head") & (y > np.where(z > .03, 1.60, 1.53)) & (hi - lo < 22) & (hi > 60); col[k] = SHIRT * .82 * (lum[k] / np.median(lum[k]))[:, None]
     T = T.copy(); T[at] = col; ix = distance_transform_edt(~got, return_indices=True)[1]; return T[tuple(ix)]
 
+def save(name, c, J, A, out, pic, b):
+    p = dict(name=name, sex=c["sex"], J=J, A=A, lod=[pack(m) for m in out]); im = Image.fromarray(pic.clip(0, 255).astype(np.uint8)).resize((1024 if name == "cop" else 960, pic.shape[0]), Image.LANCZOS); print(name, "from", b, [(l["n"], l["t"]) for l in p["lod"]], im.size)
+    if name in ("cop", "swat"): i = next(i for i, q in enumerate(PEOPLE["people"]) if q["name"] == name); PEOPLE["people"][i] = p; im.save(f"{WEB}/p/people-{name}.webp", quality=84, method=6); json.dump(PEOPLE, open(f"{WEB}/people.json", "w"), separators=(",", ":"))
+    else: p["many"] = 24; im.save(f"{WEB}/crew/{name}.webp", quality=84, method=6); json.dump(p, open(f"{WEB}/crew/{name}.json", "w"), separators=(",", ":"))
+
+# plain cloth over the badge, the name tag and the patches they came with
+def clean(c, m, J, T):
+    H, W = T.shape[:2]; pos, nor, bon, got = spread(m, H, W); at = np.nonzero(got); p, n, bn, col = pos[at], nor[at], bon[at], T[at].copy(); old = np.zeros(len(p), bool); hi, lo = col.max(1), col.min(1)
+    for x, y in (c["badge"], c["name"]): old |= (n[:, 2] > .2) & (np.hypot(p[:, 0] - x, p[:, 1] - y) < c["old"]) & (bn < 14)
+    for s in "LR": u, e = J[B.index("upper" + s)], J[B.index("fore" + s)]; ax = e - u; t = (p - u) @ ax / (ax @ ax); old |= np.isin(bn, [B.index("upper" + s), B.index("shoulder" + s)]) & (t > -.12) & (t < c["patch"][1]) & (np.sign(u[0]) * n[:, 0] > .25)
+    navy = np.median(col[(bn > 0) & (bn < 4)], 0); odd = old & (np.abs(col - navy).max(1) > 14); tree = cKDTree(p[odd]); old &= tree.query(p)[0] < .007; good = ~old & (bn < 14) & (np.abs(col - navy).max(1) < 22); i = cKDTree(np.hstack([p, n * .03])[good]).query(np.hstack([p, n * .03])[old], 24)[1]; col[old] = np.median(col[good][i], 1); print("cleaned off", old.sum(), "dots. cloth is", navy)
+    # meshy smears skin and undershirt onto the edge of the collar and the sleeves. a dot that's nothing like what's around it goes along with everybody else
+    k = np.isin(bn, [B.index(q + s) for q in ("upper", "fore") for s in "LR"]) | (p[:, 1] > c["badge"][1] + .03) & (p[:, 1] < J[4][1] + .10) & (bn != 5); pink = (bn < 4) & (col[:, 0] - col[:, 2] > 12); near = k | (bn < 4); q = np.hstack([p, n * .012])
+    for _ in range(2): i = cKDTree(q[near]).query(q[k | pink], 45)[1]; was = col[k | pink]; mid = np.median(col[near][i], 1); off = np.abs(was - mid).max(1) > np.where(pink[k | pink], 16, 34); col[np.nonzero(k | pink)[0][off]] = mid[off]
+    T = T.copy(); T[at] = col; ix = distance_transform_edt(~got, return_indices=True)[1]; return T[tuple(ix)]
+
+def dressed(name, c, src):
+    p = json.load(open(f"{src}/{name}.json")); T = np.asarray(Image.open(f"{src}/{name}.webp").convert("RGB")).astype(np.float32); J = np.array(p["J"]).reshape(-1, 3); lods = [unpack(l) for l in p["lod"]]; H, W = T.shape[:2]; pic = np.hstack([clean(c, lods[0], J, T), strip(H)]); nW = W + STRIP; out = []
+    for i, m in enumerate(lods):
+        m["uv"] = m["uv"] * [W / nW, 1]; G = Gear(m, J, nW, H); q = 2 if i else 4; G.decal([*c["badge"], J[3][2]], .062, .071, [.12, .10, 1], "badge", .005, q, q, "mid", lambda x, y: .5 + (x - .5) * (1 if y < .6 else 1 - (y - .6) * 1.55), dome=.005); G.decal([*c["name"], J[3][2]], .066, .019, [-.12, .10, 1], "name", .004, 1, 1, "mid")
+        for sd in "LR": G.patch(sd, c["patch"][0])
+        out.append(G.done())
+    return save(name, c, J.ravel().tolist(), p["A"], out, pic, "meshy")
+
 def one(name):
-    c = CAST[name]; b = c["base"]; crew = b == "boss"; src = json.load(open(f"{WEB}/crew/{b}.json")) if crew else next(p for p in PEOPLE["people"] if p["name"] == b); im = np.asarray(Image.open(f"{WEB}/crew/{b}.webp" if crew else f"{WEB}/p/people-{b}.webp")).astype(np.float32)
+    c = CAST[name]; b = c["base"]; src = next(p for p in PEOPLE["people"] if p["name"] == b); im = np.asarray(Image.open(f"{WEB}/p/people-{b}.webp")).astype(np.float32)
     J = np.array(src["J"]).reshape(-1, 3); lods = [unpack(l) for l in src["lod"]]
     for m in lods:      # bare legs and skinny cuffs get let out into pants
-        if "legs" in c: hi, k = c["legs"]; y = m["p"][:, 1]; f = soft(hi, hi - .10, y) * soft(c["shoe"] - .005, c["shoe"] + .02, y); own = m["b"][:, 0]; f = f * np.isin(own, [B.index(q + s) for q in ("thigh", "shin", "foot") for s in "LR"]); q = m["n"] * [1, 0, 1]; m["p"] = m["p"] + q * (f * k)[:, None]
         if c.get("trouser"):      # he came in shorts. everything below them moves out or in till it's one straight leg
             own = m["b"][np.arange(len(m["p"])), m["w"].argmax(1)]
             for s in "LR":
@@ -230,8 +261,7 @@ def one(name):
     H, W = im.shape[:2]; T = paint(c, lods[0], J, im[..., :3], im[..., 3] if im.shape[2] == 4 else None); S = strip(H); pic = np.hstack([T, S]); nW = W + STRIP
     out = []
     for i, m in enumerate(lods): m["uv"] = m["uv"] * [W / nW, 1]; m = thin(m, 5000 if i == 0 else 1500); out.append(dress(name, c, m, J, nW, H, i == 1))
-    p = dict(name=name, sex=c["sex"], J=src["J"], A=src["A"], lod=[pack(m) for m in out]); im = Image.fromarray(pic.clip(0, 255).astype(np.uint8)).resize((1024 if name == "cop" else 960, H), Image.LANCZOS); print(name, "from", b, [(l["n"], l["t"]) for l in p["lod"]], im.size)
-    if name in ("cop", "swat"): i = next(i for i, q in enumerate(PEOPLE["people"]) if q["name"] == name); PEOPLE["people"][i] = p; im.save(f"{WEB}/p/people-{name}.webp", quality=84, method=6); json.dump(PEOPLE, open(f"{WEB}/people.json", "w"), separators=(",", ":"))
-    else: p["many"] = 24; im.save(f"{WEB}/crew/{name}.webp", quality=84, method=6); json.dump(p, open(f"{WEB}/crew/{name}.json", "w"), separators=(",", ":"))
+    save(name, c, src["J"], src["A"], out, pic, b)
 PEOPLE = json.load(open(f"{WEB}/people.json"))
-for n in sys.argv[2:] or CAST: one(n)
+for a in sys.argv[2:] or [n for n in CAST if "base" in CAST[n]]:
+    n, _, src = a.partition("="); dressed(n, CAST[n], src) if src else one(n)
