@@ -1,0 +1,20 @@
+// people somebody made (make.js) and ryan said yes to, out walking around. they take the place of regular folks on the sidewalk, so they don't cost a phone anything.
+// get close and they'll say one of their lines. the list comes off the server when you start and every ten minutes after. no server, no list, and it's the same town as ever.
+"use strict";
+const FANS = (() => {
+  // a copy running on somebody's own machine only asks with ?fans in the address, same as the weather (sky.js)
+  const OURS = /(^|\.)boomont\.com$|^boomont\..*workers\.dev$/.test(location.hostname) || /[?&]fans\b/.test(location.search), SHARE = 0.17, OFTEN = 600; let list = [], t = 2, talk = 6, quick = 0, asking = false; const said = new Map();
+  // it came off the internet, so it gets checked again. it only ever goes on the screen as plain text
+  const good = q => q && typeof q.id === "string" && typeof q.name === "string" && q.name.length <= 20 && Array.isArray(q.lines) && LOOKS.read(q.look) ? { id: q.id, name: q.name, look: LOOKS.read(q.look), lines: q.lines.filter(s => typeof s === "string" && s.length <= 70).slice(0, 3) } : null;
+  function take(l) { list = (Array.isArray(l) ? l : []).slice(0, 100).map(good).filter(Boolean); for (const p of people) if (p.fan && !list.some(q => q.id === p.fan.id)) { p.fan = null; p.mk = null; p.who = null; p.wear = null; } }      // ryan pulled that one
+  async function get() { if (asking || !OURS) return; asking = true; try { const r = await fetch("/folk/live", { signal: AbortSignal.timeout(12000) }); if (r.status === 404) t = Infinity; if (r.ok) take(await r.json()); } catch (e) {} asking = false; }
+  // npc.js, for every new person on the sidewalk. about one in six is somebody's, and never the same one twice at once
+  function cast(p) { if (!list.length || Math.random() > SHARE) return p; const here = new Set(people.filter(q => q.fan).map(q => q.fan.id)), l = list.filter(q => !here.has(q.id)); if (!l.length) return p; p.fan = pick(l); p.tall = 1; p.wide = 1; LOOKS.dress(p, p.fan.look); return p; }
+  const line = f => { const n = said.get(f.id) || 0; said.set(f.id, n + 1); return f.lines[n % f.lines.length]; };
+  hooks.step.push(dt => {
+    if ((t -= dt) <= 0) { t = OFTEN; get(); } talk -= dt; if ((quick -= dt) > 0 || talk > 0 || !list.length) return; quick = 0.3; const S = GAME.S; if (S.stars || S.dead || S.busted || MISSIONS.cur || DEMO.on || STRESS.on || Math.hypot(car.vx, car.vy) > 9) return;
+    let f = null, near = car === player ? 5 : 8; for (const p of people) if (p.fan && p.fan.lines.length && !p.down && !p.hidden) { const d = Math.hypot(p.x - car.x, p.y - car.y); if (d < near) { near = d; f = p; } } if (!f) return;
+    const n = said.get(f.fan.id) || 0, s = line(f.fan); if (HUD.chat(`${f.fan.name}: "${s}"`, 2 + s.length * 0.05)) talk = 14; else { said.set(f.fan.id, n); talk = 1; }
+  });
+  return { cast, take, get, get list() { return list; } };
+})();

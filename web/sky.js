@@ -21,7 +21,7 @@ const SKY = (() => {
   function set(e) { ends = e; const [u, d] = e, [U, D] = JUNE; marks = [[0, 0], [U - 1.5, u - 1.5], [U + 2.1, u + 2.1], [D - 2.2, d - 2.2], [D + 1.8, d + 1.8], [24, 24]]; }
   const along = (h, a, b) => { let i = 0; while (i < marks.length - 2 && marks[i + 1][a] < h) i++; const p = marks[i], q = marks[i + 1]; return p[b] + (h - p[a]) * (q[b] - p[b]) / (q[a] - p[a]); };
   // the demo, the movie, picking somebody and the tattoo chair all light themselves, and they were lit in june
-  const staged = () => api.june || DEMO.on || STRESS.on || PICK.on || INK.on || NUDGE.on;
+  const staged = () => api.june || DEMO.on || STRESS.on || PICK.up || INK.on || NUDGE.on;
   const at = h => staged() ? h : along(h, 1, 0), back = h => staged() ? h : along(h, 0, 1);
 
   // the weather, out of server/room.js. nobody's browser talks to the weather service, just ours. no answer means the game makes it up like it used to.

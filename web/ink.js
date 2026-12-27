@@ -175,14 +175,14 @@ const INK = (() => {
     const l = p.isPlayer ? on_() : p.ink; if (!l && !(p.isPlayer && open_)) return; const see = p.isPlayer && open_ ? open_ : null, all = see && see.k ? { ...l, [see.k]: see.d } : l;
     for (const k in all) {
       const d = all[k]; if (!d) continue; const m = mesh(P, name, k, lod); if (!m || m.count >= m.max) continue; const i = m.count++, c = m.piece, [x, y, w, h] = CELL[d], a = ART[d].w, turn = a > 1 && c.h > c.w * 1.4, long = turn ? Math.min(c.h, c.w * a) : Math.min(c.w, c.h * a), tall = long / a; from.getMatrixAt(n, M_); m.setMatrixAt(i, M_); m.A.iRow.setXY(i, row, 0);
-      m.A.iCell.setXYZW(i, x / 512, 1 - y / 512, w / 512, h / 512); m.A.iFit.setXYZW(i, turn ? -long : long, tall, see && see.k === k ? see.done : 2, c.dark);
+      m.A.iCell.setXYZW(i, x / 512, 1 - y / 512, w / 512, h / 512); m.A.iFit.setXYZW(i, turn ? -long : long, tall, see && see.k === k ? see.done : 2, p.mk ? clamp((p.mk.skin - 3.5) / 3, 0, 1) : c.dark);
     }
     if (see) { const c = piece(P, name, see.at, lod); if (c) { from.getMatrixAt(n, M_); const o = row * 288 + c.bone * 12; B_.set(...buf.subarray(o, o + 12), 0, 0, 0, 1); M_.multiply(B_); const v = new THREE.Vector3(...c.o).applyMatrix4(M_), w = new THREE.Vector3(...c.mid).transformDirection(M_); shot = { p: [v.x, v.y, v.z], n: [w.x, w.y, w.z], at: see.at }; } }
   }
   const finish = done => { for (const m of meshes.values()) if (m && (m.count || m.src)) done(m); };
 
   // ---------------------------------------------------------------- in the chair
-  const S = () => GAME.S, body = () => SAVE.me && FOLK.data && FOLK.data.people.some(p => p.name === SAVE.me) ? SAVE.me : "tee", price = n => SAVE.crime ? n : 0, el = id => document.getElementById(id);
+  const S = () => GAME.S, body = () => player.mk ? player.mk.who : SAVE.me && FOLK.data && FOLK.data.people.some(p => p.name === SAVE.me) ? SAVE.me : "tee", price = n => SAVE.crime ? n : 0, el = id => document.getElementById(id);
   let open_ = null, armed = true, last = null, was = null, cam = null, t = 0, stickD = 0, buzz = 0, said = "";
   function go(p) {
     if (CREW.no()) return Math.hypot(p.x - car.x, p.y - car.y) < 3 ? "they shake their head and point at the door." : "";

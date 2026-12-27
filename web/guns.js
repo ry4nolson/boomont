@@ -94,8 +94,8 @@ const HELD = (() => {
     const c = skin(p); for (const k of ["comb", "fist"]) { const m = meshes[k]; if (m.count >= m.max) continue; m.setMatrixAt(m.count, M); m.A.iCol.setXYZ(m.count, ...c); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++; }
   }
   // two real fists for somebody who's fighting, in their own color. false if there's too many people fighting already, then they keep the hands they've got
-  function fists(p, body, buf, o) {
-    if (meshes.punch.count >= meshes.punch.max || meshes.punchl.count >= meshes.punchl.max) return false; const J = p.J, A = p.A, c = skin(p);
+  function fists(p, body, buf, o, tone) {
+    if (meshes.punch.count >= meshes.punch.max || meshes.punchl.count >= meshes.punchl.max) return false; const J = p.J, A = p.A, c = tone || skin(p);
     for (const [k, b, at] of [["punch", 14, "fist"], ["punchl", 9, "fistl"]]) {
       const i = b * 3, q = b * 4, w = o + b * 12, m = meshes[k], len = Math.hypot(J[45] - J[42], J[46] - J[43], J[47] - J[44]), h = p[at] || (p[at] = new THREE.Matrix4().compose(V.set(J[i], J[i + 1], J[i + 2]), Q.set(A[q], A[q + 1], A[q + 2], A[q + 3]).invert(), S.setScalar(clamp(len / 0.107, 0.7, 1.12))));
       H.set(buf[w], buf[w + 1], buf[w + 2], buf[w + 3], buf[w + 4], buf[w + 5], buf[w + 6], buf[w + 7], buf[w + 8], buf[w + 9], buf[w + 10], buf[w + 11], 0, 0, 0, 1); m.setMatrixAt(m.count, M.copy(body).multiply(H).multiply(h)); m.A.iCol.setXYZ(m.count, ...c); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++;
