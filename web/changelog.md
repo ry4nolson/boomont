@@ -8,6 +8,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 - the school bus has a round roof, a real hood and fenders. still no ac.
 - some folks had a black strap by their ear and a black fringe. it was supposed to be hair, and now it is.
+- dogs look like dogs now. labs, shepherds, hounds, pits, weenie dogs, on real leashes, and they sit when their person stops. grills, shopping carts, trash cans, hydrants, sheds, pools and about 20 other things got rebuilt too, and the birds have legs.
 - people on bikes and scooters put their elbows down.
 - the bands hold their guitars by the neck now, and the drummers finally bought sticks. the guy at badison's isn't floating anymore.
 - the police helicopter's got doors, windows and a tail that isn't a refrigerator. it's still after you.

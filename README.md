@@ -215,6 +215,8 @@ plain scripts, loaded in this order, all in `web/`:
 - `wear.js` ryan's shirts and shorts
 - `cats.js` the cats that live at three of the houses
 - `cows.js` the cows in the pen at NotOK
+- `dogs.js` the dogs people walk
+- `things.js` grills, shopping carts, hydrants, trash cans, sheds. the small stuff
 - `bees.js` the swarm in the mission beeline
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
@@ -1277,6 +1279,22 @@ the pen, the hay and the water tank are in `homes.js` (`PEN`, `HAY`, `TANK`). ev
 `HERD` is who's in there: what kind of hide, two colors, how long the horns are, a hump or not, and how big. add a line and there's one more cow, but five's about what the pen holds. there's no model file, the shape is grown from `SHAPES` the first time you get close, like the cats, and `POSE` is every way they stand.
 
 run `node tools/cowcheck.js` after touching them.
+
+## the dogs
+
+about one in eight people out walking in the daytime has a dog (npc.js decides who). they're all in `web/dogs.js`: lab, shepherd, hound, pit, leopard dog, little one, weenie dog. maloo isn't one of them, there's one maloo.
+
+it's one dog, grown from `SHAPES` while the title screen's up, same trick as the cats and cows. every breed is that dog with its bones stretched (`BREEDS`): how long the legs and the snout are, which ears it gets, how it carries its tail. add a line there and there's a new kind of dog. `odds` is how often you see it, and `coat()` paints it. they trot next to whoever's got the leash, sniff around, sit when it's a wait, and get out of the way of your car. the leash is part of the dog, and the other end follows the real hand (`DOGS.hold` in people.js).
+
+run `node tools/dogcheck.js` after touching them. it walks one of every breed around, and makes sure the paws don't skate.
+
+## the small stuff
+
+grills, shopping carts, hydrants, trash cans, benches, mailboxes, dumpsters, pools, sheds, street lights: 30 things, all in `web/things.js`. no model files, `BUILD` makes each one out of numbers. `Thing` is the toolbox: `bar` is a box with its edges knocked off, `pipe` is a pipe along a line, `spin` is anything round, `cut` is a flat shape. y is up and it faces -z.
+
+`of(color, rough, metal, dirt)` says what everything after it is made of. `hue(0x3a86c8)` is any color, and `COL` is whatever color that one got handed. it all packs down small (24 bytes a corner instead of 36, and corners get shared), and the shade in the cracks gets worked out a little at a time after the game's loaded. older props that are still in models.js go through the same packing.
+
+collisions come off the size of the model (`BUMP.learn`), so if you change how big something is, that's how big it is to drive into. cats sit on the grill, so leave the top where it is. the lamp and the traffic light have to keep their lenses where they are too, the glow's hung at a fixed spot.
 
 ## the aliens
 
