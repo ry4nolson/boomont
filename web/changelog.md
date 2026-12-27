@@ -7,7 +7,6 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - somebody's roller skating around town. she does spins, she goes backwards, and her wheels light up at night. look for her downtown, on mlk, or by dudd's, HELL and raunchy park.
-- go see a movie. bollywood theatres is by the mall and kinseltown theatres is out by i-10. stop out front, two hours go by, and you feel fine after. badisons is open on downleaux too, with a big patio and a guy who knows four songs.
 - slabs. long, slow, candy paint, wire wheels sticking a foot and a half out the sides, and a fifth one leaned back on the trunk. they cruise the main streets, or there's a red one parked across from suds & duds you can just take. give them room. the spokes catch on cones, signs, and whoever's next to you.
 - the movie theater out by i-10 is twinkletoe flix now.
 - fraud park's open, out on i-10 south. there's an arena you can't get into and a fair that never packs up. the ring toss is $5 and somebody's got to win it eventually. don't hit the ferris wheel.

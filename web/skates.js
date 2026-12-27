@@ -8,7 +8,7 @@ const SKATES = (() => {
 
   // ---------------------------------------------------------------- the skates. a white boot on a plate with four wheels and a toe stop.
   // straight up from the ankle is 0, the bottom of the foot's at 0, and RIDE is how far that is off the ground. meters, on a foot that's FOOT from the ankle to the toes
-  const RIDE = 0.095, FOOT = 0.117, P = PART, M = new THREE.Matrix4(), H = new THREE.Matrix4(), R = new THREE.Matrix4(), V = new THREE.Vector3(); let shoe, pad; const wheels = [];
+  const RIDE = 0.095, FOOT = 0.117, P = PART, M = new THREE.Matrix4(), H = new THREE.Matrix4(), R = new THREE.Matrix4(), G = new THREE.Matrix4(), V = new THREE.Vector3(); let shoe, pad; const wheels = [];
   function boot(m) {
     const N = 14, ring = f => Array.from({ length: N }, (_, i) => f(Math.cos(i / N * TAU), Math.sin(i / N * TAU))), sq = v => Math.sign(v) * Math.abs(v) ** 0.72;
     m.loft([[-0.066, 0.022, 0.045], [-0.052, 0.034, 0.072], [-0.01, 0.038, 0.09], [0.04, 0.041, 0.086], [0.09, 0.046, 0.068], [0.13, 0.045, 0.053], [0.163, 0.037, 0.043], [0.186, 0.02, 0.029]].map(([z, w, h]) => ring((c, s) => [sq(c) * w, h / 2 + sq(s) * h / 2, z])), P.white);
@@ -30,7 +30,10 @@ const SKATES = (() => {
   function put(p, who, body, buf, o) {
     if (!shoe || shoe.count > shoe.max - 2) return; const J = who.J, k = size(J), row = (m, b) => { const q = o + b * 12; H.set(buf[q], buf[q + 1], buf[q + 2], buf[q + 3], buf[q + 4], buf[q + 5], buf[q + 6], buf[q + 7], buf[q + 8], buf[q + 9], buf[q + 10], buf[q + 11], 0, 0, 0, 1); m.setMatrixAt(m.count, M.copy(body).multiply(H).multiply(R)); m.A.iCol.setXYZ(m.count, ...(p.trim || WHO.trim)); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++; };
     for (const l of [16, 20]) {
-      const f = l * 3 + 6, n = l * 3 + 3; R.makeRotationY(Math.atan2(J[f + 3] - J[f], J[f + 5] - J[f + 2])).scale(V.setScalar(k)).setPosition(J[f], 0, J[f + 2]); row(shoe, l + 2); for (const z of [-0.022, 0.112]) { V.set(0, -0.06, z).applyMatrix4(M); wheels.push([V.x, V.z, V.y]); }
+      const f = l * 3 + 6, n = l * 3 + 3; const yaw = Math.atan2(J[f + 3] - J[f], J[f + 5] - J[f + 2]); R.makeRotationY(yaw).scale(V.setScalar(k)).setPosition(J[f], 0, J[f + 2]);
+      { const at = (b, j) => { const q = o + b * 12, x = J[j], y = J[j + 1], z = J[j + 2]; return [0, 4, 8].map(e => buf[q + e] * x + buf[q + e + 1] * y + buf[q + e + 2] * z + buf[q + e + 3]); }, kn = at(l + 1, n), an = at(l + 2, f), d = kn.map((v, e) => v - an[e]), q = o + (l + 2) * 12, t = [0, 1, 2].map(e => buf[q + e] * d[0] + buf[q + 4 + e] * d[1] + buf[q + 8 + e] * d[2]), y = Math.max(t[1], 0.05), c = Math.cos(yaw), w = Math.sin(yaw);
+        G.identity(); G.elements[4] = clamp((t[0] * c - t[2] * w) / y, -0.8, 0.8) * 0.63; G.elements[6] = clamp((t[0] * w + t[2] * c) / y, -0.8, 0.8) * 0.63; R.multiply(G); }      // the top of the boot leans with the shin, or the sock comes out the front
+      row(shoe, l + 2); for (const z of [-0.022, 0.112]) { V.set(0, -0.06, z).applyMatrix4(M); wheels.push([V.x, V.z, V.y]); }
       R.makeScale(k, k, k).setPosition(J[n], J[n + 1] - 0.012, J[n + 2] + 0.034 * k); row(pad, l + 1);
     }
   }
