@@ -151,7 +151,6 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - day and night, storms, wet roads, headlights and street lights, bloom, shadows. three.js. models and textures are generated in code, the ground is real aerial photos.
 - on foot, carjacking, fists and guns, car damage and fire, up to five stars, cruisers, roadblocks, swat, a helicopter, busted and wasted.
 - cops miss, and the faster you're going the more they miss (`sights` in game.js). they take turns too, `GAP` is the least time between any two police shots by stars. cars and walls stop bullets, theirs and yours. what they hit by accident gets scared or scratched, not killed. `node tools/aimcheck.js` tells you how many seconds you last.
-- paint shops clear your stars. pawn shops sell guns. both sit where osm says those businesses are.
 - paint shops clear your stars. pawn shops sell guns, four of them, the blue dots with a pistol on the map. both sit where osm says those businesses are. the pawn shops are on the map with cops off too, and tell you to turn on "cops and missions" if you stop at one. `node tools/guncheck.js` tests that.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
