@@ -114,5 +114,5 @@ const CREW = (() => {
   }
   hooks.step.push(dt => { stepPets(dt); if ((t -= dt) < 0) { t = 0.05; stepFolks(0.05); } if ((uiT -= dt) < 0) { uiT = 0.15; near_ = S.mount || car !== player ? null : pick_(); ui(); } });
   // only nags you about it the first few times
-  return { on, off, ui, swap, say, fart, size, sit, seat, lend, no, get hint() { return near_ && !HOOPS.on && !S.carry && !BRAWL.foe && !BRAWL.out && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, get done() { return all; }, get list() { return list.filter(f => !f.town); }, pets };
+  return { on, off, ui, swap, say, fart, size, sit, seat, lend, no, get hint() { return near_ && !HOOPS.on && !CROWBAR.job && !S.carry && !BRAWL.foe && !BRAWL.out && (SAVE.rode || 0) < 3 && Math.hypot(player.vx, player.vy) < 1 ? `${touch.on ? "" : pad.on ? "y  " : "e  "}ride ${near_.n}` : ""; }, get folks() { return folks; }, get done() { return all; }, get list() { return list.filter(f => !f.town); }, pets };
 })();
