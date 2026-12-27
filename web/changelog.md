@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- the glass offices come in different glass, and they've got names up top. there's a lot of lawyers. church steeples have cut stone and slats where the bell goes.
+- about a dozen of the glass offices, mostly downtown, are old brick and limestone buildings now. big cornices, fire escapes, window units, and letters up on the roof.
 - the excavators got real tracks and curves. they were a pile of boxes.
 - people across the street don't have rips in their clothes and black streaks on their legs anymore.
 - playing the hoa with your phone upright, you can read the score now. it was hiding behind everything they had to say.
