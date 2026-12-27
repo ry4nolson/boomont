@@ -1,5 +1,5 @@
 // does the game push you at the jobs, and can you win it? starts as somebody new who only drives, waits for the call, takes it, finishes everything and gets the ending. about two minutes.
-// node tools/nudgecheck.js
+// node tools/nudgecheck.js [--past]      --past only checks that finished jobs stay finished, about a minute
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.join(__dirname, "../web");
 const THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js"), TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp" };
@@ -25,10 +25,26 @@ async function play() {
 }
 // did all of it before there was an ending
 function old() { R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; MAIN.play(); __k.step(300); return [["somebody who already did them all wins too", NUDGE.on && SAVE.won > 0, ""], ["the title knows", /you won/.test($("t-say").textContent), ""]]; }
+// finish bad hair day, get wasted at the end of the next job, then drive around. nothing starts by itself, finished or not, but it's there if you ask for it
+async function past() {
+  const out = [], S = GAME.S, say = (what, ok, more = "") => out.push([what, !!ok, more + ""]), step = s => __k.step(Math.round(s * 60)), key = c => { for (const f of press) f(c, { code: c }); }, btn = () => $("again").hidden ? "" : $("again").textContent, job = id => MISSIONS.list.find(d => d.id === id), kept = () => JSON.parse(localStorage.getItem("gtb-save"));
+  const on = () => MISSIONS.cur ? MISSIONS.cur.d.id : "", quit = () => { if (MISSIONS.cur) MISSIONS.fail("test"); GAME.setStars(0); }, finish = () => { while (MISSIONS.cur) MISSIONS.next(); GAME.setStars(0); }, calm = () => { GAME.setStars(0); player.hp = 100; };
+  // through the circle at a crawl, in a car or on foot. says which job started, if one did
+  const by = (d, foot) => { if (car !== player) GAME.leave(true); Object.assign(player, { x: d.at.x - 9, y: d.at.y, z: d.at.z || 0 }); if (!foot) { const v = makeVehicle("sedan", d.at.x - 9, d.at.y, Math.PI / 2, { lock: 0 }); cars.push(v); GAME.enterNow(v); } let hit = "", saw = ""; for (let x = -9; x < 9 && !hit; x += 0.05) { calm(); Object.assign(car, { x: d.at.x + x, y: d.at.y, vx: 0, vy: 0 }); __k.step(1); hit = on(); saw = saw || btn(); } quit(); return { hit, saw }; };
+  R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; env.trafficMul = 0; MAIN.play(); step(1); NUDGE.soon(1e9);
+  MISSIONS.take(job("hair")); finish(); step(6); say("finish bad hair day and you've got the costume", SAVE.done.hair && SAVE.suit && SUIT.on); NUDGE.soon(1e9);
+  MISSIONS.take(job("tv")); step(1); while (MISSIONS.cur && MISSIONS.cur.i < MISSIONS.cur.steps.length - 1) MISSIONS.next(); GAME.setStars(2); GAME.hurt(player, 999); step(1); say("wasted right at the end of under the limit", S.dead && !MISSIONS.cur && !SAVE.done.tv); for (let i = 0; i < 40 && (S.dead || MISSIONS.again()); i++) { step(1); NUDGE.soon(1e9); }
+  say("dying doesn't undo anything", SAVE.done.hair && SAVE.suit && SUIT.on && kept().done.hair && kept().suit); const at = Math.round(Math.hypot(player.x - job("hair").at.x, player.y - job("hair").at.y));
+  let r = by(job("hair")); say("drive past bad hair day and it stays finished", !r.hit, r.hit ? "it started again" : `hospital's ${at} m away`); step(6); r = by(job("hair"), true); say("same on foot", !r.hit); say("it asks instead", /do it again: bad hair day/.test(r.saw), r.saw); step(1); say("and quits asking when you leave", !btn(), btn());
+  for (let i = 0; i < 40 && MISSIONS.again(); i++) step(1); NUDGE.soon(1e9); r = by(job("tv")); say("one you haven't finished asks too", !r.hit && /start: under the limit/.test(r.saw), r.hit || r.saw);
+  const bad = [], mute = []; for (const d of MISSIONS.list) SAVE.done[d.id] = 1; SAVE.won = MISSIONS.list.length; step(2); NUDGE.soon(1e9); step(1); for (const d of MISSIONS.list) { for (let i = 0; i < 40 && MISSIONS.again(); i++) step(1); step(5); r = by(d); if (r.hit) bad.push(d.id); if (!r.saw.includes("do it again: " + d.name)) mute.push(d.id); } say("none of them start over by themselves", !bad.length, bad.join(", ")); say("and all of them ask", !mute.length, mute.join(", "));
+  const d = job("hair"); step(5); NUDGE.soon(1e9); if (car !== player) GAME.leave(true); Object.assign(player, { x: d.at.x, y: d.at.y, vx: 0, vy: 0 }); calm(); step(0.3); const early = on(); key("KeyT"); step(0.2); say("say yes and it goes", !early && on() === "hair", on()); MISSIONS.fail("quit"); step(1); say("blow it that time and you keep the costume", SAVE.done.hair && SAVE.suit && SUIT.on && kept().done.hair && kept().suit);
+  return out;
+}
 (async () => {
   const srv = http.createServer((q, r) => fs.readFile(path.join(WEB, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")), (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TYPES[path.extname(q.url.split("?")[0]) || ".html"] || "application/octet-stream" }); r.end(b); })).listen(0);
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), broke = new Set(), l = [];
   const go = async (save, f) => { const c = await browser.newContext(), p = await c.newPage(); p.setDefaultTimeout(120000); p.on("pageerror", e => broke.add(e.message)); await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(setup); if (save) await p.addInitScript(s => localStorage.setItem("gtb-save", s), JSON.stringify(save)); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 }); const r = await p.evaluate(f); const ids = await p.evaluate(() => MISSIONS.list.map(d => d.id)); await c.close(); l.push(...r); return ids; };
-  const ids = await go(null, play); await go({ crime: true, picked: 1, done: Object.fromEntries(ids.map(i => [i, 1])) }, old); await browser.close(); srv.close();
+  const only = process.argv.includes("--past"), ids = only ? [] : await go(null, play); if (!only) await go({ crime: true, picked: 1, done: Object.fromEntries(ids.map(i => [i, 1])) }, old); await go({ crime: true, picked: 1 }, past); await browser.close(); srv.close();
   for (const [what, ok, more] of l) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`); for (const e of broke) console.log("error in the game: " + e); process.exit(l.every(r => r[1]) && !broke.size ? 0 : 1);
 })();

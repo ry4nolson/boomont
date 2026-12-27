@@ -959,7 +959,7 @@ a slick car doesn't get its grip back till it's done sliding. then `shaken` puts
 
 ## the missions
 
-turn on "cops and missions" in the pause menu and the orange letters on the map are jobs. drive up to one and stop, or tap it on the map and jump there. blow it and you get 25 seconds of "try again" (t, d-pad up, or tap it), and it stays in the pause menu after that. get past a checkpoint and it says "pick it back up" and puts you there instead, in the car with your stuff loaded. "start over" in the pause menu, while you're on one, goes from the top. checkpoints don't survive closing the game.
+turn on "cops and missions" in the pause menu and the orange letters on the map are jobs. stop at one, or tap it on the map and jump there, and it asks: "start", or "do it again" if you've finished it (t, d-pad up, or tap it). nothing ever starts by itself. blow it and you get 25 seconds of "try again" (t, d-pad up, or tap it), and it stays in the pause menu after that. get past a checkpoint and it says "pick it back up" and puts you there instead, in the car with your stuff loaded. "start over" in the pause menu, while you're on one, goes from the top. checkpoints don't survive closing the game.
 
 they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list of steps, and `getIn`, `goTo`, `grab` and `putIn` make most of the steps.
 
@@ -977,14 +977,14 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 
 ### getting called, and winning
 
-`web/nudge.js` pushes you at the jobs one at a time, in the order they're in `DEFS`. drive around for 45 seconds (15 with missions already on) and somebody calls: a line on the screen and a "take the job" button that turns on cops and missions if they're off and puts you right on it. t and d-pad up work too. ignore it and it waits 3 minutes, then 6, then 9, up to 10. finish one and the next one calls right away, with a gps line to it. blow the same one three times and somebody else calls first. it's in the pause menu too, "next job".
+`web/nudge.js` pushes you at the jobs one at a time, in the order they're in `DEFS`. drive around for 45 seconds (15 with missions already on) and somebody calls: a line on the screen and a "take the job" button that turns on cops and missions if they're off and puts you right on it. t and d-pad up work too. you have to be stopped to take it. while you're rolling the button's only a sign, and on a phone a thumb goes right through it. parked, it stays out of the steering side (`walls` in pops.js). same for "try again" and "start". `node tools/startcheck.js` taps all of it on four phone sizes, about a minute. ignore it and it waits 3 minutes, then 6, then 9, up to 10. finish one and the next one calls right away, with a gps line to it. blow the same one three times and somebody else calls first. it's in the pause menu too, "next job".
 
 - who's calling is `call` on the mission. every new one needs it.
 - do them all and you win: `win()` puts you back in the lot where you started with a crowd and fireworks. `SAVE.won` is how many missions there were when you won, so adding a mission means there's one more to do and then you win again. "watch the ending again" is in the pause menu.
 - `hooks.won` runs when the win screen closes. push a function on it to add something after. it gets true the first time and false on a rewatch.
 - the crowd is everybody in the crew plus random townspeople. picture: `plans/you-win.jpg`.
 
-`node tools/nudgecheck.js` starts as somebody new, takes every job and checks the ending. about two minutes. the missions themselves are skipped, missioncheck plays those.
+`node tools/nudgecheck.js` starts as somebody new, takes every job and checks the ending. about two minutes. `--past` only checks that finished jobs stay finished. the missions themselves are skipped, missioncheck plays those.
 
 ## what's solid and what breaks
 

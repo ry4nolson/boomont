@@ -1,7 +1,8 @@
 // missions, each built from a real southeast texas news story, except the ones with a tale instead of a story. nobody real is named and the brands are knockoffs.
 "use strict";
 const MISSIONS = (() => {
-  const S = GAME.S, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), speed = v => Math.hypot(v.vx, v.vy); let cur = null, wait = 0, list = [], target = null, last = null, lastT = 0, saved = null, fresh = null;
+  const S = GAME.S, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), speed = v => Math.hypot(v.vx, v.vy); let cur = null, wait = 0, list = [], target = null, last = null, lastT = 0, saved = null, fresh = null, here = null; const STOP = 2;      // slower than this, in meters a second, counts as stopped
+
 
   // ---------------------------------------------------------------- finding real places
   function street(re, x, y) { let b = null, bd = 1e9; for (const r of MAP.roads) if (r.n !== undefined && r.c <= 6 && re.test(MAP.names[r.n])) for (let i = 0; i < r.p.length; i += 2) { const d = Math.hypot(r.p[i] - x, r.p[i + 1] - y); if (d < bd) { bd = d; b = { x: r.p[i], y: r.p[i + 1] }; } } return b || snapToRoad(x, y); }
@@ -311,14 +312,16 @@ const MISSIONS = (() => {
   // back to the last checkpoint, or to where it started if you didn't get to one. over = from the top no matter what
   const again = () => !cur && SAVE.crime && lastT > 0 && !S.dead && !S.busted && !S.enter ? last : null;
   function retry(any, over) { return go(any ? last : again(), over ? null : saved); }
+  // you're parked on one and you said yes
+  function pull() { const d = here; if (!d || cur) return false; start(d); return true; }
   function go(d, c) { if (!d || shut(d) || S.dead || S.busted || S.enter) return false; if (cur) fail(""); if (S.mount) CREW.off(); for (const l of [cars, people]) for (let i = l.length - 1; i >= 0; i--) if (l[i].cop && l[i] !== car) l.splice(i, 1); GAME.setStars(0); GAME.clearHeli(); if (car !== player) GAME.leave(true); player.hp = 100; const p = c ? c.at : d.at; MAIN.warp(p.x, p.y, 7); start(d, c); return true; }
   GAME.on.death.push(() => { if (cur) fail(""); }); GAME.on.crash.push(n => { if (cur && cur.crash) cur.crash(n); }); GAME.on.exit.push(v => { if (v.spray && cur && cur.spray) { cur.spray(); cur.spray = null; } });
   // what's in the bed. two across, three deep, then another layer, so nothing hangs out the tailgate. a tv rides on the roof and a gator gets the whole bed
   function trunk(it, v, f, n) { const o = -v.len * (0.37 + (n >> 2) * 0.062), w = (n % 4 - 1.5) * 0.34; it.x = v.x + f[0] * o - f[1] * w; it.y = v.y + f[1] * o + f[0] * w; it.z = v.z + 1; it.a = v.a; }      // jugs go on the trunk lid, four across. they don't fit in it
   function ride(it, v) { const f = [Math.sin(v.a), -Math.cos(v.a)], b = v.type === "pickup" ? 0.68 : v.type === "lifted" ? 1.24 : 1.43, bed = v.type === "pickup" || v.type === "lifted", big = it.k === "gator", n = it.slot || 0; if (it.k === "jug") return trunk(it, v, f, n); const o = !bed ? 0 : big ? -v.len * 0.32 : -v.len * 0.17 - (n >> 1) % 3 * 0.66, w = !bed || big ? 0 : (n & 1 ? 0.37 : -0.37); it.x = v.x + f[0] * o - f[1] * w; it.y = v.y + f[1] * o + f[0] * w; it.z = v.z + b + (bed && !big ? Math.floor(n / 6) * 0.47 : 0); it.a = v.a + (it.wig || 0); }
   hooks.step.push(dt => {
-    if (wait > 0) wait -= dt; if (lastT > 0 && !S.dead && !S.busted) lastT -= dt; target = null;
-    if (!cur) { if (!SAVE.crime || wait > 0 || S.stars || S.dead || S.busted) return; if (fresh && D(fresh.at, car) > 12) fresh = null; for (const d of list) if (d !== fresh && D(d.at, car) < 4 && speed(car) < 4) return start(d); return; }      // fresh is the one you just finished. it won't start over till you've driven off
+    if (wait > 0) wait -= dt; if (lastT > 0 && !S.dead && !S.busted) lastT -= dt; target = here = null;
+    if (!cur) { if (!SAVE.crime || wait > 0 || S.stars || S.dead || S.busted) return; if (fresh && D(fresh.at, car) > 12) fresh = null; for (const d of list) if (d !== fresh && D(d.at, car) < 4 && speed(car) < STOP) { if (shut(d)) return start(d); here = d; } return; }      // nothing starts by itself, it asks (here). fresh is the one you just finished, it doesn't even ask till you've driven off
     const m = cur; if (m.vital && (m.vital.dead || m.vital.sinking > 1 || m.vital.gone)) return fail("you wrecked the ride"); const s = m.steps[m.i]; if (s.tick) s.tick(dt); if (cur !== m) return;
     if (s.need && car !== s.need) { target = { x: s.need.x, y: s.need.y, z: s.need.z, r: 3.4 }; if (!m.nag) { m.nag = 1; HUD.objective("get back in"); } } else { if (m.nag) { m.nag = 0; HUD.objective(s.text); } target = s.target ? s.target() : null; } if (s.done()) next();
     if (S.carry) { const [x, y] = [Math.sin(player.a), -Math.cos(player.a)]; Object.assign(S.carry, { x: player.x + x * 0.55, y: player.y + y * 0.55, z: player.z + (S.carry.k === "gator" ? 1.37 : 0.75), a: player.a + (S.carry.k === "gator" ? Math.PI / 2 : 0) }); }
@@ -329,5 +332,5 @@ const MISSIONS = (() => {
   // for an update (update.js): the last job and its checkpoint, in a shape that fits in localStorage, and back again
   const keep = () => last ? { id: last.id, at: saved && { ...saved, d: 0, nums: Object.fromEntries(Object.entries(saved.nums).filter(e => Number.isFinite(e[1]))) } } : null;
   function bring(q) { const d = q && list.find(o => o.id === q.id); if (!d) return; last = d; saved = q.at ? { ...q.at, d } : null; }
-  return { keep, bring, shut, take: d => go(d, null), open: () => cur || !SAVE.crime ? [] : list.filter(d => !shut(d)), get cur() { return cur; }, get target() { return target; }, start, fail, again, retry, get last() { return last; }, get saved() { return saved; }, get list() { return list; }, next };
+  return { keep, bring, shut, take: d => go(d, null), open: () => cur || !SAVE.crime ? [] : list.filter(d => !shut(d)), get cur() { return cur; }, get target() { return target; }, start, fail, again, retry, pull, STOP, get here() { return cur ? null : here; }, get last() { return last; }, get saved() { return saved; }, get list() { return list; }, next };
 })();
