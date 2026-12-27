@@ -24,10 +24,10 @@ const BULBS = (() => {
   function choose(K, L) {
     const two = l => l.filter(q => Math.abs(q.x) > 0.05 && l.some(o => Math.abs(o.x + q.x) < 0.04 && Math.abs(o.y - q.y) < 0.04)), big = (l, k) => { const a = Math.max(0, ...l.map(q => q.a)); return l.filter(q => q.a > a * k).sort((p, q) => q.a - p.a).slice(0, 4); };
     const front = K.head.filter(q => q.z < -L * 0.15), back = K.tail.filter(q => q.z > L * 0.36), pair = two(back), low = l => { const e = big(two(l), 0.25).sort((p, q) => p.y - q.y); return e.length ? e.filter(q => Math.abs(q.y - e[0].y) < 0.04).slice(0, 2) : null; }, top = l => l.sort((p, q) => q.y - p.y).slice(0, 1);
-    const head = big(front, 0.35), tail = big(pair.length ? pair : back, 0.35), rear = low(K.amberR.filter(q => q.z > L * 0.15));
+    const head = big(front, 0.35), tail = big(pair.length ? pair : back, 0.35), rear = low(K.amberR.filter(q => q.z > L * 0.15)), nose = low(K.amberF.filter(q => q.z < -L * 0.15)), swap = !nose || head.length > 1 && nose[0].a < head[0].a * 0.3;
     for (const l of [head, tail, K.red, K.blue]) for (const q of l) { q.size = 0.34 + 1.2 * Math.sqrt(q.a); q.k = l.length > 2 ? 0.7 : 1; }
-    // sign is the one on a cab's roof. front and rear are flashes for a turn. no yellow ones back there means the whole tail light does it
-    return { head, tail, red: top(K.red), blue: top(K.blue), sign: top(K.head.filter(q => q.z >= 0)), front: low(K.amberF.filter(q => q.z < -L * 0.15)) || head.filter(q => Math.abs(q.x) > 0.05), rear: rear || tail.filter(q => Math.abs(q.x) > 0.3), both: !rear };
+    // sign is the one on a cab's roof. front and rear are what blinks for a turn. both: no yellow ones in back, so the red one on that side goes yellow while it's lit and quits being a brake light till you're done. swap: none in front, or only a sliver you'd never see next to a headlight, so the headlight on that side goes yellow while it's lit
+    return { head, tail, red: top(K.red), blue: top(K.blue), sign: top(K.head.filter(q => q.z >= 0)), front: swap ? head.filter(q => Math.abs(q.x) > 0.05) : nose, rear: rear || tail.filter(q => Math.abs(q.x) > 0.3), both: !rear, swap };
   }
   return { at, learn(type, geo) { return at[type] = choose(measure(geo), VEH[type].len); } };
 })();

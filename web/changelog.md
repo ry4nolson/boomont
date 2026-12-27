@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- you can see blinkers now. the whole light on that side flashes yellow, front and back, day or night, even when they're on the brakes. people keep it on till they're done turning, and don't start in on the next turn halfway through this one.
 - headlights, taillights and blinkers are on the actual lights now. every car, truck, bike and golf cart had balls of light floating next to them. brake lights glow, blinkers blink where the blinker is, and cop lights come off the bar on the roof.
 - no more black stripes down every lane on ipads.
 - there's a skate plaza downtown now. it's called pretty flat, it's got the tallest hill in boomont (five feet), and a car goes off the lip real nice. the goth from the mall moved over there. it's L, just L.
