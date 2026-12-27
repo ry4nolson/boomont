@@ -194,6 +194,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `colossus.js` is the giant coming out of the roof behind the skeleton yard, the skull you park under and the sand worm
 - `photo.js` streams the aerial photos, `yard.js` is the skeleton yard and the house behind it (lights and hats change by month), `bones.js` is the sculpting tools it's made with
 - `render3d.js` lights, camera, weather, particles, the frame itself
+- `bulbs.js` finds where every car's lights are, off the car itself
 - `traffic.js` how traffic drives: routes, lanes, corners, right of way
 - `npc.js` people, and what shows up on the road and when
 - `game.js` driving, walking, guns, cops, shops
@@ -290,6 +291,8 @@ on hot dry afternoons the far end of the road picks up the sky (`uHeat`, road ma
 
 lights come in two halves, both in render3d.js. `light` is what lands on the ground, drawn from above into one texture: pools under lamps, low beams (hot stripe, dim spill, longer on the right), tail lights. `glow` is the lamp itself: a small hot lens with a faint halo. use `aim` for anything that points somewhere, so you don't see it from behind or from on top. `haze` is for lit up air. a bare `glow` with a big size turns back into a ball, so don't.
 
+cars don't use either one, they use `bulb`. `web/bulbs.js` measures every car when it's built and finds the real headlights, taillights, blinkers and roof lights by what they're painted with (`P.head`, `P.tail`, `P.amber`, `P.sirenR`, `P.sirenB`), so the glow is on the lamp and leans, bounces and falls off with it. there's nothing to type in for a new car. up close the lamp lights up by itself and `bulb` is only the light around it, far off it turns into a dot. anything red on a car that isn't a light gets `RED`, not `P.tail`, or your tow hooks light up. a car with no yellow lens, or one too small to see, blinks with the whole headlight or taillight on that side. `node tools/bulbcheck.js` checks all of them in about 10 seconds. pictures: `plans/car-lights-before-after.jpg`, `plans/blinkers.jpg`.
+
 `light` fills two textures at once. `uLM` is how much light, `uLD` is where it comes from (over to the lamp, and how high up it is), averaged over every lamp that reaches there. so a wall facing the lamp is bright, the back of it isn't, and the light stops a little above the lamp. that's why `z` on a lamp matters. `spill` reads `uLM` blurry, for light bouncing off the road and for what a car reflects at night.
 
 beams stack up in there, three cop cars behind you is ten street lights on one spot. so everything that reads `uLM` goes through `tame` (top of shaders.js), which flattens it out a little over 1. car paint gets tamed first and shaded after. do it the other way and every panel comes out the same brightness.
@@ -365,6 +368,8 @@ under 100 triangles gets skipped, it's not worth it. so do leaves, because they'
 **chips that get it wrong.** the newest snapdragons (adreno 8 something, so the galaxy s25 and s26) have a driver bug. in a shader as long as our street one, a shadow lookup or a picture read comes back as garbage now and then, in squares. one garbage pixel used to turn into a black hole with a white glow around it, because the glow smears it. two things stop that. every pixel gets checked on the way out (`BAD` in shaders.js), and a bad one becomes the plain color of what it's on. and those chips (`FIT.odd`, fit.js) compare shadows by hand and skip the sharp ones. `node tools/glitchcheck.js` breaks a square of street on purpose and makes sure you can't tell, about a minute. a container can't have the real bug, so only a real phone says if it's gone.
 
 ipads are pickier about `pow()`. anything under zero in there comes out as garbage, even `pow(x, 2.)`, and every other chip we've tried shrugs it off. that's what put solid black stripes down every lane. square things with `sq()` (shaders.js) or by hand, and put a `max(x, 0.)` around anything else that could go under. glitchcheck plays an ipad too, and the picture has to match a regular phone.
+
+loops in a shader have to count with an int up to a plain number, `for (int i = 0; i < 6; i++)`, and `break` if you want out early. on macs, iphones and ipads the browser can't tell if any other kind ever ends, so it sticks something slow in there to be safe. one of those in the puddles cost a fast mac 7 ms of an 18 ms frame, on a dry day, when it never even ran. glitchcheck looks for them.
 
 memory's harder, because no browser says when it's about out. chrome will say how much a phone has. safari won't, so if the game was up on the screen (or still loading) when the page died, it figures that's why. safari taking the graphics away counts too. either way `fit.js` cuts big pictures down to 1024 across, then 512, and lets go of blocks and towns behind you sooner. three good long games in a row and it tries going back up a step. `node tools/fitcheck.js` runs all of it on made up phones and an ipad, about two minutes. if you add something heavy, make sure the lower levels (`Q` in main.js) can do without it.
 

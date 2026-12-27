@@ -99,7 +99,7 @@ const MAIN = (() => {
   let fpsN = 0, fpsT = 0;
   function countFps(raw) { if (!SAVE.fps) return; if (raw >= 1) { fpsN = fpsT = 0; return; } fpsN++; if ((fpsT += raw) < 0.5) return; $("fps").textContent = Math.round(fpsN / fpsT) + " fps"; fpsN = fpsT = 0; }
   function setFps(on) { SAVE.fps = on; save(); $("o-fps").textContent = on ? "on" : "off"; $("fps").textContent = ""; show("fps", on); fpsN = fpsT = 0; }
-  function setQual(v) { SAVE.quality = v; save(); $("o-qual").textContent = v; few = 0; better = { at: 0, wait: 120 }; more = { at: 0, wait: 120 }; low = touch.on ? 1 : 0; for (const k in PACE) delete PACE[k]; setLevel({ auto: FIT.level(low), high: 0, medium: 2, low: 4 }[v]); }
+  function setQual(v) { SAVE.quality = v; save(); $("o-qual").textContent = v; few = 0; better = { at: 0, wait: 120 }; more = { at: 0, wait: 120 }; low = touch.on ? 1 : 0; for (const k in PACE) delete PACE[k]; setLevel({ auto: FIT.level(low), high: 0, medium: 2, low: 4 }[v] ?? FIT.level(low)); }
 
   // ---------------------------------------------------------------- the loop
   let dotWas = false, home = [60, 190]; const playing = () => S.state === "play" && !HUD.mapOpen, looking = () => env.camMode >= 2 && playing();
