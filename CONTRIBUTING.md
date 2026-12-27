@@ -74,7 +74,7 @@ each town is its own folder in `web/towns/`. you never touch boomont's map, so n
 | --- | --- |
 | `web/towns/lumberton/town.json` | you |
 | `web/towns/lumberton/map.json` | `tools/town.py`. don't edit it by hand, it gets written over |
-| `web/towns/lumberton/near.json` | the same tool. where the town is, for the game to know before it's loaded |
+| `web/towns/lumberton/near.json` | the same tool. where the town is and the corners it shares with roads that are already here, for the game to know before it's loaded |
 | `web/towns/list.json` | the towns that are in the game. yours goes in last |
 
 lumberton's already in there, it's called slumbertown in the game: main street, the loop over the top of it and about 380 buildings. it's a good one to copy. start in it with

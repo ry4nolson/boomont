@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- porch gator: sliding around makes the gator mad with the slide button and the controller too. it only noticed if you were on a keyboard.
 - directions know how to get off the loop and into town now. nearly every street that meets loop 409 looked hooked up and wasn't, so the line would send you 9 miles around for something you could see from the exit. other cars turn into the towns now too.
 - dogs look like dogs now. labs, shepherds, hounds, pits, weenie dogs, on real leashes, and they sit when their person stops. grills, shopping carts, trash cans, hydrants, sheds, pools and about 20 other things got rebuilt too, and the birds have legs.
 - people on bikes and scooters put their elbows down.
