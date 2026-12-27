@@ -255,6 +255,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `goth.js` L, out front of the skate plaza
+- `fans.js` four people who asked to be in the game
 - `skates.js` the roller skater, her skates and how she moves
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
@@ -821,6 +822,21 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - the body comes out of `tools/people/` like the first 18, with the line at the end of `cast.py`. `bake.py ... goth`, `pack.mjs ... goth`, then the one person in out.json is `web/crew/goth.json` and the picture's `web/crew/goth.webp`. the band shirt, tights, striped sleeves, makeup, thick soles and buckles are all made in `bake.py`. if somebody makes a better one in meshy, it goes through `tools/crew/` like the skater's did and keeps the same name.
 
 `node tools/gothcheck.js` walks up, listens, runs at L with a car, comes back at 3 in the morning, then takes the stairs, jumps the lip and knocks the whole plaza over. about 20 seconds. pictures: `plans/goth.jpg`, `plans/plaza.jpg`.
+
+## four people who asked
+
+`web/fans.js`. they said put me in the game, so they're in the game. nobody's name is in here and neither are their pictures. all four are bodies we already had, changed by `tools/crew/fans.py`, so nothing new got made in meshy.
+
+- the temp has every job in town. he's at whichever of his 12 spots is closest to you, in a different shirt, 7 in the morning till 11:30 at night. red eyes, and a red cloud on his back that never changes. the cloud's ours. see him somewhere new and he says something about it.
+- the one with the bangs is getting a picture with hot flash. the one in plaid pants is waiting on a tattoo outside that's permanent. the one with the locs is by the welcome to port anger sign, counting ones.
+- `ALL` is everybody. a new person is one more entry: `as` is the body and clothes, `spots` is where, `bits` is what they say. another job for the temp is one more line in his `spots`, with a shirt, a hat if you want one and two lines to say.
+- `MAKE` is the hats and the money, and which bone they're stuck to. `gear: ["cap", "#1b1c20"]` puts one on.
+- standing there, running from a car and walking back is `work` in oils.js, same as L.
+- they only load when you're close, so the front door doesn't get any heavier.
+
+`cd tools/crew && python3 fans.py` makes the bodies (numpy, scipy, pillow). name one to do just that one. `glasses`, `shell` (a head of hair), `lock` (one piece of it), `ring`, `boot` and `bald` (old hair off) work on anybody. skin color's in `paint`: take the skin's own light and dark, throw out its color, and run that through a dark color and a light color for the new skin. the shading and the face stay, and there's no line at the neck because it goes by where the skin is, not where it is in the picture. `strays` cleans up the odd triangles that were pointing at the wrong part of the picture.
+
+`node tools/fanscheck.js` walks up to every spot, listens, runs at them with a car, shows up at 3 in the morning. about 30 seconds. picture: `plans/fans.jpg`.
 
 ## hot flash
 
