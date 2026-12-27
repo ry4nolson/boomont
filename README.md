@@ -74,6 +74,19 @@ the picture people see when they share a link is `site/img/share-hell.jpg`. the 
 
 to look at it: `cd site && python3 -m http.server 8001`.
 
+### the map on the website
+
+https://boomont.com/map/ is the game's big map, and it keeps itself up to date. nobody has to touch it when a street or a store goes in.
+
+- after every merge that touches `web/`, github runs `node tools/atlas.js` (`.github/workflows/map.yml`). it opens the real game with every town loaded and writes down the roads, buildings, water, street names and every place that gets a name on the big map. about 10 seconds.
+- that file goes on a branch called `map`, all by itself, one commit that gets replaced every time. don't merge it into anything. netlify hands it out as `/map/live.json` (a line in `netlify.toml`), so the site doesn't get rebuilt and no credits go to it. a merge shows up in 5 or 10 minutes.
+- if a town's missing or the game throws an error, it doesn't write anything and yesterday's map stays up.
+- `site/map/map.json` is a copy that ships with the site, for when the live one doesn't answer. `node tools/atlas.js` makes a new one.
+- `site/map/map.js` draws it, and draws the picture of it on the front page too. "start the game here" is a `/play?at=x,y` link.
+- the family's houses (`HOMES.LABELS`) are left off on purpose. jobs aren't on it either.
+
+`node tools/atlascheck.js` opens it on a computer and a phone both ways and drags, pinches, searches and taps it. under a minute.
+
 ## updates
 
 `web/changelog.md` is the whole thing: the changelog, the "what's new" list in the game, and the version number. update 57 is a list with 57 lines on it. every change somebody would notice gets a line at the top of today's list, in the same pull request.
@@ -885,6 +898,7 @@ a town only gets loaded when you're within 2000 m of it, and it's let go once yo
 - a freeway in boomont's map that goes over a town needs `"up": 1` on that stretch in map.json. it's built at bridge height (`DECK`, 6.6 m) from the start, so the town's streets go under it. without it a freeway only gets high where one of boomont's own streets crosses it, and it's 1.4 m off the ground everywhere else. a ramp coming off it needs about 130 m after it splits away to get back down, and the town hooks on at the bottom. don't put a town street under the low half of a ramp, or a building under any of it. nothing checks for the building.
 - every town has its own signs. boomont's store sign sheet is full, 96 names, so a new name in boomont pushes one out and the console says so. if a town has a store boomont already has, it uses boomont's picture of the sign. the rest are on `sign@lumberton`, `blade@lumberton` and so on, packed as tight as they'll go, and they go when it goes. up to nine towns can be loaded at once in the middle of boomont, so an empty corner in one of those costs you nine times.
 - a town's street names carry a tag in `MAP.names` ("North Main Street@lumberton"), so its jokes and ours stay apart. those stay after it's gone, and so does its spot on the big map. it's blank on there till you've been close to it once.
+- the big map has two pictures. `mini` in hud.js is the whole world drawn once, about 6 million pixels at most so phones have room for it. zoomed in past that it'd go soft, so `drawNear` draws just what's on the screen and 96 pixels around it from the real lines (`sheets`), slides that while you drag, and lets go of it when the map closes. the little corner map draws its own lines and doesn't use either one.
 - picking a spot in a town that isn't loaded waits for it (`TOWNS.bring`), then puts you there.
 - `PHOTO.has(x, y)` says if the aerial photo covers a spot. where it doesn't, the ground, trees and lots are the made up kind.
 
@@ -965,7 +979,7 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 
 ### getting called, and winning
 
-`web/nudge.js` pushes you at the jobs one at a time, in the order they're in `DEFS`. drive around for 45 seconds (15 with missions already on) and somebody calls: a line on the screen and a "take the job" button that turns on cops and missions if they're off and puts you right on it. t and d-pad up work too. you have to be stopped to take it. while you're rolling the button's only a sign, and on a phone a thumb goes right through it. parked, it stays out of the steering side (`walls` in pops.js). same for "try again" and "start". `node tools/startcheck.js` taps all of it on four phone sizes, about a minute. ignore it and it waits 3 minutes, then 6, then 9, up to 10. finish one and the next one calls right away, with a gps line to it. blow the same one three times and somebody else calls first. it's in the pause menu too, "next job".
+`web/nudge.js` pushes you at the jobs one at a time, in the order they're in `DEFS`. drive around for 45 seconds and somebody calls: a line on the screen and a "take the job" button that turns on cops and missions if they're off and puts you right on it. t and d-pad up work too. you have to be stopped to take it. while you're rolling the button's only a sign, and on a phone a thumb goes right through it. parked, it stays out of the steering side (`walls` in pops.js). same for "try again" and "start". `node tools/startcheck.js` taps all of it on four phone sizes, about a minute. ignore it and it waits 3 minutes, then 6, then 9, up to 10. finish one and the next one calls right away. a call never puts a gps line on the road, that's only for places you picked on the map. blow the same one three times and somebody else calls first. it's in the pause menu too, "next job".
 
 - who's calling is `call` on the mission. every new one needs it.
 - do them all and you win: `win()` puts you back in the lot where you started with a crowd and fireworks. `SAVE.won` is how many missions there were when you won, so adding a mission means there's one more to do and then you win again. "watch the ending again" is in the pause menu.

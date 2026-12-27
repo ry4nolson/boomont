@@ -1,0 +1,40 @@
+# keeps the map on the website the same as the one in the game. after every merge that touches the game, it writes the map down again and
+# leaves it on the branch called map, where the site picks it up. nothing gets rebuilt. README "the map on the website" has the rest.
+name: map
+on:
+  push:
+    branches: [main]
+    paths: ["web/**", "tools/atlas.js", ".github/workflows/map.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: map      # one at a time, in order. if a few merges pile up, only the newest one waits
+jobs:
+  map:
+    name: redraw the map
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-save --no-package-lock playwright@1.63.0 three@0.158.0
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: node tools/atlas.js --out map.json
+      # one commit with one file in it, on top of nothing. it replaces the last one, so the branch never grows
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          set -euo pipefail
+          blob=$(git hash-object -w map.json)
+          tree=$(printf '100644 blob %s\tmap.json\n' "$blob" | git mktree)
+          commit=$(git commit-tree "$tree" -m "the map as of ${GITHUB_SHA::7}")
+          git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "$commit:refs/heads/map"
