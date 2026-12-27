@@ -3,7 +3,7 @@
 // anybody can wear them: `skates` on a person puts them on their feet (people.js), and `bend: SKATES.bend` moves them.
 "use strict";
 const SKATES = (() => {
-  const S = GAME.S, WHO = { who: "skater", sub: "tank", shirt: "#e0705a", pants: "#24406e", hair: "#1a1412", trim: [0.75, 0.06, 0.05], tall: 1.03, wide: 1 };
+  const S = GAME.S, WHO = { who: "skater", sub: "tank", shirt: "#e0705a", pants: "#24406e", hair: "#1a1412", trim: [0.75, 0.06, 0.05], tall: 0.98, wide: 1 };
   const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
   // ---------------------------------------------------------------- the skates. a white boot on a plate with four wheels and a toe stop.
@@ -59,8 +59,8 @@ const SKATES = (() => {
     wings(t) { const s = Math.sin(t * 2.4) * 0.05; return flat([0.05, 0.04, -0.02], [1.02, 0, s], [-0.85, 0], [0.035, 0, 0.03, 0.04, 0], [-0.1, 0.6, -0.72, -0.15, 1.85], [1, 0.12 + s, 0.05, 1, 0.16, 0.05], [1, 0.12 - s, 0.05, 1, 0.16, 0.05]); },
     // sitting on one heel, the other leg straight out front
     low(t) { const s = Math.sin(t * 3) * 0.02; return flat([0.04, 0.45 + s, -0.1], [0.78, 0, 0], [-0.62, 0], [0.05, 0, 0.05, 0.05, 0], [-0.07, 0.27, 0.62, -0.05, -1.1], [0.35, -0.3, 0.9, 0, -0.1, 1], [0.35, -0.3, 0.9, 0, -0.1, 1]); },
-    // stopped. rolls back and forth an inch, hands on hips
-    wait(t) { const s = Math.sin(t * 1.7), z = s * 0.045; return flat([0.03, 0.035, 0], [0.03, 0.1, -0.03], [0.02, Math.sin(t * 0.6) * 0.5], [0.1, 0, 0.03 + z, 0.2, 0], [-0.1, 0, -0.03 - z, -0.42, 0], [0.72, -0.62, -0.32, -0.62, -0.5, 0.6], [0.72, -0.62, -0.32, -0.62, -0.5, 0.6]); },
+    // stopped. rolls back and forth an inch
+    wait(t) { const s = Math.sin(t * 1.7), z = s * 0.045; return flat([0.03, 0.035, 0], [0.03, 0.1, -0.03], [0.02, Math.sin(t * 0.6) * 0.5], [0.1, 0, 0.03 + z, 0.2, 0], [-0.1, 0, -0.03 - z, -0.42, 0], [0.42, -0.9, -0.1, 0.24, -0.9, 0.3], [0.42, -0.9, -0.14, 0.22, -0.9, 0.34]); },
     // somebody's shooting. get low and go
     bolt(t, w) { const q = LOOK.stroke(t, w); q[1] += 0.05; q[3] += 0.28; q[6] -= 0.22; return q; },
   };
