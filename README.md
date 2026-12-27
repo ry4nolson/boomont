@@ -219,6 +219,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
 - `crawdad.js` the crawfish guy and his stand
 - `plaza.js` pretty flat skate plaza, downtown
+- `hydrant.js` hot flash, the giant leopard print fire hydrant downtown
 - `shack.js` the shack out by the bayou, the signs, and aaron, who wants you gone
 - `tornado.js` the tornado, the music place on 11th hour. the building, the stage, the band and the crowd
 - `fraud.js` fraud park: the arena, the exhibit hall, the pavilion, the cattle barns and the fair
@@ -764,6 +765,16 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - the body comes out of `tools/people/` like the first 18, with the line at the end of `cast.py`. `bake.py ... goth`, `pack.mjs ... goth`, then the one person in out.json is `web/crew/goth.json` and the picture's `web/crew/goth.webp`. the band shirt, tights, striped sleeves, makeup, thick soles and buckles are all made in `bake.py`. if somebody makes a better one in meshy, it goes through `tools/crew/` like the skater's did and keeps the same name.
 
 `node tools/gothcheck.js` walks up, listens, runs at L with a car, comes back at 3 in the morning, then takes the stairs, jumps the lip and knocks the whole plaza over. about 20 seconds. pictures: `plans/goth.jpg`, `plans/plaza.jpg`.
+
+## hot flash
+
+`web/hydrant.js`. a 24 foot leopard print fire hydrant on the corner of wall nut and mumbleberry, by the old fire station. there's a big spotted one on that corner of downtown for real. the leopard's ryan's idea. the name and the plaque are ours.
+
+- `turn` makes every round part of it. no color means spots, and the spots are one small picture that repeats, with the plaque in the leftover half.
+- it falls over like everything else, but it takes about 15 mph or leaning on it. `away` picks which way, so it never goes through the store behind it. anything you make with `loose` can have one of those, for something tall next to a wall.
+- the water when it breaks is the same as a little hydrant's, twice as much. that's `smash` in game.js.
+
+`node tools/hydrantcheck.js` bumps it slow, hits it fast, and knocks it over from 24 directions. about 15 seconds. picture: `plans/hydrant.jpg`.
 
 ## the skater
 
