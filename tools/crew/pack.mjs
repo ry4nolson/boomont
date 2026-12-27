@@ -28,6 +28,7 @@ function gun(J, A) {
 }
 
 function person(n, d) {
+  if (d.rig) { const J = BONES.map((_, i) => d.rig.J.slice(i * 3, i * 3 + 3)), A = BONES.map((_, i) => d.rig.A.slice(i * 4, i * 4 + 4)), odd = ODD[n] || {}; return { J, A, weigh: (m, i) => { const w = new Float64Array(24); for (let k = 0; k < 4; k++) w[m.bone[i * 4 + k]] += m.wt[i * 4 + k]; return w; }, gun: gun(J, A), near: odd.near || 9000, far: odd.far || 2200 }; }      // rebake.py already sorted out the bones
   const odd = ODD[n] || {}, map = Object.assign({}, MAP, MIX, d.bones.Spine02 && { Spine02: "spine1", Spine01: "spine2", Spine: "spine3" }, odd.map), J = [], id = b => BONES.indexOf(b); for (const k in d.bones) if (map[k] && !/Hand(Thumb|Index|Ring|Pinky|Middle[23])/.test(k)) J[id(map[k])] = d.bones[k];
   Object.assign(map, odd.skin);
   if (!J[1]) J[1] = lerp(J[0], J[3], 0.35); if (!J[2]) J[2] = lerp(J[0], J[3], 0.68); if (!J[4]) J[4] = lerp(J[3], J[5], 0.6);
@@ -50,7 +51,7 @@ for (const n of names) {
   for (const want of [R.near, R.far]) {
     const V = [], I = []; let nv = 0;
     for (const m of d.meshes) {
-      const pos = new Float32Array(m.pos), cnt = pos.length / 3; let idx = new Uint32Array(m.idx); const at = new Float32Array(cnt * 5); const head = odd.face && m.names ? m.names.findIndex(b => /Head$/.test(b)) : -1; for (let i = 0; i < cnt; i++) { let f = 1; if (head >= 0) for (let k = 0; k < 4; k++) if (m.bone[i * 4 + k] === head) f += m.wt[i * 4 + k] * (odd.face - 1); at.set([m.nor[i * 3] * f, m.nor[i * 3 + 1] * f, m.nor[i * 3 + 2] * f, m.uv[i * 2] * 4 * f * (odd.uv || 1), m.uv[i * 2 + 1] * 4 * f * (odd.uv || 1)], i * 5); }
+      const pos = new Float32Array(m.pos), cnt = pos.length / 3; let idx = new Uint32Array(m.idx); const at = new Float32Array(cnt * 5); const head = odd.face && m.names ? m.names.findIndex(b => /Head$/.test(b) || b === "5") : -1; for (let i = 0; i < cnt; i++) { let f = 1; if (head >= 0) for (let k = 0; k < 4; k++) if (m.bone[i * 4 + k] === head) f += m.wt[i * 4 + k] * (odd.face - 1); at.set([m.nor[i * 3] * f, m.nor[i * 3 + 1] * f, m.nor[i * 3 + 2] * f, m.uv[i * 2] * 4 * f * (odd.uv || 1), m.uv[i * 2 + 1] * 4 * f * (odd.uv || 1)], i * 5); }
       const share = d.meshes.length > 1 ? (idx.length / 3 / total) ** 0.6 / d.meshes.reduce((s, q) => s + (q.idx.length / 3 / total) ** 0.6, 0) : 1, goal = Math.floor(want * share) * 3;
       if (idx.length > goal) { const thin = o => S.simplifyWithAttributes(idx, pos, 3, at, 5, [0.25, 0.25, 0.25, 0.5, 0.5], null, goal, 0.3, o)[0]; let r = odd.loose ? thin(["Permissive"]) : thin([]); if (r.length > goal * 1.3) r = S.simplify(idx, pos, 3, goal, 0.6, [])[0]; if (r.length > goal * 1.6) r = thin(["Permissive"]); idx = r; }
       const seen = new Map(); for (const i of idx) { if (!seen.has(i)) { seen.set(i, nv++); V.push([m, i]); } I.push(seen.get(i)); }
