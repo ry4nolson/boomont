@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>boomont numbers</title>
+<meta name="theme-color" content="#0c0d10">
+<link rel="icon" href="/icons/192.png">
+<link rel="apple-touch-icon" href="/icons/180.png">
+<style>
+  /* how many people play. server/count.js has the tallies, and won't hand them over without the key on the end of the link */
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: italic; font-display: swap; src: url(/fonts/barlow-condensed-latin-800-italic.woff2) format("woff2"); }
+  :root { --bg: #0c0d10; --ink: #f6f0e2; --dim: #b5ad9b; --line: #2b2c30; --bar: #c98500; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 600 19px/1.35 "Barlow Condensed", "Arial Narrow", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: calc(22px + env(safe-area-inset-top)) 18px calc(48px + env(safe-area-inset-bottom)); }
+  h1, h2 { font-weight: 800; font-style: italic; line-height: 1; margin: 0; } h1 { font-size: 40px; } h2 { font-size: 27px; margin: 40px 0 4px; }
+  p { margin: 0; } .dim { color: var(--dim); }
+  #big { font-size: 92px; line-height: .95; margin-top: 22px; } #big + p { font-size: 22px; }
+  #tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 18px 14px; margin: 22px 0 0; padding: 18px 0 0; border-top: 1px solid var(--line); } #tiles div { min-width: 0; } #tiles b { display: block; font-size: 34px; line-height: 1.05; } #tiles span { color: var(--dim); }
+  button { font: inherit; color: var(--ink); background: none; border: 1px solid #55534d; border-radius: 6px; min-height: 44px; padding: 0 14px; cursor: pointer; } button[aria-pressed=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); } :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  #span { display: flex; gap: 8px; margin-top: 34px; padding-top: 22px; border-top: 1px solid var(--line); }
+  .say { min-height: 26px; color: var(--dim); } .say b { color: var(--ink); }
+  .cols { display: flex; align-items: flex-end; height: 150px; border-bottom: 1px solid #55534d; margin-top: 8px; touch-action: pan-y; } .cols i { flex: 1 1 0; min-width: 0; height: 100%; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; } .cols i::before { content: ""; width: 100%; max-width: 24px; height: var(--h); background: var(--bar); border-radius: 4px 4px 0 0; } .cols i.on::before { background: var(--ink); } .cols.thin i::before { border-radius: 2px 2px 0 0; }
+  .ends { display: flex; justify-content: space-between; color: var(--dim); font-size: 17px; }
+  .rows { margin-top: 10px; display: grid; gap: 12px; } .rows div { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; } .rows s { grid-column: 1 / -1; display: block; height: 10px; text-decoration: none; background: linear-gradient(var(--bar), var(--bar)) 0 / var(--w) 100% no-repeat; border-radius: 0 4px 4px 0; border-left: 1px solid #55534d; }
+  .wide { overflow-x: auto; margin-top: 8px; } table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: 8px 0 8px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; } th { color: var(--dim); font-weight: 600; } th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  details { margin-top: 40px; } summary { cursor: pointer; min-height: 44px; } #foot { margin-top: 36px; display: grid; gap: 14px; justify-items: start; }
+</style>
+</head>
+<body>
+<main>
+  <h1>boomont numbers</h1>
+  <p id="wait" class="dim" role="status">counting</p>
+  <div id="all" hidden>
+    <p id="big"></p><p id="today"></p>
+    <div id="tiles"></div>
+    <div id="span" role="group" aria-label="how far back"><button data-n="7">7 days</button><button data-n="30">30 days</button><button data-n="9999">all of it</button></div>
+    <h2>people a day</h2><p class="say" id="d-say"></p><div class="cols" id="d-cols"></div><p class="ends" id="d-ends"></p>
+    <h2>what time they start</h2><p class="say" id="h-say"></p><div class="cols" id="h-cols"></div><p class="ends"><span>midnight</span><span>noon</span><span>11 pm</span></p>
+    <h2>how long they stick around</h2><p class="dim">out of everybody who opened it</p><div class="rows" id="stay"></div>
+    <h2>what they're on</h2><div class="rows" id="on"></div>
+    <h2>missions</h2><p class="dim" id="j-none"></p><div class="wide"><table id="jobs"></table></div>
+    <h2>the website</h2><div class="rows" id="site"></div>
+    <details><summary>every day, in a table</summary><div class="wide"><table id="days"></table></div></details>
+    <div id="foot"><button id="mine"></button><p class="dim">"people" is phones and computers that played that day. the same person on two of them is two. there's no names in here and no way to tell who's who.</p></div>
+  </div>
+</main>
+<script>
+"use strict";
+{
+  const $ = id => document.getElementById(id), box = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v === null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+  const el = (t, text, ...kids) => { const e = document.createElement(t); if (text !== undefined && text !== null) e.textContent = text; e.append(...kids); return e; };
+  const n = v => Math.round(v).toLocaleString("en-US"), many = (v, one, more) => `${n(v)} ${v === 1 ? one : more}`, time = s => s < 60 ? `${Math.round(s)} sec` : s < 5400 ? `${n(s / 60)} min` : s < 36e3 ? `${(s / 3600).toFixed(1)} hours` : `${n(s / 3600)} hours`;
+  const date = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o }).toLowerCase(), hour = h => h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12} ${h < 12 ? "am" : "pm"}`;
+  const key = location.hash.slice(1) || box.get("gtb-numbers") || ""; let days = [], names = {}, back = 7, now = null;
+
+  const sum = (l, k) => l.reduce((a, d) => a + (d[k] || 0), 0);
+  // touch one or run a finger across it and the line above says what it is. arrow keys do it too
+  function cols(id, say, list, start) {
+    const top = Math.max(1, ...list.map(o => o.v)), w = $(id); w.replaceChildren(...list.map(o => { const i = el("i"); i.style.setProperty("--h", o.v ? `max(2px, ${o.v / top * 100}%)` : "0"); return i; })); w.classList.toggle("thin", list.length > 40); w.tabIndex = 0; w.setAttribute("role", "slider"); w.setAttribute("aria-valuemin", 0); w.setAttribute("aria-valuemax", list.length - 1); w.setAttribute("aria-label", id === "d-cols" ? "people a day" : "what time they start"); let at = start;
+    const pick = k => { at = Math.max(0, Math.min(list.length - 1, k)); [...w.children].forEach((c, i) => c.classList.toggle("on", i === at)); $(say).replaceChildren(el("b", list[at].a), " " + list[at].b); w.setAttribute("aria-valuenow", at); w.setAttribute("aria-valuetext", $(say).textContent); };
+    w.onpointermove = w.onpointerdown = e => { const r = w.getBoundingClientRect(); pick(Math.floor((e.clientX - r.left) / r.width * list.length)); }; w.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); pick(at + d); } }; pick(at);
+  }
+  const rows = (id, list, of) => $(id).replaceChildren(...list.map(([w, v]) => { const s = el("s"); s.style.setProperty("--w", `${of ? Math.min(100, v / of * 100) : 0}%`); return el("div", null, el("span", w), el("span", of && of !== v ? `${n(v)}, ${Math.round(v / of * 100)}%` : n(v)), s); }));
+  const table = (id, head, body) => $(id).replaceChildren(el("thead", null, el("tr", null, ...head.map(h => el("th", h)))), el("tbody", null, ...body.map(r => el("tr", null, ...r.map(c => el("td", typeof c === "number" ? n(c) : c))))));
+
+  function draw() {
+    const t = days[days.length - 1], l = days.slice(-back); for (const b of document.querySelectorAll("#span button")) b.setAttribute("aria-pressed", +b.dataset.n === back);
+    $("big").textContent = n(t.people || 0); $("today").textContent = (t.people === 1 ? "person has" : "people have") + " played today";
+    $("tiles").replaceChildren(...[[n(t.new || 0), "never played before"], [n(t.play || 0), t.play === 1 ? "game started" : "games started"], [time(t.sec || 0), "played, all together"], [t.play ? time((t.sec || 0) / t.play) : "0 min", "for the average game"]].map(([a, b]) => el("div", null, el("b", a), el("span", b))));
+    cols("d-cols", "d-say", l.map(d => ({ v: d.people || 0, a: date(d.day, { weekday: "short", month: "short", day: "numeric" }), b: `${many(d.people || 0, "person", "people")}, ${n(d.new || 0)} new, ${time(d.sec || 0)} played` })), l.length - 1); $("d-ends").replaceChildren(...(l.length > 1 ? [el("span", date(l[0].day)), el("span", "today")] : [el("span", "today")]));
+    const hs = Array.from({ length: 24 }, (_, h) => sum(l, "h" + h)); cols("h-cols", "h-say", hs.map((v, h) => ({ v, a: hour(h), b: many(v, "game started", "games started") })), hs.indexOf(Math.max(...hs)));
+    rows("stay", [["opened the game", "open"], ["pressed start", "play"], ["played a minute", "m1"], ["5 minutes", "m5"], ["15 minutes", "m15"], ["half an hour", "m30"], ["an hour", "m60"]].map(([w, k]) => [w, sum(l, k)]), sum(l, "open"));
+    rows("on", [["phones", "phone"], ["computers", "computer"], ["tablets", "tablet"]].map(([w, k]) => [w, sum(l, k)]), sum(l, "phone") + sum(l, "computer") + sum(l, "tablet"));
+    const ids = [...new Set(l.flatMap(d => Object.keys(d)).map(k => (/^j\.(.+)\.go$/.exec(k) || [])[1]).filter(Boolean))], jobs = ids.map(i => { const [go, won, lost, quit] = ["go", "won", "lost", "quit"].map(w => sum(l, `j.${i}.${w}`)); return [names[i] || i, go, won, lost, quit, Math.max(0, go - won - lost - quit)]; }).sort((a, b) => b[1] - a[1]);
+    $("j-none").textContent = jobs.length ? "every try counts, so starting over is another one. \"left\" means they closed the game in the middle of it." : "nobody's taken one yet."; if (jobs.length) table("jobs", ["", "tries", "beat it", "blew it", "quit", "left"], jobs); else $("jobs").replaceChildren();
+    const s = sum(l, "site"), m = sum(l, "map"); rows("site", [["looked at the front page", s], ["looked at the map", m], ["hit play", sum(l, "tap")]], Math.max(s, m, sum(l, "tap")));
+    table("days", ["", "people", "new", "games", "time", "opened"], [...days].reverse().map(d => [date(d.day), d.people || 0, d.new || 0, d.play || 0, time(d.sec || 0), d.open || 0]));
+  }
+  // days nobody showed up aren't on the list. put them back so the chart doesn't lie about it
+  function fill(l, today) { const by = new Map(l.map(d => [d.day, d])), out = []; for (let t = Date.parse((l[0] ? l[0].day : today) + "T12:00:00Z"); ; t += 864e5) { const day = new Date(t).toISOString().slice(0, 10); out.push(by.get(day) || { day }); if (day >= today || out.length > 5000) return out; } }
+  async function get() {
+    if (!key) { $("wait").textContent = "this page needs the whole link, with the long part on the end."; return; }
+    try {
+      const r = await fetch("/numbers/data", { headers: { "x-key": key }, cache: "no-store" }); if (r.status === 403) { $("wait").textContent = "that key's no good. use the whole link."; return; } if (!r.ok) throw r.status; const q = await r.json(); box.set("gtb-numbers", key);
+      now = q.now; days = fill(q.days, now.day); $("wait").textContent = `since ${date(days[0].day)}. days are beaumont time.`; $("all").hidden = false; draw();
+    } catch (e) { if ($("all").hidden) $("wait").textContent = "can't get to it. try again in a minute."; }
+  }
+  const mine = () => { const off = !!box.get("gtb-nocount"); $("mine").textContent = off ? "this device isn't counted. count it again" : "don't count this device"; }; $("mine").onclick = () => { box.set("gtb-nocount", box.get("gtb-nocount") ? null : "1"); mine(); }; mine();
+  for (const b of document.querySelectorAll("#span button")) b.onclick = () => { back = +b.dataset.n; draw(); };
+  // the missions' real names come out of the game, so there's no second list to keep up
+  fetch("/missions.js").then(r => r.text()).then(t => { for (const m of t.matchAll(/\{ id: "([a-z0-9]+)", letter: "[^"]*", name: "([^"]+)"/g)) names[m[1]] = m[2]; if (days.length) draw(); }).catch(() => {});
+  get(); setInterval(() => { if (!document.hidden) get(); }, 60000); document.addEventListener("visibilitychange", () => { if (!document.hidden) get(); });
+}
+</script>
+</body>
+</html>
