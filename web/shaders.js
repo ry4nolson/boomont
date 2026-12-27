@@ -34,8 +34,9 @@ if (FIT.odd) { const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment.replac
 		` + a.slice(j)).replaceAll("sampler2DShadow", "sampler2D").replace("shadow = textureLod(shadowMap, vec3(shadowCoord.x * shadowMapSize.y / shadowMapSize.x, shadowCoord.yz), 0.);", "shadow = step(shadowCoord.z, textureLod(shadowMap, shadowCoord.xy, 0.).r);"); }
 // one pixel that isn't a number turns into a black square with a white glow around it by the time the glow's done smearing it. so nothing gets out of here without being one.
 // a bad one turns into the plain color of whatever it's on. 60 is already way past white
+// one that's ours and not the chip's: pow() of something under zero. most chips give you the square anyway, an ipad gives you garbage. use sq()
 const BAD = c => `(isnan(${c}.r + ${c}.g + ${c}.b) || isinf(${c}.r + ${c}.g + ${c}.b) || !(${c}.r + ${c}.g + ${c}.b > -1. && ${c}.r + ${c}.g + ${c}.b < 6e4))`;
-THREE.ShaderChunk.opaque_fragment += `\n#ifndef CUT_BAD\nif (${BAD("gl_FragColor")}) gl_FragColor.rgb = clamp(diffuseColor.rgb, 0., 1.) * .5; gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(60.));\n#endif\n`;
+THREE.ShaderChunk.opaque_fragment += `\n#ifndef CUT_BAD\nif (${BAD("gl_FragColor")}) gl_FragColor.rgb = ${BAD("diffuseColor")} ? vec3(.1) : clamp(diffuseColor.rgb, 0., 1.) * .5; gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(60.));\n#endif\n`;
 // the ground and the blades standing on it (grass.js) both get their color from here. if they don't agree you can see right where the blades stop
 const LAWN = `
 vec3 calm(vec3 c) { float l = dot(c, vec3(.3, .55, .15));
@@ -86,6 +87,7 @@ vec3 photo(vec2 w) {
   vec4 n = texture2D(uNoise, w / 9.) - .5; vec2 q = (w - uFarB.xy + n.rg * .8) / uPhS; vec4 p = texture2D(uPh, q); p.rgb = max(p.rgb + (p.rgb - texture2D(uPh, q, 2.5).rgb) * .55, p.rgb * .5);      // a little crisper than it really is
   return calm(mix(f, p.rgb, k * p.a));
 }
+float sq(float x) { return x * x; }
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 `;
 const PED_VERT = `
@@ -232,7 +234,7 @@ float vegW = 0.;
 float rut = 0., gut = 0., wat = 0., tarW = 0.;
 { float round_ = step(900., vRi.x), hf = vRi.x - 1000. * round_, kd = floor(vRi.y / 1000.), lw = floor(mod(vRi.y, 1000.)) / 10., sd = fract(vRi.y), of = vRd.x, al = vRd.y;
   vec4 wr = texture2D(uWear, vWP.xz / 24.), n2 = texture2D(uNoise, vWP.xz / 7.7); vec2 rp = vec2(al, of), gx = dFdx(rp), gy = dFdy(rp); float aa = max(.02, (length(gx) + length(gy)) * .6); vec3 c = diffuseColor.rgb;
-  float ed = round_ > .5 ? hf - length(rp) : hf - abs(of), x = of + (round_ > .5 ? lw * 8. : hf), id = floor(x / lw), t = abs(fract(x / lw) - .5) * lw, j = lw * .5 - t; rut = exp(-pow((t - .82) / .3, 2.)); float oil = exp(-pow(t / .32, 2.)) * (lw > 2.4 ? 1. : 0.);
+  float ed = round_ > .5 ? hf - length(rp) : hf - abs(of), x = of + (round_ > .5 ? lw * 8. : hf), id = floor(x / lw), t = abs(fract(x / lw) - .5) * lw, j = lw * .5 - t; rut = exp(-sq((t - .82) / .3)); float oil = exp(-sq(t / .32)) * (lw > 2.4 ? 1. : 0.);
   if (kd > 4.5 && kd < 5.5) { c = vec3(.05, .051, .054) * (.9 + .35 * n2.r) * (1. - rut * .08) * (1. - .1 * wr.r); c = mix(c, vec3(.44, .42, .37), smoothstep(.42, .38, ed)); }      // mlk gets fresh blacktop and a clean gutter
   else {
     bool hood = kd < 1.5, laid = kd > 6.5, tarmac = kd == 3. || kd > 5.5, fwy = kd == 4.; float bad = laid ? (kd > 8.5 ? .2 + .3 * sd : .12) : hood ? .55 + .4 * sd : tarmac ? .6 + .3 * sd : fwy ? .1 : .24 + .3 * sd;
@@ -384,7 +386,7 @@ float sky0; { vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix
     // paint, glass and chrome are sharp. bedliner, rubber and trim get the same thing smeared into a sheen
     if (vOff < .5 && P < 99.) { vec3 v = normalize(uCam - vWP), rw = reflect(-v, wp); float sh = P < 1.5 || P == 7. || P == 9. || P == 11. || P == 12. || P == 16. || P == 18. ? 1. : 0., fr = pow(1. - clamp(dot(v, wp), 0., 1.), 4.), F = (P == 7. ? .55 : P == 16. || P == 18. ? .4 : sh > .5 ? .06 : .035) + (sh > .5 ? .75 : .22) * fr;
       vec3 near_ = spill(vWP.xz + rw.xz * 6., 22.) + uFog * uNight * 2.5, gnd = spill(vWP.xz + rw.xz * min(10., y / max(-rw.y, .08)), mix(7., 2.5, sh)) * .3;
-      vec2 st = rw.xz / (abs(rw.y) + .3); float n = texture2D(uNoise, st * .23 + vWP.xz * .011).r, m = texture2D(uNoise, st.yx * .61 - vWP.zx * .017).g, band = exp(-pow((rw.y - .1) / mix(.4, .16, sh), 2.)), dots = smoothstep(.6, .72, n * .55 + m * .45) * smoothstep(.0, .15, rw.y) * smoothstep(.95, .5, rw.y);
+      vec2 st = rw.xz / (abs(rw.y) + .3); float n = texture2D(uNoise, st * .23 + vWP.xz * .011).r, m = texture2D(uNoise, st.yx * .61 - vWP.zx * .017).g, band = exp(-sq((rw.y - .1) / mix(.4, .16, sh))), dots = smoothstep(.6, .72, n * .55 + m * .45) * smoothstep(.0, .15, rw.y) * smoothstep(.95, .5, rw.y);
       vec3 sky_ = near_ * (band * .5 + .05 + dots * sh * 1.6); vec3 hv = normalize(l + v); float hl = max(dot(wp, hv), 0.) * step(0., nl), sp = sh > .5 ? pow(hl, 160.) * .55 : pow(hl, 9.) * .045;
       vec3 rf = mix(gnd, sky_, smoothstep(-.06, .06, rw.y)) * F; rf /= 1. + 2.5 * max(rf.r, max(rf.g, rf.b));      // a black car has to stay black with somebody's brights on it
       totalEmissiveRadiance += (rf + tame(textureLod(uLM, uv, 0.).rgb) * sp) * (1. - burnt * .8) * (1. - .5 * kD); totalEmissiveRadiance += vec3(.034, .037, .046) * uNight * (.1 + .3 * max(wp.y, 0.) + .9 * fr) * (sh > .5 ? 1. : .7);      // a little glow off the sky, so a dark car on a dark street still has a shape
@@ -455,7 +457,7 @@ if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id +
   float d = length(vWP.xz - uCam.xz); float fg = 1. - exp(-pow(d / uFogD, 2.2)); vec3 vd = normalize(vWP - uCam);${o.lane || o.p ? `
   // hot pavement way down the road looks like water, because it's bouncing the sky. only the road does it, nothing on screen moves
   if (uHeat > .01) { float n = texture2D(uNoise, vec2(vd.x * 2.3 + vd.z * 1.7, vd.y * 9. + uT * .035)).r * .6 + texture2D(uNoise, vec2(vd.z * 5.1 - vd.x * 4.3, vd.y * 21. - uT * .06)).g * .4; outgoingLight = mix(outgoingLight, uFog, uHeat * .6 * smoothstep(50., 120., d) * smoothstep(.075, .035, -vd.y + (n - .5) * .09)); }` : ""} outgoingLight = mix(outgoingLight, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg);
-${CUT.bad ? "" : `  if (${BAD("outgoingLight")}) outgoingLight = clamp(diffuseColor.rgb, 0., 1.) * (uSunL * max(uSunD.y, 0.) * .32 + uFog * .6);`} }      // about what plain daylight would've done to it
+${CUT.bad ? "" : `  if (${BAD("outgoingLight")}) outgoingLight = (${BAD("diffuseColor")} ? vec3(.2) : clamp(diffuseColor.rgb, 0., 1.)) * (uSunL * max(uSunD.y, 0.) * .32 + uFog * .6);`} }      // about what plain daylight would've done to it
 #include <opaque_fragment>${o.road || o.ground ? "\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(uWet > .01 ? 60. : 3.));      // a dry street never gets brighter than this" : ""}`);
     sh.vertexShader = v; sh.fragmentShader = CUT.bad ? "#define CUT_BAD\n" + f : f;
   };

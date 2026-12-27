@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- no more black stripes down every lane on ipads.
 - way better on ipads. old ones start on lighter graphics and smaller pictures so they don't run out of memory and crash, and anything that's crawling gets turned down in a few seconds, not a minute. set graphics to auto in the pause menu if you ever changed it.
 - guard rails work now, on every highway. you used to be able to hang half the car through one. and there was a floor you couldn't see in the gap between highways, so if you missed a jump you'd get stuck in midair. it's gone, you fall like you should.
 - you heal by yourself now. get away from the cops, stay out of trouble for a few seconds and you get back up to about half, and the blood goes away. eat something for the rest.
