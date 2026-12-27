@@ -202,6 +202,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `perks.js` tacos and car washes
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
 - `crawdad.js` the crawfish guy and his stand
+- `shack.js` the shack out by the bayou, the signs, and the guy inside who wants you gone
 - `tornado.js` the tornado, the music place on 11th hour. the building, the stage, the band and the crowd
 - `crockpot.js` crockpot street downtown. the bricks, the arches, the five buildings, the stage and what the doors do
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
@@ -640,6 +641,14 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 - HELL on wheels is one you drive through. the map had it as a solid building, so `sortOut` in builds.js opens it up. suds & duds you just stop at.
 
 a place with a `go` in `GAME.places` runs that when you're on it, and whatever text it gives back is the hint. `node tools/perkcheck.js` tests all of it in about ten seconds.
+
+## the shack
+
+`web/shack.js`. it's on the west side of terrible park road, north of town, past the last house and nowhere near anybody's family. on the map it's "go away", which is also what it says on the roof if you're looking straight down.
+
+he's inside and he's staying there. what he yells depends on how far in you've come: the road, the yard, the porch. it's different again late at night, and if you knock something of his over. the lines are `SAY`. keep them under 90 letters or they don't fit on a phone. he's grumpy and that's the joke. nothing about being broke, the service or anybody's head.
+
+the walls are `solid`, so you can't knock the place down. everything in the yard falls over. the signs are one 512 by 256 picture, 1024 on a computer. `node tools/shackcheck.js` walks up, tries the door and drives over his signs. picture: `plans/shack.jpg`.
 
 ## the green thing
 
