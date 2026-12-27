@@ -86,13 +86,16 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     T.fill(0); for (let b = 0; b < B; b++) T[b * 4 + 3] = 1; const t = U.uT.value + a.seed * 50, br = Math.sin(t * 1.5) * 0.012, sw = Math.sin(t * 0.37) * 0.025, lk = Math.sin(t * 0.31) * Math.sin(t * 0.83 + 1) * 0.45;
     setQ(2, br, 0, sw, 1); setQ(3, br * 2, lk * 0.12, sw * 0.6, 1); setQ(4, 0.03, lk * 0.5, 0, 1); setQ(5, 0.04, lk, sw, 1);
     for (const [b, k] of [[6, 1], [11, -1]]) { hang(b + 1, k, 1.46 + br, 0.06 + a.seed * 0.1); hang(b + 2, k, 1.5, 0.2 + a.seed * 0.25, 0.2); hang(b + 3, k, 1.5, 0.25 + a.seed * 0.2, 0.4); hang(b + 4, k, 1.95, 0.3, 0.4); }
-    if (!P) return; const J = P.J, g = P.build || (P.build = build(P)), k0 = J[1] / data.hips, sh = a.lean * (0.03 + a.seed * 0.02) + sw * 0.3, dy = -0.012, on = a.lean > 0 ? 1 : -1, tip = a.lean * -0.05; hT[0] = sh / k0; hT[1] = dy / k0; hT[2] = 0;
+    if (!P) return; const J = P.J, g = P.build || (P.build = build(P)), k0 = J[1] / data.hips, sh = a.lean * (0.03 + a.seed * 0.02) + sw * 0.3, on = a.lean > 0 ? 1 : -1, tip = a.lean * 0.05, toe = (i, k, free) => [k * (Math.max(0.085, Math.abs(J[i]) * 0.95) + a.seed * 0.03 + free * 0.035), J[i + 7], Math.max(J[i + 8], J[i + 2] - 0.015) + free * 0.05];
+    // as tall as their legs go. a set height left everybody's knees bent like they were skiing
+    let dy = 0.05; for (const [l, k] of [[16, 1], [20, -1]]) { const i = l * 3, free = k === on ? 0 : Math.abs(a.lean), E = toe(i, k, free), L = (dist3(J, i, i + 3) + dist3(J, i + 3, i + 6)) * (0.9985 - free * 0.004), x = J[i] + sh - tip * (J[i + 1] - J[1]) - E[0]; dy = Math.min(dy, E[1] + Math.sqrt(Math.max(0, L * L - x * x - (J[i + 2] - E[2]) ** 2)) - J[i + 1] - tip * (J[i] - J[0])); } dy = Math.max(dy, -0.04);
+    hT[0] = sh / k0; hT[1] = dy / k0; hT[2] = 0;
     setQ(0, 0, 0, tip * 0.5, 1); setQ(1, 0, 0, tip * 0.2, 1); setQ(2, br, 0, sw - tip * 0.3, 1); setQ(3, br * 2, lk * 0.12, sw * 0.6 - tip * 0.5, 1);
     for (const [l, k] of [[16, 1], [20, -1]]) {
       const i = l * 3, n = i + 3, f = i + 6, L1 = dist3(J, i, n), L2 = dist3(J, n, f), free = k === on ? 0 : Math.abs(a.lean), hx = J[0] + sh + (J[i] - J[0]) - tip * (J[i + 1] - J[1]), hy = J[1] + dy + tip * (J[i] - J[0]) + J[i + 1] - J[1], hz = J[i + 2];
-      two(l, [hx, hy, hz], [k * (Math.max(0.085, Math.abs(J[i]) * 0.95) + a.seed * 0.03 + free * 0.035), J[f + 1], J[f + 2] + free * 0.05], L1, L2, [k * (0.15 + free * 0.5), 0, 1], 0); setQ(l + 2, 0, k * (0.12 + free * 0.16), 0, 1); T.copyWithin((l + 3) * 4, (l + 2) * 4, (l + 3) * 4);
+      two(l, [hx, hy, hz], toe(i, k, free), L1, L2, [k * (0.15 + free * 0.5), 0, 1], 0); setQ(l + 2, 0, k * (0.12 + free * 0.16), 0, 1); T.copyWithin((l + 3) * 4, (l + 2) * 4, (l + 3) * 4);
     }
-    if (arms) for (const [b, k] of [[6, 1], [11, -1]]) {
+    if (arms && g.waist) for (const [b, k] of [[6, 1], [11, -1]]) {
       const i = (b + 1) * 3, n = i + 3, w = i + 6, L1 = dist3(J, i, n), L2 = dist3(J, n, w), S = [J[i] + sh, J[i + 1] + dy, J[i + 2]], y = J[1];
       if (a.way === 1 || a.way === 2 && !g.cross || a.way === 3 && k === on) { two(b + 1, S, [k * (g.side + 0.035) + sh, y + 0.1, g.mid + 0.02], L1, L2, [k, -0.1, -0.45], k); aim(b + 3, k, 1, [-0.55, -0.55, 0.62]); aim(b + 4, k, 1, [-0.75, -0.45, 0.45]); }
       else if (a.way === 2 && g.cross) { const o = k > 0; two(b + 1, S, [k * (o ? -0.07 : -0.08) + sh, J[i + 1] - 0.27 + (o ? 0.05 : -0.01), g.front + (o ? 0.105 : 0.04)], L1, L2, [k * 0.8, -1, 0.1], k); aim(b + 3, k, 1, o ? [-0.65, 0.35, -0.65] : [-0.7, 0.3, -0.65]); aim(b + 4, k, 1, o ? [-0.25, 0.1, -0.95] : [-0.35, 0.2, -0.9]); }      // hands wrap around the arms. point them straight across and they stick out like flippers
@@ -106,8 +109,31 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     aim(b, q, k, [up[0] * q, up[1], up[2]]); aim(b + 1, q, k, [lo[0] * q, lo[1], lo[2]]);
   }
   // how far their waist sticks out, so hands land on them and not in them. cross: can their arms get around the front of them. big jacket or a big belly and short arms can't, the elbows go in and the shoulders blow up like balloons. madi and daryl's big sleeves stick out like boards
-  function build(P) { const g = P.m[0].geometry.attributes, p = g.position.array, G = g.grp.array, I = g.skI.array, J = P.J, r = { side: 0.1, front: 0.05, mid: J[2] }; for (let i = 0; i < G.length; i++) { const b = I[i * 4], x = Math.abs(p[i * 3] / 12000), y = p[i * 3 + 1] / 12000, z = p[i * 3 + 2] / 12000; if (G[i] > 4 || b > 3) continue; if (Math.abs(y - J[1] - 0.1) < 0.06) r.side = Math.max(r.side, x); if (y > J[1] + 0.12 && y < J[13] - 0.12 && x < 0.16) r.front = Math.max(r.front, z); } r.cross = Math.hypot(J[21] + 0.08, r.front + 0.04 - J[23], 0.28) < (dist3(J, 21, 24) + dist3(J, 24, 27)) * 0.99 && !/^(madi|daryl)$/.test(P.name); return r; }
+  function build(P) { const g = P.m[0].geometry.attributes, p = g.position.array, G = g.grp.array, I = g.skI.array, J = P.J, r = { side: 0.1, front: 0.05, mid: J[2] }; for (let i = 0; i < G.length; i++) { const b = I[i * 4], x = Math.abs(p[i * 3] / 12000), y = p[i * 3 + 1] / 12000, z = p[i * 3 + 2] / 12000; if (G[i] > 4 || b > 3) continue; if (Math.abs(y - J[1] - 0.1) < 0.06) r.side = Math.max(r.side, x); if (y > J[1] + 0.12 && y < J[13] - 0.12 && x < 0.16) r.front = Math.max(r.front, z); } r.cross = Math.hypot(J[21] + 0.08, r.front + 0.04 - J[23], 0.28) < (dist3(J, 21, 24) + dist3(J, 24, 27)) * 0.99 && !/^(madi|daryl)$/.test(P.name); r.waist = !/^(adam|daryl|louis)$/.test(P.name); return r; }      // those three have too much hanging off of them to find their own hips
   function hang(b, k, z, x, tw = 0) { const s = -Math.sin(z / 2) * k, c = Math.cos(z / 2), S_ = -Math.sin(x / 2), C_ = Math.cos(x / 2); const r = [S_ * c, -S_ * s, C_ * s, C_ * c], e = Math.sin(tw / 2), f = Math.cos(tw / 2); setQ(b, r[0] * f + r[3] * e, r[1] * f + r[2] * e, r[2] * f - r[1] * e, r[3] * f - r[0] * e); }
+  // two quaternions, a after b. and where a joint is right now, from the turns in T
+  const mul = (a, b) => [a[3] * b[0] + a[0] * b[3] + a[1] * b[2] - a[2] * b[1], a[3] * b[1] - a[0] * b[2] + a[1] * b[3] + a[2] * b[0], a[3] * b[2] + a[0] * b[1] - a[1] * b[0] + a[2] * b[3], a[3] * b[3] - a[0] * b[0] - a[1] * b[1] - a[2] * b[2]], nod = x => [Math.sin(x / 2), 0, 0, Math.cos(x / 2)], four = (l, b) => [l[b * 4], l[b * 4 + 1], l[b * 4 + 2], l[b * 4 + 3]];
+  const spun = (q, v) => { const [a, b, c, w] = q, [x, y, z] = v, u = 2 * (b * z - c * y), s = 2 * (c * x - a * z), n = 2 * (a * y - b * x); return [x + w * u + b * n - c * s, y + w * s + c * u - a * n, z + w * n + a * s - b * u]; };
+  function joint(P, b) { const J = P.J, up = data.par[b]; if (up < 0) { const k = J[1] / data.hips; return [J[0] + hT[0] * k, J[1] + hT[1] * k, J[2] + hT[2] * k]; } const o = joint(P, up), d = spun(mul(four(T, up), four(P.A, up)), [0, 1, 2].map(e => J[b * 3 + e] - J[up * 3 + e])); return o.map((v, e) => v + d[e]); }
+  // the running clips are bent over like they lost a contact. straighten them up, in radians: hips, three up the back, neck, head, arms
+  const PERK = { walk: [0, 0, 0.03, 0.15, 0.05, 0.13, 0], stroll: [0, 0, 0.02, 0.1, 0.04, 0.12, 0], jog: [0.05, 0.05, 0.14, 0.47, 0.28, 0.24, 0.24], sprint: [0.14, 0.14, 0.24, 0.52, 0.4, 0.22, 0.28] };
+  function perk(want) { const l = PERK[want]; if (l) for (let b = 0; b < 16; b++) { const x = l[Math.min(b, 6)]; if (x) setQ(b, ...mul(nod(-x), four(T, b))); } }
+  // both hands on a gun. HOLD is where the grip goes from the right shoulder (left, up, ahead) and how far their chest turns. at is where the other hand goes on the gun itself.
+  // aimed it's up at their eyes, not aimed it points at the ground out in front of them. guns.js puts the gun in the right hand, this puts the hands where the gun needs them
+  const HOLD = { pistol: { up: [0, 0.03, 0.47], down: [0, -0.3, 0.33], dip: 0.75, turn: 0 }, smg: { up: [0.05, -0.04, 0.36], down: [0.05, -0.2, 0.32], dip: 0.65, turn: 0.42, fore: 0.17, low: 0.004 }, shotgun: { up: [0.05, -0.03, 0.43], down: [0.05, -0.24, 0.36], dip: 0.65, turn: 0.55, fore: 0.36, low: -0.004 } };
+  function wield(p, a, P, dt, move) {
+    const want = (p.pose || 0) > 0.5 ? 1 : 0, u = a.sight = a.sight === undefined ? want : a.sight + clamp(want - a.sight, -dt * 5, dt * 9), k = u * u * (3 - 2 * u), G = HOLD[p.gun] || HOLD.pistol, J = P.J, s = J[1] / 0.923, long = !!G.fore, dip = G.dip * (1 - k), w = -G.turn * (0.55 + 0.45 * k);
+    const face = (b, y, x) => setQ(b, ...mul([0, Math.sin(y / 2), 0, Math.cos(y / 2)], nod(x))); if (!move) for (const [b, f] of [[2, 0.4], [3, 1]]) face(b, w * f, 0.04 + k * 0.05); else if (w) for (const b of [2, 3]) setQ(b, ...mul([0, Math.sin(w * (b - 1) / 4), 0, Math.cos(w * (b - 1) / 4)], four(T, b)));
+    if (k > 0.3 || !move) { const lk = (1 - k) * Math.sin(U.uT.value * 0.31 + a.seed * 15) * 0.35; face(4, lk * 0.5 + w * 0.2, 0.05); face(5, lk, 0.03 + (long ? k * 0.06 : 0)); } for (const [b, z] of [[6, 1], [11, -1]]) { T.copyWithin(b * 4, 12, 16); setQ(b, ...mul(four(T, b), [0, 0, z * 0.04, 1])); }
+    const g = HELD.grip(P), R = joint(P, 12), L = joint(P, 7), tilt = nod(dip), belly = (P.build || (P.build = build(P))).front, fat = clamp((belly - 0.14) * 6, 0, 1), at = G.up.map((v, e) => lerp(e === 2 ? Math.max(G.down[2], belly + 0.17) : G.down[e], v, k) * s), mid = long ? R[0] : (R[0] + L[0]) / 2 - 0.015, grip = [mid + at[0], R[1] + at[1], R[2] + at[2]], off = spun(tilt, g), len = (i, j) => dist3(J, i * 3, j * 3), wrist = grip.map((v, e) => v - off[e]);
+    // arms that don't reach that far bring it in closer
+    const reach = (len(12, 13) + len(13, 14)) * 0.985, far = Math.hypot(...wrist.map((v, e) => v - R[e])); if (far > reach) for (let e = 0; e < 3; e++) { const d = (wrist[e] - R[e]) * (reach / far - 1); wrist[e] += d; grip[e] += d; }
+    two(12, R, wrist, len(12, 13), len(13, 14), long ? [-0.9, -1, -0.1] : [-0.45 - fat, -1, 0], -1); const hand = mul(tilt, HELD.level(four(clips.aim.q, 14))); setQ(14, ...hand); setQ(15, ...mul(hand, [0, 0, Math.sin(0.6), Math.cos(0.6)]));
+    const arm = (len(7, 8) + len(8, 9)) * 0.985, on = (x, y, z) => { const d = spun(tilt, [x * g[3], y * g[3], z * g[3]]); return grip.map((v, e) => v + d[e]); }, palm = len(9, 10); let E, H, curl;
+    if (long) { let z = G.fore; do E = on(0.012, G.low - 0.03 * s, z - palm * 0.75); while (Math.hypot(...E.map((v, e) => v - L[e])) > arm && (z -= 0.02) > 0.1); H = BALLIN.palm(1, spun(tilt, [-0.35, 0.12, 1]), spun(tilt, [-0.25, 1, 0])); curl = 1.15; }
+    else { E = on(0.062, -0.052, -0.045); H = BALLIN.palm(1, spun(tilt, [-0.42, 0.1, 1]), spun(tilt, [-1, 0.1, -0.3])); curl = 1.25; }
+    two(7, L, E, len(7, 8), len(8, 9), [(long ? 0.25 : 0.45) + fat, -1, 0], 1); setQ(9, ...H); setQ(10, ...mul(H, [0, 0, -Math.sin(curl / 2), Math.cos(curl / 2)]));
+  }
   const TMP = new Float32Array(4), UP = new Array(B).fill(0).map((_, i) => i >= 2 && i < 16 ? 1 : 0), ARMS = UP.map((_, i) => i >= 6 && i < 16 ? 1 : 0);
   const GAIT = { walk: 1.25, stroll: 1.25, jog: 2.9, sprint: 5.2 };
   const setQ = (b, x, y, z, w) => { const l = 1 / Math.hypot(x, y, z, w); T[b * 4] = x * l; T[b * 4 + 1] = y * l; T[b * 4 + 2] = z * l; T[b * 4 + 3] = w * l; };
@@ -122,13 +148,13 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     a.t += dt * (GAIT[want] ? clamp(a.v / GAIT[want] / person.leg, 0.5, 1.7) : 1); if (a.mix < 1) a.mix = Math.min(1, a.mix + dt * (want === "die" ? 9 : a.rise ? 1.3 : 5));
     if (want === "idle" || want === "talk") {
       if ((a.shift = (a.shift ?? 0) - dt) < 0) { if (a.shift > -1 && a.lean !== undefined && a.mix >= 1) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } a.shift = 7 + Math.random() * 14; a.lean = (a.lean > 0 ? -1 : 1) * (0.6 + Math.random() * 0.4); const r = Math.random(); a.way = p.isPlayer || p.push || p.smoke ? 0 : r < 0.5 ? 0 : r < 0.68 ? 1 : r < 0.84 ? 2 : 3; }
-      hT[0] = hT[1] = hT[2] = 0; const busy = p.bend || p.gun || p.stance || p.jolt !== undefined || p.pose || p.pet; stand(a, p.bend || p.alien ? null : person, want === "idle" && !busy); if (want === "talk") sample("talk", a.t, T, null, true, ARMS, 0.7); } else sample(want, a.t, T, hT, want !== "die"); const ps = p.pose || 0;
+      hT[0] = hT[1] = hT[2] = 0; const busy = p.bend || p.gun || p.stance || p.jolt !== undefined || p.pose || p.pet; stand(a, p.bend || p.alien ? null : person, want === "idle" && !busy); if (want === "talk") sample("talk", a.t, T, null, true, ARMS, 0.7); } else { sample(want, a.t, T, hT, want !== "die"); perk(want); } const ps = p.pose || 0;
     if (!p.down) {
       if (ps >= 3 || p.jolt !== undefined || p.won > 0) ;      // fists.js has it, down below
       else if (ps > 1.5) { const s = Math.sin(U.uT.value * 5 + a.seed * 9) * 0.05; for (const [b, k] of [[7, 1], [12, -1]]) { setQ(b, 0, 0, k * (0.5 + s), 0.86); for (const e of [1, 2, 3]) setQ(b + e, -0.1, 0, k * (0.68 + s), 0.72); } }
       else if (ps > 0.5 && p.isPlayer && GAME.S.carry) for (const [b, k] of [[6, 1], [11, -1]]) { aim(b + 1, k, 1, [0.32, -0.86, 0.36]); aim(b + 2, k, 1, [-0.05, -0.06, 1]); for (const e of [3, 4]) aim(b + e, k, 1, [-0.12, 0.05, 1]); }      // arms full
-      else if (ps > 0.5) p.gun ? sample("aim", a.t, T, null, true, UP) : sample("push", a.t, T, null, true, ARMS);
-      else if (p.gun) sample("hold", a.t, T, null, true, ARMS, want === "idle" ? 1 : 0.5);
+      else if (p.gun) wield(p, a, person, dt, !!GAIT[want]);
+      else if (ps > 0.5) sample("push", a.t, T, null, true, ARMS);
       else if (p.push && !p.push.still) for (const [b, k] of [[6, 1], [11, -1]]) { hang(b + 1, k, 1.46, 0.5); hang(b + 2, k, 1.55, 1.2); hang(b + 3, k, 1.55, 1.3); hang(b + 4, k, 1.7, 0.9); }
       if (p.bend) p.bend(p, a, setQ, aim, { T, P: person, h: hT, dt, two }); else if (!p.gun && SUIT.worn(p)) SUIT.wide(T); FISTS.pose(p, a, setQ, aim, { T, P: person, h: hT, dt, two });
     }
@@ -193,7 +219,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   // a ponytail. it hangs off the head, straight down, and lags behind when they speed up, turn, or bounce. it borrows the left fingers' bone (pack.mjs).
   // tx is how far it's swung out sideways, tz front to back, both in radians
   function tail(row, P, a, dt, go, turn) {
-    knuckles(row, P, a.fist ? a.fist.k * FISTS.CURL : 0);
+    const f = mul([-a.q[36], -a.q[37], -a.q[38], a.q[39]], four(a.q, 10)); knuckles(row, P, clamp(-2 * Math.atan2(f[2] * Math.sign(f[3] || 1), Math.abs(f[3])), 0, 1.6));
     const o = row * W * 4, m = o + 10 * 12, h = o + 5 * 12, c = o + 3 * 12, [X, Y, Z] = P.tail, k = a.tail || (a.tail = { x: 0, z: 0, vx: 0, vz: 0, go, turn }), n = Math.min(4, Math.ceil(dt / 0.016)) || 0;
     if (n) { const s = dt / n, push = clamp((go - k.go) / dt, -30, 30), whip = clamp((turn - k.turn) / dt, -60, 60), bob = Math.sin(a.t / (clips[a.clip] || clips.idle).dur * TAU) * Math.min(1, go / 3), hop = Math.min(1, go / 7); k.go = go; k.turn = turn;
       for (let i = 0; i < n; i++) { k.vx += (-52 * k.x - 4.2 * k.vx + bob * 13 - whip * 0.35 + turn * 2.2) * s; k.vz += (-52 * k.z - 4.2 * k.vz - push * 1.1 - hop * 16 + Math.abs(bob) * hop * 12) * s; k.x = clamp(k.x + k.vx * s, -1, 1); k.z = clamp(k.z + k.vz * s, -1.3, 0.05); } }
