@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- guard rails work now, on every highway. you used to be able to hang half the car through one. and there was a floor you couldn't see in the gap between highways, so if you missed a jump you'd get stuck in midair. it's gone, you fall like you should.
 - people crossing their arms look like people now. their hands used to stick straight out like flippers. aaron's face doesn't glow in the sun anymore either.
 - june bugs. the little round old ones with the motor in the back. they come in all the old colors, they're not in any hurry, and when one's hurt it smokes from the wrong end. steal one.
 - four brand new cops. the mustache, one who's already tired of you, a new kid whose uniform doesn't fit, and a guy who's been about to retire for ten years.

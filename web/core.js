@@ -133,7 +133,7 @@ function groundAt(x, y, z) {
   for (const s of query(x, y, x, y, "segs")) {
     if (s.r.c > 8) continue;
     const t = segT(x, y, s.ax, s.ay, s.bx, s.by);
-    const dx = lerp(s.ax, s.bx, t) - x, dy = lerp(s.ay, s.by, t) - y, half = s.r.w / 2 + 0.7, dd = dx * dx + dy * dy, h = lerp(s.az, s.bz, t);
+    const dx = lerp(s.ax, s.bx, t) - x, dy = lerp(s.ay, s.by, t) - y, dd = dx * dx + dy * dy, h = lerp(s.az, s.bz, t), half = s.r.w / 2 + (h > BANK + 0.3 && s.r.c <= 7 ? walkW(s.r) : 0.7);      // up high it quits at the outside of the wall. it used to go a bit past, so two highways side by side had a floor between them that you couldn't see
     if (s.bank || s.berm) {                       // the grass slope beside anything raised a little
       const d = Math.sqrt(dd), left = (s.bx - s.ax) * dy - (s.by - s.ay) * dx < 0, B = s.r.bank, run = left ? lerp(B.l[s.i], B.l[s.i + 1], t) : lerp(B.r[s.i], B.r[s.i + 1], t), e = d - B.half;
       if (e > 0 && e < run) { const T = lerp(B.t[s.i], B.t[s.i + 1], t), u = e / run, q = T * hill(u); if (q > eh) { const k = T * hillD(u) / run / d; eh = q; ex = dx * k; ey = dy * k; } }
@@ -413,6 +413,22 @@ function railsOf(r, i, k) {
   }
   if (from !== null) out.push([from, 1]); return out;
 }
+// the same walls as something to run into: one flat box for every stretch of wall on a piece of road. (nx, ny) points at the pavement, t0 and t1 are how high the top is at each end, b0 and b1 the bottom,
+// and e0 and e1 say if that end is out in the open or just runs into the next one. worked out the first time somebody gets close, and again when a town comes or goes
+const RAIL = 0.28, railTop = z => 0.1 + 0.85 * clamp((z - BANK) / 0.5 + 0.1, 0, 1); let railAge = 0;
+function railWalls(s) {
+  if (s.walls && s.wallsAt === railAge) return s.walls; s.wallsAt = railAge; const l = s.walls = [], { r, i } = s; if (!r.z || r.c > 7 || Math.max(s.az, s.bz) <= BANK) return l;
+  const p = r.p, o = offsets2(r), hw = r.w / 2 + walkW(r) - RAIL / 2, n = r.z.length, hi = Math.min(s.az, s.bz) > 4.6;
+  const on = (j, k, e) => j >= 0 && j < n - 1 && Math.max(r.z[j], r.z[j + 1]) > BANK && railsOf(r, j, k).some(q => e ? q[1] === 1 : q[0] === 0), more = j => (ends.get(p[2 * j] + "," + p[2 * j + 1]) || []).some(q => q !== r && q.z);
+  for (const k of [1, -1]) {
+    const x0 = p[2 * i] + o[2 * i] * hw * k, y0 = p[2 * i + 1] + o[2 * i + 1] * hw * k, x1 = p[2 * i + 2] + o[2 * i + 2] * hw * k, y1 = p[2 * i + 3] + o[2 * i + 3] * hw * k, L = Math.hypot(x1 - x0, y1 - y0); if (L < 0.01) continue; const dx = (x1 - x0) / L, dy = (y1 - y0) / L;
+    for (const [a, b] of railsOf(r, i, k)) {
+      const za = lerp(s.az, s.bz, a), zb = lerp(s.az, s.bz, b), m = (a + b) / 2;
+      l.push({ x: lerp(x0, x1, m), y: lerp(y0, y1, m), c: dy, s: -dx, hw: RAIL / 2, hl: (b - a) * L / 2, dx, dy, nx: dy * k, ny: -dx * k, t0: za + railTop(za), t1: zb + railTop(zb), b0: hi ? za - 1.1 : 0, b1: hi ? zb - 1.1 : 0, e0: a > 0 || !(i ? on(i - 1, k, 1) : more(0)), e1: b < 1 || !(i < n - 2 ? on(i + 1, k, 0) : more(n - 1)) });
+    }
+  }
+  return l;
+}
 const offsets2 = r => r._o || (r._o2 && r._o2.length === r.p.length ? r._o2 : r._o2 = offsets(r.p));
 
 // ---------------------------------------------------------------- bends
@@ -523,7 +539,7 @@ function level(m) {
   if (off.size) for (const r of m.roads) if (r.c <= 7) { const n = r.p.length / 2, z = Array.from({ length: n }, (_, i) => { const o = off.get(K(r, i)), z = (r.z ? r.z[i] : 0) + (o ? o.d * hill(o.far / RAMP) : 0); return z < 0.015 ? 0 : z; }); if (z.some(v => v > 0)) r.z = z; else delete r.z; }
 }
 // what a road worked out about its own ends isn't true anymore once something new is hooked on to it
-const forget = roads => { for (const r of roads) { delete r.goes; delete r.lip; delete r.lipD; delete r._o; delete r._o2; delete r._x; delete r._st; delete r._r; delete r._q; delete r._w; } };
+const forget = roads => { railAge++; for (const r of roads) { delete r.goes; delete r.lip; delete r.lipD; delete r._o; delete r._o2; delete r._x; delete r._st; delete r._r; delete r._q; delete r._w; } };
 // and this takes a town back out
 function unsettle(m) {
   const gone = new Set([...m.roads, ...m.buildings, ...m.water, ...m.rivers, ...m.areas, ...m.rails]);

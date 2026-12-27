@@ -355,10 +355,10 @@ const WORLD = (() => {
     for (const k of [1, -1]) {
       const n = [-dz / L * k, 0, dx / L * k], q = (e, off, y) => { const v = P(e, off * k, y, 3, 3); return [v[0], v[1], v[2], (e ? L : 0) / 3, v[1] / 3]; };
       for (const [t0, t1] of railsOf(s.r, s.i, k)) {
-        const w = (t, off, y) => { const a = q(0, off, y), c = q(1, off, y); return a.map((v, m) => lerp(v, c[m], t)); }, lo = t => hi ? -1.1 : -lerp(za, zb, t), up = t => 0.1 + 0.85 * clamp((lerp(za, zb, t) - BANK) / 0.5 + 0.1, 0, 1);      // the wall comes up out of the road, it doesn't start at full height
+        const w = (t, off, y) => { const a = q(0, off, y), c = q(1, off, y); return a.map((v, m) => lerp(v, c[m], t)); }, lo = t => hi ? -1.1 : -lerp(za, zb, t), up = t => railTop(lerp(za, zb, t));      // the wall comes up out of the road, it doesn't start at full height
         b.quad(w(t0, hw, up(t0)), w(t1, hw, up(t1)), w(t1, hw, lo(t1)), w(t0, hw, lo(t0)), n, C);
-        b.quad(w(t0, hw, up(t0)), w(t1, hw, up(t1)), w(t1, hw - 0.28, up(t1)), w(t0, hw - 0.28, up(t0)), UP, [1.1, 1.1, 1.06]);
-        b.quad(w(t0, hw - 0.28, up(t0)), w(t1, hw - 0.28, up(t1)), w(t1, hw - 0.28, 0.1), w(t0, hw - 0.28, 0.1), n.map(v => -v), C);
+        b.quad(w(t0, hw, up(t0)), w(t1, hw, up(t1)), w(t1, hw - RAIL, up(t1)), w(t0, hw - RAIL, up(t0)), UP, [1.1, 1.1, 1.06]);
+        b.quad(w(t0, hw - RAIL, up(t0)), w(t1, hw - RAIL, up(t1)), w(t1, hw - RAIL, 0.1), w(t0, hw - RAIL, 0.1), n.map(v => -v), C);
       }
     }
     if (hi) {
