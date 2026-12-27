@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>the boomont map</title>
+<meta name="description" content="every street, every sign and every town in boomont. drag it around, look stuff up, then go drive there.">
+<meta property="og:title" content="the boomont map">
+<meta property="og:description" content="every street, every sign and every town. drag it around, then go drive there.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://boomont.com/map/">
+<meta property="og:image" content="https://boomont.com/img/share-hell.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1b1917">
+<link rel="icon" href="../img/icon.png">
+<link rel="preload" href="../fonts/barlow-condensed-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="map.css">
+</head>
+<body>
+<header>
+  <a class="home" href="../">boomont</a>
+  <input id="find" type="search" placeholder="find a street or a place" aria-label="find a street or a place" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+  <a class="play" href="/play">play it</a>
+</header>
+<nav id="side" aria-label="places"><button id="back">back to the map</button><ul id="list"></ul><p id="none" hidden>nothing by that name. it might've been renamed.</p></nav>
+<main>
+  <canvas id="map" tabindex="0" role="img" aria-label="a map of boomont and the towns around it. arrow keys move it, plus and minus zoom. the list has every place on it."></canvas>
+  <p id="say" role="status">unfolding the map</p>
+  <div id="zoom"><button id="in" aria-label="zoom in">+</button><button id="out" aria-label="zoom out">&minus;</button><button id="all">all of it</button></div>
+  <section id="card" hidden aria-live="polite"><button id="shut" aria-label="close">&times;</button><h1 id="c-name"></h1><p id="c-what"></p><a class="play" id="c-go">start the game here</a></section>
+  <footer><span id="ver"></span>map data &copy; <a href="https://www.openstreetmap.org/copyright">openstreetmap contributors</a>, overture maps, microsoft (odbl). parody.</footer>
+</main>
+<noscript><p class="no">the map needs javascript. so does the game.</p></noscript>
+<script src="map.js"></script>
+</body>
+</html>

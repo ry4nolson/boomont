@@ -19,6 +19,13 @@
   to = "https://play.boomont.com/?demo=1"
   status = 302
 
+# the map on /map/. github redraws it after every update to the game and leaves it on the branch called map (.github/workflows/map.yml).
+# it's handed out from here, so the site never has to be rebuilt for it. if this doesn't answer, the page uses site/map/map.json
+[[redirects]]
+  from = "/map/live.json"
+  to = "https://raw.githubusercontent.com/ry4nolson/boomont/map/map.json"
+  status = 200
+
 [[headers]]
   for = "/fonts/*"
   [headers.values]
