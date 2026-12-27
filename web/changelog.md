@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- there's a shack out on terrible park road, way north of town by the bayou. somebody's in there. he can hear you. look at the roof from straight above.
 - faces don't go black under the nose and chin in the daytime anymore. half the town looked like it had a beard.
 - the game's doing a lot less math for stuff that isn't moving, so phones have an easier time of it.
 - hunter's in. santa cowboy hat, "409 the curse lives" on the shirt. play as hunter, or go say hey over by raunchy park.
