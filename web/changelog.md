@@ -7,6 +7,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - somebody's roller skating around town. she does spins, she goes backwards, and her wheels light up at night. look for her downtown, on mlk, or by dudd's, HELL and raunchy park.
+- a job calling you doesn't put a line on the road anymore. it looked like the job had already started. you only get a line to places you pick on the map, and nobody calls till you've been driving a while.
+- the big map stays sharp when you zoom in. roads and buildings used to turn to mush. sliding it around is quicker too.
 - jobs don't start by themselves anymore. rolling through an orange circle used to kick one off, even one you already finished. now you stop there and it asks. and you've got to be stopped to take a job, so your thumb can't do it for you while you're driving.
 - slabs. long, slow, candy paint, wire wheels sticking a foot and a half out the sides, and a fifth one leaned back on the trunk. they cruise the main streets, or there's a red one parked across from suds & duds you can just take. give them room. the spokes catch on cones, signs, and whoever's next to you.
 - the movie theater out by i-10 is twinkletoe flix now.

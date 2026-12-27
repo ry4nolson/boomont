@@ -4,7 +4,7 @@
 // who's asking is `call` on each mission in missions.js. the order is the order they're in over there.
 "use strict";
 const NUDGE = (() => {
-  const S = GAME.S, FIRST = 45, SOON = 15, UP = 25, MOST = 600; let quiet = 0, due = 0, up = 0, no = 0, had = -1, ready = 0, show = null; const flops = {};
+  const S = GAME.S, FIRST = 45, UP = 25, MOST = 600; let quiet = 0, due = 0, up = 0, no = 0, had = -1, ready = 0, show = null; const flops = {};
   const left = () => MISSIONS.list.filter(d => !SAVE.done[d.id]), done = () => MISSIONS.list.length - left().length, all = () => MISSIONS.list.length > 0 && !left().length;
   // the first one you haven't done. blow the same one three times and somebody else calls first
   const next = () => { const l = left().filter(d => !MISSIONS.shut(d)); return l.find(d => !(flops[d.id] > 2)) || l[0] || null; };
@@ -12,14 +12,14 @@ const NUDGE = (() => {
 
   function offer(won) {
     const d = next(); if (!d) return; up = UP; SFX.tick(); HUD.toast(`${won ? `${done()} down, ${left().length} to go. ` : ""}${d.call}${SAVE.crime ? "" : " cops come with the job."}`, 7);
-    if (SAVE.crime && !HUD.waypoint) HUD.setPick({ x: d.at.x, y: d.at.y, n: d.name, k: 7, job: 1 });      // and a line on the road, for people who'd rather drive there
+    // no line on the road. that's only for places you picked yourself, or it looks like the job already started
   }
   function rest(s) { up = quiet = 0; due = s; }
   // straight there and straight into it
   function go(d = next()) { const why = MAIN.busy(); if (!d) return false; if (why) { HUD.toast(why); return true; } no = 0; rest(60); if (!SAVE.crime) MAIN.setCrime(true); MISSIONS.take(d); return true; }
 
   hooks.step.push(dt => {
-    if (show) return party(dt); if (!due) due = SAVE.crime ? SOON : FIRST; if (had < 0) had = done(); if (!clear()) { if (MISSIONS.cur) up = 0; ready = 0; return; }
+    if (show) return party(dt); if (!due) due = FIRST; if (had < 0) had = done(); if (!clear()) { if (MISSIONS.cur) up = 0; ready = 0; return; }
     if (all()) { if (!(SAVE.won >= MISSIONS.list.length) && (ready += dt) > 1.5) win(); return; }
     if (done() > had) { had = done(); no = 0; rest(1e9); return offer(true); }      // just finished one. the next one's already calling
     if (up > 0) { if ((up -= dt) <= 0) rest(Math.min(MOST, 180 * ++no)); } else if (!POPS.few() && (quiet += dt) > due) offer();      // fewer popups means nobody calls. the jobs are still on the map and in the menu

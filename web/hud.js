@@ -32,12 +32,29 @@ const HUD = (() => {
   }
   // a town gets drawn on the first time you're close to it, and it stays on the map after that
   hooks.arrive.push(t => { chains = null; if (mini) paintMini(t); }); hooks.leave.push(() => { chains = null; });
+  // the lines the map's drawn from, boomont's and every town's you've been close to. just the points and the box around them, so a town that's gone doesn't stay in memory
+  const sheets = new Map(), boxed = (p, more) => ({ p, b: bbox(p), ...more });
   function paintMini(t) {
-    const B = MAP.bounds, m = mini.getContext("2d"), path = p => { m.moveTo((p[0] - B[0]) * miniS, (p[1] - B[1]) * miniS); for (let i = 2; i < p.length; i += 2) m.lineTo((p[i] - B[0]) * miniS, (p[i + 1] - B[1]) * miniS); };
-    m.fillStyle = "#2f3a26"; for (const a of t.areas) if (/park|pitch|wood|cem/.test(a.k)) { m.beginPath(); path(a.p); m.fill(); } m.fillStyle = "#1e4a5c"; for (const wt of t.water) { if (wt.k === "wet") continue; m.beginPath(); for (const r of wt.o) path(r); for (const r of wt.i) path(r); m.fill("evenodd"); }
-    m.strokeStyle = "#1e4a5c"; m.lineCap = "round"; for (const r of t.rivers) { if (r.w < 10) continue; m.lineWidth = Math.max(1, r.w * miniS); m.beginPath(); path(r.p); m.stroke(); } m.fillStyle = "#44443f"; m.beginPath(); for (const b of t.buildings) path(b.p); m.fill();
-    for (const [c, lw] of [[6, 0.9], [5, 1.4], [4, 1.6], [3, 1.9], [2, 2.3], [1, 2.8], [0, 3.2]]) { m.strokeStyle = ROAD_COL[c]; m.lineWidth = lw; m.beginPath(); for (const r of t.roads) if (r.c === c) path(r.p); m.stroke(); }
-    m.lineCap = "butt"; m.strokeStyle = "#8d8a84"; m.lineWidth = 1; m.beginPath(); for (const p of t.rails) if (p.main) path(p); m.stroke(); m.lineWidth = 3; m.setLineDash([1, 5]); m.stroke(); m.setLineDash([]); m.lineCap = "round";      // the tracks
+    const S = { green: t.areas.filter(a => /park|pitch|wood|cem/.test(a.k)).map(a => boxed(a.p)), water: t.water.filter(w => w.k !== "wet").map(w => ({ rings: [...w.o, ...w.i], b: bbox(w.o.flat()) })), rivers: t.rivers.filter(r => r.w >= 10).map(r => boxed(r.p, { w: r.w })), builds: t.buildings.map(b => boxed(b.p)), roads: ROAD_COL.map((_, c) => t.roads.filter(r => r.c === c).map(r => boxed(r.p))), rails: t.rails.filter(p => p.main).map(p => boxed(p)) };
+    sheets.set(t.id || "", S); near.k = 0; paintMap(mini.getContext("2d"), S, MAP.bounds[0], MAP.bounds[1], miniS, mini.width, mini.height);
+  }
+  // one sheet onto a canvas w by h, with x0, y0 in its corner, k pixels to a meter. anything that's off it gets skipped
+  function paintMap(m, S, x0, y0, k, w, h) {
+    const e = 30, x1 = x0 + w / k, y1 = y0 + h / k, on = l => l.filter(({ b }) => b[2] > x0 - e && b[0] < x1 + e && b[3] > y0 - e && b[1] < y1 + e), path = p => { m.moveTo((p[0] - x0) * k, (p[1] - y0) * k); for (let i = 2; i < p.length; i += 2) m.lineTo((p[i] - x0) * k, (p[i + 1] - y0) * k); }, up = Math.max(1, k / miniS);      // up keeps a road as wide as it was when you zoom in on it
+    m.fillStyle = "#2f3a26"; for (const a of on(S.green)) { m.beginPath(); path(a.p); m.fill(); } m.fillStyle = "#1e4a5c"; for (const a of on(S.water)) { m.beginPath(); for (const r of a.rings) path(r); m.fill("evenodd"); }
+    m.strokeStyle = "#1e4a5c"; m.lineCap = m.lineJoin = "round"; for (const r of S.rivers) { m.lineWidth = Math.max(1, r.w * k); m.beginPath(); path(r.p); m.stroke(); } m.fillStyle = "#44443f"; m.beginPath(); for (const b of on(S.builds)) path(b.p); m.fill();
+    for (const [c, lw] of [[6, 0.9], [5, 1.4], [4, 1.6], [3, 1.9], [2, 2.3], [1, 2.8], [0, 3.2]]) { m.strokeStyle = ROAD_COL[c]; m.lineWidth = lw * up; m.beginPath(); for (const r of on(S.roads[c])) path(r.p); m.stroke(); }
+    const t = Math.min(up, 3); m.lineCap = "butt"; m.strokeStyle = "#8d8a84"; m.lineWidth = t; m.beginPath(); for (const r of on(S.rails)) path(r.p); m.stroke(); m.lineWidth = 3 * t; m.setLineDash([t, 5 * t]); m.stroke(); m.setLineDash([]); m.lineCap = "round";      // the tracks
+  }
+  // mini is one picture of everything, so it goes soft once you zoom in past its size. from there on it's this: only what's on the screen and a little past it, drawn fresh. sliding the map just moves it, and it gets drawn again when you run off its edge or zoom
+  const near = { c: null, k: 0, x: 0, y: 0 }, PAST = 96;
+  function drawNear(g, k, W, H, d, quick) {
+    const n = near, r = k / n.k, left = () => (n.x - view.x) * k + W / 2, top = () => (n.y - view.y) * k + H / 2, covers = () => left() <= 0 && top() <= 0 && left() + n.c.width * k / n.k >= W && top() + n.c.height * k / n.k >= H;
+    if (!n.k || !covers() || r !== 1 && (!quick || r > 1.25)) {
+      const w = Math.ceil(W + 2 * PAST * d), h = Math.ceil(H + 2 * PAST * d), B = MAP.bounds; if (!n.c) n.c = document.createElement("canvas"); if (n.c.width !== w || n.c.height !== h) { n.c.width = w; n.c.height = h; }
+      n.k = k; n.x = view.x - w / 2 / k; n.y = view.y - h / 2 / k; const m = n.c.getContext("2d"); m.fillStyle = "#1b1d17"; m.fillRect(0, 0, w, h); m.fillStyle = "#24271f"; m.fillRect((B[0] - n.x) * k, (B[1] - n.y) * k, (B[2] - B[0]) * k, (B[3] - B[1]) * k); for (const S of sheets.values()) paintMap(m, S, n.x, n.y, k, w, h);
+    }
+    if (n.k === k) g.drawImage(n.c, Math.round(left()), Math.round(top())); else g.drawImage(n.c, left(), top(), n.c.width * k / n.k, n.c.height * k / n.k);      // whole pixels, or it goes soft again
   }
   const letterOf = p => p.kind === "food" ? "t" : p.kind === "wash" ? "w" : p.kind === "booth" ? "f" : p.kind === "hoops" ? "3" : p.kind === "fight" ? "x" : p.kind === "ink" ? "i" : p.kind === "show" ? "m" : p.kind === "movie" ? "p" : p.kind === "fair" ? "r" : p.n ? "o" : p.kind === "spray" ? "s" : "$";
   const icons = () => { const l = []; for (const p of GAME.places) if ((SAVE.crime || p.n) && p.kind !== "crawl") l.push([p.x, p.y, ICON[p.kind], letterOf(p), 1]); for (const m of MISSIONS.open()) l.push([m.at.x, m.at.y, ICON.mission, m.letter, 0]); if (MISSIONS.target) l.push([MISSIONS.target.x, MISSIONS.target.y, ICON.target, "", 0]); else if (waypoint) l.push([waypoint.x, waypoint.y, ICON.way, "", 0]); for (const f of NET.friends) l.push([f.x, f.y, f.col, f.name[0], 0]); return l; };
@@ -60,7 +77,7 @@ const HUD = (() => {
     const out = view.s < H / 5200 * 1.4; for (const l of WORLD.landmarks) if (!same(l) && !(l.late > 1 && out)) add(l.x, l.y, 5, l.look[1] === "#ffffff" ? l.look[0] : l.look[1], "", placeOf(l), { pin: true, name: l.late && out ? null : l });      // all the way out there's no room for everybody. late 1 is just a dot till you zoom in a little, late 2 isn't there at all
     const R = H < 500 ? 8 : 10;
     for (const p of shops) { if ((p.kind === "fight" || p.kind === "show" || p.kind === "movie" || p.n === BADISONS.NAME) && view.s < 0.2) continue; if ((p.kind === "booth" || p.kind === "hoops") && MISSIONS.open().some(m => Math.hypot(m.at.x - p.x, m.at.y - p.y) * view.s < 27)) continue; const l = WORLD.landmarks.find(l => same(l) === p); add(p.x, p.y, R, ICON[p.kind], letterOf(p), { x: p.x, y: p.y, n: p.n || HAVE[p.kind], k: 7 }, l && { name: l }); }      // the booth's job starts across the street from it, so zoomed out you just get the job. the bars and the tornado wait till you zoom in, there's four other names right by them
-    for (const m of MISSIONS.open()) add(m.at.x, m.at.y, R, ICON.mission, m.letter, { x: m.at.x, y: m.at.y, n: m.name, k: 7 }, { name: { n: m.name }, job: true });
+    for (const m of MISSIONS.open()) add(m.at.x, m.at.y, R, ICON.mission, m.letter, { x: m.at.x, y: m.at.y, n: m.name, k: 7, job: 1 }, { name: { n: m.name }, job: true });
     for (const q of SAVE.spots) add(q.x, q.y, R - 2, "#7fd4ff", "", q);
     const aim = MISSIONS.target || waypoint; if (aim) add(aim.x, aim.y, 10, MISSIONS.target ? ICON.target : ICON.way, "", null, { top: true }); for (const f of NET.friends) add(f.x, f.y, 10, f.col, f.name[0], null, { top: true }); add(car.x, car.y, 11, "", "", null, { top: true, me: true });
     TAGS.spread(marks); walls = []; for (const n of WALLS) { const b = id(n).getBoundingClientRect(); if (b.width) walls.push([b.left, b.top, b.width, b.height]); }
@@ -94,7 +111,7 @@ const HUD = (() => {
     if (GAME.S.stars) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineWidth = 6 * d; ctx.strokeStyle = GAME.S.unseen > 1 ? "rgba(255,255,255,.35)" : fl ? "rgba(255,60,50,.8)" : "rgba(70,110,255,.8)"; ctx.strokeRect(0, 0, w, h); }
   }
   const view = { s: 1, x: 0, y: 0 };
-  function openMap(o) { bigOpen = o; hide("bigmap", !o); if (o) { keys.up = keys.down = keys.left = keys.right = false;      // still holding the gas shouldn't slide the map
+  function openMap(o) { bigOpen = o; hide("bigmap", !o); if (!o && near.c) { near.c.width = near.c.height = 0; near.c = null; near.k = 0; } if (o) { keys.up = keys.down = keys.left = keys.right = false;      // still holding the gas shouldn't slide the map
     const c = id("bigc"); c.width = innerWidth * Math.min(2, devicePixelRatio || 1); c.height = innerHeight * Math.min(2, devicePixelRatio || 1); view.s = Math.max(0.05, innerHeight / 5200); view.x = car.x; view.y = car.y; pick = waypoint; spots(); drawBig(); } }
   // jumping. tap a spot, or line it up under the cross with the sticks. saved spots live on this phone or computer and nowhere else
   let pick = null; const streetAt = (x, y) => { const n = nearestRoad(x, y, 60, true); return n ? roadName(MAP.names[n.s.r.n]) : "the middle of nowhere"; };
@@ -125,7 +142,7 @@ const HUD = (() => {
   // quick is for while the map's moving. once it holds still the names get placed right
   let still = 0;
   function drawBig(quick) {
-    clearTimeout(still); if (!bigOpen) return; if (quick) still = setTimeout(drawBig, 140); layMap(quick); const c = id("bigc"), g = c.getContext("2d"), d = c.width / innerWidth, B = MAP.bounds, k = view.s * d, X = x => (x - view.x) * k + c.width / 2, Y = y => (y - view.y) * k + c.height / 2; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#1b1d17"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; g.drawImage(mini, X(B[0]), Y(B[1]), (B[2] - B[0]) * k, (B[3] - B[1]) * k);
+    clearTimeout(still); if (!bigOpen) return; if (quick) still = setTimeout(drawBig, 140); layMap(quick); const c = id("bigc"), g = c.getContext("2d"), d = c.width / innerWidth, B = MAP.bounds, k = view.s * d, X = x => (x - view.x) * k + c.width / 2, Y = y => (y - view.y) * k + c.height / 2; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = "#1b1d17"; g.fillRect(0, 0, c.width, c.height); g.imageSmoothingQuality = "high"; if (k > miniS) drawNear(g, k, c.width, c.height, d, quick); else g.drawImage(mini, X(B[0]), Y(B[1]), (B[2] - B[0]) * k, (B[3] - B[1]) * k);
     if (route && route.length) { g.strokeStyle = MISSIONS.target ? ICON.target : ICON.way; g.lineWidth = 5 * d; g.lineJoin = "round"; g.beginPath(); g.moveTo(X(car.x), Y(car.y)); for (const p of route) g.lineTo(X(p[0]), Y(p[1])); g.stroke(); } streetTags(g, d, X, Y, k, c.width, c.height); drawMarks(g, d); if (pick && pick !== waypoint) { g.strokeStyle = "#fff"; g.lineWidth = 3 * d; g.beginPath(); g.arc(X(pick.x), Y(pick.y), 13 * d, 0, 7); g.moveTo(X(pick.x), Y(pick.y) - 20 * d); g.lineTo(X(pick.x), Y(pick.y) + 20 * d); g.moveTo(X(pick.x) - 20 * d, Y(pick.y)); g.lineTo(X(pick.x) + 20 * d, Y(pick.y)); g.stroke(); } g.save(); g.translate(X(car.x), Y(car.y)); g.rotate(car.a); g.fillStyle = "#fff"; g.strokeStyle = "#000"; g.lineWidth = 3 * d; g.beginPath(); g.moveTo(0, -12 * d); g.lineTo(8 * d, 9 * d); g.lineTo(0, 5 * d); g.lineTo(-8 * d, 9 * d); g.closePath(); g.stroke(); g.fill(); g.restore();
     compass(g, corner[0] * d, corner[1] * d, corner[2] * d, 0, true);
   }
