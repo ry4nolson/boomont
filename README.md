@@ -224,12 +224,14 @@ plain scripts, loaded in this order, all in `web/`:
 - `crockpot.js` crockpot street downtown. the bricks, the arches, the five buildings, the stage and what the doors do
 - `flicks.js` the two movie theaters, bollywood theatres and twinkletoe flix. the buildings, the signs, what's playing
 - `badisons.js` badisons, the bar on downleaux. the building, the patio and the guy with the guitar
+- `buttskin.js` buttskin brewing, in the corner between hyena's and lil' woozy's. the building, the patio and the deer
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
 - `trains.js` the freight line, the crossings and what happens if you race it
 - `digger.js` the excavators, what they look like and what the arm does
 - `tamale.js` the tamale truck and its fifteen flags
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
+- `goth.js` the goth out front of the mall
 - `skates.js` the roller skater, her skates and how she moves
 - `corky.js` the councilman, his posts, and where he stands
 - `ron.js` the mayor, his truck and his ribbons
@@ -729,6 +731,17 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
 
+## the goth at the mall
+
+`web/goth.js`. somebody in all black out front of parkfail, 10 in the morning till 10 at night, in this heat. walk up or pull up slow and you hear about it. she's made up, she isn't anybody real.
+
+- `SPOT` is where she stands and which way she faces, `WHO` is whose body it is, `NAME` is what the captions call her. change any of them and nothing else has to move.
+- `BITS` is what she says. the first one's always first, then it's a shuffle. `DARK` and `WET` are for night and rain. keep it short, it has to fit on a phone. the jokes are the heat, the mall and the band, never how she looks.
+- standing there, running from a car and walking back is `work` in oils.js, same as the oils lady and the crawfish guy.
+- she comes out of `tools/people/` like the first 18, with the line at the end of `cast.py`. `bake.py ... goth`, `pack.mjs ... goth`, then the one person in out.json is `web/crew/goth.json` and the picture's `web/crew/goth.webp`. the band shirt, tights, striped sleeves, makeup, thick soles and buckles are all made in `bake.py`. if somebody makes her a better body in meshy, it goes through `tools/crew/` like the skater's did and keeps the same name.
+
+`node tools/gothcheck.js` walks up, listens, runs at her with a car and comes back at 3 in the morning. about 20 seconds. picture: `plans/goth.jpg`.
+
 ## the skater
 
 `web/skates.js`. a woman on roller skates who goes around and around the block. there's one of her, on whichever of the seven routes you're closest to, 7 in the morning till 11 at night, never in the rain. she's made up, she isn't anybody real.
@@ -909,6 +922,8 @@ crockpot street is the bar block downtown, between pearl clutcher and mainge, se
 the movie theaters are in `web/flicks.js`, no map tool to run. bollywood theatres is the old theater building by the mall. somebody put up a B and the H is still sitting by the front door, and that's the only joke it gets, so keep it that way. twinkletoe flix is the big one you see from i-10. its spot is ours, that stretch of the real road isn't in the small city. stop in the blue circle and you see a movie: two hours go by, it's $12 with cops on, and you feel fine after. they're open 10 in the morning to 1 at night. `SHOWS` is the list of movies. they're all made up, so look up a new one first and make sure it isn't real. picture: `plans/flicks.jpg`.
 
 badisons is the bar and grill on downleaux at foul, all of it in `web/badisons.js`. what the building looks like is a guess. the big covered patio with an upstairs, the swings and live music are what the real one's known for. you eat there like you do at the taco places. from 6 at night till 2 there's a guy with a guitar who knows four songs (`SONGS`), unless it's raining. every number on the roof clock is a 5. `node tools/flickscheck.js` goes to all three places and tries everything, about 25 seconds.
+
+buttskin brewing is in the corner of the strip on felon, between hyena's and lil' woozy's, all of it in `web/buttskin.js`. that's the real one's corner. what it looks like is a guess. `build` cuts the strip into three pieces when the game loads, and `face` on a piece says which wall is the front (builds.js), because without it the cut off end put its doors in the alley. pizza works like the taco places, from 11 to midnight. kids get root beer. there's a deer stuck in the roof, and the barrels, kegs and grain silo all fall over. picture: `plans/buttskin.jpg`. `node tools/buttskincheck.js` tries all of it.
 
 real local songs go on that stage too. `SONGS` is one line each: the file, who it's by and what it's called. with any in there the made up bands stay home. `tools/sounds/song.py` makes the file. same rules as the local bands station: nobody's song or band name goes in till they said yes in writing, and it goes in CREDITS.md.
 

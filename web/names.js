@@ -6,7 +6,7 @@
 const CITY = "boomont";
 // ------------------------------------------------------------ brand names. knockoffs only.
 const BRAND = [
-  [/woodrow'?s/i, "lil' woozy's"],
+  [/woodrow'?s/i, "lil' woozy's"], [/^buckstin/i, null],      // buttskin.js puts up its own
   [/mcdonald gym|pipeline|masonic/i, null],                                              // not what they look like
   [/^debb'?s/i, "dudd's liquor"], [/^thirsty'?s/i, "parched"], [/^the west( bar|$)/i, "the far left"], [/^elena'?s/i, "hyena's"], [/jason'?s deli/i, "johnson's deli"], [/h-e-b car wash/i, "HELL on wheels"], [/market basket/i, "marked casket"], [/\bh-?e-?b\b/i, "HELL"],
   [/parkdale mall/i, "parkfail"], [/port of beaumont/i, "port of last resort"], [/spindletop/i, "swindletop"], [/^lamar university$/i, "lame degree factory"],
