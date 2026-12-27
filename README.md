@@ -544,6 +544,16 @@ a new car gets all of it for free if it's made with `cab()` and has a line in `C
 
 the tantrum is the little blue hatchback, because somebody asked for one. it's always blue. slow, light, easy to turn. about 1 in 20 cars in traffic. picture: plans/tantrum.jpg.
 
+## the june bug
+
+![june bugs](plans/june-bug.jpg)
+
+the round old one with the motor in the back, because ryan asked for one. type `junebug`, about 1 in 30 in traffic, in the old colors. slow, light, turns on a dime. no make, no badge, no number on the side, keep it that way. about 14,000 triangles up close and 3,300 far off.
+
+- the body in carkinds.js is a narrow egg with no wheel arches in it. the four `fender`s are their own shapes bolted on the outside, `ridge` is how tall one is as it goes over the wheel and `out` is how far it sticks out. `floor: 0` skips the regular floor, since the wheels are outside of the body.
+- `rear: 1` in `VEH` means the motor's in the back, so that's the end it smokes from.
+- the windshield stands almost straight up. if you move it, move the driver too (`eye` and `wheel` in `CABIN`), or the dash comes out through the hood.
+
 ## the rat rod
 
 it's the car you start in, there's one of it, and traffic never spawns it. it's ryan's real car, measured off his photos, so the shape isn't up for grabs. how it drives is `VEH.ratrod` in models.js, what it looks like is `web/ratrod.js`. about 21,000 triangles up close, 4,000 far off.
