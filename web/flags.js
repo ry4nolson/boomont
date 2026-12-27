@@ -49,8 +49,12 @@ const FLAGS = (() => {
   const GIANT = [[-1580, -1942, 36, "tx"], [-1278, -238, 36, "us"]];
   // billboards. x, y, which way the road goes there, and what's on each side
   const BOARDS = [[-1418, -701, 1.554, "net", "pipe"], [-1237, -1191, 2.005, "sale", "net"], [-1288, 716, -1.598, "pipe", "sale"], [-2803, -395, -0.038, "net", "sale"], [114, -538, -2.616, "sale", "pipe"], [-1941, 1355, 0.163, "pipe", "net"]];
-  // poles with pennants strung between them, out front of the car lot. more than 20 meters to the next one and there's no string, that's the driveway
-  const DEAL = [[-1599, -1943], [-1586.7, -1936.3], [-1574.4, -1929.6], [-1562.1, -1922.9], [-1549.8, -1916.2], [-1640, -1965], [-1628, -1958.5], [-1616, -1952]];
+  // poles with pennants strung between them, out front of every dogass. more than 20 meters to the next one and there's no string, that's the driveway
+  const DEAL = [[-1599, -1943], [-1586.7, -1936.3], [-1574.4, -1929.6], [-1562.1, -1922.9], [-1549.8, -1916.2], [-1640, -1965], [-1628, -1958.5], [-1616, -1952],
+    [-1250.9, 908], [-1249.4, 922], [-1248, 936], [-1246.5, 950], [-1244.2, 972], [-1242.8, 985],      // the one on i-10
+    [-3693, -1625.3], [-3683.8, -1635.8], [-3674.6, -1646.3], [-3665.4, -1656.8]];      // and the trucks out on minor
+  // the tall sign at each one, tall enough to see from the freeway. x, y, and which way the road goes there
+  const DOGASS = [[-1619, -1960.5, 0.504], [-1240.5, 943, 1.466], [-3684, -1645, -0.85]];
   let plan = null; const rnd = (x, y) => { const v = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return v - Math.floor(v); };
   const gap = (x, y, r) => { let d = 99; for (const s of query(x - r, y - r, x + r, y + r, "segs")) d = Math.min(d, Math.sqrt(segDist2(x, y, s.ax, s.ay, s.bx, s.by)) - s.r.w / 2); return d; };
   const mine = () => [...Object.values(HOMES.AT), [YARD.AT.x, YARD.AT.y]];
@@ -78,7 +82,7 @@ const FLAGS = (() => {
   function build(m) { for (const [x, y, r] of BOARDS) { const c = Math.cos(r), s = Math.sin(r); m.areas.push({ k: "clear", own: 1, p: [[-32, -7], [32, -7], [32, 7], [-32, 7]].flatMap(([a, b]) => [x + c * a - s * b, y + s * a + c * b]) }); } }
 
   // ---------------------------------------------------------------- putting them up, every time the block does
-  function raise(c, { loose, box, bucket }) {
+  function raise(c, { loose, box, bucket, named }) {
     const l = at(c), lone = [0.8, 0.8, 0.82], gold = [0.85, 0.62, 0.15];
     if (l) for (const q of l.poles) { const r = q.h > 20 ? 0.32 : 0.075; loose("flagpole", q.x, q.y, 0, r, r, q.h, () => { const { limb, blob } = CROWBAR.shaper(bucket("kit"), (u, n) => ({ x: q.x + u, y: q.y + n }), [1, 0], [0, 1]); limb([0, 0, 0], [0, q.h, 0], r, r * 0.55, lone, q.h > 20 ? 10 : 6); blob(0, q.h, 0, r * 1.5, r * 1.5, r * 1.5, gold, 8, 5); if (q.h > 20) box(q.x, 0, q.y, 2.4, 0.4, 2.4, 0, "kit", [0.62, 0.6, 0.55]); fly(bucket("flags"), q.x, q.y, q.h - 0.25, q.w, q.k); }, { keep: q.h > 20 ? 0.55 : 0.88, hard: q.h > 20 ? 8 : 2.5, col: lone }); }
     if (l) for (const q of l.sale) { const nx = -Math.sin(q.a), ny = Math.cos(q.a), wt = [0.93, 0.93, 0.9], Z = groundAt(q.x, q.y, 0).z;      // it faces up and down the street
@@ -87,9 +91,13 @@ const FLAGS = (() => {
     for (const b of c.blds) { const q = plan.homes.get(b); if (q) porch(bucket("flags"), bucket("kit"), q[0], q[1], 2.05, q[2], q[3], q[4]); }
     for (const [x, y, r, k, k2] of BOARDS) { if (!inside(c, x, y)) continue; const ux = Math.cos(r), uy = Math.sin(r), a = Math.atan2(ux, -uy), W = 12, T = 6, UP = 8.5;      // r is which way the road goes there
       loose("roadboard", x, y, a, W / 2, 0.4, UP + T, () => { for (const e of [1, -1]) plate(bucket("flags"), x + ux * e * 0.32, y + uy * e * 0.32, UP, W, T, ux * e, uy * e, e > 0 ? k : k2, [1, 1, 1]); box(x, UP - 0.12, y, W + 0.24, T + 0.24, 0.56, a, "kit", [0.3, 0.3, 0.32]); box(x, UP - 0.3, y, W, 0.1, 2, a, "kit", [0.42, 0.42, 0.44]); box(x, 0, y, 0.9, UP, 0.9, a, "kit", [0.5, 0.5, 0.52]); }, { keep: 0.45, hard: 8, legs: [[0, 0, 0.45, 0.45]] }); }
+    // the middle of the same picture that's over the door. the rest of it's just red
+    for (const [x, y, r] of DOGASS) { const q = named("dogass"); if (!q || !inside(c, x, y)) continue; const ux = Math.cos(r), uy = Math.sin(r), a = Math.atan2(ux, -uy), W = 8.4, T = 3.1, UP = 9.5, cream = [0.8, 0.77, 0.66], cut = 0.275, u0 = q.u + q.du * cut, u1 = q.u + q.du * (1 - cut);
+      loose("bigsign", x, y, a, 0.22, 0.22, UP + T, () => { for (const e of [1, -1]) { const nx = ux * e, ny = uy * e, P = (k, h, u, v) => [x + nx * 0.24 + ny * k * W / 2, UP + h * T, y + ny * 0.24 - nx * k * W / 2, u, v]; bucket(q.m).quad(P(-1, 0, u0, q.v), P(1, 0, u1, q.v), P(1, 1, u1, q.v + q.dv), P(-1, 1, u0, q.v + q.dv), [nx, 0, ny], [1, 1, 1]); }
+        box(x, UP - 0.1, y, W + 0.24, T + 0.2, 0.42, a, "kit", cream); for (const e of [-0.3, 0.3]) box(x - uy * e * W, 0, y + ux * e * W, 0.36, UP, 0.36, a, "kit", [0.5, 0.5, 0.52]); }, { keep: 0.55, hard: 7, legs: [-1, 1].map(e => [e * 0.3 * W, 0, 0.22, 0.22]) }); }
     // car lots string these from pole to pole. nobody's ever bought a truck because of one
     const PEN = [[0.72, 0.05, 0.06], [0.92, 0.92, 0.88], [0.05, 0.13, 0.5], [0.95, 0.6, 0.05]];
     DEAL.forEach(([x, y], i) => { const z = DEAL[i + 1]; if (!inside(c, x, y)) return; loose("pennant", x, y, 0, 0.07, 0.07, 5.2, () => { box(x, 0, y, 0.11, 5.2, 0.11, 0, "kit", lone); if (!z || Math.hypot(z[0] - x, z[1] - y) > 20) return; const L = Math.hypot(z[0] - x, z[1] - y), n = Math.round(L / 0.55), b = bucket("flags"), ux = (z[0] - x) / L, uy = (z[1] - y) / L, Y = t => 5.1 - 4 * t * (1 - t) * 0.75, [u, v] = uv("plain", 0.5, 0.5); for (let j = 0; j < n; j++) { const t = j / n, t1 = (j + 0.8) / n, p = t => [x + ux * L * t, Y(t), y + uy * L * t, u, v], m = p((t + t1) / 2); m[1] -= 0.5; m[0] -= uy * 0.12 * (j % 3 - 1); m[2] += ux * 0.12 * (j % 3 - 1); b.tri(p(t), p(t1), m, [-uy, 0.1, ux], PEN[j % 4]); } }, { keep: 0.93, hard: 1.5, col: lone }); });
   }
-  return { PIPE, NET, HOMES: HOMES_, CELL, GIANT, BOARDS, DEAL, sheet, uv, fly, plate, build, raise, free, gap, get plan() { return plan || layout(); } };
+  return { PIPE, NET, HOMES: HOMES_, CELL, GIANT, BOARDS, DEAL, DOGASS, sheet, uv, fly, plate, build, raise, free, gap, get plan() { return plan || layout(); } };
 })();

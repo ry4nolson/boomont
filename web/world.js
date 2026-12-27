@@ -455,7 +455,7 @@ const WORLD = (() => {
   const SIGN_COL = ["#c8281e", "#1d4f9e", "#e08a12", "#19683c", "#6d2a84", "#0f7f88", "#d9b21c", "#222428"];
   const signCol = nm => (SPOTS.LOOK[nm] || [SIGN_COL[hashS(nm) % SIGN_COL.length]])[0];
   // what you'd see through the glass: 0 shelves, 1 somewhere to eat, 2 clothes, 3 an office, 5 washers
-  const SELLS = k => /restaurant|fast_food|cafe|:bar|:pub|ice_cream/.test(k) ? 1 : /clothes|shoes|boutique|jewel|fashion|tailor/.test(k) ? 2 : /laundry|dry_clean/.test(k) ? 5 : /shop:(car_repair|tyres|hairdresser|beauty|massage|tattoo)|amenity:(?!pharmacy|fuel|marketplace)|office|clinic|healthcare/.test(k) ? 3 : 0;
+  const SELLS = k => /restaurant|fast_food|cafe|:bar|:pub|ice_cream/.test(k) ? 1 : /clothes|shoes|boutique|jewel|fashion|tailor/.test(k) ? 2 : /laundry|dry_clean/.test(k) ? 5 : /shop:(car|car_repair|tyres|hairdresser|beauty|massage|tattoo)|amenity:(?!pharmacy|fuel|marketplace)|office|clinic|healthcare/.test(k) ? 3 : 0;
   function makeSigns(m) {
     const cells = new Map(), all = [], signRow = new Map(), on = { m: "sign" + (m.id ? "@" + m.id : ""), h: 2048, n: 4 };      // n is how many across
     if (!m.id) ours.walls = { on, rows: signRow };
@@ -565,6 +565,7 @@ const WORLD = (() => {
     b.quad(q(-1, -1), q(1, -1), q(1, 1), q(-1, 1), [0, 1, 0], WHITE);
     for (const e of [-1, 1]) { const nx = -uy * e, ny = ux * e, w = Math.min(L * 0.5, 8), H = w * 0.166, P = (i, z, a, c) => [x + nx * (D / 2 + 0.14) + ny * i * w / 2, z, y + ny * (D / 2 + 0.14) - nx * i * w / 2, a, c]; b.quad(P(-1, top + 0.25 - H, u, v), P(1, top + 0.25 - H, u + du, v), P(1, top + 0.25, u + du, v + dv), P(-1, top + 0.25, u, v + dv), [nx, 0, ny], WHITE); box(x + nx * (D / 2 + 0.03), top + 0.19 - H, y + ny * (D / 2 + 0.03), w + 0.12, H + 0.12, 0.16, Math.atan2(uy, ux), "metal", [0.3, 0.3, 0.32]); }
   }
+  const named = nm => { const { on, rows } = ours.walls; return rows.has(nm) ? { m: on.m, ...signUV({ on, row: rows.get(nm) }) } : null; };      // where a name is in the picture of all the signs
   function sign(s) {
     if (s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME) return;      // it's on the tent
     if (s.pole && s.at && !s.big) return;      // the tall one out front is plenty
@@ -860,7 +861,7 @@ const WORLD = (() => {
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
     BOOTH.raise(c, { loose, box, bucket }); PURSE.raise(c, { loose, box }); COLON.raise(c, { loose, box, bucket });      // anything loose() has to go up in here, every time the block does. in scatter it'd be too late, and it'd turn up in some other block
-    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); SHACK.raise(c, { loose, box, bucket, solid }); TORNADO.raise(c, { loose, box, bucket, solid }); CROCKPOT.raise(c, { loose, box, bucket, solid }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket }); TALL.raise(c, { loose, box, bucket, solid }); TRAINS.raise(c, { bucket, solid, tw });
+    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); SHACK.raise(c, { loose, box, bucket, solid }); TORNADO.raise(c, { loose, box, bucket, solid }); CROCKPOT.raise(c, { loose, box, bucket, solid }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket, named }); TALL.raise(c, { loose, box, bucket, solid }); TRAINS.raise(c, { bucket, solid, tw });
     BRAWL.raise(c, { loose, box, bucket }); REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); WORKS.pave(c, CH, r => Y.road + LIFT(r), (q, col) => { const [w, h] = tw.dirt; bucket("dirt").quad(...q.map(([x, y, z]) => [x, y, z, x / w, -z / h]), UP, col); }); yield;
     c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
