@@ -180,6 +180,21 @@ def group(item, c, ft, tall):
     if item in ("namuhekam_male_polo_shirt", "bth_shirtwhite", "toigo_basic_tucked_t-shirt", "toigo_fisherman_sweater", "shift_dress", "crude_female_tshirt", "camisole_dress_with_full_skirt", "kneelength_halter_dress"): return S
     return S * 0
 
+# the band's logo: roots, spikes, and maybe a letter in there somewhere
+def logo():
+    im = Image.new("L", (512, 512)); d = ImageDraw.Draw(im); R = np.random.default_rng(409)
+    def root(x, y, a, l, w):
+        while l > 0 and w > .6:
+            x1, y1 = x + np.cos(a) * 9, y + np.sin(a) * 9; d.line([x, y, x1, y1], 255, max(1, round(w))); x, y = x1, y1; a += R.normal(0, .22); w *= .92; l -= 9
+            if R.random() < .16: root(x, y, a + R.choice([-.9, .9]), l * .6, w * .7)
+    for i in range(7):
+        x = 82 + i * 58; h = 62 + abs(i - 3) * 26
+        for s in (-1, 1): d.polygon([(x - 13, 220), (x + 13, 220), (x + (i - 3) * 9, 220 + s * h * 1.25)], 255); root(x + (i - 3) * 5, 220 + s * h * .6, s * np.pi / 2 - s * (i - 3) * .16, 120, 7)
+        d.ellipse([x - 17, 196, x + 17, 244], 0 if i in (1, 2, 4) else 255, 255, 7)
+    d.polygon([(20, 226), (256, 208), (492, 226), (256, 234)], 255)
+    return np.asarray(im.filter(ImageFilter.GaussianBlur(1.2)).resize((256, 256), Image.LANCZOS)).astype(np.float32) / 255
+LOGO = logo()
+
 def build(k, c):
     num = k; race, sex, age, mu, wt, ht = c["body"]; V = BV.copy(); o = (max(0, age - .5) * 2) if age > .5 else 0      # .25 is a young adult, 1 is old
     mix = lambda x: [(n, w) for n, w in (("min", max(0, -x)), ("average", 1 - abs(x)), ("max", max(0, x))) if w > 0]
@@ -212,7 +227,7 @@ def build(k, c):
             cut = J0[BONES.index("shinL")][1] + c["short"]; leg = np.zeros(len(p), bool); leg[f[g == 2].ravel()] = True; keep = ~((p[f][:, :, 1] < cut).all(1) & (g == 2)); f, ft, g = f[keep], ft[keep], g[keep]; top_ = J0[BONES.index("thighL")][1]; out_ = norms(p, f) * [1, 0, 1]; k_ = np.clip((top_ - p[:, 1]) / (top_ - cut), 0, 1); p = np.where(leg[:, None], p + out_ * (k_ * c.get("flare", .2))[:, None], p); p[:, 1] = np.where(leg, np.maximum(p[:, 1], cut), p[:, 1]); gone = {i for i in gone if i >= len(V) or V[i, 1] > cut + .5}
         for gi in (1, 2):
             if (g == gi).any(): mk = np.zeros((1024, 1024), bool); raster(mk, vt[ft[g == gi]], np.zeros((int((g == gi).sum()), 3, 1)), lambda im, px, _, t: im.__setitem__(px, True)); gray(a, mk)
-        look = c.get("paint")
+        look = c.get("paint") if c.get("paint") != "goth" or n == 0 else None
         if look:
             nr = norms(p, f); vals = np.concatenate([p[f], nr[f]], -1); Y = lambda b: J0[BONES.index(b)][1]; wai, che = Y("spine1"), Y("upperL"); tor = w[f].mean(1)[:, [1, 2, 3, 0]].sum(1) > .55
             seen = np.zeros((1024, 1024), bool)
@@ -227,10 +242,13 @@ def build(k, c):
                 if look == "cop" and g[t] == 1 and tor[t]:
                     bd = (fr > .3) & (((X - .75) / .2) ** 2 + ((y - (che - 1.0)) / .26) ** 2 < 1); col[bd] = [.95, .8, .4]; tp = (fr > .3) & (abs(X + .75) < .28) & (abs(y - (che - .85)) < .07); col[tp] = [.95, .8, .4]
                     pk = (fr > .3) & (abs(abs(X) - .75) < .34) & (abs(y - (che - 1.45)) < .3) & (abs(y - (che - 1.45)) > .25); col[pk] *= .55; pl = (fr > .4) & (abs(X) < .06); col[pl] *= .6
+                if look == "goth" and g[t] == 1:      # a band shirt. nobody can read the name, that's how you know they're good
+                    col = srgb(lin(col) * 2 * np.array([.012, .012, .014])); u_, v_ = (X / 1.0 + 1) / 2, (che - .55 - y) / 2.0; on = (fr > .25) & (u_ > 0) & (u_ < 1) & (v_ > 0) & (v_ < 1); k_ = np.zeros(len(X)); k_[on] = LOGO[(v_[on] * 255).astype(int), (u_[on] * 255).astype(int)]; col = col * (1 - k_[:, None]) + np.array([.8, .79, .76]) * k_[:, None]
                 im[px[0], px[1], :3] = col
             raster(a, vt[ft], vals, ink)
             if look in ("hivis", "cop") and n == 0: a[~seen, :3] = [.13, .17, .26] if look == "cop" else [.32, .35, .43]
-            if look in ("hivis", "cop"): g = np.where(g == 1, 0, g)
+            if look == "goth": a[~seen, :3] = [.03, .03, .035]
+            if look in ("hivis", "cop", "goth"): g = np.where(g == 1, 0, g)
         if c.get("fade") and n == c["fade"][0]: a[..., :3] = a[..., :3] * (1 - c["fade"][1]) + np.array(c["fade"][2]) * c["fade"][1]      # a loud print, washed a few hundred times
         if n == 1 and not c.get("tuck"):      # the shirt hangs over the waistband, so the waistband gets out of the way
             q = CL[0][0]; hem = np.percentile(q[(abs(q[:, 0]) < abs(J0[BONES.index("upperL")][0]) * .7), 1], 2); p = p - norms(p, f) * (.32 * np.clip((p[:, 1] - hem - .05) / .35, 0, 1))[:, None]
@@ -243,16 +261,44 @@ def build(k, c):
     m, _, vt, f, ft = load("shoes", c["shoes"]); p, w = fit(m); a = tex("shoes", c["shoes"]); a[..., 3] = 1
     if c["shoes"] == "toigo_mj_cloth_shoes": a[..., :3] *= .16
     if c["n"] in ("cop", "swat"): a[..., :3] = a[..., :3] * .5 + .02
+    if c.get("platform"): p = p + norms(p, f) * .1
     gone |= m["delete"]; CL.append((p, f)); put("shoes", a); add(p, w, vt, f, ft, "shoes", np.zeros(len(f), int), 420); lowest = min(p[:, 1].min(), floor)
+    if c.get("platform"):      # a slab under each boot, and straps with a buckle
+        from scipy.spatial import ConvexHull
+        P_, F_, T_ = [], [], []; y0 = p[:, 1].min(); an, kn = J0[BONES.index("footL")], J0[BONES.index("shinL")]
+        def tube(rings, col):      # a stack of loops, closed on both ends
+            b = len(P_); n = len(rings[0]); [P_.extend(r) for r in rings]
+            for k_ in range(len(rings) - 1):
+                for i in range(n): j = (i + 1) % n; u, v = b + k_ * n, b + (k_ + 1) * n; F_.extend([[u + i, v + j, u + j], [u + i, v + i, v + j]]); T_.extend([col] * 2)
+            for i in range(1, n - 1): F_.extend([[b, b + i, b + i + 1], [b + (len(rings) - 1) * n, b + (len(rings) - 1) * n + i + 1, b + (len(rings) - 1) * n + i]]); T_.extend([col] * 2)
+        for sd in (1, -1):
+            q = p[(p[:, 0] * sd > 0) & (p[:, 1] < y0 + .5)][:, [0, 2]]; hl = q[ConvexHull(q).vertices]; mid = hl.mean(0); loop = lambda k_, y: [[*(mid + (h_ - mid) * k_)][0:1] + [y] + [(mid + (h_ - mid) * k_)[1]] for h_ in hl]
+            tube([loop(1.1, y0 - c["platform"]), loop(1.13, y0 - c["platform"] * .5), loop(1.08, y0 + .1)], 5)
+            for k_ in (.18, .4, .62):
+                yy = an[1] + (kn[1] - an[1]) * k_; q = p[(p[:, 0] * sd > 0) & (np.abs(p[:, 1] - yy) < .3)][:, [0, 2]]
+                if len(q) < 6: continue
+                hl = q[ConvexHull(q).vertices]; mid = hl.mean(0); tube([loop(1.05, yy - .1), loop(1.05, yy + .1)], 0); fz = q[:, 1].max(); e_ = [mid[0] + sd * .12, fz - .02]; tube([[[e_[0] - .13, y_, e_[1]], [e_[0] - .13, y_, e_[1] + .09], [e_[0] + .13, y_, e_[1] + .09], [e_[0] + .13, y_, e_[1]]] for y_ in (yy - .13, yy + .13)], 7)
+        P_, F_ = np.array(P_), np.array(F_); fw = np.zeros((len(P_), 24)); lo_ = P_[:, 1] < y0 + .2; toe = lo_ & (P_[:, 2] > J0[BONES.index("toeL")][2])
+        for sd, f_ in ((1, 16), (-1, 20)): m_ = P_[:, 0] * sd > 0; fw[m_ & ~lo_, f_ + 1] = 1; fw[m_ & lo_ & ~toe, f_ + 2] = 1; fw[m_ & toe, f_ + 3] = 1
+        add(P_, fw, np.array([[(i + .5) / 8, .5] for i in range(8)]), F_, np.repeat(np.array(T_)[:, None], 3, 1), "flat", np.zeros(len(F_), int), 0); lowest = y0 - c["platform"]
     # skin, with the eyebrows painted straight on
     s = np.asarray(Image.open(f"{VM}/web/assets/textures/skin_{c['skin']}.jpg").convert("RGBA")).astype(np.float32) / 255
     refuv = np.zeros((len(BV), 2)); refuv[BF.ravel()] = BT[BFT.ravel()]
     bi = f"eyebrow{c['brow']}"; bm, _, bt, bf, bft = load("eyebrows", bi); bw = np.asarray(Image.open(f"{VM}/web/assets/textures/{bi}.webp").convert("RGBA")).astype(np.float32) / 255; bh, bwid = bw.shape[:2]; r = bm["refs"]; ref = (refuv[r[:, :3].astype(int)] * r[:, 3:6, None]).sum(1); ref = ref + 0
     def brow(im, px, q, t): z = bw[np.clip(((1 - q[:, 1]) * bh).astype(int), 0, bh - 1), np.clip((q[:, 0] * bwid).astype(int), 0, bwid - 1)]; k = z[:, 3:] * .9; im[px[0], px[1], :3] = im[px][:, :3] * (1 - k) + z[:, :3] * .7 * k
     raster(s, ref[bf], bt[bft], brow)
+    if c.get("tights"):      # painted on, up past the waistband. black, and a little see through where the leg faces you. striped sleeves too
+        top_ = J0[BONES.index("hips")][1] + 1.3; vn_ = norms(V, BF); w_ = np.stack([BW[:, [0, 1, *range(16, 24)]].sum(1), BW[:, 7] + BW[:, 8] + BW[:, 12] + BW[:, 13]], 1)
+        def tight(im, px, q, t):
+            on = (q[:, 1] < top_) & (np.abs(q[:, 0]) < 4) & (q[:, 6] > .5); a_ = (px[0][on], px[1][on]); q_ = q[on]; im[a_[0], a_[1], :3] = im[a_][:, :3] * .16 * np.clip(.55 + .6 * q_[:, 5:6], .4, 1.1) + .02
+            el, wr = J0[8], J0[9]; e_, r_ = np.where(q[:, :1] > 0, el, el * [-1, 1, 1]), np.where(q[:, :1] > 0, wr, wr * [-1, 1, 1]); l_ = ((q[:, :3] - e_) * (r_ - e_)).sum(1) / ((wr - el) ** 2).sum(); on = (l_ > .12) & (l_ < 1.12) & (q[:, 7] + (l_ > .9) > .5); im[px[0][on], px[1][on], :3] = np.where((l_[on] * 6.5 % 1 < .5)[:, None], [.05, .05, .055], [.36, .2, .44])
+        raster(s, BT[BFT], np.concatenate([V[BF], vn_[BF], w_[BF]], -1), tight)
     hatted = c.get("hat"); hx, hy = s.shape[1], s.shape[0]; h = s[int(HB[1] * hy):int(HB[3] * hy), int(HB[0] * hx):int(HB[2] * hx)].copy()
     if c["hair"] and "african" not in c["skin"]:      # scalp under the hair goes dark along the real hairline
         L = np.asarray(Image.fromarray((h[..., :3] @ np.array([.3, .55, .15]) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14))).astype(np.float32) / 255; ch = np.median(L[int(L.shape[0] * .42):int(L.shape[0] * .58), int(L.shape[1] * .7):int(L.shape[1] * .9)]); k = np.clip((.86 - L / ch) * 5, 0, 1); k[:, int(k.shape[1] * .56):] = 0; h[..., :3] *= (1 - (.35 if hatted else .55) * k)[..., None]
+    if c.get("paint") == "goth":      # lipstick and eyeliner. she did her face before she came out
+        yy, xx = np.mgrid[0:h.shape[0], 0:h.shape[1]]; yy = yy / h.shape[0]; xx = xx / h.shape[1]; red = np.clip((h[..., 0] - h[..., 1] - .27) * 9, 0, 1) * (((xx - .757) / .06) ** 2 + ((yy - .504) / .07) ** 2 < 1); red = np.asarray(Image.fromarray((red * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))) / 255; h[..., :3] = h[..., :3] * (1 - red[..., None]) + h[..., :3] * [.2, .12, .22] * red[..., None]
+        for y_ in (.446, .564): k = np.exp(-((((xx - .556) / .026) ** 2 + ((yy - y_) / .042) ** 2) ** 2)); h[..., :3] *= (1 - .72 * k)[..., None]
     h[..., :3] = np.clip((h[..., :3] - .5) * 1.12 + .5, 0, 1); s[..., :3] *= .88; h[..., :3] *= .88; put("skin", s); put("head", h)
     from scipy.spatial import cKDTree
     pts = np.concatenate([np.concatenate([p_[f_].mean(1), p_[np.unique(f_)], (p_[f_[:, 0]] + p_[f_[:, 1]]) / 2, (p_[f_[:, 1]] + p_[f_[:, 2]]) / 2]) for p_, f_ in CL]); vn = norms(V, BF); hid = np.zeros(len(BV), bool); tree = cKDTree(pts)
@@ -268,6 +314,7 @@ def build(k, c):
     hv = V[BF[(BW[BF].mean(1)[:, 5] > .9)].ravel()]; top = hv[:, 1].max(); eye = p[:, 1].mean(); cut = eye + (top - eye) * (.3 if hatted == "cap" else .36); sk = hv[hv[:, 1] > cut]; cx, cz = 0, (sk[:, 2].max() + sk[:, 2].min()) / 2; rx, rz = abs(sk[:, 0]).max(), (sk[:, 2].max() - sk[:, 2].min()) / 2
     def hairy(folder, item, slot, tris):
         m, _, vt, f, ft = load(folder, item); p, w = fit(m); im = next(x for x in (f"{VM}/web/assets/textures/{item}.webp", next(iter(sorted(glob.glob(f"{WD}/{folder}/{item}/*.webp"))), "")) if os.path.exists(x)); a = np.asarray(Image.open(im).convert("RGBA").resize((1024, 1024), Image.LANCZOS)).astype(np.float32) / 255; al = a[..., 3]; gray(a, al > .3)
+        if c.get("hang") and folder == "hair": ch_ = J0[5][1] + .1; p[:, 1] = np.where(p[:, 1] < ch_, ch_ + (p[:, 1] - ch_) * c["hang"], p[:, 1])
         base = np.median(a[al > .5][:, :3], 0); a[..., :3] = np.where(al[..., None] < .3, base, a[..., :3])
         if hatted: line = cut - .1 + (top - cut) * .05; kp = (p[f][:, :, 1] < line).all(1); f, ft = f[kp], ft[kp]
         if len(f): put(slot, a); add(p, w, vt, f, ft, slot, np.full(len(f), 3), tris)

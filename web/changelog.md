@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- there's a goth out front of the mall. all black, big boots, 97 degrees. go say hey, and don't ask about the heat.
 - people keep asking where the guns are. they're at the pawn shops, and now the map says so. look for the blue dots with a pistol on them, there's four. bring money, and turn on "cops and missions" in the menu or they won't sell you one.
 - aaron and anybody else with a big jacket or a big belly puts their hands on their hips now. crossing their arms went right through them.
 - people crossing their arms look like people now. their hands used to stick straight out like flippers. aaron's face doesn't glow in the sun anymore either.
