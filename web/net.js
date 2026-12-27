@@ -40,7 +40,7 @@ const NET = (() => {
     else if (q.t === "bye") { if (f) { HUD.toast(f.name + " left", 3); drop(f); ui(); } }
     else if (!f) return;
     else if (q.t === "honk") { const p = f.pet; if (p) p.k.say(p); else if (f.v && f.on) SFX.horn(f.v, 0.5); }
-    else if (q.t === "sky") { if (q.ask) { if (boss() === me && !MISSIONS.cur) { MAIN.sky({ ...MAIN.sky(), hour: num(q.hour, 0, 23.999) }, true); skyT = 0; } } else if (f.id === boss() && !MISSIONS.cur) { MAIN.sky({ hour: num(q.hour, 0, 23.999), storm: q.storm ? 1 : 0, left: num(q.left, 0, 400) }, true); NPC.clock = num(q.clock, 0, 1e7); } }
+    else if (q.t === "sky") { if (q.ask) { if (boss() === me && !MISSIONS.cur) { MAIN.sky({ ...MAIN.sky(), hour: num(q.hour, 0, 23.999) }, true); skyT = 0; } } else if (f.id === boss() && !MISSIONS.cur) { MAIN.sky({ hour: num(q.hour, 0, 23.999), storm: q.storm ? 1 : 0, left: num(q.left, 0, 400), real: SKY.clean(q.real) }, true); NPC.clock = num(q.clock, 0, 1e7); } }
     else if (q.t === "hit") ouch(f, q);
   }
   // somebody's here, or changed their name
