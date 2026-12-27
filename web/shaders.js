@@ -7,25 +7,31 @@ const U = {
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uNear: { value: 0 }, uHole: { value: new THREE.Vector3() }, uKeen: { value: 70 },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTopC: { value: new THREE.Color() }, uPhR: { value: new THREE.Vector4() },
-  uLD: { value: null }, uEnvH: { value: new THREE.Vector3(1, 1, 1) }, uEnvT: { value: new THREE.Vector3(1, 1, 1) }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: new THREE.Vector4() }, uNigh: { value: null }, uNighM: { value: new THREE.Matrix4() }, uNighK: { value: 0 }, uNighA: { value: new THREE.Vector3() }, uNighB: { value: new THREE.Vector3() }, uNighS: { value: new THREE.Vector2(4, 4) },
+  uLD: { value: null }, uEnvH: { value: new THREE.Vector3(1, 1, 1) }, uEnvT: { value: new THREE.Vector3(1, 1, 1) }, uMir: { value: null }, uMirM: { value: new THREE.Matrix4() }, uMirK: { value: new THREE.Vector4() }, uNighK: { value: 0 }, uNighA: { value: new THREE.Vector3() }, uNighB: { value: new THREE.Vector3(9, 9, 9) }, uNighN: { value: new THREE.Matrix3() },
 };
 // bump pictures only carry red and green (bumps in world.js). the blue is whatever's left over, the arrow's always 1 long
 THREE.ShaderChunk.normal_fragment_maps = THREE.ShaderChunk.normal_fragment_maps.replace("vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;", "vec3 mapN = vec3(texture2D(normalMap, vNormalMapUv).xy * 2. - 1., 0.); mapN.z = sqrt(max(0., 1. - dot(mapN.xy, mapN.xy)));");
 // shadows. three.js reads the shadow map 16 times for every pixel to blur the edge. the chip can compare and blend four at once by itself,
 // so four reads in the right spots come out the same. render3d.js makes the map that works with this (shadowRoom)
-{ const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.indexOf("#elif defined( SHADOWMAP_TYPE_PCF_SOFT )"), j = a.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )", i);
-  C.shadowmap_pars_fragment = (a.slice(0, i) + `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
-			vec2 px = 1. / shadowMapSize, f = fract(shadowCoord.xy * shadowMapSize + .5), b = shadowCoord.xy - f * px, w0 = 2. - f, w1 = 1. + f, u0 = b + (1. / w0 - 1.) * px, u1 = b + (f / w1 + 1.) * px;
-			shadow = (w0.x * w0.y * textureLod(shadowMap, vec3(u0, shadowCoord.z), 0.) + w1.x * w0.y * textureLod(shadowMap, vec3(u1.x, u0.y, shadowCoord.z), 0.) + w0.x * w1.y * textureLod(shadowMap, vec3(u0.x, u1.y, shadowCoord.z), 0.) + w1.x * w1.y * textureLod(shadowMap, vec3(u1, shadowCoord.z), 0.)) / 9.;
-		` + a.slice(j)).replace("uniform sampler2D directionalShadowMap", "uniform highp sampler2DShadow directionalShadowMap").replace("float getShadow( sampler2D shadowMap", "float getShadow( highp sampler2DShadow shadowMap").replace("shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );", "shadow = textureLod(shadowMap, shadowCoord.xyz, 0.);")
+// the picture's as tall as the big square, and the sharp one (SHADE, below) hangs off its right side, so the big one's as wide as the picture is tall.
+// `at` is in dots, z is how deep, px is one dot
+{ const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.indexOf("#elif defined( SHADOWMAP_TYPE_PCF_SOFT )"), j = a.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )", i), k = a.indexOf("float getShadow(");
+  if (i < 0 || j < 0 || k < 0) console.warn("three.js moved the shadow code around");
+  C.shadowmap_pars_fragment = (a.slice(0, k) + `float soft4(highp sampler2DShadow m, vec2 at, float z, vec2 px) {
+		vec2 f = fract(at + .5), b = at - f, w0 = 2. - f, w1 = 1. + f, u0 = (b + 1. / w0 - 1.) * px, u1 = (b + f / w1 + 1.) * px;
+		return (w0.x * w0.y * textureLod(m, vec3(u0, z), 0.) + w1.x * w0.y * textureLod(m, vec3(u1.x, u0.y, z), 0.) + w0.x * w1.y * textureLod(m, vec3(u0.x, u1.y, z), 0.) + w1.x * w1.y * textureLod(m, vec3(u1, z), 0.)) / 9.;
+	}
+	` + a.slice(k, i) + `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
+			shadow = soft4(shadowMap, min(shadowCoord.xy * shadowMapSize.y, shadowMapSize.y - 2.), shadowCoord.z, 1. / shadowMapSize);
+		` + a.slice(j)).replace("uniform sampler2D directionalShadowMap", "uniform highp sampler2DShadow directionalShadowMap").replace("float getShadow( sampler2D shadowMap", "float getShadow( highp sampler2DShadow shadowMap").replace("shadow = texture2DCompare( shadowMap, shadowCoord.xy, shadowCoord.z );", "shadow = textureLod(shadowMap, vec3(shadowCoord.x * shadowMapSize.y / shadowMapSize.x, shadowCoord.yz), 0.);")
     .replace("shadow = VSMShadow( shadowMap, shadowCoord.xy, shadowCoord.z );", ""); }
 // the newest snapdragon chips (FIT.odd, fit.js) get the compare by itself wrong in a shader as long as ours, and whole squares of street come out as garbage.
 // so those get the plain picture, read nine times and compared by hand. same soft edge
-if (FIT.odd) { const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment, i = a.indexOf("\t\t\tvec2 px = 1. / shadowMapSize"), j = a.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )", i); if (i < 0 || j < 0) console.warn("three.js moved the shadow code around");
+if (FIT.odd) { const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment.replace(/float soft4[^]*?\n\t}\n/, ""), i = a.indexOf("\t\t\tshadow = soft4("), j = a.indexOf("#elif defined( SHADOWMAP_TYPE_VSM )", i); if (i < 0 || j < 0) console.warn("three.js moved the shadow code around");
   C.shadowmap_pars_fragment = (a.slice(0, i) + `
 			vec2 p = shadowCoord.xy * shadowMapSize, f = fract(p); p = floor(p); vec2 wa = .5 * (1. - f) * (1. - f), wc = .5 * f * f, wb = 1. - wa - wc; shadow = 0.;
 			for (int y = 0; y < 3; y++) for (int x = 0; x < 3; x++) shadow += (x == 0 ? wa.x : x == 1 ? wb.x : wc.x) * (y == 0 ? wa.y : y == 1 ? wb.y : wc.y) * step(shadowCoord.z, textureLod(shadowMap, (p + vec2(x, y) - .5) / shadowMapSize, 0.).r);
-		` + a.slice(j)).replaceAll("sampler2DShadow", "sampler2D").replace("shadow = textureLod(shadowMap, shadowCoord.xyz, 0.);", "shadow = step(shadowCoord.z, textureLod(shadowMap, shadowCoord.xy, 0.).r);"); }
+		` + a.slice(j)).replaceAll("sampler2DShadow", "sampler2D").replace("shadow = textureLod(shadowMap, vec3(shadowCoord.x * shadowMapSize.y / shadowMapSize.x, shadowCoord.yz), 0.);", "shadow = step(shadowCoord.z, textureLod(shadowMap, shadowCoord.xy, 0.).r);"); }
 // one pixel that isn't a number turns into a black square with a white glow around it by the time the glow's done smearing it. so nothing gets out of here without being one.
 // a bad one turns into the plain color of whatever it's on. 60 is already way past white
 const BAD = c => `(isnan(${c}.r + ${c}.g + ${c}.b) || isinf(${c}.r + ${c}.g + ${c}.b) || !(${c}.r + ${c}.g + ${c}.b > -1. && ${c}.r + ${c}.g + ${c}.b < 6e4))`;
@@ -54,7 +60,7 @@ uniform vec3 uLMc, uFog, uFocus, uCam, uHole; uniform vec4 uUrbanB;
 varying vec3 vWP;
 uniform sampler2D uPh, uFar; uniform float uPhS, uPhOn; uniform vec4 uFarB, uPhR;
 uniform sampler2D uHt; uniform vec4 uHtB; uniform vec3 uSunL, uSunD, uTopC;
-${FIT.odd ? "" : "uniform highp sampler2DShadow uNigh; uniform mat4 uNighM; uniform vec3 uNighA, uNighB; uniform vec2 uNighS; uniform float uNighK; "}uniform sampler2D uLD, uMir; uniform mat4 uMirM; uniform vec4 uMirK;
+${FIT.odd ? "" : "uniform vec3 uNighA, uNighB; uniform mat3 uNighN; "}uniform sampler2D uLD, uMir; uniform mat4 uMirM; uniform vec4 uMirK;
 // beams stack up. three cop cars behind you put ten times a street light on one spot, so the more there is the less each one adds.
 // it tops out a little over 1. let it go higher and concrete and white paint both come out as a white blob
 vec3 tame(vec3 L) { return L / (1. + max(L.r, max(L.g, L.b)) * .9); }
@@ -132,12 +138,15 @@ const HOLE = `if (uHole.z > 0. && vWP.y > uFocus.y + 2.6 && uCam.y > vWP.y) {
 // what bounces off the sky, scaled to the time of day. H is down by the horizon and T is up top. see bounce() in render3d.js
 const BOUNCE = THREE.ShaderChunk.envmap_physical_pars_fragment.replace("return PI * envMapColor.rgb * envMapIntensity;", "return PI * envMapColor.rgb * envMapIntensity * mix(uEnvH, uEnvT, .5 * clamp(worldNormal.y, 0., 1.));")
   .replace("return envMapColor.rgb * envMapIntensity;", "return envMapColor.rgb * envMapIntensity * mix(uEnvH, uEnvT, clamp(reflectVec.y * 1.8, 0., 1.) * (1. - .5 * roughness));");
-// the sun's shadow, off the sharp picture when you're close to it and the big one the rest of the way. only one of them gets read, except right where they meet.
-// every pixel in town goes through here, so where the sharp one's off all it does is ask. both pictures face the same way, so getting from one to the other is a stretch and a nudge
-const SHADE = FIT.odd ? THREE.ShaderChunk.lights_fragment_begin : THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= [^;]*?\? (getShadow\( directionalShadowMap[^;]*\)) : 1\.0;/, (_, big) => `if (directLight.visible && receiveShadow) { float sun_ = 1., ne = 9.;
-			if (uNighK > .5) { vec3 nq = vDirectionalShadowCoord[ i ].xyz * uNighA + uNighB; vec2 na = abs(nq.xy * 2. - 1.); ne = max(na.x, na.y); if (ne < 1.) { nq -= mat3(uNighM) * inverseTransformDirection(normalize(vNormal), viewMatrix) * .085; sun_ = getShadow(uNigh, uNighS, -.00006, 1., vec4(nq, 1.)); } }
-			if (ne > .8) { float b_ = ${big}; sun_ = ne < 1. ? mix(sun_, b_, smoothstep(.8, 1., ne)) : b_; }
-			directLight.color *= sun_; }`);
+// the sun's shadow, off the sharp picture when you're close to it and the big one the rest of the way. they trade places over a couple meters, a dot at a time.
+// both are pieces of one picture and both face the same way, so all this does is pick a spot, and then everybody reads four times, no ifs. ryan's phone took 3 to 4 ms
+// longer when these were two pictures behind an if, even with the if never true
+const SHADE = FIT.odd ? THREE.ShaderChunk.lights_fragment_begin : THREE.ShaderChunk.lights_fragment_begin.replace(/directLight\.color \*= [^;]*?\? getShadow\( directionalShadowMap[^;]*\) : 1\.0;/, `if (receiveShadow) {
+			vec3 far_ = vDirectionalShadowCoord[ i ].xyz, by_ = far_ * uNighA + uNighB; vec2 S = directionalLightShadow.shadowMapSize, e = abs(by_.xy * 2. - 1.); far_.z += directionalLightShadow.shadowBias;
+			bool sharp = max(e.x, e.y) < .8 + .2 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); by_ -= uNighN * vNormal;
+			float sun_ = soft4(directionalShadowMap[ i ], sharp ? by_.xy * (S.x - S.y) + vec2(S.y, 0.) : min(far_.xy * S.y, S.y - 2.), sharp ? by_.z - .00006 : far_.z, 1. / S);
+			directLight.color *= sharp || (far_.x >= 0. && far_.x <= 1. && far_.y >= 0. && far_.y <= 1. && far_.z <= 1.) ? sun_ : 1.; }`);
+if (!FIT.odd && SHADE === THREE.ShaderChunk.lights_fragment_begin) console.warn("three.js moved the sun around");
 const CUT = {};      // only ?stress=flip touches this. it leaves a piece out of every shader to see what the piece costs
 function patch(mat, o = {}, own = null) {
   mat.customProgramCacheKey = () => JSON.stringify(o) + (CUT.nigh ? "a" : "") + (CUT.bad ? "b" : "");
