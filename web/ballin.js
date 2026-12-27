@@ -78,5 +78,5 @@ const BALLIN = (() => {
     got() { return { lean: -0.06, look: -0.08, wide: 0.34, turn: 0.15, R: { p: [-0.34, 1.6, 0.22], n: [0.6, 0.1, 0.6], f: [0.1, 1, -0.1], e: [-0.5, -1, 0.1] }, L: { p: [0.36, 1.06, 0.2], n: [-0.6, -0.5, 0], f: [-0.1, 0.4, 0.9] } }; },
     lost() { const h = k => ({ p: [k * 0.2, 1.74, 0.0], n: [-k * 0.35, -1, 0.1], f: [-k, 0.12, -0.05], e: [k, 0.1, 0.25] }); return { lean: 0.12, look: 0.2, wide: 0.28, L: h(1), R: h(-1) }; },
   };
-  return { pose, out, into, shot, dunk, move, size };
+  return { pose, palm, out, into, shot, dunk, move, size };
 })();
