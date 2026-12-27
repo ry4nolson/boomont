@@ -15,6 +15,7 @@ const TOWNS = (() => {
     const w = { id, t, near, k: all.length, N: -1, C: 0, busy: null, wait: 0 }; all.push(w); streets[id] = t.streets || {};
     for (const z of t.zones || []) ZONES.push(z); ZONES.push([t.name, ...near.box]);
     for (const h of t.hooks || []) for (const q of [h.p[0], h.p[h.p.length - 1]]) if (q[0] !== "town") HOLD.add(q[0] + "," + q[1]);
+    for (const q of near.ties || []) HOLD.add(q[0] + "," + q[1]);      // and every corner their streets already have on a road that's here
     return w;
   }
   // a town's map.json in the same shape as MAP, with its numbers moved up so they don't land on boomont's. street names and lights keep their numbers after it's gone, they're tiny
