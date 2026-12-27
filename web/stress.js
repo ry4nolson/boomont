@@ -114,7 +114,7 @@ const STRESS = (() => {
     const v = cars.find(c => c.keep && c.type === "ratrod") || makeVehicle("ratrod", player.x, player.y, player.a, { keep: 1 }); if (!cars.includes(v)) cars.push(v); Object.assign(v, { away: 0, driver: 0 }); player.x = v.x; player.y = v.y; GAME.enterNow(v);
   }
   function warmUp() {
-    const c = R3.renderer.getContext(); gl = c; ext = c.getExtension("EXT_disjoint_timer_query_webgl2"); SAVE.quality = "fixed"; SAVE.crime = false; R3.allCars(); $("help").hidden = true; DEF = touch.on ? 1 : 0; MAIN.setLevel(DEF);
+    const c = R3.renderer.getContext(); gl = c; ext = c.getExtension("EXT_disjoint_timer_query_webgl2"); SAVE.quality = "fixed"; SAVE.crime = false; R3.allCars(); $("help").hidden = true; DEF = FIT.level(touch.on ? 1 : 0); MAIN.setLevel(DEF);
     R3.renderer.domElement.addEventListener("webglcontextlost", () => notes_ ? told(notes_, "the graphics chip quit, the browser didn't") : stop_("the graphics chip gave up and quit. that's worth knowing, so tell me what was on the screen when it happened."));
   }
   // how often the screen refreshes. timed before the game's drawing anything heavy, or a slow frame looks like a slow screen

@@ -28,7 +28,7 @@ const FIT = (() => {
   // the newest snapdragons (adreno 8 something, the galaxy s25 and s26) mix up which picture they're reading when a shader's long. shaders.js goes easier on those
   let odd = false; if (phone || /Android/.test(navigator.userAgent)) try { const g = document.createElement("canvas").getContext("webgl2"), d = g.getExtension("WEBGL_debug_renderer_info"); odd = /adreno\D*8\d\d\b/i.test(g.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension("WEBGL_lose_context").loseContext(); } catch (e) {}
   // where the graphics settled last time. an old ipad that's never played starts near the bottom and works its way up. every fourth time it tries one better, in case it was just a hot day
-  const n = me.n = (me.n || 0) + 1; put(); const level = low => test ? low : Math.min(4, Math.max(low, small, (me.level ?? (old ? 3 : 0)) - (n % 4 ? 0 : 1)));
+  const n = me.n = (me.n || 0) + 1; put(); const first = old ? 3 : 0, level = low => test ? Math.max(low, first) : Math.min(4, Math.max(low, small, (me.level ?? first) - (n % 4 ? 0 : 1)));
   function settled(l) { if (me.level === l) return; me.level = l; put(); }
   // the most dots a level gets to draw, in millions. phones never get near it. an ipad has three or four times the screen of a phone and the same kind of chip
   const most = l => phone ? [2.6, 2, 1.3, 0.75, 0.55][l] : Infinity;
