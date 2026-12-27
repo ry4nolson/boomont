@@ -95,7 +95,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     if (arms) for (const [b, k] of [[6, 1], [11, -1]]) {
       const i = (b + 1) * 3, n = i + 3, w = i + 6, L1 = dist3(J, i, n), L2 = dist3(J, n, w), S = [J[i] + sh, J[i + 1] + dy, J[i + 2]], y = J[1];
       if (a.way === 1 || a.way === 3 && k === on) { two(b + 1, S, [k * (g.side + 0.035) + sh, y + 0.1, g.mid + 0.02], L1, L2, [k, -0.1, -0.45], k); aim(b + 3, k, 1, [-0.55, -0.55, 0.62]); aim(b + 4, k, 1, [-0.75, -0.45, 0.45]); }
-      else if (a.way === 2) { const hi = k > 0 ? 0.045 : 0; two(b + 1, S, [-k * 0.03 + sh, J[i + 1] - 0.27 + hi, g.front + 0.045 + hi], L1, L2, [k * 0.8, -1, 0.1], k); aim(b + 3, k, 1, [-0.93, 0.25, -0.12]); aim(b + 4, k, 1, [-0.9, 0.2, -0.4]); }
+      else if (a.way === 2) { const o = k > 0; two(b + 1, S, [k * (o ? -0.07 : -0.08) + sh, J[i + 1] - 0.27 + (o ? 0.05 : -0.01), g.front + (o ? 0.105 : 0.04)], L1, L2, [k * 0.8, -1, 0.1], k); aim(b + 3, k, 1, o ? [-0.65, 0.35, -0.65] : [-0.7, 0.3, -0.65]); aim(b + 4, k, 1, o ? [-0.25, 0.1, -0.95] : [-0.35, 0.2, -0.9]); }      // hands wrap around the arms. point them straight across and they stick out like flippers
     }
   }
   const dist3 = (J, a, b) => Math.hypot(J[a] - J[b], J[a + 1] - J[b + 1], J[a + 2] - J[b + 2]);

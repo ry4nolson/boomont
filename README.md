@@ -1104,7 +1104,7 @@ monica's the dispatcher on the radio, out of meshy. pull.js with `SIZE=2048`, lo
 
 hunter and traci are out of meshy too, same steps and same numbers as monica, plus `tall` in odd.json: 1.85 for hunter with the hat on, 1.575 for traci, who's 5'2. the shirts are `PRINT` again, in color this time. traci's only in town, that's the `"town": 1`. names in `SOFT` in locals.py get less shading painted on the face, and their picture gets cleaned up off the full size one so there's no dark streaks.
 
-aaron's the same again: `tall` is 1.8 with the hat, and `skin` is `Bone_025` and `Bone_023` for his forearms, `Bone_018` and `Bone_021` for his shins.
+aaron's the same again: `tall` is 1.8 with the hat, and `skin` is `Bone_025` and `Bone_023` for his forearms, `Bone_018` and `Bone_021` for his shins. he's in `SUN` in locals.py, which takes the face down a notch so it doesn't go white in the sun, and brings his eyes out.
 
 everybody gets some light bounced back up off the ground in the daytime (`o.folk` in shaders.js). take it out and the whole town has a beard at noon. it's off at night, faces were fine there.
 

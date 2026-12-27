@@ -15,6 +15,7 @@ PATCH = {"crawdad": [([-.062, 1.677, .03], [.028, 1.722, .4], [206, 192, 160]), 
 # what's on the front of a shirt, since meshy can't spell. picture, from, to, middle height. a gray picture goes on white, one that's see through goes on in its own colors
 PRINT = {"monica": [("monica/christmas.png", -.15, .15, 1.155)], "hunter": [("hunter/curse.png", -.125, .125, 1.17)], "traci": [("traci/trees.png", -.145, .145, 1.08)]}
 SOFT = {"traci", "hunter", "aaron"}      # bright parts ease off instead of all stopping at the same white, so blond hair and a tie dye shirt keep their stripes. and nothing fixes up their edges, those came clean
+SUN = {"aaron": .8}      # a pale face goes white in the sun. how bright to leave it. gray hair loses the blue too, and the bags under his eyes ease up so they don't look like black eyes
 SCRAPS = {"monica"}      # has a few loose triangles floating next to the body that need to go
 src, names = sys.argv[1], sys.argv[2:]
 def one(n):
@@ -58,6 +59,9 @@ def one(n):
             q = kind == k; L = (T[q] / 255) ** 2.2; T[q] = (L * to / np.median(L)).clip(0, 1) ** (1 / 2.2) * 255
     at = np.nonzero(got); ao = np.ones((H, W), np.float32); ao[at] = light.sky(pos[at], nor[at] / np.maximum(np.linalg.norm(nor[at], axis=1, keepdims=True), 1e-9), P[F]); hd = on("Head"); face = np.clip((pos[..., 1] - J["Neck"][1] + .03) / .08, 0, 1); k = .55 + .5 * ao; k = k + (.93 + .09 * ao - k) * face if n in SOFT else np.where(hd, .8 + .22 * ao, k); blur = lambda q: gaussian_filter(q.astype(np.float32), 1.6)
     k = blur(np.where(got, k, 0)) / np.maximum(blur(got), .02); T *= np.clip(k, .4, 1.05)[..., None]; q = A == 204; top = np.maximum(1, T[q].max(-1, keepdims=True)); T[q] *= np.where(top > 130, 130 + (top - 130) * (.6 + .25 * face[q])[..., None], top) / top if n in SOFT else np.minimum(1, 205 / top); T += 26 * (1 - T / 255) ** 3 * (n in SOFT)      # pure white shoes glow in the sun
+    if n in SUN:
+        soft = lambda r: np.dstack([gaussian_filter(np.where(hd, T[..., i], 0), r) for i in range(3)]) / np.maximum(gaussian_filter(hd.astype(np.float32), r), .02)[..., None]; m, low = soft(9), soft(5); f = (face * hd)[..., None]
+        band = np.exp(-((pos[..., 1] - J["Head"][1] - .1) / .032) ** 4) * hd * (nor[..., 2] > .1) * (low[..., 0] - low[..., 1] > 14); T += (T - m) * .3 * f * (1 - band[..., None]) + ((T - low) * .5 + np.maximum(0, np.percentile(low[band > .5], 80, axis=0) - low) * .7) * band[..., None]; T *= 1 - (1 - SUN[n]) * f; q = (gaussian_filter(np.where(hd, T[..., 2] - T[..., 0], -40), 1.5) / 16 + 1).clip(0, 1)[..., None] * hd[..., None]; T += (T.mean(-1, keepdims=True) * [1.06, 1, .93] - T) * q
     ix = distance_transform_edt(~got, return_indices=True)[1]; T, A = T[tuple(ix)], A[tuple(ix)]      # the blank gets whatever's closest
     out = np.dstack([T, A]) if n in DYE else T; Image.fromarray(out.clip(0, 255).astype(np.uint8)).save(f"{src}/{n}.webp", quality=84, alpha_quality=90, exact=True, method=6)
     if n in DYE: d["dye"] = 1; json.dump(d, open(f"{src}/{n}.json", "w"))
