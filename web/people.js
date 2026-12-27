@@ -94,8 +94,8 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     }
     if (arms) for (const [b, k] of [[6, 1], [11, -1]]) {
       const i = (b + 1) * 3, n = i + 3, w = i + 6, L1 = dist3(J, i, n), L2 = dist3(J, n, w), S = [J[i] + sh, J[i + 1] + dy, J[i + 2]], y = J[1];
-      if (a.way === 1 || a.way === 3 && k === on) { two(b + 1, S, [k * (g.side + 0.035) + sh, y + 0.1, g.mid + 0.02], L1, L2, [k, -0.1, -0.45], k); aim(b + 3, k, 1, [-0.55, -0.55, 0.62]); aim(b + 4, k, 1, [-0.75, -0.45, 0.45]); }
-      else if (a.way === 2) { const o = k > 0; two(b + 1, S, [k * (o ? -0.07 : -0.08) + sh, J[i + 1] - 0.27 + (o ? 0.05 : -0.01), g.front + (o ? 0.105 : 0.04)], L1, L2, [k * 0.8, -1, 0.1], k); aim(b + 3, k, 1, o ? [-0.65, 0.35, -0.65] : [-0.7, 0.3, -0.65]); aim(b + 4, k, 1, o ? [-0.25, 0.1, -0.95] : [-0.35, 0.2, -0.9]); }      // hands wrap around the arms. point them straight across and they stick out like flippers
+      if (a.way === 1 || a.way === 2 && !g.cross || a.way === 3 && k === on) { two(b + 1, S, [k * (g.side + 0.035) + sh, y + 0.1, g.mid + 0.02], L1, L2, [k, -0.1, -0.45], k); aim(b + 3, k, 1, [-0.55, -0.55, 0.62]); aim(b + 4, k, 1, [-0.75, -0.45, 0.45]); }
+      else if (a.way === 2 && g.cross) { const o = k > 0; two(b + 1, S, [k * (o ? -0.07 : -0.08) + sh, J[i + 1] - 0.27 + (o ? 0.05 : -0.01), g.front + (o ? 0.105 : 0.04)], L1, L2, [k * 0.8, -1, 0.1], k); aim(b + 3, k, 1, o ? [-0.65, 0.35, -0.65] : [-0.7, 0.3, -0.65]); aim(b + 4, k, 1, o ? [-0.25, 0.1, -0.95] : [-0.35, 0.2, -0.9]); }      // hands wrap around the arms. point them straight across and they stick out like flippers
     }
   }
   const dist3 = (J, a, b) => Math.hypot(J[a] - J[b], J[a + 1] - J[b + 1], J[a + 2] - J[b + 2]);
@@ -105,8 +105,8 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     const c = (d * d + L1 * L1 - L2 * L2) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - c * c)), up = [x * c + u * h, y * c + v * h, z * c + w * h], lo = [x * d - up[0], y * d - up[1], z * d - up[2]], q = k || 1;
     aim(b, q, k, [up[0] * q, up[1], up[2]]); aim(b + 1, q, k, [lo[0] * q, lo[1], lo[2]]);
   }
-  // how far their waist sticks out, so hands land on them and not in them
-  function build(P) { const g = P.m[0].geometry.attributes, p = g.position.array, G = g.grp.array, I = g.skI.array, J = P.J, r = { side: 0.1, front: 0.05, mid: J[2] }; for (let i = 0; i < G.length; i++) { const b = I[i * 4], x = Math.abs(p[i * 3] / 12000), y = p[i * 3 + 1] / 12000, z = p[i * 3 + 2] / 12000; if (G[i] > 4 || b > 3) continue; if (Math.abs(y - J[1] - 0.1) < 0.06) r.side = Math.max(r.side, x); if (y > J[1] + 0.12 && y < J[13] - 0.12 && x < 0.16) r.front = Math.max(r.front, z); } return r; }
+  // how far their waist sticks out, so hands land on them and not in them. cross: can their arms get around the front of them. big jacket or a big belly and short arms can't, the elbows go in and the shoulders blow up like balloons. madi and daryl's big sleeves stick out like boards
+  function build(P) { const g = P.m[0].geometry.attributes, p = g.position.array, G = g.grp.array, I = g.skI.array, J = P.J, r = { side: 0.1, front: 0.05, mid: J[2] }; for (let i = 0; i < G.length; i++) { const b = I[i * 4], x = Math.abs(p[i * 3] / 12000), y = p[i * 3 + 1] / 12000, z = p[i * 3 + 2] / 12000; if (G[i] > 4 || b > 3) continue; if (Math.abs(y - J[1] - 0.1) < 0.06) r.side = Math.max(r.side, x); if (y > J[1] + 0.12 && y < J[13] - 0.12 && x < 0.16) r.front = Math.max(r.front, z); } r.cross = Math.hypot(J[21] + 0.08, r.front + 0.04 - J[23], 0.28) < (dist3(J, 21, 24) + dist3(J, 24, 27)) * 0.99 && !/^(madi|daryl)$/.test(P.name); return r; }
   function hang(b, k, z, x, tw = 0) { const s = -Math.sin(z / 2) * k, c = Math.cos(z / 2), S_ = -Math.sin(x / 2), C_ = Math.cos(x / 2); const r = [S_ * c, -S_ * s, C_ * s, C_ * c], e = Math.sin(tw / 2), f = Math.cos(tw / 2); setQ(b, r[0] * f + r[3] * e, r[1] * f + r[2] * e, r[2] * f - r[1] * e, r[3] * f - r[0] * e); }
   const TMP = new Float32Array(4), UP = new Array(B).fill(0).map((_, i) => i >= 2 && i < 16 ? 1 : 0), ARMS = UP.map((_, i) => i >= 6 && i < 16 ? 1 : 0);
   const GAIT = { walk: 1.25, stroll: 1.25, jog: 2.9, sprint: 5.2 };
