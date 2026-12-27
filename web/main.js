@@ -254,7 +254,9 @@ const MAIN = (() => {
     if (v < 7 || !car.road) return a; const h = groundAt(car.x, car.y, car.z).seg, t = Math.min(40, v * 0.7), g = groundAt(car.x + Math.sin(car.a) * t, car.y - Math.cos(car.a) * t, car.z).seg || h; if (!h || !g) return a;
     const line = s => { const r = Math.atan2(s.bx - s.ax, s.ay - s.by); return Math.abs(angDiff(car.a, r)) > Math.PI / 2 ? r + Math.PI : r; }, at = line(g), d = angDiff(a, at), here = line(h);
     const off = (car.x - h.ax) * Math.cos(here) + (car.y - h.ay) * Math.sin(here), edge = Math.max(1, h.r.w / 2 - 2.2), over = clamp(Math.abs(off) - edge, 0, 4) * Math.sign(off);      // how far right of the middle you are, and how far past the edge line
-    return a - (d * all + over * 0.12) * clamp((v - 7) / 9, 0, 1) * clamp((lerp(0.75, 1, clamp((v - 16) / 14, 0, 1)) - Math.abs(d)) / 0.3, 0, 1);
+    // freeway road work up ahead: the lanes that are still open count as the road. it eases you over in time
+    const o = h.r.o && Math.abs(angDiff(here, Math.atan2(h.bx - h.ax, h.ay - h.by))) < 1 ? off - WORKS.open(h.r, 1, car.x, car.y, off, v * 2.5 + 25) : 0, shut = clamp(o, -4, 4) * Math.min(0.06, 2.5 / v);
+    return a - (d * all + over * 0.12 + shut) * clamp((v - 7) / 9, 0, 1) * clamp((lerp(0.75, 1, clamp((v - 16) / 14, 0, 1)) - Math.abs(d)) / 0.3, 0, 1);
   }
   // the stick as a steering wheel. that's how it works behind the car and in it, where the camera turns with the car: a thumb held off center there is a turn that never ends, so it can't aim the car like it does from up top
   // the middle of the stick does very little, all the way over is a normal corner and not a spin, and it takes half a second to get there. near the middle the car keeps itself on the road
