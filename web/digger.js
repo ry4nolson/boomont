@@ -4,7 +4,7 @@
 // no real makes, no badges. nobody ever put the windows back in the big one.
 "use strict";
 const DIGGER = (() => {
-  const S = () => GAME.S, P = PART, { C, STEEL, CAT, beam, track } = WORKS.TOOLS, TYPE = { wdigger: "digger", wmini: "minidigger" }, KINDS = [...Object.keys(TYPE), "digboom", "digstick", "digbuck"], PAINT = 0xeaa414, BURNT = 0x1d1a17;
+  const S = () => GAME.S, P = PART, { C, STEEL, CAT, beam, track, hood } = WORKS.TOOLS, TYPE = { wdigger: "digger", wmini: "minidigger" }, KINDS = [...Object.keys(TYPE), "digboom", "digstick", "digbuck"], PAINT = 0xeaa414, BURNT = 0x1d1a17;
   // at: where the arm's bolted on. s: how big the arm is. eye, seat and floor are where you sit
   const KIND = {
     digger: { at: [0.12, 1.2, -1.3], s: 1, eye: [-0.72, 2.42, -0.12], sit: 1.62, floor: 1.24, fast: 2.5 },
@@ -21,17 +21,20 @@ const DIGGER = (() => {
   const chair = (m, x, y, z) => { m.box(x, y, z, 0.5, 0.36, 0.48, P.black); m.box(x, y + 0.36, z + 0.24, 0.48, 0.56, 0.1, P.black, 0.9); for (const k of [-0.27, 0.27]) { m.box(x + k, y, z - 0.34, 0.09, 0.52, 0.1, P.black); m.cyl(x + k, y + 0.62, z - 0.36, 0.022, 0.24, "y", STEEL, 6); } };
   const BODY = {
     digger(m) {
-      for (const k of [-0.95, 0.95]) track(m, k, 3.6, 0.85, 0.52); m.box(0, 0.5, 0, 1.5, 0.35, 1.8, P.black); m.box(0, 0.95, 0.3, 2.5, 0.22, 3, P.black); m.box(0.55, 1.17, 0.55, 1.35, 0.95, 2.2, P.paint, 0.95); m.box(0, 1.17, 1.65, 2.45, 0.85, 0.5, P.paint); m.box(0, 1.27, 1.91, 1.9, 0.5, 0.03, P.black); m.cyl(0.8, 2.3, 0.9, 0.05, 0.5, "y", P.black, 6);
+      for (const k of [-0.95, 0.95]) track(m, k, 3.6, 0.85, 0.52); m.box(0, 0.5, 0, 1.5, 0.35, 1.8, P.black); m.box(0, 0.95, 0.3, 2.5, 0.22, 3, P.black); hood(m, 0.55, 1.17, 0.4, 1.36, 0.95, 1.95, P.paint, 0.18); hood(m, 0.55, 2.1, 0.75, 0.9, 0.1, 1, P.black, 0.05); for (let i = 0; i < 4; i++) m.box(1.235, 1.45 + i * 0.12, 0.75, 0.02, 0.05, 0.8, P.black);
+      // the big weight on the back, round so it clears what's behind it
+      { const back = y => [...Array.from({ length: 7 }, (_, i) => { const u = i / 3 - 1; return [u * 1.23, y, 1.93 - u * u * 0.3]; }), [1.23, y, 1.38], [-1.23, y, 1.38]]; m.loft([back(1.12), back(1.2), back(1.9), back(2).map(([x, y, z]) => [x * 0.95, y, z - 0.06])], P.paint); } m.box(0, 1.35, 1.93, 0.9, 0.34, 0.03, P.black);
+      for (const z of [-0.45, 0.4, 1.2]) m.box(1.13, 2.05, z, 0.03, 0.32, 0.03, P.black); m.box(1.13, 2.36, 0.375, 0.035, 0.035, 1.7, P.black); m.cyl(0.8, 2.3, 0.9, 0.05, 0.5, "y", P.black, 6);
       m.box(0.12, 0.75, -1.25, 0.6, 0.4, 0.3, P.black);
       // the cab. a floor, half walls, four posts and a roof
       const x = -0.72, z = -0.25, f = 1.17; m.box(x, f, z, 0.95, 0.07, 1.5, P.black); m.box(x, f, z - 0.73, 0.95, 0.34, 0.05, P.paint); m.box(x, f, z + 0.73, 0.95, 0.8, 0.05, P.paint); for (const k of [-1, 1]) { m.box(x + k * 0.455, f, z, 0.04, 0.3, 1.46, P.paint); for (const q of [-0.72, 0.71]) m.box(x + k * 0.455, f, z + q, 0.045, 1.6, 0.05, P.paint); }
-      m.box(x, 2.76, z, 1, 0.07, 1.54, P.paint); for (const k of [-0.3, 0.3]) m.box(x + k, 2.82, z - 0.72, 0.2, 0.13, 0.07, P.head); chair(m, x, f + 0.06, z + 0.3);
-      for (const k of [-0.9, 0.9]) m.box(k, 1.45, 1.91, 0.2, 0.12, 0.04, P.tail);
+      hood(m, x, 2.75, z, 1.04, 0.13, 1.6, P.paint, 0.08); for (const k of [-0.3, 0.3]) m.box(x + k, 2.88, z - 0.7, 0.2, 0.13, 0.07, P.head); chair(m, x, f + 0.06, z + 0.3);
+      for (const k of [-0.9, 0.9]) m.box(k, 1.45, 1.76, 0.2, 0.12, 0.04, P.tail);
     },
     minidigger(m) {
-      for (const k of [-0.56, 0.56]) track(m, k, 2, 0.46, 0.3); m.box(0, 0.24, 0, 0.9, 0.24, 1, P.black); m.box(0, 0.05, -1.06, 1.4, 0.32, 0.07, P.paint); for (const k of [-0.32, 0.32]) m.box(k, 0.18, -0.8, 0.08, 0.1, 0.5, P.paint);      // the little blade up front
-      m.box(0, 0.48, 0.05, 1.28, 0.14, 1.85, P.black); m.box(0, 0.62, 0.78, 1.28, 0.56, 0.42, P.paint, 0.96); m.box(0, 0.7, 1, 0.9, 0.34, 0.02, P.black); m.box(0, 0.42, -0.92, 0.36, 0.3, 0.24, P.black);
-      for (const k of [-0.56, 0.56]) { m.box(k, 0.6, -0.42, 0.055, 1.72, 0.055, P.black); m.box(k, 1.1, 0.86, 0.055, 1.22, 0.055, P.black); m.box(k, 0.8, 1, 0.14, 0.1, 0.03, P.tail); } m.box(0, 2.28, 0.22, 1.24, 0.07, 1.46, P.paint); for (const k of [-0.4, 0.4]) m.box(k, 2.16, -0.52, 0.16, 0.11, 0.06, P.head);
+      for (const k of [-0.56, 0.56]) track(m, k, 2, 0.46, 0.3); m.box(0, 0.24, 0, 0.9, 0.24, 1, P.black); for (const q of [[[0.03, -1.12], [0.2, -1.04], [0.2, -0.98], [0.03, -1.06]], [[0.2, -1.04], [0.4, -1.12], [0.4, -1.06], [0.2, -0.98]]]) m.loft([-0.7, 0.7].map(x => q.map(([y, z]) => [x, y, z])), P.paint); for (const k of [-0.32, 0.32]) m.box(k, 0.18, -0.76, 0.08, 0.1, 0.46, P.paint);      // the little blade up front
+      m.box(0, 0.48, 0.05, 1.28, 0.14, 1.85, P.black); hood(m, 0, 0.62, 0.78, 1.28, 0.56, 0.44, P.paint, 0.13); m.box(0, 0.7, 1, 0.8, 0.3, 0.02, P.black); m.box(0, 0.42, -0.92, 0.36, 0.3, 0.24, P.black);
+      for (const k of [-0.56, 0.56]) { m.box(k, 0.6, -0.42, 0.055, 1.72, 0.055, P.black); m.box(k, 1.1, 0.86, 0.055, 1.22, 0.055, P.black); m.box(k, 0.8, 1, 0.14, 0.1, 0.03, P.tail); } hood(m, 0, 2.27, 0.22, 1.28, 0.12, 1.5, P.paint, 0.08); for (const k of [-0.4, 0.4]) m.box(k, 2.16, -0.52, 0.16, 0.11, 0.06, P.head);
       chair(m, 0, 0.62, 0.42);
     },
   };
