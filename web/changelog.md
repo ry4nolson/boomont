@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- directions know how to get off the loop and into town now. nearly every street that meets loop 409 looked hooked up and wasn't, so the line would send you 9 miles around for something you could see from the exit. other cars turn into the towns now too.
 - prying the crown off: the pull gauge isn't sitting on top of the words anymore, and it doesn't offer you a ride on maloo while you're up there.
 - you can find the exits on loop 409 now, and make them. every one's got its own lane way ahead of the split, a sign that says which lane, and a box under the street name that counts you down to it. on a phone, a little push right takes it. all the construction's still there.
 - the glass offices come in different glass, and they've got names up top. there's a lot of lawyers. church steeples have cut stone and slats where the bell goes.

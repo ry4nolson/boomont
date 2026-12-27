@@ -314,3 +314,4 @@ if not os.path.exists(HOUSES) and len(house) < 200: print("not many buildings. s
 print(f"it covers {BOX} in the game. {gone} scraps at the edge and {len(lost)} streets you couldn't get to were left out")
 for o in sorted(need): print(f"it hangs off {o}, so {o} has to be in the game too. to look at it: ?town={o},{ID}")
 for r in trap: print("  one way trouble:", r.get("name") or (m["names"][r["n"]] if "n" in r else "no name"), r["p"][0])
+subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), "ties.py")], check=True)      # near.json, the spots that have to stay put
