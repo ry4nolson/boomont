@@ -74,6 +74,19 @@ the picture people see when they share a link is `site/img/share-hell.jpg`. the 
 
 to look at it: `cd site && python3 -m http.server 8001`.
 
+### the map on the website
+
+https://boomont.com/map/ is the game's big map, and it keeps itself up to date. nobody has to touch it when a street or a store goes in.
+
+- after every merge that touches `web/`, github runs `node tools/atlas.js` (`.github/workflows/map.yml`). it opens the real game with every town loaded and writes down the roads, buildings, water, street names and every place that gets a name on the big map. about 10 seconds.
+- that file goes on a branch called `map`, all by itself, one commit that gets replaced every time. don't merge it into anything. netlify hands it out as `/map/live.json` (a line in `netlify.toml`), so the site doesn't get rebuilt and no credits go to it. a merge shows up in 5 or 10 minutes.
+- if a town's missing or the game throws an error, it doesn't write anything and yesterday's map stays up.
+- `site/map/map.json` is a copy that ships with the site, for when the live one doesn't answer. `node tools/atlas.js` makes a new one.
+- `site/map/map.js` draws it, and draws the picture of it on the front page too. "start the game here" is a `/play?at=x,y` link.
+- the family's houses (`HOMES.LABELS`) are left off on purpose. jobs aren't on it either.
+
+`node tools/atlascheck.js` opens it on a computer and a phone both ways and drags, pinches, searches and taps it. under a minute.
+
 ## updates
 
 `web/changelog.md` is the whole thing: the changelog, the "what's new" list in the game, and the version number. update 57 is a list with 57 lines on it. every change somebody would notice gets a line at the top of today's list, in the same pull request.
