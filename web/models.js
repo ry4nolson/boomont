@@ -136,6 +136,8 @@ VEH.heeler = { name: "the blue heeler", len: 4.4, wid: 2.0, ht: 1.92, top: 56, m
 // a slab: slow, loud and bangin. long old sedan, candy paint, wire wheels that stick way out. it cruises, it doesn't race.
 // poke: how far the spokes stick out past the paint. they catch on things, slab.js. axles: where they are, front and back. sway: it drifts side to side in its lane
 VEH.slab = { name: "the slab", len: 5.6, wid: 1.92, ht: 1.41, top: 54, mu: 0.86, pw: 92, pull: 0.5, rwd: 1, acc: 11, grip: 8, turn: 0.94, mass: 1.6, hp: 130, w: 0, cruise: 11.5, slow: 1, sway: 0.42, poke: 0.5, axles: [-1.78, 1.24], paints: [0xa8060e, 0xa8060e, 0xd86f06, 0x0b3fb4, 0x0a7a2c, 0x5414a0, 0x04828c, 0xb0084e, 0xd49a08] };
+// the little round one with the motor in the back. rear: that's where it smokes from. lamps: how far up, out and off the ground the headlights are, for a car where they aren't on the very front. always one of the old colors
+VEH.junebug = { name: "june bug", len: 4.06, wid: 1.62, ht: 1.5, top: 42, mu: 0.86, pw: 46, pull: 0.44, rwd: 1, acc: 9, grip: 8.8, turn: 1.18, mass: 0.82, hp: 90, w: 5, rear: 1, lamps: [1.74, 0.585, 0.86], paints: [0x7fb2c0, 0x7fb2c0, 0xb4231c, 0xe6dcc0, 0xe6dcc0, 0x3f6b4a, 0xd9a21e, 0xc9531a, 0x24508a, 0x17181a] };
 const BIKE_PAINTS = [0xc8481a, 0xc8481a, 0x1d4fa8, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414, 0xe4e2dc, 0x1a1b1e];
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 
