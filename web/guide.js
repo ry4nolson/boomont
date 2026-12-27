@@ -108,7 +108,8 @@ const GUIDE = (() => {
 
   // ---------------------------------------------------------------- the next turn, floating over the line
   const TURN = { 1: "M4 22V12a4 4 0 0 1 4-4h7V2l8 8-8 8v-6H9v10z", "-1": "M20 22V12a4 4 0 0 0-4-4H9V2l-8 8 8 8v-6h6v10z", 0: "M18 22V9A6 6 0 0 0 6 9v4H1l7 8 7-8h-5V9a2 2 0 0 1 4 0v13z" };
-  function say(way, a, b) { const to = HUD.going, k = way + a + "|" + b + "|" + to; if (k === said) return; said = k; words[2].textContent = to && "to " + to; arrow.setAttribute("d", TURN[way]); words[0].textContent = a; words[1].textContent = b; }
+  function say(way, a, b) { const to = HUD.going, k = way + a + "|" + b + "|" + to; if (k === said) return; said = k; words[2].textContent = to && "to " + to; arrow.setAttribute("d", TURN[way]); words[0].textContent = a; words[1].textContent = b;
+    const h = tag.hidden; tag.hidden = false; tw = tag.offsetWidth || tw; th = tag.offsetHeight || th; tag.hidden = h; }      // how big it is now, even when it's not up. it used to go by the last one that was, so after one long street name nothing fit anymore
   // monica, the map, the clock and the touch buttons share the screen with it. where they are right now, checked a few times a second
   let boxes = [], boxT = 0, slid = 0, over = 0, tw = 150, th = 30; const crowd = dt => { if ((boxT -= dt) > 0) return; boxT = 0.15; boxes = [...$("low").children].filter(e => e.id !== "toast" || e.classList.contains("on")).concat($("timer"), $("meter"), $("tr"), $("radar"), $("street"), $("exit"), $("gun"), $("speedo"), touch.on ? [...$("tc").querySelectorAll("button")] : []).map(e => e.getBoundingClientRect()).filter(b => b.width && b.height); };
   // your own car's in the way too, when the camera's behind it. where it is on the screen this frame

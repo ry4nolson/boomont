@@ -33,6 +33,8 @@ function aim(kind) {
   }
   // from behind the car on a phone held upright, there's a column of buttons on the right, and the sign used to get shoved down on top of the car
   await p.evaluate(() => MAIN.setCam(2)); const on = [0, 0]; for (const kind of ["spot", "job"]) { if (!await p.evaluate(aim, kind)) continue; const n = await p.evaluate(() => { let n = 0, up = 0; for (let i = 0; i < 90; i++) { car.vx = Math.sin(car.a) * 9; car.vy = -Math.cos(car.a) * 9; __k.step(1); if (!__seen()) continue; up++; const t = $("turn").getBoundingClientRect(); if ([GUIDE.me(), ...[...document.querySelectorAll("#tc button, #radar, #speedo")].map(e => e.getBoundingClientRect())].some(b => b && b.right - b.left > 0 && Math.min(t.right, b.right) - Math.max(t.left, b.left) > 6 && Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top) > 6)) n++; } return [up, n]; }); on[0] += n[0]; on[1] += n[1]; await pic("behind-" + kind); }
+  // one long street name used to be too wide to fit, and then nothing fit after it either
+  await p.evaluate(aim, "spot"); const fit = await p.evaluate(() => ["martin luther king jr. parkway", "colder avenue"].map(to => { for (const t of GUIDE.path.turns) t.to = to; __k.step(12); return __seen(); })); say("behind the car, a long street name fits, and so does the next one", fit[0] && fit[1], fit); await pic("behind-long");
   say("behind the car, the sign isn't on top of you or a button", on[0] > 60 && on[1] < 5, `${on[1]} of ${on[0]} frames`);
   await browser.close(); srv.close(); for (const [what, ok, more] of l) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`); for (const e of broke) console.log("error in the game: " + e); process.exit(l.every(r => r[1]) && !broke.length ? 0 : 1);
 })();
