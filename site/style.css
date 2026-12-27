@@ -42,6 +42,10 @@ section > figure:first-child { margin-top: 0; }
 figure img { display: block; width: 100%; height: auto; background: #6b6256; }
 figcaption { padding: 9px 0 0; font-size: 22px; line-height: 1.2; }
 
+/* the map. map/map.js draws it, off the game's own numbers */
+.whole { display: block; margin-top: 32px; background: #24271f; } .whole canvas { display: block; width: 100%; height: clamp(320px, 46vw, 720px); }
+#look .go { margin-top: 26px; }
+
 .signs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr)); gap: 30px 20px; margin-top: 40px; }
 .signs li { line-height: 1.4; }
 .sign { display: grid; place-items: center; height: 104px; margin-bottom: 12px; padding: 0 12px 6px; background: var(--b); color: var(--t); border: 5px solid var(--e); font-size: 34px; line-height: .86; text-align: center; box-shadow: 9px 12px 0 rgb(27 25 23 / .26); }

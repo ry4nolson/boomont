@@ -1,0 +1,66 @@
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: italic; font-display: swap; src: url(../fonts/barlow-condensed-latin-800-italic.woff2) format("woff2"); }
+@font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: normal; font-display: swap; src: url(../fonts/barlow-condensed-latin-800-normal.woff2) format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url(../fonts/barlow-latin-500-normal.woff2) format("woff2"); }
+
+:root { --tar: #1b1917; --edge: #38332d; --paint: #f0b323; --chalk: #f6f0e2; --dim: #b9ae9a; --l: env(safe-area-inset-left, 0px); --r: env(safe-area-inset-right, 0px); --b: env(safe-area-inset-bottom, 0px); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; height: 100dvh; grid-template: "top top" auto "side map" minmax(0, 1fr) / 320px minmax(0, 1fr); overflow: hidden; background: var(--tar); color: var(--chalk); font: 500 17px/1.4 "Barlow", "Helvetica Neue", Arial, sans-serif; }
+.home, .play, button, input, h1, #say { font-family: "Barlow Condensed", "Arial Narrow", Impact, sans-serif; font-weight: 800; }
+a { color: inherit; text-underline-offset: .18em; }
+:focus-visible { outline: 3px solid var(--paint); outline-offset: 2px; }
+button { cursor: pointer; border: 0; color: inherit; background: none; }
+p, h1, ul { margin: 0; padding: 0; list-style: none; }
+
+header { grid-area: top; display: flex; align-items: center; gap: 18px; padding: 10px calc(16px + var(--r)) 10px calc(20px + var(--l)); border-bottom: 1px solid var(--edge); }
+.home { width: 284px; flex: none; font-size: 38px; font-style: italic; line-height: .9; padding-bottom: 5px; text-decoration: none; }
+input { flex: 0 1 460px; min-width: 0; height: 46px; padding: 0 14px 2px; border: 2px solid var(--edge); border-radius: 0; background: #0f0e0c; color: inherit; font-size: 21px; appearance: none; }
+input::placeholder { color: var(--dim); opacity: 1; }
+.play { background: var(--paint); color: var(--tar); font-size: 24px; font-style: italic; line-height: 1; padding: 10px 20px 13px; text-decoration: none; white-space: nowrap; }
+.play:hover { background: #ffd05a; }
+header .play { margin-left: auto; }
+
+#side { grid-area: side; overflow-y: auto; overscroll-behavior: contain; padding: 10px 0 calc(20px + var(--b)) var(--l); border-right: 1px solid var(--edge); scrollbar-color: #5a5348 transparent; }
+#list button { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 5px 16px 7px 20px; text-align: left; font-size: 21px; line-height: 1.1; }
+#list button:hover, #list button.on { background: #2b2723; }
+#list i { flex: none; width: 12px; height: 12px; border-radius: 50%; }
+#list i.st { height: 4px; border-radius: 0; width: 14px; }
+#list i.tw { border-radius: 0; }
+#list span { flex: 1; }
+#list small { font: 500 14px/1.2 "Barlow", sans-serif; color: var(--dim); text-align: right; }
+#back { display: none; }
+#none { padding: 12px 20px; color: var(--dim); }
+
+main { grid-area: map; position: relative; min-width: 0; overflow: hidden; background: #1b1d17; }
+canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+canvas.drag { cursor: grabbing; } canvas.over { cursor: pointer; }
+canvas:focus-visible { outline-offset: -3px; }
+#say { position: absolute; inset: 0; display: grid; place-content: center; font-size: 26px; font-style: italic; pointer-events: none; text-align: center; padding: 20px; }
+#zoom { position: absolute; right: calc(14px + var(--r)); top: 14px; display: grid; gap: 6px; justify-items: end; }
+#zoom button { min-width: 48px; height: 48px; padding: 0 12px 3px; background: rgb(20 18 16 / .88); font-size: 28px; line-height: 1; }
+#zoom #all { font-size: 18px; height: 44px; }
+#zoom button:hover { background: #3a342d; }
+#card { position: absolute; left: 16px; bottom: calc(44px + var(--b)); width: min(380px, calc(100% - 32px)); padding: 16px 20px 20px; background: var(--tar); border: 1px solid var(--edge); }
+#card h1 { font-size: 34px; font-style: italic; line-height: .95; padding-right: 36px; text-wrap: balance; }
+#c-what { margin: 8px 0 16px; color: var(--dim); }
+#card .play { display: inline-block; }
+#shut { position: absolute; right: 2px; top: 2px; width: 46px; height: 46px; font-size: 30px; line-height: 1; }
+main footer { position: absolute; left: 0; right: 0; bottom: 0; padding: 5px calc(12px + var(--r)) calc(6px + var(--b)) 12px; background: rgb(20 18 16 / .78); color: #cfc6b4; font-size: 13px; }
+.no { grid-area: map; z-index: 2; place-self: center; }
+
+@media (max-width: 859px) {
+  body { grid-template: "top" auto "map" minmax(0, 1fr) / minmax(0, 1fr); }
+  header { gap: 10px; padding: 8px calc(10px + var(--r)) 8px calc(12px + var(--l)); }
+  .home { width: auto; font-size: 26px; }
+  header .play { font-size: 20px; padding: 10px 12px 13px; }
+  input { flex: 1; font-size: 19px; }
+  input::placeholder { font-size: 17px; }
+  /* the list comes out when you go to look something up */
+  #side { grid-area: map; z-index: 3; display: none; background: var(--tar); border: 0; }
+  body.finding #side { display: block; }
+  #back { display: block; position: sticky; top: -10px; z-index: 1; width: 100%; min-height: 48px; margin-top: -10px; padding: 0 20px 3px; background: #2b2723; color: var(--paint); font-size: 20px; font-style: italic; text-align: left; }
+  #card { left: calc(10px + var(--l)); bottom: calc(54px + var(--b)); width: min(380px, calc(100% - 20px - var(--l) - var(--r))); padding: 12px 16px 16px; }
+  #card h1 { font-size: 28px; } #c-what { margin: 4px 0 12px; }
+  main footer { padding-left: calc(12px + var(--l)); font-size: 12px; line-height: 1.3; }
+}
