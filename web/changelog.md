@@ -7,6 +7,13 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 27, 2026
 
 - dogs look like dogs now. labs, shepherds, hounds, pits, weenie dogs, on real leashes, and they sit when their person stops. grills, shopping carts, trash cans, hydrants, sheds, pools and about 20 other things got rebuilt too, and the birds have legs.
+- some of the newest android phones draw a bad patch of street now and then, and we paint over it. the paint matches at night, in fog and when the sun's low now. it used to be a black square.
+- prying the crown off: the pull gauge isn't sitting on top of the words anymore, and it doesn't offer you a ride on maloo while you're up there.
+- you can find the exits on loop 409 now, and make them. every one's got its own lane way ahead of the split, a sign that says which lane, and a box under the street name that counts you down to it. on a phone, a little push right takes it. all the construction's still there.
+- the glass offices come in different glass, and they've got names up top. there's a lot of lawyers. church steeples have cut stone and slats where the bell goes.
+- about a dozen of the glass offices, mostly downtown, are old brick and limestone buildings now. big cornices, fire escapes, window units, and letters up on the roof.
+- the excavators got real tracks and curves. they were a pile of boxes.
+- people across the street don't have rips in their clothes and black streaks on their legs anymore.
 - playing the hoa with your phone upright, you can read the score now. it was hiding behind everything they had to say.
 - new job out past town: beeline. a bee truck tipped over in grudge city. grab the hives and get them around 409 to the beekeeper in slumbertown with two million bees behind you. stay over 55. if you already won, you still won, there's just one more now.
 - a bunch of people around town have actual eyes now instead of smudges, and the little white scratches all over everybody's clothes are gone.

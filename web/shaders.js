@@ -3,7 +3,7 @@
 // and fading out whatever is between the camera and you.
 "use strict";
 const U = {
-  uHeat: { value: 0 }, uStreet: { value: 0 }, uUp: { value: new THREE.Vector3() }, uLit: { value: 1 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 }, uWind: { value: 1 },
+  uHeat: { value: 0 }, uStreet: { value: 0 }, uUp: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Color() }, uLit: { value: 1 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 }, uWind: { value: 1 },
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uNear: { value: 0 }, uHole: { value: new THREE.Vector3() }, uKeen: { value: 70 },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTopC: { value: new THREE.Color() }, uPhR: { value: new THREE.Vector4() },
@@ -55,7 +55,7 @@ vec3 lawn(vec2 w, vec3 p, float bank, vec4 nA, vec4 nB, vec4 nC, vec4 nE) {
   return t * (.88 + .24 * nB.r); }
 `;
 const GLSL_COMMON = `
-uniform vec3 uEnvH, uEnvT; uniform float uKeen, uStreet, uHeat, uLit, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR, uNear;
+uniform vec3 uEnvH, uEnvT, uAmb; uniform float uKeen, uStreet, uHeat, uLit, uT, uNight, uWet, uRain, uCloud, uFogD, uFadeR, uNear;
 uniform sampler2D uLM, uNoise, uUrban, uAsph, uWear, uTar;
 uniform vec3 uLMc, uFog, uFocus, uCam, uHole; uniform vec4 uUrbanB;
 varying vec3 vWP;
@@ -459,7 +459,7 @@ if (win > .02) { vec2 id = floor(vMapUv); float r = h21(id + .37), r2 = h21(id +
   float d = length(vWP.xz - uCam.xz); float fg = 1. - exp(-pow(d / uFogD, 2.2)); vec3 vd = normalize(vWP - uCam);${o.lane || o.p ? `
   // hot pavement way down the road looks like water, because it's bouncing the sky. only the road does it, nothing on screen moves
   if (uHeat > .01) { float n = texture2D(uNoise, vec2(vd.x * 2.3 + vd.z * 1.7, vd.y * 9. + uT * .035)).r * .6 + texture2D(uNoise, vec2(vd.z * 5.1 - vd.x * 4.3, vd.y * 21. - uT * .06)).g * .4; outgoingLight = mix(outgoingLight, uFog, uHeat * .6 * smoothstep(50., 120., d) * smoothstep(.075, .035, -vd.y + (n - .5) * .09)); }` : ""} outgoingLight = mix(outgoingLight, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg);
-${CUT.bad ? "" : `  if (${BAD("outgoingLight")}) outgoingLight = (${BAD("diffuseColor")} ? vec3(.2) : clamp(diffuseColor.rgb, 0., 1.)) * (uSunL * max(uSunD.y, 0.) * .32 + uFog * .6);`} }      // about what plain daylight would've done to it
+${CUT.bad ? "" : `  if (${BAD("outgoingLight")}) { vec3 l = uLit > .5 ? spill(vWP.xz, 1.) : vec3(0.); if (${BAD("l")}) l = vec3(0.); outgoingLight = (${BAD("diffuseColor")} ? vec3(.2) : clamp(diffuseColor.rgb, 0., 1.)) * (uSunL * max(uSunD.y, 0.) * .32 * mix(.45, 1., smoothstep(.3, .8, uSunD.y)) + uAmb + l * .85 * exp(-max(0., vWP.y - uFocus.y - 1.5) * .4)); outgoingLight = mix(outgoingLight, uFog, fg); }`} }      // about what the sun, the sky and the lamps would've done to it. when the sun's low half of everything's in the shade, so it only gets half
 #include <opaque_fragment>${o.road || o.ground ? "\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(uWet > .01 ? 60. : 3.));      // a dry street never gets brighter than this" : ""}`);
     sh.vertexShader = v; sh.fragmentShader = CUT.bad ? "#define CUT_BAD\n" + f : f;
   };

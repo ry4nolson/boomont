@@ -67,7 +67,7 @@ const GUIDE = (() => {
     for (const [k, way, i] of mark) {
       const s = D[k], was = turns[turns.length - 1]; let to = ""; for (let j = i; j < n && j < i + 60; j++) { to = name(L[j].r); if (to) break; if (L[j].turn) break; }
       const on = name(L[i - 1].r); if (was && s - was.s < 36 && was.way === way) { was.to = to || was.to; if (way < 0 && was.on && was.on === was.to) was.way = 0; continue; }      // two halves of one corner. around the median and back is a u-turn
-      turns.push({ s, way, to, on });
+      const exit = typeof GANTRY === "undefined" ? "" : GANTRY.called(L[i].ax, L[i].ay); turns.push({ s, way, to: exit || to, on, exit });
     }
     return { x: x2, y: y2, z: z2, n: m, T: (m - 1) * STEP, turns };
   }
@@ -110,7 +110,7 @@ const GUIDE = (() => {
   const TURN = { 1: "M4 22V12a4 4 0 0 1 4-4h7V2l8 8-8 8v-6H9v10z", "-1": "M20 22V12a4 4 0 0 0-4-4H9V2l-8 8 8 8v-6h6v10z", 0: "M18 22V9A6 6 0 0 0 6 9v4H1l7 8 7-8h-5V9a2 2 0 0 1 4 0v13z" };
   function say(way, a, b) { const to = HUD.going, k = way + a + "|" + b + "|" + to; if (k === said) return; said = k; words[2].textContent = to && "to " + to; arrow.setAttribute("d", TURN[way]); words[0].textContent = a; words[1].textContent = b; }
   // monica, the map, the clock and the touch buttons share the screen with it. where they are right now, checked a few times a second
-  let boxes = [], boxT = 0, slid = 0, over = 0, tw = 150, th = 30; const crowd = dt => { if ((boxT -= dt) > 0) return; boxT = 0.15; boxes = [...$("low").children].filter(e => e.id !== "toast" || e.classList.contains("on")).concat($("timer"), $("meter"), $("tr"), $("radar"), $("street"), $("gun"), $("speedo"), touch.on ? [...$("tc").querySelectorAll("button")] : []).map(e => e.getBoundingClientRect()).filter(b => b.width && b.height); };
+  let boxes = [], boxT = 0, slid = 0, over = 0, tw = 150, th = 30; const crowd = dt => { if ((boxT -= dt) > 0) return; boxT = 0.15; boxes = [...$("low").children].filter(e => e.id !== "toast" || e.classList.contains("on")).concat($("timer"), $("meter"), $("tr"), $("radar"), $("street"), $("exit"), $("gun"), $("speedo"), touch.on ? [...$("tc").querySelectorAll("button")] : []).map(e => e.getBoundingClientRect()).filter(b => b.width && b.height); };
   // your own car's in the way too, when the camera's behind it. where it is on the screen this frame
   function me() {
     if (env.camMode === 4 && car !== player) return null; const s = Math.sin(car.a), c = Math.cos(car.a), L = car.isPed ? 0.7 : car.len / 2, B = car.isPed ? 0.6 : car.wid / 2, T = car.isPed ? 1.9 : car.spec.ht || 1.5, b = { left: 1e9, top: 1e9, right: -1e9, bottom: -1e9 };
@@ -133,7 +133,7 @@ const GUIDE = (() => {
       const [x1, y1] = spot(s0), [x2, y2] = spot(s0 + 6), sp = Math.hypot(car.vx, car.vy), low = GLIDE.low > 0.5, head = Math.atan2(x2 - x1, y1 - y2), back = car !== player && Math.hypot(x1 - car.x, y1 - car.y) < 20 && s0 + 6 < P.T && Math.cos(head - car.a) < -0.4; lost = back ? lost + dt : 0; let q = null;
       const ahead = low ? 45 : Math.min(innerWidth, innerHeight) * 0.3 / scale;
       if (lost > 0.5) { q = [car.x + Math.sin(car.a) * Math.min(ahead, 26), car.y - Math.cos(car.a) * Math.min(ahead, 26), car.z || 0]; say(0, "turn around", ""); }
-      else { const t = P.turns.find(t => t.s > s0 - 2), d = t && t.s - s0; if (t && d < Math.max(CALL, sp * 11)) { const ft = d * 3.281; q = spot(Math.min(t.s, s0 + ahead)); say(t.way, t.way ? t.to || (t.way > 0 ? "right" : "left") : "u-turn", ft < 90 ? "" : ft < 1000 ? Math.round(ft / 50) * 50 + " ft" : (ft / 5280).toFixed(1) + " mi"); } }
+      else { const t = P.turns.find(t => t.s > s0 - 2), d = t && t.s - s0; if (t && d < Math.max(t.exit ? 800 : CALL, sp * 11)) { const ft = d * 3.281; q = spot(Math.min(t.s, s0 + ahead)); say(t.way, t.way ? t.to || (t.way > 0 ? "right" : "left") : "u-turn", ft < 90 ? "" : ft < 1000 ? Math.round(ft / 50) * 50 + " ft" : (ft / 5280).toFixed(1) + " mi"); } }
       on = !!q; if (on) { const [x, y, front] = R3.project(q[0], q[1], q[2] + (low ? 3.2 : 0)), w = (tw = tag.offsetWidth || tw) / 2 + 8; on = front && x > -40 && x < innerWidth + 40 && y > 0 && y < innerHeight; if (on) { const X = clamp(x, w, innerWidth - w), H = th = tag.offsetHeight || th, y0 = Math.max(H + 6, y), at = room(X, y0, w, H, low ? me() : null, tag.hidden ? 0 : over), [tx, ty] = at ? [at[0] - X, at[1] - y0] : [over, slid], k = tag.hidden ? 1 : Math.min(1, dt * 10); on = !!at; slid += (ty - slid) * k; over += (tx - over) * k; const Y = y0 + slid;
         tag.style.transform = `translate(${(X + over).toFixed(1)}px, ${Y.toFixed(1)}px) translate(-50%, -100%)`; const r = low ? 0 : Math.round((lost > 0.5 ? car.a : head) * 180 / Math.PI / 5) * 5; if (r !== turned) { turned = r; arrow.parentNode.style.transform = r ? `rotate(${r}deg)` : ""; }      // up top north is always up, so the arrow turns to match the line
         if (!spin) tag.style.color = spin = ORANGE; } }
