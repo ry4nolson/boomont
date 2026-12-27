@@ -1,9 +1,10 @@
-// blood on the screen when you're hurt. the worse off you are the more there is, and it stays till you get patched up.
+// blood on the screen when you're hurt. the worse off you are the more there is, and it goes away as you heal.
+// you heal to 50 by yourself (HALF in game.js), so that's where it starts. leave those two the same or it never goes away.
 // a fresh hit throws extra on that runs off in a second or two. it's a flat picture under the buttons and the map, so it never covers one,
 // and it stays out of the middle so you can see the road. it only gets drawn again when it changes, and there's nothing there when you're fine.
 "use strict";
 const GORE = (() => {
-  const c = document.getElementById("gore"), g = c.getContext("2d"), FINE = 75, MOST = 26, TAU_ = Math.PI * 2;      // over FINE you only see fresh hits
+  const c = document.getElementById("gore"), g = c.getContext("2d"), FINE = 50, MOST = 26, TAU_ = Math.PI * 2;      // over FINE you only see fresh hits
   let spots = [], W = 0, H = 0, was = 100, fresh = 0, up = false;
 
   // its own dice, so the checks that count on Math.random get the same town
