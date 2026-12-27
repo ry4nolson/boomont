@@ -106,8 +106,8 @@ const CROWBAR = (() => {
   // both hands on the stick. up is how far over their head it is
   const stick = p => 1.12 + p.up * 0.4 + (p.up > 0.3 ? Math.sin(U.uT.value * 9 + (p.slot || 0) * 5) * 0.07 : 0);
   function arms(p, a, setQ, aim, K) {
-    if (p === player) { const h = bar().h; return BALLIN.pose(p, a, K, job ? { clip: 0, drop: 0.12, lean: 0.2 + job.hold * 0.1, wide: 0.5, stag: 0.3, q: 20, L: { p: [0.13, h, 0.46], n: [-1, 0.1, 0.2], f: [0, 0.2, 1], q: 40 }, R: { p: [-0.13, h + 0.03, 0.22], n: [1, 0.1, 0.2], f: [0, 0.2, 1], q: 40 } } : null); }
-    if (p.card === undefined || p.down) return; const h = stick(p); BALLIN.pose(p, a, K, { q: 12, L: { p: [0.1, h - 0.14, 0.34], n: [-1, 0, 0.1], f: [-0.1, 0.35, 0.9], q: 30 }, R: { p: [-0.1, h + 0.12, 0.34], n: [1, 0, 0.1], f: [0.1, 0.35, 0.9], q: 30 } });
+    if (p === player) { const h = bar().h; return BALLIN.pose(p, a, K, job ? { clip: 0, drop: 0.12, lean: 0.2 + job.hold * 0.1, wide: 0.5, stag: 0.3, q: 20, L: { p: [0.13, h, 0.46], n: [-1, 0.1, 0.2], f: [0, 0.2, 1], q: 40, curl: 1.4 }, R: { p: [-0.13, h + 0.03, 0.22], n: [1, 0.1, 0.2], f: [0, 0.2, 1], q: 40, curl: 1.4 } } : null); }
+    if (p.card === undefined || p.down) return; const h = stick(p); BALLIN.pose(p, a, K, { q: 12, L: { p: [0.1, h - 0.14, 0.34], n: [-1, 0, 0.1], f: [-0.1, 0.35, 0.9], q: 30, curl: 1.4 }, R: { p: [-0.1, h + 0.12, 0.34], n: [1, 0, 0.1], f: [0.1, 0.35, 0.9], q: 30, curl: 1.4 } });
   }
 
   // ---------------------------------------------------------------- prying it off. hold to lean on it, let go in the green, five times

@@ -256,13 +256,22 @@ function propGeometry(kind) {
   if (kind === "cash") { m.box(0, 0.25, 0, 0.5, 0.12, 0.28, P.paint); m.box(0, 0.25, 0, 0.12, 0.13, 0.29, P.white); }
   return THINGS.pack(m, 0.7, 200);
 }
-function heliGeometry() {
-  const m = new Mesh3(), P = PART, R = (z, w, h, y) => Array.from({ length: 10 }, (_, i) => { const a = i / 10 * TAU; return [Math.cos(a) * w, y + Math.sin(a) * h, z]; });
-  m.loft([R(-2.2, 0.25, 0.25, 1.2), R(-1.7, 0.75, 0.7, 1.35), R(-0.7, 1, 0.95, 1.5)], P.glass);
-  m.loft([R(-0.7, 1, 0.95, 1.5), R(0.7, 0.95, 0.95, 1.55), R(1.9, 0.4, 0.45, 1.8), R(5.4, 0.13, 0.15, 2.05)], P.black);
-  m.box(0, 1.9, 5.3, 0.08, 1.2, 0.6, P.white); m.box(0, 2, 4.7, 1.6, 0.06, 0.4, P.white); m.cyl(0, 2.6, 0.1, 0.12, 0.6, "y", P.trim, 8);
-  for (const k of [-1, 1]) { m.box(k * 0.95, 0.12, 0, 0.08, 0.08, 3.4, P.trim); for (const z of [-0.8, 0.8]) m.box(k * 0.8, 0.15, z, 0.07, 0.75, 0.07, P.trim); m.box(k * 0.99, 1.35, 0.1, 0.04, 0.3, 1.3, P.white); }
-  m.box(-0.3, 0.55, -1.2, 0.2, 0.12, 0.2, P.sirenR); m.box(0.3, 0.55, -1.2, 0.2, 0.12, 0.2, P.sirenB);
+function heliGeometry() {      // nose is -z. w wide, h tall, y is the middle. rounder than an oval so there's room for doors
+  const m = new Mesh3(), P = PART, N = 16, R = (z, w, h, y) => Array.from({ length: N }, (_, i) => { const a = (i + 0.5) / N * TAU, c = Math.cos(a), s = Math.sin(a), q = v => Math.sign(v) * Math.abs(v) ** 0.8; return [q(c) * w, y + q(s) * h, z]; });
+  m.loft([R(-2.55, 0.12, 0.12, 0.98), R(-2.35, 0.45, 0.32, 1), R(-1.8, 0.78, 0.45, 1.02), R(-0.9, 0.92, 0.5, 1.06)], P.white);      // the chin
+  m.loft([R(-2.38, 0.3, 0.2, 1.22), R(-2.05, 0.64, 0.5, 1.4), R(-1.5, 0.86, 0.78, 1.52), R(-0.8, 0.95, 0.92, 1.58)], P.glass);
+  m.loft([R(-0.82, 0.965, 0.95, 1.57), R(0.6, 0.97, 0.95, 1.58), R(1.3, 0.8, 0.78, 1.68), R(1.95, 0.42, 0.44, 1.86), R(2.4, 0.24, 0.26, 1.96), R(5.6, 0.11, 0.12, 2.12)], P.black);
+  m.loft([[-2.2, 1.42], [-1.6, 1.98], [-0.8, 2.5]].map(([z, y]) => [[-0.035, y, z], [0.035, y, z], [0.035, y + 0.06, z], [-0.035, y + 0.06, z]]), P.black);      // the post down the middle of the windshield
+  m.loft([R(-0.75, 0.3, 0.12, 2.5), R(-0.3, 0.46, 0.26, 2.52), R(0.9, 0.44, 0.27, 2.5), R(1.7, 0.2, 0.16, 2.3)], P.white); m.cyl(0, 2.78, 0.1, 0.09, 0.3, "y", P.trim, 8); m.cyl(0, 2.92, 0.1, 0.2, 0.1, "y", P.trim, 10); for (const k of [-0.3, 0.3]) m.cyl(k, 2.42, 1.5, 0.1, 0.5, "z", P.chrome, 8);
+  for (const k of [-1, 1]) {
+    for (const [z, l] of [[-0.32, 0.8], [0.5, 0.62]]) { m.box(k * 0.965, 1.62, z, 0.03, 0.52, l, P.glass, 0.9); m.box(k * 0.975, 1.02, z, 0.03, 0.5, l, P.white); m.box(k * 0.995, 1.42, z + l * 0.32, 0.03, 0.04, 0.14, P.chrome); }
+    m.loft([[-2.15, 0.42], [-1.95, 0.2], [-1.6, 0.12], [1.7, 0.12]].map(([z, y]) => [[k * 1.05 - 0.045, y - 0.045, z], [k * 1.05 + 0.045, y - 0.045, z], [k * 1.05 + 0.045, y + 0.045, z], [k * 1.05 - 0.045, y + 0.045, z]]), P.trim);
+    for (const z of [-0.9, 0.75]) m.loft([[1.05, 0.12], [0.86, 0.55], [0.45, 0.78]].map(([x, y]) => [[k * x, y, z - 0.05], [k * x, y, z + 0.05], [k * (x - 0.04), y + 0.09, z + 0.05], [k * (x - 0.04), y + 0.09, z - 0.05]]), P.trim);
+    m.loft([[0.05, 4.2, 4.65], [0.95, 4.35, 4.65]].map(([x, a, b]) => [[k * x, 2.03, a], [k * x, 2.03, b], [k * x, 2.08, b], [k * x, 2.08, a]]), P.white); m.box(k * 0.96, 1.86, 4.5, 0.03, 0.42, 0.36, P.black);
+  }
+  m.loft([[1.62, 5.35, 5.7], [2.1, 5.1, 5.75], [3.05, 5.75, 6.1]].map(([y, a, b]) => [[-0.04, y, a], [0.04, y, a], [0.03, y, b], [-0.03, y, b]]), P.white); m.cyl(0.14, 2.35, 5.65, 0.07, 0.2, "x", P.trim, 8); for (const a of [0.6, 2.17]) { const c = Math.cos(a) * 0.62, s = Math.sin(a) * 0.62; m.loft([-1, 1].map(k => [[0.23, 2.35 + s * k - c * 0.08, 5.65 + c * k + s * 0.08], [0.23, 2.35 + s * k + c * 0.08, 5.65 + c * k - s * 0.08], [0.25, 2.35 + s * k + c * 0.08, 5.65 + c * k - s * 0.08], [0.25, 2.35 + s * k - c * 0.08, 5.65 + c * k + s * 0.08]]), P.trim); }
+  m.cyl(0, 0.42, -1.55, 0.17, 0.26, "y", P.chrome, 10);      // the spotlight
+  m.box(-0.3, 0.46, -1.05, 0.2, 0.12, 0.2, P.sirenR); m.box(0.3, 0.46, -1.05, 0.2, 0.12, 0.2, P.sirenB);
   return m.geometry(0.6);
 }
 function rotorGeometry() { const m = new Mesh3(); for (let i = 0; i < 4; i++) { const a = i / 4 * TAU, c = Math.cos(a), s = Math.sin(a); m.quad([0, 0, 0], [c * 5 - s * 0.15, 0, s * 5 + c * 0.15], [c * 5 + s * 0.15, 0, s * 5 - c * 0.15], [s * 0.1, 0, -c * 0.1], PART.trim, [0, -9, 0]); } return m.geometry(0.5); }

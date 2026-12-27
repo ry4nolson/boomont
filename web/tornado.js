@@ -113,7 +113,7 @@ const TORNADO = (() => {
   }
 
   // ---------------------------------------------------------------- the ones that move: the spiral on the roof, the one on the sign, and the guitars
-  let swirl = null, cone = null, axe = null, post = null, fell = null;
+  let swirl = null, cone = null, axe = null, stix = null, post = null, fell = null;
   function make() {
     const G = () => { const V = [], M = [], K = [], put = (g, col) => { g = g.index ? g.toNonIndexed() : g; V.push(...g.attributes.position.array); M.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) K.push(...col); g.dispose(); }; return { V, M, K, put, geo() { const g = new THREE.BufferGeometry(); for (const [k, a] of [["position", V], ["normal", M], ["color", K]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); return g; } }; }, mat = r => patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, side: THREE.DoubleSide }), { fade: 1 });
     { const g = G(), arms = 6, n = 22; for (let a = 0; a < arms; a++) { const p = (i, e) => { const t = i / n, r = 0.25 + t * 4, w = a / arms * TAU + 1.9 * Math.log(r + 0.5) + e * 0.26; return [Math.cos(w) * r, 0.03 + t * 0.12, Math.sin(w) * r]; }, col = a % 2 ? [0.5, 0.86, 0.92] : [0.92, 0.92, 0.88]; for (let i = 0; i < n; i++) for (const q of [[p(i, -1), p(i + 1, 1), p(i + 1, -1)], [p(i, -1), p(i, 1), p(i + 1, 1)]]) for (const v of q) { g.V.push(...v); g.M.push(0, 1, 0); g.K.push(...col); } } swirl = R3.inst(g.geo(), mat(0.25), 1, [], false); }
@@ -121,6 +121,7 @@ const TORNADO = (() => {
     { const g = G(), rows = 14, seg = 18, p = (i, j) => { const t = i / rows, r = 0.16 + 2 * t ** 1.5, w = j / seg * TAU, o = 0.34 * Math.sin(t * 5); return [o + Math.cos(w) * r, t * 4.3 + 0.14 * t * Math.cos(w), 0.2 * Math.sin(t * 7) + Math.sin(w) * r]; }; for (let i = 0; i < rows; i++) for (let j = 0; j < seg; j++) { const a = p(i, j), b = p(i, j + 1), c = p(i + 1, j + 1), d = p(i + 1, j), w = (j + 0.5) / seg * TAU, col = (j + i * 1.5) % 6 < 3 ? [0.5, 0.86, 0.92] : [0.92, 0.92, 0.88]; for (const v of [a, d, c, a, c, b]) { g.V.push(...v); g.M.push(Math.cos(w) * 0.92, -0.38, Math.sin(w) * 0.92); g.K.push(...col); } if (i === rows - 1) for (const v of [d, [p(rows, 0)[0] - 2.1, 3.7, 0], c]) { g.V.push(...v); g.M.push(0, 1, 0); g.K.push(...(j % 6 < 3 ? [0.07, 0.4, 0.52] : [0.5, 0.86, 0.92])); } } cone = R3.inst(g.geo(), mat(0.4), 1, []); }
     // built the way it hangs on you. x is your right, y is up from your feet, -z is out in front
     { const g = G(), put = (q, col) => g.put(q.rotateZ(-0.27).translate(0.1, 0.98, -0.25), col); for (const [x, r] of [[0.1, 0.19], [-0.12, 0.15]]) put(new THREE.CylinderGeometry(r, r, 0.055, 16).rotateX(Math.PI / 2).translate(x, 0, 0), [0.62, 0.05, 0.04]); put(new THREE.BoxGeometry(0.72, 0.05, 0.03).translate(-0.56, 0, -0.03), [0.32, 0.18, 0.09]); put(new THREE.BoxGeometry(0.17, 0.09, 0.03).translate(-0.98, 0.01, -0.02), [0.05, 0.05, 0.05]); put(new THREE.BoxGeometry(0.2, 0.12, 0.02).translate(0, 0, -0.035), [0.05, 0.05, 0.05]); axe = R3.inst(g.geo(), mat(0.35), 3, []); }
+    { const g = G(); g.put(new THREE.CylinderGeometry(0.007, 0.011, 0.4, 6).rotateX(-Math.PI / 2).translate(0, 0, -0.12), [0.62, 0.42, 0.2]); stix = R3.inst(g.geo(), mat(0.6), 2, []); }
   }
 
   // ---------------------------------------------------------------- the band and whoever showed up
@@ -131,10 +132,14 @@ const TORNADO = (() => {
   // how anybody in a band stands: part is axe, drums or sing. the one on crockpot street uses this too
   function strum(p, a, K, on, bpm) {
     const T = U.uT.value, k = on && !p.down ? 1 : 0, b = Math.sin(T * Math.PI * bpm / 60), g = p.gig; let w = null; if (!g || p.down) return;
-    if (g.part === "axe") w = { q: 14, drop: 0.06 + 0.04 * k * Math.abs(b), lean: 0.1 + 0.1 * k * b, wide: 0.5, stag: 0.2, look: 0.15 * k * b, L: { p: [0.5 + 0.08 * Math.sin(T * 1.7 + g.u), 1.17, 0.3], n: [0, 0.6, -0.8], f: [-0.3, 0.7, 0.5], q: 20 }, R: { p: [-0.12, 1.0 + 0.09 * k * b, 0.33], n: [0.1, 0, -1], f: [0.9, -0.3, 0.1], q: 40 } };
-    else if (g.part === "drums") { const h = e => ({ p: [e * 0.24 + (e > 0 ? 0.1 : 0), 0.98 + 0.13 * k * Math.sin(T * Math.PI * bpm / 30 + e), 0.42], n: [0, -1, 0.1], f: [-e * 0.2, -0.1, 1], q: 45 }); w = { q: 14, drop: 0.3, lean: 0.14 + 0.05 * k * b, wide: 0.6, look: 0.1 * b * k, L: h(1), R: h(-1) }; }
-    else { const up = k && Math.sin(T * 0.7) > 0.55; w = { q: 10, drop: 0.05, lean: 0.12 + 0.08 * k * b, wide: 0.42, stag: 0.22, turn: 0.15 * Math.sin(T * 0.9), L: { p: [0.06, 1.42, 0.36], n: [-1, 0, 0], f: [-0.3, 0.6, 0.7], q: 20 }, R: up ? { p: [-0.3, 1.95 + 0.06 * b, 0.15], n: [0, 0, 1], f: [0, 1, 0.1], q: 16 } : { p: [-0.34, 1.0, 0.24], n: [0.6, 0, 0.5], f: [0, -0.2, 1], q: 12 } }; }
+    if (g.part === "axe") w = { q: 14, drop: 0.06 + 0.04 * k * Math.abs(b), lean: 0.1 + 0.1 * k * b, wide: 0.5, stag: 0.2, look: 0.15 * k * b, L: { p: [0.5 + 0.08 * Math.sin(T * 1.7 + g.u), 1.07 + 0.022 * Math.sin(T * 1.7 + g.u), 0.2], n: [0, -0.1, 1], f: [-0.2, 1, 0.1], q: 30, curl: 1.5 }, R: { p: [-0.12, 1.0 + 0.09 * k * b, 0.33], n: [0.1, 0, -1], f: [0.9, -0.3, 0.1], q: 40, curl: 0.8 } };
+    else if (g.part === "drums") { const h = e => ({ p: [e * 0.24 + (e > 0 ? 0.1 : 0), 0.98 + 0.13 * k * Math.sin(T * Math.PI * bpm / 30 + e), 0.42], n: [0, -1, 0.1], f: [-e * 0.2, -0.1, 1], q: 45, curl: 1.7 }); w = { q: 14, drop: 0.3, lean: 0.14 + 0.05 * k * b, wide: 0.6, look: 0.1 * b * k, L: h(1), R: h(-1) }; g.hit = [h(1).p, h(-1).p]; }
+    else { const up = k && Math.sin(T * 0.7) > 0.55; w = { q: 10, drop: 0.05, lean: 0.12 + 0.08 * k * b, wide: 0.42, stag: 0.22, turn: 0.15 * Math.sin(T * 0.9), L: { p: [0.06, 1.42, 0.36], n: [-1, 0, 0], f: [-0.3, 0.6, 0.7], q: 20, curl: 1.4 }, R: up ? { p: [-0.3, 1.95 + 0.06 * b, 0.15], n: [0, 0, 1], f: [0, 1, 0.1], q: 16 } : { p: [-0.34, 1.0, 0.24], n: [0.6, 0, 0.5], f: [0, -0.2, 1], q: 12, curl: 0.5 } }; }
     BALLIN.pose(p, a, K, w);
+  }
+  // a stick in each hand, wherever the hands are
+  function sticks(m, crew) {
+    let n = 0; for (const p of crew) if (p.gig.hit && !p.down) p.gig.hit.forEach((h, i) => { const s = FOLK.hips(p) / 0.983, c = Math.cos(p.a), d = Math.sin(p.a), x = h[0], z = h[2] + 0.07; R3.place(m, n++, p.x + (d * z - c * x) * s, p.y - (c * z + d * x) * s, p.z + (h[1] - 0.03) * s, p.a + (i ? 0.3 : -0.3), 0.12 + (0.98 - h[1]) * 1.5, 0, 1); }); m.count = n; R3.done(m);
   }
   function gather() {
     clear(); if (fresh) { fresh = false; night++; band = BANDS[night % BANDS.length]; nth = 0; } left = 1.5; for (const g of PLAY) { const p = makePerson(0, 0, { who: g.who, hp: 40, tall: 1, wide: 1, a: OUT }); p.gig = g; p.bend = arms; Object.assign(p, at(STAGE.u + g.u, STAGE.n + g.n), { z: STAGE.h }); people.push(p); crew.push(p); }
@@ -187,7 +192,7 @@ const TORNADO = (() => {
     // their speakers are louder than your radio
     const hush = !!(live && d < 48 && car !== player); if (A && hush !== hushed) { hushed = hush; if (hush) SFX.radio(-1); else if (car !== player && !car.spec.bike && SFX.station < SFX.names.length) SFX.radio(SFX.station); }
     if (rig.length && near) { const beat = T * band.bpm / 60, hot = Math.exp(-(beat % 1) * 3), k = Math.floor(beat), COL = [[1, 0.12, 0.5], [0.1, 0.75, 1], [1, 0.55, 0.08], [0.55, 0.2, 1]]; for (const s of rig) { const c = COL[(s.k + (k >> 2)) % 4], v = live ? (s.k + k) % 2 ? 0.5 + hot * 1.7 : 0.55 : late() && crew.length ? 0.45 : 0.05; for (let i = 0; i < 3; i++) s.c[i] = c[i] * v; } }
-    const off = m => { if (m && m.n) { m.count = 0; R3.done(m); } }; if (!near) { off(swirl); off(cone); off(axe); post = null; return; } if (!swirl) make();
+    const off = m => { if (m && m.n) { m.count = 0; R3.done(m); } }; if (!near) { off(swirl); off(cone); off(axe); off(stix); post = null; return; } if (!swirl) make();
     { const q = at(0, 1); swirl.count = 1; R3.place(swirl, 0, q.x, q.y, H + 0.45, T * -0.9, 0, 0, 1); R3.done(swirl); }
     // knock the sign down and the top comes off and keeps going, like tops do
     { const q = at(POLE.u, POLE.n); let up = null; for (const c of WORLD.near(q.x, q.y, 2)) for (const o of c.things || []) if (o.k === "bigsign" && Math.hypot(o.x0 - q.x, o.y0 - q.y) < 0.2) up = o; const ok = up && !up.hit && !up.gone;
@@ -195,9 +200,9 @@ const TORNADO = (() => {
       if (ok) R3.place(cone, n++, q.x, q.y, POLE.z, T * -2.2, 0, 0, 1);
       else if (fell && (fell.t -= dt) > 0) { const f = fell, k = Math.min(1, f.t / 5); f.vz -= 14 * dt; f.z += f.vz * dt; if (f.z < 0.05) { f.z = 0.05; f.vz = Math.abs(f.vz) > 2 ? -f.vz * 0.35 : 0; } f.x += (f.vx * k + Math.cos(f.t * 2.4) * 3 * k) * dt; f.y += (f.vy * k + Math.sin(f.t * 2.4) * 3 * k) * dt; f.a -= dt * 9 * k; R3.place(cone, n++, f.x, f.y, f.z, f.a, 0, (1 - k) * 0.12 * Math.sin(f.t * 9), Math.min(1, f.t)); }
       cone.count = n; R3.done(cone); }
-    let n = 0; for (const p of crew) if (p.gig.part === "axe" && !p.down) R3.place(axe, n++, p.x, p.y, p.z, p.a, 0, 0, 1.1); axe.count = n; R3.done(axe);
+    let n = 0; for (const p of crew) if (p.gig.part === "axe" && !p.down) R3.place(axe, n++, p.x, p.y, p.z, p.a, 0, 0, FOLK.hips(p) * 1.058); axe.count = n; R3.done(axe); sticks(stix, crew);
   });
   // paused, or you left the tab: a real song would keep right on going
   setInterval(() => { if (tape && !tape.el.paused && (!SFX.kit || document.hidden || S.state !== "play")) tape.el.pause(); }, 300);
-  return { NAME, C, MID, SPOT, STAGE, SONGS, BANDS, build, place, raise, shapes, sheet, scare, scatter, honk, strum, get axe() { if (!axe) make(); return axe; }, bare, at, OUT, get crew() { return crew; }, get fans() { return fans; }, get playing() { return playing; }, get tape() { return tape; }, get now() { return now(); }, end() { left = 0; } };
+  return { NAME, C, MID, SPOT, STAGE, SONGS, BANDS, build, place, raise, shapes, sheet, scare, scatter, honk, strum, sticks, get axe() { if (!axe) make(); return axe; }, get stix() { if (!axe) make(); return stix; }, bare, at, OUT, get crew() { return crew; }, get fans() { return fans; }, get playing() { return playing; }, get tape() { return tape; }, get now() { return now(); }, end() { left = 0; } };
 })();
