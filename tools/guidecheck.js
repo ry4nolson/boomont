@@ -31,5 +31,8 @@ function aim(kind) {
     const t = await p.evaluate(aim, kind), to = await p.evaluate(() => HUD.going); say(`${what}: the sign's up and says where`, t && to && t.endsWith("to " + to), t); await pic(kind);
     const up = await p.evaluate(kind => { if (kind === "job") MISSIONS.fail("no"); else HUD.setPick(null); __k.step(5); return __seen() || !!GUIDE.path; }, kind); say(`${what}: call it off and the sign goes with it`, t && !up); await pic(kind + "-after");
   }
+  // from behind the car on a phone held upright, there's a column of buttons on the right, and the sign used to get shoved down on top of the car
+  await p.evaluate(() => MAIN.setCam(2)); const on = [0, 0]; for (const kind of ["spot", "job"]) { if (!await p.evaluate(aim, kind)) continue; const n = await p.evaluate(() => { let n = 0, up = 0; for (let i = 0; i < 90; i++) { car.vx = Math.sin(car.a) * 9; car.vy = -Math.cos(car.a) * 9; __k.step(1); if (!__seen()) continue; up++; const t = $("turn").getBoundingClientRect(); if ([GUIDE.me(), ...[...document.querySelectorAll("#tc button, #radar, #speedo")].map(e => e.getBoundingClientRect())].some(b => b && b.right - b.left > 0 && Math.min(t.right, b.right) - Math.max(t.left, b.left) > 6 && Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top) > 6)) n++; } return [up, n]; }); on[0] += n[0]; on[1] += n[1]; await pic("behind-" + kind); }
+  say("behind the car, the sign isn't on top of you or a button", on[0] > 60 && on[1] < 5, `${on[1]} of ${on[0]} frames`);
   await browser.close(); srv.close(); for (const [what, ok, more] of l) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`); for (const e of broke) console.log("error in the game: " + e); process.exit(l.every(r => r[1]) && !broke.length ? 0 : 1);
 })();
