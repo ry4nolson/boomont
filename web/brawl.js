@@ -93,7 +93,7 @@ const BRAWL = (() => {
   // ---------------------------------------------------------------- the lineup, easy to not easy. health, how hard they hit, how long between swings, tall, wide, and what the crowd pays you
   const FOES = [
     ["a guy holding a beer", 56, 5, 1.55, 0.97, 1.05, 25, "hold it, i'm gonna fight this one-handed."], ["somebody's uncle", 76, 8, 1.35, 1, 1.35, 50, "i wrestled in high school."], ["the turtle guy", 96, 11, 1.2, 0.95, 1.15, 75, "you said something about my turtle."],
-    ["a man named after a truck", 122, 14, 1.1, 1.09, 1.3, 125, "that's my parking spot you're bleeding on."], ["the bouncer", 158, 17, 0.95, 1.16, 1.4, 250, "i'm supposed to stop these."],
+    ["a man named after a truck", 122, 14, 1.1, 1.09, 1.3, 125, "that's my parking spot you're bleeding on."], ["the bouncer", 150, 15, 0.95, 1.16, 1.4, 250, "i'm supposed to stop these."],
   ];
   // who looks like they'd do this, and who came to watch. people.js has all of them
   const ROUGH = ["tee", "gym", "overall", "dad", "polo", "long", "suit", "stripes", "plant"], WATCH = ["jeans", "shorts", "track", "skirt", "dress", "tank", "sunday"];
@@ -108,7 +108,7 @@ const BRAWL = (() => {
   function add(b, i, x, y) { const p = makePerson(x, y, { hp: 40, a: Math.random() * TAU, who: i % 2 ? WATCH[(mix + i >> 1) % 7] : ROUGH[(mix + i >> 1) % 9] }); p.brawl = { b, slot: i / HEADS * TAU + rand(-0.12, 0.12), r: R + 1.1 + (i % 3) * 0.62 + rand(0, 0.3), hp: 60, max: 60, dmg: 6, rate: 1.4, cd: rand(0.4, 1.4), swing: 0, jolt: 0, kx: 0, ky: 0, side: Math.random() < 0.5 ? 1 : -1, fun: rand(0, 3), party: 0, hits: 0, guard: 0, rest: 0 }; people.push(p); b.all.push(p); return p; }
   // they're already there if you couldn't have seen them show up. if you're looking right at it, they come out the door
   function gather(b, now) { mix = Math.floor(Math.random() * 100) * 2; b.phase = "talk"; b.t = 4; b.hype = 0; b.f = []; b.wave = 0; for (let i = 0; i < HEADS; i++) { const a = i / HEADS * TAU, x = b.x + Math.cos(a) * (R + 1.5), y = b.y + Math.sin(a) * (R + 1.5), here = now || NPC.hiddenSpot(x, y, 2) || Math.hypot(x - camX, y - camY) > 90, p = add(b, i, here ? x : b.door[0] + rand(-0.4, 0.4), here ? y : b.door[1] + rand(-0.4, 0.4)); if (!here) { p.brawl.wait = 0.1 + i * 0.55; p.hidden = 1; } } }
-  const drop = p => { p.brawl = null; p.stance = p.party = 0; p.jolt = undefined; p.pose = 0; };
+  const drop = p => { p.brawl = null; p.stance = p.party = p.won = p.cover = 0; p.mark = null; p.jolt = undefined; p.pose = 0; };
   function clear(b) { for (const p of b.all) { const i = people.indexOf(p); if (i >= 0) people.splice(i, 1); drop(p); } b.all = []; b.f = []; b.phase = ""; if (cur === b) cur = null; if (foe) quit(); }
   // everybody goes home, or runs for it. from here on they're regular people on the sidewalk
   function scatter(b, why, run = true) {
@@ -130,32 +130,32 @@ const BRAWL = (() => {
 
   // ---------------------------------------------------------------- the fighting
   // one swing is 0.8 seconds. the first half is the windup, which is your chance to back up. it lands at LAND if they can still reach
-  const SWING = 0.8, LAND = 0.42, REACH = 1.75;
-  function hit(b, p, dmg, dx, dy) {      // somebody in the circle got hit
-    const q = p.brawl; q.hp -= dmg; q.jolt = 0.34; q.kx = dx * 2.6; q.ky = dy * 2.6; SFX.thud(p.x, p.y); R3.puff({ x: p.x, y: p.y, z: 1.55, vx: dx * 2, vy: dy * 2, vz: 1, life: 0.4, size: 0.09, grow: 0.5, r: 0.85, g: 0.9, b: 0.95, a: 0.6, grav: 8 }); loud(b, 0.12);
+  const SWING = 0.8, LAND = 0.42, REACH = 1.6, FIT = 1.12;      // FIT is how close they stand to somebody they're hitting, so it gets there
+  function hit(b, p, dmg, dx, dy, how = 1) {      // somebody in the circle got hit
+    const q = p.brawl; q.hp -= dmg; q.jolt = 0.34; q.kx = dx * 1.7; q.ky = dy * 1.7; p.took = how; SFX.thud(p.x, p.y); R3.puff({ x: p.x, y: p.y, z: 1.55, vx: dx * 2, vy: dy * 2, vz: 1, life: 0.4, size: 0.09, grow: 0.5, r: 0.85, g: 0.9, b: 0.95, a: 0.6, grav: 8 }); loud(b, 0.12);
     if (q.hp <= 0) { p.down = 1; p.downT = 0; q.swing = q.jolt = 0; q.rest = 6; p.jolt = undefined; p.pose = p.stance = 0; p.a = Math.atan2(-dx, dy); loud(b, 0.9); return true; } return false;
   }
   function spar(b, p, t, dt) {
-    const q = p.brawl, dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, me = t === player; p.stance = 1; p.party = 0; if (q.guard > 0) q.guard -= dt; if (q.hitT > 0 && (q.hitT -= dt) <= 0) q.hits = 0;
+    const q = p.brawl, dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, me = t === player; p.stance = 1; p.mark = t; p.party = 0; if (q.guard > 0) q.guard -= dt; p.cover = q.guard > 0; if (q.hitT > 0 && (q.hitT -= dt) <= 0) q.hits = 0;
     if (q.jolt > 0) { q.jolt -= dt; p.jolt = clamp(1 - q.jolt / 0.34, 0, 1); p.x += q.kx * dt; p.y += q.ky * dt; p.pose = 0; if (q.swing > LAND) q.swing = 0; if (q.jolt <= 0) p.jolt = undefined; return keep(b, p); }
     face_(p, t, dt * (q.swing ? 4 : 9));
     if (q.swing > 0) {
-      const was = q.swing; q.swing -= dt; p.pose = q.swing > 0 ? 3 + clamp(1 - q.swing / SWING, 0, 0.99) : 0; p.jab = q.jab; const at = SWING - LAND; if (was > at && q.swing <= at) { SFX.swing(p.x, p.y); p.x += ux * 0.12; p.y += uy * 0.12;
-        if (d < REACH && Math.abs(angDiff(Math.atan2(dx, -dy), p.a)) < 0.8) { if (me) { ouch(b, p, q.dmg * rand(0.85, 1.2) * (q.mad ? 1.6 : 1), ux, uy); q.mad = 0; } else if (Math.random() < 0.68) hit(b, t, q.dmg * rand(0.8, 1.6), ux, uy); } }
+      const was = q.swing; q.swing -= dt; p.pose = q.swing > 0 ? 3 + clamp(1 - q.swing / SWING, 0, 0.99) : 0; p.blow = q.blow; const at = SWING - LAND, close = d - FIT; if (q.swing > at && close > 0) { const k = Math.min(close, 0.7 * dt); p.x += ux * k; p.y += uy * k; } if (was > at && q.swing <= at) { SFX.swing(p.x, p.y);
+        if (d < REACH && Math.abs(angDiff(Math.atan2(dx, -dy), p.a)) < 0.8) { if (me) { ouch(b, p, q.dmg * rand(0.85, 1.2) * (q.mad ? 1.6 : 1), ux, uy, q.blow); q.mad = 0; } else if (Math.random() < 0.68) hit(b, t, q.dmg * rand(0.8, 1.6), ux, uy, q.blow); } }
       p.amp = 0; return keep(b, p);
     }
-    p.pose = 0; if (Math.random() < dt * 0.4) q.side = -q.side; const near = 1.35, go = clamp((d - near) * 2.2, -1.4, 2.4), sway = q.side * (d < 2.6 ? 0.55 : 0.2); p.x += (ux * go - uy * sway) * dt; p.y += (uy * go + ux * sway) * dt; if (!me) { p.x += (b.x - p.x) * dt * 0.35; p.y += (b.y - p.y) * dt * 0.35; } const v = Math.hypot(go, sway); p.phase += dt * v * 4.6; p.amp = v > 0.3 ? 0.4 : 0;
-    if ((q.cd -= dt) < 0 && d < REACH - 0.15) { q.swing = SWING; q.jab = Math.random() < 0.4; q.cd = q.rate * rand(0.75, 1.3) + 0.5; } keep(b, p);
+    p.pose = 0; if (Math.random() < dt * 0.4) q.side = -q.side; const near = FIT + 0.12, go = clamp((d - near) * 2.2, -1.4, 2.4), sway = q.side * (d < 2.6 ? 0.55 : 0.2); p.x += (ux * go - uy * sway) * dt; p.y += (uy * go + ux * sway) * dt; if (!me) { p.x += (b.x - p.x) * dt * 0.35; p.y += (b.y - p.y) * dt * 0.35; } const v = Math.hypot(go, sway); p.phase += dt * v * 4.6; p.amp = v > 0.3 ? 0.4 : 0;
+    if ((q.cd -= dt) < 0 && d < REACH - 0.15) { q.swing = SWING; q.blow = Math.random() < 0.35 ? 0 : 1 + Math.floor(Math.random() * 3); q.cd = q.rate * rand(0.75, 1.3) + 0.5; } keep(b, p);
   }
   function keep(b, p) { const d = D(p, b); if (d > R - 0.2) { p.x = b.x + (p.x - b.x) / d * (R - 0.2); p.y = b.y + (p.y - b.y) / d * (R - 0.2); } }
   const pickOne = b => { const l = crowd(b).filter(p => D(p, b) < R + 4 && ROUGH.includes(p.who)); return l.length ? pick(l) : null; };
-  function ready(p, o = {}) { Object.assign(p.brawl, { hp: 60, max: 60, dmg: 7, rate: 1.1, cd: rand(0.5, 1.2), swing: 0, jolt: 0, hits: 0, guard: 0, party: 0 }, o); p.party = 0; p.pose = 0; }
+  function ready(p, o = {}) { p.won = p.cover = 0; Object.assign(p.brawl, { hp: 60, max: 60, dmg: 7, rate: 1.1, cd: rand(0.5, 1.2), swing: 0, jolt: 0, hits: 0, guard: 0, party: 0 }, o); p.party = 0; p.pose = 0; }
   // two of them at it, till one's on the ground. the winner stays in
   function show(b, dt) {
     b.t -= dt; const [x, y] = b.f;
     if (b.phase === "talk") { if (b.t > 0) return; while (b.f.length < 2) { const p = pickOne(b); if (!p) return void (b.t = 1); ready(p); b.f.push(p); } b.f.forEach(p => { p.brawl.hp = Math.max(p.brawl.hp, 45); p.brawl.cd = rand(0.6, 1.3); }); b.phase = "spar"; loud(b, 0.6); }
     else if (b.phase === "spar") { if (!x || !y) { b.phase = "talk"; b.t = 1; return; } spar(b, x, y, dt); if (!y.down) spar(b, y, x, dt); const lost = x.down ? x : y.down ? y : null; if (lost) { b.f = b.f.filter(p => p !== lost); b.phase = "won"; b.t = 5; } }
-    else if (b.phase === "won") { const p = b.f[0]; if (p) { p.stance = 0; p.pose = b.t > 1.5 ? 2 : 0; p.jolt = undefined; p.amp = 0; } if (b.t <= 0) { b.phase = "talk"; b.t = 0.5; if (p && ++p.brawl.won > 2) b.f = []; } }
+    else if (b.phase === "won") { const p = b.f[0]; if (p) { p.stance = 0; p.pose = 0; p.cover = 0; p.won = b.t > 1.5 ? 1 : 0; p.jolt = undefined; p.amp = 0; } if (b.t <= 0) { b.phase = "talk"; b.t = 0.5; if (p && ++p.brawl.won > 2) b.f = []; } }
     if (b.phase === "spar" && Math.random() < dt * 0.07 && D(b, car) < 22) HUD.chat(pick(YELL), 2.4);
   }
 
@@ -168,22 +168,24 @@ const BRAWL = (() => {
     const [n, hp, dmg, rate, tall_, wide, , says] = FOES[round]; ready(p, { hp, max: hp, dmg, rate, cd: wait + 0.5 }); if (round) { p.tall = tall_; p.wide = wide; } b.f = [p]; b.phase = "you"; foe = p; grace = wait; HUD.toast(`${n}: "${says}"`, 3.2); show_(); loud(b, 0.7);
   }
   function show_() { meter = true; HUD.meter(FOES[round][0], Math.max(0, foe.brawl.hp / foe.brawl.max * 100)); }
-  function quit(why) { if (foe && foe.brawl) { foe.stance = foe.pose = 0; foe.jolt = undefined; } foe = null; if (meter) { meter = false; HUD.meter("", null); } player.stance = 0; player.jolt = undefined; if (why) HUD.toast(why, 3); }
+  function quit(why) { if (foe && foe.brawl) { foe.stance = foe.pose = 0; foe.jolt = undefined; } foe = null; if (meter) { meter = false; HUD.meter("", null); } late_ = null; player.stance = 0; player.jolt = undefined; if (why) HUD.toast(why, 3); }
   // you swung and it reached somebody. game.js asks this instead of hurt(), so there's no blood on it and no stars
-  function punch(p, a) {
-    const q = p.brawl, b = q.b, dx = Math.sin(a), dy = -Math.cos(a); if (p.down) return; if (!foe) { if (!can(b)) return; start(b, p); hit(b, p, 8, dx, dy); if (p !== b.f[0]) return; return show_(); } if (p !== foe) { q.jolt = 0; SFX.thud(p.x, p.y); p.x += dx * 0.25; p.y += dy * 0.25; if (Math.random() < 0.4) HUD.toast("wrong one. that's an innocent idiot.", 2); return; }
+  let late_ = null;      // it lands when your fist gets there, not when you hit the button
+  function punch(p, a) { if (!foe || p !== foe) return land(p, a); late_ = { p, a, t: FISTS.LAND / 2.7 }; }
+  function land(p, a) {
+    const q = p.brawl, b = q.b, dx = Math.sin(a), dy = -Math.cos(a); if (p.down) return; if (!foe) { if (!can(b)) return; start(b, p); hit(b, p, 8, dx, dy, player.blow); if (p !== b.f[0]) return; return show_(); } if (p !== foe) { q.jolt = 0; SFX.thud(p.x, p.y); p.x += dx * 0.25; p.y += dy * 0.25; if (Math.random() < 0.4) HUD.toast("wrong one. that's an innocent idiot.", 2); return; }
     if (q.guard > 0) { SFX.slap(p.x, p.y, 8); q.cd = Math.min(q.cd, 0.1); q.mad = 1; return; }      // a few quick ones and they cover up. hitting that does nothing but make them mad, and the next one hurts more. back up and wait
-    q.hits++; q.hitT = 1.3; const won = hit(b, p, 14 * rand(0.85, 1.2), dx, dy); shake = Math.max(shake, 2); if (won) return win(b); if (q.hits >= (round < 2 ? 3 : 2)) { q.hits = 0; q.guard = 1.3; q.cd = 0.45; } show_();
+    q.hits++; q.hitT = 1.3; const won = hit(b, p, 16 * rand(0.85, 1.2), dx, dy, player.blow); shake = Math.max(shake, 2); if (won) return win(b); if (q.hits >= (round < 2 ? 3 : 2)) { q.hits = 0; q.guard = 1.3; q.cd = 0.45; } show_();
   }
   function win(b) {
-    const cash = FOES[round][6]; quit(); b.f = []; streak++; GAME.pay(cash); SFX.cash(); player.hp = Math.min(100, player.hp + 25); round++;
+    const cash = FOES[round][6]; quit(); player.won = 2.6; b.f = []; streak++; GAME.pay(cash); SFX.cash(); player.hp = Math.min(100, player.hp + 25); round++;
     if (round >= FOES.length) { round = 0; b.phase = "champ"; b.t = 9; b.left = 0; loud(b, 1); SFX.win(); HUD.big("champ of the lot", "#ffd257", `${b.n}. $${cash}, and nobody will ever care`); return; }
     b.phase = "next"; b.t = 4.2; HUD.toast(`$${cash}, and somebody hands you a beer. step out if you're done. the next one's coming.`, 4);
   }
   // you got hit. their punches never kill you, the last one just turns the lights off
-  function ouch(b, p, n, dx, dy) {
+  function ouch(b, p, n, dx, dy, how = 1) {
     if (S().god) return; if (S().fed > 0) n *= 0.6; SFX.thud(player.x, player.y); { const d = D(player, b), in_ = d > R - 1.4; player.vx += in_ ? (b.x - player.x) / d * 4 : dx * 3; player.vy += in_ ? (b.y - player.y) / d * 4 : dy * 3; }      // near the edge the crowd shoves you back in
-    player.jolt = 0; env.hurt = Math.min(0.6, env.hurt + n * 0.02); shake = Math.max(shake, 5); loud(b, 0.2); if (player.hp - n > 6) { player.hp -= n; return; }
+    player.jolt = 0; player.took = how; env.hurt = Math.min(0.6, env.hurt + n * 0.02); shake = Math.max(shake, 5); loud(b, 0.2); if (player.hp - n > 6) { player.hp -= n; return; }
     player.hp = 6; out = 3.6; S().out = 1; quit(); player.down = 1; player.downT = 0; player.pose = 0; player.vx = player.vy = 0; player.a = Math.atan2(-dx, dy); b.phase = "won"; b.t = 5; b.f = [p]; loud(b, 1); HUD.big("knocked out", "#ffb03a", pick(["somebody's already looking through your pockets", "you had him. everybody saw it. he had you more.", "the pavement's warm at least"]), 3);
   }
   function wake() { const b = BARS.reduce((a, q) => D(q, player) < D(a, player) ? q : a), n = Math.min(SAVE.cash, 20); out = 0; S().out = 0; player.down = 0; if (S().dead || S().busted) return; player.hp = 55; const a = Math.atan2(b.door[1] - b.y, b.door[0] - b.x) + Math.PI; player.x = b.x + Math.cos(a) * (R + 3.4); player.y = b.y + Math.sin(a) * (R + 3.4); player.vx = player.vy = 0; HUD.fade(); if (n) GAME.pay(-n); HUD.toast(n ? `you came to by the curb. somebody took $${n} for gas.` : "you came to by the curb. they checked, you've got no money.", 4.5); left = true; }
@@ -195,7 +197,8 @@ const BRAWL = (() => {
     const s = S(); if (quiet()) { for (const b of BARS) if (b.phase) clear(b); return; }
     const jump = wasX !== null && Math.hypot(car.x - wasX, car.y - wasY) > 60; wasX = car.x; wasY = car.y;
     if (out > 0) { player.vx = player.vy = 0; if ((out -= dt / (s.slow || 1)) <= 0) wake(); }
-    if (player.jolt !== undefined) { player.jolt += dt / 0.3; if (player.jolt >= 1) player.jolt = undefined; }
+    if (player.jolt !== undefined) { player.jolt += dt / 0.3; if (player.jolt >= 1) player.jolt = undefined; } if (player.won > 0) player.won -= dt;
+    if (late_) { const { p, a } = late_, d = D(p, player); if (d > FIT && d < 2.2) { const k = Math.min(d - FIT, 3 * dt) / d; player.x += (p.x - player.x) * k; player.y += (p.y - player.y) * k; } if ((late_.t -= dt) <= 0) { late_ = null; if (p === foe && !p.down && d < 2.2) land(p, a); } }
     cur = null;
     for (const b of BARS) {
       const d = D(b, car); if (b.shut > 0) b.shut -= dt; if (d > 190) { if (b.phase) clear(b); continue; }
@@ -212,7 +215,7 @@ const BRAWL = (() => {
     const inside = car === player && D(b, player) < R - 0.7; if (!inside && D(b, player) > R + 0.6) left = false;
     if (foe && foe.brawl && foe.brawl.b === b) {
       if (!can(b)) { quit(); b.phase = "won"; b.t = 3; return; } if (D(b, player) > R + 3) { quit("you left. they're going to talk about that."); b.phase = "won"; b.t = 4; round = 0; return; }
-      grace -= dt; player.stance = 1; const q = foe.brawl; if (Math.hypot(player.vx, player.vy) < 7) { s.aimT = Math.max(s.aimT || 0, 0.12); face_(player, foe, dt * 10); } if (grace > 0) { face_(foe, player, dt * 6); foe.stance = 1; if (D(foe, b) > R - 0.4) walk(foe, b.x, b.y, 1.8, dt); else foe.amp = 0; } else { if (q.guard > 0) q.swing = q.swing > 0 ? q.swing : 0; spar(b, foe, player, dt); }
+      grace -= dt; player.stance = 1; player.mark = foe; const q = foe.brawl; if (Math.hypot(player.vx, player.vy) < 7) { s.aimT = Math.max(s.aimT || 0, 0.12); face_(player, foe, dt * 10); } if (grace > 0) { face_(foe, player, dt * 6); foe.stance = 1; if (D(foe, b) > R - 0.4) walk(foe, b.x, b.y, 1.8, dt); else foe.amp = 0; } else { if (q.guard > 0) q.swing = q.swing > 0 ? q.swing : 0; spar(b, foe, player, dt); }
       if (Math.random() < dt * 0.09) HUD.chat(pick(YELL), 2.2); return;
     }
     if (b.phase === "next") { b.t -= dt; if (!inside && D(b, player) > R + 0.4) { b.phase = "won"; b.t = 1.5; HUD.toast(`you're done. ${round} in a row.`, 3); round = 0; left = true; return; } if (b.t <= 0) { const p = pickOne(b); if (p && can(b)) next(b, p, 1.4); else b.t = 0.6; } return; }

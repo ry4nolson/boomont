@@ -219,6 +219,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
 - `crawdad.js` the crawfish guy and his stand
 - `plaza.js` pretty flat skate plaza, downtown
+- `hydrant.js` hot flash, the giant leopard print fire hydrant downtown
 - `shack.js` the shack out by the bayou, the signs, and aaron, who wants you gone
 - `tornado.js` the tornado, the music place on 11th hour. the building, the stage, the band and the crowd
 - `fraud.js` fraud park: the arena, the exhibit hall, the pavilion, the cattle barns and the fair
@@ -237,6 +238,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `goth.js` L, out front of the skate plaza
 - `skates.js` the roller skater, her skates and how she moves
+- `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
 - `ron.js` the mayor, his truck and his ribbons
 - `boards.js` the message boards over the interstate
@@ -768,6 +770,16 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 
 `node tools/gothcheck.js` walks up, listens, runs at L with a car, comes back at 3 in the morning, then takes the stairs, jumps the lip and knocks the whole plaza over. about 20 seconds. pictures: `plans/goth.jpg`, `plans/plaza.jpg`.
 
+## hot flash
+
+`web/hydrant.js`. a 24 foot leopard print fire hydrant on the corner of wall nut and mumbleberry, by the old fire station. there's a big spotted one on that corner of downtown for real. the leopard's ryan's idea. the name and the plaque are ours.
+
+- `turn` makes every round part of it. no color means spots, and the spots are one small picture that repeats, with the plaque in the leftover half.
+- it falls over like everything else, but it takes about 15 mph or leaning on it. `away` picks which way, so it never goes through the store behind it. anything you make with `loose` can have one of those, for something tall next to a wall.
+- the water when it breaks is the same as a little hydrant's, twice as much. that's `smash` in game.js.
+
+`node tools/hydrantcheck.js` bumps it slow, hits it fast, and knocks it over from 24 directions. about 15 seconds. picture: `plans/hydrant.jpg`.
+
 ## the skater
 
 `web/skates.js`. a woman on roller skates who goes around and around the block. there's one of her, on whichever of the seven routes you're closest to, 7 in the morning till 11 at night, never in the rain. she's made up, she isn't anybody real.
@@ -926,6 +938,8 @@ big brutus is the pizza place in the corner between them. somebody drove a car t
 lil' woozy's is on the end of a strip on felon, and poor decisions is a two story bar in a lot on mullet creek. after 8:45 at night there's a circle in the lot with 13 people around it and two of them fighting. stand there and watch, or walk in the circle (or hit somebody in it) and you're in. it's fists only, five of them in a row, each one tougher, and it pays $25 up to $250. they swing with a windup, so back up when you see it. hit them two or three times quick and they cover up, and hitting that just makes the next one hurt. lose and you wake up by the curb with 55 health and up to $20 lighter. it works with cops and missions off, and it's never a crime. a gunshot, a car in the circle or cops on you and everybody runs for about a minute. they go home at 3.
 
 all of it's `web/brawl.js`. who you fight and how hard they hit is `FOES`, the spots are `BARS`. anybody in the lot has `p.brawl`, and `hurt` in game.js turns them back into a regular person first, so guns and cars work like always. it's only on your screen, friends don't see your fight. `node tools/brawlcheck.js` watches one at both bars, wins five, loses one on purpose and scares everybody off, in under a minute. picture: `plans/bar-fights.jpg`.
+
+how it looks is `web/fists.js`, all worked out, no clips. put `stance` on somebody and they square up: one foot forward, hands by their chin, and each foot stays where it is on the ground till it's time to step. `blow` picks the punch (0 jab, 1 cross, 2 hook, 3 uppercut) and `BLOWS` is what each one does to the hips, chest and knees. `mark` is who they're fighting, that's how the fist knows where to go. getting hit is a spring, `took` is which punch it was, so the head goes the right way. your punches land when your fist gets there, not when you hit the button. a character with a ponytail gave their left fingers' bone to it, so `spare` in people.js gives those fingers the left toes' one, or they can't make a fist.
 
 calder west of old town (it's "colder" in the game) is built to look like the real one: one skinny lane each way, no curb, big oaks reaching over from both sides, a wall of vines and brush, then shops, then somebody's back fence, then woods again. `tools/calder.py` makes the road skinny, it runs after `loop.py`. the piece by the light at downleaux stays wide and the curb quits right after it. any road with `back` on it gets this treatment, and the two numbers say how far down calder each end is, in meters from the east. everything growing on it is in `web/calder.js`, in lists that go by that distance: `BRUSH`, `OAKS`, `FENCES`, `MYRTLE`. it stays out of driveways, side streets and lots by itself. the shops with the shingles, the white building with the porches, the red and white tower behind scratch-off city and the barriers on the little bridge are in there too. what's where along it is our guess. picture: `plans/calder.jpg`
 
