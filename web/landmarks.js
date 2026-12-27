@@ -49,7 +49,7 @@ const LANDMARKS = T => {
     // the bridge between port anger and grudge city. one tower each side of the river, and the loop's hanging off of it. span is where the cables land, one list for each edge
     "the grudge bridge"(b) {
       const { x, y: z, a, l, r } = b.span, top = 58, w = [Math.cos(a), Math.sin(a)], P = (s, y, o) => [x + w[0] * o * s, y, z + w[1] * o * s], col = [0.72, 0.74, 0.76]; for (const s of [-1, 1]) { beam(P(s, 0, 27), P(s, 30, 21), 3, col); beam(P(s, 30, 21), P(s, top, 9), 2.4, col); } beam(P(-1, 32, 21), P(1, 32, 21), 2, col); beam(P(-1, top - 1, 9.5), P(1, top - 1, 9.5), 2.2, col);
-      for (const [s, L] of [[-1, l], [1, r]]) { L.forEach(([u, v], i) => beam(P(s, top - 12 + Math.abs(i - 4.5) * 2, 13 - Math.abs(i - 4.5) * 0.7), [u, 7.6, v], 0.24, [0.9, 0.86, 0.5])); box(...P(s, top + 0.4, 9), 0.6, 0.8, 0.6, 0, "kit", NEON.red); }
+      for (const [s, L] of [[-1, l], [1, r]]) { L.forEach(([u, v], i) => { while (query(u, v, u, v, "segs").some(q => q.r.c <= 5 && Math.max(q.az, q.bz) > 4.6 && segDist2(u, v, q.ax, q.ay, q.bx, q.by) < (q.r.w / 2 + 0.6) ** 2)) { u += w[0] * s * 0.5; v += w[1] * s * 0.5; } beam(P(s, top - 12 + Math.abs(i - 4.5) * 2, 13 - Math.abs(i - 4.5) * 0.7), [u, 7.6, v], 0.24, [0.9, 0.86, 0.5]); }); box(...P(s, top + 0.4, 9), 0.6, 0.8, 0.6, 0, "kit", NEON.red); }
     },
     "bridge leg"() {},
     // and its water tower, the golf ball kind, all white
