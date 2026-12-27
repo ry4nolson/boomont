@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 27, 2026
+
+- new job out past town: beeline. a bee truck tipped over in grudge city. grab the hives and get them around 409 to the beekeeper in slumbertown with two million bees behind you. stay over 55. if you already won, you still won, there's just one more now.
+
 ## december 26, 2026
 
 - there's a giant fire hydrant downtown, on wall nut and mumbleberry. 24 feet tall, leopard print, named hot flash. it falls over if you hit it hard enough, and then there's water.

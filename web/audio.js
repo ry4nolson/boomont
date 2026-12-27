@@ -2,7 +2,7 @@
 // every one of them also has a made up version in here from before, and that's what you hear until the recording's loaded, or if it never does.
 "use strict";
 const SFX = (() => {
-  let ac = null, master, fx, music, duck, noiseBuf, eng = null, ufo_ = null, loops = {}, sirens = [], muted = false;
+  let ac = null, master, fx, music, duck, noiseBuf, eng = null, ufo_ = null, bees_ = null, loops = {}, sirens = [], muted = false;
   const now = () => ac.currentTime;
   function start() {
     if (ac) { if (ac.state === "suspended") ac.resume(); return; }
@@ -96,6 +96,12 @@ const SFX = (() => {
       if (!ac) return; if (!ufo_) { if (k < 0.01) return; const g = ac.createGain(), b = ac.createGain(), p = ac.createStereoPanner(), o = [["sine", 52], ["sine", 78.6], ["triangle", 104.8]].map(([w, f], i) => { const q = ac.createOscillator(), h = ac.createGain(); q.type = w; q.frequency.value = f; h.gain.value = [0.5, 0.3, 0.12][i]; q.connect(h).connect(g); q.start(); return q; }), s = ac.createOscillator(); s.type = "sine"; g.gain.value = b.gain.value = 0; s.connect(b).connect(p); g.connect(p).connect(fx); s.start(); ufo_ = { g, b, p, o, s }; }
       const t = now(), q = at(x, y, 34), w = U.uT.value; ufo_.g.gain.setTargetAtTime(k * q.v * (0.5 + 0.12 * Math.sin(w * 5.2)), t, 0.08); ufo_.b.gain.setTargetAtTime(k * q.v * beam * 0.1, t, 0.12); ufo_.p.pan.setTargetAtTime(q.p, t, 0.1); ufo_.s.frequency.setTargetAtTime(520 + 150 * Math.sin(w * 1.3) + 60 * Math.sin(w * 3.1) + 14 * Math.sin(w * 36), t, 0.03);
       if (k < 0.01 && ufo_.g.gain.value < 0.002) { for (const o of [...ufo_.o, ufo_.s]) o.stop(); ufo_ = null; }
+    },
+    // bees. a lot of small motors that don't agree, and it goes up when they're mad. k is how loud, 0 turns it off
+    bees(k, x, y) {
+      if (!ac) return; if (!bees_) { if (k < 0.01) return; const g = ac.createGain(), b = ac.createBiquadFilter(), p = ac.createStereoPanner(), o = [186, 211, 229, 252].map(f => { const q = ac.createOscillator(), h = ac.createGain(); q.type = "sawtooth"; q.frequency.value = q.f = f; h.gain.value = 0.25; q.connect(h).connect(b); q.start(); return q; }); b.type = "bandpass"; b.frequency.value = 620; b.Q.value = 0.8; g.gain.value = 0; b.connect(g).connect(p).connect(fx); bees_ = { g, p, o }; }
+      const t = now(), q = k < 0.01 ? { v: 0, p: 0 } : at(x, y, 20), w = U.uT.value; bees_.g.gain.setTargetAtTime(k * q.v * 0.2, t, 0.1); bees_.p.pan.setTargetAtTime(q.p, t, 0.1); bees_.o.forEach((o, i) => o.frequency.setTargetAtTime(o.f * (0.92 + k * 0.22) + 9 * Math.sin(w * (5.3 + i * 1.7) + i * 2), t, 0.04));
+      if (k < 0.01 && bees_.g.gain.value < 0.002) { for (const o of bees_.o) o.stop(); bees_ = null; }
     },
     // one of them talking. clicks and a little wet warble
     grey(p) { if (limit("gy", 350)) return; play(p.x, p.y, 13, (o, t) => { const n = 3 + Math.random() * 5 | 0; for (let i = 0; i < n; i++) { const f = 700 + Math.random() * 900, d = t + i * (0.05 + Math.random() * 0.05); tone(o, d, 0.05, "sine", f, f * (Math.random() < 0.5 ? 1.7 : 0.6), 0.16); burst(o, d, 0.025, "bandpass", 2200 + f, 1500, 0.22, 5); } }); },

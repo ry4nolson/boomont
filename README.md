@@ -154,7 +154,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - paint shops clear your stars. pawn shops sell guns, four of them, the blue dots with a pistol on the map. both sit where osm says those businesses are. the pawn shops are on the map with cops off too, and tell you to turn on "cops and missions" if you stop at one. `node tools/guncheck.js` tests that.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
-- twelve missions. eight come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage. action shots, past due, clean getaway and bad hair day are made up. how they work is under "the missions".
+- thirteen missions. nine come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage, beeline. action shots, past due, clean getaway and bad hair day are made up. how they work is under "the missions".
 - three radio stations with real songs, and real recordings of engines, tires, sirens, crashes and rain.
 
 ## the code
@@ -214,6 +214,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `wear.js` ryan's shirts and shorts
 - `cats.js` the cats that live at three of the houses
 - `cows.js` the cows in the pen at NotOK
+- `bees.js` the swarm in the mission beeline
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
@@ -1075,14 +1076,23 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 - **what it says on screen:** on a phone the clock and the meter share a line up top, and the radio, the job and little messages stack under them. the radio is one line at a time there, like subtitles, in step with the recording (`oneLine` in hud.js). a computer gets the whole call at once. a job over 45 letters goes away after ten seconds of driving (`objFade` in hud.js). stop, or open the menu, and it's back.
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
 
-`node tools/missioncheck.js` has a robot play all twelve start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+`node tools/missioncheck.js` has a robot play all thirteen start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+
+### beeline
+
+the one out past town. a truck full of hives tipped over in grudge city, you pick up the four that fell off and take them the long way around 409 to a beekeeper in slumbertown with two million bees behind you. `run(m)` is in missions.js, the swarm is `web/bees.js`: about 240 bees strung out along where you just drove, closer the madder they get. picture: `plans/beeline.jpg`.
+
+- it says 55. the bees really start catching you a little under that (`LOOP`, meters a second), and a lot slower on ramps and in town. `m.need` is how fast you've got to go right now, `m.sting` is the meter. slower than that and it fills, faster and it drains quick.
+- traffic's thinned way down for it (`thin`). with normal traffic two trucks side by side at 40 is a loss and there's nothing you can do about it.
+- the robot follows the orange line on this one instead of the middle of the route, since the loop's got a lot of road work in the way.
+- there's one cop. he doesn't last.
 
 ### getting called, and winning
 
 `web/nudge.js` pushes you at the jobs one at a time, in the order they're in `DEFS`. drive around for 45 seconds and somebody calls: a line on the screen and a "take the job" button that turns on cops and missions if they're off and puts you right on it. t and d-pad up work too. you have to be stopped to take it. while you're rolling the button's only a sign, and on a phone a thumb goes right through it. parked, it stays out of the steering side (`walls` in pops.js). same for "try again" and "start". `node tools/startcheck.js` taps all of it on four phone sizes, about a minute. ignore it and it waits 3 minutes, then 6, then 9, up to 10. finish one and the next one calls right away. a call never puts a gps line on the road, that's only for places you picked on the map. blow the same one three times and somebody else calls first. it's in the pause menu too, "next job".
 
 - who's calling is `call` on the mission. every new one needs it.
-- do them all and you win: `win()` puts you back in the lot where you started with a crowd and fireworks. `SAVE.won` is how many missions there were when you won, so adding a mission means there's one more to do and then you win again. "watch the ending again" is in the pause menu.
+- do them all and you win: `win()` puts you back in the lot where you started with a crowd and fireworks. `SAVE.won` is how many missions there were when you won, so adding a mission means there's one more to do and then you win again. what you already won stays won. "watch the ending again" is in the pause menu from the first win on.
 - `hooks.won` runs when the win screen closes. push a function on it to add something after. it gets true the first time and false on a rewatch.
 - the crowd is everybody in the crew plus random townspeople. picture: `plans/you-win.jpg`.
 

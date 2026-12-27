@@ -29,7 +29,7 @@ const NUDGE = (() => {
   // back in the lot where you started, everybody you know behind you and fireworks over downtown
   const AT = { x: 78, y: 285 }, COLS = [[5, 1.2, 0.5], [5, 3.2, 0.7], [0.9, 4.4, 1.5], [1.1, 2.4, 5.5], [4.6, 1.2, 4.4], [4.5, 4.2, 3.6]];
   function win() {
-    if (show || S.state !== "play") return; const first = !(SAVE.won >= MISSIONS.list.length), n = MISSIONS.list.length; if (S.mount) CREW.off(); if (car !== player) GAME.leave(true); GAME.clearHeli(); GAME.setStars(0); HUD.clearWay(); HUD.openMap(false);
+    if (show || S.state !== "play") return; const n = MISSIONS.list.length, first = all() && !(SAVE.won >= n); if (S.mount) CREW.off(); if (car !== player) GAME.leave(true); GAME.clearHeli(); GAME.setStars(0); HUD.clearWay(); HUD.openMap(false);
     if (first) { SAVE.won = n; GAME.pay(409); save(); }
     const near = o => Math.hypot(o.x - AT.x, o.y - AT.y) < 26; for (let i = people.length - 1; i >= 0; i--) if (near(people[i]) && !people[i].away && !people[i].crew && people[i] !== player) people.splice(i, 1); for (let i = cars.length - 1; i >= 0; i--) if (near(cars[i]) && !cars[i].away) cars.splice(i, 1);
     // the crew's up front, townspeople fill in behind them
@@ -38,7 +38,7 @@ const NUDGE = (() => {
       const p = makePerson(x, y, { z: groundAt(x, y).z, a: Math.PI + rand(-0.2, 0.2), crew: 1, ...(mid || {}) }); people.push(p); return { p, x, y, r: Math.random() * TAU };
     });
     const was = {}; for (const k of ["hour", "cloudy", "rain", "wet", "flood", "flash", "grey", "forced", "floodTo"]) was[k] = env[k]; show = { t: 0, was, crowd, first, sky: [], next: 0.6, roar: 0 };
-    $("w-t").textContent = `all ${n} jobs. boomont's yours. nobody else wanted it.`; $("w-p").textContent = `the county sent $409. that was the whole budget.`; $("won").className = ""; $("won").hidden = false; $("hud").hidden = true; HUD.toast("", 0.01); HUD.fade(); SFX.clear(); SFX.win(); title();
+    $("w-t").textContent = `all ${first ? n : SAVE.won} jobs. boomont's yours. nobody else wanted it.`; $("w-p").textContent = `the county sent $409. that was the whole budget.`; $("won").className = ""; $("won").hidden = false; $("hud").hidden = true; HUD.toast("", 0.01); HUD.fade(); SFX.clear(); SFX.win(); title();
   }
   function party(dt) {
     const w = show, was = w.t; w.t += dt; Object.assign(env, { hour: 21.7, cloudy: 0, rain: 0, wet: 0, flood: 0, flash: 0, grey: 0, hurt: 0, forced: null, floodTo: 0 });
@@ -71,8 +71,10 @@ const NUDGE = (() => {
 
   // the pause menu and the title
   const word = () => all() ? "you won. all of them." : `${done()} of ${MISSIONS.list.length} missions`;
-  function menu() { const d = next(), b = $("b-job"); b.hidden = !!MISSIONS.cur || !!TOWNS.start || !d && !SAVE.won; b.textContent = d ? `next job: ${d.name}` : "watch the ending again"; }
-  $("b-job").onclick = () => { MAIN.pause(false); if (next()) return go(); const why = MAIN.busy(); if (why) HUD.toast(why); else win(); };
+  function menu() { const d = next(), b = $("b-job"); const busy = !!MISSIONS.cur || !!TOWNS.start; b.hidden = busy || !d; $("b-end").hidden = busy || !SAVE.won; if (d) b.textContent = `next job: ${d.name}`; }
+  $("b-job").onclick = () => { MAIN.pause(false); go(); };
+  // it's yours once you've won, even with a new job out there you haven't done
+  $("b-end").onclick = () => { MAIN.pause(false); const why = MAIN.busy(); if (why) HUD.toast(why); else win(); };
   function title() { if (SAVE.won) $("t-say").textContent = "you won. it's still your town. go drive around."; }
   hooks.ready.push(title);
   return { next, go, win, over, key, menu, get word() { return word(); }, flop(d) { flops[d.id] = (flops[d.id] || 0) + 1; }, soon(s) { if (!up) rest(s); }, take() { return up > 0 ? go() : false; }, get on() { return !!show; }, get line() { const d = up > 0 && clear() ? next() : null; return d ? "take the job: " + d.name : ""; } };

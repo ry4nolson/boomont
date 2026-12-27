@@ -273,6 +273,8 @@ function propGeometry(kind) {
     for (const z of [-0.042, 0.042]) letters(m, "STOP", 0, 2.225, z, 0.25, P.white);
   }
   if (kind === "crate") { m.box(0, 0, 0, 0.9, 0.7, 0.7, P.wood); m.box(0, 0.7, 0, 0.94, 0.05, 0.74, P.trim); m.box(0, 0.2, 0, 0.94, 0.08, 0.74, P.trim); }
+  // a beehive. white boxes, a lid that's too big, and a slot for the front door
+  if (kind === "hive") { m.box(0, 0, 0, 0.62, 0.3, 0.74, P.paint); m.box(0, 0.31, 0, 0.62, 0.3, 0.74, P.paint); m.box(0, 0.62, 0, 0.7, 0.07, 0.82, P.chrome); m.box(0, 0.02, -0.375, 0.34, 0.05, 0.02, P.black); for (const k of [-1, 1]) for (const y of [0.17, 0.48]) m.box(k * 0.315, y, 0, 0.02, 0.04, 0.2, P.black); }
   // a gallon of something. cap, handle, a label with one word on it
   if (kind === "jug") { m.box(0, 0, 0, 0.3, 0.3, 0.24, P.paint); m.box(0, 0.3, 0, 0.24, 0.05, 0.19, P.paint); m.cyl(0, 0.37, 0, 0.055, 0.08, "y", P.paint, 10); m.cyl(0, 0.425, 0, 0.065, 0.045, "y", P.tail, 10); m.box(0, 0.07, 0, 0.31, 0.15, 0.25, P.yellow); m.box(0.13, 0.33, 0, 0.05, 0.09, 0.05, P.paint); }
   if (kind === "spool") { m.cyl(0, 0.5, 0, 0.32, 0.7, "x", P.yellow, 14); for (const k of [-0.36, 0.36]) m.cyl(k, 0.5, 0, 0.5, 0.06, "x", P.wood, 14); }
