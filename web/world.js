@@ -331,7 +331,7 @@ const WORLD = (() => {
     else if (!r.o && (r.c <= 4 || mall)) { const e = r.med ? streets.MED + 0.2 : 0.17; line(d0, d1, e, 0.07, YEL); line(d0, d1, -e, 0.07, YEL); }
     if (r.c <= 1 || r.c === 5) {
       // where an exit's got a lane of its own beside the loop (aux in map.json) the line between them is short and fat, so you can tell you're allowed over it. every 9 m, 3 of them painted
-      if (r.up && r.o) for (let k = Math.floor(d0 / 9), a, b; a = Math.max(d0, k * 9), k * 9 < d1; k++) { b = Math.min(d1, k * 9 + 9); if (b - a < 0.05) continue; if (exitLane(...at((a + b) / 2, half - 0.35))) line(k * 9, k * 9 + 3, half - 0.35, 0.17, WHT); else line(a, b, half - 0.35, 0.08, WHT); } else line(d0, d1, half - 0.35, 0.08, WHT);
+      if (r.o && (r.up || r.hooked)) for (let k = Math.floor(d0 / 9), a, b; a = Math.max(d0, k * 9), k * 9 < d1; k++) { b = Math.min(d1, k * 9 + 9); if (b - a < 0.05) continue; if (exitLane(...at((a + b) / 2, half - 0.35))) line(k * 9, k * 9 + 3, half - 0.35, 0.17, WHT); else line(a, b, half - 0.35, 0.08, WHT); } else line(d0, d1, half - 0.35, 0.08, WHT);
       const cut = r.aux ? r.aux[0] < 60 ? [r.aux[1], 1e9] : [-1, r.aux[0]] : [-1, 1e9]; line(Math.max(d0, cut[0]), Math.min(d1, cut[1]), -half + 0.35, 0.08, r.o ? YEL : WHT);
     }
     const dash = off => { for (let k = Math.floor(d0 / 12); k * 12 < d1; k++) line(k * 12, k * 12 + 3.2, off, 0.075, WHT); };
