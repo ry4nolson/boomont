@@ -107,7 +107,7 @@ const SUIT = (() => {
       if (hand > 76) keep[i] = 1; else if (b === 5 || b === 4) keep[i] = Math.abs(x - mx) < 0.14 && y > my - 0.15 && y < my + 0.14 && z > mz - 0.03 ? 1 : 0;
       else if (b > 15 && y < knee) { const o = b < 20 ? 16 : 20, t = clamp((J(o + 1, 1) - y) / (J(o + 1, 1) - J(o + 2, 1) || 1), 0, 1); keep[i] = b === o + 3 || Math.hypot(x - J(o + 1, 0) - (J(o + 2, 0) - J(o + 1, 0)) * t, z - J(o + 1, 2) - (J(o + 2, 2) - J(o + 1, 2)) * t) < 0.13 || b === o + 2 ? 1 : 0; } }
     const X = G.index.array; for (let i = 0; i < X.length; i += 3) if (keep[X[i]] && keep[X[i + 1]] && keep[X[i + 2]]) ix.push(X[i], X[i + 1], X[i + 2]);
-    const g = new THREE.BufferGeometry(); for (const k in A) if (!A[k].isInstancedBufferAttribute) g.setAttribute(k, A[k]); g.setIndex(new THREE.BufferAttribute(new Uint16Array(ix), 1)); g.boundingSphere = G.boundingSphere; const q = m[at] = inst(g, was.material, 9, [["iRow", 2], ["iShirt", 3], ["iPants", 3], ["iHair", 3], ["iHat", 3]]); q.customDepthMaterial = shadow; return q;
+    const g = new THREE.BufferGeometry(); for (const k in A) if (!A[k].isInstancedBufferAttribute) g.setAttribute(k, A[k]); g.setIndex(new THREE.BufferAttribute(new Uint16Array(ix), 1)); g.boundingSphere = G.boundingSphere; const q = m[at] = inst(g, was.material, 9, [["iRow", 4], ["iShirt", 3], ["iPants", 3], ["iHair", 3], ["iHat", 3]]); q.customDepthMaterial = shadow; return q;
   }
   // somebody's model went away (they're only around when they're close), so theirs goes too
   function drop(P) { const l = made.get(P); if (l) for (const m of l) if (m) { m.parent.remove(m); m.geometry.dispose(); m.dispose(); } made.delete(P); }

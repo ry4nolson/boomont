@@ -120,7 +120,7 @@ const NPC = (() => {
       const i = Math.floor(Math.random() * n), d = Math.random() < 0.5 ? 1 : -1, a = makePerson(0, 0, { walk: 1, r, i: d === 1 ? i : i + 1, d, s: 0, side: Math.random() < 0.5 ? 1 : -1 }); if (env.hour > 6 && env.hour < 21 && Math.random() < 0.13) a.dog = { roll: Math.random() };      // the rest is in dogs.js
       a.s = Math.random() * segDir(r, a.i, a.d)[2]; const [x, y, fx, fy] = trackPoint(a); if ((!warm && inView(x, y, 6)) || Math.hypot(x - camX, y - camY) > 260 || people.some(q => Math.abs(q.x - x) < 3 && Math.abs(q.y - y) < 3)) continue;
       if (!warm && !hiddenSpot(x, y, 6)) { if (--looks) continue; return; }
-      a.x = x; a.y = y; a.a = Math.atan2(fx, -fy); people.push(a); return;
+      a.x = x; a.y = y; a.a = Math.atan2(fx, -fy); people.push(GUESTS.cast(a)); return;
     }
   }
   // parked cars come from the driveways and stalls the world builder laid out
