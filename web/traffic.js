@@ -297,7 +297,8 @@ const TRAFFIC = K => {
     a.pitch += (clamp(a.acc * 0.0035, -0.026, 0.018) - a.pitch) * Math.min(1, dt * 5); a.roll += (clamp(yaw * a.v * 0.007, -0.035, 0.035) * (a.spec.two ? 0 : 1) - a.roll) * Math.min(1, dt * 5); a.bob = 0;
     a.vx = (a.x - ox) / dt; a.vy = (a.y - oy) / dt;
     // blinkers, a few seconds before the turn. about one in seven down here doesn't bother
-    let sig = 0; if (a.temper < 0.85) { for (let j = a.cur; j < a.legs.length; j++) { if (P.start[j + 1] - sf > 14 + a.v * 3) break; if (a.legs[j].turn) { sig = a.legs[j].turn; break; } } if (!sig && a.cur && a.legs[a.cur - 1].turn && a.s - P.start[a.cur] < 5) sig = a.legs[a.cur - 1].turn; if (!sig && (a.blink || a.around)) sig = a.around ? Math.sign(a.to) : a.blink; } if (a.laneT < 0.1 && Math.abs(a.sh) < 0.5) a.blink = 0; a.sig = rush ? 0 : a.nuts === "lost" ? a.wrong : sig;
+    let sig = 0; if (a.temper < 0.85) { const T = a.cur && a.legs[a.cur - 1].turn, l = a.legs[a.cur]; if (T && a.s - P.start[a.cur] < 25 && Math.abs(angDiff(Math.atan2(l.fx, -l.fy), a.a)) > 0.14) sig = T;      // finish this one before you say anything about the next one
+      if (!sig) for (let j = a.cur; j < a.legs.length; j++) { if (P.start[j + 1] - sf > 14 + a.v * 3) break; if (a.legs[j].turn) { sig = a.legs[j].turn; break; } } if (!sig && (a.blink || a.around)) sig = a.around ? Math.sign(a.to) : a.blink; } if (a.laneT < 0.1 && Math.abs(a.sh) < 0.5) a.blink = 0; a.sig = rush ? 0 : a.nuts === "lost" ? a.wrong : sig;
     return true;
   }
   // around a wreck, or somebody parked in the road. never into a car coming the other way

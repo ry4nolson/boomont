@@ -7,16 +7,16 @@ const BIKES = (() => {
   const both = f => { for (const k of [1, -1]) f(k); };
   // what steers does it around a line that leans back, like real forks. shaders.js knows the same slant. hub is the bottom of that line
   const RAKE = [0.891, 0.454], KIND = {
-    dirtbike: { hub: [0, 0.35, -0.74], rear: [0, 0.33, 0.74], grip: [0.35, 1.215, -0.235], peg: [0.2, 0.40, 0.17], sit: [0, 0.965, 0.22], bar: 0.93, top: 0.42, lean: 0.78, wheelie: 0.72, lamp: [0.98, -0.62], tail: [0.93, 1.03] },
-    quad: { hub: [0, 0.44, -0.55], rear: [0, 0.27, 0.6], grip: [0.35, 1.085, -0.16], peg: [0.31, 0.36, 0.06], sit: [0, 0.80, 0.27], bar: 0.62, top: 0.34, lean: 0, wheelie: 0.5, lamp: [0.72, -0.94], tail: [0.72, 0.93] },
+    dirtbike: { hub: [0, 0.35, -0.74], rear: [0, 0.33, 0.74], grip: [0.35, 1.215, -0.235], peg: [0.2, 0.40, 0.17], sit: [0, 0.965, 0.22], bar: 0.93, top: 0.42, lean: 0.78, wheelie: 0.72 },
+    quad: { hub: [0, 0.44, -0.55], rear: [0, 0.27, 0.6], grip: [0.35, 1.085, -0.16], peg: [0.31, 0.36, 0.06], sit: [0, 0.80, 0.27], bar: 0.62, top: 0.34, lean: 0, wheelie: 0.5 },
     // feet out front, laid back, nose stays down. sits: nobody stands up on one of these
-    possum: { hub: [0, 0.33, -0.86], rear: [0, 0.32, 0.76], grip: [0.40, 1.27, -0.12], peg: [0.26, 0.31, -0.40], sit: [0, 0.70, 0.33], bar: 0.84, top: 0.4, lean: 0.55, wheelie: 0, sits: 1, lamp: [0.80, -0.75], tail: [0.62, 1.05] },
+    possum: { hub: [0, 0.33, -0.86], rear: [0, 0.32, 0.76], grip: [0.40, 1.27, -0.12], peg: [0.26, 0.31, -0.40], sit: [0, 0.70, 0.33], bar: 0.84, top: 0.4, lean: 0.55, wheelie: 0, sits: 1 },
     // folded up over the tank
-    badidea: { hub: [0, 0.30, -0.70], rear: [0, 0.31, 0.66], grip: [0.31, 0.90, -0.30], peg: [0.19, 0.42, 0.34], sit: [0, 0.80, 0.30], bar: 0.66, top: 0.4, lean: 0.85, wheelie: 0.6, sits: 1, hunch: 0.88, lamp: [0.78, -0.86], tail: [0.86, 0.98] },
+    badidea: { hub: [0, 0.30, -0.70], rear: [0, 0.31, 0.66], grip: [0.31, 0.90, -0.30], peg: [0.19, 0.42, 0.34], sit: [0, 0.80, 0.30], bar: 0.66, top: 0.4, lean: 0.85, wheelie: 0.6, sits: 1, hunch: 0.88 },
     // knees together, feet flat on the floor
-    scooter: { hub: [0, 0.215, -0.66], rear: [0, 0.215, 0.56], grip: [0.30, 0.985, -0.22], peg: [0.11, 0.275, -0.16], sit: [0, 0.725, 0.36], bar: 0.80, top: 0.5, lean: 0.55, wheelie: 0, sits: 1, lamp: [0.86, -0.42], tail: [0.62, 0.86] },
+    scooter: { hub: [0, 0.215, -0.66], rear: [0, 0.215, 0.56], grip: [0.30, 0.985, -0.22], peg: [0.11, 0.275, -0.16], sit: [0, 0.725, 0.36], bar: 0.80, top: 0.5, lean: 0.55, wheelie: 0, sits: 1 },
     // knees up around your ears
-    minibike: { hub: [0, 0.19, -0.43], rear: [0, 0.19, 0.43], grip: [0.29, 0.86, -0.08], peg: [0.22, 0.20, 0.02], sit: [0, 0.555, 0.24], bar: 0.70, top: 0.5, lean: 0.6, wheelie: 0.7, sits: 1, lamp: [0.64, -0.36], tail: [0.50, 0.55] },
+    minibike: { hub: [0, 0.19, -0.43], rear: [0, 0.19, 0.43], grip: [0.29, 0.86, -0.08], peg: [0.22, 0.20, 0.02], sit: [0, 0.555, 0.24], bar: 0.70, top: 0.5, lean: 0.6, wheelie: 0.7, sits: 1 },
   };
   // nobody rides in their church clothes
   const ROUGH = ["tee", "tee", "gym", "gym", "overall", "stripes", "long", "jeans", "shorts"], DRESS = { dirtbike: ROUGH, quad: ROUGH, minibike: ROUGH, possum: ["dad", "jeans", "jeans", "overall", "tee", "long"], badidea: ["tee", "gym", "long", "track", "jeans"], scooter: ["polo", "plant", "stripes", "sunday", "tank", "shorts", "tee", "suit"] };
