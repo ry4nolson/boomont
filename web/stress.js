@@ -114,7 +114,7 @@ const STRESS = (() => {
     const v = cars.find(c => c.keep && c.type === "ratrod") || makeVehicle("ratrod", player.x, player.y, player.a, { keep: 1 }); if (!cars.includes(v)) cars.push(v); Object.assign(v, { away: 0, driver: 0 }); player.x = v.x; player.y = v.y; GAME.enterNow(v);
   }
   function warmUp() {
-    const c = R3.renderer.getContext(); gl = c; ext = c.getExtension("EXT_disjoint_timer_query_webgl2"); SAVE.quality = "fixed"; SAVE.crime = false; R3.allCars(); $("help").hidden = true; DEF = touch.on ? 1 : 0; MAIN.setLevel(DEF);
+    const c = R3.renderer.getContext(); gl = c; ext = c.getExtension("EXT_disjoint_timer_query_webgl2"); SAVE.quality = "fixed"; SAVE.crime = false; R3.allCars(); $("help").hidden = true; DEF = FIT.level(touch.on ? 1 : 0); MAIN.setLevel(DEF);
     R3.renderer.domElement.addEventListener("webglcontextlost", () => notes_ ? told(notes_, "the graphics chip quit, the browser didn't") : stop_("the graphics chip gave up and quit. that's worth knowing, so tell me what was on the screen when it happened."));
   }
   // how often the screen refreshes. timed before the game's drawing anything heavy, or a slow frame looks like a slow screen
@@ -230,7 +230,7 @@ const STRESS = (() => {
 
   // ---------------------------------------------------------------- what to send back
   function about() {
-    const dbg = gl.getExtension("WEBGL_debug_renderer_info"), chip = gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER), ua = navigator.userAgent, os = /Android/.test(ua) ? "android" : /iPhone|iPad/.test(ua) ? "ios" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : "something else", name = /; wv\)|Version\/4\.0 Chrome/.test(ua) ? "the browser inside another app, chrome " + (ua.match(/Chrome\/(\d+)/) || [])[1] : /Firefox\/(\d+)/.test(ua) ? "firefox " + RegExp.$1 : /Edg\w*\/(\d+)/.test(ua) ? "edge " + RegExp.$1 : /SamsungBrowser\/(\d+)/.test(ua) ? "samsung's browser " + RegExp.$1 : /Chrome\/(\d+)/.test(ua) ? "chrome " + RegExp.$1 : /Safari/.test(ua) ? "safari" : "no idea which browser";
+    const dbg = gl.getExtension("WEBGL_debug_renderer_info"), chip = gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER), ua = navigator.userAgent, os = FIT.ios ? "ios" : /Android/.test(ua) ? "android" : /iPhone|iPad/.test(ua) ? "ios" : /Mac/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : "something else", name = /; wv\)|Version\/4\.0 Chrome/.test(ua) ? "the browser inside another app, chrome " + (ua.match(/Chrome\/(\d+)/) || [])[1] : /Firefox\/(\d+)/.test(ua) ? "firefox " + RegExp.$1 : /Edg\w*\/(\d+)/.test(ua) ? "edge " + RegExp.$1 : /SamsungBrowser\/(\d+)/.test(ua) ? "samsung's browser " + RegExp.$1 : /Chrome\/(\d+)/.test(ua) ? "chrome " + RegExp.$1 : /Safari/.test(ua) ? "safari" : "no idea which browser";
     const hz = hz_ < 99 ? Math.round(1000 / hz_) : 0;
     return [`${os}, ${name}${framed ? ", inside a page" : ""}`, chip, `${innerWidth}x${innerHeight}, pixel ratio ${r1(devicePixelRatio)}, ${hz ? `screen about ${hz} hz` : "couldn't tell how fast the screen is"}, graphics on ${LEVELS[DEF]}${typeof AWAKE === "undefined" ? "" : `, keep awake: ${AWAKE.how}`}`];
   }
