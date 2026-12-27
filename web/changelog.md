@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- on loop 409 the exit box quit telling you "take this one" at exits your directions go right past. a little nudge to the right won't pull you off at those either.
 - what's new doesn't sit on top of the name of the game on the first screen anymore, and neither does the full screen button.
 - with your phone upright, the sign for the next turn shows up when it's supposed to. one long street name and it'd quit on you for the rest of the drive.
 - trash cans and patio umbrellas don't change color when you back away from them.

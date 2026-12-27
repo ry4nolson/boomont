@@ -35,6 +35,21 @@ function aim(kind) {
   await p.evaluate(() => MAIN.setCam(2)); const on = [0, 0]; for (const kind of ["spot", "job"]) { if (!await p.evaluate(aim, kind)) continue; const n = await p.evaluate(() => { let n = 0, up = 0; for (let i = 0; i < 90; i++) { car.vx = Math.sin(car.a) * 9; car.vy = -Math.cos(car.a) * 9; __k.step(1); if (!__seen()) continue; up++; const t = $("turn").getBoundingClientRect(); if ([GUIDE.me(), ...[...document.querySelectorAll("#tc button, #radar, #speedo")].map(e => e.getBoundingClientRect())].some(b => b && b.right - b.left > 0 && Math.min(t.right, b.right) - Math.max(t.left, b.left) > 6 && Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top) > 6)) n++; } return [up, n]; }); on[0] += n[0]; on[1] += n[1]; await pic("behind-" + kind); }
   // one long street name used to be too wide to fit, and then nothing fit after it either
   await p.evaluate(aim, "spot"); const fit = await p.evaluate(() => ["martin luther king jr. parkway", "colder avenue"].map(to => { for (const t of GUIDE.path.turns) t.to = to; __k.step(12); return __seen(); })); say("behind the car, a long street name fits, and so does the next one", fit[0] && fit[1], fit); await pic("behind-long");
+  // the exit box on loop 409 has to agree with the directions. half of these go down the ramp, half go further around the loop. road work can send you some other way, so go by the route and not by where it ends
+  const box = await p.evaluate(() => {
+    if (MISSIONS.cur) MISSIONS.fail("no");
+    const loop = MAP.roads.filter(r => r.x === "loop" && r.c === 0), next = new Map(loop.map(r => [r.p[0] + "," + r.p[1], r])), bad = [], n = [0, 0];
+    for (const r of loop) {
+      const [x, y, X, Y] = r.p, a = Math.atan2(X - x, y - Y); MAIN.warp(x, y); Object.assign(car, { x, y, z: r.z[0], a, vx: Math.sin(a) * 20, vy: -Math.cos(a) * 20, av: 0 }); HUD.setPick(null); __k.step(2); const q = HUD.exit; if (!q || q.d > 700) continue;
+      let u = r, l = 0, far = null; for (let k = 0; k < 40 && u && !far; k++) { for (let i = 0; i + 3 < u.p.length && !far; i += 2) if ((l += Math.hypot(u.p[i + 2] - u.p[i], u.p[i + 3] - u.p[i + 1])) > q.left + 400) far = [u.p[i + 2], u.p[i + 3]]; u = next.get(u.p.slice(-2).join()); }
+      for (const to of [far, q.e.r.p.slice(-2)]) {
+        if (!to) continue; HUD.setPick({ x: to[0], y: to[1] }); __k.step(20); const E = HUD.exit, w = HUD.route; if (!E || !w) continue; const R = E.e.r.p;
+        const off = w.some((p, i) => i && R.some((x, k) => k > 1 && k % 2 === 0 && w[i - 1][0] === R[k - 2] && w[i - 1][1] === R[k - 1] && p[0] === x && p[1] === R[k + 1])); n[off ? 1 : 0]++; if (($("exitto").textContent === "take this one") !== off) bad.push(E.id);
+      }
+    }
+    HUD.setPick(null); return [n, bad.join(" ")];
+  });
+  say("loop 409: the exit box only says take it if the directions do", box[0][0] > 2 && box[0][1] > 2 && !box[1], `${box[0][1]} to take, ${box[0][0]} to pass${box[1] ? ", wrong at " + box[1] : ""}`);
   say("behind the car, the sign isn't on top of you or a button", on[0] > 60 && on[1] < 5, `${on[1]} of ${on[0]} frames`);
   await browser.close(); srv.close(); for (const [what, ok, more] of l) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`); for (const e of broke) console.log("error in the game: " + e); process.exit(l.every(r => r[1]) && !broke.length ? 0 : 1);
 })();
