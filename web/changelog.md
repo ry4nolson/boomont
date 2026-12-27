@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- bumholds. it's onion rings. there's 8 of them in boomont and 9 more out in the towns, because there's always another one up the road. try the mackydeeznutz. the ice cream machine works at exactly one of them, and the other 16 will tell you which.
 - roofs aren't bare anymore. vents, spinners, gas lines, walk pads and a few solar panels, so there's something to look at from straight up. stores come in more colors, and porches have real railings with a light on at night.
 - the gator in porch gator rides with its chin on the tailgate now, looking right at you. it used to disappear as soon as you put it in the truck.
 - buildings look a lot better up close. houses have real board siding, gutters, meters, window units and porch lights. stores have frames in the windows. churches got big stained glass and cut stone, apartments got real railings, and gas pumps look like gas pumps.
