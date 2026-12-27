@@ -10,7 +10,7 @@ const RIDERS = (() => {
     club: { of: ["possum"], n: () => 3 + Math.floor(Math.random() * 4), most: 3, gap: () => rand(20, 50), wide: 1, gait: 0.95, road: 1, wait: 3 },
     fast: { of: ["badidea"], n: () => 2 + Math.floor(Math.random() * 2), most: 2, gap: () => rand(20, 50), wide: 0.8, gait: 1.7, road: 1, pop: 1, wait: 14 },
   }, packs = [], thrown = []; let on = true;
-  const fwd = a => [Math.sin(a), -Math.cos(a)], late = () => env.hour > 20.8 || env.hour < 4, home = GAME.KEPT[0][2];
+  const fwd = a => [Math.sin(a), -Math.cos(a)], late = () => SKY.hour > 20.8 || SKY.hour < 4, home = GAME.KEPT[0][2];
   const YARD = 42;      // ryan spent all fall on that yard. they go around
 
   // ---------------------------------------------------------------- can you ride there
