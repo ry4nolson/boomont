@@ -239,9 +239,9 @@ const MAIN = (() => {
   // thumbs are sloppy, so touch steering gets its own softer feel. the pad and the keys never come through here
   const ease = (x, DT, r = 5) => touch.wx = (touch.wx || 0) + clamp(x - (touch.wx || 0), -DT * r, DT * r), rough = () => touch.hb || touch.b || touch.out > 0 || car.drift > 0 || car.rub > 0;      // sliding, stopping or shoving somebody: no softening
   // staying on the road used to mean staying on the loop, right past your exit. now, when you're beside an exit's lane, a little push to the right is enough: it takes you over, down the middle of whatever's
-  // open, and off. push left and it lets go. right is how hard you're pushing that way
+  // open, and off. push left and it lets go. it wants a real push if the directions say stay on. right is how hard you're pushing that way
   function takeExit(right, v) {
-    const q = HUD.exit, r = touch.taking; if (r && (right < -0.2 || v < 7 || touch.hb || rampAt(r).u > r.aux[1] + 90 || rampAt(r).d > 19)) touch.taking = null; if (!touch.taking && q && q.e.r.aux && q.d < -15 && q.left > 10 && right > 0.1 && v > 9) touch.taking = q.e.r;
+    const q = HUD.exit, r = touch.taking; if (r && (right < -0.2 || v < 7 || touch.hb || rampAt(r).u > r.aux[1] + 90 || rampAt(r).d > 19)) touch.taking = null; if (!touch.taking && q && q.e.r.aux && q.d < -15 && q.left > 10 && right > (q.pass ? 0.45 : 0.1) && v > 9) touch.taking = q.e.r;
   }
   // how far down a ramp you are, and how far off the middle of it
   function rampAt(r) { let b = { d: 1e9, u: 0 }, s = 0; for (let i = 0; i + 3 < r.p.length; i += 2) { const [x, y, X, Y] = r.p.slice(i, i + 4), l = Math.hypot(X - x, Y - y), d = Math.sqrt(segDist2(car.x, car.y, x, y, X, Y)); if (d < b.d) b = { d, u: s + l * segT(car.x, car.y, x, y, X, Y) }; s += l; } return b; }

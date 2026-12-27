@@ -176,10 +176,11 @@ const HUD = (() => {
     const all = even(out), sum = all.reduce((n, q) => n + q.length + 4, 0); let n = 0; return all.map(q => [q, (n += q.length + 4) / sum]);
   }
   function radio(dt) { if (bits.length < 2 || !bitS) return; bitT += dt; if (bitT > bitS * bits[0][1]) { bits.shift(); text("said", bits[0][0]); } }
-  // the green box under the street name: the next exit on your side of the loop, and how far. it goes yellow once you're next to its lane, and says so if the gps wants you to take it
+  // the green box under the street name: the next exit on your side of the loop, and how far. it goes yellow once you're next to its lane, and says so if the gps wants you to take it.
+  // the top of the ramp's on the loop too, so that one doesn't count. any point past it does, because the gps drops the ones you've already gone by
   function nextExit(inCar) {
     const v = Math.hypot(car.vx, car.vy); exit = inCar ? GANTRY.next(car.x, car.y, car.z || 0, v > 3 ? Math.atan2(car.vy, car.vx) : car.a - Math.PI / 2) : null; if (exit && touch.taking && exit.e.r !== touch.taking) exit = null; hide("exit", !exit); if (!exit) return;
-    const e = exit.e, ft = exit.d * 3.281, now = exit.d < 15, mine = !!route && route.some(p => p[0] === e.x && p[1] === e.y); id("exit").className = touch.taking ? "now on" : now ? "now" : ""; text("exitn", "409" + exit.id); text("exitto", touch.taking ? "taking it" : mine ? "take this one" : exit.to[0]); text("exitd", touch.taking ? "↗" : now ? "right lane ↗" : ft < 1000 ? Math.max(50, Math.round(ft / 50) * 50) + " ft" : (ft / 5280).toFixed(1) + " mi");
+    const e = exit.e, ft = exit.d * 3.281, now = exit.d < 15, mine = !!route && route.some(p => { for (let i = 2; i < e.r.p.length; i += 2) if (p[0] === e.r.p[i] && p[1] === e.r.p[i + 1]) return true; }); exit.pass = !!route && route.length > 1 && !mine; id("exit").className = touch.taking ? "now on" : now ? "now" : ""; text("exitn", "409" + exit.id); text("exitto", touch.taking ? "taking it" : mine ? "take this one" : exit.to[0]); text("exitd", touch.taking ? "↗" : now ? "right lane ↗" : ft < 1000 ? Math.max(50, Math.round(ft / 50) * 50) + " ft" : (ft / 5280).toFixed(1) + " mi");
   }
   function update(dt) {
     objFade(dt); radio(dt); POPS.step(dt); GORE.step(dt);
