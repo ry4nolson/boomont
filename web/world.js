@@ -329,7 +329,11 @@ const WORLD = (() => {
     const YEL = r.nice ? [0.86, 0.53, 0.06] : [0.72, 0.45, 0.05], WHT = r.nice ? [0.9, 0.9, 0.86] : [0.72, 0.72, 0.68];
     if (r.five) for (const e of [1, -1]) { line(d0, d1, e * (r.w / 10 + 0.1), 0.06, YEL); for (let k = Math.floor(d0 / 12); k * 12 < d1; k++) line(k * 12, k * 12 + 3.2, e * (r.w / 10 - 0.16), 0.06, YEL); }
     else if (!r.o && (r.c <= 4 || mall)) { const e = r.med ? streets.MED + 0.2 : 0.17; line(d0, d1, e, 0.07, YEL); line(d0, d1, -e, 0.07, YEL); }
-    if (r.c <= 1 || r.c === 5) { line(d0, d1, half - 0.35, 0.08, r.o ? WHT : WHT); line(d0, d1, -half + 0.35, 0.08, r.o ? YEL : WHT); }
+    if (r.c <= 1 || r.c === 5) {
+      // where an exit's got a lane of its own beside the loop (aux in map.json) the line between them is short and fat, so you can tell you're allowed over it. every 9 m, 3 of them painted
+      if (r.up && r.o) for (let k = Math.floor(d0 / 9), a, b; a = Math.max(d0, k * 9), k * 9 < d1; k++) { b = Math.min(d1, k * 9 + 9); if (b - a < 0.05) continue; if (exitLane(...at((a + b) / 2, half - 0.35))) line(k * 9, k * 9 + 3, half - 0.35, 0.17, WHT); else line(a, b, half - 0.35, 0.08, WHT); } else line(d0, d1, half - 0.35, 0.08, WHT);
+      const cut = r.aux ? r.aux[0] < 60 ? [r.aux[1], 1e9] : [-1, r.aux[0]] : [-1, 1e9]; line(Math.max(d0, cut[0]), Math.min(d1, cut[1]), -half + 0.35, 0.08, r.o ? YEL : WHT);
+    }
     const dash = off => { for (let k = Math.floor(d0 / 12); k * 12 < d1; k++) line(k * 12, k * 12 + 3.2, off, 0.075, WHT); };
     if (r.five) { dash(r.w * 0.3); dash(-r.w * 0.3); } else for (let k = 1; k < lanes; k++) { const off = r.o ? -half + k * (r.w / lanes) : k * (half / lanes); dash(off); if (!r.o) dash(-off); }
     // turn arrows would be nice. for now: stop bars and crosswalks where the lights are
@@ -344,6 +348,8 @@ const WORLD = (() => {
       }
     }
   }
+  // is there an exit's own lane right on the other side of this line?
+  function exitLane(x, y, z) { return query(x - 5, z - 5, x + 5, z + 5, "segs").some(({ r, i, ax, ay, bx, by }) => { if (!r.aux || segDist2(x, z, ax, ay, bx, by) > 16) return false; prepRoad(r); const d = lerp(r._d[i], r._d[i + 1], segT(x, z, ax, ay, bx, by)); return d > r.aux[0] && d < r.aux[1]; }); }
   // is this bit of road under somebody else's lanes? then their paint wins
   function covered(x, z, y, r) { for (const s of query(x, z, x, z, "segs")) { const q = s.r; if (q === r || q.c > 5 || (q.n && q.n === r.n && q.o === r.o) || q.c > r.c || (q.c === r.c && q.w <= r.w)) continue; if (Math.abs(lerp(s.az, s.bz, 0.5) - (y - Y.paint)) > 1.5) continue; if (segDist2(x, z, s.ax, s.ay, s.bx, s.by) < (q.w / 2 - 0.5) ** 2) return true; } return false; }
   // grass slopes down from anything raised only a little, and up against the bottom of the walls. same shape as hill() in core.js, cut in strips and shaded round

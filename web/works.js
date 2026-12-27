@@ -39,9 +39,11 @@ const WORKS = (() => {
   hooks.ready.push(() => { for (const _ of dig_up(MAP)); }); hooks.arrive.push(dig_up);
   hooks.leave.push(m => { const gone = new Set(m.roads); for (let i = list.length - 1; i >= 0; i--) if (gone.has(list[i].r)) list.splice(i, 1); });
   // side is which lanes are shut, 1 is the right and -1 is the left. n is how many of them. none means it's one lane each way, so there's just a hole by the curb and you squeeze by
+  // an exit or an on ramp with its own lane (aux in map.json), or one of the stack's, somewhere beside it. then it's the left lanes that get torn up, so there's always a way over to it
+  const exit = z => { for (let u = z.u0; u <= z.u1; u += 20) { const q = at(z, u, z.r.w / 2 + 3); if (query(q.x, q.y, q.x, q.y, "segs").some(s => (s.r.aux || s.r.x === "stack" && s.r.b) && segDist2(q.x, q.y, s.ax, s.ay, s.bx, s.by) < 9)) return true; } return false; };
   function dig(z) {
     const { r, d, w: L, n: N, u0, u1, R } = z, n = L.length, l = u1 - u0, o = offsets(r.p), ux = r.p[2] - r.p[0], uy = r.p[3] - r.p[1]; z.flip = (o[0] * -uy + o[1] * ux > 0 ? 1 : -1) * d;      // which way the road's own sideways points
-    z.fast = r.c <= 1; const S = z.side = z.fast ? R() < 0.4 ? 1 : -1 : r.o && R() < 0.35 ? -1 : 1; z.edge = S * r.w / 2;
+    z.fast = r.c <= 1; const luck = z.fast || r.o ? R() : 1, S = z.side = z.fast ? luck < 0.4 && !exit(z) ? 1 : -1 : luck < 0.35 && !r.aux ? -1 : 1; z.edge = S * r.w / 2;
     if (N) {
       z.first = S > 0 ? n - N : 0; z.last = S > 0 ? n - 1 : N - 1; z.to = S > 0 ? z.first - 1 : N; z.keep = L[z.to]; z.line = (L[z.to] + L[S > 0 ? z.first : z.last]) / 2 + S * 0.5; z.taper = z.fast ? 45 * N : r.o ? 35 : 24; const lead = z.fast ? 90 : 55, tail = z.fast ? 40 : 25;
       const most = l - lead - tail - z.taper, long = z.fast ? most : Math.min(most, 60 + R() * 130), slack = most - long; z.a = u0 + lead + slack * R();

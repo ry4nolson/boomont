@@ -238,8 +238,19 @@ const MAIN = (() => {
   function labels() { const on = tray(); $("t-in").textContent = on ? "\u25b8" : "+"; $("t-out").textContent = on ? "\u25c2" : "\u2212"; $("t-in").setAttribute("aria-label", on ? "right blinker" : "zoom in"); $("t-out").setAttribute("aria-label", on ? "left blinker" : "zoom out"); $("t-cam").textContent = on ? "horn" : "view"; $("t-radio").textContent = on ? "lights" : "radio"; $("t-more").textContent = car === player ? "talk" : on ? "back" : "more"; }
   // thumbs are sloppy, so touch steering gets its own softer feel. the pad and the keys never come through here
   const ease = (x, DT, r = 5) => touch.wx = (touch.wx || 0) + clamp(x - (touch.wx || 0), -DT * r, DT * r), rough = () => touch.hb || touch.b || touch.out > 0 || car.drift > 0 || car.rub > 0;      // sliding, stopping or shoving somebody: no softening
+  // staying on the road used to mean staying on the loop, right past your exit. now, when you're beside an exit's lane, a little push to the right is enough: it takes you over, down the middle of whatever's
+  // open, and off. push left and it lets go. right is how hard you're pushing that way
+  function takeExit(right, v) {
+    const q = HUD.exit, r = touch.taking; if (r && (right < -0.2 || v < 7 || touch.hb || rampAt(r).u > r.aux[1] + 90 || rampAt(r).d > 19)) touch.taking = null; if (!touch.taking && q && q.e.r.aux && q.d < -15 && q.left > 10 && right > 0.1 && v > 9) touch.taking = q.e.r;
+  }
+  // how far down a ramp you are, and how far off the middle of it
+  function rampAt(r) { let b = { d: 1e9, u: 0 }, s = 0; for (let i = 0; i + 3 < r.p.length; i += 2) { const [x, y, X, Y] = r.p.slice(i, i + 4), l = Math.hypot(X - x, Y - y), d = Math.sqrt(segDist2(car.x, car.y, x, y, X, Y)); if (d < b.d) b = { d, u: s + l * segT(car.x, car.y, x, y, X, Y) }; s += l; } return b; }
+  function exitAim(v) {
+    const r = touch.taking; if (!r) return null; let d = rampAt(r).u + Math.max(20, v * 0.8); for (let i = 0; i + 3 < r.p.length; i += 2) { const [x, y, X, Y] = r.p.slice(i, i + 4), l = Math.hypot(X - x, Y - y) || 1; if (d > l && i + 5 < r.p.length) { d -= l; continue; } const a = lerp(x, X, d / l), b = lerp(y, Y, d / l), o = WORKS.open(r, 1, a, b, -1.2), A = a - (Y - y) / l * o, B = b + (X - x) / l * o; return car.a + angDiff(Math.atan2(A - car.x, car.y - B), car.a); } return null;
+  }
   // nearly pointed down the road means "stay on the road". the aim bends that way, looking ahead so curves work, and back in when you're about to run off the edge. point well off it and you're turning, no help
   function roadAim(a, v, all = 0.62) {
+    const out = exitAim(v); if (out !== null) return out;
     if (v < 7 || !car.road) return a; const h = groundAt(car.x, car.y, car.z).seg, t = Math.min(40, v * 0.7), g = groundAt(car.x + Math.sin(car.a) * t, car.y - Math.cos(car.a) * t, car.z).seg || h; if (!h || !g) return a;
     const line = s => { const r = Math.atan2(s.bx - s.ax, s.ay - s.by); return Math.abs(angDiff(car.a, r)) > Math.PI / 2 ? r + Math.PI : r; }, at = line(g), d = angDiff(a, at), here = line(h);
     const off = (car.x - h.ax) * Math.cos(here) + (car.y - h.ay) * Math.sin(here), edge = Math.max(1, h.r.w / 2 - 2.2), over = clamp(Math.abs(off) - edge, 0, 4) * Math.sign(off);      // how far right of the middle you are, and how far past the edge line
@@ -249,6 +260,7 @@ const MAIN = (() => {
   // the middle of the stick does very little, all the way over is a normal corner and not a spin, and it takes half a second to get there. near the middle the car keeps itself on the road
   function wheel(x, v, fast, DT) {
     if (touch.hb || car.drift > 0) { touch.wx = clamp(x * 1.3, -1, 1); return touch.wx; }
+    takeExit(x, v); if (touch.taking) { const w = clamp(angDiff(exitAim(v), car.a) * 5, -0.8, 0.8); return ease(Math.sign(w) * Math.abs(w) ** 0.57, DT, 6); }      // tick() in game.js squashes small turns, this undoes it
     const n = Math.abs(x), want = v < 7 ? 0 : clamp(angDiff(roadAim(car.a, v, 1), car.a) * lerp(1.2, 4, fast), -lerp(0.5, 1, fast), lerp(0.5, 1, fast)), help = want * (want * x > 0 ? lerp(clamp(1 - n / 0.5, 0, 1), 1, fast) : clamp(1 - n / 0.5, 0, 1));      // steering with the curve at speed keeps the help, steering against it lets go
     const crawl = clamp((7 - Math.abs(v)) / 5, 0, 1);      // barely rolling you get the whole wheel, or you can't make a tight turn or back out of anything. jammed all the way over gets a little extra at city speed, for corners sharper than square
     return ease(clamp(Math.sign(x) * n ** lerp(1.6, 1.3, fast) * lerp(lerp(0.42 + 0.2 * clamp((n - 0.8) / 0.18, 0, 1), 1, crawl), 1, fast) + help, -1, 1), DT, n < 0.15 ? 5 : lerp(lerp(1.6, 3, crawl), 4, fast));
@@ -257,7 +269,7 @@ const MAIN = (() => {
     const foot = car === player, pt = SAVE.touch === "point", x = touch.sx || 0, y = touch.sy || 0; touch.x = x; touch.y = foot ? y : 0; touch.gas = 0;
     const hits = SAVE.crime || BRAWL.near, now = foot + SAVE.touch + hits + DIGGER.on; if (touch.was !== now) { touch.was = now; touch.g = touch.b = 0; touch.fire = touch.punch = touch.behind = touch.hb = false; touch.z = 0; labels(); $("t-gas").textContent = foot ? "hit" : "gas"; $("t-gas").hidden = foot ? !hits : pt; $("t-brake").hidden = foot; $("t-hb").textContent = foot ? "jump" : DIGGER.on ? "swing" : "slide"; $("t-door").textContent = foot ? "get in" : "get out"; }
     { const f = SAVE.crime && !S.mount && !S.carry && S.gun !== "fist", b = $("t-fire"), m = foot && !S.mount; if (b.hidden === f) { b.hidden = !f; touch.punch = false; if (!foot) touch.fire = false; } if (f) b.textContent = foot ? "hit" : "shoot"; if ($("t-more").hidden !== m) $("t-more").hidden = m; }      // shooting from the car, or punching with a gun out
-    { const g = foot && S.gun !== "fist" && !S.carry; if (foot && touch.armed !== g) $("t-gas").textContent = (touch.armed = g) ? "shoot" : "hit"; if (!foot) touch.armed = null; } if (foot) return; const v = car.speedF || 0, fast = clamp((v - 12) / 18, 0, 1); if (!pt) { touch.gas = touch.b ? -1 : touch.g || 0; touch.x = wheel(x, v, fast, DT); return; } const m = Math.hypot(x, y), chase = env.camMode >= 2, soft = !rough(); touch.x = 0;
+    { const g = foot && S.gun !== "fist" && !S.carry; if (foot && touch.armed !== g) $("t-gas").textContent = (touch.armed = g) ? "shoot" : "hit"; if (!foot) touch.armed = null; } if (foot) { touch.taking = null; return; } const v = car.speedF || 0, fast = clamp((v - 12) / 18, 0, 1); if (!pt) { touch.gas = touch.b ? -1 : touch.g || 0; touch.x = wheel(x, v, fast, DT); return; } const m = Math.hypot(x, y), chase = env.camMode >= 2, soft = !rough(); touch.x = 0; if (!chase && !m || touch.b) touch.taking = touch.b ? touch.taking : null; else if (!chase && car.road) { const g = groundAt(car.x, car.y, car.z).seg; takeExit(g && g.r.c <= 5 ? angDiff(Math.atan2(x, -y), Math.atan2(g.bx - g.ax, g.ay - g.by)) : -1, v); }
     if (chase) {                                           // up is gas, down is brake and then reverse, sideways steers. a corner slows you some, it doesn't slam the brakes
       touch.back = y > 0.3 && y > Math.abs(x) * 0.8; const want = 7 + 60 * m * m * clamp(-y / (m || 1) * 1.3, 0, 1);
       touch.gas = !m ? 0 : touch.back ? -m : v > want + 1.5 ? -clamp((v - want - 1.5) * 0.03, 0, 0.3) : clamp((want - v) * 0.3, 0, 1) * Math.min(1, m * 1.15); touch.x = wheel(x, v, fast, DT);
@@ -266,6 +278,7 @@ const MAIN = (() => {
     if (chase) { } else if (soft) touch.x = ease(touch.x, DT); else touch.wx = touch.x;
     // nosed into a wall: back out on its own, wheel turned the other way, then carry on
     if (touch.out > 0) { touch.out -= DT; touch.gas = -0.8; touch.x = -Math.sign(touch.x || 1); } else if (m > 0.4 && !touch.back && touch.gas > 0.3 && Math.abs(v) < 0.7) { if ((touch.stuck += DT) > 0.9) { touch.stuck = 0; touch.out = 1.1; } } else touch.stuck = 0; if (!m) touch.out = 0;
+    if (touch.taking && v > 45) touch.gas = Math.min(touch.gas, 0);      // coast down to 100 or so for the ramp
     if (touch.hb && m > 0.3 && !touch.back) touch.gas = m;                       // sliding: the car's sideways, so don't let it lift off the gas to straighten up
     if (touch.b) { touch.gas = -1; touch.out = 0; }
   }
