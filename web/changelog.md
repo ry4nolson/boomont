@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- slabs. long, slow, candy paint, wire wheels sticking a foot and a half out the sides, and a fifth one leaned back on the trunk. they cruise the main streets, or there's a red one parked across from suds & duds you can just take. give them room. the spokes catch on cones, signs, and whoever's next to you.
 - the movie theater out by i-10 is twinkletoe flix now.
 - fraud park's open, out on i-10 south. there's an arena you can't get into and a fair that never packs up. the ring toss is $5 and somebody's got to win it eventually. don't hit the ferris wheel.
 - the butch llamas football center is across the way. it's llamas and alpacas, it's always the game, and nobody's stopping you from driving on the field. get it in the end zone.
