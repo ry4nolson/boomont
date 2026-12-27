@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- a few people were walking around in real brand shoes. not anymore.
 - the excavators got real tracks and curves. they were a pile of boxes.
 - people across the street don't have rips in their clothes and black streaks on their legs anymore.
 - playing the hoa with your phone upright, you can read the score now. it was hiding behind everything they had to say.
