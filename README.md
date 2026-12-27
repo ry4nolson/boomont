@@ -580,17 +580,19 @@ sara's, off a photo. type `heeler`, a two door box with a hard top, fat tires an
 
 `solid` in `CABIN` (cockpit.js) is for cars you can't see into the back of. the game hollows out every cabin so you can see the seats, and on a square car that eats the rear corners. `solid` is how many meters at the back it leaves alone.
 
-## motorcycles, carts and side by sides in traffic
+## motorcycles, scooters, carts and side by sides in traffic
 
-four kinds, all at the bottom of `VEH` in models.js. new kinds go at the end, playing with friends sends the number.
+all of them are in `VEH` in models.js. new kinds go at the end, playing with friends sends the number.
 
 ![what's on the street](plans/street-rigs.jpg)
 
-- `possum` is the big cruiser and `badidea` is the sport bike. both are built in bikes.js and sit in regular traffic, they don't run with the dirt bikes. `two: 1` means it's got two wheels, so it leans and falls over. `w` is how often traffic picks one.
-- `earlybird` is a stock golf cart and `creek` is a plain side by side. `slow: 1` keeps them off the interstate, the ramps and the biggest roads (`choose` in traffic.js), and `cruise` is as fast as they'll go in m/s. `SLOW` in npc.js is how many, by what kind of street it is. mostly neighborhoods.
+- `ODD` in npc.js is how many there are, by what kind of road it is: motorcycles first, then the small slow stuff. about 1 in 5 of what's driving around is a motorcycle. it was 1 in 11 and you could go ten minutes without seeing one.
+- `possum` is the big cruiser: tall bars, bags, two chrome pipes, loud. `badidea` is the sport bike: plastic, bright, folded up over the tank, and 4 out of 5 of them go way too fast. `scooter` is a step through moped and `minibike` is a lawnmower motor in a pipe frame. they're all built in bikes.js.
+- `KIN` in riders.js is who rides together. cruisers go around 3 to 6 at a time in a club, two wide. sport bikes go in twos and threes. those stay on the road, the dirt bikes don't. there's more of them riding alone in regular traffic.
+- `earlybird` is a stock golf cart and `creek` is a plain side by side. `slow: 1` keeps something off the interstate, the ramps and the biggest roads (`choose` in traffic.js), and `cruise` is as fast as they'll go in m/s. `two: 1` means two wheels, so it leans and falls over.
 - `paints` is what colors a kind comes in. leave it out and it gets a regular car color.
-- some of the riders wear helmets. `lid` in people.js says how many. this is texas.
-- each bike has its own sound, `VOICE` in audio.js.
+- `DRESS` in bikes.js is who rides what. `lid` in people.js is how many wear a helmet. this is texas.
+- each one has its own sound, `VOICE` in audio.js.
 
 ## slabs
 

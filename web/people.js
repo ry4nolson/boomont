@@ -229,7 +229,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   // most of them wear a helmet, less on the big loud one, this is texas. it goes wherever their head went
   const LM = new THREE.Matrix4(), LIDS = [0xe8e6e0, 0x17181a, 0xc8481a, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414], LC = new THREE.Color();
   function lid(row, P, p, type) {
-    const m = VEH[type].dirt ? BIKES.lids : BIKES.shells; p.lid ??= Math.random() < (type === "possum" ? 0.45 : type === "badidea" ? 0.9 : 0.75) ? pick(LIDS) : 0; if (!m || !p.lid || m.count >= m.max) return; const o = row * W * 4 + 5 * 12, J = P.J, h = P.skull || (P.skull = skull(P)), n = m.count++;
+    const m = VEH[type].dirt && type !== "minibike" ? BIKES.lids : BIKES.shells; p.lid ??= Math.random() < ({ possum: 0.4, badidea: 0.92, scooter: 0.6, minibike: 0.25 }[type] ?? 0.75) ? pick(LIDS) : 0; if (!m || !p.lid || m.count >= m.max) return; const o = row * W * 4 + 5 * 12, J = P.J, h = P.skull || (P.skull = skull(P)), n = m.count++;
     LM.set(...buf.subarray(o, o + 12), 0, 0, 0, 1); m.setMatrixAt(n, CM.multiply(LM).multiply(SM.makeTranslation(h[0], h[1], h[2]).scale(SV.setScalar(h[3])))); LC.set(p.lid); m.A.iCol.setXYZ(n, LC.r, LC.g, LC.b); m.A.iSt.setXYZW(n, 0, 0, 0, 0); m.A.iMo.setXYZW(n, 0, 0, 0, 0);
   }
   // looking out of your own eyes your head and chest are in the way, so everything but your forearms and legs shrinks to a point
