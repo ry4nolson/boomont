@@ -24,7 +24,7 @@ const BALLIN = (() => {
   function into(p, q) { const [s, w, z] = size(p), c = Math.cos(p.a), n = Math.sin(p.a), dx = q.x - p.x, dy = q.y - p.y; return [-(dx * c + dy * n) / w, (q.z - z) / s, (dx * n - dy * c) / w]; }
 
   // w: drop (knees), lean, turn, roll, wide and stag (feet), toe (up on them), air (feet off the floor), clip 1 lets them run normal, torso how much of the back is ours,
-  // L and R hands { p: wrist, n: where the palm looks, f: where the fingers point, e: elbow }, q how quick, hq how quick the hands are
+  // L and R hands { p: wrist, n: where the palm looks, f: where the fingers point, e: elbow, curl: how far they're closed around something, 0 is a flat hand }, q how quick, hq how quick the hands are
   const NUM = { drop: 0, lean: 0, turn: 0, roll: 0, wide: 0.3, stag: 0, toe: 0, torso: 1, look: 0 };
   function pose(p, a, K, w) {
     const { T, P, h } = K, dt = K.dt, J = P.J, A = P.A, u = J[1] / 0.983, j = b => [J[b * 3], J[b * 3 + 1], J[b * 3 + 2]], s = p.mv || (p.mv = { ...NUM, all: 0, clip: 1, air: 0, x: p.x, y: p.y, lx: 0, lz: 0, ph: 0, feet: [[0, 0, 0], [0, 0, 0]], hands: [null, null] });
@@ -49,9 +49,9 @@ const BALLIN = (() => {
     }
 
     for (const [i, c, k, W] of [[0, 6, 1, w.L], [1, 11, -1, w.R]]) {
-      let H = s.hands[i]; if (W) { if (!H) H = s.hands[i] = { p: [...W.p], n: unit(W.n), f: unit(W.f), e: W.e || [k * 0.6, -0.8, -0.35], w: 0 }; const r = near(dt, W.q || w.hq || 17), t = near(dt, 20); H.p = mix(H.p, W.p, r); H.n = unit(mix(H.n, unit(W.n), t)); H.f = unit(mix(H.f, unit(W.f), t)); H.e = mix(H.e, W.e || [k * 0.6, -0.8, -0.35], t); H.w += (1 - H.w) * near(dt, 18); } else if (H) { H.w *= Math.exp(-dt * 9); if (H.w < 0.02) { s.hands[i] = null; continue; } } else continue;
+      let H = s.hands[i]; if (W) { if (!H) H = s.hands[i] = { p: [...W.p], n: unit(W.n), f: unit(W.f), e: W.e || [k * 0.6, -0.8, -0.35], w: 0, c: W.curl || 0 }; const r = near(dt, W.q || w.hq || 17), t = near(dt, 20); H.p = mix(H.p, W.p, r); H.n = unit(mix(H.n, unit(W.n), t)); H.f = unit(mix(H.f, unit(W.f), t)); H.e = mix(H.e, W.e || [k * 0.6, -0.8, -0.35], t); H.w += (1 - H.w) * near(dt, 18); H.c += ((W.curl || 0) - H.c) * t; } else if (H) { H.w *= Math.exp(-dt * 9); if (H.w < 0.02) { s.hands[i] = null; continue; } } else continue;
       const g = H.w * all, hi = clamp((H.p[1] - 1.35) / 0.55, 0, 1); put(c, tip(L, Y, k * hi * 0.5 + R), g); const S = bone(c, c + 1, bone(3, c, chest)), [x, y] = reach(S, H.p.map(q => q * u), len(add(j(c + 2), j(c + 1), -1)), len(add(j(c + 3), j(c + 2), -1)), H.e);
-      put(c + 1, aim([k, 0, 0], x), g); put(c + 2, palm(k, y, mix(H.n, H.f, 0.15)), g); const q = palm(k, H.f, H.n); put(c + 3, q, g); put(c + 4, H.fist ? palm(k, H.n, H.f.map(e => -e)) : q, g);
+      put(c + 1, aim([k, 0, 0], x), g); put(c + 2, palm(k, y, mix(H.n, H.f, 0.15)), g); const q = palm(k, H.f, H.n); put(c + 3, q, g); { const s = -k * Math.sin(H.c / 2), o = Math.cos(H.c / 2), [x, y, z, r] = q; put(c + 4, H.c > 0.01 ? [x * o + y * s, y * o - x * s, z * o + r * s, r * o - z * s] : q, g); }
     }
   }
   const AIR = [[0.1, 0.1, -0.16], [-0.1, 0.05, -0.04]];
