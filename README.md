@@ -204,8 +204,11 @@ plain scripts, loaded in this order, all in `web/`:
 - `crawdad.js` the crawfish guy and his stand
 - `shack.js` the shack out by the bayou, the signs, and the guy inside who wants you gone
 - `tornado.js` the tornado, the music place on 11th hour. the building, the stage, the band and the crowd
+- `fraud.js` fraud park: the arena, the exhibit hall, the pavilion, the cattle barns and the fair
+- `butch.js` the butch llamas football center, and the game that's always going on in it
+- `lettering.js` big block letters for roofs and fields, made out of flat strips so they don't take up a picture. and the one small sheet of signs both of those places share
 - `crockpot.js` crockpot street downtown. the bricks, the arches, the five buildings, the stage and what the doors do
-- `flicks.js` the two movie theaters, bollywood theatres and kinseltown theatres. the buildings, the signs, what's playing
+- `flicks.js` the two movie theaters, bollywood theatres and twinkletoe flix. the buildings, the signs, what's playing
 - `badisons.js` badisons, the bar on downleaux. the building, the patio and the guy with the guitar
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
 - `trains.js` the freight line, the crossings and what happens if you race it
@@ -590,6 +593,18 @@ four kinds, all at the bottom of `VEH` in models.js. new kinds go at the end, pl
 - some of the riders wear helmets. `lid` in people.js says how many. this is texas.
 - each bike has its own sound, `VOICE` in audio.js.
 
+## slabs
+
+![slabs](plans/slabs.jpg)
+
+long square sedan, candy paint, and wire wheels with the spokes sticking half a meter out each side. it's a houston thing and a black car culture thing, and it's done right or not at all: the cars look good and nobody driving one is the joke. no real car or wheel brands. type `slab`, the body's in carkinds.js, the spokes and what they catch on are `web/slab.js`. about 18,000 triangles up close and 4,700 far off, with half the spokes and fatter ones so they don't shimmer. lod.js thins that out again.
+
+- `poke` in `VEH` is how far the spokes stick out, `axles` is where the wheels are. the car's own box is still just the car, so traffic and parking work like always. `BUMP.pokes` is the four little boxes for the wheels.
+- light stuff they touch gets knocked down. a pole, a tree or a wall throws sparks and pulls you toward it. the car next to you gets scratched, and it goes both ways: drive up on one in traffic and yours gets it. two traffic cars leave each other alone, or it'd jam up.
+- `sway` is how far it drifts side to side in its lane with nobody in front of it (`swang` in traffic.js). `cruise` is about 25 mph, `slow` keeps it off the interstate, and `SLABS` in npc.js is how many.
+- there's always a red one parked across from suds & duds, `HOME` in slab.js.
+- `node tools/slabcheck.js` checks all of that, about half a minute.
+
 ## dirt bikes and quads
 
 ryan heard some go by outside, so now the town has them. the machines and whoever's on them are `web/bikes.js`, where they ride is `web/riders.js`. anything with `bike: 1` in `VEH` goes through both.
@@ -855,9 +870,15 @@ awful house is the diner that never closes. there's two, right across i-10 from 
 
 the tornado is a little music place on 11th hour north of i-10, up past hamish's, with a stage out in the lot. all of it is `web/tornado.js`, no map tool to run. `C` is where it is, and `build` puts the building, the lot and the driveway on the map when the game loads. there's a band from 8 at night till 2, unless it's raining, and you can hear it down the street. stop in the blue circle and your horn shoves whatever's in front of you out of the way for two minutes. it doesn't hurt anybody or dent anything. it's $10 with cops on and free with them off. shoot, or drive at them, and everybody runs. the four bands in `BANDS` are made up and the game plays every note itself, a different one each night. the top of the sign and the spiral on the roof turn (`cone` and `swirl`), and if you knock the sign over the top comes off and keeps spinning. on the map it's a purple m, once you zoom in. `node tools/tornadocheck.js` tests all of it in about 15 seconds. `plans/tornado.jpg` is what it looks like.
 
+fraud park is the arena and the fairgrounds on i-10 south, and the name's ryan's. it's all `web/fraud.js`, no map tool to run. `build` changes the map when the game loads: it cuts the parking lot roads out of the way (`PLAZA`), adds the arena and the hall, and gives the pavilion and the barns that were already there something to say. the loop runs right through where the arena really goes, so it's scooted over about 130 meters. the hall's roof is a ticket. out back there's a fair that never packs up: the ring toss is $5 and one throw in 41 pays $409, about one in five pays you $4, and the box office always has a reason you can't get in. fried butter works like tacos do. hit the ferris wheel's legs hard and it comes off, rolls and falls over (`off`, `roll`), and it's back once you've gone about 400 m. everything but the buildings knocks down.
+
+the butch llamas football center is the school district's stadium, `web/butch.js`. where it sits is our guess. the llamas play the alpacas, seven a side and a ref, and it never ends. `state` goes set, run, pile, and party when somebody scores. they get out of your way, and if they don't they get back up. start at midfield and drive it into either end zone and it's a touchdown, $49 with cops on, once every five minutes. the joke is the llamas. it's never the person the real one's named after, and it's never the students. the scoreboard's a real one, it's the only thing in there with its own picture (256 by 128).
+
+both of those: buildings have to go around the same way the map's do or the walls only show from the inside. `node tools/fraudcheck.js` plays both in about half a minute. picture: `plans/fraud-park.jpg`.
+
 crockpot street is the bar block downtown, between pearl clutcher and mainge, set up like it was when it opened as an entertainment district in 2002 and not how it sits now. all of it is `web/crockpot.js`, no map tool to run. it's one block of red brick with no cars on it, a lit arch at each end, and five old brick buildings down the north side with eight doors in them. `ROW` is the buildings, `DOORS` is the doors, `STAGE` is the stage. it's open from 7 at night till 2. there's a band and a crowd unless it's raining, and `BANDS` are made up. walking in a door the first time each night gets you a $10 wristband (free with cops off), every door gets you a little health, and all eight gets you full health, $80 with cops on, and beads. the kids can only go in the deli and the mexican place. shoot, or drive down it, and everybody takes off. the names on the doors are ours. the arches, the bricks, the balconies and the train in the deli come from what's been written about the real one. which building had what in it is a guess. `node tools/crockpotcheck.js` tests it in about a minute. picture: `plans/crockpot.jpg`.
 
-the movie theaters are in `web/flicks.js`, no map tool to run. bollywood theatres is the old theater building by the mall. somebody put up a B and the H is still sitting by the front door, and that's the only joke it gets, so keep it that way. kinseltown theatres is the big one you see from i-10. its spot is ours, that stretch of the real road isn't in the small city. stop in the blue circle and you see a movie: two hours go by, it's $12 with cops on, and you feel fine after. they're open 10 in the morning to 1 at night. `SHOWS` is the list of movies. they're all made up, so look up a new one first and make sure it isn't real. picture: `plans/flicks.jpg`.
+the movie theaters are in `web/flicks.js`, no map tool to run. bollywood theatres is the old theater building by the mall. somebody put up a B and the H is still sitting by the front door, and that's the only joke it gets, so keep it that way. twinkletoe flix is the big one you see from i-10. its spot is ours, that stretch of the real road isn't in the small city. stop in the blue circle and you see a movie: two hours go by, it's $12 with cops on, and you feel fine after. they're open 10 in the morning to 1 at night. `SHOWS` is the list of movies. they're all made up, so look up a new one first and make sure it isn't real. picture: `plans/flicks.jpg`.
 
 badisons is the bar and grill on downleaux at foul, all of it in `web/badisons.js`. what the building looks like is a guess. the big covered patio with an upstairs, the swings and live music are what the real one's known for. you eat there like you do at the taco places. from 6 at night till 2 there's a guy with a guitar who knows four songs (`SONGS`), unless it's raining. every number on the roof clock is a 5. `node tools/flickscheck.js` goes to all three places and tries everything, about 25 seconds.
 

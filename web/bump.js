@@ -7,6 +7,8 @@ const BUMP = (() => {
 
   // ---------------------------------------------------------------- boxes
   const carBox = (v, x = v.x, y = v.y, a = v.a, grow = 0) => ({ x, y, c: Math.cos(a), s: Math.sin(a), hw: v.wid / 2 + grow, hl: v.len / 2 + grow });
+  // the wheels on a slab stick out past the car. one little box each, for whatever they catch on
+  const pokes = v => v.spec.axles.flatMap(z => [-1, 1].map(k => { const c = Math.cos(v.a), s = Math.sin(v.a), u = k * (v.wid + v.spec.poke) / 2; return { x: v.x + c * u - s * z, y: v.y + s * u + c * z, c, s, hw: v.spec.poke / 2, hl: 0.14, k }; }));
   const inside = (b, x, y) => { const dx = x - b.x, dy = y - b.y; return Math.abs(dx * b.c + dy * b.s) < b.hw && Math.abs(-dx * b.s + dy * b.c) < b.hl; };
   const corners = b => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => [b.x + b.c * b.hw * i - b.s * b.hl * j, b.y + b.s * b.hw * i + b.c * b.hl * j]);
   // two boxes on top of each other: [nx, ny, how deep, x, y]. n points from A to B. null if they're clear
@@ -140,7 +142,7 @@ const BUMP = (() => {
   // returns what's in the way, or null
   function around(p, gx, gy, sp, dt, r = 0.3) {
     let hit = null; const all = NPC.near(p.x, p.y, 7); for (const o of all) if (o.isPed && o !== p && !o.down && !o.hidden && !o.gone) { const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy); if (d < 0.45 && d > 0.01 && Math.abs((o.z || 0) - (p.z || 0)) < 1) { p.x += dx / d * (0.45 - d) * 0.5; p.y += dy / d * (0.45 - d) * 0.5; } }
-    const cs = all.filter(o => !o.isPed && !o.gone && Math.abs((o.z || 0) - (p.z || 0)) < 1.6), es = near(p.x, p.y, 1).filter(e => !e.soft && e.z1 > (p.z || 0) + (p.hop > 0.2 ? 1.95 : 0.25) && e.z0 < (p.z || 0) + 1.5);
+    const cs = all.filter(o => !o.isPed && !o.gone && Math.abs((o.z || 0) - (p.z || 0)) < 1.6), es = near(p.x, p.y, 1).filter(e => !e.soft && e.z1 > (p.z || 0) + (p.hop > 0.2 ? 1.95 : 0.25) && e.z0 < (p.z || 0) + 1.5); for (const o of cs) if (o.spec.poke) es.push(...pokes(o));
     for (let it = 0; it < 3; it++) { let any = false;
       for (const o of [...cs, ...es]) { const car_ = !!o.spec, b = car_ ? carBox(o) : o; let h = round(p.x, p.y, r, b); if (!h) continue; any = true;
         if (car_ && Math.hypot(o.vx, o.vy) > 1) { const rx = b.c, ry = b.s, k = Math.sign((p.x - o.x) * rx + (p.y - o.y) * ry) || 1, lat = Math.abs((p.x - o.x) * rx + (p.y - o.y) * ry); h = [rx * k, ry * k, Math.min(b.hw + r - lat, (dt || DT) * 9)]; }      // it's moving. get out of its way, not in front of it
@@ -184,5 +186,5 @@ const BUMP = (() => {
   function open(v, r0 = 1) { for (let r = r0; r < 30; r += 1) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = v.x + Math.cos(a) * r, y = v.y + Math.sin(a) * r; if (!hits(v, x, y, v.a, 0.1) && !inWater(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1) return [x, y]; } return null; }
 
   hooks.step.push(dt => { DT = dt; step(dt); });
-  return { carBox, over, round, corners, inside, learn, near, hits, scene, blocked, house, index, clear, addProp, put, take, knock, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };
+  return { carBox, pokes, over, round, corners, inside, learn, near, hits, scene, blocked, house, index, clear, addProp, put, take, knock, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };
 })();

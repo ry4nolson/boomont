@@ -24,6 +24,8 @@ const NPC = (() => {
   const pickType = () => { let t = Math.random() * TW; for (const k of TYPES) if ((t -= VEH[k].w) <= 0) return k; return "sedan"; };
   // golf carts and side by sides. mostly in the neighborhoods, a few on the main streets, none on the highway. by road class, the share of traffic that's one of them
   const SLOW = [0, 0, 0.025, 0.045, 0.08, 0, 0.16], slowpoke = r => !r.z && Math.random() < SLOW[r.c] ? Math.random() < 0.55 ? "earlybird" : "creek" : null;
+  // slabs. the main streets and the bigger neighborhood ones, never the highway
+  const SLABS = 0.03, cruiser = r => !r.z && r.c >= 2 && r.c <= 4 && Math.random() < SLABS ? "slab" : null;
   let trafficMax = 46, pedMax = 34, busy = 0.5;
 
   // ---------------------------------------------------------------- road graph and controls
@@ -102,7 +104,7 @@ const NPC = (() => {
       const cand = query(x0 - 40, y0 - 40, x0 + 40, y0 + 40, "roads").filter(carOK); if (!cand.length) continue;
       let t = Math.random() * cand.reduce((s, r) => s + CLASS_W[r.c], 0), r = cand[0]; for (const c of cand) if ((t -= CLASS_W[c.c]) <= 0) { r = c; break; }
       const n = lastIdx(r); if (n < 1) continue;
-      const i = Math.floor(Math.random() * n), d = r.o || Math.random() < 0.5 ? 1 : -1, a = makeVehicle(type || slowpoke(r) || pickType(), 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random() }), at = d === 1 ? i : i + 1;
+      const i = Math.floor(Math.random() * n), d = r.o || Math.random() < 0.5 ? 1 : -1, a = makeVehicle(type || slowpoke(r) || cruiser(r) || pickType(), 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random() }), at = d === 1 ? i : i + 1;
       if (!type && !env.frozen) DRIVE.oddball(a); DRIVE.start(a, r, at, d, Math.random() * segDir(r, at, d)[2]); const { x, y } = a;
       if ((!warm && (env.camMode < 2 ? inView(x, y, 8) : Math.hypot(x - camX, y - camY) < 100)) || Math.hypot(x - camX, y - camY) > most || near(x, y, 13).some(o => !o.isPed) || cars.some(o => Math.hypot(o.x - x, o.y - y) < (o.mode === "lane" ? 13 : 8)) || (warm && Math.hypot(x - car.x, y - car.y) < 14)) continue;
       if (!warm && !hiddenSpot(x, y, 8)) { if (--looks) continue; return; }      // looking takes a while, so only a few a turn
