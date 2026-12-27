@@ -48,9 +48,9 @@ const RON = (() => {
   }
   hooks.ready.push(() => FOLK.lend("ron", "long", () => him || truck));      // his own body comes down when you get close (people.js)
   // talking. one hand's got the scissors and the other one's all over the place
-  const wave = t => { const a = Math.sin(t * 3.1), b = Math.sin(t * 4.7 + 1); return { q: 9, look: b * 0.05, turn: a * 0.1, R: { p: [-0.27 - a * 0.05, 1.02 + b * 0.05, 0.27], n: [1, 0, 0], f: [-0.15, 0.1 + b * 0.15, 1], q: 10 }, L: { p: [0.32 + a * 0.11, 1.17 + b * 0.13, 0.33 + a * 0.05], n: [-0.4, 0.9, 0.2], f: [0.35 + a * 0.4, 0.35 + b * 0.3, 1], q: 10 } }; };
+  const wave = t => { const a = Math.sin(t * 3.1), b = Math.sin(t * 4.7 + 1); return { q: 9, look: b * 0.05, turn: a * 0.1, R: { p: [-0.27 - a * 0.05, 1.02 + b * 0.05, 0.27], n: [1, 0, 0], f: [-0.15, 0.1 + b * 0.15, 1], q: 10, curl: 1.2 }, L: { p: [0.32 + a * 0.11, 1.17 + b * 0.13, 0.33 + a * 0.05], n: [-0.4, 0.9, 0.2], f: [0.35 + a * 0.4, 0.35 + b * 0.3, 1], q: 10 } }; };
   // both hands on the big scissors, and he snips at nothing
-  function snip(p, a, set, aim, K) { const t = U.uT.value; if (talk && p === him && !p.off && !p.down) return BALLIN.pose(p, a, K, wave(t)); const w = Math.max(0, Math.sin(t * 1.1)) * Math.sin(t * 9) * 0.02; BALLIN.pose(p, a, K, p.off || p.down ? null : { q: 9, R: { p: [-0.09, 1.08 + w, 0.36], n: [1, 0, 0], f: [0.1, 0.12, 1], q: 20 }, L: { p: [0.12, 1.07 - w, 0.36], n: [-1, 0, 0], f: [-0.25, 0.1, 1], q: 20 } }); }
+  function snip(p, a, set, aim, K) { const t = U.uT.value; if (talk && p === him && !p.off && !p.down) return BALLIN.pose(p, a, K, wave(t)); const w = Math.max(0, Math.sin(t * 1.1)) * Math.sin(t * 9) * 0.02; BALLIN.pose(p, a, K, p.off || p.down ? null : { q: 9, R: { p: [-0.09, 1.08 + w, 0.36], n: [1, 0, 0], f: [0.1, 0.12, 1], q: 20, curl: 1.2 }, L: { p: [0.12, 1.07 - w, 0.36], n: [-1, 0, 0], f: [-0.25, 0.1, 1], q: 20, curl: 1.2 } }); }
 
   // two gold posts and a red ribbon with a bow. one of them, and it moves to wherever he is
   function tape() {

@@ -94,7 +94,7 @@ const CORKY = (() => {
   }
   // phone up in one hand, the other one's pointing at whatever's wrong
   function film(p, a, set, aim, K) {
-    const t = U.uT.value, w = Math.sin(t * 2.3) * 0.5 + 0.5, on = p.off || p.down ? null : { q: 9, R: { p: [-0.07, 1.5 + Math.sin(t * 0.9) * 0.015, 0.4], n: [1, 0, 0], f: [0.06, -0.22, 1], q: 30 }, L: Math.sin(t * 0.43) > -0.1 ? { p: [0.27, 1.12 + w * 0.12, 0.5], n: [0, -1, 0], f: [-0.15, -0.35, 1], q: 14 } : { p: [0.24, 0.98, 0.16], n: [-1, 0, 0], f: [0, -0.3, 1], q: 14 } };
+    const t = U.uT.value, w = Math.sin(t * 2.3) * 0.5 + 0.5, on = p.off || p.down ? null : { q: 9, R: { p: [-0.07, 1.5 + Math.sin(t * 0.9) * 0.015, 0.4], n: [1, 0, 0], f: [0.06, -0.22, 1], q: 30, curl: 1.1 }, L: Math.sin(t * 0.43) > -0.1 ? { p: [0.27, 1.12 + w * 0.12, 0.5], n: [0, -1, 0], f: [-0.15, -0.35, 1], q: 14 } : { p: [0.24, 0.98, 0.16], n: [-1, 0, 0], f: [0, -0.3, 1], q: 14 } };
     BALLIN.pose(p, a, K, on);
   }
   hooks.ready.push(() => FOLK.lend("corky", "long", () => him));      // his own body comes down when you get close (people.js)

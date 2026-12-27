@@ -16,7 +16,7 @@ const BIKES = (() => {
     // knees together, feet flat on the floor
     scooter: { hub: [0, 0.215, -0.66], rear: [0, 0.215, 0.56], grip: [0.30, 0.985, -0.22], peg: [0.11, 0.275, -0.16], sit: [0, 0.725, 0.36], bar: 0.80, top: 0.5, lean: 0.55, wheelie: 0, sits: 1 },
     // knees up around your ears
-    minibike: { hub: [0, 0.19, -0.43], rear: [0, 0.19, 0.43], grip: [0.29, 0.86, -0.08], peg: [0.22, 0.20, 0.02], sit: [0, 0.555, 0.24], bar: 0.70, top: 0.5, lean: 0.6, wheelie: 0.7, sits: 1 },
+    minibike: { hub: [0, 0.19, -0.43], rear: [0, 0.19, 0.43], grip: [0.29, 0.86, -0.08], peg: [0.22, 0.20, 0.02], sit: [0, 0.555, 0.36], bar: 0.70, top: 0.5, lean: 0.6, wheelie: 0.7, sits: 1 },
   };
   // nobody rides in their church clothes
   const ROUGH = ["tee", "tee", "gym", "gym", "overall", "stripes", "long", "jeans", "shorts"], DRESS = { dirtbike: ROUGH, quad: ROUGH, minibike: ROUGH, possum: ["dad", "jeans", "jeans", "overall", "tee", "long"], badidea: ["tee", "gym", "long", "track", "jeans"], scooter: ["polo", "plant", "stripes", "sunday", "tank", "shorts", "tee", "suit"] };
@@ -248,7 +248,7 @@ const BIKES = (() => {
     const reach = b => { let p = [0, 0, 0], c = b, l = []; while (c > 0) { l.push(c); c = FOLK.data.par[c]; } l.reverse(); let from = 0; for (const e of l) { const g = [q[from * 4], q[from * 4 + 1], q[from * 4 + 2], q[from * 4 + 3]], o = turn(g, J(e).map((v, i) => v - J(from)[i])); p = p.map((v, i) => v + o[i]); from = e; } return p; };
     const two = (S, G, A, B, hint) => { let w = G.map((x, i) => x - S[i]), D = Math.hypot(...w); const far = Math.min(D, (A + B) * 0.985); w = w.map(x => x / D); const u = clamp((A * A + far * far - B * B) / (2 * far), -A, A), h = Math.sqrt(Math.max(0, A * A - u * u)), t = hint[0] * w[0] + hint[1] * w[1] + hint[2] * w[2]; let o = hint.map((x, i) => x - w[i] * t); const ol = Math.hypot(...o) || 1; o = o.map(x => x / ol); const mid = w.map((x, i) => x * u + o[i] * h); return [mid, w.map((x, i) => x * far - mid[i])]; };
     for (const [b, l, k] of [[7, 16, 1], [12, 20, -1]]) {
-      const G = grip(-k), W = [G[0] + k * 0.005, G[1] + 0.035, G[2] - 0.075], [up, fore] = two(reach(b), W, L1, L2, [k * 0.9, rides(v) && v === car ? -0.8 : mix(0.05, 0.35, st), -0.25]); aim(b, k, 1, up); aim(b + 1, k, 1, fore); aim(b + 2, k, 1, [k * 0.05, -0.28, 0.95]); aim(b + 3, k, 1, [0, -0.95, 0.25]);
+      const G = grip(-k), W = [G[0] + k * 0.005, G[1] + 0.035, G[2] - 0.075], [up, fore] = two(reach(b), W, L1, L2, [k * 0.9, rides(v) && v === car || K.sits ? -0.8 : mix(-0.15, 0.35, st), -0.25]); aim(b, k, 1, up); aim(b + 1, k, 1, fore); aim(b + 2, k, 1, [k * 0.05, -0.28, 0.95]); aim(b + 3, k, 1, [0, -0.95, 0.25]);
       const T1 = d3(J(l), J(l + 1)), T2 = d3(J(l + 1), J(l + 2)), foot = v.driver && v.foot && k === 1 ? toP([-0.34, 0.09, 0.02]) : toP([-k * K.peg[0], K.peg[1] + 0.085, K.peg[2] + 0.07]), hipJ = J(l).map((v, i) => v - j0[i]), [thigh, shin] = two(hipJ, foot, T1, T2, [k * 0.42, 0.35, 1]); aim(l, k, 0, thigh); aim(l + 1, k, 0, shin); put(l + 2, about(1, 0, 0, 0.06)); put(l + 3, about(1, 0, 0, 0));
     }
     return { q, s, hip };
