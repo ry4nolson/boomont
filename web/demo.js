@@ -49,9 +49,9 @@ const DEMO = (() => {
     { name: "freeway", say: "nobody uses a blinker", go: [[-1300, 1250], [-1330, 400], [-1330, -260]], fast: 31, from: 20, hour: [15.5, 15.7], shots: [["behind", 4], [chop, 3.5], ["orbit", 4]], start: c => ahead(c, ["sedan", "suv", "compact", "taxi", "van", "sedan", "pickup", "compact"], 26, 21, 13), each: shove },
     { name: "flood", say: "it floods. drive anyway", car: "sxs", go: [[420, 900], [250, 680], [20, 390]], fast: 14, rain: 1, flood: 0.34, hour: [15.5, 15.8], traffic: 0.3, shots: [["front", 4], ["side", 3.5], ["behind", 3.5]] },
     { name: "friend", say: "bring a friend", go: [[-820, 360], [-350, 860], [150, 1360]], fast: 22, hour: [19, 19.15], from: 30, shots: [["orbit", 5], ["behind", 3], ["front", 4]], start: buddy, each: beside },
-    { name: "refinery", say: "smells like money", go: [[1470, 2602], [1276, 2538], [763, 2390]], fast: 24, hour: [21, 21.15], traffic: 0.25, shots: [["skyline", 7]] },
+    { name: "refinery", say: "smells like money", go: [[1291, 2544], [882, 2410], [763, 2390]], fast: 24, hour: [21, 21.15], traffic: 0.25, shots: [["skyline", 7]] },
     { name: "cops", say: "run from the cops", go: [[-300, -590], [-900, -520], [-1330, -260], [-1330, 400], [-1300, 1250]], fast: 33, from: 60, traffic: 0.3, wild: 1, hour: [21.7, 21.9], wet: 1, shots: [[low, 4.5], [back, 3.5], ["behind", 4], [low, 4], ["seat", 3.5]], start: chase, each: c => { S.stars = 3; S.unseen = 0; talk(c, [[3, "monica", "all units, he's in the rat rod again."], [6, "unit 4", "which way's he going?"], [8.4, "monica", "all of them, hon."], [12, "unit 9", "he just waved at me, monica."], [15, "monica", "well, did you wave back?"]]); } },
-    { name: "booms", say: "it's fine", go: [[1470, 2602], [1276, 2538], [763, 2390]], fast: 20, from: 60, hour: [21.1, 21.15], traffic: 0.2, shots: [["front", 4], [low, 3], ["front", 4]], start: line_, each: boom },
+    { name: "booms", say: "it's fine", go: [[1291, 2544], [882, 2410], [763, 2390]], fast: 20, from: 60, hour: [21.1, 21.15], traffic: 0.2, shots: [["front", 4], [low, 3], ["front", 4]], start: line_, each: boom },
     { name: "end", say: "it's free. go drive around", go: [[700, 660], [520, 480], [330, 290], [90, 30]], fast: 10, hour: [19.55, 19.7], hold: 12, big: 1, shots: [[away, 10]] },
   ];
 
