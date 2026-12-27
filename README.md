@@ -626,7 +626,9 @@ to add one: a line in `VEH` with `bike: 1`, its measurements in `KIND` (bikes.js
 
 the pillars, roof and window openings come from the same `cab()` numbers as the outside, so they line up on their own. the rest is one line a car in `CABIN`: where your eyes are, the wheel, which gauges, colors, and the junk hanging off the mirror. a new car without a line gets the sedan's.
 
-the hands are `web/hands.json` and `web/p/hand.webp`, one makehuman arm used twice. `tools/people/hands.py` turns it to face the wheel and closes every finger until it touches the rim, then saves how shaded each spot is. `build()` bends the wrist so the arm goes to where your elbow is in that car, and puts a sleeve on it.
+your arms are `web/hands.json` and `web/p/hand.webp`, one whole makehuman arm used twice, shoulder to fingertips. `tools/people/hands.py` turns it to face the wheel, closes every finger and the thumb until they touch the rim, and saves how shaded each spot is and how far up the arm it is (0 the wrist, 1 the elbow, 2 the shoulder). it's never cut anywhere. the hand's stuck to the rim, the shoulder's stuck to you, `limbs` in cockpit.js works out where that puts the elbow, and the shader bends the skin and the sleeve together off those three pieces. `comfy` picks the easiest way to hold on for 25 wheel positions, once a car, so it works in a new one with nothing to set.
+
+`ARMS` in cockpit.js is one line a person: skin, sleeve color, where the sleeve stops, how loose it is. somebody new needs a line. tattoos show too: the ones from the shops get drawn right on, ryan's own are `web/p/ryan-ink.webp` (`tools/crew/arms.py` makes it, `RYANS` says where each one goes). `node tools/armcheck.js` turns the wheel both ways in every car and makes sure nothing comes off, stretches or jumps. about 20 seconds.
 
 it draws after everything else with its own depth, so a dash 40 cm away and a tower a mile off can share a picture. the sun comes in through the windows by math (`open` in the shader), not the shadow map. trees and buildings shade it, street lights pass over it.
 
@@ -685,7 +687,7 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - the drawings are in `ART`, drawn by code, 100 tall. to add one: draw it there and put its name in a shop's `what`. the sheet's full (8 square, 6 wide), so make it bigger in `sheet` and `CELL` first.
 - a tattoo is a thin piece of that person's own skin with the drawing on it, cut out the first time it's needed. so it bends with them, works on everybody, and nobody's picture gets touched. on dark skin the black lines go light so you can read them.
 - it only offers spots that are bare skin. it looks at their picture to tell, and at the model for hair or a skirt hanging over it. `TAKEN` is for people who already have real ones there. ryan does, those don't get inked over.
-- doesn't show on your arms in the driver's seat view, or past about 34 meters.
+- arm, shoulder and hand ones show from the driver's seat too (`tats` in cockpit.js). none of them show past about 34 meters.
 - the signs use spare rows in the wall sign picture, so the shops cost nothing in picture memory. the sheet of drawings doesn't get made till somebody's got one.
 - `node tools/inkcheck.js`, 15 seconds. picture: plans/tattoos.jpg
 
