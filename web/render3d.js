@@ -335,7 +335,7 @@ const R3 = (() => {
     resize(); addEventListener("resize", resize);
   }
   function resize() {
-    Wd = innerWidth; Hd = innerHeight; pr = Math.min(devicePixelRatio || 1, 2) * quality.px;
+    Wd = innerWidth; Hd = innerHeight; pr = Math.min(Math.min(devicePixelRatio || 1, 2) * quality.px, Math.sqrt((quality.most || Infinity) * 1e6 / (Wd * Hd)));      // most: fit.js. a big screen on a small chip
     renderer.setPixelRatio(pr); renderer.setSize(Wd, Hd); camera.aspect = Wd / Hd;
     const w = Math.max(2, Math.round(Wd * pr)), h = Math.max(2, Math.round(Hd * pr)); if (hdr) { if (hdr.depthTexture) hdr.depthTexture.dispose(); hdr.dispose(); } for (const t of [...bloomA]) t.dispose();
     hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: pr >= 1.5 || quality.px < 1 ? 2 : 4 }); bloomA = []; for (const t of [occA, occB, rayT]) if (t) t.dispose(); occA = occB = rayT = null;
@@ -422,7 +422,7 @@ const R3 = (() => {
   function frame(dt, focus) {
     frameDt = dt; ln = pnA = pnB = pnC = 0; U.uT.value = (U.uT.value + dt) % 5000;
     GLIDE.before(camera, focus); setCamera(dt, focus); GLIDE.after(camera, focus, dt, camPos, camLook, FOV);
-    const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low; WORLD.signs(lo); const far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far ? 620 : Math.max(Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60), dip ? 180 : 0);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
+    const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low; WORLD.signs(lo); const far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far ? quality.view || 620 : Math.max(Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60), dip ? 180 : 0);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
     WORLD.stream(vx, vy, viewR, Math.hypot(vx - lastX, vy - lastY) > 120 ? 1500 : 4); lastX = vx; lastY = vy; R3api.eye.x = vx; R3api.eye.y = vy;      // a jump cut gets the whole neighborhood at once, behind the fade
     // sun, sky, haze
     const H = env.hour, d = dayAt(H), over = env.cloudy || 0, night = darkAt(H, over), sd = sunDir(H), seen = sunSeen(H);

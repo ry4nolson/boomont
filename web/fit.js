@@ -3,24 +3,34 @@
 // it loads before anything that makes a picture. README, "any phone".
 "use strict";
 const FIT = (() => {
+  // an ipad says it's a mac, and one with a keyboard case can say it has a mouse. macs don't have touch screens, so that's how you tell. everything else in the game asks
+  // "(pointer: coarse)" to find out if it's on a phone, so on an ipad the answer's always yes
+  const UA = navigator.userAgent, ipad = /iPad/.test(UA) || /^Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1, ios = ipad || /iPhone|iPod/.test(UA);
+  if (ipad && !matchMedia("(pointer: coarse)").matches) { const was = window.matchMedia; window.matchMedia = q => q === "(pointer: coarse)" ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : was.call(window, q); }
   const KEY = "gtb-fit", phone = matchMedia("(pointer: coarse)").matches, test = /[?&]stress\b/.test(location.search), GOOD = 600;
   let me = {}; try { me = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {} const put = () => { if (test) return; try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (e) {} };
-  // the page dying is the only way a phone says it's out of room. so there's a note that says "in the middle of a game", and it gets torn up when you leave, switch
+  // the page dying is the only way a phone says it's out of room. so there's a note that says "in the middle of a game" (loading counts, that's when it needs the most), and it gets torn up when you leave, switch
   // apps or lock the screen. if it's still there the next time, the last one didn't end on purpose. three good long games in a row take one back
   if (me.up) { me.up = 0; me.died = Math.min(4, (me.died || 0) + 1); me.good = 0; put(); }
-  let played = 0, live = false; const mark = v => { if (live && me.up !== v) { me.up = v; put(); } };
+  let played = 0; const mark = v => { if (me.up !== v) { me.up = v; put(); } };
   document.addEventListener("visibilitychange", () => mark(document.hidden ? 0 : 1)); addEventListener("pagehide", () => mark(0));
-  function start() { live = true; mark(document.hidden ? 0 : 1); }
-  function tick(dt) { if (!live || played < 0 || !me.died || (played += dt) < GOOD) return; played = -1; me.good = (me.good || 0) + 1; if (me.good > 2) { me.good = 0; me.died--; } put(); }
+  mark(document.hidden ? 0 : 1);
+  // safari can also take the graphics away and leave the page up. same reason, so it counts the same
+  function lost() { if (document.hidden) return; me.died = Math.min(4, (me.died || 0) + 1); me.good = 0; put(); }
+  function tick(dt) { if (played < 0 || !me.died || (played += dt) < GOOD) return; played = -1; me.good = (me.good || 0) + 1; if (me.good > 2) { me.good = 0; me.died--; } put(); }
   // how tight it is: 0 fine, 1 pictures over 1024 get cut in half and blocks behind you go sooner, 2 is half again. a computer has to die twice, that's usually something else.
-  // chrome says how much memory a phone has. an iphone won't, so those start at 0 and find out
-  const gb = navigator.deviceMemory || 8, died = phone ? me.died || 0 : (me.died || 0) >> 1, small = test ? 0 : Math.min(2, Math.max(phone ? gb <= 2 ? 2 : gb <= 4 ? 1 : 0 : gb <= 2 ? 1 : 0, died));
+  // chrome says how much memory a phone has. safari won't, so go by the screen. the plain ipads up to the 9th one (768 or 810 across) have 2 or 3 gb and an old chip.
+  // other ipads and the older iphones have 3 or 4, mostly. the newer iphones start at 0 and find out
+  const gb = navigator.deviceMemory || 8, wide = Math.min(screen.width, screen.height), old = ipad && wide >= 768 && wide <= 810;
+  const guess = old ? 2 : ios ? ipad || wide === 375 || wide === 414 || wide === 320 ? 1 : 0 : phone ? gb <= 2 ? 2 : gb <= 4 ? 1 : 0 : gb <= 2 ? 1 : 0, died = test ? 0 : phone ? me.died || 0 : (me.died || 0) >> 1, small = Math.min(2, guess + died);
   // three.js already shrinks a picture that's too big for the graphics chip. so the chip just says it can't take as much as it can
   const BIG = [0, 1024, 512][small]; if (BIG) { const P = WebGL2RenderingContext.prototype, was = P.getParameter; P.getParameter = function (k) { return k === 3379 ? BIG : was.call(this, k); }; }
   // the newest snapdragons (adreno 8 something, the galaxy s25 and s26) mix up which picture they're reading when a shader's long. shaders.js goes easier on those
   let odd = false; if (phone || /Android/.test(navigator.userAgent)) try { const g = document.createElement("canvas").getContext("webgl2"), d = g.getExtension("WEBGL_debug_renderer_info"); odd = /adreno\D*8\d\d\b/i.test(g.getParameter(d ? d.UNMASKED_RENDERER_WEBGL : g.RENDERER)); g.getExtension("WEBGL_lose_context").loseContext(); } catch (e) {}
-  // where the graphics settled last time. every fourth time it tries one better, in case it was just a hot day
-  const n = me.n = (me.n || 0) + 1; put(); const level = low => test ? low : Math.min(4, Math.max(low, small, (me.level || 0) - (n % 4 ? 0 : 1)));
+  // where the graphics settled last time. an old ipad that's never played starts near the bottom and works its way up. every fourth time it tries one better, in case it was just a hot day
+  const n = me.n = (me.n || 0) + 1; put(); const first = old ? 3 : 0, level = low => test ? Math.max(low, first) : Math.min(4, Math.max(low, small, (me.level ?? first) - (n % 4 ? 0 : 1)));
   function settled(l) { if (me.level === l) return; me.level = l; put(); }
-  return { small, odd, level, settled, start, tick, keep: [350, 180, 120][small], come: [2000, 1500, 1200][small], go: [2700, 2000, 1600][small] };
+  // the most dots a level gets to draw, in millions. phones never get near it. an ipad has three or four times the screen of a phone and the same kind of chip
+  const most = l => phone ? [2.6, 2, 1.3, 0.75, 0.55][l] : Infinity;
+  return { small, odd, ios, level, settled, most, lost, tick, keep: [350, 180, 120][small], come: [2000, 1500, 1200][small], go: [2700, 2000, 1600][small] };
 })();
