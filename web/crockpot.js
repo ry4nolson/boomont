@@ -120,12 +120,12 @@ const CROCKPOT = (() => {
   }
 
   // ---------------------------------------------------------------- the ones that move: the train on the deli's roof, and the guitars
-  let cab = null, box_ = null, axe = null;
+  let cab = null, box_ = null, axe = null, stix = null;
   function make() {
     const G = parts => { const V = [], M = [], K = []; for (let [g, col] of parts) { g = g.index ? g.toNonIndexed() : g; V.push(...g.attributes.position.array); M.push(...g.attributes.normal.array); for (let i = 0; i < g.attributes.position.count; i++) K.push(...col); g.dispose(); } const g = new THREE.BufferGeometry(); for (const [k, a] of [["position", V], ["normal", M], ["color", K]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); return g; }, bx = (w, h, l, x, y, z) => new THREE.BoxGeometry(w, h, l).translate(x, y, z), cy = (r, l, x, y, z, up) => { const g = new THREE.CylinderGeometry(r, r, l, 12); if (!up) g.rotateX(Math.PI / 2); return g.translate(x, y, z); }, mat = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), { fade: 1 }), RD = [0.6, 0.06, 0.04], BR = [0.85, 0.62, 0.2], wheels = z => z.flatMap(v => [-0.3, 0.3].map(x => [new THREE.CylinderGeometry(0.17, 0.17, 0.08, 10).rotateZ(Math.PI / 2).translate(x, 0.17, v), BK]));
     cab = R3.inst(G([[bx(0.6, 0.12, 1.7, 0, 0.3, 0), BK], [cy(0.27, 1, 0, 0.62, -0.3), [0.07, 0.16, 0.12]], [cy(0.09, 0.4, 0, 1, -0.6, 1), BK], [cy(0.13, 0.08, 0, 1.2, -0.6, 1), BR], [cy(0.1, 0.16, 0, 0.94, -0.15, 1), BR], [bx(0.62, 0.75, 0.55, 0, 0.72, 0.5), RD], [bx(0.76, 0.07, 0.7, 0, 1.12, 0.5), BK], [cy(0.1, 0.08, 0, 0.68, -0.83), [0.95, 0.9, 0.7]], ...wheels([-0.55, 0, 0.55])]), mat, 1, []);
     box_ = R3.inst(G([[bx(0.6, 0.1, 1.3, 0, 0.3, 0), BK], [bx(0.62, 0.55, 1.25, 0, 0.62, 0), RD], [bx(0.56, 0.1, 1.15, 0, 0.92, 0), [0.95, 0.75, 0.35]], ...wheels([-0.4, 0.4])]), mat, 3, []);
-    axe = R3.inst(TORNADO.axe.geometry, TORNADO.axe.material, 2, []);
+    axe = R3.inst(TORNADO.axe.geometry, TORNADO.axe.material, 2, []); stix = R3.inst(TORNADO.stix.geometry, TORNADO.stix.material, 2, []);
   }
   const TRACK = { u: 45.65, n: 16, a: 3.5, b: 3.2 }, onTrack = s => { const w = s / 3.35; return { ...at(TRACK.u + Math.cos(w) * TRACK.a, TRACK.n + Math.sin(w) * TRACK.b), yaw: Math.atan2(-Math.sin(w) * TRACK.a * U_[0] + Math.cos(w) * TRACK.b * N[0], -(-Math.sin(w) * TRACK.a * U_[1] + Math.cos(w) * TRACK.b * N[1])) }; };
 
@@ -191,9 +191,9 @@ const CROCKPOT = (() => {
     if (K && (live || bus)) mix(K, live); if (K && live) { const q = 60 / band.bpm / 4, n = K.now(); if (nextT < n - 0.3) nextT = n + 0.05; while (nextT < n + 0.18) { if (d < 170) note(K, step, nextT + (step % 2 ? q * 0.2 : 0), q); step++; nextT += q; } }
     const hush = !!(live && d < 40 && car !== player); if (K && hush !== hushed) { hushed = hush; if (hush) SFX.radio(-1); else if (car !== player && !car.spec.bike && SFX.station < SFX.names.length) SFX.radio(SFX.station); }
     if (rig.length && near) { const b = T * band.bpm / 60, hot = Math.exp(-(b % 1) * 3), k = Math.floor(b), COL = [[1, 0.5, 0.1], [1, 0.15, 0.2], [1, 0.8, 0.35]]; for (const s of rig) { const c = COL[(s.k + (k >> 2)) % 3], v = live ? (s.k + k) % 2 ? 0.6 + hot * 1.3 : 0.6 : crew.length ? 0.45 : 0.05; for (let i = 0; i < 3; i++) s.c[i] = c[i] * v; } }
-    if (!near) { for (const m of [cab, box_, axe]) if (m && m.count) { m.count = 0; R3.done(m); } return; } if (!cab) make();
+    if (!near) { for (const m of [cab, box_, axe, stix]) if (m && m.count) { m.count = 0; R3.done(m); } return; } if (!cab) make();
     { const z = ROW[2].h + 0.1, s = T * 1.6, q = onTrack(s); cab.count = 1; R3.place(cab, 0, q.x, q.y, z, q.yaw, 0, 0, 1); R3.done(cab); box_.count = 3; for (let i = 0; i < 3; i++) { const o = onTrack(s - 1.75 - i * 1.5); R3.place(box_, i, o.x, o.y, z, o.yaw, 0, 0, 1); } R3.done(box_); }
-    let n = 0; for (const p of crew) if (p.gig.part === "axe" && !p.down) R3.place(axe, n++, p.x, p.y, p.z, p.a, 0, 0, 1.1); axe.count = n; R3.done(axe);
+    let n = 0; for (const p of crew) if (p.gig.part === "axe" && !p.down) R3.place(axe, n++, p.x, p.y, p.z, p.a, 0, 0, FOLK.hips(p) * 1.058); axe.count = n; R3.done(axe); TORNADO.sticks(stix, crew);
   });
   return { NAME, A, MID, SHOW, STAGE, DOORS, ROW, ENDS, FRONT, HIT, build, place, raise, shapes, sheet, scare, scatter, ring, at, rel, bare, OUT, seen, get crew() { return crew; }, get fans() { return fans; }, get playing() { return playing; }, get now() { return band.n; }, get band() { return bandOn; } };
 })();

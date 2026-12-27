@@ -111,7 +111,7 @@ const BADISONS = (() => {
   hooks.step.push(dt => {
     if (!S) return; if (shut > 0) shut -= dt; if (quiet()) { if (guy) clear(); return; } const d = dist(C, car), jump = wasX === null || Math.hypot(car.x - wasX, car.y - wasY) > 60, on = late() && (env.rain || 0) < 0.7; wasX = car.x; wasY = car.y;
     if (guy ? d > 220 || !on && d > 90 : false) clear(); else if (!guy && d < 200 && shut <= 0 && on && (jump || d > 80)) gather(); if (!guy) return; if (guy.down) return scatter("you hit the guitar guy. he only knew four songs.");
-    Object.assign(guy, { x: STAGE.x, y: STAGE.y, z: 0.32, a: Math.PI * 0.12, vx: 0, vy: 0, amp: 0 });
+    Object.assign(guy, { x: STAGE.x, y: STAGE.y, z: 0, a: Math.PI * 0.12, vx: 0, vy: 0, amp: 0 });
     for (const p of crowd) { if (p.down) return scatter("the patio's closed."); const g = p.gig, [x, y] = g.home; Object.assign(p, { x, y, z: g.z, vx: 0, vy: 0, amp: 0 }); p.a = g.a ?? Math.atan2(STAGE.x - x, y - STAGE.y); if ((g.fun -= dt) < 0) { g.fun = rand(3, 8); g.how = Math.random(); } p.party = playing && g.how < 0.3 ? 1 : 0; }
     if ((left -= dt) < 0) { playing = !playing; if (playing) { step = 0; nextT = 0; left = 34; if (d < 45 && !S.stars && !MISSIONS.cur) HUD.toast(`he's playing ${song().n}.`, 3); } else { left = 6; nth++; if (d < 60) SFX.cheer(STAGE.x, STAGE.y, 0.4); } }
     if (car !== player && Math.hypot(car.vx, car.vy) > 5) { const u = C.y - car.y, n = C.x - car.x; if (u > -32 && u < -W && n > -D - 3 && n < 1) scatter("you drove through the patio. they'd just put in the swings."); }
@@ -119,7 +119,7 @@ const BADISONS = (() => {
   let axe = null;
   hooks.frame.push(() => {
     if (!S) return; const T = SFX.kit, live = guy && playing && !quiet(); if (T && (live || bus)) mix(T, live); if (T && live) { const q = 60 / song().bpm / 2, n = T.now(); if (nextT < n - 0.3) nextT = n + 0.05; while (nextT < n + 0.18) { if (dist(STAGE, car) < 115) note(T, step, nextT, q); step++; nextT += q; } }
-    if (!guy) { if (axe && axe.count) { axe.count = 0; R3.done(axe); } return; } if (!axe) axe = R3.inst(TORNADO.axe.geometry, TORNADO.axe.material, 1, []); axe.count = guy.down ? 0 : 1; if (axe.count) R3.place(axe, 0, guy.x, guy.y, guy.z, guy.a, 0, 0, 1.1); R3.done(axe);
+    if (!guy) { if (axe && axe.count) { axe.count = 0; R3.done(axe); } return; } if (!axe) axe = R3.inst(TORNADO.axe.geometry, TORNADO.axe.material, 1, []); axe.count = guy.down ? 0 : 1; if (axe.count) R3.place(axe, 0, guy.x, guy.y, footing(guy.x, guy.y, 0, 0), guy.a, 0, 0, FOLK.hips(guy) * 1.058); R3.done(axe);
   });
   return { NAME, C, CURB, STAGE, SONGS, DECK, at, bare, build, place, raise, shapes, sheet, scare, scatter, get guy() { return guy; }, get crowd() { return crowd; }, get playing() { return playing; }, get now() { return song().n; } };
 })();
