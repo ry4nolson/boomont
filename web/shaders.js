@@ -3,7 +3,7 @@
 // and fading out whatever is between the camera and you.
 "use strict";
 const U = {
-  uHeat: { value: 0 }, uStreet: { value: 0 }, uUp: { value: new THREE.Vector3() }, uLit: { value: 1 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
+  uHeat: { value: 0 }, uStreet: { value: 0 }, uUp: { value: new THREE.Vector3() }, uLit: { value: 1 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 }, uWind: { value: 1 },
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uNear: { value: 0 }, uHole: { value: new THREE.Vector3() }, uKeen: { value: 70 },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTopC: { value: new THREE.Color() }, uPhR: { value: new THREE.Vector4() },
@@ -157,7 +157,7 @@ function patch(mat, o = {}, own = null) {
     Object.assign(sh.uniforms, U, own); if (mask) sh.uniforms.uMask = { value: mask };
     let v = sh.vertexShader, f = sh.fragmentShader;
     v = v.replace("#include <common>", `#include <common>
-uniform float uT; varying vec3 vWP; ${o.lane ? "attribute vec4 rd; varying vec2 vRd; flat varying vec2 vRi;" : ""} ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
+uniform float uT, uWind; varying vec3 vWP; ${o.lane ? "attribute vec4 rd; varying vec2 vRd; flat varying vec2 vRi;" : ""} ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
 ${o.veh ? "attribute float part; attribute vec2 seam; varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt; attribute vec4 whl; attribute vec4 iMo; attribute float zone; varying float vDr; varying float vOff;" : "") : ""}
 ${o.leaf ? "attribute float leaf; varying float vLeaf; varying vec3 vLN; varying vec2 vLU; varying float vTr; attribute vec3 iCol; varying vec3 vCol;" : ""}
 ${o.ped ? PED_VERT : ""}${o.car ? "\n" + CAR_VERT.replace("uniform vec4", "uniform vec3 uCam; uniform vec4") : ""}`);
@@ -168,7 +168,7 @@ vTint = tint < .5 ? iShirt : tint < 1.5 ? iPants : tint < 2.5 ? iSkin : tint < 3
     if (o.leaf) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>
 vLeaf = leaf; vLN = normal; vLU = uv; vTr = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .211); vCol = iCol;
 ${o.lush ? "" : `vec2 fq = (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw; if (uPhOn > .5 && min(fq.x, fq.y) > 0. && max(fq.x, fq.y) < 1.) { vec3 f = textureLod(uFar, fq, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }`}
-{ vec2 gp = instanceMatrix[3].xz; float gust = .35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.); float ph = uT * .9 + gp.x * .3 + gp.y * .2; float k = min(transformed.y * transformed.y, 40.) * .001 * gust; transformed.x += k * .5; transformed.x += sin(ph) * k + step(1.5, leaf) * sin(uT * 2.2 + position.z * 3. + ph) * (.01 + .014 * gust); transformed.z += cos(ph * .8) * k; }`);
+{ vec2 gp = instanceMatrix[3].xz; float gust = uWind * (.35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.)); float ph = uT * .9 + gp.x * .3 + gp.y * .2; float k = min(transformed.y * transformed.y, 40.) * .001 * gust; transformed.x += k * .5; transformed.x += sin(ph) * k + step(1.5, leaf) * sin(uT * 2.2 + position.z * 3. + ph) * (.01 + .014 * gust); transformed.z += cos(ph * .8) * k; }`);
     // cloth. red over 1.5 means this corner moves: 2 plus how many meters, and green is how far behind the pole it is (flags.js). under 2 is the back side of one with two sides (tamale.js), so they move together
     if (o.flag) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>
 if (color.r > 1.5) { float k = color.r - 2., q = abs(k), g = .65 + .35 * sin(uT * .5 + position.x * .02), a = uT * (5.5 - min(2.6, q * 2.4)) - color.g; transformed += normal * k * g * (sin(a) + .35 * sin(a * 1.7 + position.y)) * .5; vNormal = normalize(vNormal + normalMatrix * cross(vec3(0., 1., 0.), normal) * cos(a) * min(.55, q * 3.)); vColor = vec3(1.01); }`);

@@ -25,7 +25,7 @@ vec2 na = uNeat.xy, nd = uNeat.zw - na; float neat = 1. - smoothstep(15., 22., l
 float wild = smoothstep(.55, .72, nB.g * .6 + nC.b * .4 + (a3 - .5) * .12) * (1. - neat), weed = step(.86 - wild * .5 - step(.02, edge) * .22, a3) * step(.02, wild + step(.02, edge) * (1. - neat));
 weed *= step(big, 1.5); float tall = mix(mix(.17, .09, neat) * (.75 + .5 * a1) * (1. + .5 * step(.02, edge) * (1. - neat)), .19 + .2 * a2 * a1 + .1 * wild, weed), wide = mix(.115, .17, weed) * (.8 + .5 * a2);
 wide *= big; tall *= .8 + .2 * big; tall *= s; wide *= step(.001, s);
-float an = a2 * 6.2832; vec2 dir = vec2(cos(an), sin(an)), px = position.xy; float gust = .35 + 2.6 * pow(max(0., .5 + .5 * sin(at.x * .031 + at.y * .017 - uT * .55) * sin(at.y * .023 - at.x * .011 - uT * .31)), 2.);
+float an = a2 * 6.2832; vec2 dir = vec2(cos(an), sin(an)), px = position.xy; float gust = uWind * (.35 + 2.6 * pow(max(0., .5 + .5 * sin(at.x * .031 + at.y * .017 - uT * .55) * sin(at.y * .023 - at.x * .011 - uT * .31)), 2.));
 vec2 lean = vec2(-dir.y, dir.x) * (a1 - .5) * .7 + vec2(.10 + .16 * gust * (.6 + .4 * sin(uT * 2.3 + at.x * .9 + at.y * .6)), .05 * sin(uT * 1.7 + at.y)); float base = max(-.045, ct.g);
 transformed = vec3(at.x + dir.x * px.x * wide + lean.x * px.y * tall, base - .012 + px.y * tall, at.y + dir.y * px.x * wide + lean.y * px.y * tall);
 vUv2 = vec2((floor(a1 * 8.) + .5 + px.x * .47 * (a3 < .5 ? -1. : 1.)) / 8., (weed > .5 ? .004 : .504) + px.y * .49); vKind = px.y; vGone = 1.; float calm_ = smoothstep(12., 45., length(at - uCam.xz)); vTone = col * mix(mix(.93, 1.07, a3) * mix(.86, 1.3, px.y), 1.05, calm_ * .85); vTone = mix(vTone, vTone * vec3(1.35, 1.1, .75), step(.93, a1) * .5 * (1. - calm_)) * (1. - mix(.42, .3, uNight) * uWet);
