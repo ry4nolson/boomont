@@ -64,7 +64,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
       const map = new THREE.Texture(p.img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; if (p.wear) WEAR.add(p.name, map, p.img);
       const mat = patch(new THREE.MeshStandardMaterial({ map, roughness: 0.82, alphaTest: 0.4, side: THREE.DoubleSide }), p.skin ? { folk: 1, skin: 1 } : p.dye ? { folk: 1, dye: 1 } : { folk: 1 }), was = mat.onBeforeCompile; mat.onBeforeCompile = (sh, r) => { was(sh, r); dress(sh); if (p.dye) sh.vertexShader = sh.vertexShader.replace("varying vec3 vTint;", "varying vec3 vTint, vTop, vLeg;").replace("vTint = grp", "vTop = iShirt; vLeg = iPants; vTint = grp"); if (p.skin) p.skin(sh); };
       p.m = p.lod.map(l => { const g = new THREE.BufferGeometry(), P4 = new Int16Array(un(l.pos)), P3 = new Int16Array(l.n * 3), G = new Uint8Array(l.n); for (let i = 0; i < l.n; i++) { P3.set(P4.subarray(i * 4, i * 4 + 3), i * 3); G[i] = P4[i * 4 + 3]; }
-        const at = (n, a, s, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, norm)); at("position", P3, 3); at("grp", G, 1); at("normal", new Int8Array(un(l.nor)), 4, true); at("uv", new Uint16Array(un(l.uv)), 2, true); at("skI", new Uint8Array(un(l.bone)), 4); at("skW", new Uint8Array(un(l.wt)), 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(un(l.idx)), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
+        const at = (n, a, s, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, norm)); at("position", P3, 3); at("grp", G, 1); at("normal", new Int8Array(un(l.nor)), 4, true); at("uv", new Uint16Array(un(l.uv)), 2, true); const bI = new Uint8Array(un(l.bone)), bW = new Uint8Array(un(l.wt)); if (p.tail) spare(p, P3, bI, bW); at("skI", bI, 4); at("skW", bW, 4, true); g.setIndex(new THREE.BufferAttribute(new Uint16Array(un(l.idx)), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
         const m = inst(g, mat, p.many || (p.one ? 2 : 40), [["iRow", 2], ["iShirt", 3], ["iPants", 3], ["iHair", 3], ["iHat", 3]]); m.customDepthMaterial = depth; return m; });
       p.lod = null; p.img = null; meshes.push(...p.m);
     };
@@ -118,21 +118,19 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     const dx = p.x - (a.x ?? p.x), dy = p.y - (a.y ?? p.y), d = Math.hypot(dx, dy); a.x = p.x; a.y = p.y; if (dt > 0 && d < 3) a.v += (d / dt - a.v) * Math.min(1, dt * 9); if (p.amp < 0.05) a.v = Math.min(a.v, 0.2);
     if (p.perch) { a.v = 0; return ride(p, a, dt, person); } const wet = p.wade && !p.hop && !p.down; a.flat = (a.flat || 0) + ((wet && !(p.pose > 0.5) ? clamp((a.v - 0.5) / 1.2, 0, 1) : 0) - (a.flat || 0)) * Math.min(1, dt * 4); if (wet) return swim(p, a, dt);
     let want = p.down ? "die" : a.v > 4.1 ? "sprint" : a.v > 2.1 ? "jog" : a.v > 0.22 ? a.gait : p.smoke || p.dug ? "use" : p.party ? "dance" : p.chat || p.job === "stand" && !p.push ? "talk" : "idle";
-    if (want !== a.clip) { if (a.clip) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } const g = GAIT[want] && GAIT[a.clip]; if (a.clip === "swim") a.t = 0; a.t = g ? a.t / clips[a.clip].dur * clips[want].dur : want === "die" ? 0 : a.seed * clips[want].dur; a.clip = want; }
-    a.t += dt * (GAIT[want] ? clamp(a.v / GAIT[want] / person.leg, 0.5, 1.7) : 1); if (a.mix < 1) a.mix = Math.min(1, a.mix + dt * (want === "die" ? 9 : 5));
+    if (want !== a.clip) { if (a.clip) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; a.rise = a.clip === "die"; } const g = GAIT[want] && GAIT[a.clip]; if (a.clip === "swim") a.t = 0; a.t = g ? a.t / clips[a.clip].dur * clips[want].dur : want === "die" ? 0 : a.seed * clips[want].dur; a.clip = want; }
+    a.t += dt * (GAIT[want] ? clamp(a.v / GAIT[want] / person.leg, 0.5, 1.7) : 1); if (a.mix < 1) a.mix = Math.min(1, a.mix + dt * (want === "die" ? 9 : a.rise ? 1.3 : 5));
     if (want === "idle" || want === "talk") {
       if ((a.shift = (a.shift ?? 0) - dt) < 0) { if (a.shift > -1 && a.lean !== undefined && a.mix >= 1) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } a.shift = 7 + Math.random() * 14; a.lean = (a.lean > 0 ? -1 : 1) * (0.6 + Math.random() * 0.4); const r = Math.random(); a.way = p.isPlayer || p.push || p.smoke ? 0 : r < 0.5 ? 0 : r < 0.68 ? 1 : r < 0.84 ? 2 : 3; }
       hT[0] = hT[1] = hT[2] = 0; const busy = p.bend || p.gun || p.stance || p.jolt !== undefined || p.pose || p.pet; stand(a, p.bend || p.alien ? null : person, want === "idle" && !busy); if (want === "talk") sample("talk", a.t, T, null, true, ARMS, 0.7); } else sample(want, a.t, T, hT, want !== "die"); const ps = p.pose || 0;
     if (!p.down) {
-      if (p.stance && ps < 3) sample("idle", a.t, T, null, true, UP);      // fists up
-      if (p.jolt !== undefined) sample("hit", p.jolt * clips.hit.dur, T, null, false, UP);
-      else if (ps >= 3) { const j = p.jab ? "jab" : "punch"; sample(j, (ps - 3) * clips[j].dur * 0.8, T, null, false, UP); }
+      if (ps >= 3 || p.jolt !== undefined || p.won > 0) ;      // fists.js has it, down below
       else if (ps > 1.5) { const s = Math.sin(U.uT.value * 5 + a.seed * 9) * 0.05; for (const [b, k] of [[7, 1], [12, -1]]) { setQ(b, 0, 0, k * (0.5 + s), 0.86); for (const e of [1, 2, 3]) setQ(b + e, -0.1, 0, k * (0.68 + s), 0.72); } }
       else if (ps > 0.5 && p.isPlayer && GAME.S.carry) for (const [b, k] of [[6, 1], [11, -1]]) { aim(b + 1, k, 1, [0.32, -0.86, 0.36]); aim(b + 2, k, 1, [-0.05, -0.06, 1]); for (const e of [3, 4]) aim(b + e, k, 1, [-0.12, 0.05, 1]); }      // arms full
       else if (ps > 0.5) p.gun ? sample("aim", a.t, T, null, true, UP) : sample("push", a.t, T, null, true, ARMS);
       else if (p.gun) sample("hold", a.t, T, null, true, ARMS, want === "idle" ? 1 : 0.5);
       else if (p.push && !p.push.still) for (const [b, k] of [[6, 1], [11, -1]]) { hang(b + 1, k, 1.46, 0.5); hang(b + 2, k, 1.55, 1.2); hang(b + 3, k, 1.55, 1.3); hang(b + 4, k, 1.7, 0.9); }
-      if (p.bend) p.bend(p, a, setQ, aim, { T, P: person, h: hT, dt, two }); else if (!p.gun && SUIT.worn(p)) SUIT.wide(T);
+      if (p.bend) p.bend(p, a, setQ, aim, { T, P: person, h: hT, dt, two }); else if (!p.gun && SUIT.worn(p)) SUIT.wide(T); FISTS.pose(p, a, setQ, aim, { T, P: person, h: hT, dt, two });
     }
     if (a.mix < 1) { const k = a.mix * a.mix * (3 - 2 * a.mix); for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, k); for (let e = 0; e < 3; e++) hT[e] = a.fh[e] * (1 - k) + hT[e] * k; }
     a.q.set(T); a.h = [...hT];
@@ -195,11 +193,22 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   // a ponytail. it hangs off the head, straight down, and lags behind when they speed up, turn, or bounce. it borrows the left fingers' bone (pack.mjs).
   // tx is how far it's swung out sideways, tz front to back, both in radians
   function tail(row, P, a, dt, go, turn) {
+    knuckles(row, P, a.fist ? a.fist.k * FISTS.CURL : 0);
     const o = row * W * 4, m = o + 10 * 12, h = o + 5 * 12, c = o + 3 * 12, [X, Y, Z] = P.tail, k = a.tail || (a.tail = { x: 0, z: 0, vx: 0, vz: 0, go, turn }), n = Math.min(4, Math.ceil(dt / 0.016)) || 0;
     if (n) { const s = dt / n, push = clamp((go - k.go) / dt, -30, 30), whip = clamp((turn - k.turn) / dt, -60, 60), bob = Math.sin(a.t / (clips[a.clip] || clips.idle).dur * TAU) * Math.min(1, go / 3), hop = Math.min(1, go / 7); k.go = go; k.turn = turn;
       for (let i = 0; i < n; i++) { k.vx += (-52 * k.x - 4.2 * k.vx + bob * 13 - whip * 0.35 + turn * 2.2) * s; k.vz += (-52 * k.z - 4.2 * k.vz - push * 1.1 - hop * 16 + Math.abs(bob) * hop * 12) * s; k.x = clamp(k.x + k.vx * s, -1, 1); k.z = clamp(k.z + k.vz * s, -1.3, 0.05); } }
     const p = [0, 1, 2].map(r => buf[h + r * 4] * X + buf[h + r * 4 + 1] * Y + buf[h + r * 4 + 2] * Z + buf[h + r * 4 + 3]), lean = Math.max(0, Math.atan2(buf[c + 9], buf[c + 10])), sx = Math.sin(k.x), cx = Math.cos(k.x), sz = Math.sin(lean - k.z), cz = Math.cos(lean - k.z);
     const R = [cx, -sx, 0, cz * sx, cz * cx, -sz, sz * sx, sz * cx, cz]; for (let r = 0; r < 3; r++) { for (let e = 0; e < 3; e++) buf[m + r * 4 + e] = R[r * 3 + e]; buf[m + r * 4 + 3] = p[r] - R[r * 3] * X - R[r * 3 + 1] * Y - R[r * 3 + 2] * Z; }
+  }
+  // a ponytail took the left fingers' bone, so they couldn't make a fist. they get the left toes' one instead, and those toes go with the foot
+  function spare(p, X, I, K) {
+    const J = p.J, d = [30, 31, 32].map(i => J[i] - J[i - 3]), L = d[0] ** 2 + d[1] ** 2 + d[2] ** 2;
+    for (let i = 0; i < I.length; i += 4) for (let k = 0; k < 4; k++) { if (I[i + k] === 19) I[i + k] = 18; else if (I[i + k] === 9 && K[i + k]) { const n = i / 4 * 3, s = clamp((((X[n] / 12000 - J[27]) * d[0] + (X[n + 1] / 12000 - J[28]) * d[1] + (X[n + 2] / 12000 - J[29]) * d[2]) / L - 0.8) / 0.3, 0, 1), w = Math.round(K[i + k] * s); if (!w) continue; let e = [0, 1, 2, 3].find(e => !K[i + e]); if (w === K[i + k]) e = k; else if (e === undefined) { if (s < 0.5) continue; e = k; } if (e !== k) { K[i + k] -= w; K[i + e] = w; } I[i + e] = 19; break; } }
+  }
+  // that hand again, bent at the knuckles by however much
+  function knuckles(row, P, k) {
+    const o = row * W * 4, h = o + 9 * 12, m = o + 19 * 12, A = P.A, J = P.J, s = Math.sin(-k / 2), c = Math.cos(k / 2), [x, y, z, w] = [A[36], A[37], A[38], A[39]], n = [2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)], [a, b, d] = n.map(v => v * s), M = [1 - 2 * (b * b + d * d), 2 * (a * b - d * c), 2 * (a * d + b * c), 2 * (a * b + d * c), 1 - 2 * (a * a + d * d), 2 * (b * d - a * c), 2 * (a * d - b * c), 2 * (b * d + a * c), 1 - 2 * (a * a + b * b)], v = [0, 1, 2].map(e => J[30 + e] - M[e * 3] * J[30] - M[e * 3 + 1] * J[31] - M[e * 3 + 2] * J[32]);
+    for (let r = 0; r < 3; r++) for (let e = 0; e < 4; e++) { const q = i => e < 3 ? M[i * 3 + e] : v[i]; buf[m + r * 4 + e] = buf[h + r * 4] * q(0) + buf[h + r * 4 + 1] * q(1) + buf[h + r * 4 + 2] * q(2) + (e === 3 ? buf[h + r * 4 + 3] : 0); }
   }
   // what they're made of besides the picture: hair, hat, and clothes that suit them
   function flesh(p, name, P) {

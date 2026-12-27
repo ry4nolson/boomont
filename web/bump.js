@@ -100,7 +100,7 @@ const BUMP = (() => {
   const tint = p => { const c = p.col; return Array.isArray(c) ? c : [(c >> 16 & 255) / 380, (c >> 8 & 255) / 380, (c & 255) / 380]; };
   // fa: which way it falls. th: how far over. sq: squashed flat, 1 is not at all. up: keeps the thick ones out of the ground
   function knock(e, vx, vy, hx = 0, hy = 0) {
-    const p = e.o, v = Math.hypot(vx, vy); if (p.hit) return; p.hit = 1; take(e); let dx = vx + hx, dy = vy + hy;
+    const p = e.o, v = Math.hypot(vx, vy); if (p.hit) return; p.hit = 1; take(e); let dx = vx + hx, dy = vy + hy; if (p.away) [dx, dy] = p.away(dx, dy);      // something tall next to a wall gets a say in which way it falls
     // long things tip over sideways. nobody's standing a trailer on its nose
     if (!e.soft && Math.max(e.hw, e.hl) > e.ht * 0.55 && Math.max(e.hw, e.hl) > Math.min(e.hw, e.hl) * 1.5) { const [x, y] = e.hw > e.hl ? [-e.s, e.c] : [e.c, e.s], k = dx * x + dy * y < 0 ? -1 : 1; dx = x * k; dy = y * k; }
     p.fa = Math.atan2(dx, -dy); p.th = 0; p.sq = 1; p.up = 0; p.vz = 0; p.lie = Math.PI / 2; p.ht = e.ht;
