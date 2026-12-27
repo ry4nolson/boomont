@@ -103,7 +103,7 @@ const GUIDE = (() => {
     if (!mesh) init(); const route = HUD.route; if (route !== from) { from = route; P = route && route.length > 1 ? build(route) : null; s0 = lost = 0; if (P) load(P); } if (!P || env.cine) return show(false);
     track(); const lo = GLIDE.low, far = lerp(SEE[0], SEE[1], lo), u = mat.uniforms, a = Math.max(0, Math.floor(s0 / STEP)), b = Math.min(P.n - 1, Math.ceil((s0 + far) / STEP)); if (b <= a) return show(false);
     show(true); geo.setDrawRange(a * 6, (b - a) * 6); u.uW.value.set(s0 + (car.isPed ? 0.5 : car.len / 2), s0 + far, 0, P.T); u.uT.value = (u.uT.value + dt * 1.1) % 1; u.uY.value = FLOOD.y ? FLOOD.y + 0.06 : -9;
-    u.uK.value = 1.25 / R3.dayAt(env.hour)[8];      // the same brightness on the glass, day or night
+    u.uK.value = 1.25 / R3.dayAt(SKY.hour)[8];      // the same brightness on the glass, day or night
   });
 
   // ---------------------------------------------------------------- the next turn, floating over the line
