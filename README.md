@@ -230,6 +230,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `trains.js` the freight line, the crossings and what happens if you race it
 - `digger.js` the excavators, what they look like and what the arm does
 - `tamale.js` the tamale truck and its fifteen flags
+- `trucks.js` the five food trailers and the old green taco van
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `goth.js` the goth out front of the mall
@@ -792,6 +793,18 @@ the orange message boards over the interstate are `web/boards.js`. `RHYMES` is w
 - **every flag's made up.** nothing off a real flag, no army, no police, no real candidates. the joke's on the guy with all the flags. it's never on tamales or whoever makes them.
 
 `node tools/tamalecheck.js` eats, scares him off, steals the truck and brings it back, in about 20 seconds. picture: `plans/tamale-truck.jpg`.
+
+## the food trucks
+
+`web/trucks.js`. five trailers parked around town: tacos el cuñado on conked out, boil advisory (gumbo) on foul, meat sweats on washyursister, cold front (snow cones) by raunchy park, and the wurst idea downtown by crockpot street, open till 3 in the morning. pull up and eat, same deal as the tacos (`perks.js`), $12 with cops and missions on.
+
+- they're all one trailer with different paint. `KIND` is everything about each one: name, spot, which way the window looks (`N`), hours, colors, menu and what gets said. to add one, copy an entry, then make room for it on the picture. there's six places on it, five trailers and the van. it wants a dry spot about 12 by 9 m next to a street.
+- `trailer` builds it, inside `loose`, so it falls over in one piece if you hit it with something big. after that nobody's selling.
+- one crew at a time, whichever trailer's closest: somebody in the window, two in line, one by the table. shoot, crash or cut the line and they run. they're back in a minute.
+- the green van next to the taco trailer is what they used to work out of. it's a `stepvan` with a mesh bolted over the delivery company's paint, same idea as the tamale truck, so you can take it. the green (`PAINT`) isn't on any other car, and that's how a friend's game knows.
+- every name's made up. the jokes are on the menus, never on who's cooking.
+
+`node tools/truckcheck.js` goes to all five, eats, takes the van and tips one over. about 20 seconds. picture: `plans/food-trucks.jpg`.
 
 ## the ad (spoilers)
 

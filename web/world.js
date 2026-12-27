@@ -500,6 +500,7 @@ const WORLD = (() => {
   { const t = tex(LETTERING.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.lettering = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.lettering = [1, 1]; }
   { const t = tex(FLICKS.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.flicks = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.flicks = [1, 1]; }
   { const t = tex(BADISONS.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.badisons = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.badisons = [1, 1]; }
+  { const t = tex(TRUCKS.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.trucks = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.trucks = [1, 1]; }
   { const t = tex(BUTTSKIN.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.buttskin = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.buttskin = [1, 1]; }
     if (!ELEVENTH.small) { const t = tex(ELEVENTH.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.eleventh = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.eleventh = [1, 1]; }
     if (!DANILE.small) { const t = tex(DANILE.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.danile = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.danile = [1, 1]; }
@@ -670,7 +671,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); INK.place(c); CRAWDAD.place(c); SHACK.place(c); AWFUL.place(c); TORNADO.place(c); CROCKPOT.place(c, prop); FRAUD.place(c, prop); BUTCH.place(c, prop); FLICKS.place(c); BADISONS.place(c); BUTTSKIN.place(c); CALDER.place(c); DANILE.place(c, prop); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); INK.place(c); CRAWDAD.place(c); SHACK.place(c); AWFUL.place(c); TORNADO.place(c); CROCKPOT.place(c, prop); FRAUD.place(c, prop); BUTCH.place(c, prop); FLICKS.place(c); BADISONS.place(c); BUTTSKIN.place(c); TRUCKS.place(c, prop); CALDER.place(c); DANILE.place(c, prop); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
     TALL.place(c, prop); WORKS.place(c, CH, r => Y.road + LIFT(r)); TRAINS.clean(c); TRAINS.place(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
@@ -838,7 +839,7 @@ const WORLD = (() => {
   }
 
   // ---------------------------------------------------------------- building and dropping blocks
-  const WETS = new Set(["siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "sign2", "bookem", "dudds", "lockedup", "brutus", "eleventh", "awful", "tornado", "lettering", "flicks", "badisons", "buttskin", "beard", "flags", "kit", "kit2", "blade"]);      // what shows up in a wet street
+  const WETS = new Set(["siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "sign2", "bookem", "dudds", "lockedup", "brutus", "eleventh", "awful", "tornado", "lettering", "flicks", "badisons", "buttskin", "trucks", "beard", "flags", "kit", "kit2", "blade"]);      // what shows up in a wet street
   const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete", "tarp", "kit", "blade", "concreteUp", "bookemd"]);
   function* flush(list) {
     for (const k in out) {
@@ -865,7 +866,7 @@ const WORLD = (() => {
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
     BOOTH.raise(c, { loose, box, bucket }); PURSE.raise(c, { loose, box }); COLON.raise(c, { loose, box, bucket });      // anything loose() has to go up in here, every time the block does. in scatter it'd be too late, and it'd turn up in some other block
-    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); SHACK.raise(c, { loose, box, bucket, solid }); TORNADO.raise(c, { loose, box, bucket, solid }); CROCKPOT.raise(c, { loose, box, bucket, solid }); FRAUD.raise(c, { loose, box, bucket, solid }); BUTCH.raise(c, { loose, box, bucket, solid }); FLICKS.raise(c, { loose, box, bucket }); BADISONS.raise(c, { loose, box, bucket, solid }); BUTTSKIN.raise(c, { loose, box, bucket }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket, named }); TALL.raise(c, { loose, box, bucket, solid }); TRAINS.raise(c, { bucket, solid, tw });
+    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); SHACK.raise(c, { loose, box, bucket, solid }); TORNADO.raise(c, { loose, box, bucket, solid }); CROCKPOT.raise(c, { loose, box, bucket, solid }); FRAUD.raise(c, { loose, box, bucket, solid }); BUTCH.raise(c, { loose, box, bucket, solid }); FLICKS.raise(c, { loose, box, bucket }); BADISONS.raise(c, { loose, box, bucket, solid }); BUTTSKIN.raise(c, { loose, box, bucket }); TRUCKS.raise(c, { loose, box, bucket }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket, named }); TALL.raise(c, { loose, box, bucket, solid }); TRAINS.raise(c, { bucket, solid, tw });
     BRAWL.raise(c, { loose, box, bucket }); REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); WORKS.pave(c, CH, r => Y.road + LIFT(r), (q, col) => { const [w, h] = tw.dirt; bucket("dirt").quad(...q.map(([x, y, z]) => [x, y, z, x / w, -z / h]), UP, col); }); yield;
     c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
