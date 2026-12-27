@@ -1,13 +1,13 @@
-// the movie theaters. Bollywood Theatres is the one by the mall, Kinseltown Theatres is the big one you see from i-10. both names came out of a facebook comment.
+// the movie theaters. Bollywood Theatres is the one by the mall, Twinkletoe Flix is the big one you see from i-10. bollywood came out of a facebook comment, twinkletoe flix is ours.
 // stop out front and you see a movie: two hours go by and you feel fine. every movie's made up. SHOWS is the list, check that a new one isn't real.
 // bollywood's joke is one letter. they put up a B, and the H is still sitting by the front door. that's all it is, so leave it at that.
-// no map tool to run, `build` puts it all on the map when the game loads. bollywood's building was already there, kinseltown's spot is ours: the real one's by i-10 too, there just wasn't any of that road here.
+// no map tool to run, `build` puts it all on the map when the game loads. bollywood's building was already there, twinkletoe's spot is ours: the real one's by i-10 too, there just wasn't any of that road here.
 "use strict";
 const FLICKS = (() => {
-  const BOLLY = "Bollywood Theatres", KINSEL = "Kinseltown Theatres", OPEN = 10, CLOSE = 1, PRICE = 12;
+  const BOLLY = "Bollywood Theatres", TWINKLE = "Twinkletoe Flix", OPEN = 10, CLOSE = 1, PRICE = 12;
   // a spot goes by u (to your left when you're looking at the front) and n (out toward you)
   const frame = (x, y, N) => { const U_ = [-N[1], N[0]]; return { x, y, N, U_, ALONG: Math.atan2(U_[1], U_[0]), at: (u, n) => ({ x: x + U_[0] * u + N[0] * n, y: y + U_[1] * u + N[1] * n }) }; };
-  const B_ = frame(-1553.3, -1396.65, [0.0174, 0.99985]), K_ = frame(-1432, 1569, [1, 0]), WAY = 55, FIRE = 14;      // kinseltown's driveway and the lane out front, how far out from the doors
+  const B_ = frame(-1553.3, -1396.65, [0.0174, 0.99985]), K_ = frame(-1432, 1569, [1, 0]), WAY = 55, FIRE = 14;      // twinkletoe's driveway and the lane out front, how far out from the doors
 
   // what's playing, and what you thought of it
   const SHOWS = [
@@ -17,13 +17,13 @@ const FLICKS = (() => {
   ];
 
   // ---------------------------------------------------------------- everything with words on it. one picture, 1024 by 512
-  const CELL = { bolly: [0, 0, 1024, 112], kinsel: [0, 112, 1024, 112], now0: [0, 224, 512, 160], now1: [512, 224, 512, 160], freeh: [0, 384, 256, 128], floor: [256, 384, 256, 128], screens: [512, 384, 256, 128], seats: [768, 384, 256, 128] };
+  const CELL = { bolly: [0, 0, 1024, 112], twinkle: [0, 112, 1024, 112], now0: [0, 224, 512, 160], now1: [512, 224, 512, 160], freeh: [0, 384, 256, 128], floor: [256, 384, 256, 128], screens: [512, 384, 256, 128], seats: [768, 384, 256, 128] };
   const sheet = () => TEX.canvas(1024, 512, g => {
     g.textAlign = "center"; g.textBaseline = "middle"; const F = k => `800 ${k}px "Barlow Condensed", "Arial Narrow", sans-serif`, RED = "#c2231b", INK = "#16181a", CR = "#f6f0dd", GR = "#1d7a46";
     const line = (t, x, y, f, max, col) => { g.font = F(f); const w = g.measureText(t).width; if (w > max) g.font = F(f * max / w); g.fillStyle = col; g.fillText(t, x, y); }, card = (k, bg) => { const [x, y, w, h] = CELL[k]; g.fillStyle = bg; g.fillRect(x, y, w, h); return [x + w / 2, y + h / 2]; };
     // the first letter's off some other sign
     card("bolly", "#e2b13f"); g.textAlign = "left"; g.font = F(104); { const rest = "OLLYWOOD THEATRES", w = g.measureText(rest).width, k = Math.min(1, 890 / w), x = 512 - (w * k + 74) / 2; g.font = F(104 * k); g.fillStyle = RED; g.fillText(rest, x + 74, 62); g.save(); g.translate(x + 34, 58); g.rotate(-0.09); g.textAlign = "center"; g.font = "900 112px Georgia, serif"; g.fillStyle = "#14407e"; g.fillText("B", 0, 4); g.restore(); } g.textAlign = "center";
-    card("kinsel", "#d8432a"); for (const [o, c] of [[4, "#5a130a"], [0, CR]]) line("KINSELTOWN THEATRES", 512 + o, 173 + o, 108, 970, c);
+    card("twinkle", "#d8432a"); for (const [o, c] of [[4, "#5a130a"], [0, CR]]) line("TWINKLETOE FLIX", 512 + o, 173 + o, 108, 970, c);
     for (const e of [0, 1]) { const [x, y] = card("now" + e, CR); g.fillStyle = e ? GR : RED; g.fillRect(x - 256, y - 80, 512, 30); line("now showing", x, y - 64, 28, 300, CR); for (let i = 0; i < 4; i++) line(SHOWS[e * 6 + i][0], x, y - 32 + i * 29, 30, 490, INK); g.strokeStyle = INK; g.lineWidth = 4; g.strokeRect(x - 254, y - 78, 508, 156); }
     { const [x, y] = card("freeh", CR); line("FREE H", x, y - 20, 70, 230, RED); line("you haul it", x, y + 36, 42, 230, INK); } { const [x, y] = card("floor", INK); line("12 screens", x, y - 24, 54, 230, "#ffd23f"); line("one sticky floor", x, y + 28, 42, 236, CR); }
     { const [x, y] = card("screens", INK); line("15 screens", x, y - 24, 56, 230, "#ffd23f"); line("14 of them work", x, y + 28, 42, 236, CR); } { const [x, y] = card("seats", GR); line("every seat reclines", x, y - 22, 44, 236, CR); line("some on purpose", x, y + 28, 42, 236, "#ffd23f"); }
@@ -31,7 +31,7 @@ const FLICKS = (() => {
 
   // ---------------------------------------------------------------- before the map gets indexed
   const r1 = v => Math.round(v * 10) / 10, D = 30;
-  // the curve kinseltown's front follows. e is -1 to 1 across it, out is how far off the wall
+  // the curve twinkletoe's front follows. e is -1 to 1 across it, out is how far off the wall
   const rim = (e, out = 0) => { const a = e * 0.76, r = 25.5; return [Math.sin(a) * (r + out), Math.cos(a) * (r + out) - 18.4]; };
   const PLAN = [[-57, 0], ...Array.from({ length: 9 }, (_, i) => rim(i / 4 - 1)), [57, 0], [57, -D], [40, -D], [40, -D - 8], [20, -D - 8], [20, -D - 14], [-20, -D - 14], [-20, -D - 8], [-40, -D - 8], [-40, -D], [-57, -D]];
   // roads only connect where they share a corner, so this puts one in whatever street's closest to `y` on the line x = X, or the other way around with `flat`
@@ -39,12 +39,12 @@ const FLICKS = (() => {
   function build(map) {
     const b = map.buildings.find(q => q.n === "Hollywood Theaters"); if (b) Object.assign(b, { lm: BOLLY, t: 1 });
     const K = l => l.flatMap(([u, n]) => { const p = K_.at(u, n); return [r1(p.x), r1(p.y)]; }), R = (a, z, c, d) => K([[a, c], [z, c], [z, d], [a, d]]), way = (...l) => map.roads.push({ c: 7, w: 7, k: 14408406, x: "place", p: K(l) });
-    map.buildings.push({ p: K(PLAN), h: 9.4, t: 1, lm: KINSEL });
+    map.buildings.push({ p: K(PLAN), h: 9.4, t: 1, lm: TWINKLE });
     map.areas.push({ k: "pad", own: 1, p: R(-58, 58, 0, 21) }, { k: "pad", own: 1, p: R(-58, 58, 21, 92) }, { k: "clear", own: 1, p: R(-62, 62, -D - 18, 96) });
     const y = tap(map, K_.x + WAY, 1398); if (y !== null) { map.roads.push({ c: 7, w: 7, k: 14408406, x: "place", p: [K_.x + WAY, y, K_.x + WAY, 1450, K_.x + WAY, K_.y - 53] }); way([-53, WAY], [0, WAY], [53, WAY]); way([-53, WAY], [-53, FIRE], [0, FIRE], [53, FIRE], [53, WAY]); }
   }
   const mine = (c, F) => c.i === Math.floor(F.x / 250) && c.j === Math.floor(F.y / 250), PYLON = [32, 146];
-  // kinseltown's parking. each row is how far out it starts and which way the cars point. nobody parks on the way in
+  // twinkletoe's parking. each row is how far out it starts and which way the cars point. nobody parks on the way in
   const ROWS = [[21.2, 1], [33, 1], [38, -1], [65, 1], [70, -1], [82, 1]], STALL = 2.9, HALF = 16, bare = s => { const u = s.y - K_.y, n = s.x - K_.x; return Math.abs(u) < 62 && n > -50 && n < 96; };
   function place(c) {
     const L = c.strings = c.strings || []; let i = L.length;
@@ -90,7 +90,7 @@ const FLICKS = (() => {
           for (let i = 0; i < 46; i++) { const a = i * 2.4, q = Math.sqrt(i / 46) * (r - 0.5); blob(u + Math.cos(a) * q, y + 4 + (1 - q / r) * 1.5, n + Math.sin(a) * q, 0.62 + i % 3 * 0.12, 0.5, 0.6 + i % 4 * 0.08, i % 5 ? [0.98, 0.93, 0.74] : [0.96, 0.78, 0.34], 7, 5); } }
       },
       // the curved red front, three green towers with striped tops, and checkerboard walls. off the real one too
-      [KINSEL](b, S) {
+      [TWINKLE](b, S) {
         const { kit, P, blob, limb, B, sign, disc, slab, star } = tools(K_, bucket, box), h = b.h, TN = [0.86, 0.76, 0.6], BR = [0.5, 0.38, 0.27], RD = [0.82, 0.2, 0.1], GR = [0.08, 0.4, 0.2], out = E => E.nx * K_.N[0] + E.ny * K_.N[1];
         b.ownSign = 1; b.signY = h; S.wall = "stucco"; S.wc = TN; S.pm = "kit"; walls(b.p, 0, h, "stucco", [1.08, 0.98, 0.82], 3.2, 3, false); deck(b, b.p, h, 0.8, "stucco", [1.08, 0.98, 0.82], BR, S.R, { units: 6 }); for (const E of S.Es) if (out(E) < -0.5) backs(b, S, E, 4, { pier: TN });
         for (const E of S.Es) { if (E.l < 20 || out(E) < -0.5) continue; const m = Math.round(E.l / 2.3), w = E.l / m, k = 4, z = (h - 0.7) / k; for (let i = 0; i < m; i++) for (let j = 0; j < k; j++) if ((i + j) % 2) bump(E, i * w, (i + 1) * w, 0.6 + j * z, 0.6 + (j + 1) * z, 0, 0.05, BR); bump(E, 0, E.l, 0, 0.6, 0, 0.1, RD); }
@@ -101,7 +101,7 @@ const FLICKS = (() => {
         for (const e of [-1, 1]) { const [u, n] = rim(e, 0.5); B(u, n - 1.6, 0, 1.6, 13.5, 4.2, [0.62, 0.15, 0.08]); }
         // the towers, and the name across them
         for (const e of [-1, 0, 1]) { const u = e * 6, n = 8 - Math.abs(e) * 0.5; B(u, n, 4.75, 3.4, 10.6, 1.9, GR); for (const k of [-1.2, 0, 1.2]) B(u + k, n + 0.98, 4.9, 0.14, 10.3, 0.08, [0.6, 3.4, 1.2]); let y = 15.35; for (const [r, t, c] of [[1.75, 0.7, WHT], [1.6, 0.6, GR], [1.6, 0.6, WHT], [1.5, 0.6, [0.75, 0.08, 0.05]], [1.4, 0.6, WHT], [1.25, 0.5, GR]]) { limb([u, y, n], [u, y + t, n], r, r * 0.97, c, 16); y += t; } blob(u, y, n, 1.1, 1, 1.1, [0.8, 0.1, 0.06], 14, 8); limb([u, y + 0.8, n], [u, y + 2.6, n], 0.1, 0.04, ST, 6); blob(u, y + 2.6, n, 0.22, 0.22, 0.22, GLOW, 8, 6); }
-        B(0, 9.5, 7.6, 21.6, 2.65, 0.3, BK); sign("kinsel", 0, 9.68, 7.75, 21.2);      // flat, out in front of the curve
+        B(0, 9.5, 7.6, 21.6, 2.65, 0.3, BK); sign("twinkle", 0, 9.68, 7.75, 21.2);      // flat, out in front of the curve
         for (const [k, u] of [["now1", 26.5], ["now0", -26.5]]) { B(u, 0.12, 3.2, 8.4, 2.85, 0.2, BK); sign(k, u, 0.26, 3.33, 8.1); } sign("screens", 21, 0.2, 0.9, 3.4); sign("seats", -21, 0.2, 0.9, 3.4);
         // two reels and the film running between them, for whoever's looking down
         { const y = h + 1.1, n = -17, R = 6.4; for (const u of [-15, 15]) { limb([u, h, n], [u, y, n], R, R, [0.2, 0.21, 0.23], 32); disc(u, n, y + 0.01, R, [0.62, 0.64, 0.67], 32); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU + u; disc(u + Math.cos(a) * 3.8, n + Math.sin(a) * 3.8, y + 0.04, 1.45, BK, 16); } disc(u, n, y + 0.05, 0.9, BK, 14); } const q = n + R - 0.6; B(0, q, y - 0.1, 31, 0.14, 2.6, BK); for (let i = 0; i < 9; i++) B(-13.6 + i * 3.4, q, y + 0.03, 2.6, 0.04, 1.3, i % 2 ? [0.72, 0.5, 0.12] : [0.2, 0.42, 0.5]); for (let i = 0; i < 36; i++) for (const e of [-1, 1]) B(-15 + i * 0.86, q + e * 1.02, y + 0.03, 0.4, 0.04, 0.28, WHT); }
@@ -122,7 +122,7 @@ const FLICKS = (() => {
       for (const u of [-32, 0, 32]) for (const n of [38, 70]) { const q = K_.at(u, n); loose("lotlamp", q.x, q.y, K_.ALONG, 0.3, 0.3, 8.6, () => { limb([u, 0, n], [u, 0.8, n], 0.34, 0.32, [0.7, 0.69, 0.65], 10); limb([u, 0.8, n], [u, 8.4, n], 0.1, 0.07, BK, 6); B(u, n, 8.4, 2.6, 0.12, 0.3, BK); for (const e of [-1.1, 1.1]) B(u + e, n, 8.34, 0.6, 0.07, 0.28, [2.6, 2.2, 1.5]); }, { keep: 0.6, hard: 4, col: BK }); }
       ropes(K_, -6, 12.1, { B, limb }, loose);
       // the tall one. it faces up and down the interstate, and since that's most of who sees it, it's big
-      { const [u, n] = PYLON, q = K_.at(u, n); loose("bigsign", q.x, q.y, K_.ALONG, 0.8, 5, 17, () => { for (const e of [-3.6, 3.6]) B(u, n + e, 0, 0.7, 11, 0.7, [0.08, 0.4, 0.2]); B(u, n, 10.9, 1, 2.2, 18.4, BK); for (const e of [-1, 1]) sign("kinsel", u + e * 0.53, n, 11, 18, { turn: e }); B(u, n, 7.9, 0.8, 2.9, 8.6, BK); for (const e of [-1, 1]) sign("now1", u + e * 0.43, n, 8, 8.4, { turn: e }); for (const e of [-1, 0, 1]) { limb([u, 13.1, n + e * 3], [u, 14.4, n + e * 3], 0.8, 0.75, [0.08, 0.4, 0.2], 12); limb([u, 14.4, n + e * 3], [u, 15, n + e * 3], 0.75, 0.72, WHT, 12); limb([u, 15, n + e * 3], [u, 16.4, n + e * 3], 0.7, 0.1, [0.75, 0.08, 0.05], 12); } }, { keep: 0.6, hard: 8, col: ST, legs: [[0, -3.6, 0.35, 0.35], [0, 3.6, 0.35, 0.35]] }); }
+      { const [u, n] = PYLON, q = K_.at(u, n); loose("bigsign", q.x, q.y, K_.ALONG, 0.8, 5, 17, () => { for (const e of [-3.6, 3.6]) B(u, n + e, 0, 0.7, 11, 0.7, [0.08, 0.4, 0.2]); B(u, n, 10.9, 1, 2.2, 18.4, BK); for (const e of [-1, 1]) sign("twinkle", u + e * 0.53, n, 11, 18, { turn: e }); B(u, n, 7.9, 0.8, 2.9, 8.6, BK); for (const e of [-1, 1]) sign("now1", u + e * 0.43, n, 8, 8.4, { turn: e }); for (const e of [-1, 0, 1]) { limb([u, 13.1, n + e * 3], [u, 14.4, n + e * 3], 0.8, 0.75, [0.08, 0.4, 0.2], 12); limb([u, 14.4, n + e * 3], [u, 15, n + e * 3], 0.75, 0.72, WHT, 12); limb([u, 15, n + e * 3], [u, 16.4, n + e * 3], 0.7, 0.1, [0.75, 0.08, 0.05], 12); } }, { keep: 0.6, hard: 8, col: ST, legs: [[0, -3.6, 0.35, 0.35], [0, 3.6, 0.35, 0.35]] }); }
     }
   }
   // the rope you stand behind when nobody else is there
@@ -136,7 +136,7 @@ const FLICKS = (() => {
     const cost = SAVE.crime ? PRICE : 0; if (cost > SAVE.cash) return `it's $${PRICE} for a movie. you don't have $${PRICE}. the popcorn's more.`; let i = Math.floor(Math.random() * SHOWS.length); if (i === last) i = (i + 1) % SHOWS.length; last = i;
     p.used = clock + 20; if (cost) GAME.pay(-cost); player.hp = 100; HUD.fade(); MAIN.later(2); SFX.pickup(); HUD.toast(`you saw "${SHOWS[i][0]}". ${SHOWS[i][1]}`, 5.5); return "";
   }
-  const DOORS = [{ n: BOLLY, ...B_.at(0, 13.4), r: 6 }, { n: KINSEL, ...K_.at(0, FIRE), r: 6.5 }];
+  const DOORS = [{ n: BOLLY, ...B_.at(0, 13.4), r: 6 }, { n: TWINKLE, ...K_.at(0, FIRE), r: 6.5 }];
   hooks.ready.push(() => { S = GAME.S; for (const d of DOORS) GAME.places.push({ kind: "movie", z: 0, go, ...d }); });
-  return { BOLLY, KINSEL, SHOWS, DOORS, B_, K_, PYLON, build, tap, place, raise, shapes, sheet, LABELS: [[BOLLY, B_.x, B_.y - 30], [KINSEL, K_.x - 15, K_.y]] };
+  return { BOLLY, TWINKLE, SHOWS, DOORS, B_, K_, PYLON, build, tap, place, raise, shapes, sheet, LABELS: [[BOLLY, B_.x, B_.y - 30], [TWINKLE, K_.x - 15, K_.y]] };
 })();

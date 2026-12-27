@@ -7,9 +7,10 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - slabs. long, slow, candy paint, wire wheels sticking a foot and a half out the sides, and a fifth one leaned back on the trunk. they cruise the main streets, or there's a red one parked across from suds & duds you can just take. give them room. the spokes catch on cones, signs, and whoever's next to you.
+- the movie theater out by i-10 is twinkletoe flix now.
 - fraud park's open, out on i-10 south. there's an arena you can't get into and a fair that never packs up. the ring toss is $5 and somebody's got to win it eventually. don't hit the ferris wheel.
 - the butch llamas football center is across the way. it's llamas and alpacas, it's always the game, and nobody's stopping you from driving on the field. get it in the end zone.
-- go see a movie. bollywood theatres is by the mall and kinseltown theatres is out by i-10. stop out front, two hours go by, and you feel fine after. badisons is open on downleaux too, with a big patio and a guy who knows four songs.
+- go see a movie. bollywood theatres is by the mall and twinkletoe flix is out by i-10. stop out front, two hours go by, and you feel fine after. badisons is open on downleaux too, with a big patio and a guy who knows four songs.
 - there's a shack out on terrible park road, way north of town by the bayou. somebody's in there. he can hear you. look at the roof from straight above.
 - every car dealership in town is dogass now. one company bought all of them. there's one by parkfail, one on the i-10 feeder and the trucks are out on minor. look for the tall red sign.
 - faces don't go black under the nose and chin in the daytime anymore. half the town looked like it had a beard.
