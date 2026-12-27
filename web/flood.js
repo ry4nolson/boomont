@@ -69,7 +69,7 @@ void main() {
     { const g = quad(); push = { p: many(g, "iP", 4, PUSH), q: many(g, "iQ", 4, PUSH), g, n: 0 }; const m = new THREE.Mesh(g, new THREE.ShaderMaterial(top(THREE.AddEquation, { uniforms: { uSimC: own.uSimC }, vertexShader: "attribute vec4 iP, iQ; uniform vec4 uSimC; varying vec2 q; varying vec4 b; void main() { b = vec4(iP.zw, iQ.zw); q = position.xy * (iP.zw + vec2(.9, 1.4)); vec2 w = iP.xy + vec2(q.x * iQ.x - q.y * iQ.y, q.x * iQ.y + q.y * iQ.x); gl_Position = vec4((w - uSimC.xy) / uSimC.z, 0., 1.); }",
       // b is half wide, half long, how fast (1 is flat out), and how much it's a car. forward is -y
       fragmentShader: `varying vec2 q; varying vec4 b; void main() { float y = q.y / b.y, side = max(abs(q.x) - b.x, 0.), wide = exp(-side * side * 7.), sp = abs(b.z), dir = sign(b.z); vec2 a = vec2(q.x, q.y + b.y * dir), z = vec2(q.x, q.y - b.y * dir);
-        float bow = exp(-a.y * a.y * 5.) * wide, aft = exp(-z.y * z.y * 4.) * wide, rim = exp(-pow((abs(q.x) - b.x) * 3.4, 2.)) * step(abs(q.y), b.y), wheel = exp(-pow((abs(q.x) - b.x * .82) * 4.5, 2.)) * exp(-z.y * z.y * 1.6);
+        float bow = exp(-a.y * a.y * 5.) * wide, aft = exp(-z.y * z.y * 4.) * wide, ra = (abs(q.x) - b.x) * 3.4, wa = (abs(q.x) - b.x * .82) * 4.5, rim = exp(-ra * ra) * step(abs(q.y), b.y), wheel = exp(-wa * wa) * exp(-z.y * z.y * 1.6);
         gl_FragColor = vec4(0., (bow - aft * .9) * sp * .055, (bow * .07 + rim * .05 + wheel * .2 * b.w) * sp, 0.); }` }))); m.frustumCulled = false; pushScene = new THREE.Scene(); pushScene.add(m); }
   }
   const SEEN = m => /^(asphalt|concrete|road|lane|street|lot|walk|paint|brickroad)/.test(m);

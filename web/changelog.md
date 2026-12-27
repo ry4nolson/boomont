@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- no more black stripes down every lane on ipads.
 - there's a skate plaza downtown now. it's called pretty flat, it's got the tallest hill in boomont (five feet), and a car goes off the lip real nice. the goth from the mall moved over there. it's L, just L.
 - raunchy park and the crawfish guy have their signs back. they'd gone blank.
 - way better on ipads. old ones start on lighter graphics and smaller pictures so they don't run out of memory and crash, and anything that's crawling gets turned down in a few seconds, not a minute. set graphics to auto in the pause menu if you ever changed it.
