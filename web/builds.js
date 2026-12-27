@@ -190,6 +190,7 @@ const BUILDS = K => {
   function pick(b, S, was, area) {
     const { Es } = S; seen(b, Es); const val = E => E.see * E.l; let F = !b.fuel && !S.big && area > 700 && lotSide(Es);
     if (!F) { F = was; if (!S.big) for (const E of Es) if (E.l >= 5 && val(E) > (F ? val(F) : 0) * 1.6) F = E; }
+    if (b.face) F = Es.filter(E => !E.blind && E.nx * b.face[0] + E.ny * b.face[1] > 0.9).sort((x, y) => y.l - x.l)[0] || F;      // somebody already said
     const open = Es.filter(E => E !== F && !E.blind && E.l >= 6), show = open.filter(E => E.see > 0.24).sort((x, y) => val(y) - val(x)); if (show.length > 1 && show.length === open.length && show[show.length - 1].see < 0.6) show.pop();      // somebody's got to have the dumpsters
     for (const E of show) E.show = 1; b.fronts = new Set(Es.filter(E => E === F || E.show).map(E => E.i)); return F;
   }

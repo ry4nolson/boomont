@@ -37,7 +37,7 @@ const OILS = (() => {
       const k = x * -c.vy + y * c.vx > 0 ? 1 : -1; p.spook = 2.5; p.fx = -c.vy / v * k; p.fy = c.vx / v * k; if (Math.random() < 0.4) SFX.scream(p); break;
     }
     if (p.hp < p.was) { p.was = p.hp; p.spook = 5; p.fx = dx / d; p.fy = dy / d; SFX.scream(p); }
-    const run = p.spook > 0, hx = p.home[0] - p.x, hy = p.home[1] - p.y, h = Math.hypot(hx, hy); p.off = run || h > 0.4; p.job = p.off ? "back" : "stand";
+    const run = p.spook > 0, hx = p.home[0] - p.x, hy = p.home[1] - p.y, h = Math.hypot(hx, hy); p.off = run || h > 0.4; p.job = p.off ? "back" : p.hush ? "wait" : "stand";
     if (run) { p.spook -= dt; const sp = 4.6, nx = p.x + p.fx * sp * dt, ny = p.y + p.fy * sp * dt; if (buildingAt(nx + p.fx * 0.4, ny + p.fy * 0.4) || sinksAt(nx, ny, 0)) { const t = p.fx; p.fx = -p.fy; p.fy = t; } else { p.x = nx; p.y = ny; } BUMP.around(p, p.x + p.fx * 6, p.y + p.fy * 6, sp, dt); p.phase += dt * 13; p.amp = 1; turn(p, p.fx, p.fy, 0.3); }
     else if (h > 0.1) { const sp = Math.min(1.6, h / dt); p.x += hx / h * sp * dt; p.y += hy / h * sp * dt; if (h > 0.4) { BUMP.around(p, ...p.home, sp, dt); p.phase += dt * sp * 4.6; p.amp = 0.5; turn(p, hx / h, hy / h, Math.min(1, dt * 6)); } }
     else { p.amp = 0; p.a += angDiff(p.look + Math.sin(NPC.clock * 0.5 + p.speed * 9) * 0.2, p.a) * Math.min(1, dt * 3); }
