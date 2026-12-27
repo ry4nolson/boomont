@@ -215,7 +215,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `perks.js` tacos and car washes
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
 - `crawdad.js` the crawfish guy and his stand
-- `shack.js` the shack out by the bayou, the signs, and the guy inside who wants you gone
+- `shack.js` the shack out by the bayou, the signs, and aaron, who wants you gone
 - `tornado.js` the tornado, the music place on 11th hour. the building, the stage, the band and the crowd
 - `fraud.js` fraud park: the arena, the exhibit hall, the pavilion, the cattle barns and the fair
 - `butch.js` the butch llamas football center, and the game that's always going on in it
@@ -681,9 +681,9 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 
 `web/shack.js`. it's on the west side of terrible park road, north of town, past the last house and nowhere near anybody's family. on the map it's "go away", which is also what it says on the roof if you're looking straight down.
 
-he's inside and he's staying there. what he yells depends on how far in you've come: the road, the yard, the porch. it's different again late at night, and if you knock something of his over. the lines are `SAY`. keep them under 90 letters or they don't fit on a phone. he's grumpy and that's the joke. nothing about being broke, the service or anybody's head.
+aaron lives there. he's in `web/crew/list.json` with `"at": "shack"`, and he stands out in front of the step (`POST`), because on the porch the roof hides him from straight above. play as him, or have a friend be him, and nobody's in the yard yelling. if his model hasn't loaded yet it comes "from inside". what he yells depends on how far in you've come: the road, the yard, the porch. it's different again late at night, if you knock something of his over, and if you're him and you're home. the lines are `SAY`. keep them under 90 letters or they don't fit on a phone. he's grumpy and that's the joke. nothing about being broke, the service or anybody's head.
 
-the walls are `solid`, so you can't knock the place down. everything in the yard falls over. the signs are one 512 by 256 picture, 1024 on a computer. `node tools/shackcheck.js` walks up, tries the door and drives over his signs. picture: `plans/shack.jpg`.
+the walls are `solid`, so you can't knock the place down. everything in the yard falls over. the signs are one 512 by 256 picture, 1024 on a computer. `node tools/shackcheck.js` walks up, tries the door and drives over his signs. pictures: `plans/shack.jpg` and `plans/aaron.jpg`.
 
 ## the green thing
 
@@ -1090,7 +1090,7 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 
 ## the crew, maloo and moon
 
-`web/crew.js` and `web/crew/`. ryan, sara, jessica, mary, monica, hunter, traci, adam, madi, louis and daryl each have one spot in town and never show up in a crowd. leave `at` out and somebody's only there to play as, like spade. `"town": 1` is the other way around: they stand around town and nobody can play as them. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "playing as" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
+`web/crew.js` and `web/crew/`. ryan, sara, jessica, mary, monica, hunter, traci, aaron, adam, madi, louis and daryl each have one spot in town and never show up in a crowd. leave `at` out and somebody's only there to play as, like spade. `"town": 1` is the other way around: they stand around town and nobody can play as them. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. (`"chair"` is sara's and `"shack"` is aaron's.) nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "playing as" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
 
 maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`. nothing can hurt them.
 
@@ -1103,6 +1103,8 @@ jessica and mary are sara's model with different hair, clothes and shape. `pytho
 monica's the dispatcher on the radio, out of meshy. pull.js with `SIZE=2048`, locals.py, pack.mjs, with near 8000, far 2000, face 2, uv 8 in odd.json. meshy can't spell, so "Christmas" gets painted on the sweatshirt by `PRINT` in locals.py, straight on from the front. the rig has extra bones halfway down the arms and legs (`Bone_027` and friends), and `skin` in odd.json says which of ours each one goes with. miss one and that piece of arm sticks to the ribs.
 
 hunter and traci are out of meshy too, same steps and same numbers as monica, plus `tall` in odd.json: 1.85 for hunter with the hat on, 1.575 for traci, who's 5'2. the shirts are `PRINT` again, in color this time. traci's only in town, that's the `"town": 1`. names in `SOFT` in locals.py get less shading painted on the face, and their picture gets cleaned up off the full size one so there's no dark streaks.
+
+aaron's the same again: `tall` is 1.8 with the hat, and `skin` is `Bone_025` and `Bone_023` for his forearms, `Bone_018` and `Bone_021` for his shins.
 
 everybody gets some light bounced back up off the ground in the daytime (`o.folk` in shaders.js). take it out and the whole town has a beard at noon. it's off at night, faces were fine there.
 
