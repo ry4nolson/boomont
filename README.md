@@ -679,7 +679,7 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 
 aaron lives there. he's in `web/crew/list.json` with `"at": "shack"`, and he stands out in front of the step (`POST`), because on the porch the roof hides him from straight above. play as him, or have a friend be him, and nobody's in the yard yelling. if his model hasn't loaded yet it comes "from inside". what he yells depends on how far in you've come: the road, the yard, the porch. it's different again late at night, if you knock something of his over, and if you're him and you're home. the lines are `SAY`. keep them under 90 letters or they don't fit on a phone. he's grumpy and that's the joke. nothing about being broke, the service or anybody's head.
 
-the walls are `solid`, so you can't knock the place down. everything in the yard falls over. the signs are one 512 by 256 picture, 1024 on a computer. `node tools/shackcheck.js` walks up, tries the door and drives over his signs. picture: `plans/shack.jpg`.
+the walls are `solid`, so you can't knock the place down. everything in the yard falls over. the signs are one 512 by 256 picture, 1024 on a computer. `node tools/shackcheck.js` walks up, tries the door and drives over his signs. pictures: `plans/shack.jpg` and `plans/aaron.jpg`.
 
 ## the green thing
 
