@@ -53,7 +53,7 @@ const LOD = (() => {
   function ask(g, then) {
     if (crew === undefined) { try { crew = new Worker("lod.js"); crew.onmessage = e => { const f = wait.get(e.data.id); wait.delete(e.data.id); if (e.data.r) f(e.data.r); }; crew.onerror = () => { crew = null; wait.clear(); }; } catch (e) { crew = null; } }
     if (!crew) return; const A = g.attributes, own = a => a ? a.array.slice() : null, id = ++n; wait.set(id, then);
-    crew.postMessage({ id, off: OFF, p: own(A.position), N: own(A.normal), nn: A.normal ? A.normal.itemSize : 3, tag: own(A.grp || A.part || A.tag), lamps: !!A.part, zone: own(A.zone), whl: own(A.whl), draw: [[A.seam, 0.03], [A.uv, 0.02]].filter(e => e[0]).map(([a, by]) => { const l = new Float32Array(a.count * 2); for (let i = 0; i < a.count; i++) { l[i * 2] = a.getX(i); l[i * 2 + 1] = a.getY(i); } return [l, by]; }), ix: g.index ? g.index.array.slice() : null, k: A.grp && A.skI ? 12000 : 1 });
+    crew.postMessage({ id, off: OFF, p: own(A.position), N: A.normal && A.normal.array instanceof Int16Array ? Float32Array.from(A.normal.array, v => v / 32767) : own(A.normal), nn: A.normal ? A.normal.itemSize : 3, tag: own(A.grp || A.part || A.tag), lamps: !!A.part, zone: own(A.zone), whl: own(A.whl), draw: [[A.seam, 0.03], [A.uv, 0.02]].filter(e => e[0]).map(([a, by]) => { const l = new Float32Array(a.count * 2); for (let i = 0; i < a.count; i++) { l[i * 2] = a.getX(i); l[i * 2 + 1] = a.getY(i); } return [l, by]; }), ix: g.index ? g.index.array.slice() : null, k: A.grp && A.skI ? 12000 : 1 });
   }
   return { OFF, PX, ask, on: true, get busy() { return wait.size; } };
 })();

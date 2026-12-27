@@ -97,7 +97,7 @@ const TRAFFIC = K => {
     add(...on(L[L.length - 1], L[L.length - 1].L)); const slow = roadwork(L, P), n = X.length, S = P.S; start.push(S[n - 1]); P.len = S[n - 1];
     // speed for the bend, looked at over the length of a car so a kink in the map isn't a hairpin. then work backwards so there's room to slow down
     const H = []; for (let i = 0; i + 1 < n; i++) { let h = Math.atan2(Y[i + 1] - Y[i], X[i + 1] - X[i]); if (i) h = H[i - 1] + angDiff(h, H[i - 1]); H.push(h); } H.push(H[n - 2] || 0);
-    const heavy = a.spec.mass > 3, rush = a.nuts === "late", pace = a.wild ? 1.15 : rush ? 1.5 : a.nuts === "lost" ? 0.7 : 1, side = (heavy ? 1.9 : a.spec.slow ? 1.5 : 2.6) + a.temper * 1.2 + (a.wild || rush ? 2 : 0), wet = env.rain > 0.4 ? 0.85 : 1, V = P.V; let lo = 0, hi = 0, j = 0;
+    const heavy = a.spec.mass > 3, rush = a.nuts === "late", pace = a.wild ? a.gait || 1.15 : rush ? a.type === "badidea" ? 1.75 : 1.5 : a.nuts === "lost" ? 0.7 : 1, side = (heavy ? 1.9 : a.spec.slow ? 1.5 : 2.6) + a.temper * 1.2 + (a.wild || rush ? 2 : 0), wet = env.rain > 0.4 ? 0.85 : 1, V = P.V; let lo = 0, hi = 0, j = 0;
     for (let i = 0; i < n; i++) { while (S[lo] < S[i] - 6) lo++; while (hi + 1 < n && S[hi + 1] < S[i] + 6) hi++; while (j + 1 < L.length && S[i] > start[j + 1]) j++; const c = Math.abs(H[hi] - H[Math.max(0, lo - 1)]) / 12; V[i] = Math.min(CAR_SPEED[L[j].r.c] * (0.88 + a.temper * 0.24) * wet * pace, a.spec.cruise ? a.spec.cruise * (0.88 + a.temper * 0.24) : 99, Math.sqrt(side / Math.max(c, 1e-4)) * wet, L[j].r.c >= 6 && L[j].uturn ? 8 : 99); for (const q of slow) if (S[i] > q[0] - 1 && S[i] < q[1] + 1) V[i] = Math.min(V[i], q[2] * (0.9 + a.temper * 0.25)); }
     for (let i = n - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * (heavy ? 1.5 : rush ? 3.2 : 2.1) * (S[i + 1] - S[i])));
     marks(a, L, P, cut); P.rail = TRAINS.marks(P); a.path = P; if (old) { a.s = clamp(a.s - old.start[a.cur + drop] + start[a.cur], 0, P.len); a.stopS = undefined; a.lead = null; } a.pi = 0; a.cfT = 0; a.tk = 0;
@@ -220,9 +220,9 @@ const TRAFFIC = K => {
   // late: half again too fast, on your bumper, on the horn, through the yellow, around you on a two lane
   // phone: wanders in the lane and looks down for a few seconds at a time. usually looks up before it hits something
   // lost: slow, brakes for nothing, blinker's been on since tuesday
-  // nobody texts on a motorcycle, so those are only ever late, and the fast ones usually are. a golf cart can only be lost
+  // nobody texts on a motorcycle, so those are only ever late, and the fast ones nearly always are. the slow stuff can only be lost
   const BAD = 0.14;
-  function oddball(a) { if (a.spec.sway || a.spec.mass > 3 || Math.random() > (a.type === "badidea" ? 0.45 : BAD)) return; const t = a.spec.slow ? 1 : a.spec.bike ? 0 : Math.random(); a.nuts = t < 0.5 ? "late" : t < 0.8 ? "phone" : "lost"; a.temper = a.nuts === "late" ? 1 : a.nuts === "lost" ? 0 : a.temper; a.oddT = rand(2, 7); a.wrong = Math.random() < 0.5 ? 1 : -1; }
+  function oddball(a) { if (a.spec.sway || a.spec.mass > 3 || Math.random() > (a.type === "badidea" ? 0.8 : a.type === "possum" ? 0.05 : BAD)) return; const t = a.spec.slow ? 1 : a.spec.bike ? 0 : Math.random(); a.nuts = t < 0.5 ? "late" : t < 0.8 ? "phone" : "lost"; a.temper = a.nuts === "late" ? 1 : a.nuts === "lost" ? 0 : a.temper; a.oddT = rand(2, 7); a.wrong = Math.random() < 0.5 ? 1 : -1; }
   const honk = (a, d) => { if ((a.hornT || 0) > clock) return; a.hornT = clock + rand(3, 7); SFX.horn(a, d); };
   // they looked down. what they'd have stopped for doesn't count till they look up. most look up just in time and stand on it. people on foot always get seen
   function eyes(a, sf, stop) {
