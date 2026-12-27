@@ -9,7 +9,7 @@ from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 from scipy.spatial import cKDTree
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "../people")); import light
-DYE = {"big", "work", "young", "aunt", "girl", "grandma"}
+DYE = {"skater", "big", "work", "young", "aunt", "girl", "grandma"}
 SHOES = {"hoa": .42, "oils": .17, "young": .3, "girl": .1, "aunt": .14}      # everything white below here gets wiped clean, socks too
 PATCH = {"crawdad": [([-.062, 1.677, .03], [.028, 1.722, .4], [206, 192, 160]), ([-.004, 1.062, 0], [.054, 1.094, .4], [200, 178, 158])], "aaron": [([-.45, -.01, -.3], [.45, .014, .4], [58, 45, 38])]}      # the patch on crawdad's hat and the tag on the bib, and the label meshy put on the bottom of aaron's boots. from, to, color
 # what's on the front of a shirt, since meshy can't spell. picture, from, to, middle height. a gray picture goes on white, one that's see through goes on in its own colors
@@ -48,11 +48,11 @@ def one(n):
         at = lambda c: map_coordinates(gaussian_filter(c, soft), [v, u], order=1, mode="constant"); k = np.where(chest, at(a), 0); ink = np.dstack([at(q[..., i] * a) for i in range(3)]) / np.maximum(at(a), .02)[..., None]; fold = (T.mean(-1) / max(1, np.median(T[chest].mean(-1)))).clip(.8, 1.15) if color else 1
         T = T * (1 - k[..., None]) + ink * (k * fold)[..., None]; print(n, f, "%.0f dots" % k.sum())
     # meshy lets the next piece over leak into the edge of this one. so the edges ask whatever's right next to them on the body, and if it's way off, they copy it
-    core = binary_erosion(got, iterations=3); rim = got & ~core; tree = cKDTree(pos[core]); dd, ii = tree.query(pos[rim], 7); cc = T[core]; mid = np.median(cc[ii], 1); off = np.abs(T[rim] - mid).max(1) > (60 if n in ("crawdad", "boss") else 999 if n in ("hoa", "monica", *SOFT) else 34); c = T[rim]; c[off] = cc[ii[:, 0]][off]; T[rim] = c; lo, hi = T.min(-1), T.max(-1); gray = hi - lo < 30
+    core = binary_erosion(got, iterations=3); rim = got & ~core; tree = cKDTree(pos[core]); dd, ii = tree.query(pos[rim], 7); cc = T[core]; mid = np.median(cc[ii], 1); off = np.abs(T[rim] - mid).max(1) > (60 if n in ("crawdad", "boss") else 999 if n in ("hoa", "monica", *SOFT) else 34); off &= ~(on("Head")[rim] & (n == "skater")); c = T[rim]; c[off] = cc[ii[:, 0]][off]; T[rim] = c; lo, hi = T.min(-1), T.max(-1); gray = hi - lo < 30
     A = np.full((H, W), 204, np.float32)
     if n in DYE:
-        hip, knee, neck = J["Hips"][1], J["LeftLeg"][1], J["Neck"][1]; head = on("Head"); feet = on("LeftFoot", "RightFoot", "LeftToe", "RightToe") & (y < J["LeftFoot"][1] - .03); head &= (y > neck + .11) | (lo < 205); cloth = got & gray & ~head & ~feet
-        base = np.median(lo[cloth & (y < hip - .15) & (y > knee) & (lo < 235)]); cut = (base + 250) / 2 + 8; shirt = cloth & (y > hip - .2) & (y < neck + .11) & (lo > cut); pants = cloth & (y < hip + .13) & (lo <= cut) & (lo > 40)
+        hip, knee, neck = J["Hips"][1], J["LeftLeg"][1], J["Neck"][1]; head = on("Head", "Tail"); feet = on("LeftFoot", "RightFoot", "LeftToe", "RightToe") & (y < J["LeftFoot"][1] - .03); head &= (y > neck + .11) | (lo < 205); cloth = got & gray & ~head & ~feet
+        base = np.median(lo[cloth & (y < hip - (0 if n == "skater" else .15)) & (y > knee) & (lo < 235)]); cut = (base + 250) / 2 + 8; shirt = cloth & (y > hip - .2) & (y < neck + .11) & (lo > cut); pants = cloth & (y < hip + .13) & (lo <= cut) & (lo > 40)
         shirt |= cloth & ~pants & (lo > 60) & (y > hip + .06) & (y < neck + .02)      # folds and buttons
         kind = median_filter(np.where(shirt, 1, np.where(pants, 2, 0)), 5); kind[~got] = 0; v = kind[core][ii]; v = np.where((v == 1).sum(1) > 3, 1, np.where((v == 2).sum(1) > 3, 2, 0)); q = gray[rim]; r = kind[rim]; r[q] = v[q]; q = lo[rim] > 185; r[q & (kind[core][ii] == 1).any(1)] = 1; r[gray[rim] & (kind[core][ii] == 2).any(1) & (y[rim] < hip) & (y[rim] > J["LeftFoot"][1]) & (r == 0)] = 2; kind[rim] = r; near2 = np.argmax(kind[core][ii] == 2, 1); q = (r == 2) & (lo[rim] > base + 25); c = T[rim]; c[q] = cc[ii[np.arange(len(ii)), near2]][q]; T[rim] = c; A[kind == 1] = 255; A[kind == 2] = 153; print(n, "pants gray", base, "shirt %.1f%% pants %.1f%%" % (100 * (kind == 1).mean(), 100 * (kind == 2).mean()))
         for k, to in ((1, .5), (2, .42)):      # tint times two times the picture is the color you asked for

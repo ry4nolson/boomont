@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - people crossing their arms look like people now. their hands used to stick straight out like flippers. aaron's face doesn't glow in the sun anymore either.
+- the skater got a makeover. better face, better hair, same tricks.
 - the guy in the shack came outside. that's aaron. he's out front, he still wants you gone, and now you can play as him.
 - way more motorcycles. loud cruisers that ride around in a pack, and crotch rockets that go too fast and wheelie past you. there's scooters and minibikes now too. take any of them.
 - go see a movie. bollywood theatres is by the mall and kinseltown theatres is out by i-10. stop out front, two hours go by, and you feel fine after. badisons is open on downleaux too, with a big patio and a guy who knows four songs.

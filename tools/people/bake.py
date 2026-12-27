@@ -250,11 +250,6 @@ def build(k, c):
     bi = f"eyebrow{c['brow']}"; bm, _, bt, bf, bft = load("eyebrows", bi); bw = np.asarray(Image.open(f"{VM}/web/assets/textures/{bi}.webp").convert("RGBA")).astype(np.float32) / 255; bh, bwid = bw.shape[:2]; r = bm["refs"]; ref = (refuv[r[:, :3].astype(int)] * r[:, 3:6, None]).sum(1); ref = ref + 0
     def brow(im, px, q, t): z = bw[np.clip(((1 - q[:, 1]) * bh).astype(int), 0, bh - 1), np.clip((q[:, 0] * bwid).astype(int), 0, bwid - 1)]; k = z[:, 3:] * .9; im[px[0], px[1], :3] = im[px][:, :3] * (1 - k) + z[:, :3] * .7 * k
     raster(s, ref[bf], bt[bft], brow)
-    if c.get("socks"):      # painted on, white with two stripes at the top. they stop short of the knee
-        kn, an = J0[BONES.index("shinL")][1], J0[BONES.index("footL")][1]; up = an + (kn - an) * .8
-        def sock(im, px, q, t):
-            y = q[:, 1]; on = (y < up) & (np.abs(q[:, 0]) < 4); px = (px[0][on], px[1][on]); y = up - y[on]; col = np.tile([.9, .89, .86], (len(y), 1)) * (.965 + .035 * np.sin(y * 60))[:, None]; col[(y > .22) & (y < .5)] = [.86, .24, .22]; col[(y > .68) & (y < .96)] = [.95, .66, .16]; im[px[0], px[1], :3] = col
-        raster(s, BT[BFT], V[BF], sock)
     hatted = c.get("hat"); hx, hy = s.shape[1], s.shape[0]; h = s[int(HB[1] * hy):int(HB[3] * hy), int(HB[0] * hx):int(HB[2] * hx)].copy()
     if c["hair"] and "african" not in c["skin"]:      # scalp under the hair goes dark along the real hairline
         L = np.asarray(Image.fromarray((h[..., :3] @ np.array([.3, .55, .15]) * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(14))).astype(np.float32) / 255; ch = np.median(L[int(L.shape[0] * .42):int(L.shape[0] * .58), int(L.shape[1] * .7):int(L.shape[1] * .9)]); k = np.clip((.86 - L / ch) * 5, 0, 1); k[:, int(k.shape[1] * .56):] = 0; h[..., :3] *= (1 - (.35 if hatted else .55) * k)[..., None]

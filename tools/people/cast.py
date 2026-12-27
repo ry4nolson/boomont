@@ -22,6 +22,4 @@ CAST = [
   dict(n="sunday",  body=["caucasian", "female", 0.35, 0, .2, .1],   skin="young_caucasian_female",   wear=["camisole_dress_with_full_skirt"], shoes="toigo_mj_cloth_shoes", hair="toigo_blunt_bob", brow="007", shape={"cheek/l-cheek-volume-incr": .3}),
   dict(n="cop",     body=["caucasian", "male", 0.45, .5, .5, .25],   skin="middleage_caucasian_male", wear=["namuhekam_male_polo_shirt", "toigo_wool_pants"], shoes="shoes04", hair="short04", hat="cop", brow="001", paint="cop", light=dict(loose=.5), stubble=.5, shape=BELLY(.45)),
   dict(n="swat",    body=["african", "male", 0.4, .8, .2, .4],       skin="young_african_male",       wear=["male_casualsuit02"], shoes="shoes04", hair=None, hat="helmet", brow="002", paint="swat"),
-  # not on the street with everybody else. she skates, so she's in web/crew/ and comes down when you get close (skater.py). socks: which stripes, how high up the shin
-  dict(n="skater",  body=["asian", "female", 0.25, -.05, -.2, .02], skin="young_asian_female",    wear=["toigo_basic_tucked_t-shirt", "toigo_wool_pants"], short=2.05, flare=.2, tuck=1, shoes="shoes05", hair="ponytail01", brow="010", socks=1, light=dict(ruddy=.15, loose=.6), shape={"mouth/mouth-angles-up": .6, "measure/measure-neck-circ-decr": .3, "torso/torso-scale-horiz-decr": .25, "chin/chin-width-decr": .3, "measure/measure-thigh-circ-incr": .15}),
 ]
