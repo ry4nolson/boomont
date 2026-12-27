@@ -37,7 +37,7 @@ going under a bridge, straight down and tilted both bring the camera down on a s
 
 ## the live site
 
-cloudflare serves the `web/` folder as is, plus one small server for playing with friends (`server/room.js`). it watches this repo, so whatever gets merged to main goes live by itself. settings are in `wrangler.jsonc`. to try it the way cloudflare serves it, run `npx wrangler dev` from the top folder.
+cloudflare serves the `web/` folder as is, plus one small server for playing with friends and a few other things (`server/`). it watches this repo, so whatever gets merged to main goes live by itself. settings are in `wrangler.jsonc`. to try it the way cloudflare serves it, run `npx wrangler dev` from the top folder.
 
 ## playing with friends
 
@@ -267,6 +267,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `install.js` the home screen icon: the install button, and where to tap on an iphone
 - `move.js` taking your save to another device with a code
 - `update.js` updates and the what's new list, `changelog.md` is the list
+- `looks.js`, `parts.js`, `make.js`, `door.js`, `guests.js` people folks make themselves, see "making yourself". the server half is `server/folks.js`
 - `count.js` counts how many people play, never who. `numbers.html` is the page that shows it
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
@@ -425,6 +426,8 @@ if you add a new kind of flat ground that grass should grow on, put its material
 `web/builds.js` decides what stands on each footprint: houses, stores, offices, warehouses, churches, apartments and the refinery each have their own function. `web/landmarks.js` holds the 12 built by hand, keyed by the name on the sign. footprints and heights still come from the map, nothing moved.
 
 every door, window and painted board is one square of one picture (`T.kit` in textures.js), so a whole block of them is one draw. walls have no windows painted on them anymore. a color over 3 is neon: paint in the day, light at night. thin stuff (sills, rails) goes in `kit2`, which has no shadow and turns off past 230 m. a small unsigned store on a street of houses gets treated as a house, because the scan got a lot of those wrong.
+
+**nobody's sunk in the ground.** a lot of the heights that came with the map are wrong, some are zero. `stand()` in core.js won't let a building be shorter than its own door, and `unbury()` adds back whatever a road ramp's dirt covered up. hand built places and the refinery get left alone. when a height got changed, the old one's in `b.was`.
 
 **the old ones downtown.** two out of five offices under 55 m are `uptown` in builds.js: brick or limestone, a window for every room, a cornice, a fire escape down the longest side that isn't the front, and sometimes letters on the roof. the rest are glass.
 
@@ -735,6 +738,24 @@ the four cops are ryan's too, out of meshy: the mustache, the bun, the kid and t
 parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 the old gun (never drawn now), 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. they lean on one leg and switch every so often, and some cross their arms or put a hand on a hip. `build` measures each body's waist and chest, so the hands land on the outside of a belly and not in it. how tall they stand comes from their own legs, so the one they're leaning on is straight. the running clips are hunched way over, `PERK` straightens them up. if people.json doesn't load, the old drawn ones come back.
 
 guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pistol", "smg", "shotgun") or 0. the crew's hands are all different sizes, so `GRIP` says where the grip goes for each of them. add somebody to the crew and check theirs from both sides, or it ends up inside the hand like ryan's did. `wield` in people.js puts both hands on it: `HOLD` is where the grip goes from the shoulder and where the other hand grabs. it points at the ground till somebody aims.
+
+## making yourself
+
+![make yourself](plans/make.jpg)
+
+`boomont.com/make`, or "make your own" where you pick who you are. pick a body, skin, hair, glasses, a hat, a beard and colors, and play as them right then. "put them in the game" sends it to ryan, and if he says yes they walk around in everybody's town.
+
+a look is ten letters, one for each thing you pick, so there's nothing to download and nothing to upload. `looks.js` has the lists. they're in people's saves and on the server, so only add to the end, and count it in `SIZES` in `server/folks.js` too.
+
+- **skin and hair** are painted into everybody's picture. `looks.js` works out which corners of a body are skin and which are hair the first time somebody needs it, and the shader slides those from the color they were to the color you want. no new pictures. on the six meshy bodies hair gets picked by where it is on the head and how bright it is (`LOCK`), so a new meshy body needs a line there.
+- **parts** (`parts.js`) sit on the head bone, the way the motorcycle helmets do. the hair, ball cap, hard hat and square glasses are cut off of people who've already got one. the rest is built in code. everything's measured from between the eyes, and `head` in `looks.js` says where that is on each body. a hat tucks the hair in under it. the meshy ones keep the hair they've got.
+- **the screen** is `make.js`, in the same lot as the lineup.
+- **sending one in** goes to `/folk/me` (`Folks` in `server/folks.js`). one per browser, by a secret in your save. a name is one word, lines are plain words, up to three, 70 letters each. no links, no phone numbers. changing one that's already in puts the new one in line, and the old one stays till it's looked at.
+- **ryan's page** is `play.boomont.com/#door=` and a long secret. his browser remembers it, and his title screen says how many are waiting. only a scrambled copy of the secret is in here. to change it, put a new sha-256 in `DOOR`.
+- **in town** (`guests.js`) about one in six people on the sidewalk is somebody's, never two of the same one at once, and they say something when you get close. they take a regular person's spot, so it doesn't add people. everybody's game asks for the list every ten minutes.
+- **friends** in the same town see how yours looks right away. they don't get its name or its lines.
+
+`node tools/makecheck.js` does all of it start to finish on a local server, about a minute.
 
 ## tacos and car washes
 

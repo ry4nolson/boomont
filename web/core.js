@@ -519,7 +519,7 @@ function* settle(m) {
   for (const b of m.buildings) {
     b.bb = bbox(b.p);
     b.cx = (b.bb[0] + b.bb[2]) / 2; b.cy = (b.bb[1] + b.bb[3]) / 2;
-    insert(b, "buildings", b.bb);
+    stand(b); insert(b, "buildings", b.bb);
   }
   yield; if (town) { m.curbs = curbSquares(segs); for (let i = 0; i < m.curbs.length; i += 300) { curbAgain(m.curbs.slice(i, i + 300)); yield; } } else curbGrid(segs);
   for (const r of m.roads) if (r.c <= 8) meet(r); if (town) forget(m.next);
@@ -528,8 +528,21 @@ function* settle(m) {
     const hi = Math.max(s.az, s.bz), lo = Math.min(s.az, s.bz); s.bank = hi > 0.05 && hi <= BANK;
     if (hi > BANK && lo <= 4.6) { const x = (s.ax + s.bx) / 2, y = (s.ay + s.by) / 2; s.solid = !query(x - 8, y - 8, x + 8, y + 8, "segs").some(q => q.r.c <= 7 && Math.max(q.az, q.bz) < 1 && segDist2(x, y, q.ax, q.ay, q.bx, q.by) < 64); s.berm = s.r.bank.on[s.i] = Math.max(s.r.bank.t[s.i], s.r.bank.t[s.i + 1]) > 0.05; }      // dirt behind the walls, nobody drives through it. berm is grass piled against them
   }
+  yield; for (const b of m.buildings) unbury(b);
   for (const a of m.areas) { a.bb = bbox(a.p); insert(a, "areas", a.bb); }
   used = null;
+}
+// a lot of the heights we got are wrong. some are under two meters and a few are zero, so the door was taller than the wall and all you saw was a roof sitting on the grass.
+// nobody's is shorter than this now: sheds, houses, then everything with a store front. hand built ones and the refinery know what they're doing
+const LOW = [2.4, 3.2, 4];
+function stand(b) {
+  if (b.lm || b.t === 3) return; let a = 0; for (let i = 0, p = b.p, n = p.length; i < n; i += 2) a += p[i] * p[(i + 3) % n] - p[(i + 2) % n] * p[i + 1];
+  const low = LOW[Math.abs(a) < 120 ? 0 : !b.t || b.t === 6 ? 1 : 2]; if (b.h < low) { b.was = b.h; b.h = low + Math.abs(Math.round(b.cx * 7 + b.cy * 3)) % 6 / 10; }      // not all the same, or the block looks cut with a saw
+}
+// the dirt under a ramp can run up against a wall. that one gets taller by however much it lost
+function unbury(b) {
+  if (b.lm || b.t === 3) return; let up = 0; for (let i = 0, p = b.p, n = p.length; i < n; i += 2) for (const t of [0, 0.5]) { const g = groundAt(lerp(p[i], p[(i + 2) % n], t), lerp(p[i + 1], p[(i + 3) % n], t), 0); if (g.bank) up = Math.max(up, g.z); }
+  if (up > 0.3) { b.was ??= b.h; b.h += up; }
 }
 // where a town's road comes out higher or lower than the one it hooks on to, it makes up the difference over the first RAMP meters
 const RAMP = 60;
@@ -607,7 +620,7 @@ const tall = as => clamp((1 - as) / 0.4, 0, 1), lowLens = (f, as) => (f.isPed ? 
 const closer = () => pad.close || !!(keys.behind && mouse.on && look.held && SAVE.crime && car === player && env.camMode >= 2), behind = () => pad.behind || touch.behind || !!keys.behind && !closer();
 
 // ------------------------------------------------------------ saved progress
-const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, fps: false, pops: "all", spots: [], me: "ryan", picked: 0, name: "", fit: null, ink: {}, suit: 0, icon: 0 };
+const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, fps: false, pops: "all", spots: [], me: "ryan", look: "", folk: null, picked: 0, name: "", fit: null, ink: {}, suit: 0, icon: 0 };
 try {
   Object.assign(SAVE, JSON.parse(localStorage.getItem("gtb-save") || "{}"));
   const old = +localStorage.getItem("gtb-cash"); if (old && !SAVE.cash) SAVE.cash = old;       // from the first versions
