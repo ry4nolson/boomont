@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- there's a giant fire hydrant downtown, on wall nut and mumbleberry. 24 feet tall, leopard print, named hot flash. it falls over if you hit it hard enough, and then there's water.
 - no more black stripes down every lane on ipads.
 - there's a skate plaza downtown now. it's called pretty flat, it's got the tallest hill in boomont (five feet), and a car goes off the lip real nice. the goth from the mall moved over there. it's L, just L.
 - raunchy park and the crawfish guy have their signs back. they'd gone blank.

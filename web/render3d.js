@@ -10,7 +10,7 @@ const R3 = (() => {
   let renderer, scene, camera, sun, sunN, nearby, hemi, sky, skyMat, envs = [], sigArms = [];
   let hdr, bloomA = [], bloomB = [], lmT, fsQuad, fsScene, fsCam, matComp, matOcc, matOB, matRay, occA, occB, rayT, matDown, matUp, lmScene, lmMesh, rainMesh;
   const M4 = new THREE.Matrix4(), Q = new THREE.Quaternion(), Eu = new THREE.Euler(0, 0, 0, "YXZ"), V = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color();
-  const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let low = null, peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam, hydrant;
+  const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let low = null, peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam;
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -265,15 +265,6 @@ const R3 = (() => {
       const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(p, 3)); g.setAttribute("k", new THREE.BufferAttribute(k, 1));
       rainMesh = new THREE.LineSegments(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.uT, uF: { value: new THREE.Vector4() }, uA: { value: 0 } }, vertexShader: "attribute float k; uniform float uT; uniform vec4 uF; varying float a; void main() { vec3 b = vec3(uF.w, 46., uF.w); vec3 p = position * b; p.y = mod(p.y - uT * 34., b.y); p.x = mod(p.x - uF.x + uT * 3., b.x) - b.x * .5 + uF.x; p.z = mod(p.z - uF.z, b.z) - b.z * .5 + uF.z; p.y += k * 1.5; p.x -= k * .13; a = .1 + .5 * k; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }", fragmentShader: "uniform float uA; varying float a; void main() { gl_FragColor = vec4(vec3(.62, .7, .82), a * uA); }" })); rainMesh.frustumCulled = false; rainMesh.renderOrder = 12; scene.add(rainMesh); }
     FLOOD.init(scene, WORLD.mats.water.normalMap);
-    // the fire museum really does have a giant dalmatian hydrant out front
-    const fm = MAP.pois.find(p => /fire museum/i.test(p.n)); if (fm) {
-      const c = TEX.canvas(512, 512, (g, w, h) => { g.fillStyle = "#f3f1ea"; g.fillRect(0, 0, w, h); g.fillStyle = "#141414"; for (let i = 0; i < 46; i++) { g.beginPath(); g.ellipse(Math.random() * w, Math.random() * h, 12 + Math.random() * 20, 10 + Math.random() * 18, Math.random() * 3, 0, 7); g.fill(); } }), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-      hydrant = new THREE.Group(); const m = patch(new THREE.MeshStandardMaterial({ map: t, roughness: 0.4 }), { fade: 1 }), add = (geo, x, y, z, rx = 0, rz = 0) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); q.rotation.set(rx, 0, rz); q.castShadow = q.receiveShadow = true; hydrant.add(q); };
-      add(new THREE.CylinderGeometry(1.7, 1.9, 0.5, 24), 0, 0.25, 0); add(new THREE.CylinderGeometry(1.15, 1.25, 4.6, 24), 0, 2.6, 0); add(new THREE.CylinderGeometry(1.45, 1.45, 0.4, 24), 0, 4.9, 0); add(new THREE.SphereGeometry(1.2, 24, 12, 0, TAU, 0, Math.PI / 2), 0, 5.1, 0); add(new THREE.CylinderGeometry(0.3, 0.3, 0.7, 6), 0, 6.5, 0); add(new THREE.CylinderGeometry(0.55, 0.55, 3.6, 16), 0, 3.5, 0, 0, Math.PI / 2); add(new THREE.CylinderGeometry(0.75, 0.75, 1.7, 16), 0, 3.3, 0.9, Math.PI / 2);
-      const b = buildingAt(fm.x, fm.y), sp = b ? snapToRoad(b.cx, b.cy, 200) : { x: fm.x, y: fm.y }; let hx = fm.x, hy = fm.y; if (b) for (let t = 0.05; t < 1; t += 0.03) { hx = lerp(b.cx, sp.x, t); hy = lerp(b.cy, sp.y, t); if (!buildingAt(hx, hy) && !buildingAt(hx + 2, hy + 2) && !buildingAt(hx - 2, hy - 2)) break; }
-      hydrant.position.set(hx, 0, hy); hydrant.updateMatrix(); hydrant.matrixAutoUpdate = false; scene.add(hydrant); R3api.hydrant = { x: hx, y: hy };
-      BUMP.put({ x: hx, y: hy, c: 1, s: 0, hw: 1.6, hl: 1.6, z0: 0, z1: 6.8, ht: 6.8, k: "bighydrant", keep: 0.5, hard: 6, o: { k: "bighydrant", x: hx, y: hy, z: 0, a: 0, s: 1, col: 0xf3f1ea, pose(p) { BUMP.pose(p, hydrant.matrix); hydrant.matrixWorldNeedsUpdate = true; } } });
-    }
     arms(MAP);
   }
   hooks.arrive.push(m => arms(m));
@@ -453,7 +444,6 @@ const R3 = (() => {
     if (dHi) { for (const [b, n] of [[dp, 18], [dc, 24]]) { const u = b.updateRange, w = u.count > 0, lo = w ? Math.min(u.offset, dLo * n) : dLo * n, hi = Math.max(w ? u.offset + u.count : 0, dHi * n); u.offset = lo; u.count = hi - lo; b.needsUpdate = true; } dLo = DMAX; dHi = 0; }
     lmMesh.geometry.instanceCount = ln; lPos.needsUpdate = lCol.needsUpdate = lDir.needsUpdate = lCut.needsUpdate = true;
     rainMesh.visible = env.rain > 0.02; rainMesh.material.uniforms.uA.value = env.rain * (far ? 0.5 : 0.75); rainMesh.material.uniforms.uF.value.set(far ? camera.position.x : cx, 0, far ? camera.position.z : cy, far ? 60 : span * 1.8);
-    if (hydrant) hydrant.visible = Math.hypot(hydrant.position.x - vx, hydrant.position.z - vy) < viewR + 30;
 
     heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset();
     if (ln || U.uLit.value) { renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam); } U.uLit.value = ln ? 1 : 0;      // no lights on, no light map. shaders.js skips it too
