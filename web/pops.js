@@ -11,7 +11,8 @@ const POPS = (() => {
   // ---------------------------------------------------------------- which one
   // whatever you just did beats a post, and a post beats the radio. a new instruction gets read before anybody else talks
   function choose() {
-    const l = IDS.filter(n => up(n) && full(E[n]) && !(n === "scan" && (few() || shut > 0))); if (!l.length) return [];
+    const l = IDS.filter(n => up(n) && full(E[n]) && !(n === "scan" && (few() || shut > 0))); if (!l.length) return []; if (l.includes("again") && MISSIONS.here && l[0] !== "toast") return ["again"];      // parked on a job, so the question beats the radio
+   
     if (l.includes("obj") && fresh > 0 && l[0] !== "toast") return ["obj"]; if (MISSIONS.cur && l[0] !== "obj" && l.includes("obj")) return [l[0], "obj"]; return [l[0]];
   }
   // how much faster they go away. nobody's reading at 100. on a job the words matter, so those take their time
@@ -23,6 +24,7 @@ const POPS = (() => {
   function walls() {
     const out = [], W = innerWidth, H = innerHeight, box = (e, k) => { const b = e.getBoundingClientRect(); if (b.width && b.height && getComputedStyle(e).visibility !== "hidden") out.push([b.left - 4, b.top - 4, b.right + 4, b.bottom + 4, k]); };
     for (const n of ["radar", "vitals", "street", "speedo", "timer", "meter", "score", "stars", "cash", "gun", "clock", "fps", "b-full", "stick"]) { const e = $e(n); if (e && full(e) || /radar|vitals|stick|stars|b-full/.test(n)) box(e, 60); } for (const b of $e("tc").querySelectorAll("button")) box(b, 60);
+    if (show[0] === "again" && !E.again.classList.contains("roll")) box($e("tzone"), 60);      // one that's a button stays out from under your steering thumb
     const S = GAME.S, s = Math.sin(car.a), c = -Math.cos(car.a), z = car.z || 0, L = car.isPed ? 1.2 : car.len / 2, B = (car.isPed ? 1 : car.wid / 2) + 0.2, spot = (f, r, h) => R3.project(car.x + s * f - c * r, car.y + c * f + s * r, z + h);
     const around = (l, k) => { let a = 1e9, b = 1e9, x = -1e9, y = -1e9; for (const q of l) { if (!q[2]) return; a = Math.min(a, q[0]); b = Math.min(b, q[1]); x = Math.max(x, q[0]); y = Math.max(y, q[1]); } if (x > 0 && y > 0 && a < W && b < H) out.push([a, b, x, y, k]); };
     if (env.camMode !== 4 || car === player) { const l = [], [w, t] = S.mount ? [1.3, 2.9] : car.isPed ? [B, 1.9] : [B, 1.3]; for (const f of [-L, L]) for (const r of [-w, w]) for (const h of [0, t]) l.push(spot(f, r, h)); around(l, 40); }
