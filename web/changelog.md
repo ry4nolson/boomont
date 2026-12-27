@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - people crossing their arms look like people now. their hands used to stick straight out like flippers. aaron's face doesn't glow in the sun anymore either.
+- june bugs. the little round old ones with the motor in the back. they come in all the old colors, they're not in any hurry, and when one's hurt it smokes from the wrong end. steal one.
 - four brand new cops. the mustache, one who's already tired of you, a new kid whose uniform doesn't fit, and a guy who's been about to retire for ten years.
 - the skater got a makeover. better face, better hair, same tricks.
 - the guy in the shack came outside. that's aaron. he's out front, he still wants you gone, and now you can play as him.
