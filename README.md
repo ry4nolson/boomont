@@ -123,6 +123,19 @@ the install button is on the title screen (phones only, till you've opened it on
 
 `node tools/carrycheck.js` moves one from a pretend phone to a pretend computer on a local server. under a minute.
 
+## counting
+
+how many people play, how long, what they're on, and which missions they take, beat or quit. it's tallies and nothing else: no names, no ids, no cookies, no addresses kept. there's no way to look at one person, on purpose, because kids play this.
+
+- `web/count.js` sends them from the game, `site/count.js` from the website, `server/count.js` adds them up, one row a day. days are beaumont days.
+- the phone remembers the last day it played, so it can say "one more person today" without the server knowing it's the same phone.
+- time only counts while somebody's really playing. paused, in another app, or three minutes parked without touching anything doesn't.
+- only the real game counts. your copy, pull request previews, robots and the demo don't. `?count` on a local copy turns it on, for testing.
+- the server only takes what's on its list (`OK`). a new thing to count goes there, in `web/count.js` and on the page. a new mission counts by itself.
+- the page is `/numbers`, and it needs a key on the end of the link. ryan's got it. the repo only has a scrambled copy (`LOCK`), and changing that shuts off the old link.
+
+`node tools/countcheck.js` plays the game against a local server and checks the math. under a minute.
+
 ## when it won't load
 
 one file that never showed up used to leave you on the black screen forever, with nothing saying why. now the page has its own little script (`LOAD`, right in index.html so it can't go missing) that watches everything come down.
@@ -242,6 +255,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `goth.js` L, out front of the skate plaza
+- `fans.js` four people who asked to be in the game
 - `skates.js` the roller skater, her skates and how she moves
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
@@ -252,7 +266,8 @@ plain scripts, loaded in this order, all in `web/`:
 - `install.js` the home screen icon: the install button, and where to tap on an iphone
 - `move.js` taking your save to another device with a code
 - `update.js` updates and the what's new list, `changelog.md` is the list
-- `looks.js`, `parts.js`, `make.js`, `door.js`, `fans.js` people folks make themselves, see "making yourself". the server half is `server/folks.js`
+- `looks.js`, `parts.js`, `make.js`, `door.js`, `guests.js` people folks make themselves, see "making yourself". the server half is `server/folks.js`
+- `count.js` counts how many people play, never who. `numbers.html` is the page that shows it
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
 - `under.js` what the camera does when there's a bridge over you
@@ -723,6 +738,8 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 ## making yourself
 
+![make yourself](plans/make.jpg)
+
 `boomont.com/make`, or "make your own" where you pick who you are. pick a body, skin, hair, glasses, a hat, a beard and colors, and play as them right then. "put them in the game" sends it to ryan, and if he says yes they walk around in everybody's town.
 
 a look is ten letters, one for each thing you pick, so there's nothing to download and nothing to upload. `looks.js` has the lists. they're in people's saves and on the server, so only add to the end, and count it in `SIZES` in `server/folks.js` too.
@@ -732,7 +749,7 @@ a look is ten letters, one for each thing you pick, so there's nothing to downlo
 - **the screen** is `make.js`, in the same lot as the lineup.
 - **sending one in** goes to `/folk/me` (`Folks` in `server/folks.js`). one per browser, by a secret in your save. a name is one word, lines are plain words, up to three, 70 letters each. no links, no phone numbers. changing one that's already in puts the new one in line, and the old one stays till it's looked at.
 - **ryan's page** is `play.boomont.com/#door=` and a long secret. his browser remembers it, and his title screen says how many are waiting. only a scrambled copy of the secret is in here. to change it, put a new sha-256 in `DOOR`.
-- **in town** (`fans.js`) about one in six people on the sidewalk is somebody's, never two of the same one at once, and they say something when you get close. they take a regular person's spot, so it doesn't add people. everybody's game asks for the list every ten minutes.
+- **in town** (`guests.js`) about one in six people on the sidewalk is somebody's, never two of the same one at once, and they say something when you get close. they take a regular person's spot, so it doesn't add people. everybody's game asks for the list every ten minutes.
 - **friends** in the same town see how yours looks right away. they don't get its name or its lines.
 
 `node tools/makecheck.js` does all of it start to finish on a local server, about a minute.
@@ -822,6 +839,21 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - the body comes out of `tools/people/` like the first 18, with the line at the end of `cast.py`. `bake.py ... goth`, `pack.mjs ... goth`, then the one person in out.json is `web/crew/goth.json` and the picture's `web/crew/goth.webp`. the band shirt, tights, striped sleeves, makeup, thick soles and buckles are all made in `bake.py`. if somebody makes a better one in meshy, it goes through `tools/crew/` like the skater's did and keeps the same name.
 
 `node tools/gothcheck.js` walks up, listens, runs at L with a car, comes back at 3 in the morning, then takes the stairs, jumps the lip and knocks the whole plaza over. about 20 seconds. pictures: `plans/goth.jpg`, `plans/plaza.jpg`.
+
+## four people who asked
+
+`web/fans.js`. they said put me in the game, so they're in the game. nobody's name is in here and neither are their pictures. all four are bodies we already had, changed by `tools/crew/fans.py`, so nothing new got made in meshy.
+
+- the temp has every job in town. he's at whichever of his 12 spots is closest to you, in a different shirt, 7 in the morning till 11:30 at night. red eyes, and a red cloud on his back that never changes. the cloud's ours. see him somewhere new and he says something about it.
+- the one with the bangs is getting a picture with hot flash. the one in plaid pants is waiting on a tattoo outside that's permanent. the one with the locs is by the welcome to port anger sign, counting ones.
+- `ALL` is everybody. a new person is one more entry: `as` is the body and clothes, `spots` is where, `bits` is what they say. another job for the temp is one more line in his `spots`, with a shirt, a hat if you want one and two lines to say.
+- `MAKE` is the hats and the money, and which bone they're stuck to. `gear: ["cap", "#1b1c20"]` puts one on.
+- standing there, running from a car and walking back is `work` in oils.js, same as L.
+- they only load when you're close, so the front door doesn't get any heavier.
+
+`cd tools/crew && python3 fans.py` makes the bodies (numpy, scipy, pillow). name one to do just that one. `glasses`, `shell` (a head of hair), `lock` (one piece of it), `ring`, `boot` and `bald` (old hair off) work on anybody. skin color's in `paint`: take the skin's own light and dark, throw out its color, and run that through a dark color and a light color for the new skin. the shading and the face stay, and there's no line at the neck because it goes by where the skin is, not where it is in the picture. `strays` cleans up the odd triangles that were pointing at the wrong part of the picture.
+
+`node tools/fanscheck.js` walks up to every spot, listens, runs at them with a car, shows up at 3 in the morning. about 30 seconds. picture: `plans/fans.jpg`.
 
 ## hot flash
 

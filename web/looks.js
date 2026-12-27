@@ -1,6 +1,6 @@
 // what a made up person looks like. somebody picks a body, a skin, hair, glasses, a hat, a beard and some colors, and that comes out as ten letters.
 // it costs a phone next to nothing: everything's off the bodies and pictures the town's already got (people.js), just put together a different way.
-// make.js is the page where you do it, fans.js puts the ones ryan said yes to in town. the order of these lists is in people's saves and on the server, so only ever add to the end.
+// make.js is the page where you do it, guests.js puts the ones ryan said yes to in town. the order of these lists is in people's saves and on the server, so only ever add to the end.
 "use strict";
 const LOOKS = (() => {
   // n is the body in people.json. head is where their eyes are, up and ahead (meters), and how big their head is next to the one the parts were made on. meshy ones get more room for the hair they've got.

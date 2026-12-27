@@ -1,5 +1,5 @@
 // make yourself. pick a body, then skin, hair, glasses, hat, beard and colors (looks.js), and you're in the game as that person right then.
-// "put them in the game" sends it to ryan with a first name and a few lines (server/folks.js). if he says yes they walk around in everybody's town (fans.js).
+// "put them in the game" sends it to ryan with a first name and a few lines (server/folks.js). if he says yes they walk around in everybody's town (guests.js).
 // it's in the same lot as the "who are you?" lineup. boomont.com/make comes here, that's ?make=1.
 "use strict";
 const MAKE = (() => {
