@@ -588,7 +588,7 @@ ryan's family suv, with everything done to it that a family suv shouldn't have. 
 
 it's the fastest thing in the game, about 278 mph, and it's supposed to be easy anyway. three numbers in `VEH` do that, and any car can have them:
 
-- `press` is the air pushing down on it, like a wing would. it adds grip and brakes the faster it goes. over 90 mph, a car with `press` also reads the road ahead and eases itself back from the edges, so on the loop you can let go of the wheel.
+- `press` is the air pushing down on it, like a wing would. it adds grip and brakes the faster it goes. over 90 mph, a car with `press` also reads the road ahead and eases itself back from the edges, so on the loop you can let go of the wheel. past 180 it helps you turn, too, if you're already turning that way.
 - `geared` stretches the gears out, so it doesn't run out of them at 160.
 - `fire` is where the flames come out: how far back, how far to the side, how high, how big. they pop when it shifts and when you let off.
 
@@ -849,6 +849,16 @@ elevate() decides three things. where two roads cross without a corner, one goes
 shrink.py can't tell when a hand made freeway link ends up on the wrong side of the road, so `tools/interchange.py` redraws those (i-10 at eastex, i-10 by mlk, cardinal, pine) and spreads the two sides of the freeway apart. run it after shrink.py.
 
 `node tools/drivecheck.js` drives every lane in town the legal way, about 550 km in 8 seconds, and lists walls, steps, low bridges and anything stacked too high. it should say 0 bad spots. run it after any change to the map or to core.js.
+
+## guard rails
+
+every wall on a raised road stops the whole car, not just the middle of it. railWalls() in core.js turns what railsOf() draws into boxes, and hitRails() in game.js does the hitting. come in at an angle and it turns the nose down the road and you slide along. fly over one and nothing stops you. where a wall's still coming up out of the road (under 25 cm) you can hop it.
+
+- the ground up high stops at the outside of the wall. it used to reach 70 cm past, so two highways side by side had a floor between them that you couldn't see, and a car that missed a jump sat there in midair.
+- the point where a ramp splits off kicks you over to whichever road you're mostly on. aim right between them and it stops you.
+- come down sideways on a ramp skinnier than the car is long, and the walls swing it around till it fits.
+
+`node tools/railcheck.js` crashes into rails all over the map about 850 times, then drops 1,200 cars around them like they missed a jump and tries to drive off. `--part 1/3` (and 2/3 and 3/3, at the same time) does a third of it, about a minute each. run it after touching drive(), groundAt() or the rails.
 
 ## places that got added by hand
 
