@@ -648,7 +648,7 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 
 he's inside and he's staying there. what he yells depends on how far in you've come: the road, the yard, the porch. it's different again late at night, and if you knock something of his over. the lines are `SAY`. keep them under 90 letters or they don't fit on a phone. he's grumpy and that's the joke. nothing about being broke, the service or anybody's head.
 
-the walls are `solid`, so you can't knock the place down. everything in the yard falls over. the signs are one 512 by 256 picture, 1024 on a computer. `node tools/shackcheck.js` walks up, tries the door and drives over his signs.
+the walls are `solid`, so you can't knock the place down. everything in the yard falls over. the signs are one 512 by 256 picture, 1024 on a computer. `node tools/shackcheck.js` walks up, tries the door and drives over his signs. picture: `plans/shack.jpg`.
 
 ## the green thing
 
