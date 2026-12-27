@@ -7,6 +7,13 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 27, 2026
 
 - dogs look like dogs now. labs, shepherds, hounds, pits, weenie dogs, on real leashes, and they sit when their person stops. grills, shopping carts, trash cans, hydrants, sheds, pools and about 20 other things got rebuilt too, and the birds have legs.
+- playing the hoa with your phone upright, you can read the score now. it was hiding behind everything they had to say.
+- new job out past town: beeline. a bee truck tipped over in grudge city. grab the hives and get them around 409 to the beekeeper in slumbertown with two million bees behind you. stay over 55. if you already won, you still won, there's just one more now.
+- a bunch of people around town have actual eyes now instead of smudges, and the little white scratches all over everybody's clothes are gone.
+- the guns and vests you pick up look like guns and vests now, not boxes. and people pushing carts and lawn mowers finally have their hands on the handle.
+- louis, daryl, adam and madi got their faces back. they were cracked up like old paint up close, now you can tell who they are.
+- people hold guns like they've held one before, both hands on it, and pointed at the ground till they mean it. everybody also quit standing around with their knees bent like they're skiing, and they don't run doubled over anymore.
+- about 440 stores that were just blank walls say what they sell now, in big letters over the door. donuts, bail bonds, used tires, mostly lamps.
 - trees quit covering your car on the feeder by mlk and other raised roads. and with your phone upright, long street names stop before the menu button instead of running under it.
 - holding your phone upright, the sign for your next turn doesn't sit on top of your car anymore.
 - bumholds. it's onion rings. there's 8 of them in boomont and 9 more out in the towns, because there's always another one up the road. try the mackydeeznutz. the ice cream machine works at exactly one of them, and the other 16 will tell you which.

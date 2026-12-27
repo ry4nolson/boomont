@@ -154,7 +154,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - paint shops clear your stars. pawn shops sell guns, four of them, the blue dots with a pistol on the map. both sit where osm says those businesses are. the pawn shops are on the map with cops off too, and tell you to turn on "cops and missions" if you stop at one. `node tools/guncheck.js` tests that.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
-- twelve missions. eight come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage. action shots, past due, clean getaway and bad hair day are made up. how they work is under "the missions".
+- thirteen missions. nine come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage, beeline. action shots, past due, clean getaway and bad hair day are made up. how they work is under "the missions".
 - three radio stations with real songs, and real recordings of engines, tires, sirens, crashes and rain.
 
 ## the code
@@ -217,6 +217,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `cows.js` the cows in the pen at NotOK
 - `dogs.js` the dogs people walk
 - `things.js` grills, shopping carts, hydrants, trash cans, sheds. the small stuff
+- `bees.js` the swarm in the mission beeline
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
@@ -408,6 +409,8 @@ if you add a new kind of flat ground that grass should grow on, put its material
 `web/builds.js` decides what stands on each footprint: houses, stores, offices, warehouses, churches, apartments and the refinery each have their own function. `web/landmarks.js` holds the 12 built by hand, keyed by the name on the sign. footprints and heights still come from the map, nothing moved.
 
 every door, window and painted board is one square of one picture (`T.kit` in textures.js), so a whole block of them is one draw. walls have no windows painted on them anymore. a color over 3 is neon: paint in the day, light at night. thin stuff (sills, rails) goes in `kit2`, which has no shadow and turns off past 230 m. a small unsigned store on a street of houses gets treated as a house, because the scan got a lot of those wrong.
+
+**letters over the door.** any store or warehouse without a name gets a plain word for what it sells, out of `SAYS` in builds.js. the list it picks from goes with the room behind the glass, so the washers say washateria. they're the straight line letters from lettering.js, shapes and not a picture, so they're sharp from anywhere and cost no picture memory. add words to the lists all you want, just check every letter's in `ABC`, and never a real place's name or a real brand.
 
 **up close.** window casings, gutters, downspouts, meters, porch lights, balcony rails, the frames in store windows: all of that only matters when you're near it, and there's way too much of it to keep the whole city's worth around. so builds.js takes notes instead. `nib` is a stick on a wall, `pipe` and `run` are pipes, `cone` is a cone, and each one writes down a few numbers. when you get close, `grow` turns a quarter of a block's notes into shapes, a little every frame, and they get thrown out when you leave (`NEAR` in world.js, by graphics level: 140 m at the top, nothing at the bottom, and a phone that's short on memory never takes the notes at all). be generous with it. anything you'd miss from far off goes in `kit` or `kit2` like before. don't use it inside `loose`, a knocked over sign would leave it hanging in the air.
 
@@ -711,9 +714,9 @@ the boss, the oils lady, the hoa president, the crawfish guy, corky and ron are 
 
 the four cops are ryan's too, out of meshy: the mustache, the bun, the kid and the belly. they came dressed, so it's `pull.js` with `SIZE=2048`, `locals.py`, `pack.mjs`, then `tools/crew/cop.py web cop=<pack.mjs out dir>`, which cleans off the badge and patches meshy made up and puts ours on. near 4800, far 1500, face 4, uv 8 in odd.json, `tall` 1.8, 1.73, 1.77 and 1.79, `palms` .6 for cop2 and 1.3 for cop3. do them one at a time. swat's still the gym guy with a uniform painted on: `cop.py web swat`. "cop" and "swat" are always loaded. `cop2`, `cop3` and `cop4` sit in `web/crew/`, and `police` in people.js gets them when there's a cop around and throws them out after. a phone holds one extra at a time, a computer all three. `env.police = 1` loads everybody, for pictures. a new one is a file in `web/crew/` with `many: 24` in it and its name in `FORCE`. the badge says 409 and it isn't anybody's real one, keep it that way. `node tools/copcheck.js` gets itself chased and looks at who shows up.
 
-parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 the old gun (never drawn now), 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. they lean on one leg and switch every so often, and some cross their arms or put a hand on a hip. `build` measures each body's waist and chest, so the hands land on the outside of a belly and not in it. if people.json doesn't load, the old drawn ones come back.
+parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 the old gun (never drawn now), 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. they lean on one leg and switch every so often, and some cross their arms or put a hand on a hip. `build` measures each body's waist and chest, so the hands land on the outside of a belly and not in it. how tall they stand comes from their own legs, so the one they're leaning on is straight. the running clips are hunched way over, `PERK` straightens them up. if people.json doesn't load, the old drawn ones come back.
 
-guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pistol", "smg", "shotgun") or 0. the crew's hands are all different sizes, so `GRIP` says where the grip goes for each of them. add somebody to the crew and check theirs from both sides, or it ends up inside the hand like ryan's did.
+guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pistol", "smg", "shotgun") or 0. the crew's hands are all different sizes, so `GRIP` says where the grip goes for each of them. add somebody to the crew and check theirs from both sides, or it ends up inside the hand like ryan's did. `wield` in people.js puts both hands on it: `HOLD` is where the grip goes from the shoulder and where the other hand grabs. it points at the ground till somebody aims.
 
 ## tacos and car washes
 
@@ -1112,14 +1115,23 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 - **what it says on screen:** on a phone the clock and the meter share a line up top, and the radio, the job and little messages stack under them. the radio is one line at a time there, like subtitles, in step with the recording (`oneLine` in hud.js). a computer gets the whole call at once. a job over 45 letters goes away after ten seconds of driving (`objFade` in hud.js). stop, or open the menu, and it's back.
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
 
-`node tools/missioncheck.js` has a robot play all twelve start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+`node tools/missioncheck.js` has a robot play all thirteen start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+
+### beeline
+
+the one out past town. a truck full of hives tipped over in grudge city, you pick up the four that fell off and take them the long way around 409 to a beekeeper in slumbertown with two million bees behind you. `run(m)` is in missions.js, the swarm is `web/bees.js`: about 240 bees strung out along where you just drove, closer the madder they get. picture: `plans/beeline.jpg`.
+
+- it says 55. the bees really start catching you a little under that (`LOOP`, meters a second), and a lot slower on ramps and in town. `m.need` is how fast you've got to go right now, `m.sting` is the meter. slower than that and it fills, faster and it drains quick.
+- traffic's thinned way down for it (`thin`). with normal traffic two trucks side by side at 40 is a loss and there's nothing you can do about it.
+- the robot follows the orange line on this one instead of the middle of the route, since the loop's got a lot of road work in the way.
+- there's one cop. he doesn't last.
 
 ### getting called, and winning
 
 `web/nudge.js` pushes you at the jobs one at a time, in the order they're in `DEFS`. drive around for 45 seconds and somebody calls: a line on the screen and a "take the job" button that turns on cops and missions if they're off and puts you right on it. t and d-pad up work too. you have to be stopped to take it. while you're rolling the button's only a sign, and on a phone a thumb goes right through it. parked, it stays out of the steering side (`walls` in pops.js). same for "try again" and "start". `node tools/startcheck.js` taps all of it on four phone sizes, about a minute. ignore it and it waits 3 minutes, then 6, then 9, up to 10. finish one and the next one calls right away. a call never puts a gps line on the road, that's only for places you picked on the map. blow the same one three times and somebody else calls first. it's in the pause menu too, "next job".
 
 - who's calling is `call` on the mission. every new one needs it.
-- do them all and you win: `win()` puts you back in the lot where you started with a crowd and fireworks. `SAVE.won` is how many missions there were when you won, so adding a mission means there's one more to do and then you win again. "watch the ending again" is in the pause menu.
+- do them all and you win: `win()` puts you back in the lot where you started with a crowd and fireworks. `SAVE.won` is how many missions there were when you won, so adding a mission means there's one more to do and then you win again. what you already won stays won. "watch the ending again" is in the pause menu from the first win on.
 - `hooks.won` runs when the win screen closes. push a function on it to add something after. it gets true the first time and false on a rewatch.
 - the crowd is everybody in the crew plus random townspeople. picture: `plans/you-win.jpg`.
 
@@ -1220,6 +1232,10 @@ how they move is `gait` in crew.js, all worked out, no clips. each paw gets a sp
 they're all loaded for the lineup. once you're driving, anybody more than about 260 m off gets put away and comes back when you're close (`FOLK.lend`, same as the made up locals), so one more friend doesn't cost a phone anything. ryan stays, because his clothes change.
 
 jessica and mary are sara's model with different hair, clothes and shape. `python3 tools/crew/kin.py` makes both, and `LOOK` at the top is what's different. redo sara and run it again. spade is `python3 tools/crew/spade.py`, built out of "tee" from people.json, so run that again if you rebake everybody. his look's made up, and there's no tag under his name on the pick screen on purpose. spade gets turned away at the bars, the tattoo shops and the crowbar club mission (`CREW.no`). anything new like that should ask it too. run `node tools/crewcheck.js` after touching any of this.
+
+louis, daryl, adam and madi came with their pictures cut into a thousand little pieces, and thinning those out cracks the face. `tools/crew/rebake.py` goes in between pull.js and pack.mjs for them: it glues the model back together, thins that, cuts it into bigger pieces and paints a new picture off the full size one, with extra room for the face. it keeps the bones they've got in the game. same number of triangles, same size picture. if anybody else looks shattered up close, it's this.
+
+after somebody new goes in, run two more on what's in `web/`, in this order. `python3 tools/crew/seams.py web name ...` cleans up specks and thin lines on clothes (a triangle that ended up on the wrong piece of the picture gets one plain spot instead). `python3 tools/crew/eyes.py web name` paints eyes on anybody meshy gave smudges to, numbers for each face are at the top. only once each: they change the files that are there, so to redo somebody put their old files back first. people's pictures also get read with `centroid` in people.js, so the edge of a skinny triangle can't grab color from the piece next door.
 
 monica's the dispatcher on the radio, out of meshy. pull.js with `SIZE=2048`, locals.py, pack.mjs, with near 8000, far 2000, face 2, uv 8 in odd.json. meshy can't spell, so "Christmas" gets painted on the sweatshirt by `PRINT` in locals.py, straight on from the front. the rig has extra bones halfway down the arms and legs (`Bone_027` and friends), and `skin` in odd.json says which of ours each one goes with. miss one and that piece of arm sticks to the ribs.
 

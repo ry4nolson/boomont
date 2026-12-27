@@ -211,16 +211,17 @@ const NPC = (() => {
     if (!(a.in > 0)) { if (go(v.x - fy * k * w, v.y + fx * k * w, a.speed)) { a.in = 0.45; SFX.door(v.x, v.y); } return false; }
     { const q = Math.min(1, dt / a.in), x = v.x - fy * k * v.wid * 0.25, y = v.y + fx * k * v.wid * 0.25; a.x += (x - a.x) * q; a.y += (y - a.y) * q; } a.amp = 0; turnToward(a, v.x - a.x, v.y - a.y, Math.min(1, dt * 10)); if ((a.in -= dt) > 0) return false; v.driver = v.sat = 1; people.splice(n, 1); return true;      // and then they sit there on their phone
   }
+  const ahead = p => p.k === "mower" ? 1.6 : 0.95;      // how far out front whatever they're pushing goes. a mower's got a long handle
   function work(a, n, dt) {
     if (a.roll) return SKATES.work(a, dt); if (a.crew) return WORKS.work(a, dt, turnToward); if (a.oils) return OILS.work(a, dt, turnToward); if (a.fry) return AWFUL.work(a, dt, turnToward);
     const go = (x, y, sp) => { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < 0.25) return true; const s = Math.min(d, sp * dt); a.x += dx / d * s; a.y += dy / d * s; a.phase += dt * sp * 4.6; a.amp = 0.5; turnToward(a, dx / d, dy / d, Math.min(1, dt * 6)); if (BUMP.around(a, x, y, sp, dt)) { a.jam = (a.jam || 0) + dt; if (d < 1.6 || a.jam > 9 && (a.job !== "shop" || !inView(a.x, a.y, 3))) { a.jam = 0; return true; } } return false; };
     // out of the way first. then back to the buggy, the mower or wherever they were standing. nobody disappears
     if (!(a.flee > 0) && !a.thru) { const was = [a.x, a.y]; if (dodge(a) && !a.left) a.left = was; } if (a.flee > 0) { a.left = a.left || [a.x, a.y]; run(a, dt); if (a.push) loose.push(a.push); return; } a.pose = 0;
-    if (a.left) { const q = a.push && !a.push.still ? [a.push.x - Math.sin(a.push.a) * 0.95, a.push.y + Math.cos(a.push.a) * 0.95] : a.job === "shop" ? null : a.left; if (a.push) loose.push(a.push); if (q && !go(q[0], q[1], a.speed)) return; a.left = 0; return; }
+    if (a.left) { const q = a.push && !a.push.still ? [a.push.x - Math.sin(a.push.a) * ahead(a.push), a.push.y + Math.cos(a.push.a) * ahead(a.push)] : a.job === "shop" ? null : a.left; if (a.push) loose.push(a.push); if (q && !go(q[0], q[1], a.speed)) return; a.left = 0; return; }
     if (a.job === "shop") { if (shop(a, n, dt, go)) return; }
     else if (a.job === "mow") { const w = a.lawn, v = w.v0 + a.row * 0.6, u = a.dir > 0 ? w.R : w.L, [tx, ty] = w.at(u, Math.min(v, w.v1)); if (go(tx, ty, 1.15)) { a.row++; a.dir = -a.dir; if (w.v0 + a.row * 0.6 > w.v1) a.row = 0; } }
     else { a.amp = 0; a.phase = 0; a.a += angDiff(a.look + Math.sin(clock * 0.5 + a.speed * 9) * 0.35, a.a) * Math.min(1, dt * 2); if (a.smoke && Math.random() < dt * 5) R3.puff({ x: a.push.x + 0.3, y: a.push.y, z: 1.6, vx: 0.4, vy: -0.2, vz: 0.9, life: 3, size: 0.25, grow: 0.5, r: 0.62, g: 0.62, b: 0.64, a: 0.16 }); }
-    if (a.push) { if (!a.push.still) { a.push.x = a.x + Math.sin(a.a) * 0.95; a.push.y = a.y - Math.cos(a.a) * 0.95; a.push.a = a.a; } loose.push(a.push); }
+    if (a.push) { if (!a.push.still) { a.push.x = a.x + Math.sin(a.a) * ahead(a.push); a.push.y = a.y - Math.cos(a.a) * ahead(a.push); a.push.a = a.a; } loose.push(a.push); }
   }
 
   // ---------------------------------------------------------------- step
