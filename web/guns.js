@@ -60,19 +60,22 @@ const HELD = (() => {
   // where the grip goes, from the wrist, once the hand's lined up with the barrel: right, up, ahead, and how big. townspeople all have the same hand,
   // so theirs goes by its length. the crew's hands are all different, so those are by eye
   const GRIP = { adam: [0, 0.03, 0.11, 1.1], madi: [0.02, 0.03, 0.09, 1.05], louis: [0.018, 0.015, 0.045, 0.8], daryl: [0.005, 0, 0.075, 1], sara: [0.01, -0.005, 0.065, 1], jessica: [0.01, -0.005, 0.065, 1], mary: [0.009, -0.005, 0.062, 0.95], monica: [0.012, -0.005, 0.06, 0.95], hunter: [0.012, -0.005, 0.068, 1.05], aaron: [0.012, -0.005, 0.068, 1.05], corky: [0.02, 0.02, 0.08, 1], ron: [0.02, -0.03, 0.08, 1] };
-  const meshes = {}, M = new THREE.Matrix4(), H = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
+  const GUNS = { pistol: 1, smg: 1, shotgun: 1 }, meshes = {}, M = new THREE.Matrix4(), H = new THREE.Matrix4(), Q = new THREE.Quaternion(), V = new THREE.Vector3(), S = new THREE.Vector3();
   function mirror(g) { const p = g.attributes.position, n = g.attributes.normal, x = g.index ? g.index.array : null; for (let i = 0; i < p.count; i++) { p.setX(i, -p.getX(i)); n.setX(i, -n.getX(i)); } if (x) for (let i = 0; i < x.length; i += 3) { const a = x[i]; x[i] = x[i + 1]; x[i + 1] = a; } else for (const k in g.attributes) { const a = g.attributes[k], z = a.itemSize; for (let i = 0; i < a.count; i += 3) for (let e = 0; e < z; e++) { const v = a.array[i * z + e]; a.array[i * z + e] = a.array[(i + 1) * z + e]; a.array[(i + 1) * z + e] = v; } } g.computeBoundingSphere(); }
   function init(inst) { const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.5 }), { veh: 1, inst: 1, held: 1 }); for (const k in MAKE) { const m = new Mesh3(); MAKE[k](m); const hand = k === "fist" || k.startsWith("punch"), g = m.geometry(hand ? 0.2 : 0.7); if (hand) g.scale(0.1, 0.1, 0.1); if (k === "punchl") mirror(g); meshes[k] = inst(g, mat, 48, [["iCol", 3], ["iSt", 4]]); } }
+  const grip = p => { const J = p.J, len = Math.hypot(J[45] - J[42], J[46] - J[43], J[47] - J[44]); return GRIP[p.name] || [len * 0.19, len * 0.17, len * 0.72, clamp(len / 0.115, 0.85, 1.1)]; };
+  // the hand's tipped down a little on a gun, or their fingers go up the side of it instead of around the grip
+  const level = q => { const s = Math.sin(0.19), c = Math.cos(0.19), [x, y, z, w] = q; return [c * x + s * w, c * y - s * z, c * z + s * y, c * w - s * x]; };
   // how the gun sits in somebody's hand before any bones move. aim is which way the hand turns in the aiming move, so that's when it points dead ahead
   function hold(p, aim) {
     const J = p.J, A = p.A; Q.set(...aim).multiply(new THREE.Quaternion(A[56], A[57], A[58], A[59])).invert();
-    const len = Math.hypot(J[45] - J[42], J[46] - J[43], J[47] - J[44]), g = GRIP[p.name] || [len * 0.19, len * 0.17, len * 0.72, clamp(len / 0.115, 0.85, 1.1)]; V.set(g[0], g[1], g[2]).applyQuaternion(Q); V.x += J[42]; V.y += J[43]; V.z += J[44];
+    const g = grip(p); V.set(g[0], g[1], g[2]).applyQuaternion(Q); V.x += J[42]; V.y += J[43]; V.z += J[44];
     return new THREE.Matrix4().compose(V, Q, S.setScalar(g[3]));
   }
   // body: where they stand. buf and o: their bones, and where their row starts
   function put(kind, p, aim, body, buf, o) {
     if (kind === "comb") return comb(p, body, buf, o);
-    const m = meshes[kind] || meshes.pistol; if (!m || m.count >= m.max) return; const h = p.hold || (p.hold = hold(p, aim)); o += 14 * 12;
+    const m = meshes[kind] || meshes.pistol; if (!m || m.count >= m.max) return; const gun = kind in GUNS, h = gun ? p.grasp || (p.grasp = hold(p, level(aim))) : p.hold || (p.hold = hold(p, aim)); o += 14 * 12;
     H.set(buf[o], buf[o + 1], buf[o + 2], buf[o + 3], buf[o + 4], buf[o + 5], buf[o + 6], buf[o + 7], buf[o + 8], buf[o + 9], buf[o + 10], buf[o + 11], 0, 0, 0, 1); m.setMatrixAt(m.count, M.copy(body).multiply(H).multiply(h)); m.A.iCol.setXYZ(m.count, 0.1, 0.1, 0.1); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++;
   }
   // what color their hands are, off their own picture
@@ -100,5 +103,5 @@ const HELD = (() => {
     return true;
   }
   const KINDS = Object.keys(MAKE);
-  return { init, put, fists, KINDS, GRIP, clear() { for (const k in meshes) meshes[k].count = 0; }, done(f) { for (const k in meshes) f(meshes[k]); } };
+  return { init, put, fists, grip, level, KINDS, GRIP, clear() { for (const k in meshes) meshes[k].count = 0; }, done(f) { for (const k in meshes) f(meshes[k]); } };
 })();
