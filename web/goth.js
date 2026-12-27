@@ -23,7 +23,7 @@ const GOTH = (() => {
   const drop = () => { const i = her ? people.indexOf(her) : -1; if (i >= 0 && !her.down) people.splice(i, 1); her = null; play = null; };
   const deal = l => l.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]);
   function bit() {
-    if (!met) { met = 1; bag = deal(BITS.slice(1)); return BITS[0]; } if (env.rain > 0.3 && Math.random() < 0.6) return pick(WET); if ((env.hour > 20 || env.hour < 6) && Math.random() < 0.4) return pick(DARK);
+    if (!met) { met = 1; bag = deal(BITS.slice(1)); return BITS[0]; } if (env.rain > 0.3 && Math.random() < 0.6) return pick(WET); if ((SKY.hour > 20 || SKY.hour < 6) && Math.random() < 0.4) return pick(DARK);
     if (!bag.length) bag = deal(BITS); return bag.pop();
   }
   hooks.ready.push(() => FOLK.lend(WHO.who, WHO.sub, () => SPOT));      // the body comes down when you get close (people.js)

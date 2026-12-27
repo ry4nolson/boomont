@@ -193,6 +193,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `jungle.js` is big mama's plants: the picture sheet they're cut from and how each one grows
 - `colossus.js` is the giant coming out of the roof behind the skeleton yard, the skull you park under and the sand worm
 - `photo.js` streams the aerial photos, `yard.js` is the skeleton yard and the house behind it (lights and hats change by month), `bones.js` is the sculpting tools it's made with
+- `sky.js` the real sunset and the real weather
 - `render3d.js` lights, camera, weather, particles, the frame itself
 - `bulbs.js` finds where every car's lights are, off the car itself
 - `traffic.js` how traffic drives: routes, lanes, corners, right of way
@@ -219,6 +220,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
+- `bumholds.js` bumholds, the onion ring place. all 17 of them
 - `crawdad.js` the crawfish guy and his stand
 - `plaza.js` pretty flat skate plaza, downtown
 - `hydrant.js` hot flash, the giant leopard print fire hydrant downtown
@@ -407,6 +409,10 @@ if you add a new kind of flat ground that grass should grow on, put its material
 
 every door, window and painted board is one square of one picture (`T.kit` in textures.js), so a whole block of them is one draw. walls have no windows painted on them anymore. a color over 3 is neon: paint in the day, light at night. thin stuff (sills, rails) goes in `kit2`, which has no shadow and turns off past 230 m. a small unsigned store on a street of houses gets treated as a house, because the scan got a lot of those wrong.
 
+**up close.** window casings, gutters, downspouts, meters, porch lights, balcony rails, the frames in store windows: all of that only matters when you're near it, and there's way too much of it to keep the whole city's worth around. so builds.js takes notes instead. `nib` is a stick on a wall, `pipe` and `run` are pipes, `cone` is a cone, and each one writes down a few numbers. when you get close, `grow` turns a quarter of a block's notes into shapes, a little every frame, and they get thrown out when you leave (`NEAR` in world.js, by graphics level: 140 m at the top, nothing at the bottom, and a phone that's short on memory never takes the notes at all). be generous with it. anything you'd miss from far off goes in `kit` or `kit2` like before. don't use it inside `loose`, a knocked over sign would leave it hanging in the air.
+
+ryan's house and the family's (`STILL` in builds.js) don't get any of that, or the new siding. they were matched to the real ones by hand, so they stay put.
+
 windows are real glass, sort of. the mask picture says what's a window (red), what's clear enough to see through (green) and what's a store (blue). `if (mask)` in shaders.js works out a room behind every one of them by following your line of sight into a box: back wall, floor, ceiling lights, shelves in the stores. the street and sky reflect on top. it's all math, no extra shapes. stores leave the lights on all day.
 
 what kind of place it is comes from `PLACE` in builds.js: shelves, somewhere to eat, clothes, an office, washers, or closed down with paper over the glass. it rides along in the texture coordinate, so it doesn't cost a draw. a strip mall gets a different one every few doors.
@@ -415,7 +421,19 @@ a store with a parking lot faces the lot (`lotSide`). the rest face whatever roa
 
 wall dirt is in the same file: it runs down from the top of the wall for a couple of meters and splashes up from the ground. it gets the top of the wall from the height map.
 
-**day into night.** a whole day is about 21 minutes. you start at 10 am, the sun goes down around 8:20 and it's all the way dark by 9:40. `secs` in render3d.js is how many real seconds an hour takes: daytime goes slow, the middle of the night goes by quick, so it's daylight most of the time you're playing. it's four little tables at the top of render3d.js, by the hour. `DAY` is the light and the colors, `DARK` is how dark it counts as (lamps, windows, headlights and stars all go by that one, not by how strong the sun is), `GLOW` is the light in the sky around the sun, and `ROOM` is which reflection it's using. there are only five of those pictures and swapping them used to flip the whole town dark in one frame, so `bounce()` scales the light coming off them to match right before and right after a swap. three rules if you change any of it: the sun has to be at 0 when it trades places with the moon (`UP` and `DOWN`), nothing gets to go by `env.hour > something` if you can see it happen, and it never gets darker at dusk or dawn than it is at midnight. there's a gap where the sun's gone and the street lights aren't on yet, and the ambient strength in `DAY` goes up right there to cover it.
+**day into night.** a whole day is about 21 minutes. you start at 10 am, and the sun goes down when it really does in beaumont today (`web/sky.js`, below). `secs` in render3d.js is how many real seconds an hour takes: daytime goes slow, the middle of the night goes by quick, so it's daylight most of the time you're playing. it's four little tables at the top of render3d.js, by the hour. `DAY` is the light and the colors, `DARK` is how dark it counts as (lamps, windows, headlights and stars all go by that one, not by how strong the sun is), `GLOW` is the light in the sky around the sun, and `ROOM` is which reflection it's using. there are only five of those pictures and swapping them used to flip the whole town dark in one frame, so `bounce()` scales the light coming off them to match right before and right after a swap. three rules if you change any of it: the sun has to be at 0 when it trades places with the moon (`UP` and `DOWN`), nothing gets to go by `env.hour > something` if you can see it happen, and it never gets darker at dusk or dawn than it is at midnight. there's a gap where the sun's gone and the street lights aren't on yet, and the ambient strength in `DAY` goes up right there to cover it.
+
+**the real sky.** `web/sky.js`. the tables in render3d.js are painted for june, sunset at 8:12 or so. sky.js works out today's sunrise and sunset in beaumont from the date and stretches the tables to fit, so it's dark by 7 in december and not till after 9 in june. dawn and dusk take as long as ever, they just slide. you get about the same minutes of daylight all year, the clock just goes by slower in the winter. two clocks come out of that:
+
+- `env.hour` is what the clock says. use it for when something opens or closes.
+- `SKY.hour` is where that lands in the june tables. use it for "is it dark out", and for anything you hand to `dayAt`, `sunDir` or `darkAt`. `SKY.back(h)` goes the other way.
+
+the weather is the real one too. the page asks our own server for `/weather`, and that asks the national weather service (free, no key) what the airport's reporting, at most every five minutes no matter how many people are playing. nobody's browser talks to anybody but us. it comes back as five numbers, clouds, rain, fog, wind and thunder, and `headed` in main.js says who wins: a job that needs its own weather, then whoever's clock it is if you're with friends, then "test blocks, wet night" in the menu, then the real thing. if there's no answer, or it's over two hours old, the game makes up its own like it used to. the pause menu says what it's doing out there. real hurricanes, floods and tornadoes come out as hard rain and wind. don't add jokes about them.
+
+- the demo, the movie, picking somebody, the tattoo chair and the win screen are staged in june (`staged`). set `SKY.june = true` if you're filming something that needs the old light.
+- `?day=2026-07-04` plays another day. a copy on your own machine only asks for weather with `?weather` in the address. `SKY.fake([1, 0.35, 0, 1, 0])` in the console is light rain.
+- a gray day with no rain gets extra light (`gray` in render3d.js), because there's a week of those at a time in january.
+- after touching any of it: `node tools/skycheck.js`, about two minutes. `--shots folder` takes pictures.
 
 "skip to" in the pause menu runs the clock ahead in a few seconds (`skip` and `leapTo` in main.js). it won't during a job. with friends around it goes to whoever's clock it is and everybody follows.
 
@@ -699,7 +717,7 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 ## tacos and car washes
 
-`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells), famished hamish's or an awful house, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
+`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells), famished hamish's, an awful house or a bumholds, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
 
 - the crawfish guy (`web/crawdad.js`) is a food place with a person. he's on 11th hour from 8 in the morning to 9:30 at night, and if you run him off nobody's selling. same $12, same two minutes. he's made up, no name. his signs are in the picture of tall signs, and they're painted `[1.02, 1.02, 1.02]` because anything over 1 on a sign means don't light it up at night. he's in `PAINT` and not `LOOK` (places.js) on purpose: the picture of tall signs is full, and one more in `LOOK` knocks out every small sign, the hoops ones too. new food place: push one into `GAME.places` with `go: PERKS.eat`, `what` and `said`.
 - tacos: full health, and for two minutes you run about half again as fast and hits take 40% less. pull up in the car or walk up.
@@ -707,6 +725,19 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 - HELL on wheels is one you drive through. the map had it as a solid building, so `sortOut` in builds.js opens it up. suds & duds you just stop at.
 
 a place with a `go` in `GAME.places` runs that when you're on it, and whatever text it gives back is the hint. `node tools/perkcheck.js` tests all of it in about ten seconds.
+
+## bumholds
+
+`web/bumholds.js`. the onion ring place. there's 17, about where the real map has that kind of place, and how many there are is the joke. ryan named it, and the burger (mackydeeznutz). the name's in one spot, `NAME`, and every sign, the map and the food text come from there. the big letters shrink to fit.
+
+- keep it looking like nobody else. purple and cream, square letters, an onion ring on a pole. no arches, no red with yellow, no clown, no real menu names. the jokes aren't about who works there.
+- it's one building drawn 17 times (`shapes`), and one 512 by 384 picture for all the little signs. the big letters and the rings are shapes, so they don't cost a picture.
+- `SITES` is where they go, which way each one looks, and how the others say where it is. `old` means the real map had a building there with its own lot, so that one gets swapped. the rest get a lot, a lane all the way around and a driveway to the closest street. the spots on cardinger, minor, mlk, conked out and in most of the towns are ours, that part of the real street isn't in the game.
+- one with a `town` goes up when the town does (`arrive` in towns.js).
+- eating is the same deal as tacos. the ice cream machine only works at one of them (`works`), and half the time the others tell you which. that one lasts four minutes, then it breaks and it's a different one.
+- the names and markers aren't on the big map till you zoom in, or 17 of them would push everybody else off.
+
+`node tools/bumcheck.js` goes to all 17, makes sure nothing's in the way, and eats. about 40 seconds. picture: `plans/bumholds.jpg`.
 
 ## the shack
 
@@ -939,7 +970,9 @@ lil' woozy's is on the end of a strip on felon, and poor decisions is a two stor
 
 all of it's `web/brawl.js`. who you fight and how hard they hit is `FOES`, the spots are `BARS`. anybody in the lot has `p.brawl`, and `hurt` in game.js turns them back into a regular person first, so guns and cars work like always. it's only on your screen, friends don't see your fight. `node tools/brawlcheck.js` watches one at both bars, wins five, loses one on purpose and scares everybody off, in under a minute. picture: `plans/bar-fights.jpg`.
 
-how it looks is `web/fists.js`, all worked out, no clips. put `stance` on somebody and they square up: one foot forward, hands by their chin, and each foot stays where it is on the ground till it's time to step. `blow` picks the punch (0 jab, 1 cross, 2 hook, 3 uppercut) and `BLOWS` is what each one does to the hips, chest and knees. `mark` is who they're fighting, that's how the fist knows where to go. getting hit is a spring, `took` is which punch it was, so the head goes the right way. your punches land when your fist gets there, not when you hit the button. a character with a ponytail gave their left fingers' bone to it, so `spare` in people.js gives those fingers the left toes' one, or they can't make a fist.
+how it looks is `web/fists.js`, all worked out, no clips. put `stance` on somebody and they square up: one foot forward, hands by their chin, and each foot stays where it is on the ground till it's time to step. `blow` picks the punch (0 jab, 1 cross, 2 hook, 3 uppercut) and `BLOWS` is what each one does to the hips, chest and knees. `mark` is who they're fighting, that's how the fist knows where to go. getting hit is a spring, `took` is which punch it was, so the head goes the right way. your punches land when your fist gets there, not when you hit the button. a character with a ponytail gave their left fingers' bone to it, so `spare` in people.js gives those fingers the left toes' one, or they can't make a fist. that's only for the split second before the real ones show up: everybody's hands are stuck open, so once they're squared up `HELD.fists` in guns.js folds them away and puts a modeled fist on each wrist, in their own color.
+
+knocked out is `floor`, in there too. `ko` is the punch that did it: a hook spins them, an uppercut picks them up. they land flat, and getting back up is three poses (sit up, feet under you, stand) that take `UP` seconds.
 
 calder west of old town (it's "colder" in the game) is built to look like the real one: one skinny lane each way, no curb, big oaks reaching over from both sides, a wall of vines and brush, then shops, then somebody's back fence, then woods again. `tools/calder.py` makes the road skinny, it runs after `loop.py`. the piece by the light at downleaux stays wide and the curb quits right after it. any road with `back` on it gets this treatment, and the two numbers say how far down calder each end is, in meters from the east. everything growing on it is in `web/calder.js`, in lists that go by that distance: `BRUSH`, `OAKS`, `FENCES`, `MYRTLE`. it stays out of driveways, side streets and lots by itself. the shops with the shingles, the white building with the porches, the red and white tower behind scratch-off city and the barriers on the little bridge are in there too. what's where along it is our guess. picture: `plans/calder.jpg`
 
