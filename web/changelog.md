@@ -8,6 +8,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 - fraud park's open, out on i-10 south. there's an arena you can't get into and a fair that never packs up. the ring toss is $5 and somebody's got to win it eventually. don't hit the ferris wheel.
 - the butch llamas football center is across the way. it's llamas and alpacas, it's always the game, and nobody's stopping you from driving on the field. get it in the end zone.
+- there's a shack out on terrible park road, way north of town by the bayou. somebody's in there. he can hear you. look at the roof from straight above.
 - every car dealership in town is dogass now. one company bought all of them. there's one by parkfail, one on the i-10 feeder and the trucks are out on minor. look for the tall red sign.
 - faces don't go black under the nose and chin in the daytime anymore. half the town looked like it had a beard.
 - the game's doing a lot less math for stuff that isn't moving, so phones have an easier time of it.
