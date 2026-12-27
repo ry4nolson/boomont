@@ -258,7 +258,7 @@ const YARD = (() => {
   }
   // ---------------------------------------------------------------- the buildings. three of them, picked out by where they stand, and none of them has a sign on it
   const LOTS = [["ranchhouse", -2572, 764], ["carport", -2572.5, 755], ["cornerhouse", -2583, 736]];
-  const sortOut = () => { for (const [k, x, y] of LOTS) { const b = buildingAt(x, y); if (!b) continue; b.lm = k; if (k === "carport") { b.t = 7; b.thin = 1; } } };      // you can drive under it
+  const sortOut = () => { for (const [k, x, y] of LOTS) { const b = buildingAt(x, y); if (!b) continue; b.lm = k; b.h = b.was ?? b.h; if (k === "carport") { b.t = 7; b.thin = 1; } } };      // you can drive under it
   function build(T) {
     const { K, kit, bump, post, band, windw, roof, rects, at, pt, flat, box, walls, tube, bucket, CELL, blk, W1 } = T, wt = [1.24, 1.22, 1.17], gut = [0.42, 0.4, 0.38], slab = (l, col = [0.98, 0.96, 0.92], h = K.Y.drive + 0.004) => flat(l, [], h, "concrete", col), side = (S, nx, ny) => S.Es.reduce((a, e) => (e.nx * nx + e.ny * ny) * Math.sqrt(e.l) > (a.nx * nx + a.ny * ny) * Math.sqrt(a.l) ? e : a);
     const gutter = (E, u0, u1, y) => bump(E, u0, u1, y - 0.12, y, 0.46, 0.58, wt);
