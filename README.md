@@ -255,7 +255,8 @@ plain scripts, loaded in this order, all in `web/`:
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `goth.js` L, out front of the skate plaza
-- `fans.js` four people who asked to be in the game
+- `fans.js` four people who asked to be in the game, and the dancing guy: where they stand and what they say
+- `groove.js` how the dancing guy dances, his song and his boombox
 - `skates.js` the roller skater, her skates and how she moves
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
@@ -858,6 +859,20 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 `cd tools/crew && python3 fans.py` makes the bodies (numpy, scipy, pillow). name one to do just that one. `glasses`, `shell` (a head of hair), `lock` (one piece of it), `ring`, `boot` and `bald` (old hair off) work on anybody. skin color's in `paint`: take the skin's own light and dark, throw out its color, and run that through a dark color and a light color for the new skin. the shading and the face stay, and there's no line at the neck because it goes by where the skin is, not where it is in the picture. `strays` cleans up the odd triangles that were pointing at the wrong part of the picture.
 
 `node tools/fanscheck.js` walks up to every spot, listens, runs at them with a car, shows up at 3 in the morning. about 30 seconds. picture: `plans/fans.jpg`.
+
+## the dancing guy
+
+`web/groove.js`. he's on the sidewalk on college dropout, 9 in the morning till 11 at night, rain or not. somebody asked for him. he's made up, he isn't anybody real, and he's having the best day of anybody in town, so no jokes about him.
+
+- `LOOK` is his moves: side to side, disco, running in place, the wave, the twist, the lawn mower, the sprinkler, a spin. each one gets the beat and says where the hips, feet and arms go, same numbers as the skater's. `ROUTINE` is the order.
+- everything goes by one beat, so his feet land when the kick does. change `BPM` and he keeps up. the song's made up as it goes, there's no file.
+- honk within 34 meters and he spins, points at you and does one for you.
+- run over the boombox and the song quits. he doesn't. he's got a new one next time you come around.
+- pull up next to him and your radio turns off so you can hear it.
+- the body's the work shirt guy who's already in town, with other clothes, so there's nothing new to download. the headband and sunglasses are `party` in fans.js, sized to his head.
+- where he stands and what he says is `groove` in `ALL`, in fans.js.
+
+`node tools/fanscheck.js groove` watches him do all of it. under a minute. picture: `plans/dancing-guy.jpg`.
 
 ## hot flash
 
