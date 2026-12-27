@@ -10,7 +10,7 @@ const BRAND = [
   [/mcdonald gym|pipeline|masonic/i, null],                                              // not what they look like
   [/^debb'?s/i, "dudd's liquor"], [/^thirsty'?s/i, "parched"], [/^the west( bar|$)/i, "the far left"], [/^elena'?s/i, "hyena's"], [/jason'?s deli/i, "johnson's deli"], [/h-e-b car wash/i, "HELL on wheels"], [/market basket/i, "marked casket"], [/\bh-?e-?b\b/i, "HELL"],
   [/parkdale mall/i, "parkfail"], [/port of beaumont/i, "port of last resort"], [/spindletop/i, "swindletop"], [/^lamar university$/i, "lame degree factory"],
-  [/mcdonald'?s/i, null], [/whataburger/i, "whazaburden"], [/wendy'?s/i, null], [/burger king/i, null], [/taco bell/i, "taco smells"], [/\bsonic\b/i, "chronic drive-in"], [/popeye/i, null], [/chick-fil/i, null],
+  [/mcdonald'?s/i, null], /* these are bumholds. bumholds.js puts up its own */ [/whataburger/i, "whazaburden"], [/wendy'?s/i, null], [/burger king/i, null], [/taco bell/i, "taco smells"], [/\bsonic\b/i, "chronic drive-in"], [/popeye/i, null], [/chick-fil/i, null],
   [/jack in the/i, "clown in a crate"], [/dairy queen/i, "donkey quit"], [/^subway/i, "sub-par"], [/domino'?s/i, "chunkers"], [/pizza hut/i, null], [/little caesar/i, "lil' brutus"], [/raising cane/i, null], [/\bkfc\b/i, null], [/starbucks/i, null],
   [/\bexxon/i, "effoff"], [/^exxpress/i, "effpress mart"], [/^mobil\b/i, "immobile"], [/^shell\b/i, "shill"], [/^chevron/i, "wrong pump"], [/^valero/i, "valhalla"], [/^texaco/i, "last gasp"], [/^conoco/i, "pump 4's broke"], [/^circle k/i, "triangle q"],
   [/wal-?mart/i, "one open register"], [/^target/i, "went in for one thing"], [/^kroger/i, "croaker"], [/dollar general/i, "used to be a dollar"], [/family dollar/i, null], [/dollar tree/i, null],

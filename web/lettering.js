@@ -16,7 +16,11 @@ const LETTERING = (() => {
   const wide = s => s.length * PITCH - 1.5;
   // put(x, y) says where a spot on the grid goes. the word is centered on 0, 0. w is half how thick a line is
   function write(b, word, put, normal, col, w = 0.45) {
-    const x0 = -wide(word) / 2; [...word].forEach((c, i) => { for (const [x1, y1, x2, y2] of ABC[c]) { const l = Math.hypot(x2 - x1, y2 - y1), u = (x2 - x1) / l * w, v = (y2 - y1) / l * w, P = (x, y) => [...put(x0 + i * PITCH + x, y - 3), PU, PV]; b.quad(P(x1 - u + v, y1 - v - u), P(x2 + u + v, y2 + v - u), P(x2 + u - v, y2 + v + u), P(x1 - u - v, y1 - v + u), normal, col); } });
+    const x0 = -wide(word) / 2; [...word].forEach((c, i) => { const all = ABC[c]; for (const o of all) { const [x1, y1, x2, y2] = o, l = Math.hypot(x2 - x1, y2 - y1), du = (x2 - x1) / l, dv = (y2 - y1) / l, u = du * w, v = dv * w;
+      // how far past its end a line runs. a loose end or a square corner gets the whole half width, a shallow bend just enough to close it, or it sticks out like a thorn
+      const past = (x, y, s) => { let far = -1; for (const q of all) if (q !== o) for (const [ax, ay, bx, by] of [q, [q[2], q[3], q[0], q[1]]]) if (ax === x && ay === y) { const m = Math.hypot(bx - ax, by - ay), t = Math.max(-1, Math.min(1, s * (du * (bx - ax) + dv * (by - ay)) / m)); far = Math.max(far, Math.min(1, Math.sqrt((1 - t) / (1 + t + 1e-9)))); } return far < 0 ? 1 : far; };
+      const p = past(x1, y1, -1), q = past(x2, y2, 1), P = (x, y) => [...put(x0 + i * PITCH + x, y - 3), PU, PV];
+      b.quad(P(x1 - u * p + v, y1 - v * p - u), P(x2 + u * q + v, y2 + v * q - u), P(x2 + u * q - v, y2 + v * q + u), P(x1 - u * p - v, y1 - v * p + u), normal, col); } });
   }
 
   // ---------------------------------------------------------------- the little signs. one picture, 1024 by 512, half that on a phone
