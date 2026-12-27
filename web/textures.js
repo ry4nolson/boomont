@@ -115,6 +115,7 @@ const TEX = (() => {
     for (let y = 0; y < h; y += 12) { g.fillStyle = "rgba(0,0,0,.24)"; g.fillRect(0, y, w, 2); g.fillStyle = "rgba(255,255,255,.2)"; g.fillRect(0, y + 2, w, 2); }
     g.fillStyle = "rgba(70,60,46,.45)"; g.fillRect(0, h - 16, w, 16);
   }, 1.4);
+  T.clad = T.siding;
   add("brick", W, H, (g, w, h) => {
     g.fillStyle = "#94877a"; g.fillRect(0, 0, w, h);
     for (let y = 0; y < h; y += 10) for (let x = -32; x < w; x += 28) {
@@ -150,8 +151,8 @@ const TEX = (() => {
   // ------------------------------------------------------------ the kit: every door, window and painted board in town, 16 squares on one picture. builds.js cuts them out
   {
     const S = 256, lit = [], open = [], R = (a, b) => a + rnd() * (b - a);
-    const c = canvas(S * 4, S * 4, (G, w, h) => {
-      let k = 0, g = G; const cell = f => { G.save(); G.translate((k & 3) * S, (k >> 2) * S); G.beginPath(); G.rect(0, 0, S, S); G.clip(); f(); G.restore(); k++; };
+    const Z = typeof FIT !== "undefined" && FIT.small ? 1 : 1.5, c = canvas(S * 4 * Z, S * 4 * Z, (G, w, h) => {      // drawn for 256 a square, blown up to 384 where there's room for it
+      G.scale(Z, Z); let k = 0, g = G; const cell = f => { G.save(); G.translate((k & 3) * S, (k >> 2) * S); G.beginPath(); G.rect(0, 0, S, S); G.clip(); f(); G.restore(); k++; };
       const base = (col, n = 0) => { g.fillStyle = col; g.fillRect(0, 0, S, S); for (let i = 0; i < n; i++) { g.fillStyle = `rgba(60,52,40,${R(0.01, 0.06)})`; g.fillRect(R(-20, S), R(-20, S), R(4, 60), R(2, 30)); } };
       const glass = (x, y, W, H, o = {}) => {                // sky on top, dark room under it, blinds pulled some of the way
         const q = g.createLinearGradient(x, y, x + W * 0.35, y + H); q.addColorStop(0, "#a3bac6"); q.addColorStop(0.3, "#5b727e"); q.addColorStop(0.58, o.shop ? "#3d4b50" : "#1b262d"); q.addColorStop(1, o.shop ? "#554f45" : "#2a353b"); g.fillStyle = q; g.fillRect(x, y, W, H);
@@ -177,14 +178,16 @@ const TEX = (() => {
       cell(() => { base("#d6d2c8"); g.fillStyle = "#4b4842"; g.fillRect(16, 16, 224, 224); for (let y = 16; y < 240; y += 16) { g.fillStyle = "#dbd7cd"; g.fillRect(16, y, 224, 10); g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(16, y + 8, 224, 2); } bev(0, 0, S, S, 5); });
       cell(() => { base("#a98c66"); for (let x = 0; x < S; x += 32) { const v = R(-18, 18); g.fillStyle = `rgb(${168 + v},${138 + v},${98 + v})`; g.fillRect(x, 0, 30, S); g.fillStyle = "rgba(40,26,14,.6)"; g.fillRect(x + 30, 0, 2, S); for (let i = 0; i < 5; i++) { g.fillStyle = "rgba(70,46,24,.18)"; g.fillRect(x + R(2, 26), R(0, S), 1.5, R(30, 120)); } } });
       cell(() => {                                          // church glass
-        base("#8d8673"); g.save(); g.beginPath(); g.moveTo(22, 246); g.lineTo(22, 110); g.quadraticCurveTo(22, 40, 128, 8); g.quadraticCurveTo(234, 40, 234, 110); g.lineTo(234, 246); g.closePath(); g.fillStyle = "#2b2823"; g.fill(); g.clip(); const C = ["#7c2f45", "#33508c", "#a87a2c", "#3d7050", "#5a3f86", "#a6492c"]; for (let y = 4; y < 250; y += 30) for (let x = 24; x < 236; x += 30) { g.fillStyle = C[rnd() * 6 | 0]; g.fillRect(x, y, 26, 26); g.fillStyle = "rgba(255,255,255,.13)"; g.fillRect(x, y, 26, 8); } g.fillStyle = "#cfc6ae"; g.fillRect(122, 0, 12, 256); g.fillRect(22, 128, 214, 9); g.restore(); lit.push([(k & 3) * S + 40, (k >> 2) * S + 60, 176, 180]);
+        base("#c6bca6", 20); sunk(8, 2, 240, 252, 3); g.save(); g.beginPath(); g.moveTo(22, 246); g.lineTo(22, 110); g.quadraticCurveTo(22, 40, 128, 8); g.quadraticCurveTo(234, 40, 234, 110); g.lineTo(234, 246); g.closePath(); g.fillStyle = "#2b2823"; g.fill(); g.clip(); const C = ["#7c2f45", "#33508c", "#a87a2c", "#3d7050", "#5a3f86", "#a6492c"]; for (let y = 4; y < 250; y += 30) for (let x = 24; x < 236; x += 30) { g.fillStyle = C[rnd() * 6 | 0]; g.fillRect(x, y, 26, 26); g.fillStyle = "rgba(255,255,255,.13)"; g.fillRect(x, y, 26, 8); } g.fillStyle = "#cfc6ae"; g.fillRect(122, 0, 12, 256); g.fillRect(22, 128, 214, 9); g.restore(); lit.push([(k & 3) * S + 40, (k >> 2) * S + 60, 176, 180]);
       });
       cell(() => { base("#565c60"); for (let i = 0; i < 4; i++) glass(5 + i * 63, 6, 57, 244, { blind: i % 2 ? 0.3 : 0 }); });
       cell(() => { base("#c3c5c4"); g.fillStyle = "#1b1c1d"; g.beginPath(); g.arc(128, 128, 112, 0, 7); g.fill(); g.fillStyle = "#4c4f50"; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(128, 128); g.arc(128, 128, 100, i * 1.257, i * 1.257 + 0.7); g.fill(); } g.strokeStyle = "#8b8e8e"; g.lineWidth = 3; for (const r of [28, 52, 76, 100]) { g.beginPath(); g.arc(128, 128, r, 0, 7); g.stroke(); } g.fillStyle = "#77797a"; g.beginPath(); g.arc(128, 128, 16, 0, 7); g.fill(); });
       cell(() => { base("#6b6a64"); for (let y = 0; y < 3; y++) for (let x = 0; x < 4; x++) glass(8 + x * 61, 8 + y * 82, 55, 76, { blind: (x * 3 + y) % 5 === 0 ? 1 : 0 }); });
       cell(() => { base("#cfd8da", 8); bev(0, 0, S, S, 10); });
     });
-    T.kit = { c, n: null, m: canvas(S * 4, S * 4, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = "#f00"; for (const l of lit) g.fillRect(...l); for (const [x, y, W, H, cur, shop] of open) { g.fillStyle = shop ? "#fff" : "#ff0"; g.beginPath(); if (cur) { g.moveTo(x + W * 0.34, y); g.lineTo(x + W * 0.66, y); g.quadraticCurveTo(x + W * 0.74, y + H * 0.6, x + W * 0.88, y + H); g.lineTo(x + W * 0.12, y + H); g.quadraticCurveTo(x + W * 0.26, y + H * 0.6, x + W * 0.34, y); } else g.rect(x, y, W, H); g.fill(); } }) };
+    // bumps for the panels, slats and trim. the glass gets left flat
+    const small = canvas(S * 4, S * 4, g => { g.drawImage(c, 0, 0, S * 4, S * 4); g.fillStyle = "#8a8a8a"; for (const l of lit) g.fillRect(...l); });
+    T.kit = { c, n: normals(small, 1.6), m: canvas(S * 4, S * 4, (g, w, h) => { g.fillStyle = "#000"; g.fillRect(0, 0, w, h); g.fillStyle = "#f00"; for (const l of lit) g.fillRect(...l); for (const [x, y, W, H, cur, shop] of open) { g.fillStyle = shop ? "#fff" : "#ff0"; g.beginPath(); if (cur) { g.moveTo(x + W * 0.34, y); g.lineTo(x + W * 0.66, y); g.quadraticCurveTo(x + W * 0.74, y + H * 0.6, x + W * 0.88, y + H); g.lineTo(x + W * 0.12, y + H); g.quadraticCurveTo(x + W * 0.26, y + H * 0.6, x + W * 0.34, y); } else g.rect(x, y, W, H); g.fill(); } }) };
   }
 
   // ------------------------------------------------------------ other bits
@@ -290,7 +293,26 @@ const TEX = (() => {
     put("metal", ["iron"], 512, 512, (g, w, h) => { lay(g, "iron", w, h, 1, 1); blotches(g, w, h, 12, "rgba(120,72,40,.16)", 30, 120); for (let x = 0; x < w; x += 64) { g.fillStyle = "rgba(255,255,255,.35)"; g.fillRect(x, 0, 5, h); g.fillStyle = "rgba(0,0,0,.42)"; g.fillRect(x + 6, 0, 7, h); } }, 2);
     // walls: twice the size of the drawn ones, still 4 m wide and a floor tall
     const X = W * 2, Y = H * 2, up = f => (g, w, h) => { g.save(); g.scale(2, 2); f(g, W, H); g.restore(); };
-    put("siding", ["clad"], X, Y, (g, w, h) => { lay(g, "clad", w, h, 2, 2); }, 1.6);
+    put("clad", ["clad"], X, Y, (g, w, h) => { lay(g, "clad", w, h, 2, 2); }, 1.6);      // the old siding. ryan's and the family's houses still wear it
+    // lap siding: boards 8 inches tall. each one leans out at the bottom and drops a shadow on the one under it. the bumps come from their own picture, or the shadows would turn into dents
+    if (im.plaster) {
+      const N = 16, B = Y / N, seams = Array.from({ length: N }, (_, i) => i % 5 < 3 ? [rnd() * X] : []), each = f => { for (let i = 0; i < N; i++) f(i * B, i); }, tone = Array.from({ length: N }, () => (rnd() - 0.5) * 9);
+      T.siding = { m: null, c: canvas(X, Y, g => {
+        each((y, i) => { const t = tone[i], q = g.createLinearGradient(0, y, 0, y + B); for (const [k, v] of [[0, 128], [0.1, 170], [0.24, 214], [0.5, 226], [0.86, 234], [0.93, 244], [0.94, 150], [1, 112]]) q.addColorStop(k, `rgb(${v + t | 0},${v + t - 6 | 0},${v + t - 16 | 0})`); g.fillStyle = q; g.fillRect(0, y, X, B); for (const x of seams[i]) { g.fillStyle = "rgba(60,54,44,.55)"; g.fillRect(x, y + 4, 1.5, B - 6); } });
+        g.globalAlpha = 0.16; lay(g, "plaster", X, Y, 1, 1); g.globalAlpha = 1; noise(g, X, Y, 9); for (let i = 0; i < 46; i++) { g.fillStyle = `rgba(96,84,62,${0.02 + rnd() * 0.05})`; g.fillRect(rnd() * X, rnd() * Y, 2 + rnd() * 9, 20 + rnd() * 90); }
+      }), n: normals(canvas(X, Y, g => each((y, i) => { const q = g.createLinearGradient(0, y, 0, y + B); q.addColorStop(0, "#404040"); q.addColorStop(0.92, "#c8c8c8"); q.addColorStop(1, "#404040"); g.fillStyle = q; g.fillRect(0, y, X, B); for (const x of seams[i]) { g.fillStyle = "#404040"; g.fillRect(x, y, 1.5, B * 0.92); } })), 1.5) };
+    }
+    // cut stone, every block its own color and rounded off at the edges
+    put("stone", ["plaster"], X, Y, (g, w, h) => {
+      lay(g, "plaster", w, h, 1, 1); g.fillStyle = "rgba(112,104,90,.6)"; g.fillRect(0, 0, w, h); const bh = h / 8;
+      for (let r = 0; r < 8; r++) { let x = r % 2 ? -w / 8 : 0; const cuts = [0.27, 0.2, 0.31, 0.22]; for (let k = 0; k < 4; k++) { const bw = cuts[(k + r) % 4] * w, v = 176 + rnd() * 44, warm = 10 + rnd() * 18; for (const ox of [0, w]) { const L = x + ox + 2, T_ = r * bh + 2, WW = bw - 4, HH = bh - 4; g.fillStyle = `rgba(${v},${v - warm * 0.45},${v - warm * 1.5},.8)`; g.beginPath(); g.roundRect(L, T_, WW, HH, 5); g.fill(); g.fillStyle = "rgba(255,250,236,.3)"; g.fillRect(L + 4, T_, WW - 8, 3); g.fillRect(L, T_ + 4, 2, HH - 8); g.fillStyle = "rgba(48,40,28,.3)"; g.fillRect(L + 4, T_ + HH - 3, WW - 8, 3); g.fillRect(L + WW - 3, T_ + 4, 3, HH - 8); } x += bw; } }
+      blotches(g, w, h, 40, "rgba(80,70,50,.13)", 10, 46); noise(g, w, h, 26); }, 1.5);
+    // office glass: sky fading down every pane, metal between them, a ceiling with the lights off
+    { const pane = f => { for (let x = 12; x < X; x += 128) f(x, 68, 104, 304); }; put("office", ["iron"], X, Y, (g, w, h) => {
+      lay(g, "iron", w, h, 1, 1); g.fillStyle = "rgba(120,130,138,.5)"; g.fillRect(0, 0, w, h);
+      pane((x, y, W, H) => { const q = g.createLinearGradient(x, y, x + W * 0.7, y + H); q.addColorStop(0, "#8fb2c8"); q.addColorStop(0.28, "#4d7086"); q.addColorStop(0.6, "#243a49"); q.addColorStop(1, "#4a6a7e"); g.fillStyle = q; g.fillRect(x, y, W, H); g.fillStyle = "rgba(6,12,18,.55)"; g.fillRect(x, y, W, 9); g.fillRect(x, y, 5, H); g.fillStyle = "rgba(220,232,240,.1)"; g.beginPath(); g.moveTo(x + W * 0.55, y); g.lineTo(x + W * 0.8, y); g.lineTo(x + W * 0.3, y + H); g.lineTo(x + W * 0.05, y + H); g.fill(); g.strokeStyle = "rgba(26,30,33,.9)"; g.lineWidth = 3; g.strokeRect(x - 1.5, y - 1.5, W + 3, H + 3); g.strokeStyle = "rgba(255,255,255,.4)"; g.lineWidth = 2; g.strokeRect(x - 5, y - 5, W + 10, H + 10); });
+      g.fillStyle = "rgba(0,0,0,.34)"; g.fillRect(0, Y - 44, w, 9); g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(0, Y - 35, w, 3); g.fillStyle = "rgba(0,0,0,.2)"; g.fillRect(0, 48, w, 4);
+    }, 0.7, g => pane((x, y, W, H) => g.fillRect(x, y, W, H))); }
     put("brick", ["brick"], X, Y, (g, w, h) => { lay(g, "brick", w, h, 2, 2); }, 1.8);
     put("apartment", ["brick4"], X, Y, (g, w, h) => { lay(g, "brick4", w, h, 2, 2); }, 1.5);
     put("corrugated", ["iron"], X, Y, (g, w, h) => { lay(g, "iron", w, h, 2, 1); blotches(g, w, h, 16, "rgba(122,70,40,.11)", 20, 100); }, 2.6);

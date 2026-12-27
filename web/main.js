@@ -65,7 +65,7 @@ const MAIN = (() => {
   const Q = [{ keen: 200, px: 1, occ: true, top: true, mir: 2, wet: 2, shadow: 4096, nigh: 2048, bloom: true, trace: true, sky: true, half: false }, { keen: 90, px: 0.8, occ: false, top: false, mir: 2, wet: 4, shadow: 2048, nigh: 1024, bloom: true, trace: true, sky: true, half: false }, { keen: 65, px: 0.72, occ: false, top: false, mir: 3, wet: 4, shadow: 1024, nigh: 0, bloom: true, trace: false, sky: true, half: true }, { keen: 45, view: 480, lean: true, px: 0.55, occ: false, top: false, mir: 6, wet: 0, shadow: 1024, nigh: 0, bloom: true, trace: false, sky: true, half: true }, { keen: 30, view: 380, lean: true, px: 0.5, occ: false, top: false, mir: 0, wet: 0, shadow: 512, nigh: 0, bloom: false, trace: false, sky: false, half: true }];
   // soft is how many tenths of the pixels are gone each way, few is how much of the traffic. FIT remembers the level
   let soft = 0, few = 0; const crowd = () => { NPC.density = (qLevel > 3 ? 0.6 : 1) * [1, 0.7, 0.45][few]; NPC.lot = [qLevel ? 32 : 110, 20, 12][few]; };
-  function setLevel(n, s = 0) { qLevel = n; soft = s; R3.setQuality({ view: 620, lean: false, ...Q[n], px: Q[n].px * (1 - s / 10), most: FIT.most(n) * (1 - s / 10) ** 2 }); crowd(); }
+  function setLevel(n, s = 0) { qLevel = n; soft = s; WORLD.level = n; R3.setQuality({ view: 620, lean: false, ...Q[n], px: Q[n].px * (1 - s / 10), most: FIT.most(n) * (1 - s / 10) ** 2 }); crowd(); }
   function soften(n) { if (soft !== n) setLevel(qLevel, n); }
   // an even 30 looks smoother than something that wanders between 30 and 50. so each camera gets a try at 60, and if too many frames
   // show up late it locks to 30. it gets another try later on, and waits twice as long every time that doesn't work out.
