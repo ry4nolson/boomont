@@ -318,7 +318,11 @@ const TEX = (() => {
     put("corrugated", ["iron"], X, Y, (g, w, h) => { lay(g, "iron", w, h, 2, 1); blotches(g, w, h, 16, "rgba(122,70,40,.11)", 20, 100); }, 2.6);
     put("stucco", ["plaster"], X, Y, (g, w, h) => { lay(g, "plaster", w, h, 2, 2); }, 1);
     put("awning", ["brick3"], X, Y, (g, w, h) => lay(g, "brick3", w, h, 1, 1), 1.8);
-    put("block", ["plaster"], X, Y, (g, w, h) => { lay(g, "plaster", w, h, 2, 2); up(g => { g.strokeStyle = "rgba(70,64,54,.3)"; g.lineWidth = 1; for (let y = 0, k = 0; y < H; y += 13, k++) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); for (let x = (k % 2) * 13; x < W; x += 26) { g.beginPath(); g.moveTo(x, y); g.lineTo(x, y + 13); g.stroke(); } } })(g); }, 1.3);
+// painted cinder block. every one a shade off from the next, and the lines between them are dug in
+    put("block", ["plaster"], X, Y, (g, w, h) => {
+      lay(g, "plaster", w, h, 2, 2); const bw = w / 10, bh = h / 16; for (let r = 0; r < 16; r++) for (let k = -1; k < 10; k++) { const x = (k + r % 2 / 2) * bw, y = r * bh; if (k < 0 && !(r % 2)) continue; const v = k < 0 ? 0.5 : rnd(); if (k >= 0 && !(r % 2 && k === 9)) { g.fillStyle = v < 0.5 ? `rgba(70,60,44,${(0.5 - v) * 0.3})` : `rgba(255,248,230,${(v - 0.5) * 0.3})`; g.fillRect(x, y, bw, bh); } }
+      for (let r = 0; r < 16; r++) { g.fillStyle = "rgba(74,66,54,.5)"; g.fillRect(0, r * bh, w, 2); g.fillStyle = "rgba(255,250,238,.3)"; g.fillRect(0, r * bh + 2, w, 1.5); for (let k = 0; k < 10; k++) { const x = (k + r % 2 / 2) * bw; g.fillStyle = "rgba(74,66,54,.46)"; g.fillRect(x, r * bh, 2, bh); g.fillStyle = "rgba(255,250,238,.24)"; g.fillRect(x + 2, r * bh, 1.5, bh); } }
+      blotches(g, w, h, 18, "rgba(90,78,56,.1)", 16, 70); }, 1.7);
   };
   // HELL, with the two Ls stacked where a third letter would go. blocks instead of a font, so the little Ls come out nearly as heavy as the big letters.
   // centered on x, y. h is how tall, w is how wide one letter is, gap goes between them. hellWide is how wide the whole thing comes out

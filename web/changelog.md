@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- roofs aren't bare anymore. vents, spinners, gas lines, walk pads and a few solar panels, so there's something to look at from straight up. stores come in more colors, and porches have real railings with a light on at night.
 - buildings look a lot better up close. houses have real board siding, gutters, meters, window units and porch lights. stores have frames in the windows. churches got big stained glass and cut stone, apartments got real railings, and gas pumps look like gas pumps.
 
 ## december 26, 2026
