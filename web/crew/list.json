@@ -6,6 +6,7 @@
     { "name": "mary", "at": [-1565, -1290], "say": "made way too much food. you're taking some home." },
     { "name": "monica", "at": [-2195.6, -70], "say": "the voice on the 911 radio. dad gummit, slow down." },
     { "name": "hunter", "at": [-2556, -1565], "say": "christmas hat all year. won't say why." },
+    { "name": "aaron", "at": "shack", "say": "moved way out here to get away from you. nothing personal." },
     { "name": "traci", "town": 1, "at": [-885, -60] },
     { "name": "spade", "say": "headphones on. can't hear you." },
     { "name": "adam", "at": "labs", "say": "escaped prisoner. don't tell 911." },
