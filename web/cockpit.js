@@ -339,7 +339,7 @@ const COCKPIT = (() => {
   // is something between you and the sun, and which street lights are you passing under
   let shT = 0, shTo = 1;
   function outside(v, dt, d, night) {
-    if ((shT -= dt) < 0) { shT = 0.06; shTo = 1; const S = R3.sunDir(env.hour), z = (v.z || 0) + 1.2, hl = Math.hypot(S.x, S.z) || 1, ux = S.x / hl, uy = S.z / hl, k = S.y / hl;
+    if ((shT -= dt) < 0) { shT = 0.06; shTo = 1; const S = R3.sunDir(SKY.hour), z = (v.z || 0) + 1.2, hl = Math.hypot(S.x, S.z) || 1, ux = S.x / hl, uy = S.z / hl, k = S.y / hl;
       if (night < 0.9) { for (let t = 2; t < 50 && shTo; t += 2.5) { const b = buildingAt(v.x + ux * t, v.y + uy * t); if (b && (b.h || 4) > z + k * t) shTo = 0.03; } for (const c of WORLD.near(v.x, v.y, 14)) for (const q of c.trees) { if (q.k === "bush" || q.gone || q.hit) continue; const s = q.s || 1, H = (q.k === "pine" ? 9.4 : 5) * s, R = (q.k === "oak" ? 3.2 : 2) * s, t = (H - z) / k; if (t < 0) continue; const e = Math.hypot(v.x + ux * t - q.x, v.y + uy * t - q.y) / R; if (e < 1.15) shTo = Math.min(shTo, 0.12 + 0.88 * clamp((e - 0.7) * 2.2, 0, 1)); } } }
     st.shade += (shTo - st.shade) * Math.min(1, dt * 16); const L = A.set(0, 0, 0), P = B.set(0, 0.01, 0); let s = 0; if (night > 0.02) for (const c of WORLD.near(v.x, v.y, 22)) for (const l of c.lamps) { if (l.off) continue; const dx = l.x - v.x, dy = l.y - v.y, h = Math.max(2.5, (l.z || 7) - (v.z || 0) - 1), r2 = dx * dx + dy * dy, w = night * (l.wall ? 5 : 26) * Math.pow(h * h / (r2 + h * h), 1.5) / (h * h); if (w < 0.004) continue; const q = l.rgb || (l.col ? [1.5, 1.4, 1.2] : [1.9, 0.95, 0.3]); L.x += q[0] * w; L.y += q[1] * w; L.z += q[2] * w; P.x += dx * w; P.y += h * w; P.z += dy * w; s += w; }
     st.lamp.lerp(L, Math.min(1, dt * 14)); st.lampD.lerp(P.normalize(), Math.min(1, dt * 14));
@@ -364,7 +364,7 @@ const COCKPIT = (() => {
   const fov = (camera, v) => { const w = lens(camera, v); return look.z === 1 ? w : 2 * Math.atan(Math.tan(w * Math.PI / 360) / look.z) * 180 / Math.PI; };      // zooming in here is squinting. the camera stays in the seat
   const snap = () => { const p = st.pop; st.pop = false; return p; };
   function light(v, dt, d, night, over) {
-    if (!st.on) return; outside(v, dt, d, night); const q = QQ.clone().invert(), k = 1 / Math.PI, S = R3.sunDir(env.hour), day = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) * st.shade * k; U2.uSunC.value.set(...d[1]).multiplyScalar(day).addScalar(env.flash * 1.2); U2.uSunD.value.copy(S).applyQuaternion(q);
+    if (!st.on) return; outside(v, dt, d, night); const q = QQ.clone().invert(), k = 1 / Math.PI, S = R3.sunDir(SKY.hour), day = d[2] * (1 + 0.22 * (1 - night)) * (1 - over * 0.82) * st.shade * k; U2.uSunC.value.set(...d[1]).multiplyScalar(day).addScalar(env.flash * 1.2); U2.uSunD.value.copy(S).applyQuaternion(q);
     const am = d[5] * (1.25 - 0.3 * (1 - night) * (1 - over) + over * 0.25) * k * 1.15; U2.uSky.value.set(...d[3]).multiplyScalar(am * (0.72 + 0.28 * st.shade) + env.flash * 0.5); U2.uGnd.value.set(...d[4]).multiplyScalar(am * 1.2); U2.uLampC.value.copy(st.lamp); U2.uLampD.value.copy(st.lampD).normalize().applyQuaternion(q); const g = 0.12 + night * 0.16; cur.cfg.g === "digital" ? U2.uGlowC.value.set(1, 0.42, 0.08).multiplyScalar(g) : U2.uGlowC.value.set(0.7, 0.75, 0.8).multiplyScalar(g * 0.6);
     U2.uScr.value = mix(0.95, 0.42, night); U2.uSt.value = st.steer; reach(st.steer); U2.uSw.value = st.swing; U2.uSp.value = Math.min(4, Math.hypot(v.vx, v.vy) * 0.12);
     // rain on the glass, and the wipers when there's enough of it
