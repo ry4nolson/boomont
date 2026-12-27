@@ -202,6 +202,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `perks.js` tacos and car washes
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
 - `crawdad.js` the crawfish guy and his stand
+- `shack.js` the shack out by the bayou, the signs, and the guy inside who wants you gone
 - `tornado.js` the tornado, the music place on 11th hour. the building, the stage, the band and the crowd
 - `crockpot.js` crockpot street downtown. the bricks, the arches, the five buildings, the stage and what the doors do
 - `flicks.js` the two movie theaters, bollywood theatres and kinseltown theatres. the buildings, the signs, what's playing
@@ -312,7 +313,7 @@ the scenes are a list at the bottom of `web/movie.js`: a few spots to drive thro
 
 `?stress=lab` is the old one with no movie, for finding out what costs what. it times the phone by itself at the start and the end, with a job that never changes, so check that before you blame the game for a slow run. it flips the sharp shadows on and off back to back, since the same view can be 8 ms apart from one minute to the next. every graphics level, behind the car again with contact shadows on, no glow, half the pixels and no grass, a wet night, then cars and people, draw calls and triangles till it breaks, then a drive. it slows down behind traffic and swings around anybody who won't move.
 
-`?stress=flip` is for one question: what does this one thing cost. it turns it on and off right after each other, four times each, and says the difference. use it for anything under 8 ms, the lab can't see that small. three or four minutes. add yours to the list in `flipAll` (stress.js). to time a piece of a shader, leave it out when `CUT` says so, like `nigh` does in shaders.js.
+`?stress=flip` is for one question: what does this one thing cost. it turns it on and off right after each other, four times each, and says the difference. use it for anything under 8 ms, the lab can't see that small. about two minutes. add yours to the list in `flipAll` (stress.js), and take it out once you've got your answer. far versions of things, cheap far pixels and the glow all came out under half a millisecond on ryan's phone. to time a piece of a shader, leave it out when `CUT` says so, like `nigh` does in shaders.js.
 
 `?stress=room` finds out how much memory a phone has. it piles up 64 mb of pictures at a time till the page dies. it's supposed to crash. open the same link again and it says how far it got.
 
@@ -382,7 +383,7 @@ wall dirt is in the same file: it runs down from the top of the wall for a coupl
 
 **the top level.** `top` in `Q` (main.js) is for computers with room to spare. it gets shadows twice as sharp and sun shafts (`RAY_FRAG`, a quarter size pass that walks from every pixel toward the sun and counts open sky). phones start one level down and don't pay for any of it. the daytime color grade is in `COMPOSITE_FRAG` and everybody gets that one, it's about free.
 
-**sharp shadows by you.** the sun's shadow picture covers 190 meters, so on a phone one dot of it is about 9 cm and everything came out as a blob. `sunN` in render3d.js takes a second one of just the 24 meters around you, about 2 cm a dot. every pixel reads one or the other (`SHADE` in shaders.js), never both except in a thin ring where they meet, so what it costs is mostly drawing the stuff close to you one more time. `nigh` in `Q` (main.js) is how big the picture is, 0 is off. the two highest levels have it, and only down low. not from up top, not in the driver's seat. where it's off a pixel only pays for asking.
+**sharp shadows by you.** the sun's shadow picture covers 190 meters, so on a phone one dot of it is about 9 cm and everything came out as a blob. `sunN` in render3d.js takes a second one of just the 24 meters around you, about 2 cm a dot. it isn't its own picture, it hangs off the right side of the big one (`twoUp`), so a pixel only picks a spot and reads there (`SHADE` in shaders.js). they trade places a dot at a time over the last couple meters. keep it that way: as two pictures with an if between them it cost ryan's phone 3 to 4.5 ms in every view, even the ones that never use it. `nigh` in `Q` (main.js) is how big the picture is, 0 is off. the two highest levels have it, and only down low. not from up top, not in the driver's seat.
 
 **contact shadows.** `OCC_FRAG` in shaders.js darkens corners, the ground under cars, anything tucked behind something else. it's a half size pass that reads the depth of the finished frame. `occ` in `Q` (main.js) turns it on. only the top level has it. phones start one level down, and reading the depth back costs them a lot, so there the dark patch under each car (`under` in render3d.js) gets bigger instead. the driver's seat skips it.
 
@@ -642,6 +643,14 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 - HELL on wheels is one you drive through. the map had it as a solid building, so `sortOut` in builds.js opens it up. suds & duds you just stop at.
 
 a place with a `go` in `GAME.places` runs that when you're on it, and whatever text it gives back is the hint. `node tools/perkcheck.js` tests all of it in about ten seconds.
+
+## the shack
+
+`web/shack.js`. it's on the west side of terrible park road, north of town, past the last house and nowhere near anybody's family. on the map it's "go away", which is also what it says on the roof if you're looking straight down.
+
+he's inside and he's staying there. what he yells depends on how far in you've come: the road, the yard, the porch. it's different again late at night, and if you knock something of his over. the lines are `SAY`. keep them under 90 letters or they don't fit on a phone. he's grumpy and that's the joke. nothing about being broke, the service or anybody's head.
+
+the walls are `solid`, so you can't knock the place down. everything in the yard falls over. the signs are one 512 by 256 picture, 1024 on a computer. `node tools/shackcheck.js` walks up, tries the door and drives over his signs. picture: `plans/shack.jpg`.
 
 ## the green thing
 
