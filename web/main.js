@@ -53,6 +53,8 @@ const MAIN = (() => {
     const h = TIMES[n]; if (MISSIONS.cur) return HUD.toast("finish the job first"); if (Math.min(until(h), 24 - until(h)) < 0.15) return HUD.toast(n === "noon" || n === "night" ? `it's already ${n}` : "that's right now. look up");
     leapTo(h); NET.skip();
   }
+  // the same thing by the hour. sitting through a movie uses it
+  function later(h) { if (env.frozen) return; leapTo((env.hour + h) % 24); NET.skip(); }
   function weather(dt) {
     if (leap && (env.frozen || env.hour !== leap.at)) leap = null;
     if (leap) { const k = Math.min(1, (leap.t += dt) / leap.n); env.hour = leap.at = k < 1 ? (leap.from + leap.d * k * k * (3 - 2 * k) + 24) % 24 : leap.to; if (k === 1) leap = null; } else if (!env.frozen) env.hour = (env.hour + dt / R3.secs(env.hour)) % 24; if ((weatherT -= dt) < 0) { storm = !storm && Math.random() < 0.45 ? 1 : 0; weatherT = storm ? 90 + Math.random() * 90 : 150 + Math.random() * 200; }
@@ -278,5 +280,5 @@ const MAIN = (() => {
   addEventListener("DOMContentLoaded", boot);
   // what the sky's doing, so friends in the same room get the same day
   function sky(q, slow) { if (!q) return { hour: leap ? leap.to : env.hour, storm: storm ? 1 : 0, left: weatherT }; const off = Math.abs(angDiff(q.hour / 24 * TAU, (leap ? leap.to : env.hour) / 24 * TAU)); if (off > 0.08 && slow) leapTo(q.hour); else if (off > 0.02 && !(slow && leap)) env.hour = q.hour; storm = q.storm; weatherT = q.left; }
-  return { sky, warp, jump, busy, setCrime, setCam, setLevel, get pace() { return pace().fps; }, get soft() { return soft; }, get few() { return few; }, watch: watchPace, setQual, pause, play, get level() { return qLevel; } };
+  return { sky, later, warp, jump, busy, setCrime, setCam, setLevel, get pace() { return pace().fps; }, get soft() { return soft; }, get few() { return few; }, watch: watchPace, setQual, pause, play, get level() { return qLevel; } };
 })();
