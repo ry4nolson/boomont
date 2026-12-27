@@ -182,7 +182,7 @@ const R3 = (() => {
 
   // ---------------------------------------------------------------- instanced things
   function inst(geo, mat, max, attrs, shadow = true) {
-    const m = new THREE.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.count = 0; m.pile = true; m.A = {};
+    const m = new THREE.InstancedMesh(geo, mat, max); m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.castShadow = shadow; m.receiveShadow = true; m.count = 0; m.pile = true; m.matrixAutoUpdate = false; m.A = {};
     for (const [n, s] of attrs) { const b = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); b.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, b); m.A[n] = b; }
     m.max = max; scene.add(m); return m;
   }
@@ -207,17 +207,18 @@ const R3 = (() => {
     if (m.whole || tris < 100 || m.customDepthMaterial && !(A.grp && A.skI)) return null;
     LOD.ask(g, l => { if (m.lodOf !== g || !m.parent) return; let was = tris; g.simple = l.map(a => new THREE.BufferAttribute(a, 1)); m.lod = g.simple.slice(0, -1).map(ix => {
       const n = ix.count / 3; if (n > was * 0.75) return null; was = n; const q = new THREE.BufferGeometry(); for (const k in A) if (!m.A[k]) q.setAttribute(k, A[k]); q.setIndex(ix); q.simple = g.simple; q.boundingSphere = g.boundingSphere; const f = new THREE.InstancedMesh(q, m.material, m.max); f.instanceMatrix.setUsage(THREE.DynamicDrawUsage); f.frustumCulled = false; f.receiveShadow = m.receiveShadow; f.renderOrder = m.renderOrder; f.customDepthMaterial = m.customDepthMaterial; f.count = f.casts = f.nigh = f.shown = 0; f.tris = n; f.bufs = [f.instanceMatrix];
-      for (const k in m.A) { const b = new THREE.InstancedBufferAttribute(new Float32Array(m.A[k].array.length), m.A[k].itemSize); b.setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, b); f.bufs.push(b); } f.order = new Uint16Array(m.max); f.pile = true; f.name = m.name && m.name + " simple"; kids.push(f); scene.add(f); return f; }); m.lodTris = tris; });
+      for (const k in m.A) { const b = new THREE.InstancedBufferAttribute(new Float32Array(m.A[k].array.length), m.A[k].itemSize); b.setUsage(THREE.DynamicDrawUsage); q.setAttribute(k, b); f.bufs.push(b); } f.order = new Uint16Array(m.max); f.pile = true; f.matrixAutoUpdate = false; f.name = m.name && m.name + " simple"; kids.push(f); scene.add(f); return f; }); m.lodTris = tris; });
     m.addEventListener("dispose", () => { for (const f of m.lod || []) if (f) { scene.remove(f); f.dispose(); kids.splice(kids.indexOf(f), 1); } m.lod = null; }); return null;
   }
   // all: everything, for the height map. mir: only what's in the mirrors, for their turn
   function sift(m, all, mir) {
-    const n = m.n, a = m.src[0], G = m.geometry; if (!m.reach) { if (!G.boundingSphere) G.computeBoundingSphere(); m.reach = G.boundingSphere.center.length() + G.boundingSphere.radius + 0.3; }
-    const L = LOD.on && n ? simple(m) : null, e = camera.matrixWorld.elements, px = mir ? sharpM : sharp; tally[0] = tally[1] = tally[2] = 0; let any = 0;
+    if (!m.n) { m.nigh = m.casts = m.count = m.shown = 0; m.visible = false; if (m.lod) for (const f of m.lod) if (f) { f.nigh = f.casts = f.count = f.shown = 0; f.visible = false; } m.sightN = sightN; return; }      // most piles are empty most of the time
+    const n = m.n, a = m.src[0], G = m.geometry; if (!m.reach) { if (!G.boundingSphere) G.computeBoundingSphere(); m.reach = G.boundingSphere.center.length() + G.boundingSphere.radius + 0.3; m.speck = G.boundingSphere.radius < 0.95; }
+    const L = LOD.on && n ? simple(m) : null, e = camera.matrixWorld.elements, px = mir ? sharpM : sharp; tally[0] = tally[1] = tally[2] = 0; let any = 0; const casts = m.castShadow && !(quality.lean && m.speck);      // down on the lowest levels a dot of shadow is 20 to 40 cm, so a hydrant's shadow is a smudge that costs a whole trip to the chip
     for (let i = 0; i < n; i++) {
       pass_[i] = 0; if (all) { pass_[i] = 4; tally[0]++; any++; continue; } if (mir ? m.hide || m.close : m.skip && m.skip[i]) continue; const o = i * 16, x = a[o + 12], y = a[o + 13], z = a[o + 14], big = Math.sqrt(Math.max(a[o] * a[o] + a[o + 1] * a[o + 1] + a[o + 2] * a[o + 2], a[o + 4] * a[o + 4] + a[o + 5] * a[o + 5] + a[o + 6] * a[o + 6], a[o + 8] * a[o + 8] + a[o + 9] * a[o + 9] + a[o + 10] * a[o + 10])), R = m.reach * big;
       if (mir) { if (!inside(mirE, x, y, z, R)) continue; pass_[i] = 8; }
-      else if (m.castShadow && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) pass_[i] = nigh && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - nighX) < NIGH + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - nighY) < NIGH + R ? 20 : 4;
+      else if (casts && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - sunX) < sunSpan + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - sunY) < sunSpan + R) pass_[i] = nigh && Math.abs(x * sx3.x + y * sx3.y + z * sx3.z - nighX) < NIGH + R && Math.abs(x * sy3.x + y * sy3.y + z * sy3.z - nighY) < NIGH + R ? 20 : 4;
       else if (!m.hide && inside(eyes, x, y, z, R)) pass_[i] = 8; else continue;
       any++; let k = 0; if (L) { const d = Math.max(0.5, Math.hypot(x - e[12], y - e[13], z - e[14]) - R), miss = big * px / d; if (L[1] && LOD.OFF[1] * miss < LOD.PX) k = 2; else if (L[0] && LOD.OFF[0] * miss < LOD.PX) k = 1; } pass_[i] |= k; tally[k]++;
     }
@@ -226,7 +227,10 @@ const R3 = (() => {
     for (let k = 0; k < 3; k++) {
       const f = k ? m.lod && m.lod[k - 1] : m; if (!f) continue; const order = f.order; let s = 0, v = 0, c = 0; seen.length = 0; cast_.length = 0; if (tally[k]) for (let i = 0; i < n; i++) { const q = pass_[i]; if (!q) continue; const w = q & 3; if ((w === 2 ? to2 : w === 1 ? to1 : 0) !== k) continue; if (q & 16) order[s++] = i; else if (q & 4) cast_[c++] = i; else seen[v++] = i; }
       f.nigh = s; for (let i = 0; i < c; i++) order[s++] = cast_[i]; for (let i = 0; i < v; i++) order[s + i] = seen[i]; f.casts = s; f.count = s + v; f.shown = m.hide && !(all && FLOOD.y) ? 0 : f.count; f.visible = f.count > 0; if (k) { f.layers.mask = m.layers.mask; f.castShadow = m.castShadow; } if (!f.count) continue;
-      f.bufs.forEach((b, j) => { const q = b.itemSize, d = b.array, g = m.src[j]; for (let i = 0; i < f.count; i++) { let o = order[i] * q, t = i * q; for (let h = 0; h < q; h++) d[t++] = g[o++]; } b.updateRange.offset = 0; b.updateRange.count = f.count * q; b.needsUpdate = true; });
+      for (let j = 0; j < f.bufs.length; j++) {      // only what's different from last time goes to the chip. colors hardly ever are
+        const b = f.bufs[j], q = b.itemSize, d = b.array, g = m.src[j], s = b.sent || (b.sent = new Float32Array(d.length).fill(NaN)), u = b.updateRange; let a = 1e9, z = -1; for (let i = 0, t = 0; i < f.count; i++) { let o = order[i] * q; for (let h = 0; h < q; h++, t++, o++) { const v = d[t] = g[o]; if (s[t] !== v) { s[t] = v; if (t < a) a = t; z = t; } } }
+        if (z >= 0) { if (u.count > 0) { a = Math.min(a, u.offset); z = Math.max(z, u.offset + u.count - 1); } u.offset = a; u.count = z - a + 1; b.needsUpdate = true; }
+      }
     }
     m.sightN = sightN;
   }
@@ -307,7 +311,8 @@ const R3 = (() => {
         if (U.uNighK.value) U.uNighN.value.setFromMatrix4(M4.multiplyMatrices(sunN.shadow.matrix, a[2].matrixWorld)).multiplyScalar(0.085);      // which way a wall faces, from this camera to that one. it scoots the spot over so nothing shades itself
         piles(m => { m.count = m.shown; }); }; } renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
     $("gl").appendChild(renderer.domElement);
-    scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(FOV, 1, 1, 3000);
+    // the scene itself never moves. if three.js thinks it might have, it works out where all 1900 things in it are again, every frame. so whatever's new gets worked out once
+    scene = new THREE.Scene(); scene.matrixAutoUpdate = false; { const add = scene.add; scene.add = (...l) => { for (const o of l) o.matrixWorldNeedsUpdate = true; return add.apply(scene, l); }; } camera = new THREE.PerspectiveCamera(FOV, 1, 1, 3000);
     hemi = new THREE.HemisphereLight(0xffffff, 0x555555, 1); sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.12; twoUp(sun.shadow); scene.add(hemi, sun, sun.target); for (const l of [hemi, sun]) l.layers.enable(4); shadowRoom(sun);
     // a second shadow picture for just the street around you, three times as sharp. not in the scene, it only aims (nighAt). the picture itself hangs off the side of the big one (twoUp, and SHADE in shaders.js)
     sunN = new THREE.DirectionalLight(); { const c = sunN.shadow.camera; c.left = c.bottom = -NIGH; c.right = c.top = NIGH; c.near = 20; c.far = 640; c.updateProjectionMatrix(); }
