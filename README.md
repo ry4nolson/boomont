@@ -592,6 +592,18 @@ four kinds, all at the bottom of `VEH` in models.js. new kinds go at the end, pl
 - some of the riders wear helmets. `lid` in people.js says how many. this is texas.
 - each bike has its own sound, `VOICE` in audio.js.
 
+## slabs
+
+![slabs](plans/slabs.jpg)
+
+long square sedan, candy paint, and wire wheels with the spokes sticking half a meter out each side. it's a houston thing and a black car culture thing, and it's done right or not at all: the cars look good and nobody driving one is the joke. no real car or wheel brands. type `slab`, the body's in carkinds.js, the spokes and what they catch on are `web/slab.js`. about 18,000 triangles up close and 4,700 far off, with half the spokes and fatter ones so they don't shimmer. lod.js thins that out again.
+
+- `poke` in `VEH` is how far the spokes stick out, `axles` is where the wheels are. the car's own box is still just the car, so traffic and parking work like always. `BUMP.pokes` is the four little boxes for the wheels.
+- light stuff they touch gets knocked down. a pole, a tree or a wall throws sparks and pulls you toward it. the car next to you gets scratched, and it goes both ways: drive up on one in traffic and yours gets it. two traffic cars leave each other alone, or it'd jam up.
+- `sway` is how far it drifts side to side in its lane with nobody in front of it (`swang` in traffic.js). `cruise` is about 25 mph, `slow` keeps it off the interstate, and `SLABS` in npc.js is how many.
+- there's always a red one parked across from suds & duds, `HOME` in slab.js.
+- `node tools/slabcheck.js` checks all of that, about half a minute.
+
 ## dirt bikes and quads
 
 ryan heard some go by outside, so now the town has them. the machines and whoever's on them are `web/bikes.js`, where they ride is `web/riders.js`. anything with `bike: 1` in `VEH` goes through both.

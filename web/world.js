@@ -678,7 +678,7 @@ const WORLD = (() => {
     // parking: a car in some of the driveways and some of the stalls
     c.spots = (c.autoSpots || []).filter(s => !TRAINS.over(s.x, s.y, 4.5));
     for (const b of c.blds) if (b.drive && R() < 0.62) c.spots.push(b.drive);
-    c.spots.push(...c.lotSpots || []);
+    c.spots.push(...c.lotSpots || []); SLAB.park(c, CH);
     for (const s of c.spots) s.used = false;
   }
   const k3 = (x, y) => Math.abs(Math.round(x * 3.7 + y * 9.1));
