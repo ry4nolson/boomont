@@ -1,4 +1,4 @@
-// the dirt bike, the quad and the two motorcycles: what they look like, how the rider sits on one, and how they lean. riders.js has the ones out tearing around, the motorcycles are just in traffic.
+// the dirt bike, the quad, the two motorcycles, the scooter and the minibike: what they look like, how the rider sits on one, and how they lean. riders.js has the ones out in a bunch, the rest are just in traffic.
 // made from numbers like the rest (cars.js is the toolbox). z is minus at the nose, y 0 is the ground. no real makes, no badges, keep it that way.
 "use strict";
 const BIKES = (() => {
@@ -10,10 +10,16 @@ const BIKES = (() => {
     dirtbike: { hub: [0, 0.35, -0.74], rear: [0, 0.33, 0.74], grip: [0.35, 1.215, -0.235], peg: [0.2, 0.40, 0.17], sit: [0, 0.965, 0.22], bar: 0.93, top: 0.42, lean: 0.78, wheelie: 0.72, lamp: [0.98, -0.62], tail: [0.93, 1.03] },
     quad: { hub: [0, 0.44, -0.55], rear: [0, 0.27, 0.6], grip: [0.35, 1.085, -0.16], peg: [0.31, 0.36, 0.06], sit: [0, 0.80, 0.27], bar: 0.62, top: 0.34, lean: 0, wheelie: 0.5, lamp: [0.72, -0.94], tail: [0.72, 0.93] },
     // feet out front, laid back, nose stays down. sits: nobody stands up on one of these
-    possum: { hub: [0, 0.33, -0.86], rear: [0, 0.32, 0.76], grip: [0.40, 1.08, -0.17], peg: [0.26, 0.31, -0.40], sit: [0, 0.70, 0.33], bar: 0.80, top: 0.4, lean: 0.55, wheelie: 0, sits: 1, lamp: [0.80, -0.75], tail: [0.62, 1.05] },
+    possum: { hub: [0, 0.33, -0.86], rear: [0, 0.32, 0.76], grip: [0.40, 1.27, -0.12], peg: [0.26, 0.31, -0.40], sit: [0, 0.70, 0.33], bar: 0.84, top: 0.4, lean: 0.55, wheelie: 0, sits: 1, lamp: [0.80, -0.75], tail: [0.62, 1.05] },
     // folded up over the tank
-    badidea: { hub: [0, 0.30, -0.70], rear: [0, 0.31, 0.66], grip: [0.31, 0.90, -0.30], peg: [0.19, 0.42, 0.34], sit: [0, 0.80, 0.30], bar: 0.66, top: 0.4, lean: 0.85, wheelie: 0.6, sits: 1, hunch: 0.62, lamp: [0.78, -0.86], tail: [0.86, 0.98] },
+    badidea: { hub: [0, 0.30, -0.70], rear: [0, 0.31, 0.66], grip: [0.31, 0.90, -0.30], peg: [0.19, 0.42, 0.34], sit: [0, 0.80, 0.30], bar: 0.66, top: 0.4, lean: 0.85, wheelie: 0.6, sits: 1, hunch: 0.88, lamp: [0.78, -0.86], tail: [0.86, 0.98] },
+    // knees together, feet flat on the floor
+    scooter: { hub: [0, 0.215, -0.66], rear: [0, 0.215, 0.56], grip: [0.30, 0.985, -0.22], peg: [0.11, 0.275, -0.16], sit: [0, 0.725, 0.36], bar: 0.80, top: 0.5, lean: 0.55, wheelie: 0, sits: 1, lamp: [0.86, -0.42], tail: [0.62, 0.86] },
+    // knees up around your ears
+    minibike: { hub: [0, 0.19, -0.43], rear: [0, 0.19, 0.43], grip: [0.29, 0.86, -0.08], peg: [0.22, 0.20, 0.02], sit: [0, 0.555, 0.24], bar: 0.70, top: 0.5, lean: 0.6, wheelie: 0.7, sits: 1, lamp: [0.64, -0.36], tail: [0.50, 0.55] },
   };
+  // nobody rides in their church clothes
+  const ROUGH = ["tee", "tee", "gym", "gym", "overall", "stripes", "long", "jeans", "shorts"], DRESS = { dirtbike: ROUGH, quad: ROUGH, minibike: ROUGH, possum: ["dad", "jeans", "jeans", "overall", "tee", "long"], badidea: ["tee", "gym", "long", "track", "jeans"], scooter: ["polo", "plant", "stripes", "sunday", "tank", "shorts", "tee", "suit"] };
   const slant = (hub, s, o = 0) => [0, hub[1] + RAKE[0] * s + RAKE[1] * o, hub[2] + RAKE[1] * s - RAKE[0] * o];      // s up that line, o out in front of it
 
   // ---------------------------------------------------------------- shapes
@@ -136,7 +142,7 @@ const BIKES = (() => {
       fender(m, H[1], H[2], 0.375, 0.085, -0.75, 1.55, P.paint, 0.11);
       // one big headlight and a little one on each side of it
       { const q = A(0.62, 0.13); m.tube([[0, q[1], q[2] + 0.12], [0, q[1], q[2] + 0.06], [0, q[1], q[2] - 0.05]], 0.098, P.chrome, seg); m.disc([0, q[1], q[2] - 0.052], [0, 0, -1], 0.088, 0.012, P.chrome, P.head, seg); both(k => { m.tube([[k * 0.19, q[1] - 0.05, q[2] + 0.05], [k * 0.19, q[1] - 0.05, q[2] - 0.03]], 0.05, P.chrome, hi ? 10 : 5); m.disc([k * 0.19, q[1] - 0.05, q[2] - 0.032], [0, 0, -1], 0.043, 0.008, P.chrome, P.head, hi ? 10 : 5); m.box(k * 0.19, q[1] - 0.135, q[2], 0.05, 0.035, 0.05, P.amber); }); m.tube([[-0.19, q[1] - 0.05, q[2] + 0.04], [0.19, q[1] - 0.05, q[2] + 0.04]], 0.013, P.chrome, 5); }
-      bars(m, H, K.bar, K.grip, null, P.chrome); both(k => { m.egg(k * 0.42, 1.20, -0.30, 0.062, 0.042, 0.018, P.chrome, P.glass, 0.7); m.tube([[k * 0.33, 1.08, -0.20], [k * 0.41, 1.185, -0.28]], 0.008, P.chrome, 4); });
+      bars(m, H, K.bar, K.grip, null, P.chrome); both(k => { m.egg(k * 0.42, 1.385, -0.25, 0.062, 0.042, 0.018, P.chrome, P.glass, 0.7); m.tube([[k * 0.33, 1.27, -0.15], [k * 0.41, 1.37, -0.23]], 0.008, P.chrome, 4); });
     });
     const t = (l, r = 0.017, part = C.dark) => m.tube(l, r, part, 7); t([A(0.72, -0.03), [0, 0.80, -0.20], [0, 0.66, 0.25]], 0.03); both(k => { t([A(0.60, -0.03, k * 0.03), [k * 0.10, 0.30, -0.42], [k * 0.13, 0.20, -0.30], [k * 0.13, 0.20, 0.35], [k * 0.12, 0.44, 0.50], [k * 0.05, 0.66, 0.30]], 0.02); m.tube([[k * 0.12, 0.33, 0.38], [k * 0.125, 0.32, Z + 0.03]], 0.024, P.chrome, 7); m.tube([[k * 0.135, 0.34, Z - 0.02], [k * 0.14, 0.62, 0.62]], 0.026, P.chrome, 8); });
     // the motor. two cylinders in a v, and more chrome than it needs
@@ -179,7 +185,38 @@ const BIKES = (() => {
     loft(m, [[[0, 0.80, 0.08], 0.07, 0.03], [[0, 0.785, 0.22], 0.12, 0.035], [[0, 0.80, 0.42], 0.13, 0.035], [[0, 0.84, 0.50], 0.09, 0.02]], C.seat, 10, 0.6); m.piece("rear", () => { loft(m, [[[0, 0.72, 0.28], 0.10, 0.04], [[0, 0.77, 0.46], 0.125, 0.06], [[0, 0.845, 0.72], 0.10, 0.055], [[0, 0.90, 0.92], 0.055, 0.03], [[0, 0.915, 0.98], 0.025, 0.012]], P.paint, 12, 0.6); m.box(0, 0.855, 0.955, 0.09, 0.03, 0.03, P.tail); m.tube([[0, 0.82, 0.80], [0, 0.66, 0.92]], 0.012, C.dark, 5); m.box(0, 0.57, 0.93, 0.17, 0.09, 0.008, P.white); both(k => m.box(k * 0.12, 0.67, 0.92, 0.07, 0.025, 0.03, P.amber)); });
     pipe(m, [[[0.10, 0.26, 0.05], 0.026], [[0.15, 0.30, 0.25], 0.028], [[0.175, 0.36, 0.36], 0.045], [[0.20, 0.47, 0.68], 0.05], [[0.20, 0.475, 0.70], 0.036]], C.steel, 10); both(k => { m.box(k * 0.17, 0.41, 0.34, 0.12, 0.018, 0.04, C.steel); m.tube([[k * 0.10, 0.44, 0.24], [k * 0.13, 0.42, 0.34]], 0.012, C.dark, 5); }); m.tube([[-0.12, 0.26, 0.14], [-0.22, 0.09, 0.24]], 0.010, C.dark, 5);
   }
-  const MAKE = { dirtbike, quad, possum, badidea };
+  // the scooter. a shield to hide behind, a floor to put your feet on, and a big round butt
+  function scooter(m) {
+    const K = KIND.scooter, H = K.hub, hi = m.hi, seg = hi ? 14 : 6, A = (s, o, x = 0) => { const p = slant(H, s, o); p[0] = x; return p; }, Z = K.rear[2];
+    hoop(m, H[2], 0.215, 0.10, 1, P.chrome, 5); hoop(m, Z, 0.215, 0.11, 0, P.chrome, 5);
+    steers(m, H, () => {
+      both(k => m.tube([A(-0.02, 0, k * 0.075), A(0.24, 0, k * 0.075)], 0.02, P.chrome, 7)); fender(m, H[1], H[2], 0.255, 0.08, -1.0, 1.15, P.paint, 0.09);
+      loft(m, [[[0, 0.90, -0.47], 0.05, 0.05], [[0, 0.905, -0.42], 0.095, 0.085], [[0, 0.915, -0.32], 0.11, 0.085], [[0, 0.93, -0.22], 0.075, 0.05]], P.paint, 12, 0.85); m.disc([0, 0.90, -0.475], [0, 0, -1], 0.066, 0.02, P.chrome, P.head, seg); m.tube([A(0.24, 0), A(0.76, 0)], 0.03, C.dark, 7);
+      bars(m, H, K.bar, K.grip, null, P.chrome); both(k => { m.egg(k * 0.29, 1.16, -0.33, 0.05, 0.05, 0.014, P.chrome, P.glass, 0.9); m.tube([[k * 0.24, 0.98, -0.25], [k * 0.28, 1.12, -0.32]], 0.007, P.chrome, 4); });
+    });
+    // the shield, bent around your knees, with the floor coming off the bottom of it
+    const n = hi ? 8 : 3, w = crv([[0, 0.15], [0.3, 0.19], [0.75, 0.185], [1, 0.11]]), row = t => [-1, -0.6, 0, 0.6, 1].map(u => [u * w(t), mix(0.27, 0.86, t), mix(-0.40, -0.335, t) + u * u * 0.075]);
+    for (let i = 0; i < n; i++) { const a = row(i / n), b = row((i + 1) / n); for (let j = 0; j < 4; j++) { m.q4(a[j], a[j + 1], b[j + 1], b[j], P.paint, [0, a[j][1], 0.4]); const d = p => [p[0], p[1], p[2] + 0.02]; m.q4(d(a[j]), d(a[j + 1]), d(b[j + 1]), d(b[j]), C.plas, [0, a[j][1], -2]); } } if (hi) both(k => m.tube([0, 0.25, 0.5, 0.75, 1].map(t => { const p = row(t)[k > 0 ? 4 : 0]; return [p[0], p[1], p[2] + 0.01]; }), 0.011, P.chrome, 5));
+    both(k => m.box(k * 0.13, 0.62, -0.425, 0.055, 0.03, 0.03, P.amber)); m.box(0, 0.235, -0.13, 0.32, 0.055, 0.50, P.paint); m.box(0, 0.268, -0.13, 0.28, 0.012, 0.46, C.plas); m.box(0, 0.70, -0.31, 0.03, 0.05, 0.03, P.chrome);
+    // the back half, the seat, a rack
+    loft(m, [[[0, 0.46, 0.05], 0.10, 0.20], [[0, 0.48, 0.12], 0.135, 0.215], [[0, 0.48, 0.38], 0.18, 0.20], [[0, 0.50, 0.62], 0.175, 0.165], [[0, 0.55, 0.80], 0.115, 0.10], [[0, 0.58, 0.87], 0.05, 0.045]], P.paint, 14, 0.8); both(k => { if (hi) for (let i = 0; i < 4; i++) m.box(k * 0.178, 0.42 + i * 0.03, 0.42, 0.02, 0.01, 0.14, C.dark); });
+    loft(m, [[[0, 0.70, 0.04], 0.08, 0.025], [[0, 0.71, 0.14], 0.13, 0.045], [[0, 0.70, 0.36], 0.15, 0.045], [[0, 0.715, 0.62], 0.14, 0.045], [[0, 0.71, 0.70], 0.09, 0.025]], C.hide, 12, 0.6);
+    m.disc([0, 0.60, 0.865], [0, 0.1, 1], 0.045, 0.02, P.chrome, P.tail, hi ? 12 : 6); both(k => { m.box(k * 0.13, 0.57, 0.80, 0.05, 0.035, 0.04, P.amber); m.tube([[k * 0.08, 0.66, 0.70], [k * 0.09, 0.70, 0.86], [0, 0.70, 0.93]], 0.009, P.chrome, 5); }); m.box(0, 0.45, 0.86, 0.16, 0.09, 0.008, P.white);
+    loft(m, [[[-0.07, 0.24, 0.16], 0.05, 0.06], [[-0.085, 0.23, 0.40], 0.055, 0.075], [[-0.085, 0.22, 0.60], 0.045, 0.07]], C.motor, 8, 0.6); pipe(m, [[[0.09, 0.22, 0.16], 0.02], [[0.12, 0.20, 0.36], 0.024], [[0.13, 0.24, 0.48], 0.045], [[0.13, 0.27, 0.78], 0.045], [[0.13, 0.275, 0.80], 0.025]], P.chrome, 9); m.tube([[-0.08, 0.21, 0.05], [-0.19, 0.07, 0.14]], 0.009, P.chrome, 5);
+  }
+  // the minibike. two loops of pipe, a flat seat and somebody's lawnmower
+  function minibike(m) {
+    const K = KIND.minibike, H = K.hub, hi = m.hi, A = (s, o, x = 0) => { const p = slant(H, s, o); p[0] = x; return p; };
+    hoop(m, H[2], 0.19, 0.13, 1, C.steel, 3); hoop(m, K.rear[2], 0.19, 0.14, 0, C.steel, 3);
+    steers(m, H, () => { both(k => m.tube([A(-0.02, 0, k * 0.09), A(0.62, 0, k * 0.09)], 0.016, P.paint, 7)); for (const s of [0.36, 0.60]) m.box(0, A(s, 0)[1], A(s, 0)[2], 0.20, 0.018, 0.06, P.paint); bars(m, H, K.bar, K.grip, null, P.chrome); fender(m, H[1], H[2], 0.215, 0.07, -0.5, 0.9, P.paint, 0.01); const q = A(0.50, 0.05); m.disc([0, q[1], q[2] - 0.02], [0, 0, -1], 0.05, 0.03, C.dark, P.head, hi ? 12 : 6); });
+    const t = (l, r = 0.015, part = P.paint) => m.tube(l, r, part, 7); t([A(0.62, -0.02), [0, 0.60, -0.08], [0, 0.52, 0.06]], 0.018);
+    both(k => { t([A(0.56, -0.03, k * 0.03), [k * 0.09, 0.52, -0.02], [k * 0.10, 0.50, 0.44], [k * 0.09, 0.46, 0.54]]); t([A(0.38, -0.03, k * 0.03), [k * 0.10, 0.17, -0.10], [k * 0.105, 0.16, 0.18], [k * 0.10, 0.19, 0.46], [k * 0.10, 0.49, 0.42]]); t([[k * 0.10, 0.17, 0.02], [k * 0.27, 0.175, 0.02]], 0.011, C.steel); m.tube([[k * 0.16, 0.18, 0.02], [k * 0.27, 0.18, 0.02]], 0.019, C.grip, 7); });
+    loft(m, [[[0, 0.525, 0.00], 0.09, 0.02], [[0, 0.535, 0.05], 0.115, 0.032], [[0, 0.535, 0.46], 0.115, 0.032], [[0, 0.525, 0.52], 0.08, 0.02]], C.seat, 10, 0.5); fender(m, K.rear[1], K.rear[2], 0.225, 0.075, -0.6, 1.0, P.paint, 0.01); m.box(0, 0.45, 0.555, 0.07, 0.035, 0.02, P.tail);
+    // the motor: a box, a fan cover with the rope handle hanging out, a tank on top and a muffler that'll get your leg
+    m.box(0, 0.25, 0.10, 0.17, 0.15, 0.19, C.motor); m.disc([-0.105, 0.30, 0.10], [-1, 0, 0], 0.085, 0.045, C.dark, C.steel, hi ? 16 : 7, 0.05); m.box(-0.15, 0.36, 0.05, 0.03, 0.018, 0.06, C.red); loft(m, [[[0, 0.42, 0.01], 0.07, 0.03], [[0, 0.425, 0.04], 0.09, 0.045], [[0, 0.425, 0.17], 0.09, 0.045], [[0, 0.42, 0.20], 0.07, 0.03]], P.paint, 9, 0.6);
+    if (hi) for (let i = 0; i < 5; i++) m.box(0.05, 0.30 + i * 0.018, -0.02, 0.13, 0.006, 0.10, C.steel); pipe(m, [[[0.09, 0.33, 0.02], 0.016], [[0.13, 0.33, 0.06], 0.018], [[0.135, 0.33, 0.12], 0.035], [[0.135, 0.33, 0.24], 0.035], [[0.135, 0.33, 0.26], 0.015]], C.pipe, 8); m.disc([0.10, 0.22, 0.10], [1, 0, 0], 0.05, 0.012, C.gold, C.gold, 10); m.disc([0.075, 0.19, K.rear[2]], [1, 0, 0], 0.09, 0.006, C.gold, C.gold, 14); for (const y of [0.05, -0.05]) m.tube([[0.105, 0.22 + y * 0.9, 0.10], [0.085, 0.19 + y * 1.6, K.rear[2]]], 0.006, C.chain, 4);
+  }
+  const MAKE = { dirtbike, quad, possum, badidea, scooter, minibike };
   function geometry(type, hi) { const m = new Car(hi); m.half = VEH[type].wid / 2; MAKE[type](m); m.cuts = []; return m.done(); }
 
   // a helmet with a bill on it, or without one for the street. it's made around the middle of a head that's looking down z
@@ -243,5 +280,5 @@ const BIKES = (() => {
   function seat(camera, v, sx, sy) { eye(v, E.p, E.d); camera.position.copy(E.p); camera.position.y += sy * 0.02; camera.near = 0.14; camera.far = 2600; camera.up.set(0, 1, 0).applyQuaternion(E.q).lerp(E.u.set(0, 1, 0), 0.3).normalize(); camera.lookAt(E.d.add(camera.position)); }
   const rides = v => env.camMode === 4 && !!v && !v.isPed && !!KIND[v.type] && !v.dead && !env.cine;
   hooks.step.push(step);
-  return { geometry, helmet, pose, step, stand, eye, seat, rides, KIND, BAR, is: v => !!KIND[v.type], lids: null, shells: null };
+  return { geometry, helmet, pose, step, stand, eye, seat, rides, KIND, DRESS, BAR, is: v => !!KIND[v.type], lids: null, shells: null };
 })();

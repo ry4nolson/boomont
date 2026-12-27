@@ -118,7 +118,7 @@ const SFX = (() => {
   // down to match, so nothing gets stretched far enough to sound like a cartoon. idle and top are what it turns, in rpm
   // big is the same recordings turning slower, till there's a real v8. nothing's called two-a yet, so bikes and carts keep the made up motor
   const MOTORS = { four: { idle: 950, top: 7400, k: ["four-a", "four-b", "four-c"] }, big: { idle: 850, top: 5000, k: ["four-a", "four-b", "four-c"] }, two: { idle: 1500, top: 8200, k: ["two-a", "two-b", "two-c"] } };
-  const PITCH = { quad: 0.72, sxs: 0.66, creek: 0.66, cart: 0.8, earlybird: 0.8, possum: 0.45, van: 0.95, truck: 0.82, bus: 0.78, swat: 0.85, digger: 0.55, minidigger: 0.75, sports: 1.1, getter: 1.12, whale: 0.9, slab: 0.8, junebug: 0.88 };      // same motor, bigger or smaller
+  const PITCH = { quad: 0.72, sxs: 0.66, creek: 0.66, cart: 0.8, earlybird: 0.8, possum: 0.42, badidea: 1.25, scooter: 1.15, minibike: 0.8, van: 0.95, truck: 0.82, bus: 0.78, swat: 0.85, digger: 0.55, minidigger: 0.75, sports: 1.1, getter: 1.12, whale: 0.9, slab: 0.8, junebug: 0.88 };      // same motor, bigger or smaller
   const motor = v => MOTORS[v.spec.bike || ["sxs", "cart", "creek", "earlybird"].includes(v.type) ? "two" : v.type === "muscle" || v.type === "cop" || v.spec.mass > 1.5 ? "big" : "four"];
   const ready = m => m.k.every(k => bank[k]);
   function layers(m, dst) { const l = m.k.map(k => ({ ...run(k, dst, 0), rpm: bank[k].rpm })); return { m, l, stop() { for (const q of l) q.s.stop(); } }; }
@@ -144,7 +144,7 @@ const SFX = (() => {
   }
   // who gets a voice. whoever has one keeps it till they're gone or a lot quieter than somebody waiting, so it doesn't skip around
   // how low, how far up it goes, the same for the box it rattles in, how loud, and how far off you hear it
-  const VOICE = { dirtbike: [62, 250, 620, 1500, 0.075, HEAR], quad: [38, 128, 240, 620, 0.085, HEAR], possum: [25, 78, 170, 430, 0.095, 230], badidea: [56, 330, 520, 1700, 0.055, 250] };
+  const VOICE = { dirtbike: [62, 250, 620, 1500, 0.075, HEAR], quad: [38, 128, 240, 620, 0.085, HEAR], possum: [25, 78, 170, 430, 0.13, 330], badidea: [56, 390, 520, 2000, 0.085, 420], scooter: [70, 200, 700, 1300, 0.03, 110], minibike: [40, 130, 380, 800, 0.05, 170] };
   function hear(dt, t, set) {
     const l = []; for (const c of cars) if (c.spec.bike && c !== car && c.driver && !c.dead && !c.sinking) { const d = Math.hypot(c.x - car.x, c.y - car.y); if (d < VOICE[c.type][5]) l.push([d - (buzz.some(b => b.v === c) ? 15 : 0), c]); } l.sort((a, b) => a[0] - b[0]); const top = l.slice(0, buzz.length).map(q => q[1]);
     for (const b of buzz) if (b.v && !top.includes(b.v)) { b.v = null; set(b.g.gain, 0, 0.15); b.off = t + 0.4; }

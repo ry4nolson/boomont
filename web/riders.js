@@ -1,9 +1,15 @@
-// somebody's always out on a dirt bike. two to five at a time, on bikes and quads, mostly at night, up and down the streets and across whatever's between them.
+// somebody's always out riding. dirt bikes and quads two to five at a time, mostly at night, up and down the streets and across whatever's between them.
+// the big motorcycles go around in a club, two wide, and the fast ones in twos and threes. those stay on the road (`KIN`).
 // the one in front drives like traffic does (traffic.js) with worse manners, till they see something to cut across. then it's their own line, and drive() in game.js with
 // the same physics you get. everybody else rides that same line a few lengths back. how they look, lean and wheelie is in bikes.js.
 "use strict";
 const RIDERS = (() => {
-  const KIN = ["dirtbike", "dirtbike", "dirtbike", "quad", "quad"], packs = [], thrown = []; let wait = 9, on = true;
+  // who rides together. most: how many of that kind can be out at once. gap: seconds till the next bunch. wide: how far off the middle they sit. gait: how fast next to what the road says. road: they stay on it. pop: front wheel up
+  const KIN = {
+    dirt: { of: ["dirtbike", "dirtbike", "dirtbike", "quad", "quad", "minibike"], n: () => 1 + Math.min(4, Math.floor(rand(1, late() ? 4.4 : 3))), most: 4, gap: () => late() ? rand(12, 35) : rand(35, 90), wide: 1, gait: 1.15, pop: 1, wait: 9 },
+    club: { of: ["possum"], n: () => 3 + Math.floor(Math.random() * 4), most: 3, gap: () => rand(20, 50), wide: 1, gait: 0.95, road: 1, wait: 3 },
+    fast: { of: ["badidea"], n: () => 2 + Math.floor(Math.random() * 2), most: 2, gap: () => rand(20, 50), wide: 0.8, gait: 1.7, road: 1, pop: 1, wait: 14 },
+  }, packs = [], thrown = []; let on = true;
   const fwd = a => [Math.sin(a), -Math.cos(a)], late = () => env.hour > 20.8 || env.hour < 4, home = GAME.KEPT[0][2];
   const YARD = 42;      // ryan spent all fall on that yard. they go around
 
@@ -65,32 +71,33 @@ const RIDERS = (() => {
     steer(v, q[0] - (q[1] - r[1]) / l * o, q[1] + (q[0] - r[0]) / l * o, want, dt); return true;
   }
   // lost them. go home, or start your own
-  function stray(v) { const p = v.pack; if (p) { p.l = p.l.filter(q => q !== v); v.pack = null; } v.trip = null; v.still = 0; if (!NPC.rejoin(v, true)) NPC.rejoin(v); if (v.mode === "lane") { const n = pack([v]); n.trip = 20; } return true; }
+  function stray(v) { const p = v.pack; if (p) { p.l = p.l.filter(q => q !== v); v.pack = null; } v.trip = null; v.still = 0; if (!NPC.rejoin(v, true)) NPC.rejoin(v); if (v.mode === "lane") { const n = pack([v], p ? p.kin : KIN.dirt); if (!n.kin.road) n.trip = 20; } return true; }
 
   // ---------------------------------------------------------------- packs
-  function pack(l) { const p = { l, lead: l[0], crumbs: [], cut: 0, wide: 1, trip: rand(5, 13), rest: () => rand(9, 26), pop: rand(3, 8) }; l.forEach((v, i) => { v.pack = p; v.slot = i; v.wild = 1; }); packs.push(p); return p; }
-  function rider(type) { const v = makeVehicle(type, 0, 0, 0, { mode: "lane", driver: 1, temper: rand(0.86, 1), lock: 0, wild: 1 }); v.who = Object.assign(makePerson(0, 0), { who: pick(DRESS) }); return v; }
-  const DRESS = ["tee", "tee", "gym", "gym", "overall", "stripes", "long", "jeans", "shorts"];      // nobody rides in their church clothes
-  function spawn() {
+  function pack(l, kin) { const p = { l, lead: l[0], crumbs: [], cut: 0, wide: 1, kin, trip: kin.road ? Infinity : rand(5, 13), rest: () => kin.road ? Infinity : rand(9, 26), pop: rand(3, 8) }; l.forEach((v, i) => { v.pack = p; v.slot = i; v.wild = 1; v.gait = kin.gait; }); packs.push(p); return p; }
+  function rider(type, gait) { const v = makeVehicle(type, 0, 0, 0, { mode: "lane", driver: 1, temper: rand(0.86, 1), lock: 0, wild: 1, gait }); return v; }
+  function spawn(kin = KIN.dirt) {
     const lo = env.camMode >= 2 ? 130 : 110; for (let k = 0; k < 6; k++) {
       const q = Math.random() * TAU, D = rand(lo, 300), x = car.x + Math.cos(q) * D, y = car.y + Math.sin(q) * D, l = query(x - 45, y - 45, x + 45, y + 45, "roads").filter(r => NPC.carOK(r) && r.c > 1 && r.c < 7), o = []; for (const r of l) for (let i = 0; i + 1 < r.p.length / 2; i++) if (Math.hypot(r.p[2 * i + 2] - r.p[2 * i], r.p[2 * i + 3] - r.p[2 * i + 1]) >= 26 && Math.hypot(r.p[2 * i] - x, r.p[2 * i + 1] - y) < 160) o.push([r, i]);      // somewhere straight enough to line up in. most pieces of a road are short, there's a lot of bends
       if (!o.length) continue; const [r, i] = pick(o), d = r.o || Math.random() < 0.5 ? 1 : -1, at = d > 0 ? i : i + 1, [ux, uy, L] = NPC.segDir(r, at, d); if (L < 26 || r.z && Math.max(r.z[i], r.z[i + 1]) > 0.3) continue;
-      const n = 1 + Math.min(4, Math.floor(rand(1, late() ? 4.4 : 3))), g = [], t0 = rand(22, L - 2); const px = r.p[2 * at] + ux * t0, py = r.p[2 * at + 1] + uy * t0; if (((car.x - px) * ux + (car.y - py) * uy) / (Math.hypot(car.x - px, car.y - py) || 1) < 0.2) continue;      // headed your way
-      for (let j = 0; j < n && t0 - j * 5.5 > 1; j++) { const v = rider(pick(KIN)); NPC.send(v, r, at, d, t0 - j * 5.5); if (!NPC.hiddenSpot(v.x, v.y, 6) || NPC.near(v.x, v.y, 9).some(o => !o.isPed)) { g.length = 0; break; } v.vx = ux * v.v; v.vy = uy * v.v; v.speedF = v.v; g.push(v); } if (g.length < 2) continue;
-      cars.push(...g); g.slice(1).forEach(v => { v.mode = "free"; v.trip = "tail"; }); const p = pack(g); for (let j = (g.length - 1) * 5 + 3; j >= 0; j--) p.crumbs.push([g[0].x - ux * j, g[0].y - uy * j, 0, g[0].v]); return p;
+      const n = kin.n(), g = [], t0 = rand(kin.road ? Math.max(22, L * 0.7) : 22, L - 2); const px = r.p[2 * at] + ux * t0, py = r.p[2 * at + 1] + uy * t0; if (((car.x - px) * ux + (car.y - py) * uy) / (Math.hypot(car.x - px, car.y - py) || 1) < 0.2) continue;      // headed your way
+      for (let j = 0; j < n && t0 - j * 5.5 > 1; j++) { const v = rider(pick(kin.of), kin.gait); NPC.send(v, r, at, d, t0 - j * 5.5); if (!NPC.hiddenSpot(v.x, v.y, 6) || NPC.near(v.x, v.y, 9).some(o => !o.isPed)) { g.length = 0; break; } v.vx = ux * v.v; v.vy = uy * v.v; v.speedF = v.v; g.push(v); } if (g.length < 2) continue;
+      cars.push(...g); g.slice(1).forEach(v => { v.mode = "free"; v.trip = "tail"; }); const p = pack(g, kin); for (let j = (g.length - 1) * 5 + 3; j >= 0; j--) p.crumbs.push([g[0].x - ux * j, g[0].y - uy * j, 0, g[0].v]); return p;
     }
   }
+  let solo = 4;      // the fast ones in regular traffic show off too
   const gone = v => v.gone || v.dead || !v.driver || v === car || !cars.includes(v);
   function step(dt) {
-    fly(dt); if ((wait -= dt) < 0) { wait = 1.2; if (on && packs.reduce((s, p) => s + p.l.length, 0) < 4 && (env.trafficMul ?? 1) > 0 && !(env.rain > 0.5)) { const p = spawn(); if (p) wait = late() ? rand(12, 35) : rand(35, 90); } }
+    fly(dt); if ((solo -= dt) < 0) { solo = rand(2, 6); const l = cars.filter(v => v.type === "badidea" && v.mode === "lane" && !v.pack && v !== car && v.nuts === "late" && v.v > 7 && v.v < 24 && Math.abs(v.wheel || 0) < 0.03 && !v.brake); if (l.length) pick(l).pop = rand(1, 3); }
+    if (on && (env.trafficMul ?? 1) > 0 && !(env.rain > 0.5)) for (const k in KIN) { const q = KIN[k]; if ((q.wait -= dt) > 0) continue; q.wait = 1.2; if (packs.reduce((s, p) => s + (p.kin === q ? p.l.length : 0), 0) < q.most && spawn(q)) q.wait = q.gap(); }
     for (let n = packs.length - 1; n >= 0; n--) {
       const p = packs[n]; p.l = p.l.filter(v => { if (!gone(v)) return true; v.pack = null; v.trip = null; v.wild = 0; return false; }); if (!p.l.length) { packs.splice(n, 1); continue; }
       const far = p.l.every(v => Math.hypot(v.x - car.x, v.y - car.y) > 430); if (far && p.l.every(v => NPC.hiddenSpot(v.x, v.y, 6))) { for (const v of p.l) { const i = cars.indexOf(v); if (i >= 0) cars.splice(i, 1); } packs.splice(n, 1); continue; }
       if (p.l[0] !== p.lead) { p.lead = p.l[0]; p.l.forEach((v, i) => { v.slot = i; }); const L = p.lead; if (L.trip === "tail") { L.trip = null; if (!NPC.rejoin(L, true)) NPC.rejoin(L); } }
-      const L = p.lead, C = p.crumbs, e = C[C.length - 1], sp = Math.hypot(L.vx, L.vy); if (!e || Math.hypot(L.x - e[0], L.y - e[1]) > 1) { C.push([L.x, L.y, L.z, sp]); if (C.length > 170) { C.splice(0, 20); p.cut += 20; } } p.wide += ((L.trip ? 1.7 : 1) - p.wide) * Math.min(1, dt * 0.6);
+      const L = p.lead, C = p.crumbs, e = C[C.length - 1], sp = Math.hypot(L.vx, L.vy); if (!e || Math.hypot(L.x - e[0], L.y - e[1]) > 1) { C.push([L.x, L.y, L.z, sp]); if (C.length > 170) { C.splice(0, 20); p.cut += 20; } } p.wide += ((L.trip ? 1.7 : p.kin.wide) - p.wide) * Math.min(1, dt * 0.6);
       if (L.mode === "lane" && (p.trip -= dt) < 0) { p.trip = 0.7; if (sp > 4 && !L.inside && !L.around && !L.flip && Math.hypot(L.x - car.x, L.y - car.y) < 320) { const T = plan(L); if (T) { L.mode = "free"; L.trip = T; L.idle = 0; L.speedF = sp; L.stopS = undefined; L.still = 0; } } }
       // showing off
-      if ((p.pop -= dt) < 0) { p.pop = rand(3, 9); const v = pick(p.l), s = Math.hypot(v.vx, v.vy); if (s > 6 && s < 21 && Math.abs(v.av || 0) < 0.12 && !(v.trip && v.trip.P && v.trip.V[v.trip.i] < 12)) v.pop = rand(1.6, 5); }
+      if (p.kin.pop && (p.pop -= dt) < 0) { p.pop = rand(3, 9); const v = pick(p.l), s = Math.hypot(v.vx, v.vy); if (s > 6 && s < 21 && Math.abs(v.av || 0) < 0.12 && !(v.trip && v.trip.P && v.trip.V[v.trip.i] < 12)) v.pop = rand(1.6, 5); }
     }
   }
 
