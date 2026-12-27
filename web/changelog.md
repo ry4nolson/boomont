@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- blood on the screen when you're hurt. the more there is, the worse off you are, and it stays till you get patched up or eat something. it keeps to the edges so you can still see the road. the health bar under the little map's bigger too, with a heart on it.
 - aaron and anybody else with a big jacket or a big belly puts their hands on their hips now. crossing their arms went right through them.
 - people crossing their arms look like people now. their hands used to stick straight out like flippers. aaron's face doesn't glow in the sun anymore either.
 - june bugs. the little round old ones with the motor in the back. they come in all the old colors, they're not in any hurry, and when one's hurt it smokes from the wrong end. steal one.

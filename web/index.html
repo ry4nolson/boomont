@@ -87,9 +87,10 @@ if ("standalone" in navigator) {
 
   #bl { position: absolute; left: calc(24px + var(--sl)); bottom: calc(22px + var(--sb)); width: 236px; }
   #radar { display: block; width: 236px; height: 168px; border-radius: 6px 6px 0 0; box-shadow: 0 0 0 2px rgba(0,0,0,.6); }
-  #vitals { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; background: rgba(0,0,0,.6); padding: 4px 3px; border-radius: 0 0 6px 6px; box-shadow: 0 0 0 2px rgba(0,0,0,.6); }
-  #vitals i { display: block; height: 8px; background: rgba(255,255,255,.14); } #vitals b { display: block; height: 100%; transition: width .18s; }
-  #hp { background: #7fc462; } #ap { background: #5c9fe0; } #vitals.low #hp { background: var(--bad); }
+  #vitals { display: flex; align-items: center; gap: 5px; background: rgba(0,0,0,.6); padding: 4px 5px 4px 6px; border-radius: 0 0 6px 6px; box-shadow: 0 0 0 2px rgba(0,0,0,.6); --hp: #7fc462; }
+  #vitals i { display: block; flex: 2; height: 14px; border-radius: 2px; overflow: hidden; background: rgba(255,255,255,.16); } #vitals #vest { flex: 1; } #vitals b { display: block; height: 100%; transition: width .18s; } #vitals svg { flex: none; width: 19px; height: 17px; fill: var(--hp); } body.touch #vitals i { height: 19px; } body.touch #vitals svg { width: 25px; height: 23px; }
+  #hp { background: var(--hp); } #ap { background: #5c9fe0; } #vitals.half { --hp: var(--sodium); } #vitals.low { --hp: var(--bad); } #vitals.low svg { animation: beat .8s ease-in-out infinite; } @keyframes beat { 30% { transform: scale(1.28); } 60% { transform: none; } }
+  #gore { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .3s; } body:is(.cine, .lap) #gore { opacity: 0; }
   #street { position: absolute; left: 252px; bottom: 0; white-space: nowrap; font-size: 23px; font-weight: 800; }
 
   #speedo { position: absolute; right: calc(24px + var(--sr)); bottom: calc(20px + var(--sb)); text-align: right; line-height: 1; }
@@ -236,11 +237,12 @@ if ("standalone" in navigator) {
 <body>
 <div id="gl"></div>
 <div id="hud" hidden>
+  <canvas id="gore" hidden></canvas>
   <div id="tags"></div>
   <div id="help"><b>wasd</b> move or drive<br><b>e</b> get in, get out<br><b>space</b> handbrake, or jump<br><b>mouse</b> drag to look<br><b>- and +</b> zoom<br><b>v</b> camera<br><b>m</b> map<br><b>r</b> radio<br><b>p</b> everything else</div>
   <div id="top"><div id="score" hidden></div><div id="timer" hidden></div><div id="meter" hidden><span id="ml"></span><i><b id="mb"></b></i></div></div>
   <div id="tr"><div id="stars"></div><div id="cash">$0</div><div id="cashd"></div><div id="gun"></div><div id="clock"></div><div id="fps" hidden></div></div>
-  <div id="bl"><canvas id="radar"></canvas><div id="vitals"><i><b id="hp"></b></i><i><b id="ap"></b></i></div><div id="street"></div></div>
+  <div id="bl"><canvas id="radar"></canvas><div id="vitals"><svg viewBox="0 0 24 22"><path d="M12 21 2.6 11.6A5.9 5.9 0 0 1 11 3.3l1 1 1-1a5.9 5.9 0 0 1 8.4 8.3z"/></svg><i><b id="hp"></b></i><i id="vest" hidden><b id="ap"></b></i></div><div id="street"></div></div>
   <div id="preview" hidden></div>
   <div id="station"></div><div id="carname"></div>
   <div id="speedo" hidden><span id="mph">0</span><small>mph</small><div id="cb"><div id="carhp"></div></div></div>
@@ -408,6 +410,7 @@ const LOAD = (() => {
 <script src="tags.js"></script>
 <script src="hud.js"></script>
 <script src="pops.js"></script>
+<script src="gore.js"></script>
 <script src="missions.js"></script>
 <script src="nudge.js"></script>
 <script src="guide.js"></script>
