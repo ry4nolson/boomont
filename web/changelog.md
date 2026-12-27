@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 27, 2026
+
+- buildings look a lot better up close. houses have real board siding, gutters, meters, window units and porch lights. stores have frames in the windows. churches got big stained glass and cut stone, apartments got real railings, and gas pumps look like gas pumps.
+
 ## december 26, 2026
 
 - food trucks. can't believe we forgot. tacos el cuñado on conked out, gumbo from boil advisory, brisket from meat sweats, snow cones from cold front, and the wurst idea downtown till 3 in the morning. pull up and eat. the taco people's old green truck is sitting right there too, and nobody's watching it.
