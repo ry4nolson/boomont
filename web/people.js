@@ -122,7 +122,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   // aimed it's up at their eyes, not aimed it points at the ground out in front of them. guns.js puts the gun in the right hand, this puts the hands where the gun needs them
   const HOLD = { pistol: { up: [0, 0.03, 0.47], down: [0, -0.3, 0.33], dip: 0.75, turn: 0 }, smg: { up: [0.05, -0.04, 0.36], down: [0.05, -0.2, 0.32], dip: 0.65, turn: 0.42, fore: 0.17, low: 0.004 }, shotgun: { up: [0.05, -0.03, 0.43], down: [0.05, -0.24, 0.36], dip: 0.65, turn: 0.55, fore: 0.36, low: -0.004 } };
   // both hands over the bar of whatever they're pushing. how far ahead, how high and how far apart, in meters
-  const BAR = { cart: [0.45, 1.02, 0.19], mower: [0.45, 1.02, 0.19] };
+  const BAR = { cart: [0.45, 1, 0.19], mower: [0.48, 0.98, 0.14] };
   function shove(p, P) {
     const J = P.J, s = 1.08 * (p.tall || 1), [z, y, x] = BAR[p.push.k] || BAR.cart, len = (i, j) => dist3(J, i * 3, j * 3), c = Math.sin(0.75), d = Math.cos(0.75);
     for (const [b, k] of [[6, 1], [11, -1]]) {
