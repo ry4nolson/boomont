@@ -981,7 +981,8 @@ ryan drove around town with the camera on and called out what was missing. it's 
 `web/flags.js` is everything flat with a picture on it. it's all one small sheet (`CELL` says where each picture is, `ART` draws it) and one material, so a block full of flags is one draw call.
 
 - nobody places the regular ones. police, schools, banks, gas stations and so on get poles out front, about one house in seven flies one off the porch, and a few houses are for sale by ream ass realty. `layout` works that out once, and stays away from the houses somebody built by hand.
-- `GIANT` is the two huge ones, `BOARDS` is the billboards, `DEAL` is the pennants at the car lot. those are by hand.
+- `GIANT` is the two huge ones, `BOARDS` is the billboards, `DEAL` is the pennants at the car lots. those are by hand.
+- every car dealership is dogass. one company bought all of them. anything with the kind `shop:car` in map.json gets the name by itself, `tools/dogass.py` put two of the three there. the tall signs are `DOGASS`, by hand too. that name's cut out of the picture of all the wall signs (`named` in world.js), because the picture for tall signs is full.
 - the waving is `o.flag` in shaders.js. a corner that moves has 2 plus how many meters it swings for its red and how late it is for its green, so nothing gets worked out in javascript.
 
 `web/tall.js` is the water towers. `TOWERS` is where: x, y, what kind (`legs`, `ball` or `tin`), which way the name faces, and which picture in `CELL` is painted on it if it isn't boomont's. a town gets its own by having the same kind of list called `towers` on its map. far.js draws a cheap one from the same rings, so you can see it from across town. hit a leg hard enough and the whole thing comes down.
@@ -1039,7 +1040,9 @@ jessica and mary are sara's model with different hair, clothes and shape. `pytho
 
 monica's the dispatcher on the radio, out of meshy. pull.js with `SIZE=2048`, locals.py, pack.mjs, with near 8000, far 2000, face 2, uv 8 in odd.json. meshy can't spell, so "Christmas" gets painted on the sweatshirt by `PRINT` in locals.py, straight on from the front. the rig has extra bones halfway down the arms and legs (`Bone_027` and friends), and `skin` in odd.json says which of ours each one goes with. miss one and that piece of arm sticks to the ribs.
 
-hunter and traci are out of meshy too, same steps and same numbers as monica, plus `tall` in odd.json: 1.85 for hunter with the hat on, 1.575 for traci, who's 5'2. the shirts are `PRINT` again, in color this time. traci's only in town, that's the `"town": 1`.
+hunter and traci are out of meshy too, same steps and same numbers as monica, plus `tall` in odd.json: 1.85 for hunter with the hat on, 1.575 for traci, who's 5'2. the shirts are `PRINT` again, in color this time. traci's only in town, that's the `"town": 1`. names in `SOFT` in locals.py get less shading painted on the face, and their picture gets cleaned up off the full size one so there's no dark streaks.
+
+everybody gets some light bounced back up off the ground in the daytime (`o.folk` in shaders.js). take it out and the whole town has a beard at noon. it's off at night, faces were fine there.
 
 sara's purse is `web/purse.js`. `OWN` says who carries one. punch swings it, slower than a fist, and it gets everybody in front of you. after dark it throws spots of light on the ground. `CHAIR` is where she sits at HELL, `raise` builds the chair and the backup purses, and `lounge` is how she sits. run `node tools/pursecheck.js` after touching any of it.
 

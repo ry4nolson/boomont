@@ -7,6 +7,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 26, 2026
 
 - go see a movie. bollywood theatres is by the mall and kinseltown theatres is out by i-10. stop out front, two hours go by, and you feel fine after. badisons is open on downleaux too, with a big patio and a guy who knows four songs.
+- every car dealership in town is dogass now. one company bought all of them. there's one by parkfail, one on the i-10 feeder and the trucks are out on minor. look for the tall red sign.
+- faces don't go black under the nose and chin in the daytime anymore. half the town looked like it had a beard.
 - the game's doing a lot less math for stuff that isn't moving, so phones have an easier time of it.
 - hunter's in. santa cowboy hat, "409 the curse lives" on the shirt. play as hunter, or go say hey over by raunchy park.
 - traci's in town too, over on mlk. say hey.
