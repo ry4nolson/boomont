@@ -8,7 +8,7 @@ const GOTH = (() => {
     ["yes. i'm hot.", "everybody asks. nobody brings a fan."],
     ["the shirt? it's a band.", "it says boomont.", "you've got to kind of squint."],
     ["there's four stores left in there.", "two of them are the same store."],
-    ["i'm not sad. this is just my face.", "i'm having a great day, actually."],
+    ["people think i'm sad.", "i'm having a great day. i got a pretzel."],
     ["these boots weigh nine pounds.", "each. i've jumped a curb in them once."],
     ["i don't burn. i've been outside for an hour.", "ok i burn a little."],
     ["my favorite color? black.", "second favorite's that sky right before it floods."],
@@ -20,9 +20,10 @@ const GOTH = (() => {
   const DARK = [["finally. my time.", "the mosquitoes think so too."], ["see? now i match."]], WET = [["now THIS is weather.", "i've been waiting all week."], ["everybody else ran inside.", "cowards."]];
   let her = null, t = 0, play = null, rest = 0, bag = [], lx = 0, ly = 0, jump = 0, met = 0; const D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), here = () => her && people.includes(her) && !her.down;
   const drop = () => { const i = her ? people.indexOf(her) : -1; if (i >= 0 && !her.down) people.splice(i, 1); her = null; play = null; };
+  const deal = l => l.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]);
   function bit() {
-    if (!met) { met = 1; return BITS[0]; } if (env.rain > 0.3 && Math.random() < 0.6) return pick(WET); if ((env.hour > 20 || env.hour < 6) && Math.random() < 0.4) return pick(DARK);
-    if (!bag.length) bag = BITS.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]); return bag.pop();
+    if (!met) { met = 1; bag = deal(BITS.slice(1)); return BITS[0]; } if (env.rain > 0.3 && Math.random() < 0.6) return pick(WET); if ((env.hour > 20 || env.hour < 6) && Math.random() < 0.4) return pick(DARK);
+    if (!bag.length) bag = deal(BITS); return bag.pop();
   }
   hooks.ready.push(() => FOLK.lend(WHO.who, WHO.sub, () => SPOT));      // her body comes down when you get close (people.js)
   hooks.step.push(dt => {
