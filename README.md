@@ -218,6 +218,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
+- `bumholds.js` bumholds, the onion ring place. all 17 of them
 - `crawdad.js` the crawfish guy and his stand
 - `plaza.js` pretty flat skate plaza, downtown
 - `hydrant.js` hot flash, the giant leopard print fire hydrant downtown
@@ -714,7 +715,7 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 ## tacos and car washes
 
-`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells), famished hamish's or an awful house, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
+`web/perks.js`. an orange t on the map is tacos (hyena's and both taco smells), famished hamish's, an awful house or a bumholds, a blue w is a car wash. they work with cops on or off. off, it's free. on, it's $12 and $10.
 
 - the crawfish guy (`web/crawdad.js`) is a food place with a person. he's on 11th hour from 8 in the morning to 9:30 at night, and if you run him off nobody's selling. same $12, same two minutes. he's made up, no name. his signs are in the picture of tall signs, and they're painted `[1.02, 1.02, 1.02]` because anything over 1 on a sign means don't light it up at night. he's in `PAINT` and not `LOOK` (places.js) on purpose: the picture of tall signs is full, and one more in `LOOK` knocks out every small sign, the hoops ones too. new food place: push one into `GAME.places` with `go: PERKS.eat`, `what` and `said`.
 - tacos: full health, and for two minutes you run about half again as fast and hits take 40% less. pull up in the car or walk up.
@@ -722,6 +723,19 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 - HELL on wheels is one you drive through. the map had it as a solid building, so `sortOut` in builds.js opens it up. suds & duds you just stop at.
 
 a place with a `go` in `GAME.places` runs that when you're on it, and whatever text it gives back is the hint. `node tools/perkcheck.js` tests all of it in about ten seconds.
+
+## bumholds
+
+`web/bumholds.js`. the onion ring place. there's 17, about where the real map has that kind of place, and how many there are is the joke. ryan named it, and the burger (mackydeeznutz). the name's in one spot, `NAME`, and every sign, the map and the food text come from there. the big letters shrink to fit.
+
+- keep it looking like nobody else. purple and cream, square letters, an onion ring on a pole. no arches, no red with yellow, no clown, no real menu names. the jokes aren't about who works there.
+- it's one building drawn 17 times (`shapes`), and one 512 by 384 picture for all the little signs. the big letters and the rings are shapes, so they don't cost a picture.
+- `SITES` is where they go, which way each one looks, and how the others say where it is. `old` means the real map had a building there with its own lot, so that one gets swapped. the rest get a lot, a lane all the way around and a driveway to the closest street. the spots on cardinger, minor, mlk, conked out and in most of the towns are ours, that part of the real street isn't in the game.
+- one with a `town` goes up when the town does (`arrive` in towns.js).
+- eating is the same deal as tacos. the ice cream machine only works at one of them (`works`), and half the time the others tell you which. that one lasts four minutes, then it breaks and it's a different one.
+- the names and markers aren't on the big map till you zoom in, or 17 of them would push everybody else off.
+
+`node tools/bumcheck.js` goes to all 17, makes sure nothing's in the way, and eats. about 40 seconds. picture: `plans/bumholds.jpg`.
 
 ## the shack
 
@@ -954,7 +968,9 @@ lil' woozy's is on the end of a strip on felon, and poor decisions is a two stor
 
 all of it's `web/brawl.js`. who you fight and how hard they hit is `FOES`, the spots are `BARS`. anybody in the lot has `p.brawl`, and `hurt` in game.js turns them back into a regular person first, so guns and cars work like always. it's only on your screen, friends don't see your fight. `node tools/brawlcheck.js` watches one at both bars, wins five, loses one on purpose and scares everybody off, in under a minute. picture: `plans/bar-fights.jpg`.
 
-how it looks is `web/fists.js`, all worked out, no clips. put `stance` on somebody and they square up: one foot forward, hands by their chin, and each foot stays where it is on the ground till it's time to step. `blow` picks the punch (0 jab, 1 cross, 2 hook, 3 uppercut) and `BLOWS` is what each one does to the hips, chest and knees. `mark` is who they're fighting, that's how the fist knows where to go. getting hit is a spring, `took` is which punch it was, so the head goes the right way. your punches land when your fist gets there, not when you hit the button. a character with a ponytail gave their left fingers' bone to it, so `spare` in people.js gives those fingers the left toes' one, or they can't make a fist.
+how it looks is `web/fists.js`, all worked out, no clips. put `stance` on somebody and they square up: one foot forward, hands by their chin, and each foot stays where it is on the ground till it's time to step. `blow` picks the punch (0 jab, 1 cross, 2 hook, 3 uppercut) and `BLOWS` is what each one does to the hips, chest and knees. `mark` is who they're fighting, that's how the fist knows where to go. getting hit is a spring, `took` is which punch it was, so the head goes the right way. your punches land when your fist gets there, not when you hit the button. a character with a ponytail gave their left fingers' bone to it, so `spare` in people.js gives those fingers the left toes' one, or they can't make a fist. that's only for the split second before the real ones show up: everybody's hands are stuck open, so once they're squared up `HELD.fists` in guns.js folds them away and puts a modeled fist on each wrist, in their own color.
+
+knocked out is `floor`, in there too. `ko` is the punch that did it: a hook spins them, an uppercut picks them up. they land flat, and getting back up is three poses (sit up, feet under you, stand) that take `UP` seconds.
 
 calder west of old town (it's "colder" in the game) is built to look like the real one: one skinny lane each way, no curb, big oaks reaching over from both sides, a wall of vines and brush, then shops, then somebody's back fence, then woods again. `tools/calder.py` makes the road skinny, it runs after `loop.py`. the piece by the light at downleaux stays wide and the curb quits right after it. any road with `back` on it gets this treatment, and the two numbers say how far down calder each end is, in meters from the east. everything growing on it is in `web/calder.js`, in lists that go by that distance: `BRUSH`, `OAKS`, `FENCES`, `MYRTLE`. it stays out of driveways, side streets and lots by itself. the shops with the shingles, the white building with the porches, the red and white tower behind scratch-off city and the barriers on the little bridge are in there too. what's where along it is our guess. picture: `plans/calder.jpg`
 

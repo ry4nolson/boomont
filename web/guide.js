@@ -110,11 +110,21 @@ const GUIDE = (() => {
   const TURN = { 1: "M4 22V12a4 4 0 0 1 4-4h7V2l8 8-8 8v-6H9v10z", "-1": "M20 22V12a4 4 0 0 0-4-4H9V2l-8 8 8 8v-6h6v10z", 0: "M18 22V9A6 6 0 0 0 6 9v4H1l7 8 7-8h-5V9a2 2 0 0 1 4 0v13z" };
   function say(way, a, b) { const to = HUD.going, k = way + a + "|" + b + "|" + to; if (k === said) return; said = k; words[2].textContent = to && "to " + to; arrow.setAttribute("d", TURN[way]); words[0].textContent = a; words[1].textContent = b; }
   // monica, the map, the clock and the touch buttons share the screen with it. where they are right now, checked a few times a second
-  let boxes = [], boxT = 0, slid = 0, tw = 150, th = 30; const crowd = dt => { if ((boxT -= dt) > 0) return; boxT = 0.15; boxes = [...$("low").children].filter(e => e.id !== "toast" || e.classList.contains("on")).concat($("timer"), $("meter"), $("tr"), $("radar"), $("street"), $("exit"), $("gun"), $("speedo"), touch.on ? [...$("tc").querySelectorAll("button")] : []).map(e => e.getBoundingClientRect()).filter(b => b.width && b.height); };
-  // the closest spot straight up or down from y that nothing else is using. null if there isn't one, then it stays off the screen
-  function room(x, y, w, h) {
-    const near = boxes.filter(b => x + w > b.left && x - w < b.right), free = y => y > h + 4 && y < innerHeight - 4 && !near.some(b => y > b.top - 3 && y - h < b.bottom + 3); if (free(y)) return y;
-    let best = null, d = 1e9; for (const b of near) for (const q of [b.top - 6, b.bottom + h + 6]) if (free(q) && Math.abs(q - y) < d) { d = Math.abs(q - y); best = q; } return best;
+  let boxes = [], boxT = 0, slid = 0, over = 0, tw = 150, th = 30; const crowd = dt => { if ((boxT -= dt) > 0) return; boxT = 0.15; boxes = [...$("low").children].filter(e => e.id !== "toast" || e.classList.contains("on")).concat($("timer"), $("meter"), $("tr"), $("radar"), $("street"), $("exit"), $("gun"), $("speedo"), touch.on ? [...$("tc").querySelectorAll("button")] : []).map(e => e.getBoundingClientRect()).filter(b => b.width && b.height); };
+  // your own car's in the way too, when the camera's behind it. where it is on the screen this frame
+  function me() {
+    if (env.camMode === 4 && car !== player) return null; const s = Math.sin(car.a), c = Math.cos(car.a), L = car.isPed ? 0.7 : car.len / 2, B = car.isPed ? 0.6 : car.wid / 2, T = car.isPed ? 1.9 : car.spec.ht || 1.5, b = { left: 1e9, top: 1e9, right: -1e9, bottom: -1e9 };
+    for (const f of [-L, L]) for (const r of [-B, B]) for (const h of [0, T]) { const [x, y, front] = R3.project(car.x + s * f + c * r, car.y - c * f + s * r, (car.z || 0) + h); if (!front) return null; b.left = Math.min(b.left, x); b.right = Math.max(b.right, x); b.top = Math.min(b.top, y); b.bottom = Math.max(b.bottom, y); } return b;
+  }
+  // the closest spot nothing else is using. straight up or down from the turn is best, and if that's a long way off it slides sideways past whatever's in the way, like the buttons on a phone held upright.
+  // [x, y], or null if there isn't one, then it stays off the screen. was is how far over it is now, so it doesn't hop back and forth
+  function room(x, y, w, h, own, was) {
+    const all = own ? boxes.concat(own) : boxes, xs = [x], lo = w, hi = innerWidth - w; for (const b of all) if (b.top < y + 60 && b.bottom > y - h - 60) xs.push(b.left - w - 3, b.right + w + 3); let best = null, d = 1e9;
+    for (const X of xs) {
+      if (X !== x && (X < lo || X > hi)) continue; const near = all.filter(b => X + w > b.left && X - w < b.right), free = y => y > h + 4 && y < innerHeight - 4 && !near.some(b => y > b.top - 3 && y - h < b.bottom + 3);
+      for (const q of free(y) ? [y] : near.flatMap(b => [b.top - 6, b.bottom + h + 6])) { const n = Math.abs(q - y) + Math.abs(X - x) * 0.8 + Math.abs(X - x - was) * 0.25 + (own && q > own.top ? 40 : 0); if (n < d && free(q)) { d = n; best = [X, q]; } }
+    }
+    return best;
   }
   // runs after the picture's drawn, same as the names over people's heads
   function sign(dt) {
@@ -124,11 +134,11 @@ const GUIDE = (() => {
       const ahead = low ? 45 : Math.min(innerWidth, innerHeight) * 0.3 / scale;
       if (lost > 0.5) { q = [car.x + Math.sin(car.a) * Math.min(ahead, 26), car.y - Math.cos(car.a) * Math.min(ahead, 26), car.z || 0]; say(0, "turn around", ""); }
       else { const t = P.turns.find(t => t.s > s0 - 2), d = t && t.s - s0; if (t && d < Math.max(t.exit ? 800 : CALL, sp * 11)) { const ft = d * 3.281; q = spot(Math.min(t.s, s0 + ahead)); say(t.way, t.way ? t.to || (t.way > 0 ? "right" : "left") : "u-turn", ft < 90 ? "" : ft < 1000 ? Math.round(ft / 50) * 50 + " ft" : (ft / 5280).toFixed(1) + " mi"); } }
-      on = !!q; if (on) { const [x, y, front] = R3.project(q[0], q[1], q[2] + (low ? 3.2 : 0)), w = (tw = tag.offsetWidth || tw) / 2 + 8; on = front && x > -40 && x < innerWidth + 40 && y > 0 && y < innerHeight; if (on) { const X = clamp(x, w, innerWidth - w), H = th = tag.offsetHeight || th, y0 = Math.max(H + 6, y), at = room(X, y0, w, H), to = at === null ? slid : at - y0; on = at !== null; slid = tag.hidden ? to : slid + (to - slid) * Math.min(1, dt * 10); const Y = y0 + slid;
-        tag.style.transform = `translate(${X.toFixed(1)}px, ${Y.toFixed(1)}px) translate(-50%, -100%)`; const r = low ? 0 : Math.round((lost > 0.5 ? car.a : head) * 180 / Math.PI / 5) * 5; if (r !== turned) { turned = r; arrow.parentNode.style.transform = r ? `rotate(${r}deg)` : ""; }      // up top north is always up, so the arrow turns to match the line
+      on = !!q; if (on) { const [x, y, front] = R3.project(q[0], q[1], q[2] + (low ? 3.2 : 0)), w = (tw = tag.offsetWidth || tw) / 2 + 8; on = front && x > -40 && x < innerWidth + 40 && y > 0 && y < innerHeight; if (on) { const X = clamp(x, w, innerWidth - w), H = th = tag.offsetHeight || th, y0 = Math.max(H + 6, y), at = room(X, y0, w, H, low ? me() : null, tag.hidden ? 0 : over), [tx, ty] = at ? [at[0] - X, at[1] - y0] : [over, slid], k = tag.hidden ? 1 : Math.min(1, dt * 10); on = !!at; slid += (ty - slid) * k; over += (tx - over) * k; const Y = y0 + slid;
+        tag.style.transform = `translate(${(X + over).toFixed(1)}px, ${Y.toFixed(1)}px) translate(-50%, -100%)`; const r = low ? 0 : Math.round((lost > 0.5 ? car.a : head) * 180 / Math.PI / 5) * 5; if (r !== turned) { turned = r; arrow.parentNode.style.transform = r ? `rotate(${r}deg)` : ""; }      // up top north is always up, so the arrow turns to match the line
         if (!spin) tag.style.color = spin = ORANGE; } }
     }
     if (tag.hidden === on) tag.hidden = !on;
   }
-  return { sign, get path() { return P; }, get at() { return s0; }, build };
+  return { sign, me, get path() { return P; }, get at() { return s0; }, build };
 })();

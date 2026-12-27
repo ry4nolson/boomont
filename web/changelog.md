@@ -6,11 +6,16 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- trees quit covering your car on the feeder by mlk and other raised roads. and with your phone upright, long street names stop before the menu button instead of running under it.
+- holding your phone upright, the sign for your next turn doesn't sit on top of your car anymore.
+- bumholds. it's onion rings. there's 8 of them in boomont and 9 more out in the towns, because there's always another one up the road. try the mackydeeznutz. the ice cream machine works at exactly one of them, and the other 16 will tell you which.
+- roofs aren't bare anymore. vents, spinners, gas lines, walk pads and a few solar panels, so there's something to look at from straight up. stores come in more colors, and porches have real railings with a light on at night.
 - the gator in porch gator rides with its chin on the tailgate now, looking right at you. it used to disappear as soon as you put it in the truck.
 - buildings look a lot better up close. houses have real board siding, gutters, meters, window units and porch lights. stores have frames in the windows. churches got big stained glass and cut stone, apartments got real railings, and gas pumps look like gas pumps.
 
 ## december 26, 2026
 
+- everybody's got real fists now when they fight, not claws. and when somebody gets knocked out they go down like it, then sit up, get their feet under them and stand. no more popping up like a vampire.
 - the sun goes down when it really does here, so it's dark by 7 right now. and the weather's the real weather. if it's raining outside, it's raining in boomont. fog's new
 - there's a giant fire hydrant downtown, on wall nut and mumbleberry. 24 feet tall, leopard print, named hot flash. it falls over if you hit it hard enough, and then there's water.
 - fights look like fights now. people square up, move their feet and throw jabs, crosses, hooks and uppercuts that actually reach the other guy. get hit and your head goes with it.
