@@ -24,7 +24,7 @@ const TOWNS = (() => {
     return { id: w.id, first: 1e5 * (w.k + 1), bounds: m.bounds, box: m.box, signs: w.t.places || [], tamales: w.t.tamales || [], towers: w.t.towers || [], signals: m.signals.map(s => [s[0], s[1], s[2] + w.C]), ...Object.fromEntries(["roads", "buildings", "water", "rivers", "areas", "rails", "stops", "crossings", "pois"].map(k => [k, m[k]])) };
   }
   // all of it, a piece at a time
-  function* arrive(w, m) { const T = make(w, m); yield; yield* settle(T); for (const f of hooks.arrive) { yield; const g = f(T); if (g && g.next) yield* g; } here.set(w.id, T); }
+  function* arrive(w, m) { const T = make(w, m); if (typeof BUMS !== "undefined") BUMS.build(T); yield; yield* settle(T); for (const f of hooks.arrive) { yield; const g = f(T); if (g && g.next) yield* g; } here.set(w.id, T); }
   function leave(w) { const T = here.get(w.id); if (!T) return; here.delete(w.id); unsettle(T); for (const f of hooks.leave) f(T); }
   const far = (w, x, y) => { const [x0, y0, x1, y1] = w.near.bounds; return Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(y0 - y, 0, y - y1)); };
 
