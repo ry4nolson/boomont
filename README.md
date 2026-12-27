@@ -194,6 +194,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `colossus.js` is the giant coming out of the roof behind the skeleton yard, the skull you park under and the sand worm
 - `photo.js` streams the aerial photos, `yard.js` is the skeleton yard and the house behind it (lights and hats change by month), `bones.js` is the sculpting tools it's made with
 - `render3d.js` lights, camera, weather, particles, the frame itself
+- `bulbs.js` finds where every car's lights are, off the car itself
 - `traffic.js` how traffic drives: routes, lanes, corners, right of way
 - `npc.js` people, and what shows up on the road and when
 - `game.js` driving, walking, guns, cops, shops
@@ -287,6 +288,8 @@ roads carry a second set of coordinates (`rd`) so the shader knows where tires r
 on hot dry afternoons the far end of the road picks up the sky (`uHeat`, road material only, low cameras only). nothing on screen moves, that read as a bug.
 
 lights come in two halves, both in render3d.js. `light` is what lands on the ground, drawn from above into one texture: pools under lamps, low beams (hot stripe, dim spill, longer on the right), tail lights. `glow` is the lamp itself: a small hot lens with a faint halo. use `aim` for anything that points somewhere, so you don't see it from behind or from on top. `haze` is for lit up air. a bare `glow` with a big size turns back into a ball, so don't.
+
+cars don't use either one, they use `bulb`. `web/bulbs.js` measures every car when it's built and finds the real headlights, taillights, blinkers and roof lights by what they're painted with (`P.head`, `P.tail`, `P.amber`, `P.sirenR`, `P.sirenB`), so the glow is on the lamp and leans, bounces and falls off with it. there's nothing to type in for a new car. up close the lamp lights up by itself and `bulb` is only the light around it, far off it turns into a dot. anything red on a car that isn't a light gets `RED`, not `P.tail`, or your tow hooks light up. `node tools/bulbcheck.js` checks all of them in about 10 seconds. picture: `plans/car-lights-before-after.jpg`.
 
 `light` fills two textures at once. `uLM` is how much light, `uLD` is where it comes from (over to the lamp, and how high up it is), averaged over every lamp that reaches there. so a wall facing the lamp is bright, the back of it isn't, and the light stops a little above the lamp. that's why `z` on a lamp matters. `spill` reads `uLM` blurry, for light bouncing off the road and for what a car reflects at night.
 
