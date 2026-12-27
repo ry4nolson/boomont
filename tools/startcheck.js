@@ -34,7 +34,7 @@ function kit() {
     const q = await p.evaluate(() => T.call(0, 0)); if (q.box) await tap(...mid(q.box)); await p.evaluate(() => T.stay(0, 6)); say("stop and tap it and you've got the job", (await look()).on, (await look()).on); await quit();
     // rolling through a circle, then stopping in it
     const roll = await p.evaluate(() => { const l = []; for (const d of MISSIONS.list) { T.sit(d.at.x, d.at.y, 0, 3, 12); if (T.on()) l.push(d.id); T.quit(); T.sit(d.at.x, d.at.y, 0, 0, 30); if (T.on()) l.push(d.id + " stopped"); T.quit(); } return l; }); say("going through a circle never starts one, stopped or not", !roll.length, roll.join(", "));
-    const pull = await p.evaluate(() => { const d = MISSIONS.list[2]; T.at = [d.at.x, d.at.y, 0]; T.quit(); T.stay(0, 40); return T.look(); }); say("it asks", pull.box && pull.say === "start: under the limit", pull.say + (pull.box ? "" : ", but it's behind " + pull.up)); if (pull.box) await tap(...mid(pull.box)); await p.evaluate(() => T.stay(0, 6)); say("and one tap starts it", (await look()).on === "tv", (await look()).on);
+    const pull = await p.evaluate(() => { const d = MISSIONS.list[2]; T.at = [d.at.x, d.at.y, 0]; T.quit(); for (let i = 0; i < 20 && (!T.box() || i < 2); i++) T.stay(0, 20); return T.look(); }); say("it asks, once whatever was on the screen is done", pull.box && pull.say === "start: under the limit", pull.say + (pull.box ? "" : ", but it's behind " + pull.up)); if (pull.box) await tap(...mid(pull.box)); await p.evaluate(() => T.stay(0, 6)); say("and one tap starts it", (await look()).on === "tv", (await look()).on);
     await c.close(); return out;
   };
   const all = await Promise.all(SIZES.map(one)); await browser.close(); srv.close();
