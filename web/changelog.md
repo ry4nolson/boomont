@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- porch gator: sliding around makes the gator mad with the slide button and the controller too. it only noticed if you were on a keyboard.
 - the school bus has a round roof, a real hood and fenders. still no ac.
 - some folks had a black strap by their ear and a black fringe. it was supposed to be hair, and now it is.
 - directions know how to get off the loop and into town now. nearly every street that meets loop 409 looked hooked up and wasn't, so the line would send you 9 miles around for something you could see from the exit. other cars turn into the towns now too.
