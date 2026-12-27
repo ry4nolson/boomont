@@ -4,9 +4,14 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 27, 2026
+
+- buildings look a lot better up close. houses have real board siding, gutters, meters, window units and porch lights. stores have frames in the windows. churches got big stained glass and cut stone, apartments got real railings, and gas pumps look like gas pumps.
+
 ## december 26, 2026
 
 - everybody's got real fists now when they fight, not claws. and when somebody gets knocked out they go down like it, then sit up, get their feet under them and stand. no more popping up like a vampire.
+- the sun goes down when it really does here, so it's dark by 7 right now. and the weather's the real weather. if it's raining outside, it's raining in boomont. fog's new
 - there's a giant fire hydrant downtown, on wall nut and mumbleberry. 24 feet tall, leopard print, named hot flash. it falls over if you hit it hard enough, and then there's water.
 - fights look like fights now. people square up, move their feet and throw jabs, crosses, hooks and uppercuts that actually reach the other guy. get hit and your head goes with it.
 - food trucks. can't believe we forgot. tacos el cuñado on conked out, gumbo from boil advisory, brisket from meat sweats, snow cones from cold front, and the wurst idea downtown till 3 in the morning. pull up and eat. the taco people's old green truck is sitting right there too, and nobody's watching it.

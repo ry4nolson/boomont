@@ -61,7 +61,7 @@ const PLANTS = (() => {
   // ---------------------------------------------------------------- drawing it
   // leaves stack up, so a pixel here has to be cheap. it gets one picture and one look at the shadows. clouds, haze, street lights and
   // what the sun does on the way through all get worked out at the corners
-  const VERT = `uniform vec3 uCam, uFocus, uSunD, uSunL, uFog, uLMc; uniform float uT, uFadeR, uNear, uDet, uFogD, uCloud, uPhOn; uniform sampler2D uFar, uLM, uNoise; uniform vec4 uFarB;
+  const VERT = `uniform vec3 uCam, uFocus, uSunD, uSunL, uFog, uLMc; uniform float uT, uWind, uFadeR, uNear, uDet, uFogD, uCloud, uPhOn; uniform sampler2D uFar, uLM, uNoise; uniform vec4 uFarB;
 varying vec3 vTone, vGlow, vHaze; varying vec2 vUv2; varying vec2 vAir; varying float vKind, vGone;
 // clears a path between the camera and the car, and anything about to be all over the lens when you're down behind the car
 float inway(vec3 p) { float n = uNear > 0. ? smoothstep(uNear * .45, uNear, length(p - uCam)) : 1.; if (p.y < uFocus.y + 2.3) return n; vec3 D = uFocus - uCam; float t = clamp(dot(p - uCam, D) / dot(D, D), 0., 1.), r = uFadeR * (.35 + .65 * t); return n * smoothstep(r * .45, r, length(p - uCam - D * t)); }
@@ -88,7 +88,7 @@ void lightUp(vec3 w, vec3 n, float thin) {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.alphaToCoverage = true; m.customProgramCacheKey = () => "plants";
     return dress(m, { uPic: { value: pics.leaves }, uBark: { value: pics.bark } }, "attribute float leaf; attribute vec4 cnr; attribute vec3 tip, iCol;", `
 mat3 im = mat3(instanceMatrix); float sc = length(im[0]); vec3 at = instanceMatrix[3].xyz; float rnd = fract(at.x * .137 + at.z * .211), gone = 1.; vKind = leaf; vUv2 = uv;
-{ vec2 gp = at.xz; float gust = .35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.), ph = uT * .9 + gp.x * .3 + gp.y * .2, k = min(transformed.y * transformed.y, 40.) * .001 * gust;      // a gust only changes how far things move. put it in the speed and the leaves buzz, worse the longer the game's open
+{ vec2 gp = at.xz; float gust = uWind * (.35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.)), ph = uT * .9 + gp.x * .3 + gp.y * .2, k = min(transformed.y * transformed.y, 40.) * .001 * gust;      // a gust only changes how far things move. put it in the speed and the leaves buzz, worse the longer the game's open
   transformed.xz += vec2(k * .5 + sin(ph) * k, cos(ph * .8) * k);
   if (leaf > 1.5) transformed += sin(uT * 1.9 + position.zxy * 3. + ph) * (.008 + .012 * gust); }
 vec3 w = (instanceMatrix * vec4(transformed, 1.)).xyz, wn = normalize(im * normal);
