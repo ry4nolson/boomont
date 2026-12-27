@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- playing the hoa with your phone upright, you can read the score now. it was hiding behind everything they had to say.
 - new job out past town: beeline. a bee truck tipped over in grudge city. grab the hives and get them around 409 to the beekeeper in slumbertown with two million bees behind you. stay over 55. if you already won, you still won, there's just one more now.
 - a bunch of people around town have actual eyes now instead of smudges, and the little white scratches all over everybody's clothes are gone.
 - the guns and vests you pick up look like guns and vests now, not boxes. and people pushing carts and lawn mowers finally have their hands on the handle.
