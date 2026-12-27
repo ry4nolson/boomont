@@ -6,7 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
-- the sun goes down when it really does in beaumont, so it's dark by 7 right now. and the weather's the real weather. if it's raining there, it's raining here. fog's new
+- the sun goes down when it really does here, so it's dark by 7 right now. and the weather's the real weather. if it's raining outside, it's raining in boomont. fog's new
 - there's a giant fire hydrant downtown, on wall nut and mumbleberry. 24 feet tall, leopard print, named hot flash. it falls over if you hit it hard enough, and then there's water.
 - fights look like fights now. people square up, move their feet and throw jabs, crosses, hooks and uppercuts that actually reach the other guy. get hit and your head goes with it.
 - food trucks. can't believe we forgot. tacos el cuñado on conked out, gumbo from boil advisory, brisket from meat sweats, snow cones from cold front, and the wurst idea downtown till 3 in the morning. pull up and eat. the taco people's old green truck is sitting right there too, and nobody's watching it.
