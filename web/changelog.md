@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- about a dozen of the glass offices, mostly downtown, are old brick and limestone buildings now. big cornices, fire escapes, window units, and letters up on the roof.
 - about 440 stores that were just blank walls say what they sell now, in big letters over the door. donuts, bail bonds, used tires, mostly lamps.
 - trees quit covering your car on the feeder by mlk and other raised roads. and with your phone upright, long street names stop before the menu button instead of running under it.
 - holding your phone upright, the sign for your next turn doesn't sit on top of your car anymore.
