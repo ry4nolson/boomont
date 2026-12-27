@@ -108,7 +108,7 @@ const BRAWL = (() => {
   function add(b, i, x, y) { const p = makePerson(x, y, { hp: 40, a: Math.random() * TAU, who: i % 2 ? WATCH[(mix + i >> 1) % 7] : ROUGH[(mix + i >> 1) % 9] }); p.brawl = { b, slot: i / HEADS * TAU + rand(-0.12, 0.12), r: R + 1.1 + (i % 3) * 0.62 + rand(0, 0.3), hp: 60, max: 60, dmg: 6, rate: 1.4, cd: rand(0.4, 1.4), swing: 0, jolt: 0, kx: 0, ky: 0, side: Math.random() < 0.5 ? 1 : -1, fun: rand(0, 3), party: 0, hits: 0, guard: 0, rest: 0 }; people.push(p); b.all.push(p); return p; }
   // they're already there if you couldn't have seen them show up. if you're looking right at it, they come out the door
   function gather(b, now) { mix = Math.floor(Math.random() * 100) * 2; b.phase = "talk"; b.t = 4; b.hype = 0; b.f = []; b.wave = 0; for (let i = 0; i < HEADS; i++) { const a = i / HEADS * TAU, x = b.x + Math.cos(a) * (R + 1.5), y = b.y + Math.sin(a) * (R + 1.5), here = now || NPC.hiddenSpot(x, y, 2) || Math.hypot(x - camX, y - camY) > 90, p = add(b, i, here ? x : b.door[0] + rand(-0.4, 0.4), here ? y : b.door[1] + rand(-0.4, 0.4)); if (!here) { p.brawl.wait = 0.1 + i * 0.55; p.hidden = 1; } } }
-  const drop = p => { p.brawl = null; p.stance = p.party = p.won = p.cover = 0; p.mark = null; p.jolt = undefined; p.pose = 0; };
+  const drop = p => { p.brawl = null; p.stance = p.party = p.won = p.cover = 0; p.ko = undefined; p.mark = null; p.jolt = undefined; p.pose = 0; };
   function clear(b) { for (const p of b.all) { const i = people.indexOf(p); if (i >= 0) people.splice(i, 1); drop(p); } b.all = []; b.f = []; b.phase = ""; if (cur === b) cur = null; if (foe) quit(); }
   // everybody goes home, or runs for it. from here on they're regular people on the sidewalk
   function scatter(b, why, run = true) {
@@ -122,7 +122,7 @@ const BRAWL = (() => {
 
   const walk = (p, x, y, sp, dt) => { const dx = x - p.x, dy = y - p.y, d = Math.hypot(dx, dy); if (d < 0.12) { p.amp = 0; return true; } const s = Math.min(d, sp * dt); p.x += dx / d * s; p.y += dy / d * s; p.phase += dt * sp * 4.6; p.amp = 0.5; return false; };
   function stand(b, p, dt) {
-    const q = p.brawl; if (q.wait > 0) { if ((q.wait -= dt) <= 0) p.hidden = 0; return; } if (p.down) { if ((q.rest -= dt) <= 0) { p.down = 0; q.rest = 0; q.hp = q.max; } return; }
+    const q = p.brawl; if (q.wait > 0) { if ((q.wait -= dt) <= 0) p.hidden = 0; return; } if (p.down) { if ((q.rest -= dt) <= 0) { p.down = 0; q.rest = 0; q.hp = q.max; p.woozy = FISTS.UP; } return; } if (p.woozy > 0) { p.woozy -= dt; p.amp = 0; return; }
     let [x, y] = spot(b, q); for (const o of [player]) if (car === player) { const dx = x - o.x, dy = y - o.y, d = Math.hypot(dx, dy); if (d < 1.2) { const a = Math.atan2(y - b.y, x - b.x), k = Math.sign(Math.sin(a - Math.atan2(o.y - b.y, o.x - b.x))) || 1; x += -Math.sin(a) * k * (1.2 - d); y += Math.cos(a) * k * (1.2 - d); } }      // they let you through
     const far = Math.hypot(x - p.x, y - p.y), there = far < 0.35 || walk(p, x, y, far > 3 ? 2.2 : 1.3, dt); if (!there) { p.party = 0; if (far > 1.2) { p.a += angDiff(Math.atan2(x - p.x, -(y - p.y)), p.a) * Math.min(1, dt * 7); BUMP.around(p, x, y, 1.6, dt); return; } } else p.amp = 0;
     const t = foe || b.f[0]; face_(p, t && !t.down ? t : b, dt * 5); q.party -= dt; if ((q.fun -= dt) < 0) { q.fun = rand(1.6, 5) / (0.6 + b.hype); if (Math.random() < 0.18 + b.hype * 0.7) q.party = rand(0.8, 2.2); q.how = Math.random() < 0.45 ? 1 : 2; } p.party = q.party > 0 && q.how === 1 ? 1 : 0; p.pose = q.party > 0 && q.how === 2 ? 2 : 0;
@@ -133,7 +133,7 @@ const BRAWL = (() => {
   const SWING = 0.8, LAND = 0.42, REACH = 1.6, FIT = 1.12;      // FIT is how close they stand to somebody they're hitting, so it gets there
   function hit(b, p, dmg, dx, dy, how = 1) {      // somebody in the circle got hit
     const q = p.brawl; q.hp -= dmg; q.jolt = 0.34; q.kx = dx * 1.7; q.ky = dy * 1.7; p.took = how; SFX.thud(p.x, p.y); R3.puff({ x: p.x, y: p.y, z: 1.55, vx: dx * 2, vy: dy * 2, vz: 1, life: 0.4, size: 0.09, grow: 0.5, r: 0.85, g: 0.9, b: 0.95, a: 0.6, grav: 8 }); loud(b, 0.12);
-    if (q.hp <= 0) { p.down = 1; p.downT = 0; q.swing = q.jolt = 0; q.rest = 6; p.jolt = undefined; p.pose = p.stance = 0; p.a = Math.atan2(-dx, dy); loud(b, 0.9); return true; } return false;
+    if (q.hp <= 0) { p.down = 1; p.ko = how; p.downT = 0; q.swing = q.jolt = 0; q.rest = 6; p.jolt = undefined; p.pose = p.stance = 0; p.a = Math.atan2(-dx, dy); loud(b, 0.9); return true; } return false;
   }
   function spar(b, p, t, dt) {
     const q = p.brawl, dx = t.x - p.x, dy = t.y - p.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d, me = t === player; p.stance = 1; p.mark = t; p.party = 0; if (q.guard > 0) q.guard -= dt; p.cover = q.guard > 0; if (q.hitT > 0 && (q.hitT -= dt) <= 0) q.hits = 0;
@@ -186,7 +186,7 @@ const BRAWL = (() => {
   function ouch(b, p, n, dx, dy, how = 1) {
     if (S().god) return; if (S().fed > 0) n *= 0.6; SFX.thud(player.x, player.y); { const d = D(player, b), in_ = d > R - 1.4; player.vx += in_ ? (b.x - player.x) / d * 4 : dx * 3; player.vy += in_ ? (b.y - player.y) / d * 4 : dy * 3; }      // near the edge the crowd shoves you back in
     player.jolt = 0; player.took = how; env.hurt = Math.min(0.6, env.hurt + n * 0.02); shake = Math.max(shake, 5); loud(b, 0.2); if (player.hp - n > 6) { player.hp -= n; return; }
-    player.hp = 6; out = 3.6; S().out = 1; quit(); player.down = 1; player.downT = 0; player.pose = 0; player.vx = player.vy = 0; player.a = Math.atan2(-dx, dy); b.phase = "won"; b.t = 5; b.f = [p]; loud(b, 1); HUD.big("knocked out", "#ffb03a", pick(["somebody's already looking through your pockets", "you had him. everybody saw it. he had you more.", "the pavement's warm at least"]), 3);
+    player.hp = 6; out = 3.6; S().out = 1; quit(); player.down = 1; player.ko = how; player.downT = 0; player.pose = 0; player.vx = player.vy = 0; player.a = Math.atan2(-dx, dy); b.phase = "won"; b.t = 5; b.f = [p]; loud(b, 1); HUD.big("knocked out", "#ffb03a", pick(["somebody's already looking through your pockets", "you had him. everybody saw it. he had you more.", "the pavement's warm at least"]), 3);
   }
   function wake() { const b = BARS.reduce((a, q) => D(q, player) < D(a, player) ? q : a), n = Math.min(SAVE.cash, 20); out = 0; S().out = 0; player.down = 0; if (S().dead || S().busted) return; player.hp = 55; const a = Math.atan2(b.door[1] - b.y, b.door[0] - b.x) + Math.PI; player.x = b.x + Math.cos(a) * (R + 3.4); player.y = b.y + Math.sin(a) * (R + 3.4); player.vx = player.vy = 0; HUD.fade(); if (n) GAME.pay(-n); HUD.toast(n ? `you came to by the curb. somebody took $${n} for gas.` : "you came to by the curb. they checked, you've got no money.", 4.5); left = true; }
   let left = true;      // you have to step out before the circle takes you again
