@@ -121,6 +121,15 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   // both hands on a gun. HOLD is where the grip goes from the right shoulder (left, up, ahead) and how far their chest turns. at is where the other hand goes on the gun itself.
   // aimed it's up at their eyes, not aimed it points at the ground out in front of them. guns.js puts the gun in the right hand, this puts the hands where the gun needs them
   const HOLD = { pistol: { up: [0, 0.03, 0.47], down: [0, -0.3, 0.33], dip: 0.75, turn: 0 }, smg: { up: [0.05, -0.04, 0.36], down: [0.05, -0.2, 0.32], dip: 0.65, turn: 0.42, fore: 0.17, low: 0.004 }, shotgun: { up: [0.05, -0.03, 0.43], down: [0.05, -0.24, 0.36], dip: 0.65, turn: 0.55, fore: 0.36, low: -0.004 } };
+  // both hands over the bar of whatever they're pushing. how far ahead, how high and how far apart, in meters
+  const BAR = { cart: [0.45, 1.02, 0.19], mower: [0.45, 1.02, 0.19] };
+  function shove(p, P) {
+    const J = P.J, s = 1.08 * (p.tall || 1), [z, y, x] = BAR[p.push.k] || BAR.cart, len = (i, j) => dist3(J, i * 3, j * 3), c = Math.sin(0.75), d = Math.cos(0.75);
+    for (const [b, k] of [[6, 1], [11, -1]]) {
+      const S = joint(P, b + 1), H = BALLIN.palm(k, [0, -0.25, 1], [0, -1, -0.25]), arm = (len(b + 1, b + 2) + len(b + 2, b + 3)) * 0.985, E = [k * x / s, y / s + 0.012, z / s - len(b + 3, b + 4) * 0.8], far = Math.hypot(...E.map((v, e) => v - S[e])); if (far > arm) for (let e = 0; e < 3; e++) E[e] = S[e] + (E[e] - S[e]) * arm / far;
+      two(b + 1, S, E, len(b + 1, b + 2), len(b + 2, b + 3), [k * 0.5, -1, -0.3], k); setQ(b + 3, ...H); setQ(b + 4, ...mul(H, [0, 0, -k * c, d]));
+    }
+  }
   function wield(p, a, P, dt, move) {
     const want = (p.pose || 0) > 0.5 ? 1 : 0, u = a.sight = a.sight === undefined ? want : a.sight + clamp(want - a.sight, -dt * 5, dt * 9), k = u * u * (3 - 2 * u), G = HOLD[p.gun] || HOLD.pistol, J = P.J, s = J[1] / 0.923, long = !!G.fore, dip = G.dip * (1 - k), w = -G.turn * (0.55 + 0.45 * k);
     const face = (b, y, x) => setQ(b, ...mul([0, Math.sin(y / 2), 0, Math.cos(y / 2)], nod(x))); if (!move) for (const [b, f] of [[2, 0.4], [3, 1]]) face(b, w * f, 0.04 + k * 0.05); else if (w) for (const b of [2, 3]) setQ(b, ...mul([0, Math.sin(w * (b - 1) / 4), 0, Math.cos(w * (b - 1) / 4)], four(T, b)));
@@ -155,7 +164,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
       else if (ps > 0.5 && p.isPlayer && GAME.S.carry) for (const [b, k] of [[6, 1], [11, -1]]) { aim(b + 1, k, 1, [0.32, -0.86, 0.36]); aim(b + 2, k, 1, [-0.05, -0.06, 1]); for (const e of [3, 4]) aim(b + e, k, 1, [-0.12, 0.05, 1]); }      // arms full
       else if (p.gun) wield(p, a, person, dt, !!GAIT[want]);
       else if (ps > 0.5) sample("push", a.t, T, null, true, ARMS);
-      else if (p.push && !p.push.still) for (const [b, k] of [[6, 1], [11, -1]]) { hang(b + 1, k, 1.46, 0.5); hang(b + 2, k, 1.55, 1.2); hang(b + 3, k, 1.55, 1.3); hang(b + 4, k, 1.7, 0.9); }
+      else if (p.push && !p.push.still) shove(p, person);
       if (p.bend) p.bend(p, a, setQ, aim, { T, P: person, h: hT, dt, two }); else if (!p.gun && SUIT.worn(p)) SUIT.wide(T); FISTS.pose(p, a, setQ, aim, { T, P: person, h: hT, dt, two });
     }
     if (p.down || a.up_) FISTS.floor(p, a, setQ, { T, P: person, h: hT, dt, two });
