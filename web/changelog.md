@@ -8,6 +8,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 - way more motorcycles. loud cruisers that ride around in a pack, and crotch rockets that go too fast and wheelie past you. there's scooters and minibikes now too. take any of them.
 - go see a movie. bollywood theatres is by the mall and kinseltown theatres is out by i-10. stop out front, two hours go by, and you feel fine after. badisons is open on downleaux too, with a big patio and a guy who knows four songs.
+- your arms work now in the driver's seat. they used to come apart at the elbow and twist up like a wet towel when you turned. now it's one arm that bends, the hands hang on to the wheel, and the sleeves, skin and tattoos match whoever you're playing.
+- somebody's roller skating around town. she does spins, she goes backwards, and her wheels light up at night. look for her downtown, on mlk, or by dudd's, HELL and raunchy park.
 - a job calling you doesn't put a line on the road anymore. it looked like the job had already started. you only get a line to places you pick on the map, and nobody calls till you've been driving a while.
 - the big map stays sharp when you zoom in. roads and buildings used to turn to mush. sliding it around is quicker too.
 - jobs don't start by themselves anymore. rolling through an orange circle used to kick one off, even one you already finished. now you stop there and it asks. and you've got to be stopped to take a job, so your thumb can't do it for you while you're driving.
