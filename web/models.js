@@ -114,11 +114,11 @@ VEH.cart = { name: "the golf cart", len: 2.9, wid: 1.48, ht: 2.4, top: 21, mu: 0
 // the delivery van, danile.js. always that color
 VEH.stepvan = { name: "delivery van", len: 6.3, wid: 2.12, ht: 2.86, top: 41, mu: 0.72, pw: 58, pull: 0.46, rwd: 1, acc: 9, grip: 7, turn: 0.84, mass: 2.2, hp: 150, w: 5, paint: 0x2b3038 };
 // what else is out there in regular traffic. two: it's got two wheels, so it leans. cruise: as fast as anybody takes one on the street (m/s). paints: what color they come in.
-// the big loud one and the fast one, both in bikes.js
-VEH.possum = { name: "thunder possum 1800", len: 2.45, wid: 0.92, ht: 1.2, top: 54, mu: 0.94, pw: 122, pull: 0.68, rwd: 1, acc: 17, grip: 9.4, turn: 1.12, mass: 0.42, hp: 120, w: 6.5, bike: 1, two: 1, paints: [0x101113, 0x101113, 0x101113, 0x6e1016, 0x17305c, 0xc9c4b6, 0x8a4a12, 0x3c4045] };
-VEH.badidea = { name: "bad idea 600", len: 2.08, wid: 0.76, ht: 1.15, top: 80, mu: 1.04, pw: 190, pull: 0.82, rwd: 1, acc: 26, grip: 10.5, turn: 1.25, mass: 0.28, hp: 90, w: 5, bike: 1, two: 1, paints: [0x1d4fb8, 0xc01a1c, 0x3aa526, 0x15161a, 0xe9e7e1, 0xe0650f, 0xe0c314] };
+// the big loud one and the fast one, both in bikes.js. `ODD` in npc.js is how many
+VEH.possum = { name: "thunder possum 1800", len: 2.45, wid: 0.92, ht: 1.2, top: 54, mu: 0.94, pw: 122, pull: 0.68, rwd: 1, acc: 17, grip: 9.4, turn: 1.12, mass: 0.42, hp: 120, w: 0, bike: 1, two: 1, paints: [0x101113, 0x101113, 0x101113, 0x6e1016, 0x17305c, 0xc9c4b6, 0x8a4a12, 0x3c4045] };
+VEH.badidea = { name: "bad idea 600", len: 2.08, wid: 0.76, ht: 1.15, top: 80, mu: 1.04, pw: 190, pull: 0.82, rwd: 1, acc: 26, grip: 10.5, turn: 1.25, mass: 0.28, hp: 90, w: 0, bike: 1, two: 1, paints: [0x1d4fb8, 0xc01a1c, 0x3aa526, 0x15161a, 0xe9e7e1, 0xe0650f, 0xe0c314] };
 // a golf cart nobody jacked up, and a side by side like ryan's without his stripes, his winch or his triangle. cart.js and sxs.js make both. slow: they keep off the highway.
-// these two don't go by w, because what street it is matters more. `slowpoke` in npc.js picks them
+// these two don't go by w, because what street it is matters more. `ODD` in npc.js picks them
 VEH.earlybird = { name: "the early bird special", len: 2.62, wid: 1.22, ht: 1.98, top: 15, mu: 0.88, pw: 26, pull: 0.44, rwd: 1, acc: 7, grip: 8.6, turn: 1.3, mass: 0.38, hp: 80, w: 0, cruise: 10.5, slow: 1, paints: [0xe9e4d2, 0xe9e4d2, 0x7a1418, 0x1d3a6e, 0x1f5a34, 0xa9adb0, 0x4fa3c4, 0xd9a41c] };
 VEH.creek = { name: "creek jumper 800", len: 2.95, wid: 1.52, ht: 1.95, top: 30, mu: 0.9, pw: 74, pull: 0.72, rwd: 0, acc: 14, grip: 9, turn: 1.15, mass: 0.8, hp: 110, w: 0, dirt: 1, cruise: 17, slow: 1, paints: [0xb3161c, 0xc8541a, 0x5b6236, 0x2459a8, 0x9a8a62, 0x24262a, 0x6aa51e] };
 // ryan's family car, after somebody left it alone in a garage with a credit card. the fastest thing in town by a long way, on purpose, and it shouldn't be hard to drive.
@@ -136,6 +136,9 @@ VEH.heeler = { name: "the blue heeler", len: 4.4, wid: 2.0, ht: 1.92, top: 56, m
 // a slab: slow, loud and bangin. long old sedan, candy paint, wire wheels that stick way out. it cruises, it doesn't race.
 // poke: how far the spokes stick out past the paint. they catch on things, slab.js. axles: where they are, front and back. sway: it drifts side to side in its lane
 VEH.slab = { name: "the slab", len: 5.6, wid: 1.92, ht: 1.41, top: 54, mu: 0.86, pw: 92, pull: 0.5, rwd: 1, acc: 11, grip: 8, turn: 0.94, mass: 1.6, hp: 130, w: 0, cruise: 11.5, slow: 1, sway: 0.42, poke: 0.5, axles: [-1.78, 1.24], paints: [0xa8060e, 0xa8060e, 0xd86f06, 0x0b3fb4, 0x0a7a2c, 0x5414a0, 0x04828c, 0xb0084e, 0xd49a08] };
+// a step through scooter with a grocery hook, and the thing in the back of everybody's uncle's shed: a lawnmower motor, a pipe frame and no good ideas. bikes.js
+VEH.scooter = { name: "wet noodle 50", len: 1.78, wid: 0.7, ht: 1.12, top: 20, mu: 0.92, pw: 34, pull: 0.5, rwd: 1, acc: 10, grip: 9.2, turn: 1.3, mass: 0.2, hp: 70, w: 0, bike: 1, two: 1, cruise: 13, slow: 1, paints: [0x7fc4b4, 0xe9e0c8, 0xc8281e, 0xe8b423, 0x5f93c8, 0xe58aa0, 0x1b1c1e, 0xf0efe9] };
+VEH.minibike = { name: "pull start 212", len: 1.3, wid: 0.66, ht: 0.95, top: 17, mu: 0.94, pw: 34, pull: 0.62, rwd: 0, acc: 13, grip: 9.2, turn: 1.35, mass: 0.17, hp: 70, w: 0, dirt: 1, bike: 1, two: 1, cruise: 11.5, slow: 1, paints: [0xc01a1c, 0x15161a, 0xe0650f, 0x1d4fb8, 0x3aa526, 0xe0c314] };
 const BIKE_PAINTS = [0xc8481a, 0xc8481a, 0x1d4fa8, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414, 0xe4e2dc, 0x1a1b1e];
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 
