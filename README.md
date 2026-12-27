@@ -217,6 +217,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `perks.js` tacos and car washes
 - `awful.js` awful house, the diner that never closes. two of them, across i-10 from each other
 - `crawdad.js` the crawfish guy and his stand
+- `plaza.js` pretty flat skate plaza, downtown
 - `shack.js` the shack out by the bayou, the signs, and aaron, who wants you gone
 - `tornado.js` the tornado, the music place on 11th hour. the building, the stage, the band and the crowd
 - `fraud.js` fraud park: the arena, the exhibit hall, the pavilion, the cattle barns and the fair
@@ -233,7 +234,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `trucks.js` the five food trailers and the old green taco van
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
-- `goth.js` the goth out front of the mall
+- `goth.js` L, out front of the skate plaza
 - `skates.js` the roller skater, her skates and how she moves
 - `corky.js` the councilman, his posts, and where he stands
 - `ron.js` the mayor, his truck and his ribbons
@@ -362,6 +363,8 @@ under 100 triangles gets skipped, it's not worth it. so do leaves, because they'
 **ipads.** the screen's got two to four times the dots of a phone's, on the same kind of chip, and safari says it's a mac and won't say how much memory it has. so `fit.js` spots one by it being a mac with a touch screen, and `most` in there is how many dots each level gets to draw no matter how big the screen is. the plain ipads up to the 9th (768 or 810 across) start two steps down on memory and at level 3 (of 0 to 4), and work their way up if they can. other ipads and older iphones start one step down on memory. at a crawl it skips straight to the bottom. the two lowest levels also build less of the city at once (`view` in `Q`), the far view covers the rest.
 
 **chips that get it wrong.** the newest snapdragons (adreno 8 something, so the galaxy s25 and s26) have a driver bug. in a shader as long as our street one, a shadow lookup or a picture read comes back as garbage now and then, in squares. one garbage pixel used to turn into a black hole with a white glow around it, because the glow smears it. two things stop that. every pixel gets checked on the way out (`BAD` in shaders.js), and a bad one becomes the plain color of what it's on. and those chips (`FIT.odd`, fit.js) compare shadows by hand and skip the sharp ones. `node tools/glitchcheck.js` breaks a square of street on purpose and makes sure you can't tell, about a minute. a container can't have the real bug, so only a real phone says if it's gone.
+
+ipads are pickier about `pow()`. anything under zero in there comes out as garbage, even `pow(x, 2.)`, and every other chip we've tried shrugs it off. that's what put solid black stripes down every lane. square things with `sq()` (shaders.js) or by hand, and put a `max(x, 0.)` around anything else that could go under. glitchcheck plays an ipad too, and the picture has to match a regular phone.
 
 memory's harder, because no browser says when it's about out. chrome will say how much a phone has. safari won't, so if the game was up on the screen (or still loading) when the page died, it figures that's why. safari taking the graphics away counts too. either way `fit.js` cuts big pictures down to 1024 across, then 512, and lets go of blocks and towns behind you sooner. three good long games in a row and it tries going back up a step. `node tools/fitcheck.js` runs all of it on made up phones and an ipad, about two minutes. if you add something heavy, make sure the lower levels (`Q` in main.js) can do without it.
 
@@ -735,16 +738,26 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
 
-## the goth at the mall
+## pretty flat skate plaza
 
-`web/goth.js`. somebody in all black out front of parkfail, 10 in the morning till 10 at night, in this heat. walk up or pull up slow and you hear about it. she's made up, she isn't anybody real.
+`web/plaza.js`. a round concrete skate plaza downtown, on laurel and hardly where magnolia comes in. there's a plaza like that downtown for real. the round shape, the star and the seven stairs come from what's been written about it. the name, the rules on the sign, the banks and everything lying around in it are ours.
 
-- `SPOT` is where she stands and which way she faces, `WHO` is whose body it is, `NAME` is what the captions call her. change any of them and nothing else has to move.
-- `BITS` is what she says. the first one's always first, then it's a shuffle. `DARK` and `WET` are for night and rain. keep it short, it has to fit on a phone. the jokes are the heat, the mall and the band, never how she looks.
+- the ground really goes up. `high(x, y)` in there is how high it is, and `mounds` in core.js is the list groundAt() looks through, so cars, people and the camera all go by the same number. want another hill somewhere, push one of those.
+- the bank's a curve you can roll up, five feet tall. a car at 30 mph or so leaves the lip. the grass on the outside has the same shape as the slopes beside the interstate.
+- `foot(x, y)` is the same thing with the seats and stairs in it, so feet land on the steps. cars ride the slope under them.
+- the ledge, the flat bar, the walls by the stairs, the handrail, the boards, the can and the signs all fall over.
+- its sign goes in the picture of tall signs. that picture had filled up, and raunchy park's and the crawfish guy's signs were coming out blank. `SMALL` in places.js is who gets a small spot now so there's room for them. if a hand made sign ever goes blank again, that's the first place to look.
+
+## L
+
+`web/goth.js`. somebody in all black out front of the skate plaza, 10 in the morning till 10 at night, in this heat. walk up or pull up slow and you hear about it. the name's just L.
+
+- `SPOT` is where L stands, `WHO` is whose body it is, `NAME` is what the captions say. change any of them and nothing else has to move.
+- `BITS` is what L says. the first one's always first, then it's a shuffle. `DARK` and `WET` are for night and rain. keep it short, it has to fit on a phone. the jokes are the heat, the hill and the band, never anybody's looks.
 - standing there, running from a car and walking back is `work` in oils.js, same as the oils lady and the crawfish guy.
-- she comes out of `tools/people/` like the first 18, with the line at the end of `cast.py`. `bake.py ... goth`, `pack.mjs ... goth`, then the one person in out.json is `web/crew/goth.json` and the picture's `web/crew/goth.webp`. the band shirt, tights, striped sleeves, makeup, thick soles and buckles are all made in `bake.py`. if somebody makes her a better body in meshy, it goes through `tools/crew/` like the skater's did and keeps the same name.
+- the body comes out of `tools/people/` like the first 18, with the line at the end of `cast.py`. `bake.py ... goth`, `pack.mjs ... goth`, then the one person in out.json is `web/crew/goth.json` and the picture's `web/crew/goth.webp`. the band shirt, tights, striped sleeves, makeup, thick soles and buckles are all made in `bake.py`. if somebody makes a better one in meshy, it goes through `tools/crew/` like the skater's did and keeps the same name.
 
-`node tools/gothcheck.js` walks up, listens, runs at her with a car and comes back at 3 in the morning. about 20 seconds. picture: `plans/goth.jpg`.
+`node tools/gothcheck.js` walks up, listens, runs at L with a car, comes back at 3 in the morning, then takes the stairs, jumps the lip and knocks the whole plaza over. about 20 seconds. pictures: `plans/goth.jpg`, `plans/plaza.jpg`.
 
 ## the skater
 

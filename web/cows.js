@@ -80,7 +80,7 @@ mat4 bone(float b) { int x = int(b + .5) * 3, y = int(iR + .5); vec4 r = texelFe
 mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * skW.z + bone(skI.w) * skW.w; }
 vec3 build(vec3 p) {      // horns as long as this one's, and a hump and a loose neck if it's that kind
   if (tag > 1.5 && tag < 2.5) { vec3 h = vec3(sign(p.x) * ${HORN[0]}, ${HORN[1]}, ${HORN[2]}); return h + (p - h) * iC.y; } if (tag > .5) return p;
-  p.y += iC.z * .23 * exp(-pow((p.z + .5) / .17, 2.) - pow(p.x / .13, 2.)) * smoothstep(1.1, 1.32, p.y); p.y -= iC.z * .17 * smoothstep(.09, .0, abs(p.x)) * smoothstep(-1.32, -1.05, p.z) * smoothstep(-.42, -.62, p.z) * smoothstep(.12, -.1, p.y - (.98 - (p.z + .7) * .5)); return p;
+  p.y += iC.z * .23 * exp(-(p.z + .5) * (p.z + .5) / .0289 - p.x * p.x / .0169) * smoothstep(1.1, 1.32, p.y); p.y -= iC.z * .17 * smoothstep(.09, .0, abs(p.x)) * smoothstep(-1.32, -1.05, p.z) * smoothstep(-.42, -.62, p.z) * smoothstep(.12, -.1, p.y - (.98 - (p.z + .7) * .5)); return p;
 }`;
   const HIDE = `
 float h31(vec3 p) { p = fract(p * vec3(.1031, .103, .0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }

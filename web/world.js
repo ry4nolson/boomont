@@ -510,13 +510,13 @@ const WORLD = (() => {
   const landmarks = [];
   function poleSigns(m, all) {
     const cell2 = new Map(), on = { m: "sign2" + (m.id ? "@" + m.id : ""), cells: cell2, w: 2048, h: 2048 };
-    const names = [...new Set(all.map(s => s.nm))].filter(n => !BRAWL.own(n) && !INK.shop(n) && !(m.id && ours.poles.cells.has(n))).sort((a, b) => (b in SPOTS.LOOK) - (a in SPOTS.LOOK)); let x = 0, y = 0, was = 0; if (m.id && !names.some(n => n in SPOTS.LOOK)) on.w = 256 * across(names.length, 8, 128);
-    for (const nm of names) { const w = nm in SPOTS.LOOK ? 512 : 256; if (was && w !== was && x) { x = 0; y += was / 2; } was = w; if (y + w / 2 > 2048) break; cell2.set(nm, [x, y, w]); x += w; if (x >= on.w) { x = 0; y += w / 2; } }
+    const names = [...new Set(all.map(s => s.nm))].filter(n => !BRAWL.own(n) && !INK.shop(n) && !(m.id && ours.poles.cells.has(n))).sort((a, b) => SPOTS.roomy(b) - SPOTS.roomy(a)); let x = 0, y = 0, was = 0; if (m.id && !names.some(SPOTS.roomy)) on.w = 256 * across(names.length, 8, 128);
+    for (const nm of names) { const w = SPOTS.roomy(nm) ? 512 : 256; if (was && w !== was && x) { x = 0; y += was / 2; } was = w; if (y + w / 2 > 2048) break; cell2.set(nm, [x, y, w]); x += w; if (x >= on.w) { x = 0; y += w / 2; } }
     if (!m.id) ours.poles = on; else if (cell2.size) on.h = tall(Math.max(...[...cell2.values()].map(q => q[1] + q[2] / 2)), 1);
     const c = cell2.size && TEX.canvas(on.w, on.h, g => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, [x, y, w]] of cell2) {
-        if (LOCKEDUP.spare(g, nm, x, y, w, 2048) || BRUTUS.spare(g, nm, x, y, w, 2048) || ELEVENTH.spare(g, nm, x, y, w, 2048) || BOOTH.spare(g, nm, x, y, w, 2048) || HOOPS.spare(g, nm, x, y, w, 2048) || COLON.spare(g, nm, x, y, w) || CROWBAR.spare(g, nm, x, y, w, 2048) || CRAWDAD.spare(g, nm, x, y, w, 2048) || DANILE.spare(g, nm, x, y, w, 2048)) continue;
+        if (LOCKEDUP.spare(g, nm, x, y, w, 2048) || BRUTUS.spare(g, nm, x, y, w, 2048) || ELEVENTH.spare(g, nm, x, y, w, 2048) || BOOTH.spare(g, nm, x, y, w, 2048) || HOOPS.spare(g, nm, x, y, w, 2048) || COLON.spare(g, nm, x, y, w) || CROWBAR.spare(g, nm, x, y, w, 2048) || CRAWDAD.spare(g, nm, x, y, w, 2048) || PLAZA.spare(g, nm, x, y, w, 2048) || DANILE.spare(g, nm, x, y, w, 2048)) continue;
         const h = w / 2, k = w / 512, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], ink = L ? L[1] : col === "#d9b21c" ? "#1c1a14" : "#fff8e6", F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`;
         g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 1, y + 1, w - 2, h - 2); g.fillStyle = col; g.fillRect(x + 9 * k, y + 9 * k, w - 18 * k, h - 18 * k);
         if (nm === "HELL") for (let i = 0; i < 22; i++) { const fx = x + 20 + i * 22.4, fh = 60 + hashS("f" + i) % 90, gr = g.createLinearGradient(0, y + h - 9, 0, y + h - 9 - fh); gr.addColorStop(0, "#d81e08"); gr.addColorStop(1, "rgba(255,150,20,0)"); g.fillStyle = gr; g.beginPath(); g.moveTo(fx - 15, y + h - 9); g.quadraticCurveTo(fx - 9, y + h - 20 - fh * 0.4, fx + 3, y + h - 9 - fh); g.quadraticCurveTo(fx + 7, y + h - 22 - fh * 0.2, fx + 15, y + h - 9); g.fill(); }
@@ -531,7 +531,7 @@ const WORLD = (() => {
     const used = [];
     for (const s of all.sort((a, b) => b.big - a.big || (b.nm === "HELL") - (a.nm === "HELL") || (b.b ? Math.abs(polyArea(b.b.p)) : 0) - (a.b ? Math.abs(polyArea(a.b.p)) : 0))) {
       const hello = /^welcome to /.test(s.nm);
-      if (!its(s.nm).cells.has(s.nm) && !BRAWL.own(s.nm) || s.pole && hello || s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME) continue;
+      if (!its(s.nm).cells.has(s.nm) && !BRAWL.own(s.nm) || s.pole && hello || s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME || s.nm === PLAZA.NAME) continue;
       const nr = [[150, 4], [110, 6], ...s.big ? [[240, 4], [220, 7]] : []].map(([d, k]) => nearestRoad(s.px, s.py, d, false, k)).find(q => q && q.s.r.c > 1 && q.s.r.c !== 5 && !(q.s.az > 0.3)); if (!nr) continue;
       const r = nr.s, L = Math.hypot(r.bx - r.ax, r.by - r.ay) || 1, ux = (r.bx - r.ax) / L, uy = (r.by - r.ay) / L, t0 = segT(s.px, s.py, r.ax, r.ay, r.bx, r.by) * L, side = (s.px - r.ax) * -uy + (s.py - r.ay) * ux > 0 ? 1 : -1, w = s.nm === "HELL" ? 15 : s.big ? 11 : 6.4, top = s.nm === "HELL" ? 21 : s.big ? 15 : 8.6;
       const edge = r.r.w / 2 + walkW(r.r); let at = null;
@@ -541,7 +541,7 @@ const WORLD = (() => {
   }
   // what the map labels. the way in is the street its tall sign is on, a little short of it so you see it when you land
   function markLand(m, all) {
-    if (!m.id) for (const [nm, x, y] of [...HOMES.LABELS, ...ELEVENTH.LABELS, [CRAWDAD.NAME, CRAWDAD.C.x, CRAWDAD.C.y], [SHACK.NAME, SHACK.C.x, SHACK.C.y], [AWFUL.NAME, AWFUL.SITES[0].x, AWFUL.SITES[0].y], [TORNADO.NAME, TORNADO.SPOT.x, TORNADO.SPOT.y], [CROCKPOT.NAME, CROCKPOT.MID.x, CROCKPOT.MID.y], FRAUD.LABEL, BUTCH.LABEL, ...FLICKS.LABELS, [BADISONS.NAME, BADISONS.C.x, BADISONS.C.y], [BUTTSKIN.NAME, BUTTSKIN.C.x, BUTTSKIN.C.y]]) { const q = snapToRoad(x, y, 220, 8); landmarks.push({ n: nm, x, y, gx: q.x, gy: q.y, k: 8, look: SPOTS.LOOK[nm] || SPOTS.PAINT[nm], big: SPOTS.big(nm), late: nm === TORNADO.NAME || nm === CROCKPOT.NAME || nm === BADISONS.NAME || nm === BUTTSKIN.NAME ? 2 : nm === AWFUL.NAME || nm === SHACK.NAME || nm === FLICKS.BOLLY || nm === FLICKS.TWINKLE ? 1 : 0 }); }      // on the map, but nobody hangs a sign on their own house
+    if (!m.id) for (const [nm, x, y] of [...HOMES.LABELS, ...ELEVENTH.LABELS, [CRAWDAD.NAME, CRAWDAD.C.x, CRAWDAD.C.y], [PLAZA.NAME, PLAZA.C.x, PLAZA.C.y], [SHACK.NAME, SHACK.C.x, SHACK.C.y], [AWFUL.NAME, AWFUL.SITES[0].x, AWFUL.SITES[0].y], [TORNADO.NAME, TORNADO.SPOT.x, TORNADO.SPOT.y], [CROCKPOT.NAME, CROCKPOT.MID.x, CROCKPOT.MID.y], FRAUD.LABEL, BUTCH.LABEL, ...FLICKS.LABELS, [BADISONS.NAME, BADISONS.C.x, BADISONS.C.y], [BUTTSKIN.NAME, BUTTSKIN.C.x, BUTTSKIN.C.y]]) { const q = snapToRoad(x, y, 220, 8); landmarks.push({ n: nm, x, y, gx: q.x, gy: q.y, k: 8, look: SPOTS.LOOK[nm] || SPOTS.PAINT[nm], big: SPOTS.big(nm), late: nm === TORNADO.NAME || nm === CROCKPOT.NAME || nm === BADISONS.NAME || nm === BUTTSKIN.NAME ? 2 : nm === AWFUL.NAME || nm === PLAZA.NAME || nm === SHACK.NAME || nm === FLICKS.BOLLY || nm === FLICKS.TWINKLE ? 1 : 0 }); }      // on the map, but nobody hangs a sign on their own house
     const extra = s => +[FLAGS.PIPE, FLAGS.NET, FLAGS.HOMES].includes(s.nm), l = all.filter(s => s.big && !/^welcome to /.test(s.nm)).sort((a, b) => extra(a) - extra(b) || (a.at ? a.at.d : 1e4) - (b.at ? b.at.d : 1e4));      // the made up chains go last, so they never push somebody's name off
     for (const s of l) { if (landmarks.some(q => q.n === s.nm && Math.hypot(q.x - s.px, q.y - s.py) < 400)) continue;
       const a = s.at; let k = a ? Math.max(6, a.r.c) : 6, q = a ? snapToRoad(a.x - a.ux * 38, a.y - a.uy * 38, 60, k) : snapToRoad(s.px, s.py, 200, k); if (a && q.r !== a.r) q = snapToRoad(a.x, a.y, 60, k); if (!a && Math.hypot(q.x - s.px, q.y - s.py) > 120) q = snapToRoad(s.px, s.py, 200, k = 7);
@@ -572,7 +572,7 @@ const WORLD = (() => {
   }
   const named = nm => { const { on, rows } = ours.walls; return rows.has(nm) ? { m: on.m, ...signUV({ on, row: rows.get(nm) }) } : null; };      // where a name is in the picture of all the signs
   function sign(s) {
-    if (s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME) return;      // it's on the tent
+    if (s.nm === CROWBAR.NAME || s.nm === CRAWDAD.NAME || s.nm === PLAZA.NAME) return;      // it's on the tent, or out front
     if (s.pole && s.at && !s.big) return;      // the tall one out front is plenty
     if (s.pole) loose("bigsign", s.x, s.y, 0, 0.12, 0.12, s.h + s.w * 0.1, () => sign2(s), { keep: 0.75, hard: 3, legs: [-0.4, 0.4].map(e => [e * s.w, -s.w * 0.166 * 0.31, 0.12, 0.12]) }); else sign2(s);
   }
@@ -671,7 +671,7 @@ const WORLD = (() => {
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
     yield;
-    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); INK.place(c); CRAWDAD.place(c); SHACK.place(c); AWFUL.place(c); TORNADO.place(c); CROCKPOT.place(c, prop); FRAUD.place(c, prop); BUTCH.place(c, prop); FLICKS.place(c); BADISONS.place(c); BUTTSKIN.place(c); TRUCKS.place(c, prop); CALDER.place(c); DANILE.place(c, prop); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
+    if (ck(YARD.AT.x, YARD.AT.y) === c.k) YARD.place(c, prop); SPOTS.place(c, prop); HOMES.place(c, prop); DANCE.place(c, prop); BOOKEM.place(c); DUDDS.place(c); LOCKEDUP.place(c); BRUTUS.place(c); ELEVENTH.place(c, prop); BOOTH.place(c); COLON.place(c); HOOPS.place(c, prop); BRAWL.place(c); CROWBAR.place(c); INK.place(c); CRAWDAD.place(c); PLAZA.place(c, prop); SHACK.place(c); AWFUL.place(c); TORNADO.place(c); CROCKPOT.place(c, prop); FRAUD.place(c, prop); BUTCH.place(c, prop); FLICKS.place(c); BADISONS.place(c); BUTTSKIN.place(c); TRUCKS.place(c, prop); CALDER.place(c); DANILE.place(c, prop); BEARD.place(c); REFINERY.place(c, prop); clutter(c, prop); sticks(c);
     TALL.place(c, prop); WORKS.place(c, CH, r => Y.road + LIFT(r)); TRAINS.clean(c); TRAINS.place(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
@@ -866,7 +866,7 @@ const WORLD = (() => {
     for (const b of c.blds) { yield; building(b); }
     yield; streets.blades(c); for (const s of c.signs) sign(s); for (const q of c.posts) poleSign(q);
     BOOTH.raise(c, { loose, box, bucket }); PURSE.raise(c, { loose, box }); COLON.raise(c, { loose, box, bucket });      // anything loose() has to go up in here, every time the block does. in scatter it'd be too late, and it'd turn up in some other block
-    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); SHACK.raise(c, { loose, box, bucket, solid }); TORNADO.raise(c, { loose, box, bucket, solid }); CROCKPOT.raise(c, { loose, box, bucket, solid }); FRAUD.raise(c, { loose, box, bucket, solid }); BUTCH.raise(c, { loose, box, bucket, solid }); FLICKS.raise(c, { loose, box, bucket }); BADISONS.raise(c, { loose, box, bucket, solid }); BUTTSKIN.raise(c, { loose, box, bucket }); TRUCKS.raise(c, { loose, box, bucket }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket, named }); TALL.raise(c, { loose, box, bucket, solid }); TRAINS.raise(c, { bucket, solid, tw });
+    HOOPS.raise(c, { loose, box, bucket }); CROWBAR.raise(c, { loose, box, bucket }); CRAWDAD.raise(c, { loose, box, bucket }); PLAZA.raise(c, { loose, box, bucket }); SHACK.raise(c, { loose, box, bucket, solid }); TORNADO.raise(c, { loose, box, bucket, solid }); CROCKPOT.raise(c, { loose, box, bucket, solid }); FRAUD.raise(c, { loose, box, bucket, solid }); BUTCH.raise(c, { loose, box, bucket, solid }); FLICKS.raise(c, { loose, box, bucket }); BADISONS.raise(c, { loose, box, bucket, solid }); BUTTSKIN.raise(c, { loose, box, bucket }); TRUCKS.raise(c, { loose, box, bucket }); CALDER.raise(c, { loose, box, bucket }); BEARD.raise(c, { loose, box, bucket }); FLAGS.raise(c, { loose, box, bucket, named }); TALL.raise(c, { loose, box, bucket, solid }); TRAINS.raise(c, { bucket, solid, tw });
     BRAWL.raise(c, { loose, box, bucket }); REFINERY.walls(c, solid); cur = null; yield; pave(c); yield; yield* lots(c); yield; litter(c); WORKS.pave(c, CH, r => Y.road + LIFT(r), (q, col) => { const [w, h] = tw.dirt; bucket("dirt").quad(...q.map(([x, y, z]) => [x, y, z, x / w, -z / h]), UP, col); }); yield;
     c.meshes = []; yield* flush(c.meshes); c.fine = c.meshes.find(m => m.name === "kit2"); wires(c);
     if (!c.grown) { yield; yield* scatter(c); if (c.blades) c.trees = c.trees.filter(t => t.k === "bush" || !c.blades.some(q => Math.hypot(q.x - t.x, q.y - t.y) < 5)); c.grown = true; }
