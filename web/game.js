@@ -528,7 +528,7 @@ const GAME = (() => {
 
   // hands off the wheel and pointed nearly down the road already: the car straightens out to match it. any real steering turns this off
   function follow(v, turn, dt) {
-    const g = groundAt(v.x, v.y, v.z).seg, s = v.speedF || 0; if (!g || !v.road || v.air || v.drift > 0 || v.rub > 0 || s < 9) return; const hand = Math.abs(turn) > 0.12; if (hand && !(v.spec.press && s > 80)) return;
+    const g = groundAt(v.x, v.y, v.z).seg, s = v.speedF || 0; if (!g || !v.road || v.air || v.drift > 0 || v.rub > 0 || s < 9 || touch.taking) return; const hand = Math.abs(turn) > 0.12; if (hand && !(v.spec.press && s > 80)) return;
     let d = angDiff(Math.atan2(g.bx - g.ax, g.ay - g.by), v.a); if (Math.abs(d) > Math.PI / 2) d -= Math.sign(d) * Math.PI; if (Math.abs(d) < 0.3 && !hand) v.a += d * Math.min(1, dt * 3);
     if (!v.spec.press || s < 40) return;      // way too fast to steer by hand the whole time. it looks up the road, and it eases you back in before you're on the rail
     const l = s * 0.16, sx = Math.sin(v.a), sy = -Math.cos(v.a), o = (v.x - g.ax) * -(g.by - g.ay) + (v.y - g.ay) * (g.bx - g.ax), L = Math.hypot(g.bx - g.ax, g.by - g.ay) || 1, up = ((g.bx - g.ax) * sx + (g.by - g.ay) * sy) < 0 ? -1 : 1, side = o / L * up, room = Math.max(0.5, g.r.w / 2 - 3), q = groundAt(v.x + sx * l, v.y + sy * l, v.z).seg;
