@@ -229,6 +229,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `tamale.js` the tamale truck and its fifteen flags
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
+- `skates.js` the roller skater, her skates and how she moves
 - `corky.js` the councilman, his posts, and where he stands
 - `ron.js` the mayor, his truck and his ribbons
 - `boards.js` the message boards over the interstate
@@ -712,6 +713,19 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - it's captions only, nobody's recorded it.
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
+
+## the skater
+
+`web/skates.js`. a woman on roller skates who goes around and around the block. there's one of her, on whichever of the seven routes you're closest to, 7 in the morning till 11 at night, never in the rain. she's made up, she isn't anybody real.
+
+- a route in `LOOPS` is the sidewalk around one block, so she never has to cross a street. she can go over a driveway. to add one, list the corners and run the check. keep them away from people's houses.
+- `LOOK` is every move: pushing, gliding, backwards, spinning, one leg out behind, down low, stopped, and running for it. each one just says where the hips, the feet and the arms go, and `bend` works out the rest from how long their legs are. so the skates fit anybody with the regular skeleton.
+- to put somebody else on skates, change `WHO`. the skates and knee pads get drawn right over whatever shoes they've got on, so give them small shoes or none.
+- she looks up the sidewalk eight times a second and picks a side to go by on. a car that's moving, she looks at where it's going to be. guns and cars coming at her send her off fast. hit her and she's back once you've been gone a bit.
+- the wheels light up at night.
+- `tools/people/skater.py` takes the shoes off and hangs the ponytail on its own bone. it runs after bake.py and again after pack.mjs, how is at the top of the file.
+
+`node tools/skatecheck.js` looks at every route, rides along on each one, then parks cars in her way, scares her and knocks her down. about 40 seconds. picture: `plans/skater.jpg`.
 
 ## corky crankface and mayor ron south
 
