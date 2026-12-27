@@ -117,7 +117,7 @@ const NPC = (() => {
       const [x0, y0] = spawnPoint(warm, 60);
       const cand = query(x0 - 30, y0 - 30, x0 + 30, y0 + 30, "roads").filter(r => pedOK(r) && r.c !== 7); if (!cand.length) continue;
       const r = pick(cand), n = lastIdx(r); if (n < 1 || (r.c > 6 && Math.random() * 60 > (r.bb ? r.bb[2] - r.bb[0] + r.bb[3] - r.bb[1] : 30))) continue;      // a ten foot path up to somebody's door doesn't need a crowd
-      const i = Math.floor(Math.random() * n), d = Math.random() < 0.5 ? 1 : -1, a = makePerson(0, 0, { walk: 1, r, i: d === 1 ? i : i + 1, d, s: 0, side: Math.random() < 0.5 ? 1 : -1 }); if (env.hour > 6 && env.hour < 21 && Math.random() < 0.13) a.dog = { k: "dog", x: 0, y: 0, z: 0, a: 0, col: pick([0x6b4a2c, 0x1c1a18, 0xb89a6c, 0xd8d2c4]) };
+      const i = Math.floor(Math.random() * n), d = Math.random() < 0.5 ? 1 : -1, a = makePerson(0, 0, { walk: 1, r, i: d === 1 ? i : i + 1, d, s: 0, side: Math.random() < 0.5 ? 1 : -1 }); if (env.hour > 6 && env.hour < 21 && Math.random() < 0.13) a.dog = { roll: Math.random() };      // the rest is in dogs.js
       a.s = Math.random() * segDir(r, a.i, a.d)[2]; const [x, y, fx, fy] = trackPoint(a); if ((!warm && inView(x, y, 6)) || Math.hypot(x - camX, y - camY) > 260 || people.some(q => Math.abs(q.x - x) < 3 && Math.abs(q.y - y) < 3)) continue;
       if (!warm && !hiddenSpot(x, y, 6)) { if (--looks) continue; return; }
       a.x = x; a.y = y; a.a = Math.atan2(fx, -fy); people.push(a); return;
@@ -172,7 +172,7 @@ const NPC = (() => {
     if (dd < 1.5) a.s += sp * dt; else if (a.goT > 0) a.s += sp * dt * 0.8;
     // something's in the way. go around it, and if that takes too long, forget it and turn back
     if (BUMP.around(a, tx + fx * 4, ty + fy * 4, sp, dt)) { if ((a.jam = (a.jam || 0) + dt) > 7) { a.jam = 0; a.goT = 0; a.i += a.d; a.d = -a.d; a.s = Math.max(0, L - a.s); L = 1e9; } } else a.jam = Math.max(0, (a.jam || 0) - dt * 0.5);
-    a.phase += dt * sp * 4.6; a.amp = 0.55; if (a.dog) { const d = a.dog, tx2 = a.x + Math.sin(a.a) * 1.5 + Math.cos(a.a) * 0.6, ty2 = a.y - Math.cos(a.a) * 1.5 + Math.sin(a.a) * 0.6, k = Math.min(1, dt * 3); if (Math.hypot(tx2 - d.x, ty2 - d.y) > 6) { d.x = tx2; d.y = ty2; } d.x += (tx2 + Math.sin(clock * 0.9) * 0.5 - d.x) * k; d.y += (ty2 - d.y) * k; d.a = a.a + Math.sin(clock * 1.7) * 0.4; d.z = Math.abs(Math.sin(a.phase * 1.6)) * 0.04; loose.push(d); }
+    a.phase += dt * sp * 4.6; a.amp = 0.55;
     if (a.s >= L) {
       const c = control.get(key(px(a.r, a.i + a.d), py(a.r, a.i + a.d))), nxt = nextStep(a.r, a.i + a.d, fx, fy, pedOK, false);
       if (!nxt) { a.i += a.d; a.d = -a.d; a.s = 0; } else { a.s = 0; a.r = nxt.r; a.i = nxt.i; a.d = nxt.d; } if (c && (c.cross || c.sig !== undefined) && Math.random() < 0.4) a.side = -a.side;
