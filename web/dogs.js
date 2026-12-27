@@ -146,7 +146,7 @@ vec3 coat() {
     const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.78, side: THREE.DoubleSide }), { folk: 1, dog: 1 }), was = mat.onBeforeCompile, depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = depthDress;
     mat.onBeforeCompile = (sh, r) => { was(sh, r); dress(sh); sh.fragmentShader = sh.fragmentShader.replace("varying vec3 vTint;", "varying vec3 vP, vA, vB, vK; varying vec4 vC; varying float vTag;\n" + COAT).replace("diffuseColor.rgb *= vTint;", "diffuseColor.rgb = coat();").replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nif (vTag > .5 && vTag < 1.5) roughnessFactor = .34; else if (vTag > 1.5 && vTag < 2.5 || vP.z < -.607 && vTag < .5) roughnessFactor = .38; else if (vTag > 5.5 && vTag < 6.5) roughnessFactor = .3;"); };
     const wear = g => { const m = R3.inst(g, mat, MAX, [["iR", 1], ["iC", 4], ["iA", 3], ["iB", 3], ["iK", 3], ["iH", 4]]); m.customDepthMaterial = depth; return m; };
-    THINGS.later(function* () { dot = wear(yield* grow([0.048, 0.034], 0.012)); rough = wear(yield* grow([0.034, 0.02], 0.004)); near = wear(yield* grow([0.02, 0.01], 0)); });
+    THINGS.later(function* () { dot = wear(yield* grow([0.048, 0.034], 0.012)); dot.castShadow = false; rough = wear(yield* grow([0.034, 0.02], 0.004)); near = wear(yield* grow([0.023, 0.0115], 0)); });
   }
 
   // ---------------------------------------------------------------- how it's standing
@@ -218,7 +218,7 @@ vec3 coat() {
     for (const p of people) { const d = p.dog; if (!d) continue; if (!d.b) meet(d); if (dt > 0 || d.x === undefined) { if (!d.stay) heel(p, d, dt || 0.016); shape(d, dt || 0.016); } out.push(d); if (p.hidden) continue; d.m = Math.hypot(d.x - cam.x, d.y - cam.z, (d.z || 0) - cam.y); if (d.m < 170) list.push(d); }
     list.sort((a, b) => a.m - b.m); if (list.length > MAX) list.length = MAX;
     list.forEach((d, i) => {
-      const b = d.b, s = b.s, q = d.m / (0.5 + s * 0.5) / (small ? 0.65 : 1); bend(i, d.P, b); const m = q < 11 ? near : q < 26 ? rough : dot, n = m.count++, A = m.A, c = d.coat; R3.place(m, n, d.x, d.y, d.z, d.a, 0, 0, s); A.iR.setX(n, i); A.iC.setXYZW(n, c[0], d.seed, c[0] === 4 && d.seed > 0.4 ? 1 : 0, 1 / s); A.iA.setXYZ(n, ...c[1]); A.iB.setXYZ(n, ...c[2]); const k = hex(d.collar); A.iK.setXYZ(n, k[0], k[1], k[2]);
+      const b = d.b, s = b.s, q = d.m / (0.5 + s * 0.5) / (small ? 0.65 : 1); bend(i, d.P, b); const m = q < 8.5 ? near : q < 26 ? rough : dot, n = m.count++, A = m.A, c = d.coat; R3.place(m, n, d.x, d.y, d.z, d.a, 0, 0, s); A.iR.setX(n, i); A.iC.setXYZW(n, c[0], d.seed, c[0] === 4 && d.seed > 0.4 ? 1 : 0, 1 / s); A.iA.setXYZ(n, ...c[1]); A.iB.setXYZ(n, ...c[2]); const k = hex(d.collar); A.iK.setXYZ(n, k[0], k[1], k[2]);
       if (d.hand && Math.hypot(d.hand[0] - d.x, d.hand[1] - d.y) < 3.2) { const x = d.hand[0] - d.x, y = d.hand[1] - d.y, u = Math.sin(d.a), v = Math.cos(d.a), l = Math.hypot(x, y, d.hand[2] - d.z - 0.55 * s), sag = Math.max(0.03, Math.sqrt(Math.max(0, 1.75 * 1.75 - l * l)) * 0.2); A.iH.setXYZW(n, (x * v + y * u) / s, (d.hand[2] - d.z) / s, -(x * u - y * v) / s, Math.min(sag, (0.55 * s + 0.35) * 0.5) / s); } else A.iH.setXYZW(n, 0, 0, 0, 0); d.hand = null;
     });
     if (list.length) tex.needsUpdate = true; R3.done(near); R3.done(rough); R3.done(dot);
