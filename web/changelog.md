@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- the glass offices come in different glass, and they've got names up top. there's a lot of lawyers. church steeples have cut stone and slats where the bell goes.
 - about a dozen of the glass offices, mostly downtown, are old brick and limestone buildings now. big cornices, fire escapes, window units, and letters up on the roof.
 - playing the hoa with your phone upright, you can read the score now. it was hiding behind everything they had to say.
 - new job out past town: beeline. a bee truck tipped over in grudge city. grab the hives and get them around 409 to the beekeeper in slumbertown with two million bees behind you. stay over 55. if you already won, you still won, there's just one more now.
