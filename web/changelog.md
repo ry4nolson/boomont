@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 26, 2026
 
+- the big map stays sharp when you zoom in. roads and buildings used to turn to mush. sliding it around is quicker too.
 - jobs don't start by themselves anymore. rolling through an orange circle used to kick one off, even one you already finished. now you stop there and it asks. and you've got to be stopped to take a job, so your thumb can't do it for you while you're driving.
 - slabs. long, slow, candy paint, wire wheels sticking a foot and a half out the sides, and a fifth one leaned back on the trunk. they cruise the main streets, or there's a red one parked across from suds & duds you can just take. give them room. the spokes catch on cones, signs, and whoever's next to you.
 - the movie theater out by i-10 is twinkletoe flix now.
