@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 28, 2026
 
 - the game looks better on phones. if a phone could only do 30 frames a second, it could get stuck on the worst graphics and never come back. now it works its way back up in a couple minutes, and gets sharper than it used to when it's got room. "high" won't make a phone choppy anymore either.
+- tires quit looking like they rolled through wet road paint. the light was stuck to the rubber and went around with the wheel. it stays put now, on everything with wheels. worst at night, but it was wrong all day.
 - there's a pool hall on college dropout, between avalanche and glenfail. it's 13 break, it used to be ditches, and the roof's a pool table. walk in and you can play for real: eight ball, three regulars from easy to mean, a friend sitting next to you, or just you. on a phone you drag to aim, pull the cue back and let go. with cops and missions on they pay up when they lose.
 - cars quit bunnyhopping. hit a curb and the wheels go up and over it while the car rides on its springs, instead of the whole thing jumping in the air. real jumps still jump.
 
