@@ -479,8 +479,10 @@ const LOAD = (() => {
 <script src="awake.js"></script>
 <script src="movie.js"></script>
 <script src="demo.js"></script>
-<script>/* the stress test's 15 kb nobody needs unless they asked for it */
-if (/[?&]stress\b/.test(location.search)) document.write('<script src="stress.js"><\/script>'); else { window.STRESS = { on: false }; $("b-stress").onclick = () => { location.search = "?stress"; }; }</script>
+<script>
+  // the stress test's big and hardly anybody runs it, so it only gets downloaded with ?stress on the end
+  if (/[?&]stress\b/.test(location.search)) document.write('<script src="stress.js"><\/script>'); else { window.STRESS = { on: false }; addEventListener("DOMContentLoaded", () => { document.getElementById("b-stress").onclick = () => { location.search = "?stress"; }; }); }
+</script>
 <script src="install.js"></script>
 <script src="move.js"></script>
 <script src="update.js"></script>

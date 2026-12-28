@@ -52,7 +52,7 @@ const CORKY = (() => {
   const street = () => { const n = nearestRoad(car.x, car.y, 30, true); return n ? streetName(MAP.names[n.s.r.n]) : ""; };
   function line(k, who, list) {
     const id = who + k, sign = BOARDS.said, st = street(), v = car === player ? "" : car.spec.name.replace(/^the /, ""), mph = Math.round(Math.hypot(car.vx, car.vy) * MPS2MPH), ok = t => (st || !t.includes("{st}")) && (v || !t.includes("{car}")) && (sign || !t.includes("{sign}"));
-    let b = bags[id]; if (!b || !b.some(ok)) b = bags[id] = list.map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(t => t[1]); const i = b.findIndex(ok); if (i < 0) return ""; return b.splice(i, 1)[0].replace("{st}", st).replace("{car}", v).replace("{mph}", mph).replace("{sign}", sign);
+    let b = bags[id]; if (!b || !b.some(ok)) b = bags[id] = list.map(t => [Math.random(), t]).sort((a, b) => a[0] - b[0]).map(t => t[1]); const i = b.findIndex(ok); if (i < 0) return ""; return b.splice(i, 1)[0].replace("{st}", st).replace(/\ba {car}/, /^[aeiou]/.test(v) ? "an " + v : "a " + v).replace("{car}", v).replace("{mph}", mph).replace("{sign}", sign);
   }
   // something happened. he needs a second to type. words get worked out right now, so it's the street you did it on and not the one you're on when it shows up
   function post(k, who = "corky") {

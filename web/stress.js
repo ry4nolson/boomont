@@ -3,12 +3,10 @@
 // ?stress=lab is the boring one. it sits on a corner and goes through every graphics level, then piles on draw calls and triangles too.
 // ?stress=flip turns things on and off right after each other and says what each one costs. about two minutes.
 // ?stress=room finds out how much memory the phone's got. it keeps piling up pictures till the browser gives up, so a crash is the answer, not a bug.
-// the normal game doesn't load this at all. index.html only puts it in when ?stress is there, and hooks up the menu button.
+// this file isn't even downloaded in the normal game. index.html only asks for it with ?stress on the end, and hooks up the menu button.
 "use strict";
 const STRESS = (() => {
   const on = /[?&]stress\b/.test(location.search), lab = /[?&]stress=lab\b/.test(location.search), roomy = /[?&]stress=room\b/.test(location.search), flips = /[?&]stress=flip\b/.test(location.search);
-  addEventListener("DOMContentLoaded", () => { $("b-stress").onclick = () => { location.search = "?stress"; }; });
-  if (!on) return { on };
   const pub = { on, paced: false };                       // paced is for the drives. everything else runs flat out, or there'd be nothing to measure
   window.save = () => {};                                // whatever it does to your settings, it doesn't keep
   const S = GAME.S, wait = s => new Promise(r => setTimeout(r, s * 1000)), avg = l => l.reduce((a, b) => a + b, 0) / (l.length || 1), r1 = v => Math.round(v * 10) / 10;
