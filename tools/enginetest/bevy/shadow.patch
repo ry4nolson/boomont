@@ -1,0 +1,56 @@
+diff -ru a/src/render/shadow_sampling.wesl b/src/render/shadow_sampling.wesl
+--- a/src/render/shadow_sampling.wesl	2006-07-24 01:21:28.000000000 +0000
++++ b/src/render/shadow_sampling.wesl	2026-12-28 21:24:41.501407046 +0000
+@@ -98,48 +98,11 @@
+ );
+ 
+ /// https://web.archive.org/web/20230210095515/http://the-witness.net/news/2013/09/shadow-mapping-summary-part-1
++// engine test only: the game's four reads instead of nine, so every version does the same work
+ fn sample_shadow_map_castano_thirteen(light_local: vec2<f32>, depth: f32, array_index: i32) -> f32 {
+-    let shadow_map_size = vec2<f32>(textureDimensions(view_bindings::directional_shadow_textures));
+-    let inv_shadow_map_size = 1.0 / shadow_map_size;
+-
+-    let uv = light_local * shadow_map_size;
+-    var base_uv = floor(uv + 0.5);
+-    let s = (uv.x + 0.5 - base_uv.x);
+-    let t = (uv.y + 0.5 - base_uv.y);
+-    base_uv -= 0.5;
+-    base_uv *= inv_shadow_map_size;
+-
+-    let uw0 = (4.0 - 3.0 * s);
+-    let uw1 = 7.0;
+-    let uw2 = (1.0 + 3.0 * s);
+-
+-    let u0 = (3.0 - 2.0 * s) / uw0 - 2.0;
+-    let u1 = (3.0 + s) / uw1;
+-    let u2 = s / uw2 + 2.0;
+-
+-    let vw0 = (4.0 - 3.0 * t);
+-    let vw1 = 7.0;
+-    let vw2 = (1.0 + 3.0 * t);
+-
+-    let v0 = (3.0 - 2.0 * t) / vw0 - 2.0;
+-    let v1 = (3.0 + t) / vw1;
+-    let v2 = t / vw2 + 2.0;
+-
+-    var sum = 0.0;
+-
+-    sum += uw0 * vw0 * sample_shadow_map_hardware(base_uv + (vec2(u0, v0) * inv_shadow_map_size), depth, array_index);
+-    sum += uw1 * vw0 * sample_shadow_map_hardware(base_uv + (vec2(u1, v0) * inv_shadow_map_size), depth, array_index);
+-    sum += uw2 * vw0 * sample_shadow_map_hardware(base_uv + (vec2(u2, v0) * inv_shadow_map_size), depth, array_index);
+-
+-    sum += uw0 * vw1 * sample_shadow_map_hardware(base_uv + (vec2(u0, v1) * inv_shadow_map_size), depth, array_index);
+-    sum += uw1 * vw1 * sample_shadow_map_hardware(base_uv + (vec2(u1, v1) * inv_shadow_map_size), depth, array_index);
+-    sum += uw2 * vw1 * sample_shadow_map_hardware(base_uv + (vec2(u2, v1) * inv_shadow_map_size), depth, array_index);
+-
+-    sum += uw0 * vw2 * sample_shadow_map_hardware(base_uv + (vec2(u0, v2) * inv_shadow_map_size), depth, array_index);
+-    sum += uw1 * vw2 * sample_shadow_map_hardware(base_uv + (vec2(u1, v2) * inv_shadow_map_size), depth, array_index);
+-    sum += uw2 * vw2 * sample_shadow_map_hardware(base_uv + (vec2(u2, v2) * inv_shadow_map_size), depth, array_index);
+-
+-    return sum * (1.0 / 144.0);
++    let size = vec2<f32>(textureDimensions(view_bindings::directional_shadow_textures)); let px = 1.0 / size; let at = light_local * size;
++    let f = fract(at + 0.5); let b = at - f; let w0 = 2.0 - f; let w1 = 1.0 + f; let u0 = (b + 1.0 / w0 - 1.0) * px; let u1 = (b + f / w1 + 1.0) * px;
++    return (w0.x * w0.y * sample_shadow_map_hardware(u0, depth, array_index) + w1.x * w0.y * sample_shadow_map_hardware(vec2(u1.x, u0.y), depth, array_index) + w0.x * w1.y * sample_shadow_map_hardware(vec2(u0.x, u1.y), depth, array_index) + w1.x * w1.y * sample_shadow_map_hardware(u1, depth, array_index)) / 9.0;
+ }
+ 
+ fn map(min1: f32, max1: f32, min2: f32, max2: f32, value: f32) -> f32 {

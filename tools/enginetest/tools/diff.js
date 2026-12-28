@@ -1,0 +1,4 @@
+const fs=require('fs'),J=require('./lab/web/think.js'),{WORLD,THINK_WASM}=require('./lab/web/world.js');
+const ab=f=>{const b=fs.readFileSync(f);return b.buffer.slice(b.byteOffset,b.byteOffset+b.length)};
+(async()=>{const S=JSON.parse(fs.readFileSync('pack/scene.json')),W=WORLD(S,ab('pack/scene.bin'),ab('pack/folk.bin')),mod=await WebAssembly.compile(fs.readFileSync('simt/wasm32-unknown-unknown/release/sim.wasm'));
+for(const[c,p]of[[24,24],[80,60],[400,300]]){const A=J(W,c,p),B=await THINK_WASM(mod,W,c,p);let n=0;for(let i=0;i<=600&&n<4;i++){const a=A.dump(),b=B.dump();for(let k=0;k<a.length&&n<4;k++)if(Math.abs(a[k]-b[k])>1e-6){n++;const car=k<c*5;console.log(c,'step',i,car?'car '+(k/5|0)+' '+'xyzav'[k%5]:'person '+((k-c*5)/3|0)+' '+'xya'[(k-c*5)%3],a[k],b[k])}A.step(1/60);B.step(1/60)}if(!n)console.log(c,'same for 600 steps')}})()

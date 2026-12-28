@@ -1,0 +1,28 @@
+[workspace]
+members = ["sim"]
+[package]
+name = "boomont_bevy"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+bevy = { version = "0.20.1", default-features = false, features = ["std","async_executor","bevy_asset","bevy_log","bevy_window","bevy_image","bevy_mesh","bevy_camera","bevy_light","bevy_material","bevy_shader","bevy_render","bevy_core_pipeline","bevy_pbr","bevy_post_process","webgpu"] }
+sim = { path = "sim" }
+wasm-bindgen = "=0.2.131"
+raw-window-handle = "0.6"
+js-sys = "0.3"
+[lib]
+crate-type = ["cdylib"]
+[patch.crates-io]
+bevy_pbr = { path = "patch/bevy_pbr" }
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true
+[profile.quick]
+inherits = "release"
+lto = false
+codegen-units = 16
+opt-level = 1
+strip = false

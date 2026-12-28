@@ -1,0 +1,5 @@
+// adds a few of the game's people to the pack: 8 kinds, 4 moves
+const fs=require('fs'),d=JSON.parse(fs.readFileSync('/home/user/boomont/web/people.json')),S=JSON.parse(fs.readFileSync('/tmp/w/pack/scene.json'));const un=s=>Buffer.from(s,'base64');let ch=[],off=0;const put=b=>{const p=(4-b.length%4)%4,o=off;ch.push(b,Buffer.alloc(p));off+=b.length+p;return o};
+S.folk={par:d.par,hips:d.hips,clips:{},kinds:[]};for(const k of['idle','walk','stroll','jog']){const c=d.clips[k];S.folk.clips[k]={dur:c.dur,n:c.n,q:put(un(c.q)),h:put(un(c.h))}}
+for(const n of['tee','polo','long','jeans','shorts','dress','dad','tank']){const p=d.people.find(p=>p.name===n);S.folk.kinds.push({name:n,J:p.J,A:p.A,lod:p.lod.map(l=>{const b=un(l.idx);return{n:l.n,ni:l.t*3,w:b.length/(l.t*3),pos:put(un(l.pos)),nor:put(un(l.nor)),uv:put(un(l.uv)),bone:put(un(l.bone)),wt:put(un(l.wt)),i:put(b),szs:[l.nor,l.uv,l.bone,l.wt].map(s=>un(s).length/l.n)}})})}
+fs.writeFileSync('/tmp/w/pack/folk.bin',Buffer.concat(ch));fs.writeFileSync('/tmp/w/pack/scene.json',JSON.stringify(S));console.log(off,JSON.stringify(S.folk.kinds[0].lod))
