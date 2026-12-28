@@ -260,7 +260,7 @@ const NPC = (() => {
   function shop(a, n, dt, go) {
     const v = a.v, d = a.d;
     if (a.thru) { const [x, y] = a.out ? d : [d[2], d[3]], dx = x - a.x, dy = y - a.y, l = Math.hypot(dx, dy), s = Math.min(l, a.speed * dt); if (l < 0.05) { a.thru = 0; if (!a.out) { people.splice(n, 1); return true; } return false; } a.x += dx / l * s; a.y += dy / l * s; a.phase += dt * a.speed * 4.6; a.amp = 0.5; turnToward(a, dx / l, dy / l, 1); return false; }      // through the door itself. the wall hides the rest
-    if (a.out && (v === car || v.driver || v.dead || !v.parked || !cars.includes(v))) { a.out = false; if (v.plan && !v.driver) v.plan = null; }      // somebody took their truck. back inside to complain
+    if (a.out && (v === car || v.driver || v.dead || !v.parked || !cars.includes(v) || window.PARK && !v.plan)) { a.out = false; if (v.plan && !v.driver) v.plan = null; }      // somebody took their truck. back inside to complain
     if (!a.out) { if (go(d[0], d[1], a.speed)) a.thru = 1; return false; }
     const fx = Math.sin(v.a), fy = -Math.cos(v.a), k = (a.x - v.x) * -fy + (a.y - v.y) * fx > 0 ? 1 : -1, w = v.wid / 2 + 0.45, D = window.DOORS;
     if (a.push) { const b = v.len / 2 + 1.2; if (go(v.x - fx * b, v.y - fy * b, a.speed)) { v.buggy = a.push; a.push = null; } return false; }      // the buggy stays behind the truck. they always do
