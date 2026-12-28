@@ -335,11 +335,15 @@ const R3 = (() => {
     matRay = sm(RAY_FRAG, { tD: v(null), uSunP: v(new THREE.Vector2()), uAsp: v(1) });
     matComp = sm(COMPOSITE_FRAG, { tO: v(null), tR: v(null), uRay: v(new THREE.Vector3()), uGrade: v(0), uOcc: v(0), tA: v(null), tB: v(null), uExp: v(1), uBloom: v(0.75), uVig: v(0.34), uGrain: v(0.02), uSat: v(1), uAb: v(0.006), uHurt: v(0), uT: v(0), uFlash: v(0), uGrey: v(0), uCon: v(1.13), uTint: v(new THREE.Vector3(1, 1, 1)), uLift: v(new THREE.Vector3()) });
     matDown = sm(DOWN_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()), uFirst: v(0) }); matUp = sm(UP_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()) }); matUp.transparent = true; matUp.blending = THREE.CustomBlending; matUp.blendSrc = THREE.OneFactor; matUp.blendDst = THREE.OneFactor;
-    resize(); addEventListener("resize", resize);
+    resize(); const look = () => { loose = true; }; addEventListener("resize", look); new ResizeObserver(look).observe(gl);
   }
+  // go by the box the picture sits in, not by what the window says. turn an iphone and it says "resize" while it's still handing out the old numbers, and nothing comes after that. half a screen, for good.
+  // the new size waits for the next frame, because a picture that just changed size is blank until it gets drawn on
+  const gl = document.getElementById("gl"), room = () => [gl.clientWidth || innerWidth || 1, gl.clientHeight || innerHeight || 1, devicePixelRatio || 1]; let had = "", loose = false;
+  function fits() { loose = false; if (room().join() !== had) resize(); }
   function resize() {
-    Wd = innerWidth; Hd = innerHeight; pr = Math.min(Math.min(devicePixelRatio || 1, 2) * quality.px, Math.sqrt((quality.most || Infinity) * 1e6 / (Wd * Hd)));      // most: fit.js. a big screen on a small chip
-    renderer.setPixelRatio(pr); renderer.setSize(Wd, Hd); camera.aspect = Wd / Hd;
+    const now = room(); had = now.join(); [Wd, Hd] = now; pr = Math.min(Math.min(devicePixelRatio || 1, 2) * quality.px, Math.sqrt((quality.most || Infinity) * 1e6 / (Wd * Hd)));      // most: fit.js. a big screen on a small chip
+    renderer.setPixelRatio(pr); renderer.setSize(Wd, Hd, false); camera.aspect = Wd / Hd;
     const w = Math.max(2, Math.round(Wd * pr)), h = Math.max(2, Math.round(Hd * pr)); if (hdr) { if (hdr.depthTexture) hdr.depthTexture.dispose(); hdr.dispose(); } for (const t of [...bloomA]) t.dispose();
     hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: pr >= 1.5 || quality.px < 1 ? 2 : 4 }); bloomA = []; for (const t of [occA, occB, rayT]) if (t) t.dispose(); occA = occB = rayT = null;
     if (quality.occ) { hdr.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); const o = { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false }; occA = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), o); occB = occA.clone(); if (quality.top) rayT = new THREE.WebGLRenderTarget(Math.max(2, w >> 2), Math.max(2, h >> 2), o); }
@@ -423,6 +427,7 @@ const R3 = (() => {
   }
   let shOdd = false, shX = 1e9, shY = 0;
   function frame(dt, focus) {
+    if (loose) fits();
     frameDt = dt; ln = pnA = pnB = pnC = 0; U.uT.value = (U.uT.value + dt) % 5000;
     GLIDE.before(camera, focus); setCamera(dt, focus); GLIDE.after(camera, focus, dt, camPos, camLook, FOV);
     const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low; WORLD.signs(lo); const far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far ? quality.view || 620 : Math.max(Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60), dip ? 180 : 0);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other

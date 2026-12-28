@@ -1,4 +1,4 @@
-// what a made up person looks like. somebody picks a body, a skin, hair, glasses, a hat, a beard and some colors, and that comes out as eleven letters.
+// what a made up person looks like. somebody picks a body, a skin, hair, glasses, a hat, a beard and some colors, and that comes out as fifteen letters.
 // it costs a phone next to nothing: everything's off the bodies and pictures the town's already got (people.js), just put together a different way.
 // make.js is the page where you do it, guests.js puts the ones ryan said yes to in town. the order of these lists is in people's saves and on the server, so only ever add to the end.
 "use strict";
@@ -6,35 +6,48 @@ const LOOKS = (() => {
   // n is the body in people.json. head is where their eyes are, up and ahead (meters), and how big their head is next to the one the parts were made on. meshy ones get more room for the hair they've got.
   // own is what's modeled right into them, so you can't trade it. grow is what they can have on top of that. cut is the hair they came with. tops is what you can do to the shirt: 1 lose the sleeves, 2 show some stomach, 3 both
   const BODY = [
-    { n: "tee", head: [1.682, 0.144, 1], cut: "short", tops: 3, say: "skinny, t-shirt" }, { n: "gym", head: [1.623, 0.085, [1.06, 1.06, 1.03]], own: "hair", grow: "ponytail long bun mullet", tops: 3, say: "big arms, t-shirt" }, { n: "dad", head: [1.583, 0.05, 1], own: "hair hat", grow: "ponytail long mullet", tops: 3, say: "big guy, cap" }, { n: "polo", head: [1.62, 0.089, [1.24, 1.12, 1.1]], own: "hair", grow: "ponytail long bun mullet", say: "work shirt, boots" }, { n: "long", head: [1.551, 0.13, 0.96], cut: "shaggy", tops: 2, say: "skinny, long sleeves" }, { n: "suit", head: [1.784, 0.145, 1], say: "a suit" }, { n: "stripes", head: [1.671, 0.133, 0.96], cut: "short", say: "older, striped shirt" }, { n: "overall", head: [1.607, 0.134, 0.97], cut: "short", say: "older, overalls" }, { n: "plant", head: [1.682, 0.145, 1], cut: "short", say: "hi-vis vest" },
-    { n: "tank", head: [1.564, 0.12, [1.24, 1.17, 1.13]], own: "hair", tops: 3, say: "ponytail, jeans" }, { n: "jeans", head: [1.573, 0.067, [1.3, 1.12, 1.12]], own: "hair", grow: "ponytail long bun", tops: 1, say: "short hair, capris" }, { n: "shorts", head: [1.588, 0.121, 0.94], cut: "afro", tops: 3, say: "short shorts, t-shirt" }, { n: "track", head: [1.498, 0.129, 0.94], cut: "bob", tops: 3, say: "sweatpants, t-shirt" }, { n: "dress", head: [1.568, 0.127, 0.93], cut: "bangs", say: "a plain dress" }, { n: "sunday", head: [1.534, 0.125, 0.95], cut: "long bob", say: "a sundress" }, { n: "skirt", head: [1.409, 0.073, 1], own: "hair hat", say: "visor, blouse" },
+    { n: "tee", head: [1.682, 0.144, 1], cut: "short", tops: 3, sex: "m", kin: 9, build: 2, say: "t-shirt, shorts" }, { n: "gym", head: [1.623, 0.085, [1.06, 1.06, 1.03]], own: "hair", grow: "ponytail long bun mullet pigtails braid topknot buns dreads curls slick part", tops: 3, sex: "m", kin: 9, build: 3, say: "t-shirt, gym shorts" }, { n: "dad", head: [1.583, 0.05, 1], own: "hair hat", grow: "ponytail long mullet pigtails braid dreads", tops: 3, sex: "m", kin: 10, build: 4, say: "t-shirt, jeans, cap" }, { n: "polo", head: [1.62, 0.089, [1.24, 1.12, 1.1]], own: "hair", grow: "ponytail long bun mullet pigtails braid topknot buns dreads curls slick part", sex: "m", kin: 15, build: 2, say: "work shirt, jeans" }, { n: "long", head: [1.551, 0.13, 0.96], cut: "shaggy", tops: 2, sex: "m", kin: 12, build: 1, say: "long sleeves" }, { n: "suit", head: [1.784, 0.145, 1], sex: "m", kin: 13, build: 2, say: "a suit" }, { n: "stripes", head: [1.671, 0.133, 0.96], cut: "short", sex: "m", kin: 15, build: 2, say: "striped shirt" }, { n: "overall", head: [1.607, 0.134, 0.97], cut: "short", sex: "m", kin: 10, build: 2, say: "overalls" }, { n: "plant", head: [1.682, 0.145, 1], cut: "short", sex: "m", kin: 9, build: 2, say: "hi-vis vest" },
+    { n: "tank", head: [1.564, 0.12, [1.24, 1.17, 1.13]], own: "hair", tail: 1, grow: "long bun pigtails braid topknot buns dreads curls slick part", tops: 3, sex: "f", kin: 0, build: 2, say: "t-shirt, jeans" }, { n: "jeans", head: [1.573, 0.067, [1.3, 1.12, 1.12]], own: "hair", grow: "ponytail long bun pigtails braid topknot buns dreads curls", tops: 1, sex: "f", kin: 2, build: 4, say: "t-shirt, capris" }, { n: "shorts", head: [1.588, 0.121, 0.94], cut: "afro", tops: 3, sex: "f", kin: 1, build: 2, say: "short shorts" }, { n: "track", head: [1.498, 0.129, 0.94], cut: "bob", tops: 3, sex: "f", kin: 4, build: 2, say: "sweatpants" }, { n: "dress", head: [1.568, 0.127, 0.93], cut: "bangs", sex: "f", kin: 5, build: 2, say: "plain dress" }, { n: "sunday", head: [1.534, 0.125, 0.95], cut: "long bob", sex: "f", kin: 5, build: 2, say: "sundress" }, { n: "skirt", head: [1.409, 0.073, 1], own: "hair hat", grow: "ponytail long pigtails braid", sex: "f", kin: 3, build: 2, say: "blouse, visor" },
   ];
   const SKIN = ["#f3d3bd", "#e8bd9e", "#d9a27e", "#c98f62", "#b47a4c", "#99623a", "#7d4a2b", "#613620", "#4f2d1d", "#3a2016"];
   const HAIRS = ["#0e0c0c", "#2b1c14", "#4a3020", "#6e4a2c", "#97683a", "#c39a5c", "#e3cb92", "#8a3418", "#c4581e", "#8d8a86", "#dcd8d0", "#b0307c", "#2f58b8", "#2f8a4c", "#6b3aa0"];
   const CLOTH = ["#17181a", "#4a4c50", "#8f9092", "#e4e0d6", "#7a1f1c", "#c22f26", "#d8661c", "#e0a92a", "#3f6b34", "#7ba05b", "#1f6f6c", "#26324a", "#2f58a8", "#7fa6cf", "#5b3a86", "#d06a98", "#5a4030", "#b59a6c"];
 
-  const FIELDS = ["body", "skin", "hair", "dye", "eyes", "hat", "hatc", "face", "shirt", "pants", "top"];
+  const FIELDS = ["body", "skin", "hair", "dye", "eyes", "hat", "hatc", "face", "shirt", "pants", "top", "build", "tall", "bust", "seat"];
   // the parts themselves are in parts.js
-  const HAIR = [{ n: "what they came with" }, { n: "buzzed" }, { n: "short" }, { n: "shaggy" }, { n: "afro" }, { n: "bob" }, { n: "bangs" }, { n: "long bob" }, { n: "ponytail" }, { n: "long" }, { n: "bun" }, { n: "mullet" }];
+  const HAIR = [{ n: "what they came with" }, { n: "buzzed" }, { n: "short" }, { n: "shaggy" }, { n: "afro" }, { n: "bob" }, { n: "bangs" }, { n: "long bob" }, { n: "ponytail" }, { n: "long" }, { n: "bun" }, { n: "mullet" }, { n: "pigtails" }, { n: "braid" }, { n: "topknot", say: "top knot" }, { n: "buns", say: "two buns" }, { n: "dreads" }, { n: "curls", say: "big curls" }, { n: "slick", say: "slicked back" }, { n: "part", say: "side part" }, { n: "mohawk" }, { n: "combover", say: "comb over" }];
   const EYES = [{ n: "none" }, { n: "square" }, { n: "round" }, { n: "shades" }], HAT = [{ n: "none" }, { n: "ball cap" }, { n: "hard hat" }, { n: "cowboy hat" }, { n: "beanie" }], FACE = [{ n: "none" }, { n: "beard" }, { n: "goatee" }, { n: "mustache" }, { n: "big beard" }];
   // 1 in the number is no sleeves, 2 is no bottom half (crop.js)
   const TOP = [{ n: "regular" }, { n: "tank top" }, { n: "crop top" }, { n: "cropped tank top" }];
-  const LISTS = { body: BODY, skin: SKIN, hair: HAIR, dye: HAIRS, eyes: EYES, hat: HAT, hatc: CLOTH, face: FACE, shirt: CLOTH, pants: CLOTH, top: TOP };
+  // the first one of each is however the body came. everything they've got on works with every build, because it's their bones that get wider (form in people.js)
+  const BUILD = [{ n: "" }, { n: "skinny" }, { n: "average" }, { n: "strong" }, { n: "big" }, { n: "stick thin" }, { n: "jacked" }, { n: "huge" }], TALL = [{ n: "" }, { n: "short" }, { n: "average" }, { n: "tall" }, { n: "tiny" }, { n: "giant" }], SIZE = [{ n: "medium" }, { n: "small" }, { n: "large" }];
+  // how big around, side to side and front to back. up is how far out their arms hang, so they don't go through the rest of them
+  const GIRTH = [null, { hip: [0.92, 0.92], belly: [0.88, 0.86], chest: [0.93, 0.92], neck: 0.95, arm: 0.86, fore: 0.9, leg: 0.88, calf: 0.92 }, { hip: [1, 1], belly: [1, 1], chest: [1, 1], neck: 1, arm: 1, fore: 1, leg: 1, calf: 1 }, { hip: [1.03, 1.03], belly: [1.02, 1], chest: [1.15, 1.13], neck: 1.13, arm: 1.27, fore: 1.16, leg: 1.12, calf: 1.1, up: 0.05 }, { hip: [1.17, 1.18], belly: [1.27, 1.42], chest: [1.17, 1.22], neck: 1.13, arm: 1.22, fore: 1.12, leg: 1.2, calf: 1.12, up: 0.09 },
+    { hip: [0.8, 0.8], belly: [0.72, 0.7], chest: [0.82, 0.8], neck: 0.85, arm: 0.66, fore: 0.74, leg: 0.68, calf: 0.76, head: 0.96 }, { hip: [1.06, 1.06], belly: [1.06, 1.04], chest: [1.42, 1.36], neck: 1.4, arm: 1.75, fore: 1.45, leg: 1.36, calf: 1.28, up: 0.2 }, { hip: [1.74, 1.72], belly: [1.95, 2.15], chest: [1.52, 1.62], neck: 1.42, arm: 1.75, fore: 1.45, leg: 1.76, calf: 1.45, head: 1.08, up: 0.36 }];
+  // eyes this far up, in meters
+  const EYE = { m: [0, 1.53, 1.65, 1.79, 1.3, 2.02], f: [0, 1.42, 1.54, 1.67, 1.22, 1.9] }, girths = new Map(), near = (a, v) => a.reduce((b, x, i) => i && Math.abs(x - v) < Math.abs(a[b] - v) ? i : b, 1);
+  function girth(l) { const w = BODY[l.body].build; if (!l.build || l.build === w) return null; const k = w * 9 + l.build; let g = girths.get(k); if (!g) { const A = GIRTH[l.build], B = GIRTH[w]; g = { head: (A.head || 1) / (B.head || 1), up: (A.up || 0) - (B.up || 0) }; for (const n in A) if (n !== "head" && n !== "up") g[n] = Array.isArray(A[n]) ? A[n].map((v, i) => v / B[n][i]) : A[n] / B[n]; girths.set(k, g); } return g; }
+  const height = l => { const b = BODY[l.body]; return l.tall ? EYE[b.sex][l.tall] / b.head[0] : 1; }, bust = l => BODY[l.body].sex === "f" ? [0, -0.022, 0.034][l.bust] : 0, seat = l => [0, -0.022, 0.042][l.seat];
+  // same person, said out loud. so they keep their size when they change clothes
+  const sized = l => ({ ...l, build: l.build || BODY[l.body].build, tall: l.tall || near(EYE[BODY[l.body].sex], BODY[l.body].head[0]) });
+  // the ponytail that's modeled in goes away for another haircut
+  const shorn = l => !!(BODY[l.body].tail && l.hair && fits(l, "hair", l.hair));
+  const LISTS = { body: BODY, skin: SKIN, hair: HAIR, dye: HAIRS, eyes: EYES, hat: HAT, hatc: CLOTH, face: FACE, shirt: CLOTH, pants: CLOTH, top: TOP, build: BUILD, tall: TALL, bust: SIZE, seat: SIZE };
 
-  // ---------------------------------------------------------------- eleven letters and back. it comes from strangers, so anything odd is nobody. the first ones had ten, before there were tank tops, and those still work
+  // ---------------------------------------------------------------- fifteen letters and back. it comes from strangers, so anything odd is nobody. the first ones had ten, then eleven, and those still work
   const code = l => FIELDS.map(f => l[f].toString(36)).join(""), seen = new Map();
   function read(s) {
-    if (typeof s !== "string" || !/^[0-9a-z]{10,11}$/.test(s)) return null; let l = seen.get(s); if (l !== undefined) return l; l = {};
+    if (typeof s !== "string" || !/^[0-9a-z]{10,15}$/.test(s)) return null; let l = seen.get(s); if (l !== undefined) return l; l = {};
     for (const [i, f] of FIELDS.entries()) { l[f] = parseInt(s[i] || "0", 36); if (l[f] >= LISTS[f].length) { l = null; break; } } if (seen.size > 500) seen.clear(); if (l) { l.who = BODY[l.body].n; l.code = s; Object.freeze(l); } seen.set(s, l); return l;
   }
-  const START = code({ body: 0, skin: 2, hair: 0, dye: 2, eyes: 0, hat: 0, hatc: 0, face: 0, shirt: 11, pants: 11, top: 0 });
+  const START = code({ body: 0, skin: 2, hair: 0, dye: 2, eyes: 0, hat: 0, hatc: 0, face: 0, shirt: 11, pants: 11, top: 0, build: 0, tall: 0, bust: 0, seat: 0 });
   // can this body even wear one of those. a body with its own hair can still grow some more (grow.js)
-  const can = (l, f) => { const b = BODY[l.body]; return f === "top" ? !!b.tops : f === "hair" && b.grow ? true : !(b.own || "").split(" ").includes(f); };
+  const can = (l, f) => { const b = BODY[l.body]; return f === "bust" ? b.sex === "f" : f === "top" ? !!b.tops : f === "hair" && b.grow ? true : !(b.own || "").split(" ").includes(f); };
   const fits = (l, f, i) => { const b = BODY[l.body]; return !i || (f === "hair" && !b.cut && b.own ? (b.grow || "").split(" ").includes(HAIR[i].n) : f === "top" ? ((b.tops || 0) & i) === i : can(l, f)); };
   // their fists (guns.js), no brighter than anybody else's
   const palms = new Map(); function palm(l) { let c = palms.get(l.skin); if (!c) { const q = new THREE.Color(SKIN[l.skin]), k = Math.min(1, 0.46 / Math.max(q.r, q.g, q.b)); palms.set(l.skin, c = [q.r * k, q.g * k, q.b * k]); } return c; }
   // everything about them that isn't drawn here: the body, the clothes, and their hands on the wheel
-  function dress(p, l) { p.mk = l; p.who = l.who; p.shirt = CLOTH[l.shirt]; p.pants = CLOTH[l.pants]; p.skin = SKIN[l.skin]; if (p.body) p.body.hair = HAIRS[l.dye]; }
+  function dress(p, l) { p.mk = l; p.who = l.who; p.tall = height(l); p.wide = 1; p.shirt = CLOTH[l.shirt]; p.pants = CLOTH[l.pants]; p.skin = SKIN[l.skin]; if (p.body) p.body.hair = HAIRS[l.dye]; }
 
 
   // ---------------------------------------------------------------- skin and hair in another color
@@ -87,5 +100,5 @@ vAdd = vec3(0.); if (iRow.w > 1.5) { vec3 q = floor(mod(vec3(iRow.z, iRow.z / 25
   // people.js, for everybody it draws. most of them aren't made up and get zeros
   function paint(A, n, p, P) { const l = p.mk, R = A.iRow; if (!l) { R.setZ(n, 0); R.setW(n, 0); return; } sort(P); R.setZ(n, pack(SKIN[l.skin])); R.setW(n, P.dye ? 2 : 3); }
 
-  return { shade, tones, sort, paint, BODY, SKIN, HAIRS, CLOTH, HAIR, EYES, HAT, FACE, FIELDS, LISTS, START, TOP, can, fits, code, palm, read, dress };
+  return { shade, tones, sort, paint, BODY, SKIN, HAIRS, CLOTH, HAIR, EYES, HAT, FACE, FIELDS, LISTS, START, TOP, girth, height, bust, seat, shorn, sized, can, fits, code, palm, read, dress };
 })();

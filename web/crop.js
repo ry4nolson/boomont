@@ -13,7 +13,7 @@ const CROP = (() => {
   function* sew(P, kind) {
     LOOKS.sort(P); const tank = kind & 1, bare = kind & 2, A = P.m[0].geometry.attributes, X = P.m[0].geometry.index.array, J = b => [P.J[b * 3], P.J[b * 3 + 1], P.J[b * 3 + 2]], dye = !!P.dye, look = spot(P, [0, 0, 0], () => false).pix, sh = J(7), V = [], T = [];
     for (let i = 0; i < A.position.count; i++) { const g = (n, k) => Array.from(A[n].array.subarray(i * k, i * k + k)), w = {}, I = g("skI", 4), W = g("skW", 4); I.forEach((b, e) => { if (W[e]) w[b] = (w[b] || 0) + W[e] / 255; }); let arm = 0; for (const b in w) if (b > 6 && b < 16 && b !== "11") arm += w[b]; V.push({ p: g("position", 3).map(v => v / Q), n: g("normal", 4).slice(0, 3).map(v => v / 127), u: g("uv", 2).map(v => v / 65535), k: g("gk", 4), w, arm }); }
-    const cloth = (a, b, c) => { if (!dye) return a.k[0] === 1; const m = look((a.u[0] + b.u[0] + c.u[0]) / 3, (a.u[1] + b.u[1] + c.u[1]) / 3); return m[3] > 235; };
+    const cloth = (a, b, c) => { if (!dye) return a.k[0] === 1; const m = look((a.u[0] + b.u[0] + c.u[0]) / 3, (a.u[1] + b.u[1] + c.u[1]) / 3); return m[3] > 235 && a.k[0] < 6; };
     for (let t = 0; t < X.length; t += 3) { const v = [V[X[t]], V[X[t + 1]], V[X[t + 2]]]; T.push({ v, c: cloth(...v) }); }
 
     yield;
