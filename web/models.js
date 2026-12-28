@@ -97,7 +97,7 @@ const VEH = {
   taxi:    { name: "boomont yellow", len: 4.8, wid: 1.86, ht: 1.42, top: 52, mu: 0.84, pw: 72, pull: 0.48, rwd: 0, acc: 12, grip: 8.6, turn: 1, mass: 1.2, hp: 100, w: 4 },
   cop:     { name: "boomont pd cruiser", len: 4.95, wid: 1.92, ht: 1.46, top: 64, mu: 0.95, pw: 112, pull: 0.62, rwd: 0, acc: 15.5, grip: 9.4, turn: 1.08, mass: 1.45, hp: 130, w: 0, loud911: 1 },
   swat:    { name: "swat van", len: 6.2, wid: 2.3, ht: 2.7, top: 42, mu: 0.72, pw: 60, pull: 0.45, rwd: 1, acc: 12, grip: 7.6, turn: 0.86, mass: 3.2, hp: 260, w: 0, loud911: 1 },
-  lifted:  { name: "mudbug 4x4", len: 5.8, wid: 2.3, ht: 2.5, top: 44, mu: 0.72, pw: 82, pull: 0.52, rwd: 1, acc: 13, grip: 7.2, turn: 0.9, mass: 2.2, hp: 180, w: 0 },
+  lifted:  { name: "mudbug 4x4", len: 5.8, wid: 2.3, ht: 2.5, top: 44, mu: 0.72, pw: 82, pull: 0.52, rwd: 1, acc: 13, grip: 7.2, turn: 0.9, mass: 2.2, hp: 180, w: 4 },
 };
 // ryan's car. what it looks like is in ratrod.js
 VEH.ratrod = { name: "the rat rod", len: 3.94, wid: 1.8, ht: 1.28, top: 77, mu: 0.97, pw: 205, pull: 0.86, rwd: 1, acc: 22, grip: 9, turn: 1.14, mass: 1.05, hp: 100, w: 0, paint: 0x3b3b39, fire: [2, 0.5, 0.35, 0.13] };
@@ -144,6 +144,9 @@ VEH.junebug = { name: "june bug", len: 4.06, wid: 1.62, ht: 1.5, top: 42, mu: 0.
 // the ambulance and the fire truck, rescue.js. loud911: the horn button runs the siren. what they look like is in carkinds.js. they quit being slow when the siren's on (`call` in traffic.js)
 VEH.ambulance = { name: "the ambulance", len: 6.6, wid: 2.24, ht: 2.85, top: 46, mu: 0.8, pw: 84, pull: 0.54, rwd: 1, acc: 12, grip: 7.6, turn: 0.9, mass: 2.4, hp: 200, w: 0, paint: 0xf0efea, loud911: 1 };
 VEH.firetruck = { name: "engine 409", len: 9.2, wid: 2.46, ht: 3.05, top: 40, mu: 0.76, pw: 72, pull: 0.5, rwd: 1, acc: 9.5, grip: 7.2, turn: 0.8, mass: 5, hp: 420, w: 0, paint: 0xa81016, loud911: 1 };
+// the one with the ladder, and the long one: four doors and a twelve foot bed. it needs two parking spots, so nobody leaves one in a parking lot (`long`, npc.js). both are in with the pickup in carkinds.js
+VEH.jacked = { name: "the overcompensator", len: 6.2, wid: 2.4, ht: 2.64, top: 46, mu: 0.74, pw: 104, pull: 0.56, rwd: 1, acc: 13, grip: 7, turn: 0.88, mass: 2.5, hp: 190, w: 8, dirt: 1, paints: [0xc8180f, 0xc8180f, 0x1450c0, 0xe85d04, 0x111214, 0x111214, 0xf0efea, 0x58a618, 0xe0b80c, 0x6a1fa0] };
+VEH.f409 = { name: "f409", len: 7.8, wid: 2.08, ht: 1.95, top: 47, mu: 0.76, pw: 92, pull: 0.52, rwd: 1, acc: 11, grip: 7.2, turn: 0.8, mass: 2.6, hp: 190, w: 7, long: 1, paints: [0xf0efea, 0xf0efea, 0xf0efea, 0x17181a, 0x9a9fa3, 0x203f74, 0x7c1417, 0x3d2a1e] };
 const BIKE_PAINTS = [0xc8481a, 0xc8481a, 0x1d4fa8, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414, 0xe4e2dc, 0x1a1b1e];
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 
