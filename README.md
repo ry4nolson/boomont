@@ -747,7 +747,7 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 ![make yourself](plans/make.jpg)
 
-`boomont.com/make`, or "make your own" where you pick who you are. pick male or female, a build, a height, what they're wearing, skin, hair, glasses, a hat, a beard, a top and colors, and play as them right then. "put them in the game" sends it to ryan, and if he says yes they walk around in everybody's town.
+`boomont.com/make`, "make your own" where you pick who you are, or "change your character" in the pause menu. pick male or female, a build, a height, what they're wearing, skin, hair, glasses, a hat, a beard, a top and colors, and play as them right then. "put them in the game" sends it to ryan, and if he says yes they walk around in everybody's town.
 
 a look is fifteen letters, one for each thing you pick (it was ten before tank tops and eleven before sizes, and those still work), so there's nothing to download and nothing to upload. `looks.js` has the lists. they're in people's saves and on the server, so only add to the end, and count it in `SIZES` in `server/folks.js` too.
 
