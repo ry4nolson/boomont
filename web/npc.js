@@ -153,7 +153,7 @@ const NPC = (() => {
     const mx = a.x + dx / 2, my = a.y + dy / 2;
     for (const o of near(mx, my, 18)) { if (o.isPed) continue; const v = Math.hypot(o.vx, o.vy); if (v < 1) continue; const tx = mx - o.x, ty = my - o.y; if (Math.hypot(tx, ty) < 18 && (tx * o.vx + ty * o.vy) / v > -3) return false; } return true;
   }
-  function scare(x, y, rad, t = 5) { BRAWL.scare(x, y, rad); CROWBAR.scare(x, y, rad); TORNADO.scare(x, y, rad); CROCKPOT.scare(x, y, rad); BADISONS.scare(x, y, rad); BUTTSKIN.scare(x, y, rad); TRUCKS.scare(x, y, rad); for (const p of people) { if ((p.crew || p.oils || p.roll) && Math.hypot(p.x - x, p.y - y) < rad) { const k = Math.atan2(p.y - y, p.x - x); p.spook = t + 1; p.fx = Math.cos(k); p.fy = Math.sin(k); } if (!p.walk || p.down) continue; const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < rad) { const k = Math.atan2(dy, dx) + (Math.random() - 0.5); p.flee = t * (0.6 + Math.random() * 0.6); p.fx = Math.cos(k); p.fy = Math.sin(k); if (Math.random() < 0.3) SFX.scream(p); } } for (const a of cars) if (a.mode === "lane" && !a.cop && Math.hypot(a.x - x, a.y - y) < rad) a.panic = 6; }
+  function scare(x, y, rad, t = 5) { BRAWL.scare(x, y, rad); CROWBAR.scare(x, y, rad); TORNADO.scare(x, y, rad); CROCKPOT.scare(x, y, rad); BADISONS.scare(x, y, rad); BUTTSKIN.scare(x, y, rad); TRUCKS.scare(x, y, rad); RESCUE.scare(x, y, rad); for (const p of people) { if ((p.crew || p.oils || p.roll) && Math.hypot(p.x - x, p.y - y) < rad) { const k = Math.atan2(p.y - y, p.x - x); p.spook = t + 1; p.fx = Math.cos(k); p.fy = Math.sin(k); } if (!p.walk || p.down) continue; const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < rad) { const k = Math.atan2(dy, dx) + (Math.random() - 0.5); p.flee = t * (0.6 + Math.random() * 0.6); p.fx = Math.cos(k); p.fy = Math.sin(k); if (Math.random() < 0.3) SFX.scream(p); } } for (const a of cars) if (a.mode === "lane" && !a.cop && Math.hypot(a.x - x, a.y - y) < rad) a.panic = 6; }
   function run(a, dt) {
     a.flee -= dt; const sp = 4.6, nx = a.x + a.fx * sp * dt, ny = a.y + a.fy * sp * dt;
     if (buildingAt(nx, ny) || sinksAt(nx, ny, a.z || 0)) { const t = a.fx; a.fx = -a.fy; a.fy = t; } else { a.x = nx; a.y = ny; } BUMP.around(a, a.x + a.fx * 6, a.y + a.fy * 6, sp, dt); a.phase += dt * 13; a.amp = 1; a.pose = a.hands ? 2 : 0; turnToward(a, a.fx, a.fy, 0.3);
@@ -237,11 +237,11 @@ const NPC = (() => {
     const [hw, hh] = viewHalf(), diag = Math.hypot(hw, hh), gone = (a, m) => Math.hypot(a.x - camX, a.y - camY) > diag + m;
     for (let n = cars.length - 1; n >= 0; n--) {
       const a = cars[n]; if (a === car || a.keep || a.cop) continue;
-      if (gone(a, a.wild ? 330 : a.parked ? 190 : 160)) { cars.splice(n, 1); continue; }
+      if (gone(a, a.wild || a.call ? 330 : a.parked ? 190 : 160)) { cars.splice(n, 1); continue; }
       if (a.buggy) loose.push(a.buggy); if (a.mode === "lane") BUMP.hold(a, () => laneCar(a, n, dt));
       else if (a.driver && !(a.sat && a.parked) && !a.dead && !a.trip && !a.float && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
     }
     for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; const far = gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3)); if (a.job && !a.down) { if (far) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && far) people.splice(n, 1); else if (a.job && a.push) loose.push(a.push); continue; } if (far) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
   }
-  return { lanes: DRIVE.lanes, send: DRIVE.start, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
+  return { lanes: DRIVE.lanes, send: DRIVE.start, reroute: DRIVE.reroute, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
 })();

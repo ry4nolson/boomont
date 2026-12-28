@@ -95,8 +95,8 @@ const VEH = {
   truck:   { name: "box truck", len: 7.6, wid: 2.4, ht: 3.2, top: 33, mu: 0.62, pw: 30, pull: 0.36, rwd: 1, acc: 6.5, grip: 6.4, turn: 0.74, mass: 3.2, hp: 200, w: 6 },
   bus:     { name: "the cheese wagon", len: 10.4, wid: 2.44, ht: 3.0, top: 31, mu: 0.62, pw: 28, pull: 0.34, rwd: 1, acc: 6, grip: 6.6, turn: 0.66, mass: 4.2, hp: 260, w: 1.2, paint: 0xe8a010 },
   taxi:    { name: "boomont yellow", len: 4.8, wid: 1.86, ht: 1.42, top: 52, mu: 0.84, pw: 72, pull: 0.48, rwd: 0, acc: 12, grip: 8.6, turn: 1, mass: 1.2, hp: 100, w: 4 },
-  cop:     { name: "boomont pd cruiser", len: 4.95, wid: 1.92, ht: 1.46, top: 64, mu: 0.95, pw: 112, pull: 0.62, rwd: 0, acc: 15.5, grip: 9.4, turn: 1.08, mass: 1.45, hp: 130, w: 0 },
-  swat:    { name: "swat van", len: 6.2, wid: 2.3, ht: 2.7, top: 42, mu: 0.72, pw: 60, pull: 0.45, rwd: 1, acc: 12, grip: 7.6, turn: 0.86, mass: 3.2, hp: 260, w: 0 },
+  cop:     { name: "boomont pd cruiser", len: 4.95, wid: 1.92, ht: 1.46, top: 64, mu: 0.95, pw: 112, pull: 0.62, rwd: 0, acc: 15.5, grip: 9.4, turn: 1.08, mass: 1.45, hp: 130, w: 0, loud911: 1 },
+  swat:    { name: "swat van", len: 6.2, wid: 2.3, ht: 2.7, top: 42, mu: 0.72, pw: 60, pull: 0.45, rwd: 1, acc: 12, grip: 7.6, turn: 0.86, mass: 3.2, hp: 260, w: 0, loud911: 1 },
   lifted:  { name: "mudbug 4x4", len: 5.8, wid: 2.3, ht: 2.5, top: 44, mu: 0.72, pw: 82, pull: 0.52, rwd: 1, acc: 13, grip: 7.2, turn: 0.9, mass: 2.2, hp: 180, w: 0 },
 };
 // ryan's car. what it looks like is in ratrod.js
@@ -141,6 +141,9 @@ VEH.scooter = { name: "wet noodle 50", len: 1.78, wid: 0.7, ht: 1.12, top: 20, m
 VEH.minibike = { name: "pull start 212", len: 1.3, wid: 0.66, ht: 0.95, top: 17, mu: 0.94, pw: 34, pull: 0.62, rwd: 0, acc: 13, grip: 9.2, turn: 1.35, mass: 0.17, hp: 70, w: 0, dirt: 1, bike: 1, two: 1, cruise: 11.5, slow: 1, paints: [0xc01a1c, 0x15161a, 0xe0650f, 0x1d4fb8, 0x3aa526, 0xe0c314] };
 // the little round one with the motor in the back. rear: that's where it smokes from. always one of the old colors
 VEH.junebug = { name: "june bug", len: 4.06, wid: 1.62, ht: 1.5, top: 42, mu: 0.86, pw: 46, pull: 0.44, rwd: 1, acc: 9, grip: 8.8, turn: 1.18, mass: 0.82, hp: 90, w: 5, rear: 1, paints: [0x7fb2c0, 0x7fb2c0, 0xb4231c, 0xe6dcc0, 0xe6dcc0, 0x3f6b4a, 0xd9a21e, 0xc9531a, 0x24508a, 0x17181a] };
+// the ambulance and the fire truck, rescue.js. loud911: the horn button runs the siren. what they look like is in carkinds.js. they quit being slow when the siren's on (`call` in traffic.js)
+VEH.ambulance = { name: "the ambulance", len: 6.6, wid: 2.24, ht: 2.85, top: 46, mu: 0.8, pw: 84, pull: 0.54, rwd: 1, acc: 12, grip: 7.6, turn: 0.9, mass: 2.4, hp: 200, w: 0, paint: 0xf0efea, loud911: 1 };
+VEH.firetruck = { name: "engine 409", len: 9.2, wid: 2.46, ht: 3.05, top: 40, mu: 0.76, pw: 72, pull: 0.5, rwd: 1, acc: 9.5, grip: 7.2, turn: 0.8, mass: 5, hp: 420, w: 0, paint: 0xa81016, loud911: 1 };
 const BIKE_PAINTS = [0xc8481a, 0xc8481a, 0x1d4fa8, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414, 0xe4e2dc, 0x1a1b1e];
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 
