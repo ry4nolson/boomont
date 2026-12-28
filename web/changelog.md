@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- people you make look a lot better, mostly on phones. no more spiky elbows, no more blurry picture, no weeds in the way, and their feet touch the ground. if your graphics got stuck looking bad, they'll fix themselves too.
 - beards hang off your chin now, not your neck. and there's no more bald stripe under a hat, or bald spot behind your ear.
 - the city put gun ranges in the parks. there's three, all called family fun range, and each one's right next to somebody who was there first. stand on the yellow line and you get 30 seconds. tap what you want to shoot, or drag to aim. 409's the score to beat. it's not a crime, they voted on it.
 - making yourself got fixed up. the tank top's a real tank top. there's a crop top if you want your stomach out. beards fit the face they're on, and there's a big one. there's a ponytail, long hair, a bun and a mullet, and they work on everybody.

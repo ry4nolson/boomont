@@ -94,7 +94,10 @@ const MAIN = (() => {
     if (qLevel >= Q.length - 1 || SAVE.quality !== "auto") { if (p.soft < 2) soften(p.soft = 2); return; } for (const k in PACE) PACE[k].soft = Math.min(1, PACE[k].soft); setLevel(Math.min(Q.length - 1, qLevel + (each > 160 ? 4 : each > 100 ? 2 : 1)), p.soft); calm = 0; better.at = now + (better.wait *= 2) * 1000; if (!STRESS.on) FIT.settled(qLevel);
   }
   const early = ms => { const p = pace(); if (STRESS.on && !STRESS.paced || S.state !== "play") return false; return p.fps === 30 ? ms < 26 : touch.on && ms < 12.5; };      // a little slack, because screens don't tick at exactly 60
+  // making yourself is one person standing still, so that gets a good picture no matter what the game's turned down to. if the phone really can't, it goes back
+  let studio = null; function pose(y) { if (y && qLevel > 1) { studio = { n: 0, ms: 0 }; R3.setQuality({ ...Q[1], view: Q[qLevel].view || 620, lean: Q[qLevel].lean || false, most: FIT.most(1) }); } else if (!y && studio) { studio = null; setLevel(qLevel, soft); } }
   function watchPace(ms, now, js = code) {
+    if (MAKE.on) { win = fresh(); if (studio && ms < 1500) { studio.n++; studio.ms += ms; if (studio.n > 20) { if (studio.ms / studio.n > 140) pose(false); else studio.n = studio.ms = 0; } } return; }
     // one long gap is a block loading or a notification. a few of them in a row is just how slow it is
     gap = ms > 250 ? gap + 1 : ms > 120 ? gap : 0; if (S.state !== "play" && S.state !== "title" || document.hidden || ms > 2000 || ms > 250 && gap < 3 || STRESS.on && !STRESS.paced) { if (!gap) win = fresh(); return; }
     const p = pace(), locked = p.fps === 30; if (win.cam !== env.camMode) { win = fresh(); badRun = calm = 0; soften(p.soft); }
@@ -310,5 +313,5 @@ const MAIN = (() => {
   addEventListener("DOMContentLoaded", boot);
   // what the sky's doing, so friends in the same room get the same day
   function sky(q, slow) { if (!q) return { hour: leap ? leap.to : env.hour, storm: (real() ? real()[1] > 0.3 : storm) ? 1 : 0, left: weatherT, real: real() }; const off = Math.abs(angDiff(q.hour / 24 * TAU, (leap ? leap.to : env.hour) / 24 * TAU)); if (off > 0.08 && slow) leapTo(q.hour); else if (off > 0.02 && !(slow && leap)) env.hour = q.hour; if (NET.room) theirs = { sky: q.real || null, till: performance.now() + 45000 }; if (q.real) return; storm = q.storm; weatherT = q.left; }
-  return { sky, later, warp, jump, busy, setCrime, setCam, setLevel, get pace() { return pace().fps; }, get soft() { return soft; }, get few() { return few; }, watch: watchPace, setQual, pause, play, get level() { return qLevel; } };
+  return { sky, later, warp, jump, busy, setCrime, setCam, setLevel, pose, get pace() { return pace().fps; }, get soft() { return soft; }, get few() { return few; }, watch: watchPace, setQual, pause, play, get level() { return qLevel; } };
 })();

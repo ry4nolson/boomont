@@ -227,5 +227,5 @@ const INK = (() => {
   // where the door is comes off the map, and it has to be ready before the blocks get built
   function doors() { for (const s of SHOPS) { const f = front(s); if (f) s.door = { x: f.x + f.nx * 1.5, y: f.y + f.ny * 1.5, a: Math.atan2(f.nx, -f.ny) }; } }
   hooks.ready.push(() => { for (const s of SHOPS) if (s.door) GAME.places.push({ kind: "ink", n: s.n, x: s.door.x, y: s.door.y, z: groundAt(s.door.x, s.door.y, 0).z, r: 7, go, shop: s }); });
-  return { SHOPS, ROWS, LOOK, ART, SITES, build, place, shapes, paint, doors, init, clear, wear, finish, bare, good, own, frame, key: press_, start, close, spot, step, buy, door: (x, y) => SHOPS.some(s => s.door && Math.hypot(x - s.door.x, y - s.door.y) < 14), shop: n => SHOPS.some(s => s.n === n), get on() { return !!open_; }, get at() { return open_; }, piece, get meshes() { return meshes; }, set rows(m) { rows = m; } };
+  return { SHOPS, ROWS, LOOK, ART, SITES, build, place, shapes, paint, doors, init, clear, wear, finish, bare, good, own, any: () => Object.keys(own()).length > 0, frame, key: press_, start, close, spot, step, buy, door: (x, y) => SHOPS.some(s => s.door && Math.hypot(x - s.door.x, y - s.door.y) < 14), shop: n => SHOPS.some(s => s.n === n), get on() { return !!open_; }, get at() { return open_; }, piece, get meshes() { return meshes; }, set rows(m) { rows = m; } };
 })();
