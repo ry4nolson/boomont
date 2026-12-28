@@ -18,7 +18,7 @@ const PICK = (() => {
   // "mine" is the one you made (make.js)
   const own = () => LOOKS.read(SAVE.look), is = n => typeof n === "string" && n !== "" && Object.hasOwn(TOWN, n), friend = n => CREW.folks.find(f => f.n === n && !f.town), name = n => n === "mine" ? "the one you made" : TOWN[n] ? TOWN[n].n : friend(n) || n && !CREW.done ? n : TOWN[""].n;
   // the same clothes in the line, in the game and on your friend's phone. n is who they are, crew come as they are
-  function dress(p, n) { if (n === "mine") return LOOKS.dress(p, own() || LOOKS.read(LOOKS.START)); p.mk = null; const l = is(n) ? TOWN[n] : TOWN[""]; p.shirt = l.shirt; p.pants = l.pants; p.skin = l.skin; if (p.body) { p.body.hair = l.hair; if (l.hat) p.body.hat = l.hat; } }
+  function dress(p, n) { if (n === "mine") return LOOKS.dress(p, own() || LOOKS.read(LOOKS.START)); if (p.mk) p.tall = 1; p.mk = null; const l = is(n) ? TOWN[n] : TOWN[""]; p.shirt = l.shirt; p.pants = l.pants; p.skin = l.skin; if (p.body) { p.body.hair = l.hair; if (l.hat) p.body.hat = l.hat; } }
 
   // nobody's picked yet, so it starts on ryan
   let held = null, on = false, want = START, line = [], at = null, x = 0, was = null, t = 0, stickT = 0, stickD = 0, loose = false, down = null; const box = $("pick"), show = (id, y) => { $(id).hidden = !y; };

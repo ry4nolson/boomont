@@ -118,7 +118,7 @@ const SUIT = (() => {
   const M = new THREE.Matrix4();
   // from is the mesh their body just went in, n which one, row is their bones. cutoff is the car's floor and door. gives back how many rows it used
   function wear(P, from, n, row, buf, far, cutoff = 0, squash = 0) {
-    const W = 288, m = meshOf(P, far ? 1 : 0), o = row * W, to = o + W; if (m.count >= m.max) return 0; buf.copyWithin(to, o, to); const i = m.count++; from.getMatrixAt(n, M); m.setMatrixAt(i, M); m.A.iRow.setXY(i, row + 1, cutoff);
+    const W = 300, m = meshOf(P, far ? 1 : 0), o = row * W, to = o + W; if (m.count >= m.max) return 0; buf.copyWithin(to, o, to); const i = m.count++; from.getMatrixAt(n, M); m.setMatrixAt(i, M); m.A.iRow.setXY(i, row + 1, cutoff);
     // under a roof the hood gets mashed down
     if (squash) { const q = to + 60, y = P.J[16]; for (let r = q; r < q + 12; r += 4) { buf[r + 3] += buf[r + 1] * y * (1 - squash); buf[r + 1] *= squash; } }
     return 1;

@@ -88,7 +88,7 @@ const NET = (() => {
     const list = kind === 3 ? people : cars; if (!list.includes(e)) list.push(e); if (kind !== 2) { f.n++; if (meet) { meet = false; pullUp(f); } }
   }
   // somebody they made up themselves. you see what it looks like right away, but what they called it and what it says stays with them till ryan's read it
-  const made = (e, f) => { if ((e.mk || null) === f.mk) return; if (f.mk) LOOKS.dress(e, f.mk); else { e.mk = null; e.who = null; } e.wear = null; };
+  const made = (e, f) => { if ((e.mk || null) === f.mk) return; if (f.mk) LOOKS.dress(e, f.mk); else { e.tall = 1; e.mk = null; e.who = null; } e.wear = null; };
   const gone = (l, e) => { const i = l.indexOf(e); if (i >= 0) l.splice(i, 1); }, take = v => gone(cars, v);
   // the message is already old when it gets here. so work out where they'd be by now: same speed, same turn. past half a second we don't know, so they coast to a stop
   function ahead(s, t) {
