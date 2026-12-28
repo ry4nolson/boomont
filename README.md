@@ -1351,7 +1351,9 @@ it's in bump.js. everything is a box that can be turned, and cars check their wh
 
 the yellow posts down the middle of the wide roads are `sticks` in world.js. any two way road 13 m or wider gets them (not mlk), in rows running back from the corners, `STICK` says how many. on a road with a turn lane they stand between it and the cars coming at you. about one in five is already flat or gone when you get there. they cost you 1% of your speed each and never hurt the car. some snap off and fly, some stay bolted down and lie flat. traffic that cuts a corner too close takes them out too.
 
-people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed traffic gets let through other traffic so the road doesn't lock up, so you'll still catch one now and then. never through your car. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
+people walk around cars and things, and each other. in npc.js: everybody has their own spot on the walk (`lane`) and keeps to their right, `lookOut` picks a side to pass on or slows them down, and `apart` runs last and eases out anybody who's still inside somebody. it only moves people who are on their way somewhere (`walk`, or going to or from a store). anybody standing somewhere on purpose stays put, so put those at least half a meter apart. `node tools/peoplecheck.js` watches the busy corners, about a minute.
+
+traffic won't take a step that puts it inside another car. after a while jammed traffic gets let through other traffic so the road doesn't lock up, so you'll still catch one now and then. never through your car. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
 
 ## cars coming apart
 
