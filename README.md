@@ -899,7 +899,7 @@ the last one of those in town, all of it in `web/ish.js`. you only ever see the 
 
 the tire plant out on i-10 headed to houston, first straight piece of road past the stack. the jokes are on the tires and the company. never on who works there, and nobody gets hurt on the job. no blimps, and none of the signs are copies.
 
-- `tools/badmonth.py` draws the roads and runs last on map.json, after `ends.py`. a street under i-10 with a ramp on every corner, a road around the plant and one through the middle. the two exits work like the one at washyursister: `aux`, `x: "hook"`, and a line each in `HOOKS` in `web/gantry.js`.
+- `tools/badmonth.py` draws the roads and runs on map.json after `ends.py`. `dip.py` goes after it. a street under i-10 with a ramp on every corner, a road around the plant and one through the middle. the two exits work like the one at washyursister: `aux`, `x: "hook"`, and a line each in `HOOKS` in `web/gantry.js`.
 - `web/badmonth.js` is what stands there. it has its own directions: u runs along i-10 toward town, v runs away from it. `O` and `D` have to match the ones in `badmonth.py`.
 - the pipes, stacks, ball tanks and cooling towers come out of `web/refinery.js`. it calls `BADMONTH.plan()` with its box of parts after it's done with its own, so the real refinery doesn't move.
 - the name's on one roof and a calendar's on the other, for anybody looking straight down. it's all `LETTERING`, no pictures.
