@@ -39,7 +39,7 @@ function run(part) {
   // four pages at once, a piece of it each
   const errs = [], one = async part => {
     const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await b.newPage({ viewport: { width: 800, height: 400 } }); p.setDefaultTimeout(240000); p.on("pageerror", e => errs.push(e.message)); await p.addInitScript(setup); await p.goto(`http://127.0.0.1:${srv.address().port}/`);
-    await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 }); const l = await p.evaluate(run, part); await b.close(); return l;
+    await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 }); await p.waitForFunction(() => window.RESCUE, null, { polling: 200 }); const l = await p.evaluate(run, part); await b.close(); return l;
   };
   const only = process.argv[2], l = (await Promise.all(only ? [one(+only)] : [0, 1, 2, 3].map(one))).flat(); l.push(["no errors", !errs.length, errs[0] || ""]);
   for (const [what, ok, more] of l) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`); srv.close(); process.exit(l.every(q => q[1]) ? 0 : 1);

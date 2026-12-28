@@ -440,7 +440,7 @@ const LOAD = (() => {
 <script src="far.js"></script>
 <script src="traffic.js"></script>
 <script src="npc.js"></script>
-<script src="game.js"></script><script src="riders.js"></script><script src="rescue.js"></script>
+<script src="game.js"></script><script src="riders.js"></script>
 <script src="audio.js"></script>
 <script src="life.js"></script>
 <script src="detour.js"></script>
@@ -476,7 +476,10 @@ const LOAD = (() => {
 <script src="awake.js"></script>
 <script src="movie.js"></script>
 <script src="demo.js"></script>
-<script src="stress.js"></script>
+<script>
+  // the stress test's big and hardly anybody runs it, so it only gets downloaded with ?stress on the end
+  if (/[?&]stress\b/.test(location.search)) document.write('<script src="stress.js"><\/script>'); else { window.STRESS = { on: false }; addEventListener("DOMContentLoaded", () => { document.getElementById("b-stress").onclick = () => { location.search = "?stress"; }; }); }
+</script>
 <script src="install.js"></script>
 <script src="move.js"></script>
 <script src="update.js"></script>
