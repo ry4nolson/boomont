@@ -54,5 +54,6 @@ const STREET = {
   "folsom": "foul", "pinchback": "pinch-my-ass", "whittaker": "quittaker", "charleston": "charles towin'",
   "walden": "waldon't",
   "sweetgum": "gum on your shoe", "hoover": "it really sucks", "toccoa": "tapioca", "ocone": "snow cone", "spindletop": "swindletop",      // 11th north of i-10
+  "23rd": "23rd and me", "denton": "dent in it", "avalon": "avalanche", "glendale": "glenfail", "san jacinto": "san ja-stinko", "goliad": "goliath",      // off of college
   "4th": "may the 4th", "9th": "9th inning", "10th": "hang 10th", "11th": "11th hour", "14th": "not quite 15th", "15th": "15th and tired", "18th": "18th try",
 };
