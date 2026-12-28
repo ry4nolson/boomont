@@ -23,7 +23,7 @@ the game's own shaders (wet streets, glow, night, grass, window glass, stains), 
 
 - thinking: npc and traffic logic, posing people, picking what to draw
 - drawing: the engine's own work to hand it to the graphics chip
-- flat out: one whole frame, code and chip, with no waiting on the screen
+- flat out: one whole frame, code and chip, with no waiting on the screen. the camera goes to the same 40 spots in every version
 - the screen stops at 60 (or 120), so past that only flat out tells them apart
 
 ## building it
