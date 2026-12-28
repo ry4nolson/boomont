@@ -3,7 +3,7 @@
 // it's in the same lot as the "who are you?" lineup. boomont.com/make comes here, that's ?make=1.
 "use strict";
 const MAKE = (() => {
-  const box = $("make"), form = $("k-form"), TABS = [["body", "body"], ["skin", "skin"], ["hair", "hair"], ["dye", "hair color"], ["face", "beard"], ["eyes", "glasses"], ["hat", "hat"], ["hatc", "hat color"], ["shirt", "shirt"], ["pants", "pants"]], CLOSE = ["skin", "hair", "dye", "face", "eyes", "hat", "hatc"];
+  const box = $("make"), form = $("k-form"), TABS = [["body", "body"], ["skin", "skin"], ["hair", "hair"], ["dye", "hair color"], ["face", "beard"], ["eyes", "glasses"], ["hat", "hat"], ["hatc", "hat color"], ["top", "top"], ["shirt", "shirt color"], ["pants", "pants color"]], CLOSE = ["skin", "hair", "dye", "face", "eyes", "hat", "hatc"];
   const PANTS = ["suit", "dress", "sunday"], SHIRT = ["suit", "plant"];      // what's painted on and won't take a color. a dress is all shirt
   let on = false, p = null, l = null, tab = "body", was = null, t = 0, spin = 0, drag = null, near = 0, sent = null, busy = false;
   const S = GAME.S, body = () => LOOKS.BODY[l.body], awake = () => on && t > 0.4, asks = () => !form.hidden;
@@ -18,20 +18,22 @@ const MAKE = (() => {
   const wear = (q, look) => { LOOKS.dress(q, look); q.wear = null; };
 
   // ---------------------------------------------------------------- picking
-  function set(f, v) { l = { ...l, [f]: v }; const q = LOOKS.read(LOOKS.code(l)); if (f === "body" && !fits(tab)) tab = "body"; wear(p, q); SFX.tick(); ui(); }
+  // a hairdo or a top the new body can't have goes back to what it came with
+  const tidy = q => { for (const f of ["hair", "top"]) if (!LOOKS.fits(q, f, q[f])) q[f] = 0; return q; };
+  function set(f, v) { l = tidy({ ...l, [f]: v }); const q = LOOKS.read(LOOKS.code(l)); if (f === "body" && !fits(tab)) tab = "body"; wear(p, q); SFX.tick(); ui(); }
   function choices() {
     const f = tab, L = LOOKS.LISTS[f], d = $("k-opts"), color = typeof L[0] === "string"; d.textContent = ""; d.className = color ? "dots" : "";
-    L.forEach((v, i) => { const b = document.createElement("button"); if (color) { b.style.background = v; b.setAttribute("aria-label", `${TABS.find(q => q[0] === f)[1]} ${i + 1}`); } else b.textContent = v.say || (f === "hair" && !i && !body().cut ? "none" : v.n); b.onclick = e => { e.stopPropagation(); b.blur(); if (awake()) set(f, i); }; d.append(b); });
+    L.forEach((v, i) => { const b = document.createElement("button"); if (color) { b.style.background = v; b.setAttribute("aria-label", `${TABS.find(q => q[0] === f)[1]} ${i + 1}`); } else b.textContent = v.say || (f === "hair" && !i && !body().cut ? "none" : v.n); b.hidden = !LOOKS.fits(l, f, i); b.onclick = e => { e.stopPropagation(); b.blur(); if (awake()) set(f, i); }; d.append(b); });
   }
   let drew = "";
   function ui() {
-    if (!fits(tab)) tab = "body"; const k = tab + (tab === "hair" ? l.body : ""); if (drew !== k) { drew = k; choices(); const b = $("k-opts").children[l[tab]]; $("k-opts").scrollLeft = b ? b.offsetLeft - ($("k-opts").clientWidth - b.offsetWidth) / 2 : 0; }
+    if (!fits(tab)) tab = "body"; const k = tab + (tab === "hair" || tab === "top" ? l.body : ""); if (drew !== k) { drew = k; choices(); const b = $("k-opts").children[l[tab]]; $("k-opts").scrollLeft = b ? b.offsetLeft - ($("k-opts").clientWidth - b.offsetWidth) / 2 : 0; }
     [...$("k-opts").children].forEach((b, i) => b.setAttribute("aria-pressed", i === l[tab])); for (const b of $("k-tabs").children) { b.hidden = !fits(b.dataset.f); b.setAttribute("aria-pressed", b.dataset.f === tab); if (b.dataset.f === tab) $("k-tabs").scrollTo({ left: b.offsetLeft - ($("k-tabs").clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); }
     $("k-send").textContent = sent && (sent.wait || sent.live) ? "yours in the game" : "put them in the game";
   }
   function go(f) { if (!fits(f)) return; tab = f; ui(); }
-  const hop = d => { const a = TABS.map(q => q[0]).filter(fits); go(a[(a.indexOf(tab) + d + a.length) % a.length]); SFX.tick(); }, step = d => { const n = LOOKS.LISTS[tab].length; set(tab, (l[tab] + d + n) % n); const b = $("k-opts").children[l[tab]]; if (b) b.scrollIntoView({ block: "nearest", inline: "center" }); };
-  function mix() { const r = n => Math.floor(Math.random() * n), some = (n, k) => Math.random() < k ? 1 + r(n - 1) : 0, L = LOOKS.LISTS; l = { body: r(L.body.length), skin: r(L.skin.length), hair: some(L.hair.length, 0.5), dye: r(Math.random() < 0.8 ? 11 : L.dye.length), eyes: some(L.eyes.length, 0.35), hat: some(L.hat.length, 0.35), hatc: r(L.hatc.length), face: some(L.face.length, 0.25), shirt: r(L.shirt.length), pants: r(L.pants.length) }; tab = "body"; wear(p, LOOKS.read(LOOKS.code(l))); SFX.tick(); ui(); }
+  const hop = d => { const a = TABS.map(q => q[0]).filter(fits); go(a[(a.indexOf(tab) + d + a.length) % a.length]); SFX.tick(); }, step = d => { const n = LOOKS.LISTS[tab].length; let v = l[tab]; do v = (v + d + n) % n; while (!LOOKS.fits(l, tab, v)); set(tab, v); const b = $("k-opts").children[l[tab]]; if (b) b.scrollIntoView({ block: "nearest", inline: "center" }); };
+  function mix() { const r = n => Math.floor(Math.random() * n), some = (n, k) => Math.random() < k ? 1 + r(n - 1) : 0, L = LOOKS.LISTS; l = tidy({ body: r(L.body.length), skin: r(L.skin.length), hair: some(L.hair.length, 0.5), dye: r(Math.random() < 0.8 ? 11 : L.dye.length), eyes: some(L.eyes.length, 0.35), hat: some(L.hat.length, 0.35), hatc: r(L.hatc.length), face: some(L.face.length, 0.25), shirt: r(L.shirt.length), pants: r(L.pants.length), top: some(L.top.length, 0.3) }); tab = "body"; wear(p, LOOKS.read(LOOKS.code(l))); SFX.tick(); ui(); }
 
   function open() {
     if (on || PICK.up) return; on = true; t = 0; spin = 0; near = 0; drag = null; was = PICK.empty(); l = { ...(PICK.own() || LOOKS.read(LOOKS.START)) }; p = stand(); wear(p, LOOKS.read(LOOKS.code(l))); tab = "body"; drew = ""; box.hidden = false; form.hidden = true; $("k-pick").hidden = false; $("k-go").textContent = was.from === "title" ? "play as them" : "be them"; ui(); if (document.activeElement) document.activeElement.blur(); mine();
