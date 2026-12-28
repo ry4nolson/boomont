@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 28, 2026
 
+- people quit walking through each other. they keep to their side of the sidewalk, step around whoever's in the way (dogs too), and wait at a light like a crowd instead of all standing in the same spot. nobody stops halfway across the street to wait on the next light anymore either.
 - the game looks better on phones. if a phone could only do 30 frames a second, it could get stuck on the worst graphics and never come back. now it works its way back up in a couple minutes, and gets sharper than it used to when it's got room. "high" won't make a phone choppy anymore either.
 - the dancing guy's in a santa suit now, out front of sofa so good on college dropout. and you'll see him coming. if you were behind the wheel, he didn't show up till you were already past him. same thing was wrong with corky, the oils lady, ron, L and the ones from tiktok.
 - tires quit looking like they rolled through wet road paint. the light was stuck to the rubber and went around with the wheel. it stays put now, on everything with wheels. worst at night, but it was wrong all day.
