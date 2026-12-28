@@ -1152,6 +1152,8 @@ mlk used to be the one that ducked. `python3 tools/dip.py` flips it like the rea
 - it fills up. `env.pool` is how deep it is at the bottom, in meters. hard rain gets it to `RAIN`, which slows you down and that's it. a mission sets `env.poolTo` for more than that. flood.js draws the water, only in the hole.
 - cars quit pulling past 85 cm, trucks past 1.35 m. on foot you swim. `DIP.deep(x, y, z)` is how deep it is anywhere.
 - nobody does road work on that piece.
+- the slopes are the end of the bridge. past them it's a solid wall of dirt under mlk (`FILL`), north till mlk's low, south till the train goes under.
+- `python3 tools/squeeze.py` packs map.json and real.json tighter without changing what's in them. run it last after any map script. `pip install zopfli` first.
 
 picture: `plans/college-under-mlk.jpg`.
 
