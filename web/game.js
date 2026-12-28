@@ -351,6 +351,8 @@ const GAME = (() => {
   }
   // lights, blinkers and a hop. gta 6 has buttons for all three
   function lights() { if (car !== player) { car.lamp = car.lit ? 0 : 1; SFX.tick(); } }
+  // only the rat rod's comes down
+  function roof() { if (car === player || S.dead || S.busted) return; if (!RATROD.flip(car) && !car.dead) HUD.toast("this one doesn't have a top that comes down. the rat rod does", 2.5); }
   function blink(k) { if (car === player) return; car.sig = car.sig === k ? 0 : k; S.sigA = car.a; SFX.tick(); }
   function jump() { if (HOOPS.hop() || RANGE.on || CROWBAR.job || SUIT.job) return; if (car !== player || player.hop || S.hopV || S.enter || S.up || S.out || S.dead || S.busted || S.swim || S.carry) return; S.hopV = S.mount ? 6.4 : 5; }
   function leave(force) {
@@ -563,6 +565,6 @@ const GAME = (() => {
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
     for (const f of hooks.step) f(dt);
   }
-  return { S, player, on, tick, drive, lights, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+  return { S, player, on, tick, drive, lights, roof, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, makeCop, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
 })();
 const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };

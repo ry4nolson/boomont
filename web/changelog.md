@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 28, 2026
 
+- the rat rod's a convertible now. hold lights on a phone (it's under "more"), hold b on a controller, or hit k. it folds up behind the seats, works while you're driving, and stays how you left it.
 - trucks got out of hand. there's one so jacked up it comes with a ladder, and there's the f409: four doors and a twelve foot bed, longer than some apartments. both are driving around town and you can take either one. there's a white f409 parked at NotOK, out front by the cows. the muddy one with the snorkel's out in traffic now too.
 - nobody walks in place against a fence anymore, like that guy next to sitty hall. they go around, turn back, or give up on the store.
 - people quit walking through each other. they keep to their side of the sidewalk, step around whoever's in the way (dogs too), and wait at a light like a crowd instead of all standing in the same spot. nobody stops halfway across the street to wait on the next light anymore either.
