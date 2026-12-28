@@ -4,7 +4,7 @@
 // the cheap copy of a building hides itself while the real one is standing. it's only on for the low cameras, from up top you can't see that far
 "use strict";
 const FAR = (() => {
-  const CH = 250, BIG = 500, WOOD = 500, EDGE = 1000, KINDS = ["oak", "oak2", "pear", "pine", "palm"], TREE = 345, LAMP = 200, STEP = 0.04;      // the town is stored in 4 cm steps from the corner of its square, half the memory
+  const CH = 250, BIG = 1000, WOOD = 1000, EDGE = 1000, KINDS = ["oak", "oak2", "pear", "pine", "palm"], TREE = 345, LAMP = 200, STEP = 0.04;      // one draw per square, so they're big. the town is stored in 4 cm steps from the corner of its square, half the memory (1300 m is as far as that goes)
   const uF = { uBuilt: { value: null }, uGrid: { value: new THREE.Vector4() }, uSky: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uEye: { value: new THREE.Vector2() }, uLeaf: { value: null }, uPxH: { value: 500 }, uSeeL: { value: 1 } };
   let made = null, scene = null, grid = null, ver = -1, ring = null, townM = null, treesM = null, lampsM = null, size = null; const lamps = [];
   // the same haze as everything in patch(), but it never closes all the way, so a tower on the horizon stays a faint shape
@@ -72,7 +72,7 @@ void main() { float k = floor(iC.a * 255. + .5); vec2 z = k < .5 ? vec2(${size[0
 uniform sampler2D uLeaf; varying vec2 q; varying vec3 vC, vW; varying float see;
 void main() { vec4 t = texture2D(uLeaf, q); float b = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); if (t.a < .35 || b > see) discard; vec3 a = t.rgb / max(t.a, .35) * vC * 2.7; gl_FragColor = vec4(haze(a * .318 * (uSunL * (.18 + .5 * q.y) + mix(uGnd, uSky, .35 + .5 * q.y)), vW), 1.); }`, { side: THREE.DoubleSide });
     for (let i = Math.floor((B[0] - EDGE) / WOOD); i * WOOD < B[2] + EDGE; i++) for (let j = Math.floor((B[1] - EDGE) / WOOD); j * WOOD < B[3] + EDGE; j++) {
-      const k = i + "," + j, was = woods.get(k), l = []; for (let a = i * n; a < (i + 1) * n; a++) for (let b = j * n; b < (j + 1) * n; b++) if (maps.some(m => wild(m, a, b))) l.push(...WORLD.treesAt(a, b)); yield; if (was) { down(was); woods.delete(k); } if (!l.length) continue;
+      const k = i + "," + j, was = woods.get(k), l = []; for (let a = i * n; a < (i + 1) * n; a++) for (let b = j * n; b < (j + 1) * n; b++) if (maps.some(m => wild(m, a, b))) { l.push(...WORLD.treesAt(a, b)); yield; } if (was) { down(was); woods.delete(k); } if (!l.length) continue;
       const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(l.length * 3), c = new Uint8Array(l.length * 4); l.forEach((t, n) => { a.set([t.x, t.y, t.s], n * 3); c.set([...t.col.map(v => Math.min(255, v * 255)), KINDS.indexOf(t.k === "oak" && t.a > Math.PI ? "oak2" : t.k)], n * 4); }); g.setAttribute("iP", new THREE.InstancedBufferAttribute(a, 3)); g.setAttribute("iC", new THREE.InstancedBufferAttribute(c, 4, true)); g.instanceCount = l.length;
       g.boundingSphere = new THREE.Sphere(new THREE.Vector3((i + 0.5) * WOOD, 8, (j + 0.5) * WOOD), WOOD * 0.72); const m = new THREE.Mesh(g, treesM); m.layers.set(5); m.matrixAutoUpdate = false; scene.add(m); made.push(m); woods.set(k, m); }
   }
