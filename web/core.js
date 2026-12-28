@@ -295,6 +295,8 @@ function banks(roads) {
 // 2. where pavement overlaps because two roads merge or split, they're glued: same height, so there's nothing to put a wall between.
 // 3. heights start at the crossings and the interstate and run downhill from there at a normal grade, through every road that's hooked on.
 const GAP = 5.9;
+// a low spot, where a street goes down under another one. dip in map.json is [x, y of the middle, which way the street runs there, half of the flat part, how long each ramp is, how deep]. dip.js does the walls and the water
+const dipZ = ([x, y, ux, uy, flat, ramp, deep], px, py) => -deep * hill(clamp((Math.abs((px - x) * ux + (py - y) * uy) - flat) / ramp, 0, 1));
 function* elevate(roads) {      // a second of work for a whole city, so it stops for air every so often
   let tick = 0;
   const K = (x, y) => x + "," + y, drive = roads.filter(r => r.c <= 7), R1 = v => Math.round(v * 100) / 100, C = 40;
@@ -306,8 +308,8 @@ function* elevate(roads) {      // a second of work for a whole city, so it stop
   const splice = () => { for (const [r, l] of cuts) { l.sort((a, b) => a[0] - b[0]); const q = []; let k = 0; for (let i = 0; i < r.p.length; i += 2) { q.push(r.p[i], r.p[i + 1]); while (k < l.length && l[k][0] < i / 2 + 1) { const [, x, y] = l[k++], n = q.length; if ((q[n - 2] !== x || q[n - 1] !== y) && (r.p[i + 2] !== x || r.p[i + 3] !== y)) q.push(x, y); } } r.p = q; } cuts.clear(); };
 
   // crossings
-  const X = [], big = drive.filter(r => r.c <= 1 || r.b && r.c <= 6), g0 = gridOf(big, 0), seen = new Set();
-  const over = (a, b) => { const A = a.c <= 1, B = b.c <= 1; if (A !== B) { const f = A ? a : b, o = A ? b : a; return o.b && !f.b ? o : f; } if (!a.b !== !b.b) return a.b ? a : b; if (a.c !== b.c) return a.c < b.c ? a : b; return (a.d || 0) >= (b.d || 0) ? a : b; };
+  const X = [], big = drive.filter(r => r.c <= 1 || r.up || r.b && r.c <= 6), g0 = gridOf(big, 0), seen = new Set();
+  const over = (a, b) => { if (a.dip || b.dip) return a.dip ? b : a; const A = a.c <= 1, B = b.c <= 1; if (A !== B) { const f = A ? a : b, o = A ? b : a; return o.b && !f.b ? o : f; } if (!a.b !== !b.b) return a.b ? a : b; if (a.c !== b.c) return a.c < b.c ? a : b; return (a.d || 0) >= (b.d || 0) ? a : b; };
   for (const r of drive) { if (!(++tick % 150)) yield; for (let i = 0; i + 3 < r.p.length; i += 2) {
     const ax = r.p[i], ay = r.p[i + 1], dx = r.p[i + 2] - ax, dy = r.p[i + 3] - ay, done = new Set();
     box(ax, ay, ax + dx, ay + dy, k => { for (const s of g0.get(k) || []) {
@@ -360,18 +362,20 @@ function* elevate(roads) {      // a second of work for a whole city, so it stop
   const raise = (k, v) => { const far = new Map([[k, 0]]), q = [k]; lift(k, v); while (q.length) { const a = q.shift(), d = far.get(a); for (const [b, L] of adj.get(a) || []) { const e = d + L; if (e <= FLAT && e < (far.get(b) ?? 1e9) - 0.01) { far.set(b, e); lift(b, v); q.push(b); } } } };
   const spread = () => { while (open.length) { const next = [], was = open; open = next; for (const k of was) for (const [o, L] of adj.get(k) || []) { const v = h.get(k) - L * GRADE; if (v > 0.05) lift(o, v); } } };
   for (const r of drive) if (r.c <= 1) for (let i = 0; i < r.p.length; i += 2) raise(K(r.p[i], r.p[i + 1]), RISE);
-  // stretches the map says stay up (up: 1). a town's streets go under those, and the town isn't here yet to ask
-  for (const r of drive) if (r.up) for (let i = 0; i < r.p.length; i += 2) raise(K(r.p[i], r.p[i + 1]), DECK);
+  // stretches the map says stay up (up: 1, or how many meters). a town's streets go under those, and the town isn't here yet to ask
+  for (const r of drive) if (r.up) for (let i = 0; i < r.p.length; i += 2) raise(K(r.p[i], r.p[i + 1]), r.up > 1 ? r.up : DECK);
   // long bridges over the water
   for (const r of drive) if (r.b && r.c <= 6 && plen(r.p) >= 130) for (let i = 0; i < r.p.length; i += 2) if (inWater(r.p[i], r.p[i + 1])) raise(K(r.p[i], r.p[i + 1]), DECK + 1.4);
   spread(); yield;
   const zAt = (r, x, y) => { let b = 1e9, z = 0; for (let i = 0; i + 3 < r.p.length; i += 2) { const d = segDist2(x, y, r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3]); if (d < b) { b = d; z = lerp(h.get(K(r.p[i], r.p[i + 1])) || 0, h.get(K(r.p[i + 2], r.p[i + 3])) || 0, segT(x, y, r.p[i], r.p[i + 1], r.p[i + 2], r.p[i + 3])); } } return z; };
   for (const c of X) { c.on = []; for (const r of c.A) for (let i = 0; i < r.p.length; i += 2) if (Math.hypot(r.p[i] - c.x, r.p[i + 1] - c.y) < c.reach + 6) c.on.push(K(r.p[i], r.p[i + 1])); }
-  for (let n = 0; n < 5; n++) { let any = false; for (const c of X) { const z = zAt(c.lo, c.x, c.y) + GAP; for (const k of c.on) if ((h.get(k) || 0) < z - 0.02) { raise(k, z); any = true; } } spread(); yield; if (!any) break; }
-  yield* round(h, adj); yield; tidy(drive, h, extra); yield;
+  for (let n = 0; n < 5; n++) { let any = false; for (const c of X) { const z = zAt(c.lo, c.x, c.y) + (c.lo.dip ? dipZ(c.lo.dip, c.x, c.y) : 0) + GAP; for (const k of c.on) if ((h.get(k) || 0) < z - 0.02) { raise(k, z); any = true; } } spread(); yield; if (!any) break; }
+  yield* round(h, adj); yield;
+  for (const r of drive) if (r.dip) for (let i = 0; i < r.p.length; i += 2) { const v = dipZ(r.dip, r.p[i], r.p[i + 1]); if (v < -0.01) h.set(K(r.p[i], r.p[i + 1]), v); }
+  tidy(drive, h, extra); yield;
   for (const r of drive) {
     let any = false; const z = [];
-    for (let i = 0; i < r.p.length; i += 2) { const v = h.get(K(r.p[i], r.p[i + 1])) || 0; z.push(v); if (v > 0) any = true; }
+    for (let i = 0; i < r.p.length; i += 2) { const v = h.get(K(r.p[i], r.p[i + 1])) || 0; z.push(v); if (v) any = true; }
     if (any) r.z = z;
   }
   return X;

@@ -1,7 +1,7 @@
 """the exit off i-10 for the badmonth plant, and the roads around it. what stands there is web/badmonth.js, and O and D in there have to say the same thing.
 the real plant's out past town on the way to houston, long side to the interstate, one exit after the last one in town. ours is the first straight piece of i-10 past the stack.
 a street goes under i-10 with a ramp on every corner of it, so you can get off and back on from either way. south of that it runs into a road that goes all the way around the plant, and one through the middle.
-run it on web/map.json last, after ends.py: python3 tools/badmonth.py. running it twice changes nothing. meters, x east, y south.
+run it on web/map.json after ends.py, and dip.py after this: python3 tools/badmonth.py. running it twice changes nothing. meters, x east, y south.
 the two ramps off work like the one in hook.py: `aux`, x is "hook", and a line each in HOOKS in web/gantry.js."""
 import base64, json, math, os, sys, zlib
 

@@ -5,7 +5,7 @@
 "use strict";
 const TRAINS = (() => {
   // the line, west to east. it's on real track from pinchback to dowlen, by 11th, and from college all the way over the river. the rest is ours
-  const WAY = [[-4300, 1130], [-3700, 1122], [-3230, 1122], [-3130, 1126], [-3050, 1112], [-2970, 1083], [-2890, 1058], [-2715, 1016], [-2540, 1003], [-2430, 1019], [-2338, 1038], [-2206, 1048], [-2110, 1042], [-1900, 1010], [-1699, 985], [-1570, 997], [-1395, 1000], [-1290, 1012], [-1245, 1040], [-1167, 1078], [-1100, 1093], [-978, 1096], [-843, 1099], [-700, 1105], [-600, 1118], [-400, 1150], [-119, 1187], [-20, 1196], [80, 1185], [170, 1155], [265, 1097], [329, 1042], [547, 848], [732, 689], [834, 595], [1015, 434], [1082, 375], [1180, 298], [1350, 190], [1500, 110], [1700, 60], [1900, 120], [2100, 280], [2300, 322], [2600, 330], [3000, 360], [3330, 378]];
+  const WAY = [[-4300, 1130], [-3700, 1122], [-3230, 1122], [-3130, 1126], [-3050, 1112], [-2970, 1083], [-2890, 1058], [-2715, 1016], [-2540, 1003], [-2430, 1019], [-2338, 1038], [-2206, 1048], [-2110, 1042], [-1900, 1010], [-1699, 985], [-1570, 997], [-1395, 1000], [-1290, 1012], [-1245, 1040], [-1167, 1078], [-1100, 1093], [-978, 1096], [-843, 1099], [-700, 1105], [-600, 1118], [-400, 1150], [-300, 1174], [-192, 1204], [-119, 1207], [-20, 1197], [80, 1185], [170, 1155], [265, 1097], [329, 1042], [547, 848], [732, 689], [834, 595], [1015, 434], [1082, 375], [1180, 298], [1350, 190], [1500, 110], [1700, 60], [1900, 120], [2100, 280], [2300, 322], [2600, 330], [3000, 360], [3330, 378]];
   const STEP = 4, SPEED = 15, EVERY = 170, START = 430, WARN = 8.5, HALF = 1.55, TOP = 4.3;      // SPEED is about 34 mph. EVERY is seconds between trains, WARN is how long the arms are down before one shows up
   const DOOR = 40, BRIDGE = [928, 1070];      // how far in from the ends the tunnels are, and the river, in x
   const X = [], Y = []; let LEN = 0;
@@ -116,9 +116,10 @@ const TRAINS = (() => {
       const s = lerp(P.S[i], P.S[i + 1], t), d = v > u ? 1 : -1, q = c.sides.find(q => q.d === d) || c.sides[0], g = q ? q.g : 5; out.push({ c, line: s - g - 1, end: s + Math.min(g, 3.2 / Math.max(0.3, c.sin) + c.w * 0.3) }); break;
     } } return out.sort((a, b) => a.line - b.line);
   }
-  // how far a car can go before it has to wait. sf is its front bumper. already on the tracks, it keeps going. no room on the other side, it doesn't start
-  function hold(a, sf, look) {
-    const l = a.path.rail; if (!l) return Infinity; for (const q of l) { if (q.end < sf - a.len || sf > q.line + 0.8) continue; if (q.line > sf + look) break; const d = q.line - sf; if (shut(q.c) && a.v * a.v / 12 < d + 1.5) return q.line; const o = a.lead; if (o && o.vel < 1.2 && o.s > q.line && o.s < q.end + a.len + 1.5) return q.line; } return Infinity;
+  // how far a car can go before it has to wait. sf is its front bumper. already on the tracks, it keeps going. no room on the other side, it doesn't start.
+  // red is where a red light just past the tracks has it stopping, if there is one
+  function hold(a, sf, look, red) {
+    const l = a.path.rail; if (!l) return Infinity; for (const q of l) { if (q.end < sf - a.len || sf > q.line + 0.8) continue; if (q.line > sf + look) break; const d = q.line - sf; if (shut(q.c) && a.v * a.v / 12 < d + 1.5) return q.line; const o = a.lead; if (o && o.vel < 1.2 && o.s > q.line && o.s < q.end + a.len + 1.5) return q.line; if (red > q.line && red < q.end + a.len + 1) return q.line; } return Infinity;
   }
   // people stand there too
   function waits(a, fx, fy) { for (const c of nearby(a.x, a.y)) { const dx = a.x - c.x, dy = a.y - c.y, d = dx * -c.ry + dy * c.rx, g = fx * -c.ry + fy * c.rx; if (Math.abs(d) > 5.5 || Math.abs(d) < 2.7 || d * g > -0.1 || Math.abs(dx * c.rx + dy * c.ry) > c.w / 2 / Math.max(0.35, c.sin) + 7) continue; if (shut(c)) return true; } return false; }
