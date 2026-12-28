@@ -556,6 +556,20 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 `node tools/popcheck.js` drives around town in every view, plus the stress test movie, and counts anything that pops in or out in plain sight. it was over 600 before this and a handful of far off specks after. it takes about two minutes, or name a view to do just that one. `--max 5` makes it fail past five.
 
+## getting in, driving off and parking
+
+people walk out to their car, get in, back out and leave. other cars pull in off the street, park, and whoever was driving gets out and goes in the store. `web/parking.js` is the driving part, `web/doors.js` is the door.
+
+- before anybody walks out to a car it works out a way to the street, with turns the car can really make. if there isn't one, nobody comes for that car. so nobody gets in and sits there.
+- showing up is the same thing backwards: find an empty stall and a way in, then wait for a car that's already headed past it. it slows down, puts its blinker on and turns in.
+- a car doing this is in mode `"lot"`. it's on a line like traffic in mode `"lane"`, so anything that asks about one probably wants both. `rolls` in game.js does. `PARK.drop(v)` if you knock one off its line.
+- they look both ways, take turns at the driveway, wait on people, honk, and find another way if they're stuck. if they still can't get out, they get out and walk.
+- the thinking is spread out, 0.7 ms at a time, and never more than five cars at once. at night nobody's shopping.
+- the door is the piece wreck.js already cuts out of each car, hung on its hinge. `DOORS.into` and `DOORS.out` do the whole thing for anybody. they bend from standing there to exactly how seats.js has them sitting, so nothing jumps.
+- you use whichever front door's closer, and climb over if it's the passenger side. if somebody's driving, they go out the other side. push the stick again on the way to the car and you've changed your mind.
+- a new car gets all this by itself. if something under the door swings out with it, wrap it in `m.piece("stay", ...)`.
+- after touching it run `node tools/parkcheck.js`. it watches three parking lots for a few minutes, then opens both doors on every car. a number runs one part, 0 to 3.
+
 ## road work
 
 the whole city's torn up and all of it opens sometime around 2030. there are about 700 work zones, counting the loop and the towns: every stretch of interstate with room for one, spots on the big streets, and holes by the curb all through the neighborhoods. the real i-10 and eastex interchange has been under construction since 2024, so this is the most accurate thing in the game. it's all in `web/works.js`.

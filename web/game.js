@@ -308,7 +308,7 @@ const GAME = (() => {
   }
   // put the driver out on the street. side is which door, -1 is theirs, 1 is the passenger's. if you don't say, it's whichever one opens
   function eject(v, fast, side) {
-    if (!v.driver) return null; loosen(v, 0); v.driver = 0; if (v.mode === "cop") v.mode = "free"; const k = side || (DOORS.tight(v, -1) && !DOORS.tight(v, 1) ? 1 : -1), [fx, fy] = fwd(v.a), x = v.x - fy * k * (v.wid / 2 + 0.7), y = v.y + fx * k * (v.wid / 2 + 0.7), p = makePerson(x, y, v.who ? Object.assign(v.who, { z: v.z, a: v.a, x, y }) : { z: v.z, a: v.a }); v.who = null; people.push(p); if (v.type === "cop" || v.type === "swat") { v.cop = 0; makeCop(p, v.type === "swat"); } else { NPC.joinWalk(p); p.flee = fast ? 5 : 2.5; const l = Math.hypot(p.x - v.x, p.y - v.y) || 1; p.fx = (p.x - v.x) / l; p.fy = (p.y - v.y) / l; } if (DOORS.can(v) && Math.hypot(v.vx, v.vy) < 5) DOORS.out(p, v, k, fast ? 0.5 : 0.8); return p;
+    if (!v.driver) return null; const D = window.DOORS; loosen(v, 0); v.driver = 0; if (v.mode === "cop") v.mode = "free"; const k = side || (D && D.tight(v, -1) && !D.tight(v, 1) ? 1 : -1), [fx, fy] = fwd(v.a), x = v.x - fy * k * (v.wid / 2 + 0.7), y = v.y + fx * k * (v.wid / 2 + 0.7), p = makePerson(x, y, v.who ? Object.assign(v.who, { z: v.z, a: v.a, x, y }) : { z: v.z, a: v.a }); v.who = null; people.push(p); if (v.type === "cop" || v.type === "swat") { v.cop = 0; makeCop(p, v.type === "swat"); } else { NPC.joinWalk(p); p.flee = fast ? 5 : 2.5; const l = Math.hypot(p.x - v.x, p.y - v.y) || 1; p.fx = (p.x - v.x) / l; p.fy = (p.y - v.y) / l; } if (D && D.can(v) && Math.hypot(v.vx, v.vy) < 5) D.out(p, v, k, fast ? 0.5 : 0.8); return p;
   }
 
   // ---------------------------------------------------------------- getting in and out
