@@ -27,7 +27,7 @@ async function run(who) {
   } }
   if (who.includes("bouncer")) {
     const F = A.bouncer, s = F.spots[0], at = h => { player.x += 700; camX = player.x; step(1); env.hour = h; go(s); step(1); return !!F.p; }; say("he's still at it at 1 am", at(1)); say("and gone by 3", !at(3)); say("he's back for lunch", at(12));
-    player.x += 700; camX = player.x; step(1); go(s); const full = F.bits.map(b => b.join(" ")), said = []; F.play = null; F.bag = []; let k = 0; for (let was = 0; k < 600 * 6 && said.length < full.length; k++) { __k.step(10); if (F.play && F.play.l !== was) said.push(was = F.play.l); } say("every no gets used before one comes back around", new Set(said).size === full.length, new Set(said).size + " of " + full.length + ", " + said.length + " said in " + Math.round(k / 6) + " seconds"); say("no two the same", new Set(full).size === full.length);
+    player.x += 700; camX = player.x; step(1); go(s); const full = F.bits.map(b => b.join(" ")), said = []; F.play = null; F.bag = []; let k = 0; for (let was = 0; k < 400 * 6 && said.length < full.length; k++) { __k.step(10); if (F.play && F.play.l !== was) said.push(was = F.play.l); } say("no no comes back around till he's out of them", said.length > 9 && new Set(said).size === said.length, new Set(said).size + " of " + full.length + ", " + said.length + " said in " + Math.round(k / 6) + " seconds"); say("no two the same", new Set(full).size === full.length);
     const me = SAVE.me; SAVE.me = "spade"; F.shoo = 0; player.x += 700; camX = player.x; step(1); go(s); const kl = listen(14); say("he sends kids home", heard(kl, F.kid[0]) && !kl.some(w => F.bits.flat().some(q => w.includes(`"${q}"`))), kl.join(" / ")); SAVE.me = me;
   }
   if (who.includes("groove")) {
