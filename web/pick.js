@@ -78,7 +78,7 @@ const PICK = (() => {
 
   // ---------------------------------------------------------------- the rest of the page
   function ui() { $("b-who").textContent = first() ? "" : `playing as ${name(SAVE.me)}. switch`; show("b-who", !first()); }
-  const tap = (id, f) => $(id).addEventListener("click", e => { e.stopPropagation(); $(id).blur(); f(); }); tap("p-prev", () => awake() && step(-1)); tap("p-next", () => awake() && step(1)); tap("p-go", go); tap("p-back", close); tap("p-make", () => { if (awake()) { close(); MAKE.open(); } }); tap("b-who", open); tap("o-me", open);
+  const tap = (id, f) => $(id).addEventListener("click", e => { e.stopPropagation(); $(id).blur(); f(); }); tap("p-prev", () => awake() && step(-1)); tap("p-next", () => awake() && step(1)); tap("p-go", go); tap("p-back", close); tap("p-make", () => { if (awake()) { close(); MAKE.open(); } }); tap("b-who", open); tap("o-me", open); tap("o-make", () => MAKE.open());
   // swipe the picture, or tap on somebody in it
   box.addEventListener("pointerdown", e => { down = !awake() || e.target.closest("button, #p-line") ? null : [e.clientX, e.clientY]; });
   box.addEventListener("pointerup", e => {

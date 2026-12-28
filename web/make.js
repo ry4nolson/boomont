@@ -23,7 +23,8 @@ const MAKE = (() => {
   // a hairdo or a top the new body can't have goes back to what it came with
   const tidy = q => { for (const f of ["hair", "top"]) if (!LOOKS.fits(q, f, q[f])) q[f] = 0; return q; }, last = {}, girl = () => +(body().sex === "f");
   // what's picked, and what there is to pick, in order. somebody nobody's changed yet still has a size, it's whatever their clothes came with
-  const cur = f => f === "sex" ? girl() : LOOKS.sized(l)[f], order = f => ORDER[f] || LOOKS.LISTS[f].map((v, i) => i).filter(i => f === "body" ? LOOKS.BODY[i].sex === body().sex : LOOKS.fits(l, f, i));
+  const spot = i => LOOKS.HAIR[i].n === "smallafro" ? 3.5 : /^(big|huge)afro/.test(LOOKS.HAIR[i].n) ? 4 + i / 99 : i;      // all the afros go together
+  const cur = f => f === "sex" ? girl() : LOOKS.sized(l)[f], order = f => ORDER[f] || LOOKS.LISTS[f].map((v, i) => i).sort((a, b) => f === "hair" ? spot(a) - spot(b) : 0).filter(i => f === "body" ? LOOKS.BODY[i].sex === body().sex : LOOKS.fits(l, f, i));
   function set(f, v) {
     if (f === "sex") { if (v === girl()) return ui(); last[body().sex] = l.body; f = "body"; v = last[v ? "f" : "m"] ?? body().kin; }
     // new clothes go on the same size person

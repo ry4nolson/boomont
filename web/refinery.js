@@ -1,5 +1,5 @@
 // the refinery. builds.js still makes the tanks and sheds the map knows about, this fills in everything between them: pipe racks, process
-// units, stacks, flares, ball tanks and cooling towers. none of it is on the map, so the plan at the bottom is where to move things.
+// units, stacks, flares, ball tanks and cooling towers. none of it is on the map, so the plan at the bottom is where to move things. badmonth.js borrows the same parts for the tire plant on i-10.
 // it's all copies of twelve little shapes, sorted into 250 m squares. squares never get rebuilt, the graphics chip just skips the ones you can't see.
 "use strict";
 const REFINERY = (() => {
@@ -193,7 +193,7 @@ void main() { float fg = 1. - exp(-pow(d / uFogD, 2.2)), x = q.x * 2., t = uT;
     if (!made) make(); const cam = R3.camera.position, low = uP.uLow.value = env.cine ? 1 : GLIDE.low;
     for (const m of made) { const b = m.boundingSphere, d = Math.hypot(b.center.x - cam.x, b.center.z - cam.z) - b.radius; m.visible = d < (m.fine > 1 ? uP.uFine.value : m.fine ? 600 : 2400); m.castShadow = !m.fine && d < 160; m.layers.enable(5); if (d < 250) m.layers.enable(0); else m.layers.disable(0);      // the car mirrors only see the close ones
       if (m.visible) { m.geometry = d > 280 ? m.off : m.near; m.count = d > 600 && !m.fine ? m.huge : d > 400 && !m.fine ? m.big : m.all; if (!m.count || d > 700 && m.deck) m.visible = false; } }
-    fxM.visible = Math.hypot(1300 - cam.x, 1950 - cam.z) < 3200;
+    fxM.visible = Math.hypot(1300 - cam.x, 1950 - cam.z) < 3200 || Math.hypot(BADMONTH.C.x - cam.x, BADMONTH.C.y - cam.z) < 2600;
     for (const q of fx) if (q[5] && inLM(q[0], q[1], 120)) { const k = (0.35 + night) * (0.8 + 0.2 * Math.sin(U.uT.value * 9 + q[0]) * Math.sin(U.uT.value * 5.3)); R3.light(q[0], q[1], 110, 1.5 * k * (night + 0.02), 0.62 * k * (night + 0.02), 0.16 * k * (night + 0.02), 0, 40); }
   });
 
@@ -203,7 +203,7 @@ void main() { float fg = 1. - exp(-pow(d / uFogD, 2.2)), x = q.x * 2., t = uT;
     for (const [x, y, w, l] of [[864, 2062, 58, 112], [1016, 2024, 84, 50], [1186, 2022, 92, 44], [1333, 2168, 60, 100], [1222, 2340, 44, 82], [1452, 2066, 56, 118], [1540, 2066, 60, 118], [1634, 2062, 60, 110], [1470, 1926, 80, 56], [1576, 1864, 236, 40], [1616, 1940, 90, 26], [1500, 2338, 78, 26]]) { const p = [x - w / 2, y - l / 2, x + w / 2, y - l / 2, x + w / 2, y + l / 2, x - w / 2, y + l / 2]; map.areas.push({ k: "plant", own: 1, p }); }
   }
   const onPad = (x, y) => x > 760 && x < 1720 && y > 1290 && y < 2430 && pads.some(p => x > Math.min(p[0], p[4]) - 2 && x < Math.max(p[0], p[4]) + 2 && y > Math.min(p[1], p[5]) - 2 && y < Math.max(p[1], p[5]) + 2);
-  let planned = false; const ready = () => { if (!planned) { planned = true; plan(); } };
+  let planned = false; const ready = () => { if (!planned) { planned = true; plan(); BADMONTH.plan({ frame, unit, cooling, boiler, flare, rack, ball, drum, heater, tube, put, box, pipe, platform, lamp, pool, prop, colors: { WHITE, CREAM, ZINC, FOIL, STEEL, RUST, CRETE, DARK } }); } };
   // world.js asks for these one block at a time
   function walls(c, solid) { ready(); for (const s of solids.get(c.k) || []) solid(...s); }
   function place(c, prop) { ready(); c.trees = c.trees.filter(t => !onPad(t.x, t.y)); for (const p of props.get(c.k) || []) prop(p.k, p.x, p.y, 0, p.a, p.col); c.lamps.push(...lamps.get(c.k) || []); }
