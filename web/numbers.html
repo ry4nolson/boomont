@@ -65,7 +65,7 @@
     const pick = k => { at = Math.max(0, Math.min(list.length - 1, k)); [...w.children].forEach((c, i) => c.classList.toggle("on", i === at)); $(say).replaceChildren(el("b", list[at].a), " " + list[at].b); w.setAttribute("aria-valuenow", at); w.setAttribute("aria-valuetext", $(say).textContent); };
     w.onpointermove = w.onpointerdown = e => { const r = w.getBoundingClientRect(); pick(Math.floor((e.clientX - r.left) / r.width * list.length)); }; w.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); pick(at + d); } }; pick(at);
   }
-  const rows = (id, list, of) => $(id).replaceChildren(...list.map(([w, v]) => { const s = el("s"); s.style.setProperty("--w", `${of ? Math.min(100, v / of * 100) : 0}%`); return el("div", null, el("span", w), el("span", of && of !== v ? `${n(v)}, ${Math.round(v / of * 100)}%` : n(v)), s); }));
+  const rows = (id, list, of) => $(id).replaceChildren(...list.map(([w, v]) => { const s = el("s"); s.style.setProperty("--w", `${of ? Math.min(100, v / of * 100) : 0}%`); return el("div", null, el("span", w), el("span", of && of !== v ? `${n(v)} (${Math.round(v / of * 100)}%)` : n(v)), s); }));
   const table = (id, head, body) => $(id).replaceChildren(el("thead", null, el("tr", null, ...head.map(h => el("th", h)))), el("tbody", null, ...body.map(r => el("tr", null, ...r.map(c => el("td", typeof c === "number" ? n(c) : c))))));
 
   function draw() {
