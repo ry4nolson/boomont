@@ -45,7 +45,7 @@ async function door() {
   const srv = http.createServer((q, r) => { const f = path.join(WEB, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")); fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TYPES[path.extname(f)] || "application/octet-stream" }); r.end(d); }); }); await new Promise(r => srv.listen(0, r));
   const errs = [], one = async part => {
     const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), p = await b.newPage({ viewport: { width: 800, height: 400 } }); p.setDefaultTimeout(400000); p.on("pageerror", e => errs.push(e.stack)); await p.addInitScript(setup); await p.goto(`http://127.0.0.1:${srv.address().port}/`);
-    await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 }); await p.evaluate(l => { window.LOTS = l; }, LOTS); const l = await (part < 3 ? p.evaluate(lot, part) : p.evaluate(door)); await b.close(); return l;
+    await p.waitForFunction(() => !document.getElementById("title").hidden && window.PARK, null, { polling: 200 }); await p.evaluate(l => { window.LOTS = l; }, LOTS); const l = await (part < 3 ? p.evaluate(lot, part) : p.evaluate(door)); await b.close(); return l;
   };
   const only = process.argv[2], l = (await Promise.all(only ? [one(+only)] : [0, 1, 2, 3].map(one))).flat(); l.push(["no errors", !errs.length, errs[0] || ""]);
   for (const [what, ok, more] of l) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`); srv.close(); process.exit(l.every(q => q[1]) ? 0 : 1);

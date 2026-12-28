@@ -212,6 +212,8 @@ plain scripts, loaded in this order, all in `web/`:
 - `render3d.js` lights, camera, weather, particles, the frame itself
 - `bulbs.js` finds where every car's lights are, off the car itself
 - `traffic.js` how traffic drives: routes, lanes, corners, right of way
+- `parking.js` pulling out of parking lots and into them
+- `doors.js` car doors, and climbing in and out
 - `npc.js` people, and what shows up on the road and when
 - `game.js` driving, walking, guns, cops, shops
 - `bikes.js` dirt bikes, quads, motorcycles, and whoever's sitting on one. `riders.js` is where they ride
@@ -569,6 +571,7 @@ people walk out to their car, get in, back out and leave. other cars pull in off
 - the thinking is spread out, 0.7 ms at a time, and never more than five cars at once. at night nobody's shopping.
 - the door is the piece wreck.js already cuts out of each car, hung on its hinge. `DOORS.into` and `DOORS.out` do the whole thing for anybody. they bend from standing there to exactly how seats.js has them sitting, so nothing jumps.
 - you use whichever front door's closer, and climb over if it's the passenger side. if somebody's driving, they go out the other side. push the stick again on the way to the car and you've changed your mind.
+- `parking.js` downloads after the title's up (main.js), because the download before you can play is full. nobody's in mode `"lot"` till it's there, so nothing has to wait on it.
 - a new car gets all this by itself. if something under the door swings out with it, wrap it in `m.piece("stay", ...)`.
 - after touching it run `node tools/parkcheck.js`. it watches three parking lots for a few minutes, then opens both doors on every car. a number runs one part, 0 to 3.
 
