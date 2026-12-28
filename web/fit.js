@@ -33,5 +33,5 @@ const FIT = (() => {
   function settled(l) { if (me.level === l && Date.now() - me.at < 600e3) return; me.level = l; me.at = Date.now(); put(); }
   // the most dots a level gets to draw, in millions. phones never get near it. an ipad has three or four times the screen of a phone and the same kind of chip
   const most = l => phone ? [2.6, 2, 1.3, 0.75, 0.55][l] : Infinity;
-  return { small, odd, ios, level, settled, most, lost, tick, keep: [350, 180, 120][small], come: [2000, 1500, 1200][small], go: [2700, 2000, 1600][small] };
+  return { small, odd, ios, was: me.level, level, settled, most, lost, tick, keep: [350, 180, 120][small], come: [2000, 1500, 1200][small], go: [2700, 2000, 1600][small] };
 })();
