@@ -137,7 +137,7 @@ const PARK = window.PARK = (() => {
   const isOut = () => env.hour > 6 && env.hour < 22.5;
   let outT = 3, inT = 6, asking = 0;
   function sendOut() {
-    for (const c of cars) if (c.plan && !people.some(p => p.v === c)) c.plan = null;      // whoever was coming for it isn't anymore
+    for (const c of cars) if (c.plan && !people.some(p => p.v === c && p.job === "shop" && p.out)) c.plan = null;      // whoever was coming for it isn't anymore
     const l = cars.filter(c => c.parked && !c.parked.own && !c.plan && !c.driver && !c.dead && !c.keep && !c.away && !c.mission && !c.buggy && !c.spec.bike && !c.spec.rig && c !== car && !(c.noWay > performance.now()) && Math.hypot(c.x - camX, c.y - camY) < 95); if (!l.length) return; let v = null, e = null, far = 1e9; for (let i = 0; i < 5; i++) { const c = pick(l), o = NPC.errand(c), d = o ? Math.hypot(o.d[0] - c.x, o.d[1] - c.y) : 1e9; if (d < far) { far = d; v = c; e = o; } } if (!v) return;      // the closest to its door out of a few. it's a long walk otherwise
     asking++; ask(v, false, P => { asking--; if (!P) { v.noWay = performance.now() + 6e4; return; } if (v.parked && !v.driver && v !== car && cars.includes(v) && !v.dead && NPC.fetch(v, e)) v.plan = P; });
   }

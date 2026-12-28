@@ -491,7 +491,7 @@ blocks get built in small bites now (`buildChunk` is a generator), so driving in
 
 ## the far view
 
-the city gets built in 250 m blocks and only the ones within 620 m are standing. past that it's `web/far.js`: a cheap copy of every building with painted on windows, a flat picture of every tree, one dot for every light, and a treeline that stays 2 km off no matter how far you drive. a cheap building hides itself when the real one goes up. cheap trees take over at 330 m, right where `drawTrees` quits.
+the city gets built in 250 m blocks and only the ones within 620 m are standing. past that it's `web/far.js`: a cheap copy of every building with painted on windows, a flat picture of every tree, one dot for every light, and a treeline that stays 2 km off no matter how far you drive. a cheap building hides itself when the real one goes up. cheap trees take over at 330 m, right where `drawTrees` quits. it's all cut in 1000 m squares, one draw each for the buildings and one for the trees.
 
 the tree pictures get taken of the real trees when the game starts, so if you change the trees the far ones change too. the haze is `uFogD` in render3d.js. friends' towns show up in it without doing anything.
 
@@ -891,7 +891,7 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 
 ## the dancing guy
 
-`web/groove.js`. he's in a santa suit on the sidewalk on college dropout, out front of sofa so good, 9 in the morning till 11 at night, all year, rain or not. somebody asked for him. he's made up, he isn't anybody real, and he's having the best day of anybody in town, so no jokes about him.
+`web/groove.js`. he's in a santa suit on the sidewalk on college dropout, out front of sofa king good, 9 in the morning till 11 at night, all year, rain or not. somebody asked for him. he's made up, he isn't anybody real, and he's having the best day of anybody in town, so no jokes about him.
 
 - `LOOK` is his moves: side to side, disco, running in place, the wave, the twist, the lawn mower, the sprinkler, a spin. each one gets the beat and says where the hips, feet and arms go, same numbers as the skater's. `ROUTINE` is the order.
 - everything goes by one beat, so his feet land when the kick does. change `BPM` and he keeps up. the song's made up as it goes, there's no file.
@@ -1367,7 +1367,7 @@ it's in bump.js. everything is a box that can be turned, and cars check their wh
 
 the yellow posts down the middle of the wide roads are `sticks` in world.js. any two way road 13 m or wider gets them (not mlk), in rows running back from the corners, `STICK` says how many. on a road with a turn lane they stand between it and the cars coming at you. about one in five is already flat or gone when you get there. they cost you 1% of your speed each and never hurt the car. some snap off and fly, some stay bolted down and lie flat. traffic that cuts a corner too close takes them out too.
 
-people walk around cars and things, and each other. in npc.js: everybody has their own spot on the walk (`lane`) and keeps to their right, `lookOut` picks a side to pass on or slows them down, and `apart` runs last and eases out anybody who's still inside somebody. it only moves people who are on their way somewhere (`walk`, or going to or from a store). anybody standing somewhere on purpose stays put, so put those at least half a meter apart. `node tools/peoplecheck.js` watches the busy corners, about a minute.
+people walk around cars and things, and each other. in npc.js: everybody has their own spot on the walk (`lane`) and keeps to their right, `lookOut` picks a side to pass on or slows them down, and `apart` runs last and eases out anybody who's still inside somebody. it only moves people who are on their way somewhere (`walk`, or going to or from a store). anybody standing somewhere on purpose stays put, so put those at least half a meter apart. nobody heads for a store they can't walk straight to (`clearWalk`), and anybody who's stuck against something for a few seconds turns around or gives up on the store. `node tools/peoplecheck.js` watches the busy corners, about a minute.
 
 traffic won't take a step that puts it inside another car. after a while jammed traffic gets let through other traffic so the road doesn't lock up, so you'll still catch one now and then. never through your car. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
 
