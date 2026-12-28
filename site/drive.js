@@ -10,15 +10,35 @@
   hold.hidden = false; word(); go(); hold.onclick = () => { off = !off; word(); go(); };
   new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); else v.pause(); }).observe(v);
 
-  // down the page is forward. scroll back up and it turns around
-  const car = document.getElementById("car"); let last = scrollY, face = 180, at = 180, lean = 0, on = false;
-  function step() {
-    const d = scrollY - last; last = scrollY; if (Math.abs(d) > 1) face = d > 0 ? 180 : 0;
-    lean += (Math.max(-9, Math.min(9, d * .25)) * Math.sin(scrollY / 170) - lean) * .15; at += (face - at) * .13;
-    car.style.transform = `translateX(${(Math.sin(scrollY / 420) * 9).toFixed(1)}px) rotate(${(at + lean).toFixed(2)}deg)`;
-    on = Math.abs(d) > .5 || Math.abs(face - at) > .2 || Math.abs(lean) > .1; if (on) requestAnimationFrame(step);
+  // down the page is forward. change your mind and it does half a donut: the nose stays about where it is, the tail swings out over the yellow line, and then it drives back to its spot.
+  // it always swings to the right, because the left is off the screen. NOSE is how far ahead of the middle it turns around, any bigger and the tail gets into the words
+  const car = document.getElementById("car"), lane = car.closest(".lane"), NOSE = 36, rad = Math.PI / 180;
+  const top = () => Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight)); // safari bounces past both ends, that's not turning around
+  let last = top(), down = true, back = 0, at = 180, spin = 0, lean = 0, ox = 0, oy = 0, on = false, then = 0, marks = null, puffed = 0;
+  function burn(now) { // black marks and smoke off the back tires. they're stuck to the road, so they scroll away with it
+    const r = car.parentNode.getBoundingClientRect(), l = lane.getBoundingClientRect(); if (!r.width) return;
+    const x = r.left - l.left + r.width / 2 + ox, y = r.top - l.top + r.height / 2 + oy, s = Math.sin(at * rad), c = Math.cos(at * rad);
+    const tires = [-34, 34].map(w => [x + w * c - 46 * s, y + w * s + 46 * c].map(n => n.toFixed(1)));
+    if (!marks) {
+      const g = document.createElementNS("http://www.w3.org/2000/svg", "svg"); g.setAttribute("class", "marks"); g.onanimationend = () => g.remove();
+      marks = tires.map(() => { const p = document.createElementNS(g.namespaceURI, "polyline"); p.setAttribute("points", ""); g.append(p); return p; }); lane.prepend(g);
+    }
+    tires.forEach((t, i) => marks[i].setAttribute("points", `${marks[i].getAttribute("points")} ${t}`));
+    if (now - puffed < 45) return; puffed = now;
+    for (const [a, b] of tires) { const p = document.createElement("i"); p.className = "puff"; p.style.left = `${a}px`; p.style.top = `${b}px`; p.onanimationend = () => p.remove(); lane.append(p); }
   }
-  addEventListener("scroll", () => { if (!on && !calm.matches) { on = true; requestAnimationFrame(step); } }, { passive: true });
+  function step(now) {
+    const dt = Math.max(.001, Math.min(.034, (now - then) / 1000)), y = top(), d = y - last, v = d / dt / 60; then = now; last = y;
+    back = d && d > 0 !== down ? back + Math.abs(d) : d ? 0 : back; if (back > 20) { down = !down; back = 0; } // a finger wobbles, that's not turning around either
+    const was = at, to = down ? 180 : 360; spin += ((to - at) * 34 - spin * 7.6) * dt; at += spin * dt;
+    ox -= NOSE * (Math.sin(at * rad) - Math.sin(was * rad)); oy += NOSE * (Math.cos(at * rad) - Math.cos(was * rad));
+    const home = Math.exp(-dt * 4 * Math.max(0, 1 - Math.abs(spin) / 300)); ox *= home; oy *= home;
+    lean += (Math.max(-9, Math.min(9, v * .25)) * Math.sin(y / 170) - lean) * (1 - Math.exp(-dt * 10));
+    if (Math.abs(spin) > 110) burn(now); else marks = null;
+    car.style.transform = `translate(${(Math.sin(y / 420) * 9 + ox).toFixed(1)}px, ${oy.toFixed(1)}px) rotate(${(at + lean).toFixed(2)}deg)`;
+    on = Math.abs(d) > .5 || Math.abs(to - at) > .2 || Math.abs(spin) > 1 || Math.abs(lean) > .1 || Math.abs(ox) + Math.abs(oy) > .3; if (on) requestAnimationFrame(step);
+  }
+  addEventListener("scroll", () => { if (!on && !calm.matches) { on = true; then = performance.now() - 16; requestAnimationFrame(step); } }, { passive: true });
 
   // one call at a time. hit it again to stop it
   const au = new Audio(); let cur = null; const quiet = () => { if (cur) { cur.classList.remove("on"); cur.setAttribute("aria-pressed", "false"); } cur = null; };
