@@ -104,7 +104,7 @@ const CORKY = (() => {
   function person(dt) {
     jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; rest -= dt; if (DEMO.on || STRESS.on) return drop(); if (!spots) spots = find();
     if ((lookT -= dt) < 0 || jump > 0) {
-      lookT = 0.5; if (!spots.length) return; const me = { x: camX, y: camY }, s = spots.reduce((a, b) => D(b, me) < D(a, me) ? b : a), ok = q => jump > 0 || NPC.hiddenSpot(q.x, q.y, 3), open = env.hour > 6.5 && env.hour < 21 && !(env.flood > 0.15);
+      lookT = 0.5; if (!spots.length) return; const me = { x: camX, y: camY }, s = spots.reduce((a, b) => D(b, me) < D(a, me) ? b : a), ok = q => jump > 0 || NPC.farSpot(q.x, q.y, 3), open = env.hour > 6.5 && env.hour < 21 && !(env.flood > 0.15);
       if (him && (!people.includes(him) || (him.s !== s || !open) && ok(him) && D(him, me) > 60)) drop(); if (!him && open && D(s, me) < 200 && ok(s)) put(s);
     }
     if (!him) return; him.prop = him.off ? "" : "phone"; if (him.off) { if (him.spook > 0 && D(him, car) < 25 && Math.hypot(car.vx, car.vy) > 5) post("him"); talk = null; rest = 4; return; }

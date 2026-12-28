@@ -82,12 +82,14 @@ const NPC = (() => {
   function inView(x, y, m) { const [hw, hh] = viewHalf(); return Math.abs(x - camX) < hw + m && Math.abs(y - camY) < hh + m; }
   // fine to put something here, or take it away. never right next to you from down low, since you could turn around any second
   const hiddenSpot = (x, y, m) => (env.camMode >= 2 ? Math.hypot(x - camX, y - camY) > 45 : !inView(x, y, m)) && !seen(x, y, m);
+  // same, for somebody who always stands in the same place. from behind the car the road ahead is always in view, so they'd wait till you'd driven past them. this far off they're a few dots tall, so nobody sees them turn up
+  const farSpot = (x, y, m) => Math.hypot(x - camX, y - camY) > 120 || hiddenSpot(x, y, m);
   const ahash = new Map(), AC = 16;
   function rehash() { ahash.clear(); for (const list of [cars, people]) for (const a of list) { if (a.hidden) continue; const k = Math.floor(a.x / AC) * 7919 + Math.floor(a.y / AC); let c = ahash.get(k); if (!c) ahash.set(k, c = []); c.push(a); } }
   function near(x, y, rad) { const out = []; for (let i = Math.floor((x - rad) / AC); i <= Math.floor((x + rad) / AC); i++) for (let j = Math.floor((y - rad) / AC); j <= Math.floor((y + rad) / AC); j++) { const c = ahash.get(i * 7919 + j); if (c) out.push(...c); } return out; }
 
-  function trackPoint(a) {                               // sidewalk position for a person
-    const [fx, fy, L] = segDir(a.r, a.i, a.d), t = Math.min(a.s, L), off = a.side * (a.r.w / 2 + (a.r.c >= 9 ? 0 : 1.3));
+  function trackPoint(a) {                               // sidewalk position for a person. lane is where on the walk they like to be, plus is to their right, so people coming at each other keep to their own half. a dog walks on their right, so they leave it room
+    const [fx, fy, L] = segDir(a.r, a.i, a.d), t = Math.min(a.s, L), off = a.side * (a.r.w / 2 + (a.r.c >= 9 ? 0 : 1.3)) + (a.lane ??= (a.dog ? -0.35 : 0.08) + Math.random() * 0.44) * (a.r.c >= 9 ? 0.4 : 1) + (a.shift || 0);
     return [px(a.r, a.i) + fx * t - fy * off, py(a.r, a.i) + fy * t + fx * off, fx, fy, L];
   }
   const turnToward = (a, fx, fy, k) => { const da = angDiff(Math.atan2(fx, -fy), a.a); a.a += da * k; return da; };
@@ -156,6 +158,37 @@ const NPC = (() => {
     for (const o of near(mx, my, 18)) { if (o.isPed) continue; const v = Math.hypot(o.vx, o.vy); if (v < 1) continue; const tx = mx - o.x, ty = my - o.y; if (Math.hypot(tx, ty) < 18 && (tx * o.vx + ty * o.vy) / v > -3) return false; } return true;
   }
   function scare(x, y, rad, t = 5) { BRAWL.scare(x, y, rad); CROWBAR.scare(x, y, rad); TORNADO.scare(x, y, rad); CROCKPOT.scare(x, y, rad); DRAG.scare(x, y, rad); BADISONS.scare(x, y, rad); BUTTSKIN.scare(x, y, rad); TRUCKS.scare(x, y, rad); window.RESCUE?.scare(x, y, rad); for (const p of people) { if ((p.crew || p.oils || p.roll) && Math.hypot(p.x - x, p.y - y) < rad) { const k = Math.atan2(p.y - y, p.x - x); p.spook = t + 1; p.fx = Math.cos(k); p.fy = Math.sin(k); } if (!p.walk || p.down) continue; const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < rad) { const k = Math.atan2(dy, dx) + (Math.random() - 0.5); p.flee = t * (0.6 + Math.random() * 0.6); p.fx = Math.cos(k); p.fy = Math.sin(k); if (Math.random() < 0.3) SFX.scream(p); } } for (const a of cars) if (a.mode === "lane" && !a.cop && Math.hypot(a.x - x, a.y - y) < rad) a.panic = 6; }
+  // ---- not walking through each other
+  // how close two people's middles get. somebody big takes up more room
+  const room = (p, o) => 0.26 * ((p.wide || 1) + (o.wide || 1)), solid = (p, o) => o !== p && o.isPed && !o.down && !o.hidden && !o.gone && !o.aboard && !o.float && Math.abs((o.z || 0) - (p.z || 0)) < 1;
+  // on their way somewhere, so they're the one who moves over. everybody else is standing where somebody put them
+  const loose_ = p => !p.climb && (p.walk || p.job === "shop" || p.job === "mow") && !p.down && !p.hidden && !p.float && !p.aboard && !p.thru && !(p.in > 0);
+  // who's in front of them, heading (ux, uy)? sets veer, which way to step (1 is right), and slow, how much of their speed is left
+  function lookOut(a, ux, uy) {
+    let best = 2.8; a.veer = 0; a.slow = 1;
+    const see = (x, y, r, o, dog) => {
+      const dx = x - a.x, dy = y - a.y, f = dx * ux + dy * uy, l = -dx * uy + dy * ux; if (f < 0.05 || f > best || Math.abs(l) > r + 0.1) return;
+      const v = o.standing || !o.walk ? 0 : (o.speed || 1.3) * (o.slow ?? 1), way = Math.sin(o.a) * ux - Math.cos(o.a) * uy, with_ = v * way; if (with_ > a.speed * 0.97 && f > r) return; best = f;      // they're pulling away
+      if (way < -0.3 && v) a.veer = l < -0.25 || l < 0.25 ? 1 : -1; else if (dog || o.dog) a.veer = -1; else a.veer = Math.abs(l) > 0.12 ? (l > 0 ? -1 : 1) : (a.shift || 0) > 0.1 ? 1 : -1;      // coming at each other, both go right. from behind, whichever side's open, and never the side the dog's on
+      const at = a.lane + (a.shift || 0), far = a.dog ? 0.25 : 0.95; if (!a.crossing && (a.veer > 0 ? far - at < r + l : at + 1 < r - l)) { const other = a.veer > 0 ? at + 1 > r - l : far - at > r + l; if (other) a.veer = -a.veer; }      // not enough walk left on that side, and there is on the other
+      if (f < r + 0.35 && way > -0.3 && Math.abs(l) < r * 0.95) a.slow = clamp(with_ / a.speed, 0.35, 1);
+    };
+    for (const o of near(a.x, a.y, 3)) { if (!solid(a, o)) continue; see(o.x, o.y, room(a, o), o); if (o.dog && o.dog.x !== undefined) see(o.dog.x, o.dog.y, 0.45, o, 1); }
+  }
+  // waiting on a light or a train. they hold their spot, and come back to it if somebody squeezes by
+  function stand(a, fx, fy, dt) {
+    if (!a.standing) a.standing = [a.x, a.y]; const dx = a.standing[0] - a.x, dy = a.standing[1] - a.y, d = Math.hypot(dx, dy); if (d > 1.5) a.standing = [a.x, a.y]; else if (d > 0.2 && !(a.crowd > 0)) { a.x += dx / d * 0.5 * dt; a.y += dy / d * 0.5 * dt; }
+    a.amp *= 0.8; turnToward(a, fx, fy, 0.1);
+  }
+  // last thing every step, after everybody's moved: whoever's still inside somebody gets eased back out
+  function apart(dt) {
+    for (const p of people) {
+      if (p.crowd > 0) p.crowd -= dt; if (p === player || !loose_(p)) continue; let mx = 0, my = 0;
+      const push = (x, y, r, share) => { let dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d >= r) return; if (d < 0.02) { const k = p.phase * 7; dx = Math.cos(k); dy = Math.sin(k); d = 1; mx += dx * r * share; my += dy * r * share; return; } const k = (r - d) * share / d; mx += dx * k; my += dy * k; };
+      for (const o of near(p.x, p.y, 2.5)) { if (!solid(p, o)) continue; push(o.x, o.y, room(p, o), !loose_(o) ? 1 : p.standing && !o.standing ? 0.15 : o.standing && !p.standing ? 0.85 : 0.5); if (o.dog && o.dog.x !== undefined) push(o.dog.x, o.dog.y, 0.4, 1); }
+      const m = Math.hypot(mx, my); if (m < 1e-4) continue; p.crowd = 0.2; const k = Math.min(1, 2.4 * dt / m), x = p.x + mx * k, y = p.y + my * k; if (buildingAt(x, y) && !buildingAt(p.x, p.y)) continue; p.x = x; p.y = y;
+    }
+  }
   function run(a, dt) {
     a.flee -= dt; const sp = 4.6, nx = a.x + a.fx * sp * dt, ny = a.y + a.fy * sp * dt;
     if (buildingAt(nx, ny) || sinksAt(nx, ny, a.z || 0)) { const t = a.fx; a.fx = -a.fy; a.fy = t; } else { a.x = nx; a.y = ny; } BUMP.around(a, a.x + a.fx * 6, a.y + a.fy * 6, sp, dt); a.phase += dt * 13; a.amp = 1; a.pose = a.hands ? 2 : 0; turnToward(a, a.fx, a.fy, 0.3);
@@ -166,18 +199,23 @@ const NPC = (() => {
     const sx = -car.vy / v, sy = car.vx / v, k = sx * dx + sy * dy > 0 ? 1 : -1; a.flee = 1 + Math.random(); a.fx = sx * k; a.fy = sy * k; if (Math.random() < 0.25) SFX.scream(a); return true;
   }
   function walker(a, dt) {
-    if (a.flee > 0) return run(a, dt); a.pose = 0; if (dodge(a)) return;
-    let [tx, ty, fx, fy, L] = trackPoint(a); if (TRAINS.waits(a, fx, fy)) { a.amp *= 0.8; a.wait = 0; turnToward(a, fx, fy, 0.1); return; } const dx = tx - a.x, dy = ty - a.y, dd = Math.hypot(dx, dy);
-    if (dd > 3.5 && !(a.goT > 0)) { if (!a.crossing && !canCross(a, dx, dy)) { a.wait += dt; a.amp *= 0.8; if (a.wait > 30) { a.side = -a.side; a.wait = 0; } turnToward(a, dx / dd, dy / dd, 0.1); return; } a.crossing = 1; } else a.crossing = 0;
-    a.wait = 0; const sp = a.crossing ? a.speed * 1.35 : a.speed;
-    if (dd > 0.6) { const k = Math.min(dd, sp * dt * (dd > 1.5 ? 1 : 1.3)) / dd; a.x += dx * k; a.y += dy * k; turnToward(a, dx / dd, dy / dd, 0.2); } else { a.x = tx; a.y = ty; turnToward(a, fx, fy, 0.2); }
+    if (a.flee > 0) { a.standing = 0; return run(a, dt); } a.pose = 0; if (dodge(a)) return;
+    let [tx, ty, fx, fy, L] = trackPoint(a); const dx = tx - a.x, dy = ty - a.y, dd = Math.hypot(dx, dy), hx = dd > 0.6 ? dx / dd : fx, hy = dd > 0.6 ? dy / dd : fy; if (TRAINS.waits(a, hx, hy)) { a.wait = 0; return stand(a, hx, hy, dt); }      // the way they're really headed. cutting across a street isn't the way the sidewalk goes
+    // once they've stepped off the curb they finish. it used to let go halfway, and then they'd stand in the street waiting on the next light
+    if (dd > 3.5 && !(a.goT > 0) || a.crossing && dd > 1) { if (!a.crossing && !canCross(a, dx, dy)) { a.wait += dt; if (a.wait > 30) { a.side = -a.side; a.wait = 0; } return stand(a, dx / dd, dy / dd, dt); } a.crossing = 1; } else a.crossing = 0;
+    a.wait = 0; a.standing = 0; const x0 = a.x, y0 = a.y, ux = a.crossing ? dx / dd : fx, uy = a.crossing ? dy / dd : fy; if ((a.eyes = (a.eyes ?? Math.random() * 0.12) - dt) < 0) { a.eyes = 0.12; lookOut(a, ux, uy); if (!a.crossing && buildingAt(tx, ty)) a.lane = clamp(a.lane - a.side * 0.2, -0.9, 0.9); }      // a wall right up on the walk. scoot over toward the curb
+    const sp = (a.crossing ? a.speed * 1.35 : a.speed) * (a.slow ?? 1); a.shift = clamp((a.shift || 0) + clamp(a.veer ? a.veer * 9 : -(a.shift || 0) * 0.5, -0.9, 0.9) * dt, -1 - a.lane, (a.dog ? 0.25 : 0.95) - a.lane);
+    // squeezing by a car with somebody in front of them. go wide instead of hugging it, or two lines meet halfway down the side and nobody gets anywhere
+    if (a.goT > 0 && a.veer && !a.crossing) { a.x += (ux * sp - uy * a.veer * 0.9) * dt; a.y += (uy * sp + ux * a.veer * 0.9) * dt; }
+    else if (dd > 0.01) { const k = Math.min(dd, sp * dt * (dd > 1.5 ? 1 : 1.3)) / dd; a.x += dx * k; a.y += dy * k; } if (a.crossing && a.veer) { a.x -= uy * a.veer * 0.8 * dt; a.y += ux * a.veer * 0.8 * dt; }
+    if (dd > 0.6) turnToward(a, dx / dd, dy / dd, 0.2); else turnToward(a, fx, fy, 0.2);
     if (dd < 1.5) a.s += sp * dt; else if (a.goT > 0) a.s += sp * dt * 0.8;
     // something's in the way. go around it, and if that takes too long, forget it and turn back
-    if (BUMP.around(a, tx + fx * 4, ty + fy * 4, sp, dt)) { if ((a.jam = (a.jam || 0) + dt) > 7) { a.jam = 0; a.goT = 0; a.i += a.d; a.d = -a.d; a.s = Math.max(0, L - a.s); L = 1e9; } } else a.jam = Math.max(0, (a.jam || 0) - dt * 0.5);
+    if (BUMP.around(a, tx + fx * 4, ty + fy * 4, sp, dt)) { if ((a.jam = (a.jam || 0) + dt * (Math.hypot(a.x - x0, a.y - y0) > sp * dt * 0.5 ? 0.3 : 1)) > 7) { a.jam = 0; a.goT = 0; a.i += a.d; a.d = -a.d; a.side = -a.side; a.shift = 0; a.s = Math.max(0, L - a.s); L = 1e9; } } else a.jam = Math.max(0, (a.jam || 0) - dt * 0.5);
     a.phase += dt * sp * 4.6; a.amp = 0.55;
     if (a.s >= L) {
       const c = control.get(key(px(a.r, a.i + a.d), py(a.r, a.i + a.d))), nxt = nextStep(a.r, a.i + a.d, fx, fy, pedOK, false);
-      if (!nxt) { a.i += a.d; a.d = -a.d; a.s = 0; } else { a.s = 0; a.r = nxt.r; a.i = nxt.i; a.d = nxt.d; } if (c && (c.cross || c.sig !== undefined) && Math.random() < 0.4) a.side = -a.side;
+      if (!nxt) { a.i += a.d; a.d = -a.d; a.side = -a.side; a.shift = 0; a.s = 0; } else { a.s = 0; a.r = nxt.r; a.i = nxt.i; a.d = nxt.d; } if (c && (c.cross || c.sig !== undefined) && Math.random() < 0.4) a.side = -a.side;
     }
   }
   // someone thrown out on the street picks up the nearest sidewalk
@@ -228,7 +266,7 @@ const NPC = (() => {
   const ahead = p => p.k === "mower" ? 1.6 : 0.95;      // how far out front whatever they're pushing goes. a mower's got a long handle
   function work(a, n, dt) {
     if (a.roll) return SKATES.work(a, dt); if (a.crew) return WORKS.work(a, dt, turnToward); if (a.oils) return OILS.work(a, dt, turnToward); if (a.fry) return AWFUL.work(a, dt, turnToward);
-    const go = (x, y, sp) => { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < 0.25) return true; const s = Math.min(d, sp * dt); a.x += dx / d * s; a.y += dy / d * s; a.phase += dt * sp * 4.6; a.amp = 0.5; turnToward(a, dx / d, dy / d, Math.min(1, dt * 6)); if (BUMP.around(a, x, y, sp, dt)) { a.jam = (a.jam || 0) + dt; if (d < 1.6 || a.jam > 9 && (a.job !== "shop" || !inView(a.x, a.y, 3))) { a.jam = 0; return true; } } return false; };
+    const go = (x, y, sp) => { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < 0.25) return true; const s = Math.min(d, sp * dt); a.x += dx / d * s; a.y += dy / d * s; a.phase += dt * sp * 4.6; a.amp = 0.5; turnToward(a, dx / d, dy / d, Math.min(1, dt * 6)); if (BUMP.around(a, x, y, sp, dt) || a.crowd > 0 && d < 0.8) { a.jam = (a.jam || 0) + dt; if (d < 1.6 || a.jam > 9 && (a.job !== "shop" || !inView(a.x, a.y, 3))) { a.jam = 0; return true; } } return false; };
     // out of the way first. then back to the buggy, the mower or wherever they were standing. nobody disappears
     if (!(a.flee > 0) && !a.thru) { const was = [a.x, a.y]; if (dodge(a) && !a.left) a.left = was; } if (a.flee > 0) { a.left = a.left || [a.x, a.y]; run(a, dt); if (a.push) loose.push(a.push); return; } a.pose = 0;
     if (a.left) { const q = a.push && !a.push.still ? [a.push.x - Math.sin(a.push.a) * ahead(a.push), a.push.y + Math.cos(a.push.a) * ahead(a.push)] : a.job === "shop" ? null : a.left; if (a.push) loose.push(a.push); if (q && !go(q[0], q[1], a.speed)) return; a.left = 0; return; }
@@ -256,6 +294,7 @@ const NPC = (() => {
       else if (a.driver && !(a.sat && a.parked) && !a.dead && !a.trip && !a.float && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
     }
     for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.climb) continue; const far = gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3)); if (a.job && !a.down) { if (far) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && far) people.splice(n, 1); else if (a.job && a.push) loose.push(a.push); continue; } if (far) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
+    apart(dt);
   }
-  return { lanes: DRIVE.lanes, send: DRIVE.start, reroute: DRIVE.reroute, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, scare, rejoin, merge, errand, fetch, visit, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
+  return { lanes: DRIVE.lanes, send: DRIVE.start, reroute: DRIVE.reroute, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, farSpot, scare, rejoin, merge, errand, fetch, visit, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
 })();

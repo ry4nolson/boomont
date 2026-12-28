@@ -95,12 +95,16 @@ const PARK = window.PARK = (() => {
   function room_(v, P, i, far) { const hit = BUMP.scene(v, far, 0.11); for (let k = 2, d = BIT * 2; d <= far && i + k <= P.n; k += 2, d += BIT * 2) if (hit(P.x[i + k], P.y[i + k], P.a[i + k])) return d - BIT * 2; return 99; }
   // somebody's just standing there. they get the idea
   function shoo(v) { for (const p of NPC.near(v.x, v.y, v.len / 2 + 2)) if (p.isPed && p !== player && !p.down && !p.climb && !p.away && (p.walk || p.job === "shop")) { const d = Math.hypot(p.x - v.x, p.y - v.y) || 1; p.flee = 0.6; p.fx = (p.x - v.x) / d; p.fy = (p.y - v.y) / d; } }
+  // one of them's coming in and the other's going out, and it's the same driveway. whoever isn't in it yet waits
+  const same = (P, Q) => { for (let i = 0; i <= P.n; i += 5) for (let j = 0; j <= Q.n; j += 5) if (Math.abs(P.x[i] - Q.x[j]) < 2.4 && Math.abs(P.y[i] - Q.y[j]) < 2.4) return true; return false; };
+  const coming = (v, P) => cars.some(o => o !== v && (o.into && Math.hypot(o.x - o.into.P.goal.x, o.y - o.into.P.goal.y) < 50 && same(P, o.into.P) || o.lot && o.lot.P.into && !o.lot.done && same(P, o.lot.P)));
+  const going = P => cars.some(o => o.lot && !o.lot.P.into && (o.lot.s > 0.3 || o.lot.think) && same(P, o.lot.P));
   const drop = v => { const T = v.lot; if (T && T.spot && T.P.into) T.spot.used = false; v.lot = null; };
   function drive(v, dt) {
     const T = v.lot; if (!T || v.float || v.dead || v.burn || v.sinking || !v.driver) { drop(v); if (v.mode === "lot") v.mode = "free"; return; } const P = T.P;
     if (T.think) { still(v, dt); return; }
     if (T.done) { still(v, dt); if ((T.done -= dt) <= 0) out(v); return; }
-    let i = Math.min(P.n - 1, Math.floor(T.s / BIT)); const g = P.g[i]; if (T.wait > 0) { T.wait -= dt; still(v, dt); v.wheel += clamp(P.w[i] - v.wheel, -dt * 2.4, dt * 2.4); v.brake = 1; return; }
+    let i = Math.min(P.n - 1, Math.floor(T.s / BIT)); const g = P.g[i]; if (!P.into && T.s < 0.3 && T.wait <= 0 && T.tries < 1 && coming(v, P)) T.wait = 0.8; if (T.wait > 0) { T.wait -= dt; still(v, dt); v.wheel += clamp(P.w[i] - v.wheel, -dt * 2.4, dt * 2.4); v.brake = 1; return; }
     let top = Math.sqrt(lerp(P.v[i] ** 2, P.v[i + 1] ** 2, T.s / BIT - i)); if (top < 0.25) top = 0.25;
     // look both ways. then nobody changes their mind halfway out
     if (!T.ok && P.cross) { const d = P.edge * BIT - T.s; if (d < 5) { if ((T.look = (T.look || 0) - dt) < 0) { T.look = 0.15; if (d < 1.2 && clear(v, P, P.edge)) T.ok = true; } if (!T.ok) { top = Math.min(top, Math.sqrt(2 * 1.8 * Math.max(0, d - 0.05))); if (T.v < 0.1) T.held += dt; } } }
@@ -121,6 +125,7 @@ const PARK = window.PARK = (() => {
   // something's in the way that wasn't. work out another way, and if there isn't one get out and walk
   function again(v) {
     const T = v.lot; if (++T.tries > 9 || T.tries > 4 && NPC.hiddenSpot(v.x, v.y, 6)) { st.quit++; drop(v); v.mode = "free"; v.vx = v.vy = 0; if (NPC.hiddenSpot(v.x, v.y, 6)) v.gone = 1; else GAME.eject(v); return; }
+    if (T.P.into && T.tries < 4) { T.stuck = 0; return; }      // almost there. give it a minute
     T.think = 1; T.stuck = 0; const tries = T.tries; if (T.spot && P_in(T)) T.spot.used = false; ask(v, false, P => { if (v.lot !== T) return; if (!P) { T.think = 0; T.stuck = -4; return; } go(v, P); v.lot.tries = tries; });
   }
   const P_in = T => T.P.into;
@@ -172,7 +177,7 @@ const PARK = window.PARK = (() => {
 
   function step(dt) {
     ponder(); if (env.frozen && (env.trafficMul ?? 1) === 0) return;
-    if (wish) { if ((wish.t -= dt) < 0) wish = null; else if ((wish.looks -= dt) < 0) { wish.looks = 0.4; const v = match(wish); if (v) { let s = null; for (const c of WORLD.near(wish.q.x, wish.q.y, 5)) for (const q of c.spots || []) if (Math.hypot(q.x - wish.q.x, q.y - wish.q.y) < 1) s = q; s = s || { x: wish.q.x, y: wish.q.y, a: wish.q.a }; s.used = true; st.match++; v.into = { ...wish, spot: s, t: 40 }; v.laneT = 0; wish = null; } } }
+    if (wish) { if ((wish.t -= dt) < 0) wish = null; else if ((wish.looks -= dt) < 0) { wish.looks = 0.4; const v = match(wish); if (v && !going(wish.P)) { let s = null; for (const c of WORLD.near(wish.q.x, wish.q.y, 5)) for (const q of c.spots || []) if (Math.hypot(q.x - wish.q.x, q.y - wish.q.y) < 1) s = q; s = s || { x: wish.q.x, y: wish.q.y, a: wish.q.a }; s.used = true; st.match++; v.into = { ...wish, spot: s, t: 40 }; v.laneT = 0; wish = null; } } }
     const k = (env.trafficMul ?? 1) && isOut() ? 1 : 0; if (!k || asking || line.length) return;
     if ((outT -= dt) < 0) { outT = rand(4, 9); if (busy() < 5) sendOut(); } if ((inT -= dt) < 0) { inT = rand(4, 8); if (!wish && busy() < 5) sendIn(); }
   }

@@ -30,7 +30,7 @@ const GOTH = (() => {
   hooks.step.push(dt => {
     rest -= dt; jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; if (DEMO.on || STRESS.on) return drop();
     if ((t -= dt) < 0 || jump > 0) {
-      t = 0.5; const d = Math.hypot(camX - SPOT.x, camY - SPOT.y), open = env.hour > OPEN && env.hour < CLOSE && !(env.flood > 0.15), unseen = jump > 0 || NPC.hiddenSpot(SPOT.x, SPOT.y, 3);
+      t = 0.5; const d = Math.hypot(camX - SPOT.x, camY - SPOT.y), open = env.hour > OPEN && env.hour < CLOSE && !(env.flood > 0.15), unseen = jump > 0 || NPC.farSpot(SPOT.x, SPOT.y, 3);
       if (her && (d > 260 || !here() && d > 60 && unseen || here() && !open && unseen)) drop();
       if (!her && open && d < 200 && unseen) { her = makePerson(SPOT.x, SPOT.y, { ...WHO, job: "stand", look: SPOT.a, a: SPOT.a, oils: "goth" }); her.home = [SPOT.x, SPOT.y]; her.was = her.hp; people.push(her); rest = 0; }      // oils.js knows how to stand somewhere, run from a car and walk back. hush is hands down, nobody's talking
     }

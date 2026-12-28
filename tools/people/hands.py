@@ -134,5 +134,6 @@ sl = []
 for j in range(ROWS):
     o, d, u, v = ring(S0 + (S1 - S0) * j / (ROWS - 1)); sl += [[*((o + (u * np.cos(t) + v * np.sin(t)) * fat[j, i]) * 5e4)] for i, t in enumerate(np.arange(AROUND) / AROUND * 2 * np.pi)]
 rows = np.array(rows).round().clip(-32767, 32767).astype("<i2"); b64 = lambda a: base64.b64encode(a.tobytes()).decode()
-json.dump(dict(v=b64(rows), i=b64(np.array(ix, "<u2")), sleeve=b64(np.array(sl).round().astype("<i2")), rows=ROWS, around=AROUND, s0=S0, s1=S1, **{k: [round(float(x), 5) for x in v] for k, v in dict(wrist=joint, elbow=elbow, shoulder=shoulder, hinge=hinge, palm=N2).items()}), open(f"{WEB}/hands.json", "w"))
+def near(ix): d = np.diff(np.array(ix, int), prepend=0); z = d << 1 ^ d >> 31; return np.concatenate([z & 255, z >> 8]).astype("u1")      # how far from the last one, low bytes then high bytes. half the size zipped. cockpit.js puts it back
+json.dump(dict(v=b64(rows), i=b64(near(ix)), sleeve=b64(np.array(sl).round().astype("<i2")), rows=ROWS, around=AROUND, s0=S0, s1=S1, **{k: [round(float(x), 5) for x in v] for k, v in dict(wrist=joint, elbow=elbow, shoulder=shoulder, hinge=hinge, palm=N2).items()}), open(f"{WEB}/hands.json", "w"))
 print(len(rows), "points", len(ix) // 3, "triangles")

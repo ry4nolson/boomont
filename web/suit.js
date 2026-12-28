@@ -155,5 +155,5 @@ const SUIT = (() => {
   let was = ""; const row = $("suit-row"), but = $("o-suit");
   function ui() { was = won() + "|" + SAVE.suit; row.hidden = !won(); but.textContent = SAVE.suit ? "the green thing" : "none"; }
   but.onclick = () => { SAVE.suit = SAVE.suit ? 0 : 1; save(); ui(); };
-  return { init, body, wear, worn, clear, finish, drop, comb, lost, wide, OVER, ui, groom, get job() { return job; }, lend(v) { if (!v) groom(null); loan = v ? 1 : 0; if (!v && player.bend === comb) player.bend = null; }, get on() { return !!on(); }, get sleeve() { return on() ? "#a9b07c" : null; } };
+  return { init, cloth() { if (!mat) stuff(); return mat; }, body, wear, worn, clear, finish, drop, comb, lost, wide, OVER, ui, groom, get job() { return job; }, lend(v) { if (!v) groom(null); loan = v ? 1 : 0; if (!v && player.bend === comb) player.bend = null; }, get on() { return !!on(); }, get sleeve() { return on() ? "#a9b07c" : null; } };
 })();

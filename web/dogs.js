@@ -199,7 +199,7 @@ vec3 coat() {
   // the hand on the other end, from people.js once it knows where the arm ended up
   function hold(d, x, y, z) { (d.hand = d.hand || [0, 0, 0])[0] = x; d.hand[1] = y; d.hand[2] = z; }
   function heel(p, d, dt) {
-    const fx = Math.sin(p.a), fy = -Math.cos(p.a), now = U.uT.value + d.seed * 40, wide = 0.42 + 0.16 * d.b.s, down = p.down, ahead = down ? 0 : 0.55 + Math.sin(now * 0.31) * 0.4; let tx = p.x - fy * wide + fx * ahead, ty = p.y + fx * wide + fy * ahead; if (buildingAt(tx, ty)) { tx = p.x + fx * 0.8; ty = p.y + fy * 0.8; }
+    const fx = Math.sin(p.a), fy = -Math.cos(p.a), now = U.uT.value + d.seed * 40, wide = 0.42 + 0.16 * d.b.s, down = p.down, ahead = down ? 0 : 0.55 + Math.sin(now * 0.31) * 0.4; let tx = p.x - fy * wide + fx * ahead, ty = p.y + fx * wide + fy * ahead; if (buildingAt(tx, ty)) { tx = p.x + fy * wide + fx * ahead; ty = p.y - fx * wide + fy * ahead; if (buildingAt(tx, ty)) { tx = p.x + fx * 0.8; ty = p.y + fy * 0.8; } }      // a wall on that side, so it walks on the other one
     if (d.x === undefined || Math.hypot(tx - d.x, ty - d.y) > 7) { d.x = tx; d.y = ty; d.a = p.a; d.z = p.z || 0; }
     const vx = (p.x - (d.px ?? p.x)) / dt, vy = (p.y - (d.py ?? p.y)) / dt, pv = Math.min(6, Math.hypot(vx, vy)); d.px = p.x; d.py = p.y;
     const dx = tx - d.x, dy = ty - d.y, gap = Math.hypot(dx, dy), go = pv > 0.25 || gap > (d.v > 0.12 ? 0.25 : 0.7), lead = pv > 0.25 ? 1.3 : 0, gx = dx + fx * lead, gy = dy + fy * lead, along = dx * fx + dy * fy, want = !go ? 0 : pv > 0.25 ? clamp(pv + along * 1.3, 0, 6.5) : clamp(gap * 2, 0.5, 4);

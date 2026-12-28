@@ -226,6 +226,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crew.js` the one of a kind people, and maloo and moon
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
+- `santa.js` the dancing guy's santa suit. it only downloads once you're playing
 - `suit.js` the green thing, the fuzzy costume with lips you get for bad hair day
 - `wear.js` ryan's shirts and shorts
 - `cats.js` the cats that live at three of the houses
@@ -266,7 +267,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `goth.js` L, out front of the skate plaza
 - `fans.js` four people who asked to be in the game, the dancing guy, and the guy at the door at tempted'ish: where they stand and what they say
-- `groove.js` how the dancing guy dances, his song and his boombox
+- `groove.js` how the dancing guy dances, his song, his boombox and the furniture store behind him
 - `skates.js` the roller skater, her skates and how she moves
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
@@ -543,7 +544,7 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 - `leader` is whatever's in front, car or person, and `drive` keeps a gap to it that grows with speed.
 - `marks` and `rules` are lights, stop signs and bigger roads. `conflict` compares two cars' lines at a junction and `rank` says who goes first. lefts wait for oncoming, right on red after a stop.
 - `lanework` gets over before a turn, or around somebody slow. `pass` goes around a wreck or a parked car.
-- nobody shows up or leaves while you're looking. `hiddenSpot` in npc.js asks the real camera, buildings included, so use it for anything you add or take away. way down the road, where there's nowhere to hide, cars grow in over a second or two (`a.show` and `edge` in render3d.js).
+- nobody shows up or leaves while you're looking. `hiddenSpot` in npc.js asks the real camera, buildings included, so use it for anything you add or take away. somebody who stands in one spot asks `farSpot` instead: over 120 meters off is fine too. with `hiddenSpot` alone, a long straight road never hides them, so you'd drive right by and they'd show up behind you. way down the road, where there's nowhere to hide, cars grow in over a second or two (`a.show` and `edge` in render3d.js).
 - everybody keeps right. one lane each way, they stay over by the curb. two or more, the left lane is for getting by somebody or turning left (`lanework`).
 - there's always a delivery van working the neighborhood you're in, if it's got houses. `another` in danile.js brings one in where you can't see it.
 - `a.siren` with no `a.hush` is somebody coming through loud. everybody up ahead of them pulls over to the curb and creeps (`siren`, `curb`), and moves up if there's no room to get by (`shove`). `a.call` is the one doing the driving: it goes down the middle of a two lane (`middle`), slows down for reds and stop signs instead of stopping, and everybody else waits for it (`rank`). in a real jam it gets let through the same way `skipT` does it.
@@ -876,17 +877,18 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 
 ## the dancing guy
 
-`web/groove.js`. he's on the sidewalk on college dropout, 9 in the morning till 11 at night, rain or not. somebody asked for him. he's made up, he isn't anybody real, and he's having the best day of anybody in town, so no jokes about him.
+`web/groove.js`. he's in a santa suit on the sidewalk on college dropout, out front of sofa so good, 9 in the morning till 11 at night, all year, rain or not. somebody asked for him. he's made up, he isn't anybody real, and he's having the best day of anybody in town, so no jokes about him.
 
 - `LOOK` is his moves: side to side, disco, running in place, the wave, the twist, the lawn mower, the sprinkler, a spin. each one gets the beat and says where the hips, feet and arms go, same numbers as the skater's. `ROUTINE` is the order.
 - everything goes by one beat, so his feet land when the kick does. change `BPM` and he keeps up. the song's made up as it goes, there's no file.
 - honk within 34 meters and he spins, points at you and does one for you.
 - run over the boombox and the song quits. he doesn't. he's got a new one next time you come around.
 - pull up next to him and your radio turns off so you can hear it.
-- the body's the work shirt guy who's already in town, with other clothes, so there's nothing new to download. the headband and sunglasses are `party` in fans.js, sized to his head.
+- the body's the suit guy who's already in town, so there's nothing new to download. the santa suit is `web/santa.js`, and `p.santa = 1` puts it on. it's cut from his own clothes: every corner pushed out a bit and painted, with the fur, the belt, the boots and the hat wrapped around him wherever he's that wide.
+- the store is `STORE`, `LOT` and `OUT` (the couches on the sidewalk) in groove.js. the name's in `SIGNS` in places.js.
 - where he stands and what he says is `groove` in `ALL`, in fans.js.
 
-`node tools/fanscheck.js groove` watches him do all of it. under a minute. picture: `plans/dancing-guy.jpg`.
+`node tools/fanscheck.js groove` watches him do all of it, and drives past him to make sure you'd see him. under a minute. picture: `plans/dancing-guy.jpg`.
 
 
 ## tempted'ish
@@ -1351,7 +1353,9 @@ it's in bump.js. everything is a box that can be turned, and cars check their wh
 
 the yellow posts down the middle of the wide roads are `sticks` in world.js. any two way road 13 m or wider gets them (not mlk), in rows running back from the corners, `STICK` says how many. on a road with a turn lane they stand between it and the cars coming at you. about one in five is already flat or gone when you get there. they cost you 1% of your speed each and never hurt the car. some snap off and fly, some stay bolted down and lie flat. traffic that cuts a corner too close takes them out too.
 
-people walk around cars and things. traffic won't take a step that puts it inside another car. after a while jammed traffic gets let through other traffic so the road doesn't lock up, so you'll still catch one now and then. never through your car. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
+people walk around cars and things, and each other. in npc.js: everybody has their own spot on the walk (`lane`) and keeps to their right, `lookOut` picks a side to pass on or slows them down, and `apart` runs last and eases out anybody who's still inside somebody. it only moves people who are on their way somewhere (`walk`, or going to or from a store). anybody standing somewhere on purpose stays put, so put those at least half a meter apart. `node tools/peoplecheck.js` watches the busy corners, about a minute.
+
+traffic won't take a step that puts it inside another car. after a while jammed traffic gets let through other traffic so the road doesn't lock up, so you'll still catch one now and then. never through your car. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
 
 ## cars coming apart
 
