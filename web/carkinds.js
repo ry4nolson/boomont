@@ -314,7 +314,7 @@ function carGeometry(type, hi = true) {
       for (const e of [-1, 1]) { m.cyl(e * (iw - 0.17), y0 + 0.78, bz + 0.2, 0.075, 1.5, "y", P.chrome, hi ? 14 : 6); m.cyl(e * (iw - 0.17), y0 + 1.535, bz + 0.2, 0.06, 0.015, "y", P.black, hi ? 12 : 6); }
       m.box(0, 1.835 + u, -0.7 + A, 1.2, 0.09, 0.09, P.black); for (let i = 0; i < (hi ? 8 : 1); i++) m.box(hi ? (i - 3.5) * 0.146 : 0, 1.847 + u, -0.752 + A, hi ? 0.12 : 1.14, 0.065, 0.02, P.head); for (const e of [-1, 1]) m.box(e * 0.58, 1.78 + u, -0.68 + A, 0.03, 0.09, 0.06, P.black);
       { const x = -(w + 0.1), z0 = -0.9 + A, z1 = -0.5 + A; for (const z of [z0, z1]) m.tube([[x + 0.03, 0.4 + u, z], [x - 0.05, 0.3, z]], 0.018, P.alloy, 5); for (let i = 0; i < (hi ? 4 : 3); i++) { const t = (i + 0.3) / (hi ? 3.6 : 2.8); m.box(mix(x + 0.02, x - 0.05, t), mix(0.38 + u, 0.3, t), (z0 + z1) / 2, 0.07, 0.025, z1 - z0, P.alloy); } }
-      wheels(f, r, R, 0.42, { n: 8, kind: "twin", rim: 0.62, deep: 0.07, knob: 1 }, W + 0.06);
+      wheels(f, r, R, 0.42, { n: 8, kind: "twin", rim: 0.62, deep: 0.07, knob: 1, open: 1 }, W + 0.06);
     } else {
       if (long) {
         // the lights you have to have when you're this big, and its name across the back so you can read it from the next town

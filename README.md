@@ -619,7 +619,9 @@ a new car gets all of it for free if it's made with `cab()` and has a line in `C
 
 the tantrum is the little blue hatchback, because somebody asked for one. it's always blue. slow, light, easy to turn. about 1 in 20 cars in traffic. picture: plans/tantrum.jpg.
 
-### the jacked up one and the long one
+## the jacked up one and the long one
+
+![the jacked up one, and the f409](plans/big-trucks.jpg)
 
 `jacked` ("the overcompensator") and `f409` are in with `pickup` and `lifted` in `web/carkinds.js`. all four trucks come from the pickup's numbers. `A` slides the nose, `T` slides the tailgate, `C` is the back of the cab and `u` is how high up it all is, so to make one longer, change `len` in `VEH`. the f409's bed is twelve feet at `len: 7.8`. `long: 1` keeps it out of parking lots, it doesn't fit in a space. to park one somewhere, put it in a place's own list with `t: "f409"`, like the white one at NotOK (`PARKED` in `web/homes.js`). together they're about 1 in 10 in traffic. no make, no badge, just the name across the tailgate.
 
