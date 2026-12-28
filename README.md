@@ -877,7 +877,7 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 
 ## the dancing guy
 
-`web/groove.js`. he's in a santa suit on the sidewalk on college dropout, out front of sofa so good, 9 in the morning till 11 at night, all year, rain or not. somebody asked for him. he's made up, he isn't anybody real, and he's having the best day of anybody in town, so no jokes about him.
+`web/groove.js`. he's in a santa suit on the sidewalk on college dropout, out front of sofa king good, 9 in the morning till 11 at night, all year, rain or not. somebody asked for him. he's made up, he isn't anybody real, and he's having the best day of anybody in town, so no jokes about him.
 
 - `LOOK` is his moves: side to side, disco, running in place, the wave, the twist, the lawn mower, the sprinkler, a spin. each one gets the beat and says where the hips, feet and arms go, same numbers as the skater's. `ROUTINE` is the order.
 - everything goes by one beat, so his feet land when the kick does. change `BPM` and he keeps up. the song's made up as it goes, there's no file.

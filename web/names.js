@@ -29,7 +29,7 @@ const BY_KIND = {
   "shop:car": ["dogass"], "shop:car_repair": ["spray & pray"],
   "shop:clothes": ["one left shoe", "denim & sons"], "amenity:bar": ["the leaky derrick", "crude awakening"], "amenity:cafe": ["holy crullers"],
   "shop:money_lender": ["cash landslide", "kiss your truck goodbye"], "shop:department_store": ["dullard's"],
-  "amenity:car_wash": ["suds & duds"], "shop:furniture": ["sofa so good"], "shop:tyres": ["tire swing"], "amenity:cinema": ["the sticky floor"],
+  "amenity:car_wash": ["suds & duds"], "shop:furniture": ["sofa king good"], "shop:tyres": ["tire swing"], "amenity:cinema": ["the sticky floor"],
 };
 // ours, not based on anybody
 const PLACES = { garage: "olson's garage", labs: "olson labs", bar: "the far left" };
