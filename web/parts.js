@@ -3,7 +3,7 @@
 // everything's measured from between the eyes: x is across, y is up, z is ahead, in meters, on the tee's head. nothing gets made till somebody wears it.
 "use strict";
 const PARTS = (() => {
-  const Q = 12000, made = new Map(), HAIR = { short: "tee", shaggy: "long", afro: "shorts", bob: "track", bangs: "dress", "long bob": "sunday" }, BRIM = 0.032;
+  const Q = 12000, made = new Map(), HAIR = { short: "tee", shaggy: "long", afro: "shorts", bob: "track", bangs: "dress", "long bob": "sunday" }, BRIM = { "ball cap": 0.032, "hard hat": 0.032, "cowboy hat": 0.05, beanie: 0.032 };
   const body = n => LOOKS.BODY.find(b => b.n === n), size = b => Array.isArray(b.head[2]) ? b.head[2] : [b.head[2], b.head[2], b.head[2]];
   // a piece of somebody. ok says which corners come along. the shaggy one had strands stuck in his eyes, so those don't
   function cut(n, far, ok, move) {
@@ -12,9 +12,6 @@ const PARTS = (() => {
     for (let t = 0; t < X.length; t += 3) { if (!yes(X[t]) || !yes(X[t + 1]) || !yes(X[t + 2])) continue; if (n === "long" && [0, 1, 2].some(e => { const i = X[t + e] * 3; return p[i + 1] / Q - ey < 0.03 && p[i + 2] / Q - ez > -0.075; })) continue; for (let e = 0; e < 3; e++) { const i = X[t + e]; if (!at.has(i)) { at.set(i, at.size); const v = [p[i * 3] / Q / k, (p[i * 3 + 1] / Q - ey) / k, (p[i * 3 + 2] / Q - ez) / k]; if (move) move(v); pos.push(...v); nor.push(N[i * 4] / 127, N[i * 4 + 1] / 127, N[i * 4 + 2] / 127); uv.push(u[i * 2] / 65535, u[i * 2 + 1] / 65535); } ix.push(at.get(i)); } }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return [g, P.m[far].material.map];
   }
-  // hair under a hat: whatever's over the brim gets tucked in tight against the skull
-  function tuck(v) { const c = [0, 0.012, -0.088], r = [0.071, 0.098, 0.092], k = clamp((v[1] - BRIM + 0.02) / 0.02, 0, 1); if (!k) return; const d = Math.hypot(...v.map((q, e) => (q - c[e]) / r[e])); if (d > 1) for (let e = 0; e < 3; e++) v[e] += (c[e] + (v[e] - c[e]) / d - v[e]) * k; }
-
   // ---------------------------------------------------------------- the built ones. flat colors: [r, g, b, 1] takes your hat's color, 0 keeps its own
   const DYE = [1, 1, 1, 1], BLACK = [0.012, 0.012, 0.014, 0];
   function shop() {
@@ -40,8 +37,8 @@ const PARTS = (() => {
 
   // ---------------------------------------------------------------- one pile for each part, close and far
   function get(kind, n, hat, far, who = "") {
-    if (!GROW.has(n)) who = ""; const key = kind + n + who + (hat ? "+" : "") + far; let m = made.get(key); if (m !== undefined) return m; let q = null, hair = true;
-    if (GROW.has(n)) q = GROW.grow(who, n, far, hat ? tuck : null); else if (kind === "hair") q = cut(HAIR[n], far, (g, u, v) => g === 3 && !(u > 0.9 && v > 0.8), hat ? tuck : null);
+    if (!GROW.has(n) && !(kind === "hair" && hat)) who = ""; const key = kind + n + who + (hat || "") + far; let m = made.get(key); if (m !== undefined) return m; let q = null, hair = true;
+    if (GROW.has(n)) q = GROW.grow(who, n, far, hat); else if (kind === "hair") q = cut(HAIR[n], far, (g, u, v) => g === 3 && !(u > 0.9 && v > 0.8), hat ? v => { const k = size(body(who)); for (let e = 0; e < 3; e++) v[e] *= k[e]; GROW.flat(who, v, hat); for (let e = 0; e < 3; e++) v[e] /= k[e]; } : null);
     else { hair = false; const own = n === "ball cap" ? ["overall", (g, u, v, up) => g === 4 || up && !g && u > 0.79 && v > 0.94] : n === "hard hat" ? ["plant", (g, u, v, up) => up && !g && u > 0.79 && v > 0.94] : n === "square" ? ["stripes", (g, u, v, up) => up && !g && u > 0.86 && v > 0.94] : null;
       if (own) { q = cut(own[0], far, own[1]); if (q) { const g = q[0], N = g.attributes.position.count, c = new Float32Array(N * 4), U = g.attributes.uv.array; for (let i = 0; i < N; i++) c.set(n === "square" ? BLACK : n === "ball cap" && U[i * 2] > 0.79 ? [0.78, 0.74, 0.64, 0] : DYE, i * 4); g.setAttribute("color", new THREE.BufferAttribute(c, 4)); } } else { const s = shop(); BUILT[n](s); q = [s.done()]; } }
     if (!q || !q[0].attributes.position.count) { if (q) made.set(key, null); return null; }
@@ -52,14 +49,14 @@ const PARTS = (() => {
   const AT = new THREE.Matrix4(), M = new THREE.Matrix4(), F = new THREE.Matrix4(), S = new THREE.Vector3(), clear = () => { for (const m of made.values()) if (m) m.count = 0; };
   // people.js, for everybody it draws. they're number i in m, o is where their head bone is in buf, and lid is something else on their head already
   function wear(p, m, i, buf, o, far, hex, lid) {
-    const l = p.mk; if (!l) return; m.getMatrixAt(i, AT); const b = LOOKS.BODY[l.body], own = f => !LOOKS.can(l, f), hat = !own("hat") && l.hat, k = size(b), old = !(b.own || "").includes("hair"), style = l.hair ? LOOKS.HAIR[l.hair].n : b.cut; M.set(...buf.subarray(o, o + 12), 0, 0, 0, 1).premultiply(AT);
+    const l = p.mk; if (!l) return; m.getMatrixAt(i, AT); const b = LOOKS.BODY[l.body], own = f => !LOOKS.can(l, f), hat = !own("hat") && l.hat, k = size(b), old = !(b.own || "").includes("hair"), brim = hat ? BRIM[LOOKS.HAT[l.hat].n] : 0, style = l.hair ? LOOKS.HAIR[l.hair].n : b.cut; M.set(...buf.subarray(o, o + 12), 0, 0, 0, 1).premultiply(AT);
     const put = (m, tint, k, up = 0, ahead = 0) => { if (!m || m.count >= m.max) return; const n = m.count++; m.setMatrixAt(n, F.makeTranslation(0, b.head[0] + up, b.head[1] + ahead).scale(S.set(...k)).premultiply(M)); m.A.iTint.setXYZ(n, ...hex(tint)); }, one = [1, 1, 1], dye = LOOKS.HAIRS[l.dye];
     // what's grown for one head is already the right size. a mullet's just short hair till it gets to your neck
-    if (!lid && style && LOOKS.fits(l, "hair", l.hair)) { const cut = style === "mullet" ? "short" : style; if (GROW.has(style)) put(get("hair", style, !!hat && old, far, b.n), dye, one); if (old && HAIR[cut]) put(get("hair", cut, !!hat, far), dye, k); }
+    if (!lid && style && LOOKS.fits(l, "hair", l.hair)) { const cut = style === "mullet" ? "short" : style; if (GROW.has(style)) put(get("hair", style, old && brim, far, b.n), dye, one); if (old && HAIR[cut]) put(get("hair", cut, brim, far, b.n), dye, k); }
     if (l.face) put(get("face", LOOKS.FACE[l.face].n, 0, far, b.n), dye, one);
     if (hat && !lid) put(get("hat", LOOKS.HAT[l.hat].n, 0, far), LOOKS.CLOTH[l.hatc], k); if (l.eyes) put(get("eyes", LOOKS.EYES[l.eyes].n, 0, far), "#000000", old ? k : one);
   }
   // guests.js, before somebody comes to town. it makes one thing they're missing and says no, till there's nothing left to make
-  function ready(l) { const b = LOOKS.BODY[l.body], n = made.size, far = [0, 1]; if (!FOLK.find(b.n)) return false; const s = l.hair && LOOKS.fits(l, "hair", l.hair) ? LOOKS.HAIR[l.hair].n : "", hat = !!(LOOKS.can(l, "hat") && l.hat && !(b.own || "").includes("hair")); for (const f of far) { if (GROW.has(s)) get("hair", s, hat, f, b.n); if (made.size !== n) return false; if (l.face) get("face", LOOKS.FACE[l.face].n, 0, f, b.n); if (made.size !== n) return false; } return true; }
+  function ready(l) { const b = LOOKS.BODY[l.body], n = made.size, far = [0, 1]; if (!FOLK.find(b.n)) return false; const s = l.hair && LOOKS.fits(l, "hair", l.hair) ? LOOKS.HAIR[l.hair].n : "", hat = LOOKS.can(l, "hat") && l.hat && !(b.own || "").includes("hair") ? BRIM[LOOKS.HAT[l.hat].n] : 0; const cut = s === "mullet" ? "short" : s || (!LOOKS.can(l, "hair") || l.hair ? "" : b.cut); for (const f of far) { if (GROW.has(s)) get("hair", s, hat, f, b.n); if (made.size !== n) return false; if (hat && HAIR[cut]) get("hair", cut, hat, f, b.n); if (made.size !== n) return false; if (l.face) get("face", LOOKS.FACE[l.face].n, 0, f, b.n); if (made.size !== n) return false; } return true; }
   return { wear, ready, clear, done: f => { for (const m of made.values()) if (m) f(m); }, get made() { return made; } };
 })();

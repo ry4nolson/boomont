@@ -117,16 +117,18 @@ const CROP = (() => {
     }
 
     yield;
-    // where the collar was it's all crumbs, so lay a clean strip of neck over it, all the way around
-    if (tank) {
+    // where the collar was it's all crumbs, so lay a clean strip of neck over it, all the way around. a wide neck like these two's comes out clean already, and the strip only makes lumps. she needs it in front, though
+    if (tank && P.name !== "shorts") {
       const N = 36, M = 8, cz = J(4)[2], top = Array(N).fill(-9), l = skin.concat(rest).filter(t => t.v.every(v => v.arm < 0.3 && !v.k[0] && v.k[2] < 60 && v.p[1] > nape - 0.24 && v.p[1] < nape + 0.09 && Math.hypot(v.p[0], v.p[2] - cz) < wideS * 1.1)).map(t => t.v.map(v => v.p));
       for (const t of T) if (t.c) for (const v of t.v) { const d = Math.hypot(v.p[0], v.p[2] - cz); if (d < wideS * 0.62 && v.p[1] > nape - 0.2) { const i = Math.floor((Math.atan2(v.p[0], v.p[2] - cz) / TAU + 1) % 1 * N) % N; top[i] = Math.max(top[i], v.p[1]); } }
       let y = top.map((v, i) => { for (let k = 0; v < -1 && k < N / 2; k++) v = Math.max(top[(i + k) % N], top[(i + N - k) % N]); return v; }); for (let k = 0; k < 3; k++) y = y.map((v, i) => 0.5 * v + 0.25 * (y[(i + 1) % N] + y[(i + N - 1) % N]));
       const hit = (y, a) => { const s = Math.sin(a), c = Math.cos(a); let m = 0; for (const t of l) { const p = []; for (let e = 0; e < 3; e++) { const A = t[e], B = t[(e + 1) % 3]; if (A[1] > y !== B[1] > y) p.push(mix(A, B, (y - A[1]) / (B[1] - A[1]))); } if (p.length < 2) continue; const [A, B] = p, ex = B[0] - A[0], ez = B[2] - A[2], D = s * ez - c * ex; if (Math.abs(D) < 1e-9) continue; const ax = A[0], az = A[2] - cz, q = (ax * ez - az * ex) / D, u = (ax * c - az * s) / D; if (q > m && u > -0.01 && u < 1.01) m = q; } return m; };
       let R = []; for (let j = 0; j <= M; j++) R.push(y.map((v, i) => hit(v + 0.034 - 0.06 * j / M, i / N * TAU))); R = R.map(r => r.map((v, i) => { for (let k = 1; v < 0.02 && k < N / 2; k++) v = Math.max(r[(i + k) % N], r[(i + N - k) % N]); return v; }));
-      for (let k = 0; k < 4; k++) R = R.map((r, j) => j && j < M ? r.map((v, i) => 0.4 * v + 0.15 * (r[(i + 1) % N] + r[(i + N - 1) % N] + R[j - 1][i] + R[j + 1][i])) : r);
+      // one bad spot turns into a spike sticking out of their back, so go by the ones around it. and smoothing can't pull it in under the skin
+      const calm = r => r.map((v, i) => [-2, -1, 0, 1, 2].map(d => r[(i + d + N) % N]).sort((a, b) => a - b)[2]); R = R.map(calm); const raw = R;
+      for (let k = 0; k < 4; k++) R = R.map((r, j) => j && j < M ? r.map((v, i) => 0.4 * v + 0.15 * (r[(i + 1) % N] + r[(i + N - 1) % N] + R[j - 1][i] + R[j + 1][i])) : r); R = R.map((r, j) => r.map((v, i) => Math.max(v, raw[j][i])));
       yield; const near = V.filter(v => v.arm < 0.1 && !v.k[0] && v.p[1] > nape - 0.2 && v.p[1] < nape + 0.1), g = R.map((r, j) => r.map((v, i) => { const a = i / N * TAU, edge_ = past({ p: [Math.sin(a) * v, y[i] + 0.034 - 0.06 * j / M, cz + Math.cos(a) * v], arm: 0 }), m = v + 0.0025 * Math.sin((0.12 + 0.76 * j / M) * Math.PI) - 0.03 * (1 - ss(-0.012, 0.006, edge_)), p = [Math.sin(a) * m, y[i] + 0.034 - 0.06 * j / M, cz + Math.cos(a) * m]; let d = 9, w = null; for (const q of near) { const e = Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]); if (e < d) { d = e; w = q.w; } } return paint({ p, n: [Math.sin(a), 0.3, Math.cos(a)], w: w || { 4: 1 }, arm: 0 }); }));
-      for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = g[j][i], b = g[j][(i + 1) % N], c = g[j + 1][i], d = g[j + 1][(i + 1) % N]; if ([a, b, c, d].every(v => past(v) < -0.008)) continue; skin.push({ v: [a, c, b], soft: 1 }, { v: [b, c, d], soft: 1 }); }
+      for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = g[j][i], b = g[j][(i + 1) % N], c = g[j + 1][i], d = g[j + 1][(i + 1) % N]; if ([a, b, c, d].every(v => past(v) < -0.008) || P.name === "track" && Math.cos((i + 0.5) / N * TAU) < 0.75) continue; skin.push({ v: [a, c, b], soft: 1 }, { v: [b, c, d], soft: 1 }); }
     }
 
     yield;
