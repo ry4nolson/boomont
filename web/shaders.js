@@ -396,7 +396,7 @@ float sky0; { vec3 wn = inverseTransformDirection(normalize(vNormal), viewMatrix
   } ${o.road || o.ground ? `
   // a wet street shows you everything standing on it, upside down. render3d.js draws that picture, this lays it on the road. standing water is a mirror, wet pavement smears it toward you
   if (uMirK.x > .0 && uWet > .01) { vec4 q = uMirM * vec4(vWP.x, uMirK.w, vWP.z, 1.); vec2 mu = q.xy / q.w; vec3 up = inverseTransformDirection(normal, viewMatrix), v = normalize(uCam - vWP); float c = clamp(v.y, 0., 1.), rf = 1. - pud * .85;
-    float F = (.07 + .93 * pow(1. - c, 4.)) * mix(uWet * ${o.ground ? "mix(.4, .06, vegW)" : ".5"}, 1., pud) * uMirK.x * smoothstep(1.2, .3, abs(vWP.y - uMirK.w)); vec3 R = vec3(0.);
+    float F = (.07 + .93 * pow(1. - c, 4.)) * mix(uWet * ${o.ground ? "mix(.4, .06, vegW)" : ".5"}, 1., pud) * uMirK.x * smoothstep(1.2, .3, abs(vWP.y - uMirK.w)) * smoothstep(.3, .7, up.y); vec3 R = vec3(0.);
     if (F > .012) {      // grass and dry spots barely shine, so they don't pay for it
     vec2 ax = mix(normalize(mu - .5 + 1e-4) * .02, vec2(0., .1 + .3 * c), uMirK.y) * rf; mu += vec2(up.x, up.z) * .05 * (1. - uMirK.y * .4); float ld = uMirK.z + rf * (2. + 1.2 * c * uMirK.y), j = (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) * .3, tn = uMirK.z < 1. ? 4. : 6.;      // four looks on a phone, six on a computer
     for (int n = 0; n < 6; n++) { float i = float(n); if (i >= tn) break; float k = (i + .5 + j) / tn * 2. - 1.; vec3 t = textureLod(uMir, mu + ax * k, ld).rgb; R += t * (1. - k * k * .8) * 1.38 / tn; } }

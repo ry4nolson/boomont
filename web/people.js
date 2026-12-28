@@ -323,7 +323,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   const HV = new THREE.Vector3();
   function draw(list, place, hex, done, cam, low) {
     if (BIKES.lids) BIKES.lids.count = BIKES.shells.count = 0; HELD.clear(); PURSE.clear(); SKATES.clear(); FANS.clear(); INK.clear(); SUIT.clear(); PARTS.clear();
-    tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { p.body.up = PICK.up && !TOWNS.start ? -0.05 : footing(p.x, p.y, p.z || 0, p.walk || p.isPlayer ? 0.075 : 0.055); p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick. the lot everybody lines up in isn't, and you're close enough there to see them float
+    tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { p.body.up = PICK.up && !TOWNS.start ? -0.05 : footing(p.x, p.y, p.z || 0, p.walk || p.isPlayer ? 0.075 : 0.055); p.wade = sinksAt(p.x, p.y, p.z || 0) || DIP.swims(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick. the lot everybody lines up in isn't, and you're close enough there to see them float
     for (const p of env.pets || []) if (!p.hidden && (tick & 7) === 0) p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0;
     const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now; lending(cam.x, cam.z, dt); police(list, dt);
     // how far down in the river they are. people are in it to the shoulders, or laid out along the top when they're swimming, a pet to the top of its back, and whoever's riding one goes down with it

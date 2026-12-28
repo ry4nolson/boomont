@@ -8,7 +8,7 @@ const hurry=()=>GAME.S.stars>0||m0().d.id==="bees"&&!!m0().steps[m0().i].fast;
 const say=s=>log.push(T.toFixed(0)+"s "+s);
 const wrap=(o,k,f)=>{const g=o[k];o[k]=function(...a){f(a);return g.apply(this,a);};};
 wrap(HUD,"objective",a=>{if(a[0]!==seenObj&&a[0]){seenObj=a[0];say("obj: "+a[0]);}});wrap(HUD,"big",a=>say("BIG "+a[0]+" / "+a[2]));wrap(HUD,"toast",a=>{if(!/nice car/.test(a[0]))say("toast: "+a[0]);});
-function drive(t,lim){const v=car;if(!path||D(pt,t)>12||path.off){path=HUD.findRoute(v.x,v.y,t.x,t.y)||[[t.x,t.y]];const g=m0().d.id==="bees"&&path.length>1&&GUIDE.build(path);if(g)path=[...g.x].map((x,i)=>[x,g.y[i]]);pt={x:t.x,y:t.y};ri=0;path.off=0;}
+function drive(t,lim){const v=car;if(!path||D(pt,t)>12||path.off){path=m0().d.id==="deep"&&D(v,t)<45?[[v.x,v.y],[t.x,t.y]]:HUD.findRoute(v.x,v.y,t.x,t.y)||[[t.x,t.y]];const g=m0().d.id==="bees"&&path.length>1&&GUIDE.build(path);if(g)path=[...g.x].map((x,i)=>[x,g.y[i]]);pt={x:t.x,y:t.y};ri=0;path.off=0;}
  let bd=1e9,bi=ri,bt=0;for(let i=ri;i<Math.min(path.length-1,ri+30);i++){const q=segT(v.x,v.y,...path[i],...path[i+1]),d=Math.hypot(lerp(path[i][0],path[i+1][0],q)-v.x,lerp(path[i][1],path[i+1][1],q)-v.y);if(d<bd-0.01){bd=d;bi=i;bt=q;}}ri=bi;if(bd>45){path.off=1;}
  const sp=v.speedF||0,s=Math.abs(sp);const at=L=>{let i=bi,q=bt,x,y;for(;i<path.length-1;i++){const l=Math.hypot(path[i+1][0]-path[i][0],path[i+1][1]-path[i][1]);const r=l*(1-q);if(r>=L){q+=L/(l||1);return[lerp(path[i][0],path[i+1][0],q),lerp(path[i][1],path[i+1][1],q)];}L-=r;q=0;}return path[path.length-1];};
  const [ax,ay]=at(5+s*0.45);let ang=Math.atan2(ax-v.x,-(ay-v.y)),da=angDiff(ang,v.a);
@@ -50,6 +50,8 @@ function act2(){const m=MISSIONS.cur,S=GAME.S;doorT-=1/60;pad.x=pad.y=pad.gas=pa
  if(m.vital&&car!==m.vital&&!m.vital.dead){if(Math.hypot(car.vx,car.vy)>1){pad.brake=1;return;}return door();}
  if(wantsOut(s,m)){if(Math.hypot(car.vx,car.vy)>1){pad.brake=1;return;}return door();}
  if(m.d.id==="booth"&&stunt(m))return;
+ if(t&&s.wait&&s.wait()&&D(car,t)<30){const w=car.speedF||0;rev=0;wantV=w<-0.5?8:0;pad.gas=w<-0.5?1:0;pad.brake=w>0.5?1:0;return;}
+ if(s.back){const v=car,h=DIP.spot(-40,0).a,[u,n]=DIP.rel(v.x,v.y),e=angDiff(h,v.a);if(Math.abs(e)<1.7){rev=0.03;pad.brake=0.8;pad.x=clamp(-(e+clamp(n*0.03,-0.2,0.2))*2.6,-1,1);return;}}      // it backs out the way it came in
  if(!t){ // run
   if(!opt.away||D(car,opt.away)<40||!path||opt.awayT<T){const L=MISSIONS.list.map(d=>d.at);let far=null;for(let i=0;i<40&&!far;i++){const a=Math.random()*7,q=snapToRoad(clamp(car.x+Math.cos(a)*900,-2800,900),clamp(car.y+Math.sin(a)*900,-1700,1900),300,4);if(D(q,car)>400)far=q;}opt.away=far||L[0];opt.awayT=T+60;}return drive(opt.away);}
  let lim=0;if(m.d.id==="tv"&&m.i===3){const r=car.road,l=r?[65,55,45,40,35,40,30,20][r.c]:20;lim=l/MPS2MPH;}
