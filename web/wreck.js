@@ -81,7 +81,7 @@ const WRECK = (() => {
   // ---------------------------------------------------------------- on the ground
   const near0 = (a, to) => to + Math.round((a - to) / Math.PI) * Math.PI;      // flat either way up
   function step(dt) {
-    for (const v of cars) if ((v.gone_ || v.bent) && !v.dead && v.hp > v.spec.hp * 0.98) fix(v);
+    for (const v of cars) if ((v.gone_ || v.bent) && !v.popped && !v.dead && v.hp > v.spec.hp * 0.98) fix(v);
     for (let i = loose.length - 1; i >= 0; i--) {
       const o = loose[i]; o.t += dt; const far = Math.hypot(o.x - car.x, o.y - car.y); if (far > 220 || o.t > 60 && far > 90) { loose.splice(i, 1); continue; }
       const sp = Math.hypot(o.vx, o.vy), door = o.z === Z.left || o.z === Z.right, tall = o.w ? lerp(o.hx[1], o.hx[0], clamp(o.r / 1.5, 0, 1)) : door ? o.hx[0] : Math.min(o.hx[1], 0.16);
@@ -102,5 +102,5 @@ const WRECK = (() => {
     }
   }
   hooks.step.push(step);
-  return { Z, N, MID, BOX, loose, pack, cut, only, has, drop, hit, burst, fix, side };
+  return { Z, N, MID, HALF, BOX, loose, pack, cut, only, has, drop, hit, burst, fix, side };
 })();

@@ -33,8 +33,8 @@ const WORKS = (() => {
     }
     const got = [], pick = (l, gap) => { for (const z of l.sort((a, b) => a.luck - b.luck)) if (![...got, ...there].some(o => Math.hypot(o.x - z.x, o.y - z.y) < gap)) got.push(z); }, there = m === MAP ? [] : list.slice();
     yield; const miles = big.filter(z => z.luck < HOW_MUCH.big); pick(street, HOW_MUCH.street); pick(block, HOW_MUCH.block);
-    const mine = [...(typeof HOMES === "undefined" ? [] : Object.values(HOMES.AT).map(q => ({ x: q[0], y: q[1] }))), ...(typeof YARD === "undefined" ? [] : [YARD.AT])];      // the houses somebody built by hand stay clear
-    for (const z of [...miles, ...got]) if (!mine.some(q => Math.hypot(q.x - z.x, q.y - z.y) < 170)) dig(z);
+    const mine = [...(typeof HOMES === "undefined" ? [] : Object.values(HOMES.AT).map(q => ({ x: q[0], y: q[1] }))), ...(typeof YARD === "undefined" ? [] : [YARD.AT]), ...(typeof DRAG === "undefined" ? [] : [DRAG.AT])];      // the houses somebody built by hand stay clear, and so does the car show
+    for (const z of [...miles, ...got]) if (!mine.some(q => Math.hypot(q.x - z.x, q.y - z.y) < (q.r || 170))) dig(z);
   }
   hooks.ready.push(() => { for (const _ of dig_up(MAP)); }); hooks.arrive.push(dig_up);
   hooks.leave.push(m => { const gone = new Set(m.roads); for (let i = list.length - 1; i >= 0; i--) if (gone.has(list[i].r)) list.splice(i, 1); });

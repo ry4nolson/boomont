@@ -87,23 +87,25 @@ const GAME = (() => {
     // drifting, your car only. a tap of the handbrake, or a stomp on the brake while you're turning, kicks the back out. gas and steering keep it out for a second after you let go.
     // keep holding it off the gas and it quits drifting and stops you. going straight there's nothing to drift, so that comes right away
     const mine = v === car, turning = Math.abs(steer) > 0.35; v.hbT = hb ? (v.hbT || 0) + dt : 0; v.brT = mine && v.stomp && !hb ? (v.brT || 0) + dt : 0;
+    // a burnout: sitting about still, on the gas and holding slide. the front stays put, the back tires cook, and the wheel swings the tail around it. let go of slide and you leave
+    const burn = hb && gas > 0.5 && grip && !sp.tracks && !sp.bike && !v.sinking && !(v.knock > 0) && s < (v.roast > 0 ? 7 : 4); v.roast = clamp((v.roast || 0) + dt * (burn ? 2 : -3), 0, 1);
     const kick = v.brT > 0 && v.brT < 0.25 && turning && s > 9 && grip, slick = !mine && v.slick > 0 && grip, loose = (hb || kick) && s > 5 && !slick, hard = mine && gas <= 0 ? clamp((v.hbT - (turning || Math.abs(vr) > 3 ? 0.45 : 0.08)) * 4, 0, 1) : 0;
     v.drift = loose ? 1 : mine && grip && s > 5 ? Math.max(0, (v.drift || 0) - dt / (gas > 0 && turning && !v.brT ? 1.1 : 0.2)) : 0; const D = v.drift;
     let af = 0; if (v.shift > 0) v.shift -= dt;
     if (gas > 0) { if (vf < -0.3) af = BR * gas; else { af = Math.min(sp.pull * MG, P / Math.max(3, vf)) * gas * (v.shift > 0 ? 0.7 : 1); if (vf > most) af = 0; } }
     else if (gas < 0) af = vf > 0.4 ? BR * gas * (kick ? 0.4 : 1) : vf > (sp.tracks ? -sp.top * 0.8 : -9) ? 3 * gas : 0;
     if (hb && s > 0.3) af = gas > 0 && s > 5 ? MG * (mine ? 0.45 * gas : -0.2) : -Math.sign(vf) * MG * lerp(0.45, 1.4, hard);      // stay on the gas and the slide keeps going
-    const was = vf; vf += af * dt; vf -= Math.sign(vf) * Math.min(s, ((grip ? lerp(2.6, 0.15, Math.min(1, Math.abs(gas) * 4)) : 0.55) + (off && !sp.dirt ? 0.9 : 0) + P / sp.top ** 3 * vf * vf * (flood < 1 ? (v.type === "lifted" || sp.dirt ? 5 : 14) : 1)) * dt); if (vf > most * 1.02 && flood === 1) vf -= (vf - most) * dt * (sp.tracks ? 3 : 1); if (!gas && s < 0.25 || (gas < 0 && was > 0.4 && vf < 0)) vf = 0;
+    if (burn) af = (Math.abs(steer) * 0.9 - vf) * 6; const was = vf; vf += af * dt; vf -= Math.sign(vf) * Math.min(s, ((grip ? lerp(2.6, 0.15, Math.min(1, Math.abs(gas) * 4)) : 0.55) + (off && !sp.dirt ? 0.9 : 0) + P / sp.top ** 3 * vf * vf * (flood < 1 ? (v.type === "lifted" || sp.dirt ? 5 : 14) : 1)) * dt); if (vf > most * 1.02 && flood === 1) vf -= (vf - most) * dt * (sp.tracks ? 3 : 1); if (!gas && s < 0.25 || (gas < 0 && was > 0.4 && vf < 0)) vf = 0;
     // full lock when parking, less as you speed up, never more than the tires can hold. your car calms down on top of that past 30 mph or so, half as sharp by 80. drifting gets all of it
-    const calm = mine ? lerp(1, 0.5, clamp((s - 12) / 24, 0, 1) * (1 - D) * (v.rub > 0 ? 0 : 1)) : 1, lock = Math.min(0.6, Math.atan(base * LAT * calm / Math.max(4, vf * vf))), yaw = sp.tracks ? steer * sp.tracks * (vf < -0.4 ? -1 : 1) : vf * Math.tan(steer * lock) / base * lerp(1, mine ? 1.8 * clamp(1.05 - Math.abs(vr) / Math.max(5, s), 0, 1) : 1.25 * clamp(1.5 - Math.abs(vr) / Math.max(5, s), 0, 1), D);
+    const calm = mine ? lerp(1, 0.5, clamp((s - 12) / 24, 0, 1) * (1 - D) * (v.rub > 0 ? 0 : 1)) : 1, lock = Math.min(0.6, Math.atan(base * LAT * calm / Math.max(4, vf * vf))), yaw = burn ? steer * 2.3 * v.roast : sp.tracks ? steer * sp.tracks * (vf < -0.4 ? -1 : 1) : vf * Math.tan(steer * lock) / base * lerp(1, mine ? 1.8 * clamp(1.05 - Math.abs(vr) / Math.max(5, s), 0, 1) : 1.25 * clamp(1.5 - Math.abs(vr) / Math.max(5, s), 0, 1), D);
     // it turns around the back axle, so the nose goes where you point it and the tail follows. turning around the middle swings the tail out like a boat
-    const tail = grip && !slick && !sp.tracks ? v.av * sp.len * 0.27 * (1 - D) : 0, slip = Math.abs(vr - tail);
-    v.av += ((grip ? yaw : v.av * 0.9) - v.av) * Math.min(1, dt * (slick ? lerp(6, 0.8, Math.min(1, (s + Math.abs(vr)) / 9)) : v.knock > 0 ? 3 : D > 0 || slip > 2.6 ? 12 : 24)); if (v.knock > 0) v.knock -= dt; v.a += v.av * dt;
+    const tail = burn ? -v.av * sp.len * 0.36 : grip && !slick && !sp.tracks ? v.av * sp.len * 0.27 * (1 - D) : 0, slip = Math.abs(vr - tail);
+    v.av += ((grip ? yaw : v.av * 0.9) - v.av) * Math.min(1, dt * (burn ? 5 : slick ? lerp(6, 0.8, Math.min(1, (s + Math.abs(vr)) / 9)) : v.knock > 0 ? 3 : D > 0 || slip > 2.6 ? 12 : 24)); if (v.knock > 0) v.knock -= dt; v.a += v.av * dt;
     if (v.slick > 0) { v.slick -= dt; if (slick && slip > 2) v.slick = Math.max(v.slick, 0.1); }      // somebody hit them and the tires let go. they don't grab again till it's done sliding
-    const hold = slick ? MG * 0.6 : LAT * 1.6 * (MG * (mine && gas > 0 ? 1.1 : lerp(0.55, 1.4, hard)) / (LAT * 1.6)) ** D, side = vr; vr -= clamp((vr - tail) * Math.min(40, 0.9 / dt), -hold, hold) * dt; vf -= tail * v.av * dt;      // that last bit keeps turning from adding speed
+    const hold = slick ? MG * 0.6 : LAT * 1.6 * (MG * (mine && gas > 0 ? 1.1 : lerp(0.55, 1.4, hard)) / (LAT * 1.6)) ** D, side = vr; vr -= clamp((vr - tail) * Math.min(40, 0.9 / dt), -hold, hold) * dt; if (!burn) vf -= tail * v.av * dt;      // that last bit keeps turning from adding speed
     if (mine && gas > 0 && D > 0 && vf > 0) vf = Math.sqrt(vf * vf + 0.8 * Math.max(0, side * side - vr * vr));      // on the gas, the speed you scrub off sideways goes out the front
-    const slide = grip && slip > 2.6 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (grip && gas < -0.95 && s > 13); v.slide = slide ? Math.min(1, slip / 7 + 0.3) : 0; v.speedF = vf;
-    const GR = [0, 7.5, 13, 20, 28, 37, 80], gs = s / (sp.geared || 1); let ge = v.gear || 0; if (gas >= 0 && gs > GR[ge + 1] * (0.62 + 0.38 * Math.max(0, gas)) && ge < 5) { ge++; if (gas > 0.5) { v.shift = 0.16; if (sp.fire && s > 8) flames(v, 5); } } else if (ge > 0 && gs < GR[ge] * (0.5 + 0.38 * Math.max(0, gas)) - 0.8) ge--; v.gear = ge; v.rpm = 0.16 + 0.84 * clamp(gs / GR[ge + 1], 0, 1);
+    const slide = burn || grip && slip > 2.6 || (hb && s > 4) || (gas > 0.95 && s < 6 && s > 0.8 && sp.rwd && P > 130) || (grip && gas < -0.95 && s > 13); v.slide = burn ? Math.max(0.35, v.roast) : slide ? Math.min(1, slip / 7 + 0.3) : 0; v.speedF = vf;
+    const GR = [0, 7.5, 13, 20, 28, 37, 80], gs = s / (sp.geared || 1); let ge = v.gear || 0; if (gas >= 0 && gs > GR[ge + 1] * (0.62 + 0.38 * Math.max(0, gas)) && ge < 5) { ge++; if (gas > 0.5) { v.shift = 0.16; if (sp.fire && s > 8) flames(v, 5); } } else if (ge > 0 && gs < GR[ge] * (0.5 + 0.38 * Math.max(0, gas)) - 0.8) ge--; v.gear = ge; v.rpm = 0.16 + 0.84 * clamp(gs / GR[ge + 1], 0, 1); if (burn) { v.gear = 0; v.rpm = 0.3 + v.roast * (0.62 + 0.06 * Math.sin(clockT * 23 + v.id)); }
     if (sp.fire && sp.geared && grip && s > 12) { if (gas > 0.9 && Math.random() < dt * 14) flames(v, 1); if (v.wasGas > 0.7 && gas < 0.3) { flames(v, 6); v.wasGas = 0; } } if (gas > 0.7) v.wasGas = gas;      // it spits a little the whole time your foot's down, and pops when you lift
     v.vx = fx * vf + rx * vr; v.vy = fy * vf + ry * vr; const ox = v.x, oy = v.y; v.x += v.vx * dt; v.y += v.vy * dt;
     if (v.sinking && !sinksAt(v.x, v.y, v.z)) { v.x = ox; v.y = oy; v.vx = v.vy = 0; }      // it goes down in the water, not through the bank on the other side
@@ -130,10 +132,12 @@ const GAME = (() => {
   // tire marks and smoke, dirt off the road. on its own because a friend's car leaves them too, and nobody drives that one here
   function trail(v, dt, fx, fy, s, vr, off, mud) {
     const rx = -fy, ry = fx, slide = v.slide > 0;
-    if (!v.sinking && (slide || mud) && s + Math.abs(vr) > 3) {
+    if (!v.sinking && (slide || mud) && (s + Math.abs(vr) > 3 || v.roast > 0)) {
       const b = -v.len * 0.3; for (const k of [-1, 1]) { const x = v.x + fx * b + rx * k * v.wid * 0.4, y = v.y + fy * b + ry * k * v.wid * 0.4, key = k < 0 ? "sk0" : "sk1", o = v[key]; if (o && slide) { if (Math.hypot(o[0] - x, o[1] - y) > 0.45) { R3.skid(o[0], o[1], x, y, 0.24, v.z + kerbAt(x, y) * CURB, off ? 0.35 : 0.6 * v.slide); v[key] = [x, y]; } } else v[key] = [x, y];
-        if (Math.random() < dt * 26 && (v === car || Math.random() < 0.4)) { if (off) R3.puff({ x, y, z: v.z + 0.2, vx: rand(-1, 1), vy: rand(-1, 1), vz: 1, life: 0.9, size: 0.4, grow: 1.6, r: 0.36, g: 0.3, b: 0.2, a: 0.4, drag: 1 }); else if (env.wet < 0.4) R3.puff({ x, y, z: v.z + 0.2, vx: v.vx * 0.1, vy: v.vy * 0.1, vz: 0.7, life: 1.3, size: 0.45, grow: 1.9, r: 0.72, g: 0.72, b: 0.74, a: 0.34 * v.slide, drag: 1 }); } }
+        if (!(v.roast > 0) && Math.random() < dt * 26 && (v === car || Math.random() < 0.4)) { if (off) R3.puff({ x, y, z: v.z + 0.2, vx: rand(-1, 1), vy: rand(-1, 1), vz: 1, life: 0.9, size: 0.4, grow: 1.6, r: 0.36, g: 0.3, b: 0.2, a: 0.4, drag: 1 }); else if (env.wet < 0.4) R3.puff({ x, y, z: v.z + 0.2, vx: v.vx * 0.1, vy: v.vy * 0.1, vz: 0.7, life: 1.3, size: 0.45, grow: 1.9, r: 0.72, g: 0.72, b: 0.74, a: 0.34 * v.slide, drag: 1 }); } }
     } else v.sk0 = v.sk1 = null;
+    // a burnout makes its own weather. it piles up behind the car, then it goes wherever the wind does
+    if (v.roast > 0.15 && slide && !off && env.wet < 0.4 && Math.random() < dt * 40 * v.roast) { const n = U.uNight.value, k = Math.random() < 0.5 ? -1 : 1, b = -v.len * 0.34, q = rand(1.5, 5); R3.puff({ x: v.x + fx * b + rx * k * v.wid * 0.4, y: v.y + fy * b + ry * k * v.wid * 0.4, z: v.z + 0.25, vx: -fx * q + rx * k * rand(0, 3.4), vy: -fy * q + ry * k * rand(0, 3.4), vz: rand(0.5, 1.3), life: rand(1.8, 3), size: rand(0.6, 0.95), grow: 2.1, r: 0.86 + n * 0.9, g: 0.85 + n * 0.55, b: 0.85, a: v === car ? 0.19 : 0.27, drag: 1.5 }); }
     if (env.wet > 0.4 && s > 9 && Math.random() < dt * 30) R3.puff({ x: v.x - fx * v.len / 2 + rand(-0.8, 0.8), y: v.y - fy * v.len / 2 + rand(-0.8, 0.8), z: v.z + 0.2, vx: v.vx * 0.3, vy: v.vy * 0.3, vz: 1, life: 0.6, size: 0.4, grow: 2.4, r: 0.6, g: 0.66, b: 0.72, a: 0.2, drag: 1 });
   }
   function corners(v) { const [fx, fy] = fwd(v.a), rx = -fy, ry = fx, hl = v.len / 2, hw = v.wid / 2; return [[hl, hw], [hl, -hw], [-hl, hw], [-hl, -hw], [hl, 0], [-hl, 0], [0, hw], [0, -hw]].map(([f, r]) => [v.x + fx * f + rx * r, v.y + fy * f + ry * r]); }
@@ -204,7 +208,7 @@ const GAME = (() => {
   // still stuck inside something after all that? then you get set down next to it
   let wedge = 0, boxed = 0, ways = 0; const wedgeAt = [0, 0], boxAt = [0, 0];
   function unstick(dt) {
-    if (car === player || S.dead || car.sinking || car.air && car.air < 5) { wedge = boxed = ways = 0; return; } const gas = Math.abs(S.pedal || 0) > 0.4;
+    if (car === player || S.dead || car.sinking || car.roast > 0 || car.air && car.air < 5) { wedge = boxed = ways = 0; return; } const gas = Math.abs(S.pedal || 0) > 0.4;
     if (Math.hypot(car.x - wedgeAt[0], car.y - wedgeAt[1]) > 0.8) { wedge = 0; wedgeAt[0] = car.x; wedgeAt[1] = car.y; }
     if (Math.hypot(car.x - boxAt[0], car.y - boxAt[1]) > 3.5) { boxed = ways = 0; boxAt[0] = car.x; boxAt[1] = car.y; }
     if (!gas) return; wedge += dt; boxed += dt; ways |= S.pedal > 0 ? 1 : 2; const box = boxed > 6 && ways === 3;      // gas and reverse both tried for six seconds and you're still in the same spot
