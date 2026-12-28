@@ -43,13 +43,16 @@ async function run(id, all) {
     if ((id === "gpu" || id === "bevy") && !navigator.gpu) throw new Error("this browser doesn't have webgpu");
     const arm = await build(id, canvas); window.arm = arm; let t = 0, errs = 0; sizeTo(arm, canvas, SHARP); const list = ARMS[id].short ? [CROWDS[1]] : CROWDS; await arm.crowd(...list[0]); { let had = -9, same = 0; while (same < 3 && performance.now() - arm.t0 < 30000) { arm.frame(1 / 240, trip(arm.S, 0)); await arm.wait(); const n = arm.info().calls; same = Math.abs(n - had) < 3 ? same + 1 : 0; had = n; if (id === "bevy") await sleep(5); } }      // up means everything's showing. bevy leaves things out till their shaders are ready
     out.start = Math.round(performance.now() - arm.t0); out.px = [W_, H_];
-    const step = async (name, c, p) => {
+    let away = document.hidden; document.addEventListener("visibilitychange", () => { if (document.hidden) away = true; });
+    // if somebody looked away the browser quit drawing and the numbers are junk, so wait for them and do that step over
+    const step = async (...a) => { for (; ;) { while (document.hidden) await sleep(300); away = false; const s = await once(...a); if (away) continue; out.steps.push(s); console.log("step " + JSON.stringify(s)); return s; } };
+    const once = async (name, c, p) => {
       say(`${ARMS[id].name}\n${name}`); t = 0; const gaps = [], think = [], code = []; let last = 0, end = 0, from = 0; const warm = quick ? 200 : 1500, long = quick ? 600 : 5000;
       await new Promise((ok, no) => { const go = now => { try { if (!from) { from = now; end = now + warm + long; } const a = performance.now(), dt = Math.min(0.05, Math.max(0.004, (now - last) / 1000 || 0.016)); t += dt; arm.frame(dt, trip(arm.S, t)); const b = performance.now(); if (now > from + warm && last) { gaps.push(now - last); think.push(arm.think); code.push(b - a); } last = now; now < end || gaps.length < 3 ? requestAnimationFrame(go) : ok(); } catch (e) { no(e); } }; requestAnimationFrame(go); });
       // then as fast as it'll go, from the same 40 spots every time, waiting on the graphics chip after each. screens stop at 60, this doesn't
       const flat = [], calls = [], tris = [], n = quick ? 3 : 40, till = performance.now() + 5000, at = i => trip(arm.S, i * 17 % 40 * 0.6); for (let i = 0; i < n && performance.now() < till; i++) { const a = performance.now(); arm.frame(1 / 60, at(i)); await arm.wait(); flat.push(performance.now() - a); if (id !== "bevy") { const c = arm.info(); calls.push(c.calls); tris.push(c.tris); } }
       if (id === "bevy") for (let i = 0; i < (quick ? 1 : 12); i++) { arm.last = at(i); const c = arm.info(); calls.push(c.calls); tris.push(c.tris); await arm.wait(); }
-      const s = { name, cars: c, people: p, fps: r1(1000 / mean(gaps)), slow: r1(high(gaps)), think: r1(mid(think)), draw: r1(mid(code) - mid(think)), flat: r1(mid(flat)), calls: Math.round(mean(calls)), tris: r1(mean(tris) / 1e6) }; out.steps.push(s); console.log("step " + JSON.stringify(s)); return s;
+      const s = { name, cars: c, people: p, fps: r1(1000 / mean(gaps)), slow: r1(high(gaps)), think: r1(mid(think)), draw: r1(mid(code) - mid(think)), flat: r1(mid(flat)), calls: Math.round(mean(calls)), tris: r1(mean(tris) / 1e6) }; return s;
     };
     let first = 1; for (const [c, p] of list) { if (!first) await arm.crowd(c, p); first = 0; const s = await step(`${c} cars, ${p} people`, c, p); if (s.fps < 15 && !quick) break; if (quick === 2) break; }
     if (!ARMS[id].short) { await arm.crowd(80, 60); if (quick !== 2) { sizeTo(arm, canvas, 1); await step("sharper, 80 cars", 80, 60); sizeTo(arm, canvas, SHARP); } arm.twice(true); await step("every building twice, 80 cars", 80, 60); arm.twice(false); }
