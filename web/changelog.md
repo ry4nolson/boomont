@@ -6,6 +6,9 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- there's a fourth tattoo shop, regretomania, on no parkin' at fanny pack. somebody asked for one back on that corner, so it's back. four new things on the wall and a big heart on the roof with some names crossed out.
+- tattoo shops are a heart that says mom on the map now. they were an "i", and everybody thought it was information.
+- the drawings are back in the windows at hold still and that's permanent. the aliens are back too, they went invisible for a bit.
 - a bunch of roads that just quit in the middle of nowhere go somewhere now. mlk runs all the way down to cardinal and it's two ways up north. downtown streets cross the tracks, and there's a road along the edge of the map so you don't drive off into a field.
 - college dropout goes all the way across town now, like it's supposed to. it used to quit right past downtown and loop back. it runs from downtown out past the loop, with the real stores along it, and i-10 finally has an exit for it.
 - beards hang off your chin now, not your neck. and there's no more bald stripe under a hat, or bald spot behind your ear.
