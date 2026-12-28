@@ -66,8 +66,8 @@ const BOOKEM = (() => {
     if (art === "run") { g.lineCap = g.lineJoin = "round"; g.lineWidth = 5; for (const p of [[[0, -8], [-3, 7], [-14, 16], [-22, 13]], [[-3, 7], [9, 13], [10, 25]], [[0, -7], [11, 0], [18, -7]], [[0, -7], [-11, -3], [-15, 6]]]) { g.beginPath(); p.forEach(q => g.lineTo(...q)); g.stroke(); } g.beginPath(); g.arc(3, -16, 5.5, 0, 7); g.fill(); }
     g.restore(); line(g, name, w / 2, 11, 17, w - 6, ink, "#0c0c12"); g.fillStyle = "rgba(0,0,0,.72)"; g.fillRect(0, h - 12, w, 12); line(g, sub, w / 2, h - 6, 7.5, w - 8, "#fff"); g.fillStyle = "#fff"; g.fillRect(3, 19, 9, 11); line(g, "25c", 7.5, 25, 6, 8, INK); g.fillStyle = "rgba(255,255,255,.12)"; g.beginPath(); g.moveTo(w * 0.55, 0); g.lineTo(w * 0.8, 0); g.lineTo(w * 0.3, h); g.lineTo(w * 0.05, h); g.fill();
   }
-  // a computer gets the real 4k one, 4096 across. a phone gets the same picture at 1536, because it's holding the rest of the town too
-  function sheet(px = matchMedia("(pointer: coarse)").matches ? 1536 : 4096) {
+  // a computer gets the real 4k one, 4096 across. a phone gets the same picture at 1472, because it's holding the rest of the town too
+  function sheet(px = matchMedia("(pointer: coarse)").matches ? 1472 : 4096) {
     return TEX.canvas(px, px / 2, g => {
       const cell = (k, f, w0) => { const [x, y, w, h] = CELL[k], s = w0 ? w / w0 : 1; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.translate(x, y); g.scale(s, s); f(w / s, h / s, R0(k.length * 7919 + x + y)); g.restore(); };
       g.scale(px / SHEET[0], px / SHEET[0]); g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = INK; g.fillRect(0, 0, ...SHEET);

@@ -28,17 +28,17 @@ const DIP = (() => {
   }
 
   // ---------------------------------------------------------------- walls, columns, signs
-  // one 512 by 256 picture: how deep it is, the warning, and the sign on the bridge
-  const W = 512, H = 256;
+  // one 320 by 256 picture: how deep it is, the warning, and the sign on the bridge
+  const W = 320, H = 256;
   function sheet() {
     return TEX.canvas(W, H, g => {
       const T = (t, x, y, f, col, w) => { const Q = k => `800 ${k}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.font = Q(f); const l = g.measureText(t).width; if (l > w) g.font = Q(f * w / l); g.fillStyle = col; g.fillText(t, x, y); }; g.textAlign = "center"; g.textBaseline = "middle";
       g.fillStyle = "#e8e6dc"; g.fillRect(0, 0, W, H); for (let i = 0; i < 8; i++) { const y = H - 16 - i * 32; g.fillStyle = "#16181a"; g.fillRect(0, y + 14, 22, 4); g.fillRect(0, y - 2, 12, 3); T(["", "nope", "no", "nuh uh", "stop", "bye", "hat", "boat"][i] || "ft", 78, y, 24, "#16181a", 60); if (i) T(String(i), 34, y, 32, "#c0261c", 26); }
-      g.fillStyle = "#f4b81c"; g.fillRect(128, 0, 184, 184); g.strokeStyle = "#16181a"; g.lineWidth = 5; g.strokeRect(137, 9, 166, 166); g.save(); g.translate(220, 92); g.rotate(-Math.PI / 4); T("it floods", 0, -34, 40, "#16181a", 128); T("every", 0, 4, 40, "#16181a", 128); T("time", 0, 42, 40, "#16181a", 128); g.restore();
-      g.fillStyle = "#1c5a3a"; g.fillRect(320, 0, 192, 80); g.strokeStyle = "#e8e6dc"; g.lineWidth = 3; g.strokeRect(325, 5, 182, 70); T("clearance 14 ft 6 in", 416, 28, 26, "#f2f0e6", 170); T("depth varies", 416, 56, 24, "#f2f0e6", 170);
+      g.save(); g.translate(144, 0); g.scale(0.956, 0.956); g.translate(-128, 0); g.fillStyle = "#f4b81c"; g.fillRect(128, 0, 184, 184); g.strokeStyle = "#16181a"; g.lineWidth = 5; g.strokeRect(137, 9, 166, 166); g.save(); g.translate(220, 92); g.rotate(-Math.PI / 4); T("it floods", 0, -34, 40, "#16181a", 128); T("every", 0, 4, 40, "#16181a", 128); T("time", 0, 42, 40, "#16181a", 128); g.restore(); g.restore();
+      g.translate(-192, 176); g.fillStyle = "#1c5a3a"; g.fillRect(320, 0, 192, 80); g.strokeStyle = "#e8e6dc"; g.lineWidth = 3; g.strokeRect(325, 5, 182, 70); T("clearance 14 ft 6 in", 416, 28, 26, "#f2f0e6", 170); T("depth varies", 416, 56, 24, "#f2f0e6", 170);
     });
   }
-  const GAUGE = [0, 0, 112, 256], WARN = [128, 0, 184, 184], CLEAR = [320, 0, 192, 80], UP = [0, 1, 0];
+  const GAUGE = [0, 0, 112, 256], WARN = [144, 0, 176, 176], CLEAR = [128, 176, 192, 80], UP = [0, 1, 0];
   function raise(c, { bucket, box, solid, tw }) {
     if (!here(c)) return; const b = bucket("concrete"), S = half(), k3 = i => (Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1, [ux, uy] = [A[2], A[3]], N = [-uy, ux], V = (u, n, y, s, t) => { const [x, z] = at(u, n); return [x, y, z, s / 3, t / 3]; }, STEP = 3.5, n0 = Math.ceil(S / STEP);
     const lip = u => RISE * (1 - hill(clamp((S + 1.5 - Math.abs(u)) / 5, 0, 1)));      // the wall comes up out of the grass at each end instead of just starting
