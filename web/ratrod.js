@@ -118,16 +118,43 @@ const RATROD = (() => {
 
   // ---------------------------------------------------------------- windshield, cloth top, mirrors
   function roof(m, fine) {
-    const sill = crv([[-0.75, 0.775], [-0.5, 0.800], [0, 0.848], [0.4, 0.878], [0.65, 0.905], [0.85, 0.912]]), post = (z, v) => z < mix(-0.40, 0.0, v) && v < 0.94;      // the windshield frame is steel, the rest is cloth
-    return cab(m, { fine, zf: -0.735, zr: 0.86, w: 0.755, Rf: 0.25, Rr: 0.3, nf: 2.6, nr: 2.7, plan: crv([[-0.5, 1], [0.2, 1], [0.5, 0.965], [0.85, 0.88]]), bot: z => sill(z) + 0.03, top: crv([[-0.25, 1.184], [-0.1, 1.210], [0.13, 1.228], [0.36, 1.214], [0.55, 1.160]]), front: [[0, 0], [0.5, 0.265], [0.88, 0.452], [1, 0.525]], rear: [[0, 0], [0.16, 0.055], [0.5, 0.185], [0.84, 0.335], [1, 0.45]], side: [[0, 0], [0.45, 0.04], [0.8, 0.095], [0.9, 0.125], [0.96, 0.16], [1, 0.215]],
-      wins: [[-0.455, 0.42, -0.135, 0.33, "G", "p", 0.07]], crown: 0.03, g0: 0.06, g1: 0.84, gR: 0.2, rx: v => 0.70 - 0.05 * v - 0.32 * Math.pow(clamp((v - 0.5) / 0.34, 0, 1), 3), wx: 0.9, paint: (z, v) => post(z, v) ? BED : C.cloth, roof: (x, z) => z < -0.16 ? BED : C.cloth, wipe: [[-0.6, -0.1], [0.0, 0.5]] });
+    const sill = crv([[-0.75, 0.775], [-0.5, 0.800], [0, 0.848], [0.4, 0.878], [0.65, 0.905], [0.85, 0.912]]), post = (z, v) => z < mix(-0.433, -0.113, clamp((v - 0.06) / 0.78, -0.1, 1)) + 0.001;      // the windshield frame is steel, the rest is cloth
+    const s0 = m.p.length / 3, sh = cab(m, { fine, zf: -0.735, zr: 0.86, w: 0.755, Rf: 0.25, Rr: 0.3, nf: 2.6, nr: 2.7, plan: crv([[-0.5, 1], [0.2, 1], [0.5, 0.965], [0.85, 0.88]]), bot: z => sill(z) + 0.03, top: crv([[-0.25, 1.184], [-0.1, 1.210], [0.13, 1.228], [0.36, 1.214], [0.55, 1.160]]), front: [[0, 0], [0.5, 0.265], [0.88, 0.452], [1, 0.525]], rear: [[0, 0], [0.16, 0.055], [0.5, 0.185], [0.84, 0.335], [1, 0.45]], side: [[0, 0], [0.45, 0.04], [0.8, 0.095], [0.9, 0.125], [0.96, 0.16], [1, 0.215]],
+      wins: [[-0.455, 0.42, -0.135, 0.33, "G", "p", 0.07]], crown: 0.03, g0: 0.06, g1: 0.84, gR: 0.2, rx: v => 0.70 - 0.05 * v - 0.32 * Math.pow(clamp((v - 0.5) / 0.34, 0, 1), 3), wx: 0.9, paint: (z, v) => post(z, v) ? BED : C.cloth, roof: () => C.cloth, lid: 1, wipe: [[-0.6, -0.1], [0.0, 0.5]] });
+    for (let i = s0; i < m.p.length / 3; i += 3) { const c = [0, 1, 2].map(e => (m.p[i * 3 + e] + m.p[i * 3 + 3 + e] + m.p[i * 3 + 6 + e]) / 3); if (m.a[i] !== P.glass && m.a[i] !== BED && (soft(c) || m.a[i] === C.cloth && c[1] > 1.18)) loose(m, i, i + 3, 8.5); }
+    return sh;
   }
+  // ---------------------------------------------------------------- the top going down
+  // everything that folds is marked with its seam number: 8.5 is cloth, 9.4 is the rolls you only see once it's down, 20 and up is glass (cars.js does that one).
+  // `FOLD` moves those corners, the same way outside (shaders.js), in the shadow, and from the seat (cockpit.js). k is 0 up, 1 down
+  const loose = (m, a, b, s) => { for (let i = a; i < b; i++) m.s.push([i, s, 0.5]); }, marked = (m, s, f) => { const a = m.p.length / 3; f(); loose(m, a, m.p.length / 3, s); };
+  // is this spot on the part that folds: over the sills and behind the windshield frame
+  const soft = c => c[1] > crv([[-0.75, 0.775], [0, 0.848], [0.4, 0.878], [0.65, 0.905], [0.85, 0.912]])(c[2]) + 0.022 && c[2] > Math.min(-0.105, -0.425 + (c[1] - 0.827) * 1.022);
+  // the back bow swings back on a pivot by the deck. the front half hangs off that bow and stays right side up, so it ends up as the lid on the pile. the back half gets folded up under it.
+  // the side windows roll down first
+  const FOLD = `
+vec2 swing(vec2 v, float a) { return vec2(v.x * cos(a) + v.y * sin(a), v.y * cos(a) - v.x * sin(a)); }
+void fold(inout vec3 p, inout vec3 n, float s, float k) {
+  if (s < 8.) { float b = k * smoothstep(1.1, 1.14, p.y) * (1. - smoothstep(.1, .58, abs(p.x))) * step(-.29, p.z) * step(p.z, .02), d = (p.z + .29) * .62 * b; p.z -= d; p.y -= d * .3; return; }
+  if (s > 9.8 && s < 19.5) return;
+  if (s > 19.5 && p.z < .45) { p.y -= .42 * smoothstep(0., .3, k); if (k > .3) p = vec3(0., .3, 0.); return; }
+  if (s > 9. && s < 9.8) { if (k < .6) p = vec3(0., .3, .7); else p.y = mix(.86, p.y, smoothstep(.6, .95, k)); return; }
+  if (k <= 0.) return;
+  vec2 P = vec2(.52, .88), M = vec2(.30, 1.222), q = p.zy; float t = smoothstep(.16, 1., k), a = t * 1.8, b = sin(t * 3.1416) * .6;
+  vec2 bow = P + swing(M - P, a), front = bow + swing(q - M, b), back = P + swing(q - P, a); back.y = max(back.y, .95);
+  float f = smoothstep(.31, .37, q.x), w = smoothstep(0., 1., (q.y - .945) / .2); vec2 r = mix(front, mix(q, back, w), f); float e = mix(b, a * w, f);
+  p = vec3(p.x * (1. - .03 * t), r.y, r.x); n.zy = swing(n.zy, e);
+}`;
   function top(m) {
     const sh = roof(m, m.hi);
     if (m.hi) {
       // the bows under the cloth, and a blue sticker down in the corner of the windshield
       const roof = m.cab.F, high = (x, z) => { let i = 0; while (i < roof.length - 2 && roof[i + 1][0][2] < z) i++; const t = clamp((z - roof[i][0][2]) / (roof[i + 1][0][2] - roof[i][0][2] || 1), 0, 1), y = r => { let j = 0; while (j < r.length - 2 && r[j + 1][0] < x) j++; return mix(r[j][1], r[j + 1][1], clamp((x - r[j][0]) / (r[j + 1][0] - r[j][0] || 1), 0, 1)); }; return mix(y(roof[i]), y(roof[i + 1]), t); };
-      for (const z of [0.02, 0.2]) { const l = span(-0.5, 0.5, 10).map(q => [q, high(Math.abs(q), z) + 0.003, z]); line(m, l, l.map(() => [0, 1, 0]), 0.016, hex(0x222221)); }
+      for (const z of [0.02, 0.2]) { const l = span(-0.5, 0.5, 10).map(q => [q, high(Math.abs(q), z) + 0.003, z]); marked(m, 8.5, () => line(m, l, l.map(() => [0, 1, 0]), 0.016, hex(0x222221))); }
+      // a rubber lip on the back of the windshield frame, and the same on the front of the cloth where it lands on it
+      const end = sh.z(-0.12, 1), lip = d => m.tube(span(-end, end, 18).map(a => { const p = sh.pt(a, 1); return [p[0], p[1] - 0.006, p[2] + d]; }), 0.011, C.seal, 6); lip(0.004); marked(m, 8.5, () => lip(0.014));
+      // folds in the pile, and the two straps that hold it down
+      marked(m, 9.4, () => { for (const [z, y, r, w] of [[0.475, 0.945, 0.020, 0.63], [0.52, 0.955, 0.024, 0.655], [0.60, 0.958, 0.024, 0.665], [0.69, 0.955, 0.026, 0.665], [0.78, 0.957, 0.024, 0.655], [0.86, 0.950, 0.028, 0.635]]) m.tube(span(-1, 1, 12).map(q => [q * w, y + 0.018 * (1 - q * q) - 0.09 * Math.pow(q, 12), z - 0.02 * q * q]), r, C.cloth, 8); });
       m.patch(sh, -sh.x(0.80), -sh.x(0.70), 0.875, 0.92, 0.003, hex(0x2c5fc9), { one: 1, depth: 0.001 });
       m.patch(sh, sh.z(-0.36, 0.05), sh.z(0.44, 0.05), 0.868, 0.888, 0.004, C.seal, { fine: 1, depth: 0.004 });
     }
@@ -237,11 +264,21 @@ const RATROD = (() => {
     });
   }
 
+  // way off there's no real inside, so this is what you see in there with the top down
+  function tub(m) { m.q4([-0.7, 0.72, -0.5], [0.7, 0.72, -0.5], [0.7, 0.72, 0.64], [-0.7, 0.72, 0.64], C.dark, [0, 0, 0]); m.box(0, 0.8, -0.44, 1.36, 0.14, 0.2, C.dark); for (const k of [-1, 1]) m.box(k * 0.35, 0.86, 0.2, 0.42, 0.3, 0.12, C.seal); }
+
+  // ---------------------------------------------------------------- putting it up and down
+  // v.down is where you want it, v.top is how far along it is. it's in SAVE, so it's how you left it next time
+  const TAKES = 2.6;
+  function flip(v) { if (!v || v.type !== "ratrod" || v.dead) return false; v.down = v.down ? 0 : 1; if (!v.away) { SAVE.top = v.down; save(); } SFX.roof(v); return true; }
+  function step(dt) { for (const v of cars) if (v.type === "ratrod") { if (v.down === undefined) v.top = v.down = v.away ? 0 : SAVE.top ? 1 : 0; if (v.top !== v.down) v.top = clamp(v.top + Math.sign(v.down - v.top) * dt / TAKES, 0, 1); } }
+  hooks.step.push(step);
+
   return {
-    dash,
+    dash, soft, FOLD, flip, on: () => car !== player && car.type === "ratrod",
     cab: m => roof(m, false),      // for cockpit.js, so the inside has the same windows
     geometry(hi = true) {
-      const m = new Car(hi); m.half = VEH.ratrod.wid / 2; shell(m); m.piece("stay", () => { tail(m); top(m); front(m); engine(m); }); { const d = [0.3, 0.872, -0.6, 0.545]; m.cuts = [[WRECK.Z.left, -9, -0.6, ...d], [WRECK.Z.right, 0.6, 9, ...d], [WRECK.Z.trunk, -0.64, 0.64, 0.7, 1.1, 0.85, 1.555]]; }
+      const m = new Car(hi); m.half = VEH.ratrod.wid / 2; shell(m); m.piece("stay", () => { tail(m); top(m); front(m); engine(m); if (!hi) tub(m); }); { const d = [0.3, 0.872, -0.6, 0.545]; m.cuts = [[WRECK.Z.left, -9, -0.6, ...d], [WRECK.Z.right, 0.6, 9, ...d], [WRECK.Z.trunk, -0.64, 0.64, 0.7, 1.1, 0.85, 1.555]]; }
       const st = { n: 10, seg: 32, rim: 0.688, col: C.rim, fat: 0.010, fat2: 0.011, rot: hex(0x4b3c33), deep: 0.075 }; m.wheel(F.z, F.r, F.w, F.x + F.w / 2, { ...st, cal: C.alu }); m.wheel(R.z, R.r, R.w, R.x + R.w / 2, { ...st, rim: 0.665, deep: 0.05 });
       return m.done();
     },

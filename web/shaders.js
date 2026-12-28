@@ -167,12 +167,12 @@ function patch(mat, o = {}, own = null) {
 uniform float uT, uWind; varying vec3 vWP; ${o.lane ? "attribute vec4 rd; varying vec2 vRd; flat varying vec2 vRi;" : ""} ${o.leaf ? "uniform sampler2D uFar; uniform vec4 uFarB; uniform float uPhOn;" : ""}
 ${o.veh ? "attribute float part; attribute vec2 seam; varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;" + (o.prop ? "attribute vec4 wear; varying vec4 vWear; varying vec3 vLP;" : "") + (o.inst ? "attribute vec3 iCol; attribute vec4 iSt; attribute vec4 whl; attribute vec4 iMo; attribute float zone; varying float vDr; varying float vOff;" + (o.car ? "attribute vec4 iRide;" : "") : "") : ""}
 ${o.leaf ? "attribute float leaf; varying float vLeaf; varying vec3 vLN; varying vec2 vLU; varying float vTr; attribute vec3 iCol; varying vec3 vCol;" : ""}
-${o.veh && o.inst ? ROLL : ""}${o.ped ? PED_VERT : ""}${o.car ? "\n" + CAR_VERT.replace("uniform vec4", "uniform vec3 uCam; uniform vec4") : ""}`);
+${o.veh && o.inst ? ROLL : ""}${o.soft ? RATROD.FOLD : ""}${o.ped ? PED_VERT : ""}${o.car ? "\n" + CAR_VERT.replace("uniform vec4", "uniform vec3 uCam; uniform vec4") : ""}`);
     if (o.ped) v = v.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nobjectNormal = pose(objectNormal, true);")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 if (tint > 4.5 && iA.w < .5) transformed = vec3(0., -5., 0.); else transformed = pose(transformed, false);
 vTint = tint < .5 ? iShirt : tint < 1.5 ? iPants : tint < 2.5 ? iSkin : tint < 3.5 ? iHair : vec3(.02);`);
-    if (o.veh && o.inst) v = v.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nif (whl.y > .01) objectNormal = roll(objectNormal);");
+    if (o.veh && o.inst) v = v.replace("#include <beginnormal_vertex>", "#include <beginnormal_vertex>\nif (whl.y > .01) objectNormal = roll(objectNormal);" + (o.soft ? "\nvec3 soft_ = position; fold(soft_, objectNormal, seam.x, -iSt.z);" : ""));
     if (o.leaf) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>
 vLeaf = leaf; vLN = normal; vLU = uv; vTr = fract(instanceMatrix[3].x * .137 + instanceMatrix[3].z * .211); vCol = iCol;
 ${o.lush ? "" : `vec2 fq = (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw; if (uPhOn > .5 && min(fq.x, fq.y) > 0. && max(fq.x, fq.y) < 1.) { vec3 f = textureLod(uFar, fq, 0.).rgb; vCol = mix(vCol, vec3(.2, .27, .1) * clamp(f / vec3(.1, .13, .07), .45, 1.9), .55); }`}
@@ -181,7 +181,7 @@ ${o.lush ? "" : `vec2 fq = (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw; if (uPh
     if (o.flag) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>
 if (color.r > 1.5) { float k = color.r - 2., q = abs(k), g = .65 + .35 * sin(uT * .5 + position.x * .02), a = uT * (5.5 - min(2.6, q * 2.4)) - color.g; transformed += normal * k * g * (sin(a) + .35 * sin(a * 1.7 + position.y)) * .5; vNormal = normalize(vNormal + normalMatrix * cross(vec3(0., 1., 0.), normal) * cos(a) * min(.55, q * 3.)); vColor = vec3(1.01); }`);
     if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; vSm = seam; ${o.prop ? "vWear = wear; vLP = position + vec3(0., 0., instanceMatrix[3].x + instanceMatrix[3].z * .37);" : ""} ${o.inst ? "vCol = iCol; vSt = iSt; if (iSt.y > 1.5) { float y = iSt.y, on = step(31.5, y); y -= on * 32.; float sw = step(15.5, y); y -= sw * 16.; float bo = step(7.5, y); y -= bo * 8.; float g = step(1.5, y) + step(3.5, y), m = step(0., position.x * (g - 1.5)); vSt.y = y - 2. * g; if (part > 16.5 && part < 17.5) vSt.y = m * on * step(position.y, 1.9); else if (part > 3.5 && part < 4.5) { if (bo * m > .5 && abs(position.x) > .3) { vSt.y = on; if (on > .5) vPart = 17.; } } else if (part > 2.5 && part < 3.5 && sw * m * on > .5 && position.z < -.4) { vPart = 17.; vSt.y = 1.; } } else if (part > 16.5 && part < 17.5) vSt.y = 0.; vDr = iMo.z; if (whl.y > .01) { transformed = roll(transformed - whl.xyz) + whl.xyz;" + (o.car ? " vec2 rd = whl.z < 0. ? iRide.xy : iRide.zw; transformed.y += whl.x > 0. ? rd.x : rd.y;" : "") + " }" : "vCol = vec3(1.); vSt = vec4(0.);"}
-${o.inst && !o.car ? "vOff = 0.;" : ""}${o.car ? `vOff = 0.; vOP = position; vAx = instanceMatrix[0].xyz; vCO = transpose(mat3(instanceMatrix)) * (uCam - instanceMatrix[3].xyz); vBent = vec4(0.);
+${o.inst && !o.car ? "vOff = 0.;" : ""}${o.car ? `vOff = 0.; ${o.soft ? "if (whl.y < .01) transformed = soft_; " : ""}vOP = position; vAx = instanceMatrix[0].xyz; vCO = transpose(mat3(instanceMatrix)) * (uCam - instanceMatrix[3].xyz); vBent = vec4(0.);
 if (iMo.w < -.5) { if (abs(zone + iMo.w) > .5) transformed = vec3(0.); else { vBent = vec4(-1.); if (zone < 4.5 && zone > 2.5) { vec4 b = zone < 3.5 ? uBay : uBoot; transformed.y += abs(position.z - (b.x + b.y) * .5) * -.3; } } }      // a loose piece: only that part of the car. see wreck.js
 else {
   float k = floor((iMo.w + .5) / 512.), m = iMo.w - k * 512.; vBent = floor(mod(vec4(k, k / 8., k / 64., k / 512.) + .01, 8.)) / 7.; bool open = false;
@@ -343,7 +343,7 @@ ${o.inst ? "if (vDr > 2. && (P == 1. || P == 22. || abs(vSm.x - 7.) < .1 || !gl_
       c *= .7 + .6 * texture2D(uNoise, vOP.xy * 1.3).g; }
     c *= sh;
   }` : ""}
-  ${o.open ? "if (abs(vSm.x - 7.) < .1) c *= .5;      // it's dim in there\n" : ""}${o.prop ? `{ vec4 n = texture2D(uNoise, vec2(vLP.x + vLP.z, vLP.y * .6 + vLP.x * .3) * .55); float d = 1. - vWear.w, g = smoothstep(.75 - d * .75, 1.05 - d * .45, n.g * .6 + n.b * .4); c *= .88 + .24 * n.r; c = mix(c, c * .45 + vec3(.05, .041, .03), g * min(1., d * 1.3)); c *= 1. - vWear.x; }      // dirt where dirt goes, and how much sky this corner gets
+  ${o.open ? "if (abs(vSm.x - 7.) < .1) c *= " + (o.soft ? "mix(.5, 1., clamp(-vSt.z, 0., 1.))" : ".5") + ";      // it's dim in there\n" : ""}${o.prop ? `{ vec4 n = texture2D(uNoise, vec2(vLP.x + vLP.z, vLP.y * .6 + vLP.x * .3) * .55); float d = 1. - vWear.w, g = smoothstep(.75 - d * .75, 1.05 - d * .45, n.g * .6 + n.b * .4); c *= .88 + .24 * n.r; c = mix(c, c * .45 + vec3(.05, .041, .03), g * min(1., d * 1.3)); c *= 1. - vWear.x; }      // dirt where dirt goes, and how much sky this corner gets
   ` : ""}diffuseColor.rgb = mix(c, vec3(.016, .014, .013), burnt); }`;
     if (o.kit) col += "\nif (max(vColor.r, max(vColor.g, vColor.b)) > 3.) diffuseColor.rgb *= .3;";      // neon. paint in the day, light at night
     if (o.lush) f = f.replace("#include <normal_fragment_begin>", "vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;");      // light comes through a leaf, so both sides get it
@@ -473,6 +473,8 @@ ${CUT.bad ? "" : `  if (${BAD("outgoingLight")}) { vec3 l = uLit > .5 ? spill(vW
   };
   return mat;
 }
+// the rat rod's top throws a shadow wherever it is right now, not where it started
+function topDepth() { const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); m.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 seam; attribute vec4 iSt;" + RATROD.FOLD).replace("#include <begin_vertex>", "#include <begin_vertex>\n{ vec3 n = vec3(0.); fold(transformed, n, seam.x, -iSt.z); }"); }; return m; }
 // people need their own shadow pass or the shadows would stand still
 function pedDepth() {
   const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });

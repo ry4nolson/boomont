@@ -610,10 +610,10 @@ function pollPad() {
   const used = g.buttons.some(q => q.pressed) || Math.abs(dz(g.axes[0])) + Math.abs(dz(g.axes[1])) > 0; if (used) padSeen = performance.now();
   if (!pad.on) { if (!used) { pad.state = "idle"; pad.name = g.id; return; } pad.on = true; pad.name = g.id; }
   Object.assign(pad, { state: "on", x: dz(g.axes[0]), y: dz(g.axes[1]), rx: dz(rx), ry: dz(ry), gas: rt, brake: lt, hb: b(0) > 0.5, shoot: b(5) > 0.5, punch: b(2) > 0.5 && b(13) < 0.5, behind: b(11) > 0.5 && lt < 0.3, close: b(11) > 0.5 && lt >= 0.3, down: b(13) > 0.5, right: b(15) > 0.5 });
-  // every button says so when it goes down. the d-pad, lb and the left stick click also say whether it was a tap or a hold. lb keeps saying hold
+  // every button says so when it goes down. the d-pad, lb, b and the left stick click also say whether it was a tap or a hold. lb keeps saying hold
   const now = performance.now(), say = c => { for (const f of press) f(c, {}); };
   for (const i in PADN) {
-    const d = b(i) > 0.5, n = PADN[i]; if (d && !pad.was[i]) { pad.at[i] = now; say(n); } if ((i > 12 || i == 4 || i == 10) && pad.at[i]) { if (!d) { pad.at[i] = 0; say(n + "Tap"); } else if (now - pad.at[i] > 350) { pad.at[i] = 0; say(n + "Hold"); if (i == 4) pad.more = now; } } if (i == 4 && pad.more) { if (!d) pad.more = 0; else if (now - pad.more > 450) { pad.more = now; say(n + "Hold"); } } pad.was[i] = d;
+    const d = b(i) > 0.5, n = PADN[i]; if (d && !pad.was[i]) { pad.at[i] = now; say(n); } if ((i > 12 || i == 4 || i == 10 || i == 1) && pad.at[i]) { if (!d) { pad.at[i] = 0; say(n + "Tap"); } else if (now - pad.at[i] > 350) { pad.at[i] = 0; say(n + "Hold"); if (i == 4) pad.more = now; } } if (i == 4 && pad.more) { if (!d) pad.more = 0; else if (now - pad.more > 450) { pad.more = now; say(n + "Hold"); } } pad.was[i] = d;
   }
 }
 
@@ -624,7 +624,7 @@ const tall = as => clamp((1 - as) / 0.4, 0, 1), lowLens = (f, as) => (f.isPed ? 
 const closer = () => pad.close || !!(keys.behind && mouse.on && look.held && SAVE.crime && car === player && env.camMode >= 2), behind = () => pad.behind || touch.behind || !!keys.behind && !closer();
 
 // ------------------------------------------------------------ saved progress
-const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, fps: false, pops: "all", spots: [], me: "ryan", look: "", folk: null, picked: 0, name: "", fit: null, ink: {}, pool: {}, suit: 0, icon: 0 };
+const SAVE = { cash: 0, done: {}, vol: 0.7, cam: 0, quality: "auto", touch: "point", crime: false, fps: false, pops: "all", spots: [], me: "ryan", look: "", folk: null, picked: 0, name: "", fit: null, ink: {}, pool: {}, suit: 0, icon: 0, top: 0 };
 try {
   Object.assign(SAVE, JSON.parse(localStorage.getItem("gtb-save") || "{}"));
   const old = +localStorage.getItem("gtb-cash"); if (old && !SAVE.cash) SAVE.cash = old;       // from the first versions
