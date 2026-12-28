@@ -79,7 +79,7 @@ const RON = (() => {
   hooks.step.push(dt => {
     jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; if (DEMO.on || STRESS.on) { if (him) gone(); if (truck) scrap(); return; } if (!spots) spots = find();
     if ((lookT -= dt) < 0 || jump > 0) {
-      lookT = 0.5; const me = { x: camX, y: camY }, close = l => l.reduce((a, b) => D(b, me) < D(a, me) ? b : a), ok = q => jump > 0 || NPC.hiddenSpot(q.x, q.y, 4), open = env.hour > 7 && env.hour < 20 && !(env.flood > 0.15), p = close(PARK), s = spots.length ? close(spots) : null;
+      lookT = 0.5; const me = { x: camX, y: camY }, close = l => l.reduce((a, b) => D(b, me) < D(a, me) ? b : a), ok = q => jump > 0 || NPC.farSpot(q.x, q.y, 4), open = env.hour > 7 && env.hour < 20 && !(env.flood > 0.15), p = close(PARK), s = spots.length ? close(spots) : null;
       if (truck && (!cars.includes(truck) || truck === car || !truck.driver)) truck = null; if (truck && (truck.ron !== p && D(truck, me) > 150 || !open && ok(truck))) scrap(); if (him && (!people.includes(him) || (him.s !== s || !open || D(him, me) > 240) && ok(him) && D(him, me) > 60)) gone();
       if (!truck && !him && !back && open && D(p, me) < 260) pull(p, ok); if (back && D(back, me) > 400) back = null; if (!him && s && open && !truck && D(s, me) < 200 && ok(s)) put(s);      // he's only ever in one place
     }

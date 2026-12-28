@@ -12,13 +12,12 @@ const FANS = (() => {
   const MAKE = {
     cap: { b: 5, f(m) { dome(m, 1.32, 1.42, CLOTH, 20, 7, 1.23); brim(m, HEAD[1] + 0.022, HEAD[2] + 0.095, 0.1, 0.1, 0.026, CLOTH); m.box(0, HEAD[1] + 0.132, HEAD[2], 0.014, 0.008, 0.014, CLOTH); } },
     cone: { b: 5, f(m) { const N = 18, ring = (y, r) => Array.from({ length: N }, (_, i) => { const t = i / N * TAU; return [HEAD[0] + Math.sin(t) * r, HEAD[1] + y, HEAD[2] - 0.01 + Math.cos(t) * r]; }); m.loft([ring(0.1, 0.082), ring(0.18, 0.057), ring(0.27, 0.028), ring(0.33, 0.005)], P.paint, false); m.loft([ring(0.32, 0.004), ring(0.335, 0.022), ring(0.355, 0.022), ring(0.37, 0.004)], CLOTH); } },      // a birthday hat
-    // a headband and sunglasses. it's sized to the polo guy's head
-    party: { b: 5, f(m, band = 1) {
-      const X = -0.008, N = 28, B = RGB(4, 4, 6), at = (t, k, y) => [X + Math.sin(t) * (0.0955 + k), y, -0.002 + Math.cos(t) * (0.1035 + k)], tilt = t => 1.682 + Math.cos(t) * 0.008; if (band) m.loft([[-0.002, -0.018], [0.0035, -0.015], [0.005, 0], [0.0035, 0.015], [-0.002, 0.018]].map(([k, y]) => Array.from({ length: N }, (_, i) => at(i / N * TAU, k, tilt(i / N * TAU) + y))), CLOTH, false);
+    // sunglasses. they're sized to the polo guy's head
+    shades: { b: 5, f(m) {
+      const X = -0.008, B = RGB(4, 4, 6);
       for (const s of [-1, 1]) { const lens = (d, k) => Array.from({ length: 14 }, (_, i) => { const a = i / 14 * TAU, c = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.65, n = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.65, x = s * (0.036 + c * 0.029 * k); return [X + x, 1.6235 + n * 0.0215 * k - Math.max(0, -n) * Math.abs(x) * 0.04, 0.1165 + d - x * x * 3.4]; }); m.loft([lens(-0.004, 1), lens(0.003, 1), lens(0.0045, 0.9)], P.black); m.loft([lens(0.0045, 0.86), lens(0.009, 0.8)], RGB(6, 10, 16)); const side = [[0.063, 1.63, 0.1], [0.085, 1.632, 0.06], [0.097, 1.632, 0.0], [0.097, 1.622, -0.03]]; m.loft(side.map(([x, y, z]) => [[-0.0025, -0.005], [0.0025, -0.005], [0.0025, 0.005], [-0.0025, 0.005]].map(([u, v]) => [X + s * x + u, y + v, z])), B); }
       m.box(X, 1.626, 0.115, 0.022, 0.006, 0.006, B);
     } },
-    shades: { b: 5, f: m => MAKE.party.f(m, 0) },      // same ones, no headband
     hardhat: { b: 5, f(m) { dome(m, 1.38, 1.44, P.paint, 22, 7); brim(m, HEAD[1] + 0.02, HEAD[2] + 0.1, 0.115, 0.05, 0.008, P.paint); for (const x of [-0.03, 0, 0.03]) m.loft([-0.8, -0.4, 0, 0.4, 0.8].map(t => { const y = HEAD[1] + Math.cos(t) * 0.107 * 1.38, z = HEAD[2] + Math.sin(t) * 0.108 * 1.38, d = x ? -0.006 : 0; return [[x - 0.007, y - 0.004 + d, z], [x + 0.007, y - 0.004 + d, z], [x + 0.007, y + 0.008 + d, z], [x - 0.007, y + 0.008 + d, z]]; }), P.paint); } },
     // money. it's all ones
     cash: { b: 14, f(m) { const C = [-0.358, 0.818, 0.011], D = [-0.282, -0.941, 0.188], N = [0.959, -0.277, 0.055], Z = [0.000, 0.196, 0.981]; for (let i = 0; i < 11; i++) { const a = (i / 10 - 0.5) * 1.7, up = (i - 5) * 0.0018, c = Math.cos(a), s = Math.sin(a), at = (u, v, h) => C.map((o, e) => o + D[e] * (u * c + v * s) + Z[e] * (v * c - u * s) + N[e] * (up + h)), K = [i & 1 ? RGB(20, 24, 17) : RGB(24, 27, 20), RGB(12, 19, 11), RGB(21, 25, 18), RGB(9, 14, 8)], R = [[0.032, 0.025, 0.181], [0.026, 0.035, 0.171], [0.021, 0.042, 0.164], [0.012, 0.085, 0.121], 0];
@@ -95,7 +94,7 @@ const FANS = (() => {
     },
     // the dancing guy on college dropout. his moves, his song and the boombox are in groove.js. body's one that's always here, so there's nothing to load
     groove: {
-      as: { who: "polo", shirt: "#dd7a17", pants: "#cbc5b6", hair: "#8f8a84", tall: 1, wide: 1, bend: GROOVE.bend, gear: ["party", "#e0301e"] }, home: 1, each: GROOVE.step, name: "the dancing guy", from: 9, to: 23, spots: [{ n: "college dropout", ...GROOVE.SPOT }],
+      as: { who: "suit", santa: 1, shirt: "#17171a", pants: "#17171a", hair: "#15110f", tall: 0.97, wide: 1, bend: GROOVE.bend }, home: 1, each: GROOVE.step, wait4: () => GROOVE.dressed, name: "the dancing guy", from: 9, to: 23, spots: [{ n: "college dropout", ...GROOVE.SPOT }],
       bits: [
         ["best day of my life.", "yesterday was too."],
         ["i'm not late for anything.", "this is where i was going."],
@@ -106,7 +105,10 @@ const FANS = (() => {
         ["you can dance in a car, you know.", "i can see your shoulders. go on."],
         ["they named it college dropout.", "so i teach out here. it's free."],
         ["eight batteries.", "only bill i like paying."],
-        ["it's a hundred and two out here.", "a hundred and nine with the spins."],
+        ["it's a hundred and two out here.", "a hundred and nine in the suit."],
+        ["yes, all year.", "somebody's got to stay ready."],
+        ["the other guy works one night.", "i'm out here every day."],
+        ["i don't sell couches.", "i just make you look over here."],
         ["bad day? stand right there.", "ok. now move your left foot. see?"],
       ],
     },
@@ -167,7 +169,7 @@ const FANS = (() => {
   }
   function run(F, dt, look) {
     F.rest -= dt; if (look) {
-      const s = near(F.spots), d = Math.hypot(camX - s.x, camY - s.y), open = (env.hour > F.from && env.hour < F.to || env.hour < F.to - 24) && !(env.flood > 0.15), unseen = q => jump > 0 || NPC.hiddenSpot(q.x, q.y, 3);
+      const s = near(F.spots), d = Math.hypot(camX - s.x, camY - s.y), open = (!F.wait4 || F.wait4()) && (env.hour > F.from && env.hour < F.to || env.hour < F.to - 24) && !(env.flood > 0.15), unseen = q => jump > 0 || NPC.farSpot(q.x, q.y, 3);
       if (F.p) { const away = Math.hypot(camX - F.s.x, camY - F.s.y); if (away > 260 || (!here(F) || !open || F.s !== s) && away > (here(F) && !open ? 0 : 60) && unseen(F.p)) drop(F); }
       if (!F.p && open && d < 200 && unseen(s)) stand(F, s);
     }
@@ -180,5 +182,6 @@ const FANS = (() => {
     const q = F.play.l[F.play.i], long = 1.7 + q.length * 0.045; if (HUD.chat(!F.play.i && F.name ? `${F.name}: "${q}"` : `"${q}"`, long + 0.3)) { F.play.i++; F.play.t = long; }
   }
   hooks.step.push(dt => { jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; const off = DEMO.on || STRESS.on, look = (lookT -= dt) < 0 || jump > 0; if (look) lookT = 0.5; for (const k in ALL) if (off) drop(ALL[k]); else run(ALL[k], dt, look); });
-  return { ALL, KINDS: Object.keys(MAKE), init, put, seen, clear() { for (const k in meshes) meshes[k].count = 0; }, done(f) { for (const k in meshes) f(meshes[k]); } };
+  // now() is for somebody whose clothes just got here. they can show up even if you're already looking at their spot
+  return { ALL, KINDS: Object.keys(MAKE), init, put, seen, now() { jump = 0.5; }, clear() { for (const k in meshes) meshes[k].count = 0; }, done(f) { for (const k in meshes) f(meshes[k]); } };
 })();
