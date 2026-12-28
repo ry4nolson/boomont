@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 28, 2026
 
+- you can pick a race when you make your own character. white, black, hispanic, asian, south asian or middle eastern, on any body, in any clothes. it used to be whatever face came with the outfit.
 - people get in their cars and leave now. they walk out of the store, open the door, back out and drive off. other people pull in, park and go shopping. it used to be they'd get in and just sit there. you get in with a real door too, whichever one's closer, and if you're stealing it the driver bails out the other side.
 - the rat rod's a convertible now. hold lights on a phone (it's under "more"), hold b on a controller, or hit k. it folds up behind the seats, works while you're driving, and stays how you left it.
 - trucks got out of hand. there's one so jacked up it comes with a ladder, and there's the f409: four doors and a twelve foot bed, longer than some apartments. both are driving around town and you can take either one. there's a white f409 parked at NotOK, out front by the cows. the muddy one with the snorkel's out in traffic now too.
