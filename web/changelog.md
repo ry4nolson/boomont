@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 28, 2026
 
+- there's a pool hall on college dropout, between avalanche and glenfail. it's 13 break, it used to be ditches, and the roof's a pool table. walk in and you can play for real: eight ball, three regulars from easy to mean, a friend sitting next to you, or just you. on a phone you drag to aim, pull the cue back and let go. with cops and missions on they pay up when they lose.
 - cars quit bunnyhopping. hit a curb and the wheels go up and over it while the car rides on its springs, instead of the whole thing jumping in the air. real jumps still jump.
 
 ## december 27, 2026
