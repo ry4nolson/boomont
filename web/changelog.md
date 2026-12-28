@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 28, 2026
+
+- cars quit bunnyhopping. hit a curb and the wheels go up and over it while the car rides on its springs, instead of the whole thing jumping in the air. real jumps still jump.
+
 ## december 27, 2026
 
 - 11th hour drag is back. it's the car show, in the big empty lot on 11th hour between i-10 and calder, 7 at night to 1. hoods up, lawn chairs out, a judge, and two guys who can't leave the street alone. burnouts work everywhere now: stop, hold slide and give it gas (on a phone just hold slide), then steer for donuts. do it in front of everybody and they pass a hat.

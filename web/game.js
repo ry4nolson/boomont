@@ -38,23 +38,27 @@ const GAME = (() => {
   });
 
   // ---------------------------------------------------------------- driving
-  // curbs. each wheel finds out how high the ground is, and the car rides on top of that on its springs. hit one with some speed and it hops. come off one and it drops.
-  // it costs a little speed and nothing else: no damage, no tug on the wheel. v.hop is how far up the car is because of it, v.kn and v.kt are the lean. true if it's up on a walk
-  const TIRES = [[0.32, 0.42], [0.32, -0.42], [-0.32, 0.42], [-0.32, -0.42]];
+  // curbs. each wheel finds out how high the ground is and stays on it, and the body rides over them on springs. hit one fast and the wheels go up into the fenders, the body comes up a little late and settles.
+  // it doesn't leave the ground. that's what ramps are for (v.air). a curb costs a little speed and nothing else: no damage, no tug on the wheel.
+  // v.hop is how far up the body is because of it, v.kn and v.kt are the lean, v.ride is how far each wheel is from where it'd be sitting still (up is plus), for the drawing. true if it's up on a walk
+  const TIRES = [[0.32, 0.42], [0.32, -0.42], [-0.32, 0.42], [-0.32, -0.42]], TRAVEL = 0.1;
   function curbs(v, vf, dt) {
-    const w = v.kw || (v.kw = [0, 0, 0, 0]), [fx, fy] = fwd(v.a), was = v.hop || 0, high = v.z > 0.5 || v.sinking; let m = 0, up = 0; const s = Math.abs(vf);
-    for (let i = 0; i < 4; i++) { const [f, r] = TIRES[i], x = v.x + fx * f * v.len - fy * r * v.wid, y = v.y + fy * f * v.len + fx * r * v.wid, h = high ? 0 : kerbAt(x, y) * CURB; if (h - w[i] > 0.06) up++; w[i] = h; m += h / 4; }
-    let b = was, u = v.hv || 0;
-    if (v.air) { b += (m - b) * Math.min(1, dt * 10); u = 0; }
-    else {
-      if (up) { u = Math.max(u, Math.min(2.7, 0.7 + s * 0.065)); }
-      if (b > m + 0.012) { u -= 15 * dt; b += u * dt; if (b <= m) { if (u < -0.8) { v.squash = Math.max(v.squash || 0, Math.min(0.07, -u * 0.03)); if (v === car) { shake = Math.max(shake, Math.min(1.5, -u * 0.8)); SFX.bump(v.x, v.y, -u); } } b = m; u = 0; } }
-      else { b += Math.max(u, (m - b) * 16) * dt; if (b > m && u < 0.3) { b = m; u = 0; } else u -= 15 * dt; if (u < 0) u = 0; }
-      if (up && v === car && s > 1.5) { shake = Math.max(shake, Math.min(1.4, 0.4 + s * 0.04)); SFX.bump(v.x, v.y, 0.8 + s * 0.09); }
+    const w = v.kw || (v.kw = [0, 0, 0, 0]), g = v.kg || (v.kg = [0, 0, 0, 0]), [fx, fy] = fwd(v.a), high = v.z > 0.5 || v.sinking, s = Math.abs(vf); let m = 0, up = 0;
+    for (let i = 0; i < 4; i++) {
+      const [f, r] = TIRES[i], x = v.x + fx * f * v.len - fy * r * v.wid, y = v.y + fy * f * v.len + fx * r * v.wid, h = high ? 0 : kerbAt(x, y) * CURB, d = h - w[i]; if (h - g[i] > 0.06) up++; g[i] = h;
+      w[i] += d > 0 ? Math.min(d, (1.5 + s * 0.7) * dt) : Math.max(d, -3 * dt); m += w[i] / 4;      // a round tire rolls up the lip, and it takes a second to fall off one
     }
-    if (!(m || b > 1e-4)) b = u = 0; v.hop = b; v.hv = Math.abs(b - m) > 0.004 || u ? u || 0.01 : 0;
-    const fly = clamp(1 - (b - m) * 5, 0.25, 1); v.kn = v.air ? 0 : Math.atan((w[0] + w[1] - w[2] - w[3]) / 2 / (0.64 * v.len)) * fly; v.kt = v.air ? 0 : Math.atan((w[0] + w[2] - w[1] - w[3]) / 2 / (0.84 * v.wid)) * fly;
+    // the springs. two wheels have hardly any, there's nothing drawn separate on those
+    const K = v.spec.bike ? 26 : 15, n = Math.ceil(dt / 0.01), h = dt / n; let b = v.hop || 0, u = v.hv || 0; for (let i = 0; i < n; i++) { u += ((m - b) * K * K - u * K * 1.15) * h; b += u * h; }
+    if (Math.abs(b - m) < 0.001 && Math.abs(u) < 0.02) { b = m; u = 0; } v.hop = b; v.hv = u;
+    if (up && !v.air && v === car && s > 1.5) { shake = Math.max(shake, Math.min(1.4, 0.4 + s * 0.04)); SFX.bump(v.x, v.y, 0.8 + s * 0.09); }
+    v.kn = v.air ? 0 : Math.atan((w[0] + w[1] - w[2] - w[3]) / 2 / (0.64 * v.len)); v.kt = v.air ? 0 : Math.atan((w[0] + w[2] - w[1] - w[3]) / 2 / (0.84 * v.wid));
     v.ks = up && s > 2 && !v.air ? 0.985 ** up : 1; return m > CURB * 0.4;
+  }
+  // where that leaves each wheel. the body's already leaning some, so that comes off first. in the air they hang, and when it lands hard the body comes down on them
+  function springs(v, k, over) {
+    if (v.spec.bike) return; const R = v.ride || (v.ride = [0, 0, 0, 0]), hang = v.air ? Math.min(0.07, Math.max(0, over)) : 0; v.leanN = (v.leanN || 0) + (v.kn - (v.leanN || 0)) * k; v.leanT = (v.leanT || 0) + (v.kt - (v.leanT || 0)) * k;
+    for (let i = 0; i < 4; i++) { const [f, r] = TIRES[i]; R[i] = clamp(v.kw[i] - v.hop - v.leanN * f * v.len - v.leanT * r * v.wid + (v.squash || 0) - hang, -TRAVEL, TRAVEL); }
   }
   // how high the road is under the middle of the two axles, and which way that points the nose. where two roads overlap one can sit a foot higher, so an axle only counts another road if it lines up with this one
   function axles(v, z0, rise) {
@@ -77,7 +81,7 @@ const GAME = (() => {
       if (!bank && (g.z > 0.02 || v.z > 0.02 || g.road && g.road.z)) { const f = axles(v, g.z, Math.tan(noseG)); v.z += clamp(climb, -6, 6) * dt; v.z += (f[0] - v.z) * Math.min(1, dt * 14); lift = Math.atan(f[1]); } else v.z += (g.z - v.z) * (bank ? 1 : Math.min(1, dt * 14)); v.vz = 0;
     }
     v.climb = v.air || !bank ? 0 : climb; v.squash = (v.squash || 0) * Math.exp(-dt * 7);
-    { const up = v.air ? Math.atan2(v.vz, Math.max(8, Math.abs(vf))) * 0.7 : lift === null ? noseG : lift, tip = v.air ? 0 : tipG, k = Math.min(1, dt * (v.air ? 3 : 14)); v.nose = (v.nose || 0) + (up + v.kn - (v.nose || 0)) * k; v.tip = (v.tip || 0) + ((sp.bike ? 0.15 : 1) * (tip + v.kt) - (v.tip || 0)) * k; }
+    { const up = v.air ? Math.atan2(v.vz, Math.max(8, Math.abs(vf))) * 0.7 : lift === null ? noseG : lift, tip = v.air ? 0 : tipG, k = Math.min(1, dt * (v.air ? 3 : 14)); v.nose = (v.nose || 0) + (up + v.kn - (v.nose || 0)) * k; v.tip = (v.tip || 0) + ((sp.bike ? 0.15 : 1) * (tip + v.kt) - (v.tip || 0)) * k; springs(v, k, v.z - g.z); }
     if (!grip || sp.tracks) hb = false; if (!grip) gas = 0;
     if (!v.sinking && !v.air && sinksAt(v.x, v.y, v.z)) { v.sinking = 0.01; SFX.splash(v.x, v.y); for (let i = 0; i < 14; i++) R3.puff({ x: v.x, y: v.y, z: 0.2, vx: rand(-4, 4), vy: rand(-4, 4), vz: rand(2, 7), life: 0.9, size: 0.4, grow: 1, r: 0.7, g: 0.78, b: 0.82, a: 0.6, grav: 12 }); }
     const top = (mud ? 25 : off ? 34 : road && road.c <= 1 ? sp.top * 1.08 : sp.top) * flood * (v.boost || 1), most = sp.tracks ? Math.min(top, sp.top) : top;
