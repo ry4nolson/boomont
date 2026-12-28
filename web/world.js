@@ -483,11 +483,11 @@ const WORLD = (() => {
       if (b && nm in SPOTS.LOOK && !b.lm) { b.lm = nm; b.lmAt = [p.x, p.y]; } if (strip) { b.signs = (b.signs || 0) + 1; b.sells = b.signs > 1 ? undefined : SELLS(p.k); } if (b && b.signed && !strip) continue; if (b && !strip) { b.signed = 1; b.sells = SELLS(p.k); }
       p.sign = nm; if (strip) add(nm, p.x, p.y, { cx: p.x, cy: p.y, h: b.h, bb: [0, 0, nm in SPOTS.LOOK ? 22 : 15] }, 15); else add(nm, p.x, p.y, b, nm in SPOTS.LOOK ? SPOTS.LOOK[nm][3] : 15);
     }
-    if (!m.id) { for (const k in BRAWL.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); BRAWL.rows = signRow; for (const k in INK.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); INK.rows = signRow; INK.doors(); } else if (signRow.size) { on.n = across(signRow.size, 4, 85); on.h = tall(Math.ceil(signRow.size / on.n), 85); }
+    if (!m.id) { for (const k in BRAWL.ROWS) if (signRow.size < 96) signRow.set(k, signRow.size); BRAWL.rows = signRow; for (const k of INK.PACK) if (signRow.size < 96) signRow.set(k, signRow.size); INK.rows = signRow; INK.doors(); } else if (signRow.size) { on.n = across(signRow.size, 4, 85); on.h = tall(Math.ceil(signRow.size / on.n), 85); }
     const c = m.id && !signRow.size ? null : TEX.canvas(on.n * 512, on.h, (g, W) => {
       g.textAlign = "center"; g.textBaseline = "middle";
       for (const [nm, i] of signRow) {
-        if (BRAWL.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85) || INK.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85)) continue; const x = (i % on.n) * 512, y = Math.floor(i / on.n) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
+        if (BRAWL.paint(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85) || INK.spare(g, nm, (i % 4) * 512, Math.floor(i / 4) * 85)) continue; const x = (i % on.n) * 512, y = Math.floor(i / on.n) * 85, L = SPOTS.LOOK[nm] || SPOTS.PAINT[nm], col = L ? L[0] : SIGN_COL[hashS(nm) % SIGN_COL.length], light = col === "#d9b21c";
         g.fillStyle = L ? L[2] : "#e9e4d6"; g.fillRect(x + 2, y + 2, 508, 81); g.fillStyle = col; g.fillRect(x + 8, y + 7, 496, 71);
         let fs = 68; g.font = `800 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; while (TEX.nameWide(g, nm, fs) > 470) g.font = `800 ${--fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
         if (nm === "HELL") {                     // flames up from the bottom
@@ -515,6 +515,7 @@ const WORLD = (() => {
   { const t = tex(RANGE.sheet()); t.wrapS = THREE.ClampToEdgeWrapping; mats.range = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { fade: 1 }); tw.range = [1, 1]; }
   { const t = tex(HYDRANT.sheet()); t.wrapS = THREE.ClampToEdgeWrapping; mats.hydrant = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.38 }), { fade: 1 }); tw.hydrant = [1, 1]; }
   { const t = tex(FLICKS.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.flicks = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.flicks = [1, 1]; }
+  { const t = tex(INK.signs()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.inked = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.inked = [1, 1]; }
   { const t = tex(BADISONS.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.badisons = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.badisons = [1, 1]; }
   { const t = tex(TRUCKS.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.trucks = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.trucks = [1, 1]; }
   { const t = tex(BUTTSKIN.sheet()); t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; mats.buttskin = patch(new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.6 }), { sign: 0.8 }); tw.buttskin = [1, 1]; }
@@ -855,7 +856,7 @@ const WORLD = (() => {
   }
 
   // ---------------------------------------------------------------- building and dropping blocks
-  const WETS = new Set(["siding", "clad", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "sign2", "bookem", "dudds", "lockedup", "brutus", "eleventh", "awful", "bumholds", "tornado", "lettering", "flicks", "badisons", "buttskin", "trucks", "beard", "flags", "range", "kit", "kit2", "kit3", "blade"]);      // what shows up in a wet street
+  const WETS = new Set(["siding", "clad", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "sign2", "bookem", "dudds", "lockedup", "brutus", "eleventh", "awful", "bumholds", "tornado", "lettering", "flicks", "badisons", "buttskin", "trucks", "inked", "beard", "flags", "range", "kit", "kit2", "kit3", "blade"]);      // what shows up in a wet street
   const SHADOW = new Set(["shingle", "gravel", "metal", "siding", "clad", "brick", "stucco", "awning", "block", "office", "corrugated", "stone", "apartment", "sign", "concrete", "tarp", "kit", "blade", "concreteUp", "bookemd"]);
   function* flush(list) {
     for (const k in out) {

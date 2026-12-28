@@ -805,15 +805,16 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 
 ## tattoo shops
 
-`web/ink.js`. three of them, made up names, in buildings that were already on the map with nothing in them: **spell chek tatoos** on felon, **hold still tattoo** on libre in old town, **that's permanent** on newish orleans downtown. walk up to the door on foot and it asks. left and right picks the drawing, up and down (or the buttons) picks where. $60 with cops and missions on, free without. the laser's $40.
+`web/ink.js`. four of them, made up names, in buildings that were already on the map with nothing in them: **spell chek tatoos** on felon, **hold still tattoo** on libre in old town, **that's permanent** on newish orleans downtown, **regretomania** on no parkin' at fanny pack, downtown. walk up to the door on foot and it asks. left and right picks the drawing, up and down (or the buttons) picks where. $60 with cops and missions on, free without. the laser's $40.
 
 - what you get goes in `SAVE.ink`, one list for each person you can be, and friends see it.
-- the drawings are in `ART`, drawn by code, 100 tall. to add one: draw it there and put its name in a shop's `what`. the sheet's full (8 square, 6 wide), so make it bigger in `sheet` and `CELL` first.
+- the drawings are in `ART`, drawn by code, 100 tall. to add one: draw it there and put its name in a shop's `what`. the sheet has room for 12 square and 8 wide. it's got 10 and 8, so for another wide one make it bigger in `sheet`, `CELL` and `iCell` first.
 - a tattoo is a thin piece of that person's own skin with the drawing on it, cut out the first time it's needed. so it bends with them, works on everybody, and nobody's picture gets touched. on dark skin the black lines go light so you can read them.
 - it only offers spots that are bare skin. it looks at their picture to tell, and at the model for hair or a skirt hanging over it. `TAKEN` is for people who already have real ones there. ryan does, those don't get inked over.
 - arm, shoulder and hand ones show from the driver's seat too (`tats` in cockpit.js). none of them show past about 34 meters.
-- the signs use spare rows in the wall sign picture, so the shops cost nothing in picture memory. the sheet of drawings doesn't get made till somebody's got one.
-- `node tools/inkcheck.js`, 15 seconds. picture: plans/tattoos.jpg
+- the names over the doors are in the wall sign picture with everybody else's. the drawings in the windows, the boards and the roof signs are on their own small one (`signs`), because the big one only holds 96 and it was full. anything past 96 just doesn't show up. on a phone there's no memory for a second picture, so they go in the last few empty rows of the big one at half size (`PACK`), and only get their own if those run out.
+- on the map they're a heart that says mom (`mom` in hud.js). the word shows up when there's room to read it. the website map gets a plain heart. the sheet of drawings doesn't get made till somebody's got one.
+- `node tools/inkcheck.js`, 15 seconds. pictures: plans/tattoos.jpg, plans/regretomania.jpg
 
 ## essential oils
 

@@ -4,7 +4,7 @@
 {
   const $ = id => document.getElementById(id), HERE = document.currentScript.src, clamp = (v, a, b) => v < a ? a : v > b ? b : v, calm = matchMedia("(prefers-reduced-motion: reduce)");
   const FONT = '"Barlow Condensed", "Arial Narrow", sans-serif', ROAD = ["#ffb35c", "#f0a65a", "#cfc7b4", "#bdb6a6", "#a9a498", "#c08c56", "#807d76", "#55534d"], THICK = [3.2, 2.8, 2.3, 1.9, 1.6, 1.3, 0.9, 0.5];      // the same colors as the map in the game
-  const KIND = { food: ["#ff8f4a", "food"], wash: ["#5fd4ec", "car wash"], spray: ["#5fd08a", "paint and body"], booth: ["#ff6fae", "photo booth"], hoops: ["#ff9a3c", "hoops"], fight: ["#e8563a", "a bar. mind the parking lot"], ink: ["#58c7a0", "tattoos"], show: ["#9d86ff", "live music"], movie: ["#ff6a5c", "movies"], fair: ["#ffc83a", "the fair"], pawn: ["#7db7ff", "guns"] };
+  const KIND = { food: ["#ff8f4a", "food"], wash: ["#5fd4ec", "car wash"], spray: ["#5fd08a", "paint and body"], booth: ["#ff6fae", "photo booth"], hoops: ["#ff9a3c", "hoops"], fight: ["#e8563a", "a bar. mind the parking lot"], ink: ["#e23a30", "tattoos"], show: ["#9d86ff", "live music"], movie: ["#ff6a5c", "movies"], fair: ["#ffc83a", "the fair"], pawn: ["#7db7ff", "guns"] };
   const HELL = typeof Path2D === "function" && new Path2D("M0 0h15v71h-15zM35 0h15v71h-15zM14 28.8h22v13.5h-22zM60 0h15v71h-15zM74 0h36v13.5h-36zM74 28.8h31v13.5h-31zM74 57.5h36v13.5h-36zM120 0h15v30.9h-15zM134 19.9h32.5v11h-32.5zM120 40.1h15v30.9h-15zM134 60h36v11h-36z");      // same shape as the sign on the front page
 
   // ---------------------------------------------------------------- getting it
@@ -67,11 +67,13 @@
     return { s, marks: out, towns, put: [...put, ...dots] };
   }
   // a color off its own sign that shows up on a dark map. white's the last pick, half of them have some
+  // the tattoo shops get a heart, same as on the map in the game. too small in here for it to say mom
+  const heart = (g, x, y, r) => { g.moveTo(x, y + r); g.bezierCurveTo(x - r * 1.7, y - r * 0.1, x - r * 0.9, y - r * 1.5, x, y - r * 0.5); g.bezierCurveTo(x + r * 0.9, y - r * 1.5, x + r * 1.7, y - r * 0.1, x, y + r); g.closePath(); };
   const bright = h => { const v = parseInt(h.slice(1), 16); return (v >> 16) * 0.3 + (v >> 8 & 255) * 0.59 + (v & 255) * 0.11; }, colorOf = p => p.kind && KIND[p.kind] ? KIND[p.kind][0] : (p.look && [p.look[1], p.look[0], p.look[2]].find(h => h && bright(h) > 62 && bright(h) < 235)) || "#ffe2b0";
   function names(g, L, v, W, H, d, picked) {
     const X = W / 2 - v.x * v.s, Y = H / 2 - v.y * v.s; g.setTransform(d, 0, 0, d, 0, 0); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
     for (const t of L.towns) { g.font = `italic 800 ${t.f}px ${FONT}`; g.globalAlpha = t.t.home ? 0.42 : 0.95; g.strokeStyle = "rgba(18,19,15,.8)"; g.lineWidth = t.f * 0.2; if (!t.t.home) g.strokeText(t.t.n, t.x + X, t.y + Y); g.fillStyle = "#f6f0e2"; g.fillText(t.t.n, t.x + X, t.y + Y); } g.globalAlpha = 1;
-    for (const o of [...L.marks].reverse()) { const x = o.x + X, y = o.y + Y; if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; g.beginPath(); g.arc(x, y, o.r, 0, 7); g.fillStyle = colorOf(o.p); g.fill(); g.lineWidth = o.p === picked ? 3 : 1.5; g.strokeStyle = o.p === picked ? "#fff" : "rgba(0,0,0,.75)"; g.stroke(); }
+    for (const o of [...L.marks].reverse()) { const x = o.x + X, y = o.y + Y; if (x < -20 || y < -20 || x > W + 20 || y > H + 20) continue; g.beginPath(); if (o.p.kind === "ink") heart(g, x, y, o.r * 1.35); else g.arc(x, y, o.r, 0, 7); g.fillStyle = colorOf(o.p); g.fill(); g.lineWidth = o.p === picked ? 3 : 1.5; g.strokeStyle = o.p === picked ? "#fff" : "rgba(0,0,0,.75)"; g.stroke(); }
     for (const o of L.marks) {
       if (!o.box) continue; const x = o.box[0] + X, y = o.box[1] + Y, [, , w, h] = o.box, f = o.f; if (x > W || y > H || x + w < 0 || y + h < 0) continue; const k = o.p.look && o.p.look.length ? o.p.look : ["#2b2723", "#ffe2b0", "#5a5348"]; g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(x - 1.5, y - 1.5, w + 3, h + 3); g.fillStyle = k[0]; g.fillRect(x, y, w, h); g.fillStyle = k[1];
       if (o.p.n === "HELL" && HELL) { const z = f * 1.05 / 71; g.save(); g.translate(x + f * 0.45, y + (h - f * 1.05) / 2); g.scale(z, z); g.fill(HELL); g.restore(); } else { g.font = `800 ${f}px ${FONT}`; g.fillText(o.p.n, x + w / 2, y + h / 2 + f * 0.05); }
