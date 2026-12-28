@@ -149,6 +149,8 @@ one file that never showed up used to leave you on the black screen forever, wit
 
 `node tools/loadcheck.js` breaks it all of those ways, about two minutes.
 
+**half a screen.** the picture goes by the size of the box it sits in (`#gl`), not by `innerWidth`. turn an iphone, or open the game in an app that slides it up, and the page can say "resize" while the numbers are still the old ones, with nothing after that to fix it. `node tools/turncheck.js` turns a phone with late numbers, about 20 seconds.
+
 ## how to help
 
 found something broken? open an issue. say where you were (the street name on the screen is enough) and add a screenshot.
