@@ -63,7 +63,7 @@ const DEMO = (() => {
   }
 
   // ---------------------------------------------------------------- running it
-  const KEEP = ["frozen", "hour", "forced", "cloudy", "rain", "wet", "flood", "floodTo", "trafficMul", "flash", "grey", "hurt", "camMode"], POSE = ["x", "y", "z", "a", "vx", "vy", "hp", "hidden", "down", "pose"];
+  const KEEP = ["frozen", "hour", "forced", "cloudy", "rain", "wet", "flood", "floodTo", "pool", "poolTo", "trafficMul", "flash", "grey", "hurt", "camMode"], POSE = ["x", "y", "z", "a", "vx", "vy", "hp", "hidden", "down", "pose"];
   // called every frame the title's up
   function idle(dt) { if (off || document.hidden || !(CREW.pets.length || still > WAIT + 15)) return; if ((still += dt) > WAIT) start(); }
   function start() {
