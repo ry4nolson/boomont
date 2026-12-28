@@ -50,6 +50,13 @@ const FOLK = (() => {
   function officer(p) { if (p.swat) return "swat"; if (!p.who || p.who !== "cop" && !find(p.who)) { const l = ["cop", ...beat]; p.who = l[Math.floor(Math.random() * l.length)]; } return p.who; }
   // another cut of the same person (crop.js): same picture, same everything, different corners
   function like(P, g) { const o = P.m[0], m = R3.inst(g, o.material, 16, [["iRow", 4], ["iShirt", 3], ["iPants", 3], ["iHair", 3], ["iHat", 3]]); m.customDepthMaterial = o.customDepthMaterial; m.count = 0; meshes.push(m); return m; }
+  // and that one's gone again (fine.js)
+  function toss(m) { const i = meshes.indexOf(m); if (i < 0) return; meshes.splice(i, 1); m.parent.remove(m); m.geometry.dispose(); m.dispose(); }
+  // the full size picture for one person at a time. phones load everybody's at half (fine.js)
+  let crisp = null; async function sharp(P) {
+    if (crisp && crisp.P === P || P.one || P.many || !matchMedia("(pointer: coarse)").matches) return; const job = crisp, c = crisp = { P, was: P.m[0].material.map.image }, set = (P, img) => { const t = P.m[0].material.map; t.dispose(); t.image = img; t.needsUpdate = true; }; if (job && job.on) set(job.P, job.was);
+    try { const img = await pic(`p/people-${P.name}.webp`, 1); if (crisp !== c) return; set(P, img); c.on = 1; } catch (e) { if (crisp === c) crisp = null; }
+  }
   function drop(n) { const p = find(n); if (!p) return; SUIT.drop(p); data.people.splice(data.people.indexOf(p), 1); for (const m of p.m) { meshes.splice(meshes.indexOf(m), 1); m.parent.remove(m); m.geometry.dispose(); m.dispose(); } const t = p.m[0].material; t.map.dispose(); t.dispose(); }
   // ---------------------------------------------------------------- drawing them
   const VERT = `
@@ -158,7 +165,8 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     if (want !== a.clip) { if (a.clip === "die" && !(p.sinking || p.lift)) a.up_ = 1e-3; if (want === "die") a.up_ = 0; if (a.clip) { if (!(a.up_ > 1e-3)) { a.from.set(a.q); a.fh = [...a.h]; } a.mix = a.up_ ? 1 : 0; } const g = GAIT[want] && GAIT[a.clip]; if (a.clip === "swim") a.t = 0; a.t = g ? a.t / clips[a.clip].dur * clips[want].dur : want === "die" ? p.ko === undefined ? 0 : 0.5 : a.seed * clips[want].dur; a.clip = want; }
     a.t += dt * (want === "die" && p.ko !== undefined && a.t < 1 ? 1.25 : GAIT[want] ? clamp(a.v / GAIT[want] / person.leg, 0.5, 1.7) : 1); if (a.mix < 1) a.mix = Math.min(1, a.mix + dt * (want === "die" ? 9 : 5));
     if (want === "idle" || want === "talk") {
-      if ((a.shift = (a.shift ?? 0) - dt) < 0) { if (a.shift > -1 && a.lean !== undefined && a.mix >= 1) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } a.shift = 7 + Math.random() * 14; a.lean = (a.lean > 0 ? -1 : 1) * (0.6 + Math.random() * 0.4); const r = Math.random(); a.way = p.isPlayer || p.push || p.smoke ? 0 : r < 0.5 ? 0 : r < 0.68 ? 1 : r < 0.84 ? 2 : 3; }
+      if ((a.shift = (a.shift ?? 0) - dt) < 0) { if (a.shift > -1 && a.lean !== undefined && a.mix >= 1) { a.from.set(a.q); a.fh = [...a.h]; a.mix = 0; } a.shift = 7 + Math.random() * 14; a.lean = (a.lean > 0 ? -1 : 1) * (0.6 + Math.random() * 0.4); const r = Math.random(); a.way = p.isPlayer || p.push || p.smoke ? 0 : r < 0.5 ? 0 : r < 0.68 ? 1 : r < 0.84 ? p.mk ? 3 : 2 : 3; }      // crossed arms bunch up at the shoulder, and people look close at the ones they made
+     
       hT[0] = hT[1] = hT[2] = 0; const busy = p.bend || p.gun || p.stance || p.jolt !== undefined || p.pose || p.pet; stand(a, p.bend || p.alien ? null : person, want === "idle" && !busy); if (want === "talk") sample("talk", a.t, T, null, true, ARMS, 0.7); } else { sample(want, a.t, T, hT, want !== "die"); perk(want); } const ps = p.pose || 0;
     if (!p.down) {
       if (ps >= 3 || p.jolt !== undefined || p.won > 0) ;      // fists.js has it, down below
@@ -289,7 +297,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   const HV = new THREE.Vector3();
   function draw(list, place, hex, done, cam, low) {
     if (BIKES.lids) BIKES.lids.count = BIKES.shells.count = 0; HELD.clear(); PURSE.clear(); SKATES.clear(); FANS.clear(); INK.clear(); SUIT.clear(); PARTS.clear();
-    tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { p.body.up = footing(p.x, p.y, p.z || 0, p.walk || p.isPlayer ? 0.075 : 0.055); p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick
+    tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { p.body.up = PICK.up && !TOWNS.start ? -0.05 : footing(p.x, p.y, p.z || 0, p.walk || p.isPlayer ? 0.075 : 0.055); p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick. the lot everybody lines up in isn't, and you're close enough there to see them float
     for (const p of env.pets || []) if (!p.hidden && (tick & 7) === 0) p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0;
     const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now; lending(cam.x, cam.z, dt); police(list, dt);
     // how far down in the river they are. people are in it to the shoulders, or laid out along the top when they're swimming, a pet to the top of its back, and whoever's riding one goes down with it
@@ -297,7 +305,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     for (const p of list) {
       if (row >= MAX - 4) break; if (p.hidden) continue; const name = who(p), P = look(name); P.leg = P.leg || P.J[1] / data.hips;
       const a = flesh(p, name, P);
-      pose(p, a, dt, P); if (PURSE.has(name)) PURSE.grip(p, a.q); solve(row, P, a.q, a.h); if (P.tail) { const w = dt > 0 ? clamp(angDiff(p.a, a.yaw ?? p.a) / dt, -9, 9) : 0; a.yaw = p.a; tail(row, P, a, dt, a.v, w, a.q); } const off = Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)), far = low && !(p.isPlayer && INK.on || PICK.up && off < 7) || off > 34, suit = SUIT.worn(p), m = suit ? SUIT.body(P, far ? 1 : 0) : CROP.body(p, P) || P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
+      pose(p, a, dt, P); if (PURSE.has(name)) PURSE.grip(p, a.q); solve(row, P, a.q, a.h); if (P.tail) { const w = dt > 0 ? clamp(angDiff(p.a, a.yaw ?? p.a) / dt, -9, 9) : 0; a.yaw = p.a; tail(row, P, a, dt, a.v, w, a.q); } const off = Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)), far = low && !p.isPlayer && off > (PICK.up ? 12 : 9) || off > 34, fine = p.mk && (p.isPlayer || PICK.up) && off < 14, suit = SUIT.worn(p), top = !suit && CROP.body(p, P), m = suit ? SUIT.body(P, far ? 1 : 0) : fine && !far && !(p.isPlayer && INK.any()) ? FINE.body(P, top || P.m[0]) : top || P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++;
       const flat = p.perch ? 0 : a.flat || 0, st = p.perch ? p.seat : -0.95 * flat, on = p.perch ? p.steed || GAME.S.mount : null, sink = deep(p, on ? CREW.size(on) * on.k.back * 0.62 : lerp(1.34 * (p.tall || 1), 0.3, flat)); const tip = on && on.tilt || 0, hi = p.perch ? p.perch + on.bob : 0, over = Math.sin(tip) * hi; place(m, n, p.x + Math.sin(p.a) * st + Math.cos(p.a) * over, p.y - Math.cos(p.a) * st + Math.sin(p.a) * over, (p.z || 0) + hi * Math.cos(tip) - sink + (p.hop || 0) + (a.lift += (a.up - a.lift) * Math.min(1, dt * 14)), p.a + Math.PI, 1.33 * flat, tip, 1.08, p.tall || 1, 1 + ((p.wide || 1) - 1) * 0.35); if ((p.isPlayer || p.ink) && !suit && (!far || low)) INK.wear(p, P, name, m, n, row, buf, far ? 1 : 0); if (p.dog) { m.getMatrixAt(n, CM); HV.set(Pw[45], Pw[46], Pw[47]).applyMatrix4(CM); DOGS.hold(p.dog, HV.x, HV.z, HV.y); } const A = m.A; if ((p.prop || p.gun) && !p.perch && !(p.prop === "comb" && SUIT.lost(p, P))) { m.getMatrixAt(n, CM); HELD.put(p.prop || p.gun, P, clips.aim.q.subarray(56, 60), CM, buf, row * W * 4); } if (PURSE.has(name) && !p.perch && !a.flat) { m.getMatrixAt(n, CM); PURSE.put(p, P, CM, buf, row * W * 4); } if (p.skates && !p.perch && !a.flat) { m.getMatrixAt(n, CM); SKATES.put(p, P, CM, buf, row * W * 4); } if (p.gear && !p.perch && !suit) { m.getMatrixAt(n, CM); FANS.put(p, CM, buf, row * W * 4); } A.iRow.setXY(n, row, 0); tint(A, n, p, a, hex, P); if (p.mk) PARTS.wear(p, m, n, buf, row * W * 4 + 60, far ? 1 : 0, hex, suit); const own = row; if (suit) row += SUIT.wear(P, m, n, row, buf, far); if (p.prop === "comb" && !p.perch) fold(own, P, 14, 15); else if (!suit && a.fist && a.fist.k > 0.5 && !p.perch) { m.getMatrixAt(n, CM); if (HELD.fists(P, CM, buf, own * W * 4, p.mk && LOOKS.palm(p.mk))) { fold(own, P, 14, 15); fold(own, P, 9, P.tail ? 19 : 10); } } row++;
     }
     row = drivers(row, hex, cam, dt);
@@ -307,5 +315,5 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     }
     for (const m of meshes) done(m); if (BIKES.lids) { done(BIKES.lids); done(BIKES.shells); } HELD.done(done); PURSE.done(done); SKATES.done(done); FANS.done(done); INK.finish(done); SUIT.finish(done); PARTS.done(done); tex.needsUpdate = true;
   }
-  return { load, init, draw, find, add, lend, get, like, has: n => !!data && !!find(n), hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
+  return { load, init, draw, find, add, lend, get, like, toss, sharp, has: n => !!data && !!find(n), hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
 })();

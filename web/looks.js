@@ -54,14 +54,15 @@ vAdd = vec3(0.); if (iRow.w > 1.5) { vec3 q = floor(mod(vec3(iRow.z, iRow.z / 25
   }
   // which bits of a meshy head are hair. up is over their eyes, z is ahead of them (meters), s is how bright the picture is there. 1 hair, 2 skin the color check missed, 0 neither
   const LOCK = {
-    gym: (x, up, z, s) => up > -0.13 && s < 330, polo: (x, up, z, s) => up > -0.09 && s < 480 && (up > 0.04 || z < -0.02 || up < -0.04), tank: (x, up, z, s) => s < 260 && (up > -0.06 || z < -0.13),
+    gym: (x, up, z, s) => up > -0.13 && s < 330 && !(up > 0.006 && up < 0.036 && z > -0.045), polo: (x, up, z, s) => up > -0.09 && s < 480 && (up > 0.04 || z < -0.02 || up < -0.04), tank: (x, up, z, s) => s < 260 ? up > -0.06 || z < -0.13 : up > 0.02 && up < 0.075 && z > -0.06 ? 2 : 0,
     dad: (x, up, z, s) => up < 0.012 - 0.26 * (z + 0.05) && up > -0.13 && s < 330, jeans: (x, up) => up > -0.14,
     skirt: (x, up, z, s) => s < 290 ? up > -0.11 : z > -0.09 && up < -0.02 + 0.39 * (z + 0.073) ? 2 : 0,
   };
   const lin = v => Math.pow(v / 255, 2.2), N = 512;
-  function sort(P) {
-    if (P.sorted) return; P.sorted = 1; tones(P); const c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(P.m[0].material.map.image, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data, sum = [[], []];
-    for (const m of P.m) {
+  // only is a mesh fine.js cut up smaller. just its head gets asked again, so the edge of the hair follows the hair instead of whatever big triangle was there
+  function sort(P, only) {
+    if (P.sorted && !only) return; if (!only) { P.sorted = 1; tones(P); } const c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(P.m[0].material.map.image, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data, sum = [[], []];
+    for (const m of only ? [only] : P.m) {
       const A = m.geometry.attributes, K = A.gk.array, U = A.uv.array, I = A.skI.array, W = A.skW.array, X = m.geometry.index.array, n = K.length / 4, V = A.position.array, B = BODY.find(b => b.n === P.name), lock = LOCK[P.name], skin = new Float32Array(n), hair = new Float32Array(n), all = new Float32Array(n);
       const head = new Uint8Array(n); for (let i = 0; i < n; i++) { let w = 0; for (let k = 0; k < 4; k++) if (I[i * 4 + k] >= 3 && I[i * 4 + k] <= 5) w += W[i * 4 + k]; head[i] = w > 128; }
       if (!P.dye || !B) { for (let i = 0; i < n; i++) if (!K[i * 4] && U[i * 2] < 0.719 * 65535 && U[i * 2 + 1] > 0.5 * 65535) { K[i * 4 + 1] = 255; if (m === P.m[0]) tone(0, U[i * 2] / 65535, U[i * 2 + 1] / 65535); } else if (!K[i * 4] && head[i] && U[i * 2] > 0.79 * 65535 && U[i * 2 + 1] > 0.94 * 65535) K[i * 4 + 3] = 1;
@@ -69,13 +70,16 @@ vAdd = vec3(0.); if (iRow.w > 1.5) { vec3 q = floor(mod(vec3(iRow.z, iRow.z / 25
       // the meshy ones are one big patchwork, so ask the picture. three spots a triangle, a bit in from each corner
       for (let t = 0; t < X.length; t += 3) for (let e = 0; e < 3; e++) {
         const i = X[t + e], j = X[t + (e + 1) % 3], k = X[t + (e + 2) % 3], u = (U[i * 2] * 0.76 + (U[j * 2] + U[k * 2]) * 0.12) / 65535, v = (U[i * 2 + 1] * 0.76 + (U[j * 2 + 1] + U[k * 2 + 1]) * 0.12) / 65535, o = at(u, v), a = d[o + 3]; if (a > 235 || a < 170) continue;
-        const [r, gr, b] = [d[o], d[o + 1], d[o + 2]], s = r + gr + b, flesh = s > 130 && r / s > 0.395 && gr / s < 0.37, x = Math.abs(V[i * 3] / 12000), up = V[i * 3 + 1] / 12000 - B.head[0], z = V[i * 3 + 2] / 12000 - B.head[1], eye = z > -0.03 && x < 0.055 && Math.abs(up) < 0.013, fuzz = head[i] && up < -0.03 && up > -0.135 && x < 0.05 && z > -0.035 && (P.name === "polo" || P.name === "dad") && s < 340 && !(x < 0.024 && Math.abs(up + 0.066) < 0.005), is = fuzz ? 1 : flesh ? 2 : head[i] && !eye && lock ? +lock(x, up, z, s) : 0;
+        const [r, gr, b] = [d[o], d[o + 1], d[o + 2]], s = r + gr + b, flesh = s > 130 && r / s > 0.395 && gr / s < 0.37, x = Math.abs(V[i * 3] / 12000), up = V[i * 3 + 1] / 12000 - B.head[0], z = V[i * 3 + 2] / 12000 - B.head[1], side = V[i * 3] / 12000,
+          bangs = P.name === "jeans" && head[i] && up > (x > 0.072 ? 0 : 0.054 - 0.028 * Math.min(1, Math.max(0, (-side - 0.02) / 0.04))),      // hers are the color of skin. they hang lower on one side
+          eye = z > -0.03 && x < 0.055 && Math.abs(up) < 0.013, fuzz = head[i] && up < -0.03 && up > -0.135 && x < 0.05 && z > -0.035 && (P.name === "polo" || P.name === "dad") && s < 340 && !(x < 0.024 && Math.abs(up + 0.066) < 0.005), is = fuzz || bangs ? 1 : flesh ? 2 : head[i] && !eye && lock ? +lock(x, up, z, s) : 0;
         all[i]++; if (is === 2) skin[i]++; else if (is) hair[i]++; if (m === P.m[0] && is) tone(2 - is, u, v);
       }
-      for (let i = 0; i < n; i++) if (all[i]) { K[i * 4 + 1] = 255 * skin[i] / all[i]; K[i * 4 + 2] = 255 * hair[i] / all[i]; } A.gk.needsUpdate = true;
+      for (let i = 0; i < n; i++) if (all[i] && (!only || head[i])) { K[i * 4 + 1] = 255 * skin[i] / all[i]; K[i * 4 + 2] = 255 * hair[i] / all[i]; } A.gk.needsUpdate = true;
     }
     function at(u, v) { return ((Math.min(N - 1, v * N | 0)) * N + Math.min(N - 1, u * N | 0)) * 4; }
     function tone(k, u, v) { const o = at(u, v); sum[k].push([lin(d[o]), lin(d[o + 1]), lin(d[o + 2])]); }
+    if (only) return;
     // the brighter half of the skin, so a shaved head painted on there doesn't count
     ["uSkin", "uLock"].forEach((n, k) => { let q = sum[k].sort((a, b) => a[1] - b[1]); if (!k) q = q.slice(q.length >> 1); if (q.length) P.tones[n].value.set(...[0, 1, 2].map(e => Math.max(0.008, q.reduce((t, c) => t + c[e], 0) / q.length))); });
   }
