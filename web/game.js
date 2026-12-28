@@ -67,7 +67,7 @@ const GAME = (() => {
   }
   function drive(v, gas, steer, hb, dt) {
     const sp = v.spec, [fx, fy] = fwd(v.a), rx = -fy, ry = fx, g = groundAt(v.x, v.y, v.z); let vf = v.vx * fx + v.vy * fy, vr = v.vx * rx + v.vy * ry; if (sp.bike) { v.vx0 = v.vx; v.vy0 = v.vy; }
-    const walkUp = curbs(v, vf, dt); vf *= v.ks; const road = g.road, seg = g.seg, off = !road && !walkUp && WORLD.urbanAt(v.x, v.y) < 0.5, mud = off && sp !== VEH.lifted && sp !== VEH.pickup && !sp.dirt ? 1 : 0, wet = env.wet * 0.24, tall = v.type === "lifted" || sp.dirt, pool = DIP.deep(v.x, v.y, v.z), flood = pool > 0.12 ? tall ? lerp(0.9, 0.5, clamp(pool / 1.3, 0, 1)) : 0.42 : (env.flood || 0) > 0.05 && v.z < 0.5 ? tall ? 0.9 : 0.42 : 1; if (pool > (tall ? 1.35 : 0.85)) gas *= 0.35;      // it's in the intake
+    const walkUp = curbs(v, vf, dt); vf *= v.ks; const road = g.road, seg = g.seg, off = !road && !walkUp && WORLD.urbanAt(v.x, v.y) < 0.5, mud = off && sp !== VEH.lifted && sp !== VEH.pickup && sp !== VEH.f409 && !sp.dirt ? 1 : 0, wet = env.wet * 0.24, tall = v.type === "lifted" || sp.dirt, pool = DIP.deep(v.x, v.y, v.z), flood = pool > 0.12 ? tall ? lerp(0.9, 0.5, clamp(pool / 1.3, 0, 1)) : 0.42 : (env.flood || 0) > 0.05 && v.z < 0.5 ? tall ? 0.9 : 0.42 : 1; if (pool > (tall ? 1.35 : 0.85)) gas *= 0.35;      // it's in the intake
    
     v.road = road; v.sinking = v.sinking || 0;
     // up a bank and off the top: the grass rounds off, and once it drops away a good bit faster than you'd fall, you're flying. whatever climb you had, you keep
