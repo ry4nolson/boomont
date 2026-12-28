@@ -252,6 +252,8 @@ plain scripts, loaded in this order, all in `web/`:
 - `flicks.js` the two movie theaters, bollywood theatres and twinkletoe flix. the buildings, the signs, what's playing
 - `badisons.js` badisons, the bar on downleaux. the building, the patio and the guy with the guitar
 - `ish.js` tempted'ish, out on college dropout. the outside, the sign and what falls over
+- `pool.js` 13 break, the pool hall on college dropout. the building and the front door
+- `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
 - `buttskin.js` buttskin brewing, in the corner between hyena's and lil' woozy's. the building, the patio and the deer
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
@@ -897,6 +899,20 @@ the last one of those in town, all of it in `web/ish.js`. you only ever see the 
 - the guy at the door is `bouncer` in `ALL`, in fans.js. he's there 11 am to 2 am. each pair of lines is one way of saying no. he says the first one first, then mixes them up and doesn't repeat till he's out. `kid` is what he says if you're playing as the kid. keep a line under 56 characters or it won't fit on a phone.
 - `to` can go past 24 now, so 26 is 2 am.
 - check: `node tools/fanscheck.js bouncer`. picture: `plans/tempted.jpg`
+
+## 13 break
+
+the pool hall, on the south side of college dropout between avalanche and glenfail. it used to be ditches, and the old letters are still on the wall. `web/pool.js` is the building and the door, `web/rack.js` is the table.
+
+walk up to the door and you're in. eight ball, bar rules: the break doesn't pick your side, the next one you make does. miss everything, hit theirs first or scratch and the other one puts the cue ball anywhere. the eight on the break comes back up. sink it early, or scratch on it, and you lose. there's three people to play, easy to mean, plus somebody next to you, or just you and a shot count. with cops and missions on they pay up when you beat them ($13, $49, $130, each one every five minutes) and losing is $13 for the table.
+
+- phone: drag to aim, pull the cue on the right back and let go. push it back up if you changed your mind. tap the white ball for spin.
+- keyboard: left and right aim, shift goes slow, hold space and let go. i j k l is spin, v is the view, esc quits. the mouse works like a finger.
+- controller: left stick aims, hold rt (or a) and let go. right stick is spin, y is the view, b backs out.
+
+the balls are real enough: they slide till they roll, so low comes back and high follows, and side spin matters off a rail. nobody cheats. the other guy tries every shot in its head with the same table you've got, and then `shake` in `WHO` is how bad its hands are.
+
+nothing in the top part of `rack.js` knows about the screen, so `node tools/poolcheck.js` can play games by itself. it does the door, the money, touch, keyboard and controller too. about a minute.
 
 ## ambulances and fire trucks
 

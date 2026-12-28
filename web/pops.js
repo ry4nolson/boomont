@@ -48,7 +48,7 @@ const POPS = (() => {
   function drop() { for (const n of IDS) E[n].classList.remove("wait", "part"); turn = 0; for (const k of ["left", "top", "maxWidth"]) low.style[k] = ""; at = null; key = ""; }
 
   function step(dt) {
-    const S = GAME.S, now = touch.on && S.state === "play" && !S.dead && !S.busted && !GAME.shop && !DEMO.on && !HOOPS.on && !RANGE.on && !CROWBAR.job && !SUIT.job && !BOOTH.on && !PICK.on && !INK.on; shut -= dt; fresh -= dt; if (E.obj.textContent !== job) { job = E.obj.textContent; fresh = 4; }
+    const S = GAME.S, now = touch.on && S.state === "play" && !S.dead && !S.busted && !GAME.shop && !DEMO.on && !HOOPS.on && !RANGE.on && !CROWBAR.job && !SUIT.job && !BOOTH.on && !PICK.on && !INK.on && !POOL.on; shut -= dt; fresh -= dt; if (E.obj.textContent !== job) { job = E.obj.textContent; fresh = 4; }
     if (now !== on) { on = now; document.body.classList.toggle("drive", on); if (!on) drop(); }
     show = choose(); const hush = few() || shut > 0; if (E.scan._w !== hush) { E.scan._w = hush; E.scan.classList.toggle("shut", hush); }
     if (!on) { if (touch.on) for (const n of ["toast", "post", "scan"]) E[n].classList.toggle("wait", !show.includes(n) && show.some(q => /toast|post|scan/.test(q))); return; }
