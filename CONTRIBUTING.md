@@ -32,6 +32,7 @@ run these on your own machine before you send it. github's copy is only there to
 | traffic | `node tools/trafficcheck.js` | nothing spinning, overlapping or stuck |
 | driving, guard rails, groundAt | `node tools/railcheck.js` | no line says BAD |
 | the slab, or its spokes | `node tools/slabcheck.js` | no line says BAD |
+| ambulances, fire trucks, who pulls over | `node tools/rescuecheck.js` | no line says BAD |
 | road work | `node tools/workcheck.js` | every line says ok |
 | traffic and parked cars | `node tools/blockcheck.js` | nobody drives through a car you left in the road |
 | missions, cops | `node tools/missioncheck.js` | every one of them can be won |

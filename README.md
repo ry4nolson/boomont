@@ -254,6 +254,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
 - `buttskin.js` buttskin brewing, in the corner between hyena's and lil' woozy's. the building, the patio and the deer
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
+- `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
 - `trains.js` the freight line, the crossings and what happens if you race it
 - `digger.js` the excavators, what they look like and what the arm does
 - `tamale.js` the tamale truck and its fifteen flags
@@ -281,7 +282,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `cockpit.js` the view from the driver's seat
 - `seats.js` what you see through the windows of everybody else's car: seats, a wheel, a driver
 - `glide.js` the ride from one view to the next when you hit v. `setCamera` in render3d.js says where a view wants the camera, this eases there. `W` is how fast (8.5 is about half a second)
-- `stress.js` the stress test, does nothing unless you ask for it
+- `stress.js` the stress test, not even downloaded unless you ask for it
 - `movie.js` drives the car and points the cameras for the demo and the stress test. it finds its own way through town. the stress test's scenes are a list at the bottom
 - `demo.js` what plays when nobody's touching the title screen. scenes are a list in the middle
 - `main.js` boot, clock, camera moves, menus
@@ -542,6 +543,7 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 - nobody shows up or leaves while you're looking. `hiddenSpot` in npc.js asks the real camera, buildings included, so use it for anything you add or take away. way down the road, where there's nowhere to hide, cars grow in over a second or two (`a.show` and `edge` in render3d.js).
 - everybody keeps right. one lane each way, they stay over by the curb. two or more, the left lane is for getting by somebody or turning left (`lanework`).
 - there's always a delivery van working the neighborhood you're in, if it's got houses. `another` in danile.js brings one in where you can't see it.
+- `a.siren` with no `a.hush` is somebody coming through loud. everybody up ahead of them pulls over to the curb and creeps (`siren`, `curb`), and moves up if there's no room to get by (`shove`). `a.call` is the one doing the driving: it goes down the middle of a two lane (`middle`), slows down for reds and stop signs instead of stopping, and everybody else waits for it (`rank`). in a real jam it gets let through the same way `skipT` does it.
 - some of them are bad at it. `BAD` in traffic.js is how many (about 1 in 8, no buses or big trucks) and `a.nuts` is what's wrong with them. `late` goes half again too fast, tailgates, honks, runs the end of the yellow and swings around you on a two lane (`swing`). `phone` wanders in the lane and looks down for a few seconds (`eyes`), and about 1 look in 5 it doesn't look up in time. `lost` is slow, brakes for nothing and never turns the blinker off. they always see people on foot. when one of them hits another traffic car at more than 3 m/s it's a real wreck, not the usual step back (`hold` in bump.js). none in the stress test or its movie, so those stay the same every time. they do show up in missions.
 - if two traffic cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends. it only ever works on other traffic. yours, a wreck or anything else that isn't driving itself stays solid.
 - can't get by your car? they honk, look for a way around (a little grass is fine), then `turnBack`. `plan` looks two moves ahead, every way to turn the wheel, forward and back, and picks what leaves them best off. it does that every time they stop, so they keep working at it instead of sitting there. it thinks a slice at a time so it never costs a frame. the longer they're stuck the less they care about the grass. whoever's on their bumper backs up (`giveRoom`). on a one way they back up and get a run at going around.
@@ -894,6 +896,21 @@ the last one of those in town, all of it in `web/ish.js`. you only ever see the 
 - the guy at the door is `bouncer` in `ALL`, in fans.js. he's there 11 am to 2 am. each pair of lines is one way of saying no. he says the first one first, then mixes them up and doesn't repeat till he's out. `kid` is what he says if you're playing as the kid. keep a line under 56 characters or it won't fit on a phone.
 - `to` can go past 24 now, so 26 is 2 am.
 - check: `node tools/fanscheck.js bouncer`. picture: `plans/tempted.jpg`
+
+## ambulances and fire trucks
+
+somebody asked for them running around all the time. `web/rescue.js`, shapes in carkinds.js, driving in traffic.js.
+
+- one's always on the way past you, siren on, then the other kind. `route` works out how far every corner is from where they're going, and they take the shortest way at each one.
+- somebody goes down within 95 m, the ambulance comes. two medics get out, get them back on their feet, and there's a bill. a car burns up, engine 409 comes and hoses it. if nobody can get there in under two minutes they give up.
+- on a scene it's lights and no siren (`hush`). shoot at them and they run back to the truck.
+- take one and the horn button (h) runs the siren. people pull over for you too. taking it while the crew's working is a star, if you've got crime on. there's some health in the back of the ambulance, one time.
+- two ambulances park at the hospital and a fire truck by the old fire station (`HOME`).
+- they leave you alone in missions and when you've got stars.
+- it's downloaded after the title's up (main.js), because the download before you can play is full. so it's `window.RESCUE?.` from other files. whoever's driving is a plain person till they get out, a dressed up one costs draw calls.
+- the names, the jokes and the paint are ours. no real department and no real company on either one, keep it like that.
+
+`node tools/rescuecheck.js` does all of that in five parts of town. a minute or two. picture: `plans/rescue.jpg`.
 
 ## badmonth
 

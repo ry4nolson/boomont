@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- there's ambulances and fire trucks now, and they don't sit around. traffic pulls over for them. knock somebody out and an ambulance shows up, fixes them and sends a bill. burn a car up and engine 409 comes and hoses it. or take one. the horn button's the siren, and people move.
 - college dropout goes down under mlk now, like the real one. it floods, like the real one. when it rains hard there's water in the bottom, and people still drive into it, so that's a job: "it ain't that deep". you've got a big truck and a chain. everybody gets out.
 - badmonth is open, the tire plant out on i-10 headed to houston. it's got its own exit, two warehouses, a refinery's worth of pipe, and the biggest tire in texas out front. it's flat.
 - there's a button in the menu that goes right back to the character you made, so you can change them without starting over.
