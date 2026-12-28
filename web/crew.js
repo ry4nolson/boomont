@@ -110,7 +110,7 @@ const CREW = (() => {
   // words on the buttons that already exist
   function ui() {
     if (touch.on && car === player) { if (!RANGE.on) $("t-door").textContent = S.mount ? "hop off" : near_ && !GAME.nearestCar() ? "ride" : "get in"; } $("t-radio").textContent = touch.tray && car !== player ? "lights" : S.mount && pets.length > 1 ? "swap" : "radio";
-    $("o-me").textContent = PICK.name(SAVE.me);
+    $("o-me").textContent = PICK.name(SAVE.me); $("o-make").textContent = PICK.own() ? "change your character" : "make a character";
   }
   hooks.step.push(dt => { stepPets(dt); if ((t -= dt) < 0) { t = 0.05; stepFolks(0.05); } if ((uiT -= dt) < 0) { uiT = 0.15; near_ = S.mount || car !== player ? null : pick_(); ui(); } });
   // only nags you about it the first few times

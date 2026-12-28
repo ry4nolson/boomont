@@ -250,6 +250,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `flicks.js` the two movie theaters, bollywood theatres and twinkletoe flix. the buildings, the signs, what's playing
 - `badisons.js` badisons, the bar on downleaux. the building, the patio and the guy with the guitar
 - `ish.js` tempted'ish, out on college dropout. the outside, the sign and what falls over
+- `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
 - `buttskin.js` buttskin brewing, in the corner between hyena's and lil' woozy's. the building, the patio and the deer
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
 - `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
@@ -749,7 +750,7 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 ![make yourself](plans/make.jpg)
 
-`boomont.com/make`, or "make your own" where you pick who you are. pick male or female, a build, a height, what they're wearing, skin, hair, glasses, a hat, a beard, a top and colors, and play as them right then. "put them in the game" sends it to ryan, and if he says yes they walk around in everybody's town.
+`boomont.com/make`, "make your own" where you pick who you are, or "change your character" in the pause menu. pick male or female, a build, a height, what they're wearing, skin, hair, glasses, a hat, a beard, a top and colors, and play as them right then. "put them in the game" sends it to ryan, and if he says yes they walk around in everybody's town.
 
 a look is fifteen letters, one for each thing you pick (it was ten before tank tops and eleven before sizes, and those still work), so there's nothing to download and nothing to upload. `looks.js` has the lists. they're in people's saves and on the server, so only add to the end, and count it in `SIZES` in `server/folks.js` too.
 
@@ -909,6 +910,18 @@ somebody asked for them running around all the time. `web/rescue.js`, shapes in 
 - the names, the jokes and the paint are ours. no real department and no real company on either one, keep it like that.
 
 `node tools/rescuecheck.js` does all of that in five parts of town. a minute or two. picture: `plans/rescue.jpg`.
+
+## badmonth
+
+the tire plant out on i-10 headed to houston, first straight piece of road past the stack. the jokes are on the tires and the company. never on who works there, and nobody gets hurt on the job. no blimps, and none of the signs are copies.
+
+- `tools/badmonth.py` draws the roads and runs last on map.json, after `ends.py`. a street under i-10 with a ramp on every corner, a road around the plant and one through the middle. the two exits work like the one at washyursister: `aux`, `x: "hook"`, and a line each in `HOOKS` in `web/gantry.js`.
+- `web/badmonth.js` is what stands there. it has its own directions: u runs along i-10 toward town, v runs away from it. `O` and `D` have to match the ones in `badmonth.py`.
+- the pipes, stacks, ball tanks and cooling towers come out of `web/refinery.js`. it calls `BADMONTH.plan()` with its box of parts after it's done with its own, so the real refinery doesn't move.
+- the name's on one roof and a calendar's on the other, for anybody looking straight down. it's all `LETTERING`, no pictures.
+- the stacks of tires fall over. the big one doesn't.
+
+![the badmonth plant](plans/badmonth.jpg)
 
 ## hot flash
 

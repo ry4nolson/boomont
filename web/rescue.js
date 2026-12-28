@@ -63,7 +63,7 @@ window.RESCUE = (() => {
     if (off()) return; const busy = k => rigs.some(g => g.kind === k && g.state !== "roll");
     if (!busy("ambulance")) { const p = near(people, hurt); if (p) return answer("ambulance", p); } if (!busy("firetruck")) { const v = near(cars, burnt); if (v) return answer("firetruck", v); }
     // nobody needs anything. one goes by anyway, right past you, then off to wherever
-    if (quiet() || rigs.length > 2 || rigs.some(g => D(g.v, car) < (g.to.past ? 40 : 260))) { wait = Math.max(wait, 5); return; } if (wait > 0) return; const a = Math.hypot(car.vx, car.vy) > 6 ? 3 : 0, to = route(car.x + car.vx * a, car.y + car.vy * a); if (to && send(KINDS[turn], to, 90)) { turn = 1 - turn; wait = rand(8, 20); } else wait = 1.5;
+    if (quiet() || rigs.length > 2 || rigs.some(g => D(g.v, car) < (g.to.past ? 40 : 260))) { wait = Math.max(wait, 5); return; } if (wait > 0) return; const a = Math.hypot(car.vx, car.vy) > 6 ? 3 : 0, to = route(car.x + car.vx * a, car.y + car.vy * a); if (to && send(KINDS[turn], to, 90)) { turn = 1 - turn; wait = rand(3, 12); } else wait = 1.5;
   }
 
   // ---------------------------------------------------------------- when they get there
