@@ -139,6 +139,8 @@ const NPC = (() => {
   // how they drive is in traffic.js
   const DRIVE = TRAFFIC({ near, options, junction, key, segDir, carOK, CAR_SPEED, control, seen, rejoin: a => rejoin(a), light: (c, dx, dy) => signalState(c, axisOf(c, dx, dy)) });
   function laneCar(a, n, dt) { DRIVE.drive(a, n, dt); }
+  // off a parking lot, right where parking.js says it is
+  function merge(a, r, i, d, t) { DRIVE.resume(a, r, i, d, t, DRIVE.lanes(r).length - 1); a.mode = "lane"; a.hop = undefined; a.back = 0; }
   // a car that got knocked around goes back to its lane if it still can
   // going: still rolling. then it only counts if it's on the road and pointed the right way. from a stop, there has to be a clear way back to the street
   function rejoin(a, going) {
@@ -189,10 +191,9 @@ const NPC = (() => {
   function giveJob(warm) {
     const day = env.hour > 7.5 && env.hour < 19, open = env.hour > 6 && env.hour < 22.5, dry = env.rain < 0.2, hide = (x, y) => warm || hiddenSpot(x, y, 3), n = people.reduce((s, p) => s + (p.job ? 1 : 0), 0); if (n > 16) return;
     const add = (x, y, o) => { const p = makePerson(x, y, o); people.push(p); return p; };
-    if (open && Math.random() < 0.7) {
-      const l = cars.filter(c => c.parked && !c.parked.own && !c.driver && !c.dead && !c.spec.bike && !c.buggy && Math.hypot(c.x - camX, c.y - camY) < 130); if (!l.length) return; const v = pick(l), b = query(v.x - 45, v.y - 45, v.x + 45, v.y + 45, "buildings").filter(q => q.t === 1 && !BRAWL.own(q.lm)).sort((p, q) => Math.hypot(p.cx - v.x, p.cy - v.y) - Math.hypot(q.cx - v.x, q.cy - v.y))[0]; if (!b) return;
-      const side = [v.x + Math.cos(v.a) * 1.4, v.y + Math.sin(v.a) * 1.4], d = door(b, v.x, v.y); if (!d || !clearLine(side, d)) return; const out = Math.random() < 0.5; if (!warm && !out && !hiddenSpot(side[0], side[1], 3)) return;      // coming out a door is fine to see. appearing next to a truck isn't
-      const t = warm ? Math.random() : 0, p = add(...(out ? warm ? [d[0], d[1]] : [d[2], d[3]] : side), { job: "shop", v, d, out, thru: out && !warm }), to = out ? side : d; p.x = lerp(p.x, to[0], t); p.y = lerp(p.y, to[1], t); if (out && Math.random() < 0.4) p.push = { k: "cart", x: p.x, y: p.y, a: 0, col: 0xc02a1e, z: 0 };
+    if (open && Math.random() < 0.7) {      // the ones walking out to their car come from parking.js, it knows which cars can leave
+      const l = cars.filter(c => c.parked && !c.parked.own && !c.driver && !c.plan && !c.dead && !c.spec.bike && !c.buggy && Math.hypot(c.x - camX, c.y - camY) < 130); if (!l.length) return; const v = pick(l), e = errand(v); if (!e) return; const { d, side } = e;
+      if (!warm && !hiddenSpot(side[0], side[1], 3)) return; const t = warm ? Math.random() : 0; add(lerp(side[0], d[0], t), lerp(side[1], d[1], t), { job: "shop", v, d, out: false });      // appearing next to a truck isn't fine to see
     } else if (day && dry) {
       const ys = WORLD.near(camX, camY, 120).flatMap(c => c.yards || []).filter(y => !y.used || clock > y.used); if (!ys.length) return; const y = pick(ys), [px0, py0] = y.at(y.L, y.v0), t = Math.random(); if (!hide(px0, py0) || Math.hypot(px0 - camX, py0 - camY) > 190) return; y.used = clock + 240;
       if (t < 0.45) add(px0, py0, { job: "mow", lawn: y, row: 0, dir: 1, push: { k: "mower", x: px0, y: py0, a: 0, col: 0xb3261e, z: 0 } });
@@ -200,16 +201,29 @@ const NPC = (() => {
       else { const [gx, gy] = y.at(y.L, y.v0); for (const k of [-1, 1]) add(gx + k * 0.55, gy, { job: "stand", look: k < 0 ? Math.PI / 2 : -Math.PI / 2 }); }
     }
   }
+  // the store this car's parked for, and its front door
+  function errand(v) {
+    const b = query(v.x - 45, v.y - 45, v.x + 45, v.y + 45, "buildings").filter(q => q.t === 1 && !BRAWL.own(q.lm)).sort((p, q) => Math.hypot(p.cx - v.x, p.cy - v.y) - Math.hypot(q.cx - v.x, q.cy - v.y))[0]; if (!b) return null;
+    const side = [v.x + Math.cos(v.a) * 1.4, v.y + Math.sin(v.a) * 1.4], d = door(b, v.x, v.y); return d && clearLine(side, d) ? { d, side } : null;
+  }
+  // somebody comes out to get their car
+  function fetch(v, { d }) { if (people.reduce((s, p) => s + (p.job ? 1 : 0), 0) > 24 || buildingAt(d[0], d[1])) return false; const p = makePerson(d[2], d[3], { job: "shop", v, d, out: true, thru: true }); if (Math.random() < 0.4) p.push = { k: "cart", x: p.x, y: p.y, a: 0, col: 0xc02a1e, z: 0 }; people.push(p); return true; }
+  // just parked, going in
+  const visit = (p, v, { d }) => Object.assign(p, { job: "shop", v, d, out: false, thru: 0, in: 0, push: null, jam: 0 });
   // from the door to the truck, or the truck to the door. true once they're inside something and gone
   function shop(a, n, dt, go) {
     const v = a.v, d = a.d;
     if (a.thru) { const [x, y] = a.out ? d : [d[2], d[3]], dx = x - a.x, dy = y - a.y, l = Math.hypot(dx, dy), s = Math.min(l, a.speed * dt); if (l < 0.05) { a.thru = 0; if (!a.out) { people.splice(n, 1); return true; } return false; } a.x += dx / l * s; a.y += dy / l * s; a.phase += dt * a.speed * 4.6; a.amp = 0.5; turnToward(a, dx / l, dy / l, 1); return false; }      // through the door itself. the wall hides the rest
-    if (a.out && (v === car || v.driver || v.dead || !v.parked || !cars.includes(v))) a.out = false;      // somebody took their truck. back inside to complain
+    if (a.out && (v === car || v.driver || v.dead || !v.parked || !cars.includes(v))) { a.out = false; if (v.plan && !v.driver) v.plan = null; }      // somebody took their truck. back inside to complain
     if (!a.out) { if (go(d[0], d[1], a.speed)) a.thru = 1; return false; }
-    const fx = Math.sin(v.a), fy = -Math.cos(v.a), k = (a.x - v.x) * -fy + (a.y - v.y) * fx > 0 ? 1 : -1, w = v.wid / 2 + 0.45;
+    const fx = Math.sin(v.a), fy = -Math.cos(v.a), k = (a.x - v.x) * -fy + (a.y - v.y) * fx > 0 ? 1 : -1, w = v.wid / 2 + 0.45, D = window.DOORS;
     if (a.push) { const b = v.len / 2 + 1.2; if (go(v.x - fx * b, v.y - fy * b, a.speed)) { v.buggy = a.push; a.push = null; } return false; }      // the buggy stays behind the truck. they always do
+    if (D && D.can(v)) {      // the driver's side if there's room to open it. around the back to get there
+      const e = a.k || (a.k = D.tight(v, -1) && !D.tight(v, 1) ? 1 : -1); if (k !== e && !a.near) { const b = v.len / 2 + 0.8, q = (a.x - v.x) * fx + (a.y - v.y) * fy > 0 && !D.tight(v, 0) ? 1 : -1; if (!go(v.x + fx * b * q + -fy * e * 0.4, v.y + fy * b * q + fx * e * 0.4, a.speed)) return false; } a.near = 1;
+      const [x, y] = D.spot(v, e); if (!go(x, y, a.speed)) return false; const p = a; D.into(p, v, e, 0.8, () => { v.who = Object.assign(p, { job: null, v: null, d: null, out: false, k: 0, near: 0 }); const i = people.indexOf(p); if (i >= 0) people.splice(i, 1); PARK.leave(v); }); return false;
+    }
     if (!(a.in > 0)) { if (go(v.x - fy * k * w, v.y + fx * k * w, a.speed)) { a.in = 0.45; SFX.door(v.x, v.y); } return false; }
-    { const q = Math.min(1, dt / a.in), x = v.x - fy * k * v.wid * 0.25, y = v.y + fx * k * v.wid * 0.25; a.x += (x - a.x) * q; a.y += (y - a.y) * q; } a.amp = 0; turnToward(a, v.x - a.x, v.y - a.y, Math.min(1, dt * 10)); if ((a.in -= dt) > 0) return false; v.driver = v.sat = 1; people.splice(n, 1); return true;      // and then they sit there on their phone
+    { const q = Math.min(1, dt / a.in), x = v.x - fy * k * v.wid * 0.25, y = v.y + fx * k * v.wid * 0.25; a.x += (x - a.x) * q; a.y += (y - a.y) * q; } a.amp = 0; turnToward(a, v.x - a.x, v.y - a.y, Math.min(1, dt * 10)); if ((a.in -= dt) > 0) return false; v.driver = 1; people.splice(n, 1); window.PARK?.leave(v); return true;      // and off they go
   }
   const ahead = p => p.k === "mower" ? 1.6 : 0.95;      // how far out front whatever they're pushing goes. a mower's got a long handle
   function work(a, n, dt) {
@@ -238,10 +252,10 @@ const NPC = (() => {
     for (let n = cars.length - 1; n >= 0; n--) {
       const a = cars[n]; if (a === car || a.keep || a.cop) continue;
       if (gone(a, a.wild || a.call ? 330 : a.parked ? 190 : 160)) { cars.splice(n, 1); continue; }
-      if (a.buggy) loose.push(a.buggy); if (a.mode === "lane") BUMP.hold(a, () => laneCar(a, n, dt));
+      if (a.buggy) loose.push(a.buggy); if (a.mode === "lane") { BUMP.hold(a, () => laneCar(a, n, dt)); if (a.into) PARK.arrive(a); } else if (a.mode === "lot") PARK.drive(a, dt);
       else if (a.driver && !(a.sat && a.parked) && !a.dead && !a.trip && !a.float && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
     }
-    for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; const far = gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3)); if (a.job && !a.down) { if (far) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && far) people.splice(n, 1); else if (a.job && a.push) loose.push(a.push); continue; } if (far) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
+    for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.climb) continue; const far = gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3)); if (a.job && !a.down) { if (far) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && far) people.splice(n, 1); else if (a.job && a.push) loose.push(a.push); continue; } if (far) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
   }
-  return { lanes: DRIVE.lanes, send: DRIVE.start, reroute: DRIVE.reroute, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, scare, rejoin, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
+  return { lanes: DRIVE.lanes, send: DRIVE.start, reroute: DRIVE.reroute, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, scare, rejoin, merge, errand, fetch, visit, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
 })();

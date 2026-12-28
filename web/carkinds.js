@@ -294,7 +294,7 @@ function carGeometry(type, hi = true) {
     m.box(0, 0.52 + u, ZR + 0.0, w * 1.94, 0.17, 0.17, up ? P.black : P.chrome, 0.95); for (const e of [-1, 1]) m.box(e * w * 0.42, 0.692 + u, ZR - 0.01, w * 0.62, 0.01, 0.08, P.gun);      // the pads you step on. leave metal showing all the way around them, one big black one looks like a gap at night
     m.box(0, 0.55 + u, ZR + 0.087, 0.36, 0.11, 0.01, P.white, 1); if (hi) { m.box(0, 0.4 + u, ZR + 0.02, 0.09, 0.09, 0.2, P.black); m.cyl(0, 0.5 + u, ZR + 0.12, 0.028, 0.06, "y", P.chrome, 8); } tips(m, [0.7], 0.42 + u, ZR - 0.12, 0.045);
     if (hi) m.box(0, 1.8 + u, 0.56, 0.36, 0.035, 0.03, P.tail); handles(m, sh, [-0.45, 0.45], 1.02 + u, up ? P.black : P.chrome, 0.19); mirror(m, w - 0.03, 1.3 + u, -1.02, up ? P.black : P.chrome, 0.12, 0.14); m.tube([[w - 0.1, 1.17 + u, -1.4], [w - 0.09, 1.95 + u, -1.2]], 0.005, P.black, 4);
-    for (const e of [-1, 1]) { m.tube([[e * (w + 0.02), 0.36 + u, -1.25], [e * (w + 0.06), 0.33 + u, -1.1], [e * (w + 0.06), 0.33 + u, 0.55], [e * (w + 0.02), 0.36 + u, 0.7]], 0.042, up ? P.black : P.chrome, 8); }
+    m.piece("stay", () => { for (const e of [-1, 1]) { m.tube([[e * (w + 0.02), 0.36 + u, -1.25], [e * (w + 0.06), 0.33 + u, -1.1], [e * (w + 0.06), 0.33 + u, 0.55], [e * (w + 0.02), 0.36 + u, 0.7]], 0.042, up ? P.black : P.chrome, 8); } });      // the step stays on the truck when the door swings open
     m.box(0, 0.36 + u, 0, 1.0, 0.12, L * 0.86, P.black);
     if (up) {
       // flares, light bar, snorkel, roll bar with a spare, and the bits you can see hanging down
