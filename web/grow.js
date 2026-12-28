@@ -18,7 +18,7 @@ const GROW = (() => {
 
   // ---------------------------------------------------------------- the head it goes on
   function feel(n) {
-    let h = heads.get(n); if (h) return h; const P = FOLK.find(n), b = LOOKS.BODY.find(q => q.n === n), A = P.m[0].geometry.attributes, X = P.m[0].geometry.index.array, p = A.position.array, u = A.uv.array, G = A.grp.array, I = A.skI.array, W = A.skW.array, [ey, ez, k] = b.head, own = !!P.dye, s = own ? 1 : Array.isArray(k) ? k[1] : k, T = [];
+    let h = heads.get(n); if (h) return h; const P = FOLK.find(n); LOOKS.sort(P); const b = LOOKS.BODY.find(q => q.n === n), A = P.m[0].geometry.attributes, X = P.m[0].geometry.index.array, p = A.position.array, u = A.uv.array, G = A.grp.array, I = A.skI.array, W = A.skW.array, [ey, ez, k] = b.head, own = !!P.dye, s = own ? 1 : Array.isArray(k) ? k[1] : k, T = [];
     const arm = i => { let w = 0; for (let e = 0; e < 4; e++) if (I[i * 4 + e] > 6 && I[i * 4 + e] !== 11 && I[i * 4 + e] < 16) w += W[i * 4 + e]; return w > 90; }, ok = i => G[i] < 3 && p[i * 3 + 1] / Q > ey - 0.5 && !arm(i) && (own || G[i] || u[i * 2] < 0.719 * 65535);
     for (let t = 0; t < X.length; t += 3) { const a = X[t], q = X[t + 1], c = X[t + 2]; if (ok(a) && ok(q) && ok(c)) T.push([a, q, c].flatMap(i => [p[i * 3] / Q, p[i * 3 + 1] / Q - ey, p[i * 3 + 2] / Q - ez])); }
     const f = FACE[n] || [-0.0715 * s, -0.123 * s];
@@ -71,14 +71,29 @@ const GROW = (() => {
       const k = clamp((p[0] * to[0] + p[1] * to[1] + p[2] * to[2]) / l / tl, -1, 1), w = Math.max(0.02, Math.acos(k)), f = Math.sin((1 - j) * w) / Math.sin(w) / l, g = Math.sin(j * w) / Math.sin(w) / tl, d = p.map((v, e) => v * f + to[e] * g), q = h.ball(Math.atan2(d[0], d[2]), Math.asin(clamp(d[1] / Math.hypot(...d), -1, 1))); return q[0].map((v, e) => v * (q[1] + h.s * fat * ss(0, 0.22, j)) + h.C[e]);
     }, 9, 0.03, 0.88, far ? 0 : 1);
   }
+  // one side of that. it starts at the hairline and at the part, and goes to t. k is which side
+  function half(h, S, far, k, t, fat = 0.008) {
+    const nu = far ? 24 : 64, nv = far ? 6 : 14, r = h.out(...t), to = [Math.sin(t[0]) * r, t[1] - h.C[1], Math.cos(t[0]) * r], tl = Math.hypot(...to), F = 0.6;
+    S.sheet(nu, nv, (i, j) => {
+      let p, first = null; if (i <= F) { const a = k * i / F * Math.PI, y = line(Math.abs(a) / R, h.s), r0 = h.out(a, y); p = [Math.sin(a) * r0, y - h.C[1], Math.cos(a) * r0]; first = on(h, a, y, r0 + 0.0012); }
+      else { const y0 = line(180, h.s) - h.C[1], y1 = line(0, h.s) - h.C[1], e0 = Math.PI - Math.atan2(y0, h.out(Math.PI, y0 + h.C[1])), e1 = Math.atan2(y1, h.out(0, y1 + h.C[1])), e = lerp(e0, e1, (i - F) / (1 - F)), [d, q] = e > Math.PI / 2 ? h.ball(Math.PI, Math.PI - e) : h.ball(0, e); p = d.map(v => v * q); first = p.map((v, e) => v * (1 + 0.0015 / q) + h.C[e]); }
+      if (!j) return first; const l = Math.hypot(...p), c = clamp((p[0] * to[0] + p[1] * to[1] + p[2] * to[2]) / l / tl, -1, 1), w = Math.max(0.02, Math.acos(c)), f = Math.sin((1 - j) * w) / Math.sin(w) / l, g = Math.sin(j * w) / Math.sin(w) / tl, d = p.map((v, e) => v * f + to[e] * g), q = h.ball(Math.atan2(d[0], d[2]), Math.asin(clamp(d[1] / Math.hypot(...d), -1, 1))); return q[0].map((v, e) => v * (q[1] + h.s * fat * ss(0, 0.22, j)) + h.C[e]);
+    }, 8, 0.05, 0.88, far ? 0 : 1);
+  }
+  // everything pulled up to t and wound into a ball there
+  function knot(h, S, far, pull, t, w, out) { pull(h, S, far, t); const r = h.out(...t), p = [Math.sin(t[0]) * r, t[1], h.C[2] + Math.cos(t[0]) * r], d = [p[0], p[1] - h.C[1], p[2] - h.C[2]], l = Math.hypot(...d), C = p.map((v, e) => v + d[e] / l * w * out); S.sheet(far ? 9 : 18, far ? 6 : 12, (i, j) => { const a = i * TAU, b = (j - 0.5) * Math.PI, q = w + 0.003 * Math.sin(a * 2 + b * 5); return [C[0] + Math.cos(a) * Math.cos(b) * q, C[1] + Math.sin(b) * q * 0.92, C[2] + Math.sin(a) * Math.cos(b) * q]; }, 3, 0.12, 0.88); }
+  // a whole head of it. thick(how far around, how high, degrees around, 0 to 1 up) says how far off the skull. low drops the bottom edge, top is where it quits
+  function cap(h, S, far, thick, low = null, wide = 1, top = 90) {
+    const nu = far ? 28 : 84, nv = far ? 8 : 24; S.sheet(nu, nv, (i, j) => { const a = (i * 2 - 1) * Math.PI, d = Math.abs(a) / R, y = line(d, h.s) + (low ? low(d) * h.s : 0), r0 = h.out(a, y); if (!j) return on(h, a, y, r0 + 0.001 + (low ? 0.6 * thick(a, 0, d, 0) * ss(50, 90, d) : 0)); const e0 = Math.atan2(y - h.C[1], r0), e = lerp(e0, Math.max(top * R, e0 + 0.05), j), [q, r] = h.ball(a, Math.min(e, 89.5 * R)), t = thick(a, e, d, j); return q.map((v, n) => v * (r + lerp(0.001, t, ss(0, 0.16, j))) + h.C[n]); }, 9 * (wide || 1), 0.03, 0.9);
+  }
   // a tube along pts, r wide at each one
-  function rope(S, far, pts, r, flat = 1) { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), K = r.length - 1; S.sheet(far ? 7 : 14, far ? 7 : 20, (i, j) => { const q = c.getPoint(j), g = c.getTangent(j), z = new THREE.Vector3(0, g.z, -g.y).normalize(), e = Math.min(K - 1e-6, j * K), w = lerp(r[e | 0], r[(e | 0) + 1], e % 1), a = i * TAU; return [q.x + Math.cos(a) * w, q.y + z.y * Math.sin(a) * w * flat, q.z + z.z * Math.sin(a) * w * flat]; }, 2, 0.12, 0.93); }
+  function rope(S, far, pts, r, flat = 1, nv = far ? 7 : 20, nu = far ? 7 : 14) { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), K = r.length - 1; S.sheet(nu, nv, (i, j) => { const q = c.getPoint(j), g = c.getTangent(j), z = new THREE.Vector3(0, g.z, -g.y).normalize(), e = Math.min(K - 1e-6, j * K), w = lerp(r[e | 0], r[(e | 0) + 1], e % 1), a = i * TAU; return [q.x + Math.cos(a) * w, q.y + z.y * Math.sin(a) * w * flat, q.z + z.z * Math.sin(a) * w * flat]; }, 2, 0.12, 0.93); }
   // hanging straight down from y0, from a0 around the back to the other side. it rests on whatever it lands on
   function hang(h, S, far, a0, y0, long, up = null) {
     const nu = far ? 18 : 48, nv = far ? 7 : 16, top = up ? far ? 4 : 9 : 0; S.sheet(nu, nv + top, (i, j, ii, jj) => {
       const a = lerp(a0, TAU - a0, i), at = q => h.out(a, q); if (jj < top) return up(a, jj / top, at(y0) + h.s * 0.012); const v = (jj - top) / nv, L = long * (0.93 + 0.09 * rough(ii)); let r = at(y0) + h.s * (up ? 0.012 : 0.003 + 0.011 * Math.min(1, v * 6)), y = y0, stop = 0;
       // down your back it goes straight, and slides over whatever's back there
-      if (Math.min(a, TAU - a) / R > 104) { const x = Math.sin(a) * r * (1 + 0.1 * v); let z = Math.cos(a) * r; y = y0 - L * v; const n = Math.ceil(8 * v); for (let k = 1; k <= n; k++) z = Math.min(z + 0.004, -h.deep(x, y0 - L * v * k / n) - 0.009); return [x, y, h.C[2] + z - 0.003 * Math.sin(ii * 1.9) * v]; }
+      if (Math.min(a, TAU - a) / R > 104) { const x = Math.sin(a) * r * (1 + 0.1 * v); let z = Math.cos(a) * r; y = y0 - L * v; const n = Math.ceil(8 * v); for (let k = 1; k <= n; k++) z = Math.min(z + 0.004, -Math.max(...[-0.02, 0, 0.02].map(e => h.deep(x + e, y0 - L * v * k / n))) - (h.n === "tank" ? 0.03 : 0.017)); return [x, y, h.C[2] + z - 0.003 * Math.sin(ii * 1.9) * v]; }
       for (let k = 1; k <= 10 * v; k++) { const y1 = y0 - L * k / 10, b = at(y1) + 0.01; if (stop || b > r + 0.022) { stop = 1; continue; } y = y1; r = Math.max(b, r - 0.0035); } if (!stop) y = y0 - L * v; return on(h, a, y, r + 0.003 * Math.sin(ii * 1.9) * v);
     }, 6, up ? 0.12 : 0, 1, far ? 0 : 1);
   }
@@ -90,12 +105,41 @@ const GROW = (() => {
       if (h.lid) return hang(h, S, far, 84 * R, -0.004, 0.27); const s = h.s, y0 = 0.002 * s;
       hang(h, S, far, 56 * R, y0, 0.27, (a, j, r) => { const d = Math.min(a, TAU - a) / R, e = lerp(47, 100, ss(56, 175, d)) * R, P = h.ball(0, 0), p = [0, Math.sin(e), Math.cos(e)], q = [Math.sin(a) * r, y0 - h.C[1], Math.cos(a) * r], l = Math.hypot(...q), k = clamp((p[1] * q[1] + p[2] * q[2]) / l, -1, 1), w = Math.max(0.02, Math.acos(k)), f = Math.sin((1 - j) * w) / Math.sin(w), g = Math.sin(j * w) / Math.sin(w) / l, v = p.map((x, i) => x * f + q[i] * g), b = h.ball(Math.atan2(v[0], v[2]), Math.asin(clamp(v[1] / Math.hypot(...v), -1, 1))); return b[0].map((x, i) => x * Math.max(b[1] + s * (0.007 + 0.005 * j), j > 0.7 ? 0 : 0) + h.C[i]); });
     },
+    // half of it goes to each side, parted down the middle
+    pigtails(h, S, far) { for (const k of [1, -1]) { const t = [k * 118 * R, h.lid ? -0.03 : -0.005 * h.s], r = h.out(...t), at = d => [Math.sin(t[0]) * (r + d), h.C[2] + Math.cos(t[0]) * (r + d)], [x, z] = at(0), [x1, z1] = at(0.028); if (!h.lid) half(h, S, far, k, t); rope(S, far, [[x - k * 0.006, t[1], z], [x1, t[1] + 0.002, z1], [x1 + k * 0.022, t[1] - 0.045, z1 - 0.004], [x1 + k * 0.024, t[1] - 0.11, z1], [x1 + k * 0.012, t[1] - 0.175, z1 + 0.004]], [0.011, 0.012, 0.025, 0.027, 0.022, 0.006]); } },
+    braid(h, S, far) {
+      const y = h.lid ? -0.05 : 0.004 * h.s, r = h.out(Math.PI, y), z = h.C[2] - r; if (!h.lid) back(h, S, far, [Math.PI, y]); const n = 9, pts = [], L = 0.3; let q = z - 0.016; for (let i = 0; i <= n; i++) { const v = y - L * i / n; q = Math.min(q + 0.006, -h.deep(0, v) + h.C[2] - 0.02); pts.push([0, v, i ? q : z + 0.004]); }
+      // three strands going over and under each other
+      const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))); for (let k = 0; k < 3; k++) rope(S, far, Array.from({ length: far ? 13 : 40 }, (_, i, N = far ? 12 : 39) => { const v = i / N, p = c.getPoint(v), a = v * TAU * 4 + k * TAU / 3, w = 0.0135 * (1 - 0.45 * v); return [p.x + Math.sin(a) * w, p.y, p.z + Math.sin(a * 2) * w * 0.5]; }), [0.013, 0.0145, 0.014, 0.013, 0.012, 0.0105, 0.009, 0.004], 1, far ? 12 : 60, far ? 5 : 9);
+    },
+    topknot(h, S, far) { knot(h, S, far, back, [Math.PI, 0.1 * h.s], 0.031, 0.75); },
+    buns(h, S, far) { for (const k of [1, -1]) knot(h, S, far, (h, S, far, t) => half(h, S, far, k, t), [k * 100 * R, 0.082 * h.s], 0.029, 0.72); },
+    // a cap of it, then ropes hanging off all the way around
+    dreads(h, S, far) {
+      const n = far ? 15 : 34; if (!h.lid) cap(h, S, far, () => 0.009); for (let i = 0; i < n; i++) for (const row of far || h.lid ? [0] : [0, 1]) {
+        const a = lerp(58, 302, (i + row * 0.5) / (n - 1 + row)) * R, y0 = h.lid ? -0.012 : (row ? 0.075 : 0.035) * h.s, L = (row ? 0.2 : 0.165) * (0.88 + 0.24 * rough(i + row * 50)), p = []; let r = h.out(a, y0) + 0.004; if (row) r += 0.008; p.push(on(h, a, y0 + 0.012, r - 0.008));
+        for (let k = 0; k <= 6; k++) { const y = y0 - L * k / 6; r = clamp(h.out(a, y) + 0.012, r - 0.004, r + 0.007); p.push(on(h, a + 0.02 * Math.sin(k * 1.3 + i * 2.1), y, r + row * 0.004 + 0.003 * Math.sin(k + i))); } rope(S, far, p, [0.006, 0.0085, 0.0085, 0.008, 0.0075, 0.004], 1, far ? 5 : 9, far ? 4 : 6);
+      }
+    },
+    curls(h, S, far) { cap(h, S, far, (a, e, d) => { const w = 0.5 + 0.5 * Math.sin(a * 11 + Math.sin(e * 9) * 1.4) * Math.sin(e * 15 + Math.sin(a * 7) * 1.2); return h.s * ((0.016 + 0.024 * ss(35, 80, d) + 0.01 * ss(20, 70, e / R)) + 0.018 * w); }, d => -0.045 * ss(60, 80, d) * (1 - ss(82, 94, d)), 2); },
+    slick(h, S, far) { back(h, S, far, [Math.PI, 0.004 * h.s], 0.014); },
+    // high on one side, low on the other
+    part(h, S, far) { cap(h, S, far, (a, e, d, j) => { const x = Math.sin(a) * Math.cos(e), p = x + 0.38; return h.s * ((p > 0 ? 0.013 + 0.02 * ss(0, 0.3, p) * ss(-0.5, 0.9, Math.cos(a)) * ss(5, 45, e / R) : 0.008 + 0.004 * ss(0, -0.2, p)) - 0.007 * Math.exp(-((p / 0.045) ** 2)) * ss(20, 45, e / R)); }); },
+    mohawk(h, S, far) {
+      const nv = far ? 9 : 30, w = 0.017 * h.s; S.sheet(far ? 6 : 12, nv, (i, j) => { const e = lerp(34, 205, j) * R, up = Math.PI / 2, g = e > up ? [Math.PI, Math.PI - e] : [0, e], [d, r] = h.ball(...g), H = h.s * (0.075 * Math.sin(Math.min(1, j * 1.12 + 0.12) * Math.PI) ** 0.6 + 0.004) * (0.9 + 0.2 * rough(Math.round(j * nv))), q = i * 2 - 1, k = 1 - Math.abs(q), lift = Math.min(1, k * 1.25), z = d.map((v, n) => v * (r - 0.004 + H * lift) + h.C[n]); z[0] = Math.sign(q) * w * (1 - lift) ** 0.7 + 0.0025 * Math.sign(q) * k; return z; }, 1.5, 0.9, 0.12);
+      cap(h, S, far, () => 0.0034);
+    },
+    // sides and back, and a few brave ones over the top
+    combover(h, S, far) {
+      cap(h, S, far, (a, e) => 0.008 * h.s * ss(38, 22, e / R) + 0.001, null, 0, 40);
+      S.sheet(far ? 10 : 26, far ? 6 : 14, (i, j) => { const z = lerp(0.052, -0.075, i) * h.s, t = lerp(-66, 62, j) * R, d = [Math.sin(t), Math.cos(t), z / 0.1 * 0.75 + 0.12 * Math.sin(j * Math.PI)], l = Math.hypot(...d), [q, r] = h.ball(Math.atan2(d[0], d[2]), Math.asin(d[1] / l)); return q.map((v, n) => v * (r + 0.002 + 0.0055 * Math.sin(Math.min(1, j * 1.1 + 0.05) * Math.PI) ** 0.5) + h.C[n]); }, 1.4, 0.06, 1);
+    },
     mullet(h, S, far) { hang(h, S, far, 116 * R, h.lid ? -0.012 : 0.006 * h.s, 0.15); },
   };
   const BEARD = { beard(h, S, f) { beard(h, S, f, h.own ? 84 : 93, 0.012, 0.013); mustache(h, S, f, 0.0085, 0.014); }, "big beard"(h, S, f) { beard(h, S, f, h.own ? 85 : 95, 0.1, 0.024); mustache(h, S, f, 0.0115, 0.02); }, goatee(h, S, f) { beard(h, S, f, 27, 0.008, 0.01); mustache(h, S, f, 0.007, 0.014); }, mustache(h, S, f) { mustache(h, S, f, 0.008, 0.008); } };
   // hair for one body. brim is how high the bottom of their hat is, if they've got one on
   // under a hat it lays down flat on the skull instead. from the hat up it goes under the skin, so none of it comes through the hat. short is a haircut somebody else had, and its bangs go all the way under
-  function flat(h, v, brim, short = 0) { const k = clamp((v[1] - brim + 0.03) / 0.02, 0, 1); if (!k) return; const d = v.map((q, e) => q - h.C[e]), l = Math.hypot(...d), r = h.ball(Math.atan2(d[0], d[2]), Math.asin(clamp(d[1] / l, -1, 1)))[1] + 0.003 - 0.008 * Math.max(clamp((v[1] - brim - (short ? 0.012 : 0.004)) / 0.012, 0, 1), short * ss(-0.045, -0.02, v[2])); if (l > r) for (let e = 0; e < 3; e++) v[e] += d[e] * (r / l - 1) * k; }
+  function flat(h, v, brim, short = 0) { const k = clamp((v[1] - brim + 0.03) / 0.02, 0, 1); if (!k) return; const d = v.map((q, e) => q - h.C[e]), l = Math.hypot(...d), s = h.ball(Math.atan2(d[0], d[2]), Math.asin(clamp(d[1] / l, -1, 1)))[1] + 0.003, y = h.C[1] + d[1] * Math.min(1, s / l), r = s - 0.008 * Math.max(clamp((y - brim - (short ? 0.012 : 0.004)) / 0.012, 0, 1), short * ss(-0.045, -0.02, v[2])); if (l > r) for (let e = 0; e < 3; e++) v[e] += d[e] * (r / l - 1) * k; }
   function grow(n, style, far, brim) { const f = HAIR[style] || BEARD[style], S = sew(); f(feel(n), S, !!far); const g = S.done(); if (brim) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = [p.getX(i), p.getY(i), p.getZ(i)]; flat(feel(n), v, brim); p.setXYZ(i, ...v); } face(g); } return [g, picture()]; }
   return { grow, flat: (n, v, brim) => flat(feel(n), v, brim, 1), has: n => n in HAIR || n in BEARD, feel };
 })();
