@@ -204,7 +204,7 @@ const INK = (() => {
       const d = all[k]; if (!d) continue; const m = mesh(P, name, k, lod); if (!m || m.count >= m.max) continue; const i = m.count++, c = m.piece, [x, y, w, h] = CELL[d], a = ART[d].w, turn = a > 1 && c.h > c.w * 1.4, long = turn ? Math.min(c.h, c.w * a) : Math.min(c.w, c.h * a), tall = long / a; from.getMatrixAt(n, M_); m.setMatrixAt(i, M_); m.A.iRow.setXY(i, row, 0);
       m.A.iCell.setXYZW(i, x / 512, 1 - y / 768, w / 512, h / 768); m.A.iFit.setXYZW(i, turn ? -long : long, tall, see && see.k === k ? see.done : 2, p.mk ? clamp((p.mk.skin - 3.5) / 3, 0, 1) : c.dark);
     }
-    if (see) { const c = piece(P, name, see.at, lod); if (c) { from.getMatrixAt(n, M_); const o = row * 288 + c.bone * 12; B_.set(...buf.subarray(o, o + 12), 0, 0, 0, 1); M_.multiply(B_); const v = new THREE.Vector3(...c.o).applyMatrix4(M_), w = new THREE.Vector3(...c.mid).transformDirection(M_); shot = { p: [v.x, v.y, v.z], n: [w.x, w.y, w.z], at: see.at }; } }
+    if (see) { const c = piece(P, name, see.at, lod); if (c) { from.getMatrixAt(n, M_); const o = row * 300 + c.bone * 12; B_.set(...buf.subarray(o, o + 12), 0, 0, 0, 1); M_.multiply(B_); const v = new THREE.Vector3(...c.o).applyMatrix4(M_), w = new THREE.Vector3(...c.mid).transformDirection(M_); shot = { p: [v.x, v.y, v.z], n: [w.x, w.y, w.z], at: see.at }; } }
   }
   const finish = done => { for (const m of meshes.values()) if (m && (m.count || m.src)) done(m); };
 
