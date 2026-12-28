@@ -9,6 +9,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - there's a fourth tattoo shop, regretomania, on no parkin' at fanny pack. somebody asked for one back on that corner, so it's back. four new things on the wall and a big heart on the roof with some names crossed out.
 - tattoo shops are a heart that says mom on the map now. they were an "i", and everybody thought it was information.
 - the drawings are back in the windows at hold still and that's permanent. the aliens are back too, they went invisible for a bit.
+- beards hang off your chin now, not your neck. and there's no more bald stripe under a hat, or bald spot behind your ear.
 - the city put gun ranges in the parks. there's three, all called family fun range, and each one's right next to somebody who was there first. stand on the yellow line and you get 30 seconds. tap what you want to shoot, or drag to aim. 409's the score to beat. it's not a crime, they voted on it.
 - making yourself got fixed up. the tank top's a real tank top. there's a crop top if you want your stomach out. beards fit the face they're on, and there's a big one. there's a ponytail, long hair, a bun and a mullet, and they work on everybody.
 - there's a guy dancing on college dropout, right by the corner with nachos. he's got a boombox and one song. honk at him.
