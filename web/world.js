@@ -639,7 +639,7 @@ const WORLD = (() => {
     const kindAt = (x, y) => { let k = ""; for (const a of areas) if (x > a.bb[0] && x < a.bb[2] && y > a.bb[1] && y < a.bb[3] && inPoly(x, y, a.p)) { k = a.k; if (k === "lot" || k === "pitch") return k; } return k; };
     const wild = c.blds.length < 3;
     // the real ones, each where the laser scan saw it and as tall as it was
-    if (PHOTO.has(x0 + CH / 2, y0 + CH / 2)) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1) || byPost(x, y) || DUDDS.under(x, y) || RANGE.under(x, y) || ISH.under(x, y) || POOL.under(x, y)) continue; out.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
+    if (PHOTO.has(x0 + CH / 2, y0 + CH / 2)) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1) || byPost(x, y) || DUDDS.under(x, y) || RANGE.under(x, y) || ISH.under(x, y) || GROOVE.under(x, y) || POOL.under(x, y)) continue; out.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
     else for (let i = 0, n = wild ? 230 : 150; i < n; i++) {
       const x = x0 + R() * CH, y = y0 + R() * CH, t = R(), k = kindAt(x, y), ur = urbanAt(x, y);
       if (k === "lot" || k === "pitch" || k === "farm" || k === "pines" || (c.auto && c.auto.some(q => Math.abs(q[0] - x) < 13 && Math.abs(q[1] - y) < 13))) continue;

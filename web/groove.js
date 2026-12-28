@@ -1,8 +1,10 @@
 // the dancing guy on college dropout. he's made up, he isn't anybody real, and he's having the best day of anybody in town. so the jokes are his, they're never about him.
-// this is his moves, his song and his boombox. where he stands and what he says is in fans.js (`groove` in ALL).
+// this is his moves, his song, his boombox and the furniture store he's out front of. the santa suit is santa.js. where he stands and what he says is in fans.js (`groove` in ALL).
 "use strict";
 const GROOVE = (() => {
-  const S = GAME.S, P = PART, RGB = (r, g, b) => 100 + r * 1024 + g * 32 + b, SPOT = { x: 400.3, y: 840.6, a: -0.675 }, BOX = { x: 402.3, y: 839.9, a: -0.775 }, BPM = 112, KINDS = ["boombox"];
+  const S = GAME.S, P = PART, RGB = (r, g, b) => 100 + r * 1024 + g * 32 + b, SPOT = { x: -485.5, y: 1176, a: Math.PI }, BOX = { x: -487.6, y: 1175.6, a: Math.PI + 0.15 }, BPM = 112, KINDS = ["boombox", "sofa", "recliner"];
+  // the furniture store behind him. the real guy dances out front of one, so ours does too. it's a store like any other on the map, with a sign and a lot, and a few things out front nobody's buying
+  const STORE = { x: -492, y: 1148, w: 15, d: 5.5, h: 5.6 }, LOT = [-512, 1153.5, -464, 1169], OUT = [["sofa", -502.5, 0.05, 0x8a3b2c], ["sofa", -498.2, -0.08, 0x5a6b3a], ["recliner", -484.6, 0.2, 0x3a5a86], ["recliner", -482.6, -0.15, 0x7a5a34], ["sofa", -479.8, 0.04, 0xb09468]];
   const sin = Math.sin, PI = Math.PI, ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); }, ab = (a, b, k) => a.map((v, i) => lerp(v, b[i], k));
 
   // ---------------------------------------------------------------- the moves. b is the beat. same numbers as the skater's (LOOK in skates.js):
@@ -58,10 +60,23 @@ const GROOVE = (() => {
     m.box(0, 0.03, 0, 0.74, 0.35, 0.2, R); m.box(0, 0.045, -0.103, 0.7, 0.32, 0.008, K); for (const x of [-0.24, 0.24]) { m.cyl(x, 0.17, -F, 0.112, 0.02, "z", P.chrome, 24); m.cyl(x, 0.17, -F - 0.006, 0.1, 0.02, "z", K, 24); m.cyl(x, 0.17, -F - 0.012, 0.07, 0.02, "z", G, 20); m.cyl(x, 0.17, -F - 0.017, 0.032, 0.02, "z", P.chrome, 14); m.cyl(x, 0.322, -0.11, 0.024, 0.014, "z", P.chrome, 12); }
     m.box(0, 0.075, -0.112, 0.2, 0.125, 0.012, G); m.box(0, 0.095, -0.12, 0.15, 0.07, 0.004, Y); for (const x of [-0.035, 0.035]) m.cyl(x, 0.13, -0.124, 0.014, 0.006, "z", K, 10); for (let i = 0; i < 6; i++) m.box(-0.0875 + i * 0.035, 0.212, -0.114, 0.028, 0.02, 0.018, P.chrome); m.box(0, 0.262, -0.11, 0.34, 0.05, 0.006, Y); m.box(0.05, 0.264, -0.114, 0.006, 0.046, 0.006, R);
     for (const x of [-0.31, 0.31]) m.box(x, 0.38, 0, 0.03, 0.085, 0.03, P.chrome); m.cyl(0, 0.47, 0, 0.017, 0.65, "x", K, 10); m.cyl(0.3, 0.62, 0.07, 0.004, 0.5, "y", P.chrome, 6); m.cyl(0.3, 0.875, 0.07, 0.008, 0.012, "y", P.chrome, 6); for (const x of [-0.28, 0.28]) m.box(x, 0, 0, 0.06, 0.03, 0.16, K);
-  } });
-  function place(c, prop) { if (c.i === Math.floor(BOX.x / 250) && c.j === Math.floor(BOX.y / 250)) prop("boombox", BOX.x, BOX.y, 0, BOX.a, 0xffffff); }
+  },
+  // front's the same way as the boombox's. the color's whatever it's handed
+  sofa(m) { couch(m, 2.1, 3); }, recliner(m) { couch(m, 0.98, 1); m.loft([[-0.5, 0.42], [-0.78, 0.36], [-0.8, 0.3], [-0.5, 0.3]].map(([z, y]) => [[-0.27, y, z], [0.27, y, z], [0.27, y - 0.09, z + 0.01], [-0.27, y - 0.09, z + 0.01]]), P.paint); } });
+  function couch(m, w, n) {
+    const T = RGB(7, 4, 2), C = P.paint, h = w / 2, s = (w - 0.4) / n; for (const x of [-h + 0.1, h - 0.1]) for (const z of [-0.36, 0.36]) m.box(x, 0, z, 0.06, 0.1, 0.06, T); m.box(0, 0.1, 0.02, w - 0.1, 0.24, 0.84, C);
+    for (const x of [-h + 0.11, h - 0.11]) { m.box(x, 0.1, -0.02, 0.2, 0.42, 0.88, C); m.cyl(x, 0.54, -0.02, 0.12, 0.89, "z", C, 14); } for (let i = 0; i < n; i++) { const x = -h + 0.2 + s * (i + 0.5); m.box(x, 0.34, -0.1, s - 0.02, 0.15, 0.68, C); m.box(x, 0.47, 0.27, s - 0.02, 0.44, 0.2, C); m.cyl(x, 0.9, 0.28, 0.1, s - 0.03, "x", C, 12); }
+  }
+  // before the map gets indexed: the store, its lot, and a way in off college. roads only connect where they share a corner, so college gets one there
+  function build(map) {
+    const { x, y, w, d, h } = STORE, rect = (a, b, c, e) => [a, b, c, b, c, e, a, e]; map.buildings.push({ p: rect(x - w, y - d, x + w, y + d), h, t: 1, c: 0xd8cbb0 }); map.areas.push({ k: "pad", own: 1, p: rect(...LOT) }, { k: "clear", own: 1, p: rect(LOT[0] - 2, y - d - 3, LOT[2] + 2, LOT[3] + 3) });
+    const X = LOT[2] - 6; for (const r of map.roads) { if (r.x !== "college") continue; for (let j = 0; j + 3 < r.p.length; j += 2) { const [ax, ay, bx, by] = r.p.slice(j, j + 4); if ((ax - X) * (bx - X) >= 0) continue; const Y = Math.round((ay + (by - ay) * (X - ax) / (bx - ax)) * 10) / 10; if (Math.abs(Y - LOT[3]) > 40) continue; r.p.splice(j + 2, 0, X, Y); map.roads.push({ c: 7, w: 7, k: 14408406, x: "place", p: [X, Y, X, LOT[3] - 9] }); return; } }
+  }
+  const in_ = (x, y) => x > LOT[0] && x < LOT[2] && y > STORE.y - STORE.d && y < LOT[3];
+  function place(c, prop) { const y = STORE.y + STORE.d + 1.3; if (c.j === Math.floor(y / 250)) for (const [k, x, a, col] of OUT) if (c.i === Math.floor(x / 250)) prop(k, x, y, 0, Math.PI + a, col); drop(c, prop); }
+  function drop(c, prop) { if (c.i === Math.floor(BOX.x / 250) && c.j === Math.floor(BOX.y / 250)) prop("boombox", BOX.x, BOX.y, 0, BOX.a, 0xffffff); }
   // somebody ran it over, and that was a while ago. he's got another one
-  function again() { for (const c of WORLD.near(BOX.x, BOX.y, 2)) { const i = (c.props || []).findIndex(p => p.k === "boombox"); if (i < 0) continue; if (c.props[i].hit) { c.props.splice(i, 1); place(c, (k, x, y, z, a, col) => c.props.push({ k, x, y, z: kerbAt(x, y) ? groundAt(x, y, 0).z : z, a, col, hit: 0 })); if (c.bumps) BUMP.index(c); WORLD.version++; } return true; } return false; }
+  function again() { for (const c of WORLD.near(BOX.x, BOX.y, 2)) { const i = (c.props || []).findIndex(p => p.k === "boombox"); if (i < 0) continue; if (c.props[i].hit) { c.props.splice(i, 1); drop(c, (k, x, y, z, a, col) => c.props.push({ k, x, y, z: kerbAt(x, y) ? groundAt(x, y, 0).z : z, a, col, hit: 0 })); if (c.bumps) BUMP.index(c); WORLD.version++; } return true; } return false; }
   // is it still standing there
   const plays = () => WORLD.near(BOX.x, BOX.y, 2).some(c => (c.props || []).some(p => p.k === "boombox" && !p.hit && !p.gone));
 
@@ -73,7 +88,9 @@ const GROOVE = (() => {
     if (BASS[k] >= 0) tone(g, t, q * 1.5, "sawtooth", hz(root + BASS[k]), hz(root + BASS[k]), 0.2, 0.006); if (k === 3 || k === 6 || k === 11) for (const n of [24, 27, 31, 34]) tone(g, t, q * 0.8, "square", hz(root + n), hz(root + n), 0.035, 0.004);
     if (bar % 4 > 1) for (const [w, n] of bar % 4 === 3 ? TURN : HOOK) if (w === k) { tone(g, t, q * 2.2, "triangle", hz(52 + n) * 0.985, hz(52 + n), 0.15, 0.012); tone(g, t, q * 2, "square", hz(52 + n), hz(52 + n), 0.022, 0.012); }
   }
-  hooks.step.push(dt => { beat += dt * BPM / 60; });
+  // the santa suit's its own file, and it comes down a little after you start playing. he stays home till it's here
+  let dressed = false, asked = false; function dress() { if (asked) return; asked = true; const s = document.createElement("script"); s.src = "santa.js"; s.onload = () => { dressed = true; FANS.now(); }; s.onerror = () => { s.remove(); setTimeout(() => { asked = false; }, 20000); }; document.head.append(s); }
+  hooks.step.push(dt => { beat += dt * BPM / 60; if (!asked && S.state === "play") dress(); });
   hooks.frame.push(dt => {
     const A = SFX.kit, d = Math.hypot(car.x - BOX.x, car.y - BOX.y); if ((okT -= dt) < 0) { okT = 0.2; ok = !!him && people.includes(him) && d < 120 && plays(); } const on = ok && S.state === "play" && !DEMO.on && !STRESS.on, slow = on && d < 15 && car !== player && Math.hypot(car.vx, car.vy) < 5;
     if (A && slow !== hushed) { hushed = slow; if (slow) SFX.radio(-1); else if (car !== player && !car.spec.bike && SFX.station < SFX.names.length) SFX.radio(SFX.station); }      // pull up next to him and your radio gives up
@@ -81,5 +98,5 @@ const GROOVE = (() => {
     // the notes go by his beat, so his feet land when the kick does
     const q = 60 / BPM / 4; if (nth < beat * 4 - 2) nth = Math.ceil(beat * 4); while (nth < beat * 4 + 1.3) { note(A, nth, t + Math.max(0, (nth - beat * 4) * q), q); nth++; }
   });
-  return { SPOT, BOX, BPM, KINDS, LOOK, ROUTINE, SAY: say, g, bend, step, honk, place, plays, next, get beat() { return beat; }, get him() { return him; } };
+  return { SPOT, BOX, STORE, build, under: in_, BPM, KINDS, LOOK, ROUTINE, SAY: say, g, bend, step, honk, place, plays, next, get beat() { return beat; }, get dressed() { return dressed; }, get him() { return him; } };
 })();

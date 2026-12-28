@@ -46,7 +46,7 @@ const OILS = (() => {
   hooks.step.push(dt => {
     rest -= dt; jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; if (DEMO.on || STRESS.on) return drop();
     if ((lookT -= dt) < 0 || jump > 0) {
-      lookT = 0.5; const open = env.hour > 6 && env.hour < 22.5, me = { x: camX, y: camY }, s = SPOTS.reduce((a, b) => D(b, me) < D(a, me) ? b : a), ok = p => jump > 0 || NPC.hiddenSpot(p.x, p.y, 3);
+      lookT = 0.5; const open = env.hour > 6 && env.hour < 22.5, me = { x: camX, y: camY }, s = SPOTS.reduce((a, b) => D(b, me) < D(a, me) ? b : a), ok = p => jump > 0 || NPC.farSpot(p.x, p.y, 3);
       if (pair && (pair.s !== s || !open || !here(pair.her) || !here(pair.him)) && ok(pair.s)) { if (D(pair.s, me) > 60 || !open) drop(); }      // somebody got hurt. they're back once you've been gone a bit
       if (!pair && open && D(s, me) < 200 && ok(s)) put(s);
     }
