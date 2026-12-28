@@ -50,7 +50,7 @@ function act2(){const m=MISSIONS.cur,S=GAME.S;doorT-=1/60;pad.x=pad.y=pad.gas=pa
  if(m.vital&&car!==m.vital&&!m.vital.dead){if(Math.hypot(car.vx,car.vy)>1){pad.brake=1;return;}return door();}
  if(wantsOut(s,m)){if(Math.hypot(car.vx,car.vy)>1){pad.brake=1;return;}return door();}
  if(m.d.id==="booth"&&stunt(m))return;
- if(s.wait&&s.wait()&&D(car,t)<30){const w=car.speedF||0;rev=0;wantV=w<-0.5?8:0;pad.gas=w<-0.5?1:0;pad.brake=w>0.5?1:0;return;}
+ if(t&&s.wait&&s.wait()&&D(car,t)<30){const w=car.speedF||0;rev=0;wantV=w<-0.5?8:0;pad.gas=w<-0.5?1:0;pad.brake=w>0.5?1:0;return;}
  if(s.back){const v=car,h=DIP.spot(-40,0).a,[u,n]=DIP.rel(v.x,v.y),e=angDiff(h,v.a);if(Math.abs(e)<1.7){rev=0.03;pad.brake=0.8;pad.x=clamp(-(e+clamp(n*0.03,-0.2,0.2))*2.6,-1,1);return;}}      // it backs out the way it came in
  if(!t){ // run
   if(!opt.away||D(car,opt.away)<40||!path||opt.awayT<T){const L=MISSIONS.list.map(d=>d.at);let far=null;for(let i=0;i<40&&!far;i++){const a=Math.random()*7,q=snapToRoad(clamp(car.x+Math.cos(a)*900,-2800,900),clamp(car.y+Math.sin(a)*900,-1700,1900),300,4);if(D(q,car)>400)far=q;}opt.away=far||L[0];opt.awayT=T+60;}return drive(opt.away);}
