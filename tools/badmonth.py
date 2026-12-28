@@ -64,4 +64,5 @@ for key, k in T["i"]:
     if keep: lst.append([key, len(keep)]); buf += b"".join(keep)
 print("trees", len(raw) // 3, "to", len(buf) // 3)
 if len(buf) != len(raw): REAL["trees"] = {"i": lst, "d": base64.b64encode(zlib.compress(bytes(buf), 9)).decode()}; json.dump(REAL, open(f"{WEB}/real.json", "w"), separators=(",", ":"))
+used = {r["n"] for r in R if "n" in r}; M["names"] = [n if i in used else "" for i, n in enumerate(N)]      # 1700 names of streets that aren't in the small city. they're blank and not gone, so everybody keeps their number. that's 9 kb nobody has to download
 json.dump(M, open(f"{WEB}/map.json", "w"), separators=(",", ":"), ensure_ascii=False)
