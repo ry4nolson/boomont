@@ -11,17 +11,19 @@
   new IntersectionObserver(([e]) => { if (e.isIntersecting) go(); else v.pause(); }).observe(v);
 
   // down the page is forward. change your mind and it does half a donut: the nose stays about where it is, the tail swings out over the yellow line, and then it drives back to its spot.
-  // it always swings to the right, because the left is off the screen. NOSE is how far ahead of the middle it turns around, any bigger and the tail gets into the words
-  const car = document.getElementById("car"), lane = car.closest(".lane"), NOSE = 36, rad = Math.PI / 180;
+  // with a lane it swings to the right, because the left is off the screen. on a phone there's no lane, it drives down the right side on top of everything (style.css), so it swings to the left. NOSE is how far ahead of the middle it turns around, any bigger and the tail gets into the words
+  const car = document.getElementById("car"), lane = car.closest(".lane"), roomy = matchMedia("(min-width: 860px)"), rad = Math.PI / 180;
   const top = () => Math.max(0, Math.min(scrollY, document.documentElement.scrollHeight - innerHeight)); // safari bounces past both ends, that's not turning around
+  let big = roomy.matches, NOSE = 0; const size = () => { NOSE = 36 * (car.parentNode.offsetWidth || 88) / 88; }; size();
+  addEventListener("resize", () => { size(); if (big !== roomy.matches) { big = !big; at = 360 - at; spin = -spin; ox = -ox; if (!on && !calm.matches) { on = true; then = performance.now() - 16; requestAnimationFrame(step); } } });
   let last = top(), down = true, back = 0, at = 180, spin = 0, lean = 0, ox = 0, oy = 0, on = false, then = 0, marks = null, puffed = 0;
   function burn(now) { // black marks and smoke off the back tires. they're stuck to the road, so they scroll away with it
     const r = car.parentNode.getBoundingClientRect(), l = lane.getBoundingClientRect(); if (!r.width) return;
-    const x = r.left - l.left + r.width / 2 + ox, y = r.top - l.top + r.height / 2 + oy, s = Math.sin(at * rad), c = Math.cos(at * rad);
+    const x = r.left - l.left + r.width / 2 + ox, y = r.top - l.top + r.height / 2 + oy, k = r.width / 88, s = Math.sin(at * rad) * k, c = Math.cos(at * rad) * k;
     const tires = [-34, 34].map(w => [x + w * c - 46 * s, y + w * s + 46 * c].map(n => n.toFixed(1)));
     if (!marks) {
       const g = document.createElementNS("http://www.w3.org/2000/svg", "svg"); g.setAttribute("class", "marks"); g.onanimationend = () => g.remove();
-      marks = tires.map(() => { const p = document.createElementNS(g.namespaceURI, "polyline"); p.setAttribute("points", ""); g.append(p); return p; }); lane.prepend(g);
+      g.style.strokeWidth = 9 * k; marks = tires.map(() => { const p = document.createElementNS(g.namespaceURI, "polyline"); p.setAttribute("points", ""); g.append(p); return p; }); lane.prepend(g);
     }
     tires.forEach((t, i) => marks[i].setAttribute("points", `${marks[i].getAttribute("points")} ${t}`));
     if (now - puffed < 45) return; puffed = now;
@@ -30,7 +32,7 @@
   function step(now) {
     const dt = Math.max(.001, Math.min(.034, (now - then) / 1000)), y = top(), d = y - last, v = d / dt / 60; then = now; last = y;
     back = d && d > 0 !== down ? back + Math.abs(d) : d ? 0 : back; if (back > 20) { down = !down; back = 0; } // a finger wobbles, that's not turning around either
-    const was = at, to = down ? 180 : 360; spin += ((to - at) * 34 - spin * 7.6) * dt; at += spin * dt;
+    const was = at, to = down ? 180 : big ? 360 : 0; spin += ((to - at) * 34 - spin * 7.6) * dt; at += spin * dt;
     ox -= NOSE * (Math.sin(at * rad) - Math.sin(was * rad)); oy += NOSE * (Math.cos(at * rad) - Math.cos(was * rad));
     const home = Math.exp(-dt * 4 * Math.max(0, 1 - Math.abs(spin) / 300)); ox *= home; oy *= home;
     lean += (Math.max(-9, Math.min(9, v * .25)) * Math.sin(y / 170) - lean) * (1 - Math.exp(-dt * 10));
