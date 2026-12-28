@@ -4,7 +4,7 @@
 "use strict";
 const PARTS = (() => {
   const Q = 12000, made = new Map(), HAIR = { short: "tee", shaggy: "long", afro: "shorts", bob: "track", bangs: "dress", "long bob": "sunday" }, BRIM = { "ball cap": 0.032, "hard hat": 0.032, "cowboy hat": 0.05, beanie: 0.032 };
-  const body = n => LOOKS.BODY.find(b => b.n === n), size = b => Array.isArray(b.head[2]) ? b.head[2] : [b.head[2], b.head[2], b.head[2]];
+  const body = n => LOOKS.named(n), size = b => Array.isArray(b.head[2]) ? b.head[2] : [b.head[2], b.head[2], b.head[2]];
   // a piece of somebody. ok says which corners come along. the shaggy one and the bob had strands stuck in their eyes, so those don't
   function cut(n, far, ok, move) {
     const P = FOLK.find(n); if (!P) return null; const A = P.m[far].geometry.attributes, X = P.m[far].geometry.index.array, [ey, ez, k] = body(n).head, p = A.position.array, u = A.uv.array, N = A.normal.array, at = new Map(), pos = [], nor = [], uv = [], ix = [];
@@ -37,8 +37,8 @@ const PARTS = (() => {
 
   // ---------------------------------------------------------------- one pile for each part, close and far
   function get(kind, n, hat, far, who = "") {
-    if (!GROW.has(n) && !(kind === "hair" && hat)) who = ""; const key = kind + n + who + (hat || "") + far; let m = made.get(key); if (m !== undefined) return m; let q = null, hair = true;
-    if (GROW.has(n)) q = GROW.grow(who, n, far, hat); else if (kind === "hair") q = cut(HAIR[n], far, (g, u, v) => g === 3 && !(u > 0.9 && v > 0.8), hat ? v => { const k = size(body(who)); for (let e = 0; e < 3; e++) v[e] *= k[e]; GROW.flat(who, v, hat); for (let e = 0; e < 3; e++) v[e] /= k[e]; } : null);
+    if (!GROW.has(n) && !(kind === "hair" && (hat || who.includes(":")))) who = ""; const key = kind + n + who + (hat || "") + far; let m = made.get(key); if (m !== undefined) return m; let q = null, hair = true;
+    if (GROW.has(n)) q = GROW.grow(who, n, far, hat); else if (kind === "hair") q = cut(HAIR[n], far, (g, u, v) => g === 3 && !(u > 0.9 && v > 0.8), who ? v => { const k = size(body(who)); for (let e = 0; e < 3; e++) v[e] *= k[e]; if (who.includes(":")) GROW.lift(who, v); if (hat) GROW.flat(who, v, hat); for (let e = 0; e < 3; e++) v[e] /= k[e]; } : null);
     else { hair = false; const own = n === "ball cap" ? ["overall", (g, u, v, up) => g === 4 || up && !g && u > 0.79 && v > 0.94] : n === "hard hat" ? ["plant", (g, u, v, up) => up && !g && u > 0.79 && v > 0.94] : n === "square" ? ["stripes", (g, u, v, up) => up && !g && u > 0.86 && v > 0.94] : null;
       if (own) { q = cut(own[0], far, own[1]); if (q) { const g = q[0], N = g.attributes.position.count, c = new Float32Array(N * 4), U = g.attributes.uv.array; for (let i = 0; i < N; i++) c.set(n === "square" ? BLACK : n === "ball cap" && U[i * 2] > 0.79 ? [0.78, 0.74, 0.64, 0] : DYE, i * 4); g.setAttribute("color", new THREE.BufferAttribute(c, 4)); } } else { const s = shop(); BUILT[n](s); q = [s.done()]; } }
     if (!q || !q[0].attributes.position.count) { if (q) made.set(key, null); return null; }
@@ -46,10 +46,12 @@ const PARTS = (() => {
     mat.onBeforeCompile = (sh, r) => { was(sh, r); sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 iTint; varying vec3 vTn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvTn = " + (hair ? "2. * iTint;" : "mix(vec3(1.), iTint, color.a);")); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vTn;").replace("#include <color_fragment>", (hair ? "" : "diffuseColor.rgb *= vColor.rgb;") + "\ndiffuseColor.rgb *= vTn; diffuseColor.a = 1.;"); };
     m = R3.inst(q[0], mat, 24, [["iTint", 3]], kind !== "eyes" && !far); made.set(key, m); return m;
   }
-  const AT = new THREE.Matrix4(), M = new THREE.Matrix4(), F = new THREE.Matrix4(), S = new THREE.Vector3(), clear = () => { for (const m of made.values()) if (m) m.count = 0; };
+  const FACE = { sorted: 1, face: 1 }, AT = new THREE.Matrix4(), M = new THREE.Matrix4(), F = new THREE.Matrix4(), S = new THREE.Vector3(), clear = () => { for (const m of made.values()) if (m) m.count = 0; FACES.clear(); };
   // people.js, for everybody it draws. they're number i in m, o is where their head bone is in buf, and lid is something else on their head already
-  function wear(p, m, i, buf, o, far, hex, lid) {
-    const l = p.mk; if (!l) return; m.getMatrixAt(i, AT); const b = LOOKS.BODY[l.body], own = f => !LOOKS.can(l, f), hat = !own("hat") && l.hat, k = size(b), old = !(b.own || "").includes("hair"), brim = hat ? BRIM[LOOKS.HAT[l.hat].n] : 0, style = l.hair ? LOOKS.HAIR[l.hair].n : b.cut; M.set(...buf.subarray(o, o + 12), 0, 0, 0, 1).premultiply(AT);
+  // how is which cut of their face, if they've got one that isn't their body's (faces.js). it's their body's till it gets here
+  const late = new Map(), plain = l => { let q = late.get(l); if (!q) { q = { ...l, race: 0 }; if (!LOOKS.fits(q, "hair", q.hair)) q.hair = 0; late.set(l, q); if (late.size > 200) late.clear(); } return q; };
+  function wear(p, m, i, buf, o, far, hex, lid, how = 1) {
+    let l = p.mk; if (!l) return; if (l.race) { const f = FACES.get(l, how === 0); if (f) FACES.put(p, f, m, i, Math.floor(o / FOLK.row), how, (A, n) => LOOKS.paint(A, n, p, FACE)); else l = plain(l); } m.getMatrixAt(i, AT); const b = LOOKS.wearing(l), own = f => !LOOKS.can(l, f), hat = !own("hat") && l.hat, k = size(b), old = !(b.own || "").includes("hair"), brim = hat ? BRIM[LOOKS.HAT[l.hat].n] : 0, style = l.hair ? LOOKS.HAIR[l.hair].n : b.cut; M.set(...buf.subarray(o, o + 12), 0, 0, 0, 1).premultiply(AT);
     const put = (m, tint, k, up = 0, ahead = 0) => { if (!m || m.count >= m.max) return; const n = m.count++; m.setMatrixAt(n, F.makeTranslation(0, b.head[0] + up, b.head[1] + ahead).scale(S.set(...k)).premultiply(M)); m.A.iTint.setXYZ(n, ...hex(tint)); }, one = [1, 1, 1], dye = LOOKS.HAIRS[l.dye];
     // what's grown for one head is already the right size. a mullet's just short hair till it gets to your neck
     if (!lid && style && LOOKS.fits(l, "hair", l.hair)) { const cut = style === "mullet" ? "short" : style; if (GROW.has(style)) put(get("hair", style, old || style !== "mullet" ? brim : 0, far, b.n), dye, one); if (old && HAIR[cut]) put(get("hair", cut, brim, far, b.n), dye, k); }
@@ -57,6 +59,6 @@ const PARTS = (() => {
     if (hat && !lid) put(get("hat", LOOKS.HAT[l.hat].n, 0, far), LOOKS.CLOTH[l.hatc], k); if (l.eyes) put(get("eyes", LOOKS.EYES[l.eyes].n, 0, far), "#000000", old ? k : one);
   }
   // guests.js, before somebody comes to town. it makes one thing they're missing and says no, till there's nothing left to make
-  function ready(l) { const b = LOOKS.BODY[l.body], n = made.size, far = [0, 1]; if (!FOLK.find(b.n)) return false; const s = l.hair && LOOKS.fits(l, "hair", l.hair) ? LOOKS.HAIR[l.hair].n : "", old = !(b.own || "").includes("hair"), hat = LOOKS.can(l, "hat") && l.hat ? BRIM[LOOKS.HAT[l.hat].n] : 0; const cut = s === "mullet" ? "short" : s || (!LOOKS.can(l, "hair") || l.hair ? "" : b.cut); for (const f of far) { if (GROW.has(s)) get("hair", s, old || s !== "mullet" ? hat : 0, f, b.n); if (made.size !== n) return false; if (hat && old && HAIR[cut]) get("hair", cut, hat, f, b.n); if (made.size !== n) return false; if (l.face) get("face", LOOKS.FACE[l.face].n, 0, f, b.n); if (made.size !== n) return false; } return true; }
+  function ready(l) { if (l.race && !FACES.get(l)) { if (!FACES.lost(l)) return false; l = plain(l); } const b = LOOKS.wearing(l), n = made.size, far = [0, 1]; if (!FOLK.find(b.who || b.n)) return false; const s = l.hair && LOOKS.fits(l, "hair", l.hair) ? LOOKS.HAIR[l.hair].n : !l.hair && GROW.has(b.cut) ? b.cut : "", old = !(b.own || "").includes("hair"), hat = LOOKS.can(l, "hat") && l.hat ? BRIM[LOOKS.HAT[l.hat].n] : 0; const cut = s === "mullet" ? "short" : s || (!LOOKS.can(l, "hair") || l.hair ? "" : b.cut); for (const f of far) { if (GROW.has(s)) get("hair", s, old || s !== "mullet" ? hat : 0, f, b.n); if (made.size !== n) return false; if ((hat || l.race) && old && HAIR[cut]) get("hair", cut, hat, f, b.n); if (made.size !== n) return false; if (l.face) get("face", LOOKS.FACE[l.face].n, 0, f, b.n); if (made.size !== n) return false; } return true; }
   return { wear, ready, clear, done: f => { for (const m of made.values()) if (m) f(m); }, get made() { return made; } };
 })();
