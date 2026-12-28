@@ -247,6 +247,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `butch.js` the butch llamas football center, and the game that's always going on in it
 - `lettering.js` big block letters for roofs and fields, made out of flat strips so they don't take up a picture. and the one small sheet of signs both of those places share
 - `crockpot.js` crockpot street downtown. the bricks, the arches, the five buildings, the stage and what the doors do
+- `drag.js` the lot for 11th hour drag, the car show. `dragshow.js` is the cars, the people and the burnouts
 - `flicks.js` the two movie theaters, bollywood theatres and twinkletoe flix. the buildings, the signs, what's playing
 - `badisons.js` badisons, the bar on downleaux. the building, the patio and the guy with the guitar
 - `ish.js` tempted'ish, out on college dropout. the outside, the sign and what falls over
@@ -279,7 +280,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `cockpit.js` the view from the driver's seat
 - `seats.js` what you see through the windows of everybody else's car: seats, a wheel, a driver
 - `glide.js` the ride from one view to the next when you hit v. `setCamera` in render3d.js says where a view wants the camera, this eases there. `W` is how fast (8.5 is about half a second)
-- `stress.js` the stress test, does nothing unless you ask for it
+- `stress.js` the stress test. doesn't even load unless you ask for it
 - `movie.js` drives the car and points the cameras for the demo and the stress test. it finds its own way through town. the stress test's scenes are a list at the bottom
 - `demo.js` what plays when nobody's touching the title screen. scenes are a list in the middle
 - `main.js` boot, clock, camera moves, menus
@@ -1118,6 +1119,10 @@ the butch llamas football center is the school district's stadium, `web/butch.js
 both of those: buildings have to go around the same way the map's do or the walls only show from the inside. `node tools/fraudcheck.js` plays both in about half a minute. picture: `plans/fraud-park.jpg`.
 
 crockpot street is the bar block downtown, between pearl clutcher and mainge, set up like it was when it opened as an entertainment district in 2002 and not how it sits now. all of it is `web/crockpot.js`, no map tool to run. it's one block of red brick with no cars on it, a lit arch at each end, and five old brick buildings down the north side with eight doors in them. `ROW` is the buildings, `DOORS` is the doors, `STAGE` is the stage. it's open from 7 at night till 2. there's a band and a crowd unless it's raining, and `BANDS` are made up. walking in a door the first time each night gets you a $10 wristband (free with cops off), every door gets you a little health, and all eight gets you full health, $80 with cops on, and beads. the kids can only go in the deli and the mexican place. shoot, or drive down it, and everybody takes off. the names on the doors are ours. the arches, the bricks, the balconies and the train in the deli come from what's been written about the real one. which building had what in it is a guess. `node tools/crockpotcheck.js` tests it in about a minute. picture: `plans/crockpot.jpg`.
+
+11th hour drag is the car show, for the one that used to line up on 11th street. it's in the big empty lot on the west side of 11th hour between i-10 and calder, 7 at night to 1, unless it's raining. the spot, the hours and the cars are our guess. it's a show, nobody races. `web/drag.js` is the lot (chairs, lights, signs, they're out all day and they all fall over) and loads with the game. `web/dragshow.js` is the cars, the people, the two regulars and the judge, and it loads once you're playing, because the download's at its limit. `CARS` is what's parked. hoods are `v.popped`: it's the hole a wreck leaves, with the lid drawn on its hinge. the two in `LOUD` pull out of the lot, do a burnout and some donuts, make a u-turn up the road and come home. they both go at 11. they don't do it with a cop around, or while you're on a job. the judge scores out of 409 and the golf cart always wins.
+
+a burnout is `burn` in `drive()` (game.js), and it works in any car, anywhere. nearly stopped, on the gas, holding slide: the front stays put, the back tires spin, and steering swings the tail around it. on a phone, holding slide from a stop is enough, that's `touch.cook`. `v.roast` is how cooked the tires are, 0 to 1. do one in front of the crowd and they tip, four times a night. `node tools/dragcheck.js` tries all of it in under a minute. picture: `plans/drag.jpg`.
 
 the movie theaters are in `web/flicks.js`, no map tool to run. bollywood theatres is the old theater building by the mall. somebody put up a B and the H is still sitting by the front door, and that's the only joke it gets, so keep it that way. twinkletoe flix is the big one you see from i-10. its spot is ours, that stretch of the real road isn't in the small city. stop in the blue circle and you see a movie: two hours go by, it's $12 with cops on, and you feel fine after. they're open 10 in the morning to 1 at night. `SHOWS` is the list of movies. they're all made up, so look up a new one first and make sure it isn't real. picture: `plans/flicks.jpg`.
 

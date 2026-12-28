@@ -3,7 +3,7 @@
 // ?stress=lab is the boring one. it sits on a corner and goes through every graphics level, then piles on draw calls and triangles too.
 // ?stress=flip turns things on and off right after each other and says what each one costs. about two minutes.
 // ?stress=room finds out how much memory the phone's got. it keeps piling up pictures till the browser gives up, so a crash is the answer, not a bug.
-// nothing in here runs in the normal game, it only hooks up the menu button.
+// the normal game doesn't load this at all. index.html only puts it in when ?stress is there, and hooks up the menu button.
 "use strict";
 const STRESS = (() => {
   const on = /[?&]stress\b/.test(location.search), lab = /[?&]stress=lab\b/.test(location.search), roomy = /[?&]stress=room\b/.test(location.search), flips = /[?&]stress=flip\b/.test(location.search);
