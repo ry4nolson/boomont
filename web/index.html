@@ -105,6 +105,10 @@ if ("standalone" in navigator) {
   #timer { font-size: 42px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; } #timer.low { color: var(--bad); }
   #score { font-size: 25px; font-weight: 800; line-height: 1.1; white-space: pre; padding: 4px 14px 5px; border-radius: 4px; background: rgba(10,10,12,.72); } body.touch #score { font-size: 19px; } @media (max-width: 639px) and (orientation: portrait) { body.touch #score { font-size: 15px; padding: 3px 8px 4px; } }
   #shot { position: absolute; left: 0; top: 0; width: 16px; height: 92px; border-radius: 4px; overflow: hidden; background: rgba(10,10,12,.72); box-shadow: 0 0 0 2px rgba(246,240,226,.85); will-change: transform; } #shot i { position: absolute; left: 0; right: 0; background: #5fd06a; } #shot b { position: absolute; left: 0; right: 0; bottom: 0; border-top: 4px solid #fff; background: rgba(255,176,58,.55); }      /* hoops: hold it, let go in the green */
+  /* the gun range: where you're aiming, what you just got for it, and nothing in the way of your thumbs */
+  #sight { position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; } #sight::before { content: ""; position: absolute; left: -21px; top: -21px; width: 42px; height: 42px; border-radius: 50%; box-sizing: border-box; border: 3px solid #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.55), inset 0 0 0 2px rgba(0,0,0,.55); } #sight i { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(0,0,0,.55); } #sight.on::before { border-color: #ff4a3c; } #sight.on i { background: #ff4a3c; }
+  #pts b { position: absolute; margin: -20px 0 0 -20px; font-size: 30px; font-weight: 800; color: #fff; text-shadow: 0 0 5px #000, 0 2px 2px #000; animation: pts .7s ease-out forwards; } #pts b.hot { color: #ffb03a; font-size: 42px; } @keyframes pts { to { transform: translateY(-46px); opacity: 0; } }
+  body.range #gl { cursor: none; } body.range :is(#tzone, #stick, #t-brake, #t-hb, #t-fire, #t-more, #t-map, #t-cam, #t-radio, #t-in, #t-out, #gun, #help, #obj, #b-full, #bl) { display: none !important; }
   #meter { display: flex; align-items: center; gap: 10px; } #meter i { display: block; width: 170px; height: 10px; background: rgba(0,0,0,.55); box-shadow: 0 0 0 1px rgba(255,255,255,.2); } #mb { display: block; height: 100%; }
   #low { position: absolute; left: 50%; bottom: calc(34px + var(--sb)); transform: translateX(-50%); width: max(300px, min(620px, calc(100vw - 800px))); display: grid; justify-items: center; gap: 10px; text-align: center; }
   #obj { font-size: 24px; line-height: 1.15; text-wrap: balance; background: rgba(10,10,12,.6); padding: 7px 16px 8px; border-radius: 4px; }
@@ -265,7 +269,7 @@ if ("standalone" in navigator) {
   <div id="low"><div id="scan" hidden><b></b> <span id="said"></span></div><div id="post" hidden><b></b><p id="c-say"></p><small id="c-back"></small></div><div id="toast" role="status"></div><div id="hint" hidden></div><div id="shop" hidden></div><div id="obj" hidden></div><button id="again" hidden></button></div>
   <div class="bars" id="b1"></div><div class="bars" id="b2"></div>
   <div id="big"><div id="bigt"></div><div id="bigs"></div></div>
-  <div id="shot" hidden><i></i><b></b></div><div id="dot" hidden></div><div id="tc"><div id="tzone"></div><div id="stick"><div id="nub"></div></div><button id="t-gas">gas</button><button id="t-brake">brake</button><button id="t-hb">slide</button><button id="t-door">get in</button><button id="t-fire" hidden>shoot</button><button id="t-more" hidden>more</button><button id="t-out">&minus;</button><button id="t-in">+</button><button id="t-map">map</button><button id="t-cam">view</button><button id="t-radio">radio</button><button id="t-pause">menu</button></div>
+  <div id="shot" hidden><i></i><b></b></div><div id="sight" hidden><i></i></div><div id="pts"></div><div id="dot" hidden></div><div id="tc"><div id="tzone"></div><div id="stick"><div id="nub"></div></div><button id="t-gas">gas</button><button id="t-brake">brake</button><button id="t-hb">slide</button><button id="t-door">get in</button><button id="t-fire" hidden>shoot</button><button id="t-more" hidden>more</button><button id="t-out">&minus;</button><button id="t-in">+</button><button id="t-map">map</button><button id="t-cam">view</button><button id="t-radio">radio</button><button id="t-pause">menu</button></div>
 </div>
 <div id="demo" hidden><div id="dk"></div><div id="dsay"></div><div id="dradio" hidden><b></b> <span></span></div><div id="dstars" hidden></div></div>
 <div id="title" hidden>
@@ -382,6 +386,7 @@ const LOAD = (() => {
 <script src="crawdad.js"></script>
 <script src="plaza.js"></script>
 <script src="hydrant.js"></script>
+<script src="range.js"></script>
 <script src="tornado.js"></script>
 <script src="crockpot.js"></script>
 <script src="flicks.js"></script>

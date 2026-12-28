@@ -11,6 +11,7 @@ const FANS = (() => {
   function brim(m, y, z, w, out, drop, part) { const N = 12, row = (r, dy) => Array.from({ length: N + 1 }, (_, i) => { const t = (i / N - 0.5) * Math.PI; return [Math.sin(t) * w, y + dy - drop * Math.cos(t) * r - Math.abs(Math.sin(t)) ** 2 * 0.012, z + Math.cos(t) * (0.02 + out * r)]; }); const a = row(0, 0), b = row(1, 0), c = row(1, -0.006), d = row(0, -0.006), up = [0, y - 9, z], dn = [0, y + 9, z]; for (let i = 0; i < N; i++) { m.quad(a[i], a[i + 1], b[i + 1], b[i], part, up); m.quad(d[i], d[i + 1], c[i + 1], c[i], part, dn); m.quad(b[i], b[i + 1], c[i + 1], c[i], part, HEAD); } }
   const MAKE = {
     cap: { b: 5, f(m) { dome(m, 1.32, 1.42, CLOTH, 20, 7, 1.23); brim(m, HEAD[1] + 0.022, HEAD[2] + 0.095, 0.1, 0.1, 0.026, CLOTH); m.box(0, HEAD[1] + 0.132, HEAD[2], 0.014, 0.008, 0.014, CLOTH); } },
+    cone: { b: 5, f(m) { const N = 18, ring = (y, r) => Array.from({ length: N }, (_, i) => { const t = i / N * TAU; return [HEAD[0] + Math.sin(t) * r, HEAD[1] + y, HEAD[2] - 0.01 + Math.cos(t) * r]; }); m.loft([ring(0.1, 0.082), ring(0.18, 0.057), ring(0.27, 0.028), ring(0.33, 0.005)], P.paint, false); m.loft([ring(0.32, 0.004), ring(0.335, 0.022), ring(0.355, 0.022), ring(0.37, 0.004)], CLOTH); } },      // a birthday hat
     // a headband and sunglasses. it's sized to the polo guy's head
     party: { b: 5, f(m) {
       const X = -0.008, N = 28, B = RGB(4, 4, 6), at = (t, k, y) => [X + Math.sin(t) * (0.0955 + k), y, -0.002 + Math.cos(t) * (0.1035 + k)], tilt = t => 1.682 + Math.cos(t) * 0.008; m.loft([[-0.002, -0.018], [0.0035, -0.015], [0.005, 0], [0.0035, 0.015], [-0.002, 0.018]].map(([k, y]) => Array.from({ length: N }, (_, i) => at(i / N * TAU, k, tilt(i / N * TAU) + y))), CLOTH, false);
@@ -26,7 +27,7 @@ const FANS = (() => {
   const meshes = {}, M = new THREE.Matrix4(), H = new THREE.Matrix4(), C3 = new THREE.Color();
   function init(inst) { const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide }), { veh: 1, inst: 1, held: 1 }); for (const k in MAKE) { const m = new Mesh3(); MAKE[k].f(m); meshes[k] = inst(m.geometry(0.7), mat, 4, [["iCol", 3], ["iSt", 4]]); } }
   // body: where they stand. buf and o: their bones, and where their row starts (people.js)
-  function put(p, body, buf, o) { const [k, col] = p.gear, m = meshes[k]; if (!m || m.count >= m.max || p.gear === p.shed) return; o += MAKE[k].b * 12; H.set(...buf.subarray(o, o + 12), 0, 0, 0, 1); m.setMatrixAt(m.count, M.copy(body).multiply(H)); C3.set(col); m.A.iCol.setXYZ(m.count, C3.r, C3.g, C3.b); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++; }
+  function put(p, body, buf, o) { const [k, col] = p.gear, m = meshes[k]; if (!m || m.count >= m.max || p.gear === p.shed) return; o += MAKE[k].b * 12; H.set(...buf.subarray(o, o + 12), 0, 0, 0, 1); M.copy(body).multiply(H); if (p.gear[2]) { const e = M.elements; for (let i = 0; i < 3; i++) e[12 + i] += e[4 + i] * p.gear[2]; } m.setMatrixAt(m.count, M); C3.set(col); m.A.iCol.setXYZ(m.count, C3.r, C3.g, C3.b); m.A.iSt.setXYZW(m.count, 0, 0, 0, 0); m.count++; }
 
   // ---------------------------------------------------------------- what they do with their hands
   const quiet = p => p.off || p.down;
