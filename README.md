@@ -560,6 +560,8 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 people walk out to their car, get in, back out and leave. other cars pull in off the street, park, and whoever was driving gets out and goes in the store. `web/parking.js` is the driving part, `web/doors.js` is the door.
 
+![somebody gets in, backs out and leaves](plans/getting-in.jpg)
+
 - before anybody walks out to a car it works out a way to the street, with turns the car can really make. if there isn't one, nobody comes for that car. so nobody gets in and sits there.
 - showing up is the same thing backwards: find an empty stall and a way in, then wait for a car that's already headed past it. it slows down, puts its blinker on and turns in.
 - a car doing this is in mode `"lot"`. it's on a line like traffic in mode `"lane"`, so anything that asks about one probably wants both. `rolls` in game.js does. `PARK.drop(v)` if you knock one off its line.
