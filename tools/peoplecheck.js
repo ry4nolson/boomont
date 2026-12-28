@@ -1,5 +1,5 @@
 // do people walk through each other? opens the real game, stands around on the busy corners downtown and watches everybody for a couple of minutes each,
-// then packs a corner, squeezes a crowd past a parked van and sends two people at each other head on.
+// then looks for anybody walking in place against a fence, packs a corner, squeezes a crowd past a parked van and sends two people at each other head on.
 // node tools/peoplecheck.js, or with a number after it for different dice
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = process.env.WEB || path.join(__dirname, "../web");
@@ -9,9 +9,9 @@ function setup(SEED) {      // same dice every time, frames stepped by hand, not
   const P = WebGL2RenderingContext.prototype; for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "clear", "blitFramebuffer", "generateMipmap"]) P[n] = () => {}; localStorage.setItem("gtb-save", "{}");
 }
 // what: a number stands on that corner, a word is one of the setups
-function run(what) {
+async function run(what) {
   const out = [], say = (w, ok, more = "") => out.push([w, !!ok, String(more)]), step = s => __k.step(Math.round(s * 60)), IN = 0.4;      // two people whose middles are closer than this are inside each other
-  R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; env.forced = "clear"; env.rain = 0; MAIN.play(); step(1); env.hour = 14; env.frozen = 1;
+  const real = R3.frame; R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; env.forced = "clear"; env.rain = 0; MAIN.play(); step(1); env.hour = 14; env.frozen = 1;
   const go = (x, y) => { if (car !== player) GAME.leave(true); Object.assign(player, { x, y, z: 0, vx: 0, vy: 0 }); camX = x; camY = y; NPC.warm(); };
   const up = () => people.filter(p => p !== player && !p.down && !p.hidden && !p.gone && !p.aboard && Math.hypot(p.x - player.x, p.y - player.y) < 110);
   // everybody's time, how much of it was spent inside somebody, the biggest pile, how far they got
@@ -28,6 +28,11 @@ function run(what) {
     // the corners with the most going on, spread out
     const all = MAP.ctrls.map(c => ({ x: c.x, y: c.y, n: query(c.x - 90, c.y - 90, c.x + 90, c.y + 90, "buildings").filter(b => b.t === 1 || b.t === 2).length })).sort((a, b) => b.n - a.n), C = []; for (const c of all) if (C.every(q => Math.hypot(q.x - c.x, q.y - c.y) > 150)) C.push(c);
     const c = C[what]; go(c.x + 6, c.y + 6); step(2); const w = watch(60); say(`corner ${what} (${c.x | 0}, ${c.y | 0}): nobody's inside anybody`, w.pct < 0.5 && w.longest < 1, tell(w)); say(`corner ${what}: and they still get places`, w.speed > 0.5 && w.jump < 9, `${w.speed.toFixed(2)} m/s, ${w.jump} jumps`); return out;
+  }
+  if (what === "stuck" || what === "fence") {      // ryan saw somebody walk in place against the fence next to sitty hall. that's fence, stuck is downtown
+    let at = [60, 250], up_ = 0; const still = R3.frame; if (what === "fence") { at = [-2688, -4030]; R3.frame = real; go(...at); TOWNS.bring(...at).then(() => up_ = 1); for (let i = 0; i < 900 && !up_; i++) { __k.step(1); await new Promise(f => setTimeout(f, 15)); } R3.frame = still; say("slumbertown showed up", up_); } NPC.density = 2;
+    let worst = 0, where = "", seen = 0; for (const [u, v] of [[-25, -25], [25, 25], [25, -25]]) { go(at[0] + u, at[1] + v); const M = new Map(); for (let k = 0; k < 60 * 45; k++) { __k.step(1); if (k % 15) continue; for (const p of people) { if (p === player || p.down || !(p.walk || p.job)) continue; if (p.standing || p.amp < 0.3) { M.delete(p); continue; } seen++; const q = M.get(p); if (!q || Math.hypot(q[0] - p.x, q[1] - p.y) > 1.2) { M.set(p, [p.x, p.y, k]); continue; } const t = (k - q[2]) / 60; if (t > worst) { worst = t; where = `${p.job || "walking"} at ${p.x.toFixed(0)}, ${p.y.toFixed(0)}`; } } } }
+    say(`${what === "fence" ? "sitty hall" : "downtown"}: nobody walks in place for long`, seen > 500 && worst < 15, `${worst.toFixed(1)} s at the most, ${where}`); return out;
   }
   // somewhere plain to put people: a long straight street with a sidewalk, no traffic
   env.trafficMul = 0; const c = MAP.ctrls.map(c => ({ x: c.x, y: c.y, n: query(c.x - 90, c.y - 90, c.x + 90, c.y + 90, "buildings").filter(b => b.t === 1 || b.t === 2).length })).sort((a, b) => b.n - a.n)[0]; go(c.x + 6, c.y + 6); step(2);
@@ -56,7 +61,7 @@ function run(what) {
     await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(setup, +process.argv[2] || 1); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 });
     const o = await p.evaluate(run, what); await c.close(); return o;
   };
-  const jobs = [0, 1, 2, 3, "corner", "two", "slow", "stack", "van"], all = jobs.map(() => []); let k = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (k < jobs.length) { const i = k++; all[i] = await one(jobs[i]); } })); await browser.close(); srv.close();      // four at a time
+  const jobs = [0, 1, 2, 3, "corner", "fence", "stuck", "two", "slow", "stack", "van"], all = jobs.map(() => []); let k = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (k < jobs.length) { const i = k++; all[i] = await one(jobs[i]); } })); await browser.close(); srv.close();      // four at a time
   for (const l of all) for (const [what, ok, more] of l) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`);
   for (const e of broke) console.log("error in the game: " + e); process.exit(all.flat().every(r => r[1]) && !broke.size ? 0 : 1);
 })();
