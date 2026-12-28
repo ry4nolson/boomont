@@ -1,21 +1,22 @@
 // high water in the street. env.flood is how deep it is, in meters.
 // it's muddy, so it gets drawn first and solid, and the chip never shades the street underneath. what you can still make out down there
 // (pavement, stripes, curbs) comes from a small map drawn from above. the same map knows where everything standing in the water is, for the waterlines.
+// the underpass on college fills up on its own (dip.js). then this only draws that one piece of it, with the same water. it always knows how deep it is there, so it doesn't need the map from above for that
 // waves are real: a small patch of water around you that cars, people and pets push on, and it bounces off whatever's standing in it
 "use strict";
 const FLOOD = (() => {
   const N = 1024, REACH = 1.2, SOLIDS = 1500, PUSH = 40, FULL = 0.3;      // REACH is how many meters out from a pole the waterline knows about it. past FULL deep you can't see the street, so it goes solid
   const own = {
-    uFM: { value: null }, uFMc: { value: new THREE.Vector3(0, 0, 60) }, uSim: { value: null }, uSimC: { value: new THREE.Vector4(0, 0, 32, 1 / 256) }, uDeep: { value: 0 }, uTop: { value: 0 },
+    uFM: { value: null }, uFMc: { value: new THREE.Vector3(0, 0, 60) }, uSim: { value: null }, uSimC: { value: new THREE.Vector4(0, 0, 32, 1 / 256) }, uDeep: { value: 0 }, uDip: { value: new THREE.Vector4() }, uDip2: { value: new THREE.Vector4() },
     uSkyL: { value: new THREE.Color() }, uGndL: { value: new THREE.Color() }, tN: { value: null },
   };
-  let mesh, solid, rise, map, eye, flat, solids, solidScene, sims = [], simScene, simCam, simQuad, stepM, push, pushScene, key = "", on = false, acc = 0, sx = 0, sy = 0, fresh = true;
+  let mesh, solid, rise, pond, low = false, map, eye, flat, solids, solidScene, sims = [], simScene, simCam, simQuad, stepM, push, pushScene, key = "", on = false, acc = 0, sx = 0, sy = 0, fresh = true;
   const quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); return g; };
   const many = (g, n, s, max) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(max * s), s); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(n, b); return b; };
   const top = (b, o = {}) => Object.assign({ depthTest: false, depthWrite: false, transparent: true, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: b, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }, o);
 
   const FRAG = `
-uniform sampler2D uFM, uSim, tN; uniform vec3 uFMc, uSkyL, uGndL; uniform vec4 uSimC; uniform float uDeep, uTop;
+uniform sampler2D uFM, uSim, tN; uniform vec3 uFMc, uSkyL, uGndL; uniform vec4 uSimC, uDip, uDip2; uniform float uDeep;
 void main() {
   vec2 p = vWP.xz; vec3 E = uCam - vWP; float d = length(E); vec3 v = E / d; float c = clamp(v.y, 0., 1.), near = 1. - smoothstep(18., 60., d);
   // small lazy ripples. big ones make it look like the gulf
@@ -26,12 +27,21 @@ void main() {
   if (uRain > .05 && d < 34.) for (int i = 0; i < 2; i++) { vec2 g = p * (1.5 + float(i) * .8), id = floor(g), q = fract(g) - .5; float h = h21(id + float(i) * 17.), t = fract(uT * 1.3 + h); q += (vec2(h, fract(h * 7.3)) - .5) * .5; float r = length(q), k = r - t * .42; w += q / (r + .01) * sin(k * 46.) * smoothstep(.1, 0., abs(k)) * (1. - t) * uRain * .3 * (1. - smoothstep(12., 34., d)); }
   vec3 n = normalize(vec3(-w.x, 1., -w.y));
   // what's under it, bent a little by the ripples. shallow spots show more, and so does looking straight down
-  vec2 mu = (p - w * 1.1 - uFMc.xy) / (2. * uFMc.z) + .5, me = min(mu, 1. - mu); float mk = smoothstep(0., .06, min(me.x, me.y)); vec4 m = texture2D(uFM, mu) * mk; float deep = max(0., vWP.y - m.b * .6);
+  vec2 mu = (p - w * 1.1 - uFMc.xy) / (2. * uFMc.z) + .5, me = min(mu, 1. - mu); float mk = smoothstep(0., .06, min(me.x, me.y)); 
+#ifdef POOL
+  vec2 dq = p - uDip.xy; float dt = clamp((abs(dot(dq, uDip.zw)) - uDip2.x) / uDip2.y, 0., 1.), deep = max(0., vWP.y + uDip2.z * (1. - dt * dt * (3. - 2. * dt)) - .09); mk = 1.; vec4 m = vec4(.5, max(1. - deep / .16, 1. - (uDip2.w - abs(dot(dq, vec2(-uDip.w, uDip.z)))) / .5) * .985, 0., 0.); m.g = max(m.g, 0.);
+#else
+  vec4 m = texture2D(uFM, mu) * mk; float deep = max(0., vWP.y - m.b * .6);
+#endif
+ 
   vec3 mud = mix(vec3(.135, .096, .056), vec3(.19, .142, .086), smoothstep(.35, .65, big.r)); float see = exp(-deep * 4.2) * mix(.35, 1., c) * smoothstep(.05, .4, c);
   vec3 bed = mix(vec3(.06, .062, .032), mix(vec3(.3, .26, .2), vec3(.75, .68, .5), smoothstep(.6, .9, m.r)), smoothstep(.1, .4, m.r)); mud = mix(mud, bed, see * mk);
   float g = m.g, edge = smoothstep(.45, 1., g); mud *= 1. - .45 * edge;
   // foam where something pushes through it, a dirty line around whatever's standing in it, and scum drifting down the street
   vec2 fp = p + w * .5; vec4 fn = texture2D(uNoise, fp / 2.7 + uT * vec2(.012, .008)), f2 = texture2D(uNoise, fp.yx / .83 - uT * .02); float lace = fn.r * .55 + f2.g * .45, web = 1. - min(1., abs(fn.g + f2.r - 1.) * 4.);
+#ifdef POOL
+  if (deep < (lace - .32) * .14) discard;      // so it laps at the street and doesn't stop at a line
+#endif
   float foam = smoothstep(.1, .75, min(s.b, 1.) * .95 - .62 + web * .45 + (lace - .5) * 1.6) * smoothstep(.02, .25, s.b), line = smoothstep(.84, .95, g + (lace - .5) * .22 + clamp(s.r, -.1, .1) * step(.4, g)) * .5 * step(g, .995);
   float scum = smoothstep(.6, .68, texture2D(uNoise, p / 23. + w * .3 + uT * vec2(.004, .0025)).g) * smoothstep(.52, .68, lace) * .24 * near; foam = clamp(max(max(foam * .85, line), scum), 0., 1.);
   vec3 lit = (uSkyL * (.5 + .5 * n.y) + uGndL * .12 + uSunL * max(dot(n, uSunD), 0.)) * .3183;
@@ -54,7 +64,7 @@ void main() {
 }`;
   function init(scene, normals) {
     own.tN.value = normals; const U_ = Object.assign({}, U, own), vert = "varying vec3 vWP; void main() { vWP = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vWP, 1.); }";
-    const mat = o => new THREE.ShaderMaterial(Object.assign({ uniforms: U_, vertexShader: vert, fragmentShader: GLSL_COMMON + FRAG }, o)); solid = mat({}); rise = mat({ defines: { RISE: 1 }, transparent: true });
+    const mat = o => new THREE.ShaderMaterial(Object.assign({ uniforms: U_, vertexShader: vert, fragmentShader: GLSL_COMMON + FRAG }, o)); solid = mat({}); rise = mat({ defines: { RISE: 1 }, transparent: true }); pond = mat({ defines: { POOL: 1 } });
     mesh = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000, 8, 8).rotateX(-Math.PI / 2), solid); mesh.visible = false; mesh.frustumCulled = false; scene.add(mesh);
     // the map. red is what's down there, blue is how high it comes up, green is how close you are to something solid
     map = new THREE.WebGLRenderTarget(N, N, { depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); map.texture.anisotropy = 4; own.uFM.value = map.texture;
@@ -89,24 +99,30 @@ void main() {
     if (!sims.length || sims[0].width !== n) { for (const t of sims) t.dispose(); sims = [0, 1].map(() => new THREE.WebGLRenderTarget(n, n, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter })); fresh = true; }
     const half = own.uSimC.value.z, tx = 2 * half / n, nx = Math.round(focus.x / tx) * tx, ny = Math.round(focus.y / tx) * tx; let mx = (nx - sx) / (2 * half), my = (ny - sy) / (2 * half); if (fresh || Math.abs(mx) > 0.5 || Math.abs(my) > 0.5) { fresh = false; mx = my = 2; }      // a jump starts over with flat water
     sx = nx; sy = ny; own.uSimC.value.set(sx, sy, half, 1 / n); push.n = 0;
-    for (const v of cars) { if ((v.z || 0) > 0.5 || v.sinking || v.air) continue; const f = v.vx * Math.sin(v.a) - v.vy * Math.cos(v.a), s = Math.min(1, Math.abs(f) / 13); if (s < 0.03) continue; shove(v.x, v.y, v.a, v.wid / 2, v.len / 2, s * Math.sign(f), 1); spray(v, f, s, dt); }
-    for (const l of [people, CREW.pets, car === player ? [player] : []]) for (const p of l || []) { const s = Math.hypot(p.vx || 0, p.vy || 0); if (p.hidden || (p.z || 0) > 0.5 || s < 0.3) continue; shove(p.x, p.y, Math.atan2(p.vx, -p.vy), 0.2, 0.2, Math.min(0.5, s / 8), 0); }
+    for (const v of cars) { if ((v.z || 0) > 0.5 || v.sinking || v.air || low && !DIP.deep(v.x, v.y, v.z)) continue; const f = v.vx * Math.sin(v.a) - v.vy * Math.cos(v.a), s = Math.min(1, Math.abs(f) / 13); if (s < 0.03) continue; shove(v.x, v.y, v.a, v.wid / 2, v.len / 2, s * Math.sign(f), 1); spray(v, f, s, dt); }
+    for (const l of [people, CREW.pets, car === player ? [player] : []]) for (const p of l || []) { const s = Math.hypot(p.vx || 0, p.vy || 0); if (p.hidden || (p.z || 0) > 0.5 || s < 0.3 || low && !DIP.deep(p.x, p.y, p.z)) continue; shove(p.x, p.y, Math.atan2(p.vx, -p.vy), 0.2, 0.2, Math.min(0.5, s / 8), 0); }
     push.g.instanceCount = push.n; push.p.needsUpdate = push.q.needsUpdate = true;
     acc = Math.min(acc + dt * 60, 3); const go = Math.floor(acc + 1e-3); acc -= go; const auto = renderer.autoClear; renderer.autoClear = false;
     for (let i = 0; i < go || (i === 0 && (mx || my)); i++) { stepM.uniforms.tA.value = sims[0].texture; stepM.uniforms.uMove.value.set(mx, my); mx = my = 0; renderer.setRenderTarget(sims[1]); renderer.render(simScene, simCam); if (push.n) renderer.render(pushScene, simCam); sims.reverse(); }
     own.uSim.value = sims[0].texture; renderer.autoClear = auto;
   }
+  const level = () => low ? DIP.top() : 0.1 + (env.flood || 0);
   // sheets of it off the front tires
   function spray(v, f, s, dt) {
-    if (s < 0.25 || Math.abs(v.x - sx) + Math.abs(v.y - sy) > 90) return; v.wetT = (v.wetT || 0) + dt * s * (v === car ? 90 : 26); const fx = Math.sin(v.a) * Math.sign(f), fy = -Math.cos(v.a) * Math.sign(f), y = 0.1 + env.flood;
+    if (s < 0.25 || Math.abs(v.x - sx) + Math.abs(v.y - sy) > 90) return; v.wetT = (v.wetT || 0) + dt * s * (v === car ? 90 : 26); const fx = Math.sin(v.a) * Math.sign(f), fy = -Math.cos(v.a) * Math.sign(f), y = Math.max(level(), (v.z || 0) + 0.1);
     while (v.wetT > 1) { v.wetT--; const k = Math.random() < 0.5 ? -1 : 1, o = v.wid / 2 + 0.05, b = v.len * (Math.random() < 0.7 ? 0.36 : -0.3), out = (1.8 + Math.random() * 4.2) * s, m = 0.8 + Math.random() * 0.4; R3.puff({ x: v.x + fx * b - fy * o * k, y: v.y + fy * b + fx * o * k, z: y, vx: v.vx * 0.5 - fy * k * out, vy: v.vy * 0.5 + fx * k * out, vz: (1.8 + Math.random() * 3) * s, life: 0.5 + Math.random() * 0.3, size: 0.05 + Math.random() * 0.13, grow: 0.7, r: 0.5 * m, g: 0.44 * m, b: 0.36 * m, a: 0.62, grav: 9 }); }
   }
+  const light = (sun, hemi) => { own.uSkyL.value.copy(hemi.color).multiplyScalar(hemi.intensity * 1.5); own.uGndL.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity); };
   // d is the light, half is how much ground is on screen. n is how fine the waves are
   function draw(renderer, scene, dt, focus, x, y, half, sun, hemi, n) {
-    const deep = env.flood || 0; on = deep > 0.01; mesh.visible = on; if (!on) { if (sims.length) { for (const t of sims) t.dispose(); map.dispose(); sims = []; own.uSim.value = null; } key = ""; return; }
-    const thick = deep >= FULL; mesh.material = thick ? solid : rise; mesh.renderOrder = thick ? -5 : 3.5; mesh.position.set(Math.round(x / 50) * 50, 0.1 + deep, Math.round(y / 50) * 50); own.uDeep.value = deep;
-    own.uSkyL.value.copy(hemi.color).multiplyScalar(hemi.intensity * 1.5); own.uGndL.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity);
+    const deep = env.flood || 0; low = deep <= 0.01 && DIP.top() > -90 && Math.hypot(x - DIP.A[0], y - DIP.A[1]) < 420; on = deep > 0.01 || low; mesh.visible = on; if (!on) { if (sims.length) { for (const t of sims) t.dispose(); map.dispose(); sims = []; own.uSim.value = null; } key = ""; return; }
+    if (low) {
+      const A = DIP.A; mesh.material = pond; mesh.renderOrder = -5; mesh.position.set(A[0], DIP.top(), A[1]); mesh.rotation.y = -Math.atan2(A[3], A[2]); mesh.scale.set(DIP.half / 1500, 1, DIP.WALL / 1500); own.uDip.value.set(A[0], A[1], A[2], A[3]); own.uDip2.value.set(A[4], A[5], A[6], DIP.WALL);
+      light(sun, hemi); if (Math.hypot(focus.x - A[0], focus.y - A[1]) < 130) waves(renderer, dt, focus, n); return;
+    }
+    mesh.rotation.y = 0; mesh.scale.set(1, 1, 1); const thick = deep >= FULL; mesh.material = thick ? solid : rise; mesh.renderOrder = thick ? -5 : 3.5; mesh.position.set(Math.round(x / 50) * 50, 0.1 + deep, Math.round(y / 50) * 50); own.uDeep.value = deep;
+    light(sun, hemi);
     survey(renderer, scene, x, y, half); waves(renderer, dt, focus, n);
   }
-  return { init, draw, SEEN, get y() { return on ? 0.1 + env.flood : 0; }, get solid() { return on && env.flood >= FULL; }, get mesh() { return mesh; } };
+  return { init, draw, SEEN, get on() { return on; }, get y() { return on ? level() : -9; }, get solid() { return on && env.flood >= FULL; }, get mesh() { return mesh; } };
 })();

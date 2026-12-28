@@ -169,7 +169,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - paint shops clear your stars. pawn shops sell guns, four of them, the blue dots with a pistol on the map. both sit where osm says those businesses are. the pawn shops are on the map with cops off too, and tell you to turn on "cops and missions" if you stop at one. `node tools/guncheck.js` tests that.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
-- thirteen missions. nine come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage, beeline. action shots, past due, clean getaway and bad hair day are made up. how they work is under "the missions".
+- fourteen missions. ten come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage, beeline, it ain't that deep. action shots, past due, clean getaway and bad hair day are made up. how they work is under "the missions".
 - three radio stations with real songs, and real recordings of engines, tires, sirens, crashes and rain.
 
 ## the code
@@ -240,6 +240,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crawdad.js` the crawfish guy and his stand
 - `plaza.js` pretty flat skate plaza, downtown
 - `hydrant.js` hot flash, the giant leopard print fire hydrant downtown
+- `dip.js` where college goes down under mlk: the hole, the walls, the water, and the people who drive into it
 - `range.js` family fun range, the three gun ranges the city put in the parks
 - `shack.js` the shack out by the bayou, the signs, and aaron, who wants you gone
 - `tornado.js` the tornado, the music place on 11th hour. the building, the stage, the band and the crowd
@@ -1137,9 +1138,21 @@ it's the main road through town, but squeezing the city cut it off right past do
 - `LINE` is where it goes, `WIDE` is how wide it is by how far east.
 - the stores are the real ones, four stretches slid over with their lots, trees and photo (`SLOTS`). names still come from names.js.
 - i-10 has real exits there now, both ways. it's the only way off between calder and the loop going south.
-- the two halves by mlk are one way, like the real ones.
+- by mlk it's two ways and goes down under it. see "college under mlk".
 - the plantation house moved out to the far west end of it. `HX`, `HY` in there and `AT.plantation` in `web/homes.js` have to say the same thing.
 - payday loan places don't come over, because those sell guns in the game and there'd be four on one block.
+
+### college under mlk
+
+mlk used to be the one that ducked. `python3 tools/dip.py` flips it like the real one: college goes down 2.6 m, mlk goes over it and the train tracks on a bridge, and there's a feeder with a light on each side. it runs on map.json after ends.py, then run ties.py.
+
+- on the map, `r.dip` on a road is `[middle x, y, direction x, y, half the flat part, one ramp, how deep]`, and core.js bends the road down with it (`dipZ`). a number over 1 in `up` is how many meters up a road goes, instead of the usual bridge.
+- `web/dip.js` is everything around the road. the ground's one flat sheet, so it cuts a hole in it (`hole`) and puts walls, columns and signs in.
+- it fills up. `env.pool` is how deep it is at the bottom, in meters. hard rain gets it to `RAIN`, which slows you down and that's it. a mission sets `env.poolTo` for more than that. flood.js draws the water, only in the hole.
+- cars quit pulling past 85 cm, trucks past 1.35 m. on foot you swim. `DIP.deep(x, y, z)` is how deep it is anywhere.
+- nobody does road work on that piece.
+
+picture: `plans/college-under-mlk.jpg`.
 
 ### roads that just end
 
@@ -1241,7 +1254,16 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 - **what it says on screen:** on a phone the clock and the meter share a line up top, and the radio, the job and little messages stack under them. the radio is one line at a time there, like subtitles, in step with the recording (`oneLine` in hud.js). a computer gets the whole call at once. a job over 45 letters goes away after ten seconds of driving (`objFade` in hud.js). stop, or open the menu, and it's back.
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. under 3 they come up behind you, not head on. `cleanup` puts it all back.
 
-`node tools/missioncheck.js` has a robot play all thirteen start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+`node tools/missioncheck.js` has a robot play all fourteen start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+
+### it ain't that deep
+
+college's under water under mlk and people keep driving in anyway. you've got the big truck with a chain on it. nose up to one, back it up the hill, get the next one. five of them, and the last one's the first guy again. the joke's on the driver, and everybody always gets out.
+
+- `run(m)` is in missions.js. the drivers are `DIP.drive` and `DIP.step`: go, stuck, tow, dry, home. they steer around you, and if you're parked in the hole in the barricade they make their own.
+- `m.w` is the water. it's about four and a half minutes till it's over their roofs, and every one you pull out buys you a little.
+- too deep for the truck for five seconds and you lose too.
+- a stuck car backs up toward the street when the water comes up, so you can always reach it.
 
 ### beeline
 

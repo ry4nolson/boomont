@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- college dropout goes down under mlk now, like the real one. it floods, like the real one. when it rains hard there's water in the bottom, and people still drive into it, so that's a job: "it ain't that deep". you've got a big truck and a chain. everybody gets out.
 - if the game only filled half your screen, it was us, not you. turning the phone could do it, and so could opening it inside another app. it fills the whole thing now.
 - people you make look a lot better, mostly on phones. no more spiky elbows, no more blurry picture, no weeds in the way, and their feet touch the ground. if your graphics got stuck looking bad, they'll fix themselves too.
 - tempted'ish is open, out on college dropout just past washyursister. it's the last one in town and there's a reason. the guy at the door's got 22 ways to tell you no. it's not a taco truck.
