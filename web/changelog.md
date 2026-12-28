@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- college dropout goes all the way across town now, like it's supposed to. it used to quit right past downtown and loop back. it runs from downtown out past the loop, with the real stores along it, and i-10 finally has an exit for it.
 - there's a guy dancing on college dropout, right by the corner with nachos. he's got a boombox and one song. honk at him.
 - you can make yourself now. pick a body, then skin, hair, glasses, a hat, a beard and colors, and you're driving around as that person right away. it's under "make your own" where you pick who you are, or go to boomont.com/make. you can send yours in too, with a first name and a few things to say. ryan looks at every one, and if he says yes they're walking around in everybody's town.
 - the houses and stores that were sunk in the ground aren't anymore. about 500 of them in boomont and more in the towns, some were just a roof sitting on the grass.

@@ -2,7 +2,7 @@
 // (footprints, streets, yards) is tools/places.py. what stands on it is here. the spots are made up, and so are half the jokes.
 "use strict";
 const HOMES = (() => {
-  const P = PART, AT = { mama: [-1783, -382], fortress: [-2290, 1142], methica: [-1842, -676], plantation: [-2560, 1622], notok: [-1150, 1508], school: [-4080, 262], district: [-1008, 1240] };
+  const P = PART, AT = { mama: [-1783, -382], fortress: [-2290, 1142], methica: [-1842, -676], plantation: [-3720, 1475], notok: [-1150, 1508], school: [-4080, 262], district: [-1008, 1240] };
   // the cattle pen at NotOK: the middle, how big around, how many panels. the hay and the water are in it. so are the cows, that's cows.js
   const PEN = { x: AT.notok[0] + 15.2, y: AT.notok[1] - 28.6, r: 5.5, n: 14 }, HAY = { x: PEN.x - 0.4, y: PEN.y + 0.2 }, TANK = { x: PEN.x - 3.3, y: PEN.y + 3.1 };
   // labels only. the ones with a real sign out front are in places.js
