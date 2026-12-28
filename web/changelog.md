@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 27, 2026
 
 - badmonth is open, the tire plant out on i-10 headed to houston. it's got its own exit, two warehouses, a refinery's worth of pipe, and the biggest tire in texas out front. it's flat.
+- making yourself got a lot more to pick from. male or female, seven builds from stick thin to huge, five heights from tiny to giant, boob size, butt size, and clothes are their own thing now. ten more haircuts too: pigtails, a braid, a top knot, two buns, dreads, big curls, slicked back, a side part, a mohawk and a comb over. anybody you already made looks the same.
 - if the game only filled half your screen, it was us, not you. turning the phone could do it, and so could opening it inside another app. it fills the whole thing now.
 - people you make look a lot better, mostly on phones. no more spiky elbows, no more blurry picture, no weeds in the way, and their feet touch the ground. if your graphics got stuck looking bad, they'll fix themselves too.
 - tempted'ish is open, out on college dropout just past washyursister. it's the last one in town and there's a reason. the guy at the door's got 22 ways to tell you no. it's not a taco truck.

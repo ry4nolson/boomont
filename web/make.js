@@ -3,15 +3,17 @@
 // it's in the same lot as the "who are you?" lineup. boomont.com/make comes here, that's ?make=1.
 "use strict";
 const MAKE = (() => {
-  const box = $("make"), form = $("k-form"), TABS = [["body", "body"], ["skin", "skin"], ["hair", "hair"], ["dye", "hair color"], ["face", "beard"], ["eyes", "glasses"], ["hat", "hat"], ["hatc", "hat color"], ["top", "top"], ["shirt", "shirt color"], ["pants", "pants color"]], CLOSE = ["skin", "hair", "dye", "face", "eyes", "hat", "hatc"];
+  const box = $("make"), form = $("k-form"), TABS = [["sex", "body"], ["body", "clothes"], ["skin", "skin"], ["hair", "hair"], ["dye", "hair color"], ["face", "beard"], ["eyes", "glasses"], ["hat", "hat"], ["hatc", "hat color"], ["top", "top"], ["shirt", "shirt color"], ["pants", "pants color"]], CLOSE = ["skin", "hair", "dye", "face", "eyes", "hat", "hatc"];
+  // the body page is a few rows, all at once
+  const ROWS = new Map([["sex", "body"], ["build", "build"], ["tall", "height"], ["bust", "boobs"], ["seat", "butt"]]), ORDER = { sex: [0, 1], build: [5, 1, 2, 3, 6, 4, 7], tall: [4, 1, 2, 3, 5], bust: [1, 0, 2], seat: [1, 0, 2] };
   const PANTS = ["suit", "dress", "sunday"], SHIRT = ["suit", "plant"];      // what's painted on and won't take a color. a dress is all shirt
-  let on = false, p = null, l = null, tab = "body", was = null, t = 0, spin = 0, drag = null, near = 0, sent = null, busy = false;
+  let on = false, p = null, l = null, tab = "sex", was = null, t = 0, spin = 0, drag = null, near = 0, sent = null, busy = false;
   const S = GAME.S, body = () => LOOKS.BODY[l.body], awake = () => on && t > 0.4, asks = () => !form.hidden;
   // a tab that wouldn't do anything on this body isn't there
   const fits = f => LOOKS.can(l, f) && !(f === "hatc" && !(l.hat && LOOKS.can(l, "hat"))) && !(f === "pants" && PANTS.includes(body().n)) && !(f === "shirt" && SHIRT.includes(body().n));
   // the camera for one person in the lot. close is 0 for all of them, 1 for just their head. the picture's in whatever part of the screen the buttons aren't in
   function shoot(dt, p, close) {
-    const o = PICK.spot(), wide = innerWidth / innerHeight, side = wide > 1.15, f = side ? 1 : 0.52, g = groundAt(o.x, o.y).z, eye = (p.mk ? LOOKS.BODY[p.mk.body].head[0] : 1.6) * 1.08 + 0.07, k = close * close * (3 - 2 * close), all = Math.max(2.25, eye + 0.5), see = Math.max(lerp(all, 0.62, k) / f, lerp(1, 0.55, k) / (side ? wide * 0.55 : wide)), mid = lerp(all / 2 - 0.125, eye - 0.02, k), r = Math.min(5, see / 2 / Math.tan((side ? 26 : 34) * Math.PI / 360)), fov = Math.atan(see / 2 / r) * 360 / Math.PI, h = g + mid - see * (0.5 - f / 2), dx = side ? -see * wide * 0.2 : 0;
+    const o = PICK.spot(), wide = innerWidth / innerHeight, side = wide > 1.15, f = side ? 1 : 0.52, g = groundAt(o.x, o.y).z, eye = (p.mk ? LOOKS.BODY[p.mk.body].head[0] * LOOKS.height(p.mk) : 1.6) * 1.08 + 0.07, k = close * close * (3 - 2 * close), all = Math.max(2.25, eye + 0.5), see = Math.max(lerp(all, 0.62, k) / f, lerp(1, 0.55, k) / (side ? wide * 0.55 : wide)), mid = lerp(all / 2 - 0.125, eye - 0.02, k), r = Math.min(5, see / 2 / Math.tan((side ? 26 : 34) * Math.PI / 360)), fov = Math.atan(see / 2 / r) * 360 / Math.PI, h = g + mid - see * (0.5 - f / 2), dx = side ? -see * wide * 0.2 : 0;
     Object.assign(env, { hour: 16, cloudy: 0, rain: 0, wet: 0, flood: 0, flash: 0, grey: 0, cine: { pos: [o.x + dx, Math.max(g + 0.5, h + see * 0.1), o.y + r], look: [o.x + dx, h, o.y], fov } }); R3.frame(dt, { x: o.x, y: o.y, z: g, vx: 0, vy: 0, len: 4 });
   }
   function stand() { const o = PICK.spot(), q = makePerson(o.x, o.y, { z: groundAt(o.x, o.y).z, a: Math.PI, who: "tee", tall: 1, wide: 1, crew: 1 }); people.push(q); return q; }
@@ -19,24 +21,39 @@ const MAKE = (() => {
 
   // ---------------------------------------------------------------- picking
   // a hairdo or a top the new body can't have goes back to what it came with
-  const tidy = q => { for (const f of ["hair", "top"]) if (!LOOKS.fits(q, f, q[f])) q[f] = 0; return q; };
-  function set(f, v) { l = tidy({ ...l, [f]: v }); const q = LOOKS.read(LOOKS.code(l)); if (f === "body" && !fits(tab)) tab = "body"; wear(p, q); SFX.tick(); ui(); }
-  function choices() {
-    const f = tab, L = LOOKS.LISTS[f], d = $("k-opts"), color = typeof L[0] === "string"; d.textContent = ""; d.className = color ? "dots" : "";
-    L.forEach((v, i) => { const b = document.createElement("button"); if (color) { b.style.background = v; b.setAttribute("aria-label", `${TABS.find(q => q[0] === f)[1]} ${i + 1}`); } else b.textContent = v.say || (f === "hair" && !i && !body().cut ? "none" : v.n); b.hidden = !LOOKS.fits(l, f, i); b.onclick = e => { e.stopPropagation(); b.blur(); if (awake()) set(f, i); }; d.append(b); });
+  const tidy = q => { for (const f of ["hair", "top"]) if (!LOOKS.fits(q, f, q[f])) q[f] = 0; return q; }, last = {}, girl = () => +(body().sex === "f");
+  // what's picked, and what there is to pick, in order. somebody nobody's changed yet still has a size, it's whatever their clothes came with
+  const cur = f => f === "sex" ? girl() : LOOKS.sized(l)[f], order = f => ORDER[f] || LOOKS.LISTS[f].map((v, i) => i).filter(i => f === "body" ? LOOKS.BODY[i].sex === body().sex : LOOKS.fits(l, f, i));
+  function set(f, v) {
+    if (f === "sex") { if (v === girl()) return ui(); last[body().sex] = l.body; f = "body"; v = last[v ? "f" : "m"] ?? body().kin; }
+    // new clothes go on the same size person
+    l = tidy({ ...(f === "body" ? LOOKS.sized(l) : l), [f]: v }); wear(p, LOOKS.read(LOOKS.code(l))); SFX.tick(); ui();
   }
+  function choices() {
+    const d = $("k-opts"), rows = ROWS.has(tab); d.textContent = ""; d.className = rows ? "rows" : typeof LOOKS.LISTS[tab][0] === "string" ? "dots" : "";
+    for (const f of rows ? [...ROWS.keys()].filter(fits) : [tab]) {
+      let to = d; if (rows) { to = document.createElement("div"); to.setAttribute("role", "group"); to.setAttribute("aria-label", ROWS.get(f)); const s = document.createElement("span"); s.textContent = ROWS.get(f); s.dataset.r = f; d.append(s, to); }
+      for (const i of order(f)) { const v = f === "sex" ? { n: ["male", "female"][i] } : LOOKS.LISTS[f][i], b = document.createElement("button"); if (typeof v === "string") { b.style.background = v; b.setAttribute("aria-label", `${TABS.find(q => q[0] === f)[1]} ${i + 1}`); } else b.textContent = v.say || (f === "hair" && !i && !body().cut ? "none" : v.n); Object.assign(b.dataset, { o: f, i }); b.onclick = e => { e.stopPropagation(); b.blur(); if (awake()) { tab = f; set(f, i); } }; to.append(b); }
+    }
+  }
+  const picked = f => $("k-opts").querySelector(`[data-o=${f}][data-i="${cur(f)}"]`);
   let drew = "";
   function ui() {
-    if (!fits(tab)) tab = "body"; const k = tab + (tab === "hair" || tab === "top" ? l.body : ""); if (drew !== k) { drew = k; choices(); const b = $("k-opts").children[l[tab]]; $("k-opts").scrollLeft = b ? b.offsetLeft - ($("k-opts").clientWidth - b.offsetWidth) / 2 : 0; }
-    [...$("k-opts").children].forEach((b, i) => b.setAttribute("aria-pressed", i === l[tab])); for (const b of $("k-tabs").children) { b.hidden = !fits(b.dataset.f); b.setAttribute("aria-pressed", b.dataset.f === tab); if (b.dataset.f === tab) $("k-tabs").scrollTo({ left: b.offsetLeft - ($("k-tabs").clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); }
+    if (!fits(tab)) tab = "sex"; const top = ROWS.has(tab) ? "sex" : tab, k = top + (top === "sex" || top === "body" ? girl() : top === "hair" || top === "top" ? l.body : ""), fresh = drew !== k; if (fresh) { drew = k; choices(); }
+    for (const b of $("k-opts").querySelectorAll("button")) b.setAttribute("aria-pressed", +b.dataset.i === cur(b.dataset.o)); for (const s of $("k-opts").querySelectorAll("span")) s.classList.toggle("on", s.dataset.r === tab);
+    if (top === "sex") for (const f of ROWS.keys()) { const b = picked(f), r = b && b.parentNode; if (b) r.scrollTo({ left: b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2, behavior: fresh ? "auto" : "smooth" }); }
+    for (const b of $("k-tabs").children) { b.hidden = !fits(b.dataset.f); b.setAttribute("aria-pressed", b.dataset.f === top); if (b.dataset.f === top) $("k-tabs").scrollTo({ left: b.offsetLeft - ($("k-tabs").clientWidth - b.offsetWidth) / 2, behavior: "smooth" }); }
     $("k-send").textContent = sent && (sent.wait || sent.live) ? "yours in the game" : "put them in the game";
   }
   function go(f) { if (!fits(f)) return; tab = f; ui(); }
-  const hop = d => { const a = TABS.map(q => q[0]).filter(fits); go(a[(a.indexOf(tab) + d + a.length) % a.length]); SFX.tick(); }, step = d => { const n = LOOKS.LISTS[tab].length; let v = l[tab]; do v = (v + d + n) % n; while (!LOOKS.fits(l, tab, v)); set(tab, v); const b = $("k-opts").children[l[tab]]; if (b) b.scrollIntoView({ block: "nearest", inline: "center" }); };
-  function mix() { const r = n => Math.floor(Math.random() * n), some = (n, k) => Math.random() < k ? 1 + r(n - 1) : 0, L = LOOKS.LISTS; l = tidy({ body: r(L.body.length), skin: r(L.skin.length), hair: some(L.hair.length, 0.5), dye: r(Math.random() < 0.8 ? 11 : L.dye.length), eyes: some(L.eyes.length, 0.35), hat: some(L.hat.length, 0.35), hatc: r(L.hatc.length), face: some(L.face.length, 0.25), shirt: r(L.shirt.length), pants: r(L.pants.length), top: some(L.top.length, 0.3) }); tab = "body"; wear(p, LOOKS.read(LOOKS.code(l))); SFX.tick(); ui(); }
+  const show = () => { const b = picked(tab); if (b) b.scrollIntoView({ block: "nearest", inline: "center" }); }, hop = d => { const a = [...ROWS.keys(), ...TABS.slice(1).map(q => q[0])].filter(fits); go(a[(a.indexOf(tab) + d + a.length) % a.length]); SFX.tick(); show(); }, step = d => { const a = order(tab); set(tab, a[(a.indexOf(cur(tab)) + d + a.length) % a.length]); show(); };
+  function mix() {
+    const r = n => Math.floor(Math.random() * n), some = (n, k) => Math.random() < k ? 1 + r(n - 1) : 0, L = LOOKS.LISTS, sex = "mf"[r(2)], who = L.body.map((b, i) => i).filter(i => L.body[i].sex === sex);
+    l = tidy({ body: who[r(who.length)], skin: r(L.skin.length), hair: some(L.hair.length, 0.6), dye: r(Math.random() < 0.8 ? 11 : L.dye.length), eyes: some(L.eyes.length, 0.35), hat: some(L.hat.length, 0.35), hatc: r(L.hatc.length), face: some(L.face.length, 0.25), shirt: r(L.shirt.length), pants: r(L.pants.length), top: some(L.top.length, 0.3), build: Math.random() < 0.65 ? 1 + r(4) : 5 + r(3), tall: Math.random() < 0.75 ? 1 + r(3) : 4 + r(2), bust: r(3), seat: r(3) }); tab = "sex"; wear(p, LOOKS.read(LOOKS.code(l))); SFX.tick(); ui();
+  }
 
   function open() {
-    if (on || PICK.up) return; on = true; t = 0; spin = 0; near = 0; drag = null; was = PICK.empty(); l = { ...(PICK.own() || LOOKS.read(LOOKS.START)) }; p = stand(); wear(p, LOOKS.read(LOOKS.code(l))); tab = "body"; drew = ""; box.hidden = false; form.hidden = true; $("k-pick").hidden = false; $("k-go").textContent = was.from === "title" ? "play as them" : "be them"; ui(); if (document.activeElement) document.activeElement.blur(); MAIN.pose(true); mine();
+    if (on || PICK.up) return; on = true; t = 0; spin = 0; near = 0; drag = null; was = PICK.empty(); l = { ...(PICK.own() || LOOKS.read(LOOKS.START)) }; p = stand(); wear(p, LOOKS.read(LOOKS.code(l))); tab = "sex"; drew = ""; box.hidden = false; form.hidden = true; $("k-pick").hidden = false; $("k-go").textContent = was.from === "title" ? "play as them" : "be them"; ui(); if (document.activeElement) document.activeElement.blur(); MAIN.pose(true); mine();
   }
   function close() { if (!on) return; on = false; MAIN.pose(false); const me = p; PICK.refill(was, q => q === me); p = null; box.hidden = true; }
   const keep = () => { SAVE.look = LOOKS.code(l); save(); };
