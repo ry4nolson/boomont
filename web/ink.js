@@ -50,8 +50,16 @@ const INK = (() => {
     else { const L = LOOK[q.n]; g.fillStyle = L[1]; g.fillRect(0, 0, 512, 85); g.fillStyle = L[0]; g.fillRect(5, 5, 502, 75); line(g, q.board, 256, 46, 62, 476, L[1]); }
     g.restore(); return true;
   }
-  const signs = () => { const Z = matchMedia("(pointer: coarse)").matches ? 0.5 : 1; return TEX.canvas(SW * Z, SH * Z, g => { g.scale(Z, Z); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = g.lineCap = "round"; KEYS.forEach((k, i) => paint(g, k, (i % 2) * 512, (i >> 1) * 85)); }); };      // half size on a phone, picture memory's tight there
-  const uv = (nm, a = 0, b = 1) => { const own = KEYS.indexOf(nm); if (own >= 0) { const e = 1.5, X = (own % 2) * 512, Y = (own >> 1) * 85; return [(X + e + a * (512 - 2 * e)) / SW, 1 - (Y + 85 - e) / SH, (X + e + b * (512 - 2 * e)) / SW, 1 - (Y + e) / SH]; } const i = rows && rows.get(nm); if (i === undefined || i === null) return null; const e = 1.5, X = (i % 4) * 512, Y = Math.floor(i / 4) * 85; return [(X + e + a * (512 - 2 * e)) / 2048, 1 - (Y + 85 - e) / 2048, (X + e + b * (512 - 2 * e)) / 2048, 1 - (Y + e) / 2048]; };
+  // on a phone there's no picture memory to spare, so they go in half size, four to a row, in whatever's left at the bottom of the big picture. if that ever fills up they get a small one of their own
+  const PACK = matchMedia("(pointer: coarse)").matches ? ["ink spare 0", "ink spare 1", "ink spare 2"] : [], packed = () => PACK.length > 0 && !!rows && PACK.every(k => rows.has(k));
+  function spare(g, nm, x, y) { const n = PACK.indexOf(nm); if (n < 0) return false; if (packed()) KEYS.slice(n * 4, n * 4 + 4).forEach((k, i) => { g.save(); g.translate(x + (i % 2) * 256, y + (i >> 1) * 42.5); g.scale(0.5, 0.5); g.lineJoin = g.lineCap = "round"; paint(g, k, 0, 0); g.restore(); }); return true; }
+  const signs = () => { if (packed()) return TEX.canvas(4, 4, () => {}); const Z = PACK.length ? 0.5 : 1; return TEX.canvas(SW * Z, SH * Z, g => { g.scale(Z, Z); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = g.lineCap = "round"; KEYS.forEach((k, i) => paint(g, k, (i % 2) * 512, (i >> 1) * 85)); }); };
+  const uv = (nm, a = 0, b = 1) => {
+    const own = KEYS.indexOf(nm), box = (X, Y, w, h, e, W, H) => [(X + e + a * (w - 2 * e)) / W, 1 - (Y + h - e) / H, (X + e + b * (w - 2 * e)) / W, 1 - (Y + e) / H];
+    if (own >= 0 && packed()) { const i = rows.get(PACK[own >> 2]), n = own & 3; return box((i % 4) * 512 + (n % 2) * 256, Math.floor(i / 4) * 85 + (n >> 1) * 42.5, 256, 42.5, 1, 2048, 2048); }
+    if (own >= 0) return box((own % 2) * 512, (own >> 1) * 85, 512, 85, 1.5, SW, SH);
+    const i = rows && rows.get(nm); return i === undefined || i === null ? null : box((i % 4) * 512, Math.floor(i / 4) * 85, 512, 85, 1.5, 2048, 2048);
+  }, sheetOf = nm => nm in ROWS && !packed() ? "inked" : "sign";
 
   // ---------------------------------------------------------------- the buildings. all four were already on the map with nobody's name on them
   const mine = (c, q) => c.i === Math.floor(q.x / 250) && c.j === Math.floor(q.y / 250);
@@ -71,7 +79,7 @@ const INK = (() => {
     const { loose, bump, walls, deck, shopfront, backs, band, awning, kit, at, pt, box, beam, tube, bucket, CELL, plain } = T;
     const face = (S, s) => S.Es.filter(e => e.nx * s.face[0] + e.ny * s.face[1] > 0.9).sort((a, b) => b.l - a.l)[0];
     // a row off the sign picture on a wall. u is its middle, a to b is how much of the row
-    function sign(E, nm, u, y0, w, d, h = w * 85 / 512, a = 0, b = 1) { const q = uv(nm, a, b); if (!q) return; const P = (i, j, x, y) => { const v = at(E, u - i * w / 2, d); return [v[0], y0 + j * h, v[1], x, y]; }; bucket(nm in ROWS ? "inked" : "sign").quad(P(-1, 0, q[0], q[1]), P(1, 0, q[2], q[1]), P(1, 1, q[2], q[3]), P(-1, 1, q[0], q[3]), [E.nx, 0, E.ny], [0.95, 0.95, 0.95]); }
+    function sign(E, nm, u, y0, w, d, h = w * 85 / 512, a = 0, b = 1) { const q = uv(nm, a, b); if (!q) return; const P = (i, j, x, y) => { const v = at(E, u - i * w / 2, d); return [v[0], y0 + j * h, v[1], x, y]; }; bucket(sheetOf(nm)).quad(P(-1, 0, q[0], q[1]), P(1, 0, q[2], q[1]), P(1, 1, q[2], q[3]), P(-1, 1, q[0], q[3]), [E.nx, 0, E.ny], [0.95, 0.95, 0.95]); }
     // a pipe with round ends, for arms and fingers and needles
     function limb(p, q, r0, r1, col, k = 12) { const d = q.map((v, i) => v - p[i]), L = Math.hypot(...d) || 1, t = d.map(v => v / L), a = Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], X = (m, n) => [m[1] * n[2] - m[2] * n[1], m[2] * n[0] - m[0] * n[2], m[0] * n[1] - m[1] * n[0]], e0 = X(t, a), l = Math.hypot(...e0), e = e0.map(v => v / l), f = X(t, e), kt = bucket("kit"), R = (i, o, r, s, z) => { const w = i / k * TAU, n = e.map((v, j) => v * Math.cos(w) + f[j] * Math.sin(w)); return [[...o.map((v, j) => v + n[j] * r + t[j] * z), ...plain], n.map((v, j) => v * s + t[j] * Math.sign(z || 0) * (1 - s))]; };
       const rings = [[p, r0 * 0.5, 0.5, -r0 * 0.8], [p, r0, 1, 0], [q, r1, 1, 0], [q, r1 * 0.5, 0.5, r1 * 0.8]]; for (let j = 0; j < 3; j++) for (let i = 0; i < k; i++) { const s = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([m, n]) => R(m, ...rings[n])), m = [0, 1, 2].map(v => s.reduce((z, o) => z + o[1][v], 0)); kt.quad(...s.map(o => o[0]), m, col, s.map(o => o[1])); }
@@ -91,7 +99,7 @@ const INK = (() => {
       // the sign on the roof's spelled wrong too. somebody got up there with a can of red
       [SPELL](b, S) {
         const { h } = shop(b, S, 0, { wall: "brick", wc: [1.1, 1.05, 0.98], trim: [0.14, 0.28, 0.55], neon: NEON.blue }), q = uv("ink roof"); if (!q) return; const E = [...S.Es].filter(e => e.nx > 0.9).sort((a, z) => z.l - a.l)[0]; if (!E) return;
-        const L = E.l * 0.86, w = Math.min(L * 85 / 512, 5), m = E.l / 2, y = h + 0.16, P = (u, d, a, e) => { const v = at(E, m + u * L / 2, d); return [v[0], y, v[1], a, e]; }, d0 = -2.1, k = P(1, 0)[2] < P(-1, 0)[2] ? 1 : -1; bucket("inked").quad(P(-k, d0, q[0], q[1]), P(k, d0, q[2], q[1]), P(k, d0 - w, q[2], q[3]), P(-k, d0 - w, q[0], q[3]), [0, 1, 0], [0.9, 0.9, 0.9]);
+        const L = E.l * 0.86, w = Math.min(L * 85 / 512, 5), m = E.l / 2, y = h + 0.16, P = (u, d, a, e) => { const v = at(E, m + u * L / 2, d); return [v[0], y, v[1], a, e]; }, d0 = -2.1, k = P(1, 0)[2] < P(-1, 0)[2] ? 1 : -1; bucket(sheetOf("ink roof")).quad(P(-k, d0, q[0], q[1]), P(k, d0, q[2], q[1]), P(k, d0 - w, q[2], q[3]), P(-k, d0 - w, q[0], q[3]), [0, 1, 0], [0.9, 0.9, 0.9]);
       },
       // a tattoo machine the size of a truck, and it's going in
       [STILL](b, S) {
@@ -108,7 +116,7 @@ const INK = (() => {
         for (let j = 0; j < M; j++) { const a = R(j), e = R(j + 1), grow = (q, k) => [q[0] * k, 4.9 + (q[1] - 4.9) * k], f = (q, t) => [...P(q[0], q[1], t), ...plain], mid = [0, 4.9], x = e[0] - a[0], y = e[1] - a[1], l = Math.hypot(x, y) || 1, w = [-y / l, x / l], n = [0, 1, 2].map(i => P(w[0], w[1])[i] - P(0, 0)[i]);
           const A = grow(a, 1.07), Z = grow(e, 1.07); kt.tri(f(mid, 0.3), f(e, 0.3), f(a, 0.3), N, [0.72, 0.07, 0.07]); kt.tri(f(mid, 0.2), f(Z, 0.2), f(A, 0.2), N, [0.06, 0.05, 0.06]); kt.tri(f(mid, 0), f(A, 0), f(Z, 0), N.map(v => -v), [0.12, 0.1, 0.11]); kt.quad(f(A, 0), f(Z, 0), f(Z, 0.2), f(A, 0.2), n, [0.06, 0.05, 0.06]); }
         for (const u of [-2.6, 2.6]) for (const v of [3.2, 7]) { const q = P(u, v); limb([q[0], h, q[2]], q, 0.1, 0.1, post, 6); } limb([P(0, 0.1)[0], h, P(0, 0.1)[2]], P(0, 0.1), 0.16, 0.16, post, 6);
-        for (let i = 0; i < 3; i++) { const q = uv("ink names", i / 3, (i + 1) / 3); if (!q) break; const v = 6.35 - i * 1.75, w = [3.9, 3.9, 3.1][i], f = (x, y, m, n) => [...P(-x * w, v + y * 0.78, 0.42), m, n]; bucket("inked").quad(f(-1, -1, q[0], q[1]), f(1, -1, q[2], q[1]), f(1, 1, q[2], q[3]), f(-1, 1, q[0], q[3]), N, [0.95, 0.95, 0.95]); }
+        for (let i = 0; i < 3; i++) { const q = uv("ink names", i / 3, (i + 1) / 3); if (!q) break; const v = 6.35 - i * 1.75, w = [3.9, 3.9, 3.1][i], f = (x, y, m, n) => [...P(-x * w, v + y * 0.78, 0.42), m, n]; bucket(sheetOf("ink names")).quad(f(-1, -1, q[0], q[1]), f(1, -1, q[2], q[1]), f(1, 1, q[2], q[3]), f(-1, 1, q[0], q[3]), N, [0.95, 0.95, 0.95]); }
       },
       // an arm on the roof, giving everybody a thumbs up it's gonna regret
       [PERM](b, S) {
@@ -246,5 +254,5 @@ const INK = (() => {
   // where the door is comes off the map, and it has to be ready before the blocks get built
   function doors() { for (const s of SHOPS) { const f = front(s); if (f) s.door = { x: f.x + f.nx * 1.5, y: f.y + f.ny * 1.5, a: Math.atan2(f.nx, -f.ny) }; } }
   hooks.ready.push(() => { for (const s of SHOPS) if (s.door) GAME.places.push({ kind: "ink", n: s.n, x: s.door.x, y: s.door.y, z: groundAt(s.door.x, s.door.y, 0).z, r: 7, go, shop: s }); });
-  return { SHOPS, signs, LOOK, ART, SITES, build, place, shapes, doors, init, clear, wear, finish, bare, good, own, frame, key: press_, start, close, spot, step, buy, door: (x, y) => SHOPS.some(s => s.door && Math.hypot(x - s.door.x, y - s.door.y) < 14), shop: n => SHOPS.some(s => s.n === n), get on() { return !!open_; }, get at() { return open_; }, piece, get meshes() { return meshes; }, set rows(m) { rows = m; } };
+  return { SHOPS, PACK, signs, spare, LOOK, ART, SITES, build, place, shapes, doors, init, clear, wear, finish, bare, good, own, frame, key: press_, start, close, spot, step, buy, door: (x, y) => SHOPS.some(s => s.door && Math.hypot(x - s.door.x, y - s.door.y) < 14), shop: n => SHOPS.some(s => s.n === n), get on() { return !!open_; }, get at() { return open_; }, piece, get meshes() { return meshes; }, set rows(m) { rows = m; } };
 })();

@@ -811,7 +811,7 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - a tattoo is a thin piece of that person's own skin with the drawing on it, cut out the first time it's needed. so it bends with them, works on everybody, and nobody's picture gets touched. on dark skin the black lines go light so you can read them.
 - it only offers spots that are bare skin. it looks at their picture to tell, and at the model for hair or a skirt hanging over it. `TAKEN` is for people who already have real ones there. ryan does, those don't get inked over.
 - arm, shoulder and hand ones show from the driver's seat too (`tats` in cockpit.js). none of them show past about 34 meters.
-- the names over the doors are in the wall sign picture with everybody else's. the drawings in the windows, the boards and the roof signs are on their own small one (`signs`), because the big one only holds 96 and it was full. anything past 96 just doesn't show up, and nothing tells you.
+- the names over the doors are in the wall sign picture with everybody else's. the drawings in the windows, the boards and the roof signs are on their own small one (`signs`), because the big one only holds 96 and it was full. anything past 96 just doesn't show up. on a phone there's no memory for a second picture, so they go in the last few empty rows of the big one at half size (`PACK`), and only get their own if those run out.
 - on the map they're a heart that says mom (`mom` in hud.js). the word shows up when there's room to read it. the website map gets a plain heart. the sheet of drawings doesn't get made till somebody's got one.
 - `node tools/inkcheck.js`, 15 seconds. pictures: plans/tattoos.jpg, plans/regretomania.jpg
 
