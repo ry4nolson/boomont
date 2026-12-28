@@ -267,7 +267,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `install.js` the home screen icon: the install button, and where to tap on an iphone
 - `move.js` taking your save to another device with a code
 - `update.js` updates and the what's new list, `changelog.md` is the list
-- `looks.js`, `parts.js`, `make.js`, `door.js`, `guests.js` people folks make themselves, see "making yourself". the server half is `server/folks.js`
+- `looks.js`, `grow.js`, `crop.js`, `parts.js`, `make.js`, `door.js`, `guests.js` people folks make themselves, see "making yourself". the server half is `server/folks.js`
 - `count.js` counts how many people play, never who. `numbers.html` is the page that shows it
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
@@ -743,16 +743,18 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 ![make yourself](plans/make.jpg)
 
-`boomont.com/make`, or "make your own" where you pick who you are. pick a body, skin, hair, glasses, a hat, a beard and colors, and play as them right then. "put them in the game" sends it to ryan, and if he says yes they walk around in everybody's town.
+`boomont.com/make`, or "make your own" where you pick who you are. pick a body, skin, hair, glasses, a hat, a beard, a top and colors, and play as them right then. "put them in the game" sends it to ryan, and if he says yes they walk around in everybody's town.
 
-a look is ten letters, one for each thing you pick, so there's nothing to download and nothing to upload. `looks.js` has the lists. they're in people's saves and on the server, so only add to the end, and count it in `SIZES` in `server/folks.js` too.
+a look is eleven letters, one for each thing you pick (it was ten before tank tops, and those still work), so there's nothing to download and nothing to upload. `looks.js` has the lists. they're in people's saves and on the server, so only add to the end, and count it in `SIZES` in `server/folks.js` too.
 
 - **skin and hair** are painted into everybody's picture. `looks.js` works out which corners of a body are skin and which are hair the first time somebody needs it, and the shader slides those from the color they were to the color you want. no new pictures. on the six meshy bodies hair gets picked by where it is on the head and how bright it is (`LOCK`), so a new meshy body needs a line there.
-- **parts** (`parts.js`) sit on the head bone, the way the motorcycle helmets do. the hair, ball cap, hard hat and square glasses are cut off of people who've already got one. the rest is built in code. everything's measured from between the eyes, and `head` in `looks.js` says where that is on each body. a hat tucks the hair in under it. the meshy ones keep the hair they've got.
+- **parts** (`parts.js`) sit on the head bone, the way the motorcycle helmets do. the hair, ball cap, hard hat and square glasses are cut off of people who've already got one. the rest is built in code. everything's measured from between the eyes, and `head` in `looks.js` says where that is on each body. a hat tucks the hair in under it.
+- **beards and long hair** (`grow.js`) get grown on each person. it feels around their head for where the skin is and builds out from there, so a beard fits the face it's on. one shape for everybody is how you get a face sticking out of a beard. the ponytail, long hair, bun and mullet work on anybody, the meshy ones too. `FACE` says where the mouth and chin are on those.
+- **tank tops and crop tops** (`crop.js`) are cut out of the shirt they've already got. it takes the scissors to it, then builds the shoulders, arms and stomach that were never there. no new pictures. it's a few hundred ms of work, so for people in town it's done a piece per frame and they don't show up till it's ready. `tops` in `looks.js` says who can wear what.
 - **the screen** is `make.js`, in the same lot as the lineup.
 - **sending one in** goes to `/folk/me` (`Folks` in `server/folks.js`). one per browser, by a secret in your save. a name is one word, lines are plain words, up to three, 70 letters each. no links, no phone numbers. changing one that's already in puts the new one in line, and the old one stays till it's looked at.
 - **ryan's page** is `play.boomont.com/#door=` and a long secret. his browser remembers it, and his title screen says how many are waiting. only a scrambled copy of the secret is in here. to change it, put a new sha-256 in `DOOR`.
-- **in town** (`guests.js`) about one in six people on the sidewalk is somebody's, never two of the same one at once, and they say something when you get close. they take a regular person's spot, so it doesn't add people. everybody's game asks for the list every ten minutes.
+- **in town** (`guests.js`) about one in six people on the sidewalk is somebody's, never two of the same one at once and never more than five, and they say something when you get close. they take a regular person's spot, so it doesn't add people. everybody's game asks for the list every ten minutes.
 - **friends** in the same town see how yours looks right away. they don't get its name or its lines.
 
 `node tools/makecheck.js` does all of it start to finish on a local server, about a minute.

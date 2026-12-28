@@ -1,15 +1,15 @@
-// hair, hats, glasses and beards for people somebody made up (looks.js). they sit on the head bone like the motorcycle helmets do, so every part fits every body and moves with it.
-// the hair, the cap, the hard hat and the square glasses are cut off of people who've already got one, so there's no new picture and no new file. the rest is built down below.
+// hair, hats and glasses for people somebody made up (looks.js). they sit on the head bone like the motorcycle helmets do, so every part fits every body and moves with it.
+// the hair, the cap, the hard hat and the square glasses are cut off of people who've already got one, so there's no new picture and no new file. the other hats and glasses are built down below, and beards and long hair get grown on each head (grow.js).
 // everything's measured from between the eyes: x is across, y is up, z is ahead, in meters, on the tee's head. nothing gets made till somebody wears it.
 "use strict";
 const PARTS = (() => {
   const Q = 12000, made = new Map(), HAIR = { short: "tee", shaggy: "long", afro: "shorts", bob: "track", bangs: "dress", "long bob": "sunday" }, BRIM = 0.032;
   const body = n => LOOKS.BODY.find(b => b.n === n), size = b => Array.isArray(b.head[2]) ? b.head[2] : [b.head[2], b.head[2], b.head[2]];
-  // a piece of somebody. ok says which corners come along
+  // a piece of somebody. ok says which corners come along. the shaggy one had strands stuck in his eyes, so those don't
   function cut(n, far, ok, move) {
     const P = FOLK.find(n); if (!P) return null; const A = P.m[far].geometry.attributes, X = P.m[far].geometry.index.array, [ey, ez, k] = body(n).head, p = A.position.array, u = A.uv.array, N = A.normal.array, at = new Map(), pos = [], nor = [], uv = [], ix = [];
     const yes = i => ok(A.grp.array[i], u[i * 2] / 65535, u[i * 2 + 1] / 65535, p[i * 3 + 1] / Q - ey > -0.3);
-    for (let t = 0; t < X.length; t += 3) { if (!yes(X[t]) || !yes(X[t + 1]) || !yes(X[t + 2])) continue; for (let e = 0; e < 3; e++) { const i = X[t + e]; if (!at.has(i)) { at.set(i, at.size); const v = [p[i * 3] / Q / k, (p[i * 3 + 1] / Q - ey) / k, (p[i * 3 + 2] / Q - ez) / k]; if (move) move(v); pos.push(...v); nor.push(N[i * 4] / 127, N[i * 4 + 1] / 127, N[i * 4 + 2] / 127); uv.push(u[i * 2] / 65535, u[i * 2 + 1] / 65535); } ix.push(at.get(i)); } }
+    for (let t = 0; t < X.length; t += 3) { if (!yes(X[t]) || !yes(X[t + 1]) || !yes(X[t + 2])) continue; if (n === "long" && [0, 1, 2].some(e => { const i = X[t + e] * 3; return p[i + 1] / Q - ey < 0.03 && p[i + 2] / Q - ez > -0.075; })) continue; for (let e = 0; e < 3; e++) { const i = X[t + e]; if (!at.has(i)) { at.set(i, at.size); const v = [p[i * 3] / Q / k, (p[i * 3 + 1] / Q - ey) / k, (p[i * 3 + 2] / Q - ez) / k]; if (move) move(v); pos.push(...v); nor.push(N[i * 4] / 127, N[i * 4 + 1] / 127, N[i * 4 + 2] / 127); uv.push(u[i * 2] / 65535, u[i * 2 + 1] / 65535); } ix.push(at.get(i)); } }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return [g, P.m[far].material.map];
   }
   // hair under a hat: whatever's over the brim gets tucked in tight against the skull
@@ -38,27 +38,10 @@ const PARTS = (() => {
     beanie(s) { const z = -0.083, tip = t => Math.cos(t) * 0.5, f = (y, a, b, w) => [y, a, b, z, w]; s.rings([f(0.032, 0.079, 0.099, 0.022), f(0.03, 0.085, 0.105, 0.022), f(0.045, 0.0875, 0.1075, 0.02), f(0.066, 0.086, 0.106, 0.018), f(0.069, 0.081, 0.101, 0.018), f(0.095, 0.077, 0.095, 0.012), f(0.118, 0.064, 0.079, 0.006), f(0.136, 0.041, 0.052, 0), f(0.144, 0.018, 0.024, 0), f(0.146, 0.001, 0.001, 0)], DYE, 26, tip); },
   };
 
-  // ---------------------------------------------------------------- hair on a face. a thin sheet laid over the tee's own face, fat in the middle and gone at the edges, with hair off the overalls' beard for a picture
-  let skinOf = null;
-  function face(x, y) {      // how far ahead the face is, there
-    if (!skinOf) { const P = FOLK.find("tee"), A = P.m[0].geometry.attributes, X = P.m[0].geometry.index.array, [ey, ez] = body("tee").head, p = A.position.array, u = A.uv.array; skinOf = []; for (let t = 0; t < X.length; t += 3) { const q = [0, 1, 2].map(e => { const i = X[t + e]; return [p[i * 3] / Q, p[i * 3 + 1] / Q - ey, p[i * 3 + 2] / Q - ez, A.grp.array[i] === 0 && u[i * 2] < 0.719 * 65535]; }); if (q.every(v => v[3] && v[2] > -0.09 && v[1] < 0 && v[1] > -0.16)) skinOf.push(q); } }
-    let z = -9; for (const [a, b, c] of skinOf) { const d = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]); if (Math.abs(d) < 1e-9) continue; const s = ((b[1] - c[1]) * (x - c[0]) + (c[0] - b[0]) * (y - c[1])) / d, t = ((c[1] - a[1]) * (x - c[0]) + (a[0] - c[0]) * (y - c[1])) / d; if (s > -0.02 && t > -0.02 && s + t < 1.02) z = Math.max(z, a[2] * s + b[2] * t + c[2] * (1 - s - t)); } return z;
-  }
-  // rows and columns in 0 to 1. to says where on the face a spot goes and how thick it is there
-  function sheet(l) {
-    const pos = [], uv = [], ix = []; for (const [R, C, to] of l) { const o = pos.length / 3; for (let j = 0; j <= R; j++) for (let i = 0; i <= C; i++) { const [x, y, fat] = to(i / C, j / R); let z = face(x, y); if (z < -1) z = pos.length > o * 3 ? pos[pos.length - 1] : 0; pos.push(x * (1 + fat * 4), y, z + fat - 0.0006); uv.push(0.752 + 0.23 * i / C, 0.555 + 0.12 * j / R); } for (let j = 0; j < R; j++) for (let i = 0; i < C; i++) { const a = o + j * (C + 1) + i; ix.push(a, a + C + 1, a + 1, a + 1, a + C + 1, a + C + 2); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); g.computeVertexNormals(); return [g, FOLK.find("overall").m[0].material.map];
-  }
-  const lip = [5, 18, (u, v) => { const s = u * 2 - 1, a = Math.abs(s), top = -0.049 - a * a * 0.012, low = -0.0635 - a ** 3 * 0.014; return [s * 0.034, lerp(top, low, v), 0.0065 * Math.sin(Math.min(1, v * 1.1) * Math.PI * 0.9) * Math.sqrt(1 - a ** 3)]; }];
-  const chin = [8, 14, (u, v) => { const s = u * 2 - 1, w = 0.021 + 0.004 * Math.sin(v * Math.PI); return [s * w, lerp(-0.081, -0.121, v), 0.011 * Math.sin(Math.min(1, 0.12 + v) * Math.PI * 0.93) * Math.sqrt(Math.max(0, 1 - s ** 4))]; }];
-  const side = e => [7, 3, (u, v) => { const s = u * 2 - 1; return [e * (0.031 - 0.004 * v + s * 0.005), lerp(-0.062, -0.1, v), 0.005 * Math.sin((0.1 + v * 0.8) * Math.PI) * (1 - s * s)]; }];
-
   // ---------------------------------------------------------------- one pile for each part, close and far
-  function get(kind, n, hat, far) {
-    const key = kind + n + (hat ? "+" : "") + far; let m = made.get(key); if (m !== undefined) return m; let q = null, hair = true;
-    if (kind === "hair") q = cut(HAIR[n], far, (g, u, v) => g === 3 && !(u > 0.9 && v > 0.8), hat ? tuck : null);
-    else if (n === "beard") q = cut("overall", far, (g, u, v) => g === 3 && u > 0.9 && v > 0.8);
-    else if (n === "goatee") q = sheet([lip, chin, side(-1), side(1)]); else if (n === "mustache") q = sheet([lip]);
+  function get(kind, n, hat, far, who = "") {
+    if (!GROW.has(n)) who = ""; const key = kind + n + who + (hat ? "+" : "") + far; let m = made.get(key); if (m !== undefined) return m; let q = null, hair = true;
+    if (GROW.has(n)) q = GROW.grow(who, n, far, hat ? tuck : null); else if (kind === "hair") q = cut(HAIR[n], far, (g, u, v) => g === 3 && !(u > 0.9 && v > 0.8), hat ? tuck : null);
     else { hair = false; const own = n === "ball cap" ? ["overall", (g, u, v, up) => g === 4 || up && !g && u > 0.79 && v > 0.94] : n === "hard hat" ? ["plant", (g, u, v, up) => up && !g && u > 0.79 && v > 0.94] : n === "square" ? ["stripes", (g, u, v, up) => up && !g && u > 0.86 && v > 0.94] : null;
       if (own) { q = cut(own[0], far, own[1]); if (q) { const g = q[0], N = g.attributes.position.count, c = new Float32Array(N * 4), U = g.attributes.uv.array; for (let i = 0; i < N; i++) c.set(n === "square" ? BLACK : n === "ball cap" && U[i * 2] > 0.79 ? [0.78, 0.74, 0.64, 0] : DYE, i * 4); g.setAttribute("color", new THREE.BufferAttribute(c, 4)); } } else { const s = shop(); BUILT[n](s); q = [s.done()]; } }
     if (!q || !q[0].attributes.position.count) { if (q) made.set(key, null); return null; }
@@ -69,11 +52,14 @@ const PARTS = (() => {
   const AT = new THREE.Matrix4(), M = new THREE.Matrix4(), F = new THREE.Matrix4(), S = new THREE.Vector3(), clear = () => { for (const m of made.values()) if (m) m.count = 0; };
   // people.js, for everybody it draws. they're number i in m, o is where their head bone is in buf, and lid is something else on their head already
   function wear(p, m, i, buf, o, far, hex, lid) {
-    const l = p.mk; if (!l) return; m.getMatrixAt(i, AT); const b = LOOKS.BODY[l.body], own = f => !LOOKS.can(l, f), hat = !own("hat") && l.hat, k = size(b), old = !own("hair"), style = l.hair ? LOOKS.HAIR[l.hair].n : b.cut; M.set(...buf.subarray(o, o + 12), 0, 0, 0, 1).premultiply(AT);
+    const l = p.mk; if (!l) return; m.getMatrixAt(i, AT); const b = LOOKS.BODY[l.body], own = f => !LOOKS.can(l, f), hat = !own("hat") && l.hat, k = size(b), old = !(b.own || "").includes("hair"), style = l.hair ? LOOKS.HAIR[l.hair].n : b.cut; M.set(...buf.subarray(o, o + 12), 0, 0, 0, 1).premultiply(AT);
     const put = (m, tint, k, up = 0, ahead = 0) => { if (!m || m.count >= m.max) return; const n = m.count++; m.setMatrixAt(n, F.makeTranslation(0, b.head[0] + up, b.head[1] + ahead).scale(S.set(...k)).premultiply(M)); m.A.iTint.setXYZ(n, ...hex(tint)); }, one = [1, 1, 1], dye = LOOKS.HAIRS[l.dye];
-    if (old && !lid && style && HAIR[style]) put(get("hair", style, !!hat, far), dye, k);
-    if (l.face && !own("face")) put(get("face", LOOKS.FACE[l.face].n, 0, far), dye, k);
+    // what's grown for one head is already the right size. a mullet's just short hair till it gets to your neck
+    if (!lid && style && LOOKS.fits(l, "hair", l.hair)) { const cut = style === "mullet" ? "short" : style; if (GROW.has(style)) put(get("hair", style, !!hat && old, far, b.n), dye, one); if (old && HAIR[cut]) put(get("hair", cut, !!hat, far), dye, k); }
+    if (l.face) put(get("face", LOOKS.FACE[l.face].n, 0, far, b.n), dye, one);
     if (hat && !lid) put(get("hat", LOOKS.HAT[l.hat].n, 0, far), LOOKS.CLOTH[l.hatc], k); if (l.eyes) put(get("eyes", LOOKS.EYES[l.eyes].n, 0, far), "#000000", old ? k : one);
   }
-  return { wear, clear, done: f => { for (const m of made.values()) if (m) f(m); }, get made() { return made; } };
+  // guests.js, before somebody comes to town. it makes one thing they're missing and says no, till there's nothing left to make
+  function ready(l) { const b = LOOKS.BODY[l.body], n = made.size, far = [0, 1]; if (!FOLK.find(b.n)) return false; const s = l.hair && LOOKS.fits(l, "hair", l.hair) ? LOOKS.HAIR[l.hair].n : "", hat = !!(LOOKS.can(l, "hat") && l.hat && !(b.own || "").includes("hair")); for (const f of far) { if (GROW.has(s)) get("hair", s, hat, f, b.n); if (made.size !== n) return false; if (l.face) get("face", LOOKS.FACE[l.face].n, 0, f, b.n); if (made.size !== n) return false; } return true; }
+  return { wear, ready, clear, done: f => { for (const m of made.values()) if (m) f(m); }, get made() { return made; } };
 })();

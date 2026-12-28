@@ -1,6 +1,6 @@
 // people somebody made up and wants in the game (web/make.js), and the ones ryan said yes to. room.js sends /folk/ here.
 // each browser gets one. it makes up a long secret key the first time, we keep a scrambled copy of that (never the key), and whoever's got the key can change theirs or take it out.
-// what's kept: ten letters for the look, a first name or a handle, up to three lines, and when. no emails, no pictures, no addresses. nobody but ryan sees any of it till he says yes.
+// what's kept: eleven letters for the look, a first name or a handle, up to three lines, and when. no emails, no pictures, no addresses. nobody but ryan sees any of it till he says yes.
 //
 //   GET    /folk/live   everybody ryan said yes to, or eighty of them if there's more. anybody can ask
 //   GET    /folk/me     yours, waiting and in. your key goes in x-key
@@ -13,11 +13,11 @@ import { DurableObject } from "cloudflare:workers";
 // his key, scrambled. it's 200 random bits, so this doesn't help anybody. for a new one: put the sha-256 of it here and send him play.boomont.com/#door=thekey
 // a DOOR in the environment beats it, that's how tools/makecheck.js gets in
 const DOOR = "fb4142b237fcf315e455d221f22ac941d12f93c17dd582e719e78b22be661a8a";
-const SIZES = [16, 10, 8, 15, 4, 5, 18, 4, 18, 18];      // how many of everything there is to pick from, in the same order as FIELDS in web/looks.js. add something there, count it here (tools/makecheck.js looks)
+const SIZES = [16, 10, 12, 15, 4, 5, 18, 5, 18, 18, 4];      // how many of everything there is to pick from, in the same order as FIELDS in web/looks.js. add something there, count it here (tools/makecheck.js looks)
 const LINES = 3, LONG = 70, SHOWN = 80, FULL = 1500, BIG = 2000;
 const LIMIT = { live: [120, 600e3], me: [60, 600e3], send: [8, 3600e3], door: [400, 600e3], wrong: [10, 3600e3] };      // how many from one place, and how long till it forgets
 
-export const looks = s => typeof s === "string" && /^[0-9a-z]{10}$/.test(s) && [...s].every((c, i) => parseInt(c, 36) < SIZES[i]);
+export const looks = s => typeof s === "string" && /^[0-9a-z]{10,11}$/.test(s) && [...s].every((c, i) => parseInt(c, 36) < SIZES[i]);
 // one word, letters somewhere in it. no spaces means no last names, and nothing that looks like a website or a phone number
 export function named(s) {
   s = String(s ?? "").normalize("NFC").trim().replace(/^@/, ""); if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N}_.'-]{1,19}$/u.test(s) || !/\p{L}/u.test(s) || link(s) || /\d{7}/.test(s)) return null; return s.toLowerCase();
