@@ -238,6 +238,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crawdad.js` the crawfish guy and his stand
 - `plaza.js` pretty flat skate plaza, downtown
 - `hydrant.js` hot flash, the giant leopard print fire hydrant downtown
+- `range.js` family fun range, the three gun ranges the city put in the parks
 - `shack.js` the shack out by the bayou, the signs, and aaron, who wants you gone
 - `tornado.js` the tornado, the music place on 11th hour. the building, the stage, the band and the crowd
 - `fraud.js` fraud park: the arena, the exhibit hall, the pavilion, the cattle barns and the fair
@@ -884,6 +885,19 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - the water when it breaks is the same as a little hydrant's, twice as much. that's `smash` in game.js.
 
 `node tools/hydrantcheck.js` bumps it slow, hits it fast, and knocks it over from 24 directions. about 15 seconds. picture: `plans/hydrant.jpg`.
+
+## the gun ranges
+
+`web/range.js`. family fun range, three of them, in the parks. somebody online said we forgot them, and ryan said great idea. the city put each one right next to somebody who was already there: a birthday party, a yoga class and a bird watching club. where they went is the joke. the name, the signs, the neighbors and what they say are all ours.
+
+- stand still on the yellow line and it's 30 seconds with the city's pistol, 12 shots and then a second to reload. on a phone you tap what you want to shoot, or drag anywhere to aim and hit shoot. a mouse, either stick, or the arrows work too.
+- `KIND` is what there is to shoot and what it's worth. the paper ones pay 5 to 25 by how close you are to the middle, the flying one's 49. 409's the score to beat, and with missions on it pays $49, once every five minutes. your best is `SAVE.range`.
+- bullseyes and junk only. no people, no pictures of people, and nobody next door can get hurt. they hop when you shoot and say something about it. no kids over there either.
+- it works with missions off, and shooting downrange is never a crime (`fine`). your own gun knocks the targets over too.
+- what's drawn is what gets hit: it checks where the target is on the screen, so there's a little extra room around it for a thumb.
+- `SITES` is where they are and which way you shoot. a new one needs 28 by 42 meters of flat grass with no road in it. `under` keeps the trees out.
+
+`node tools/rangecheck.js` goes to all three, plays rounds with thumbs, a mouse and a controller, and drives a car through it. about a minute. not tried on a real phone. picture: `plans/range.jpg`.
 
 ## the skater
 
