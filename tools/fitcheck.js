@@ -15,13 +15,13 @@ function setup([gb, fit, pad]) {      // a phone, frames stepped by hand. pad: a
 // what a frame costs: how hard the picture is at full size, and how long our code takes. fewer pixels and lower levels make the first one cheaper, fewer cars the second
 function speeds() {
   const PX = [0.8, 0.8, 0.72, 0.55, 0.5], EXTRA = [1.2, 1, 0.85, 0.8, 0.65], res = {}; let t = 1e7, sd = 409; const dice = () => (sd = (sd * 16807) % 2147483647) / 2147483647; MAIN.play(); env.camMode = 2;
-  for (const [name, work, js, noise] of [["fast phone", 12, 6, 0], ["ryan's phone", 26, 14, 0], ["one with hiccups", 26, 14, 0.03], ["old phone", 60, 12, 0], ["ancient phone", 150, 30, 0], ["slow brain, fine picture", 20, 38, 0], ["an old ipad before it had a chance", 200, 45, 0]]) {
-    FIT.settled(0); MAIN.setQual("auto"); const t0 = t, log = []; let was = "", late = 0, n = 0; const last = [];
+  for (const [name, work, js, noise, from] of [["fast phone", 12, 6, 0], ["ryan's phone", 26, 14, 0], ["ryan's phone, stuck on low", 26, 14, 0, 4], ["one with hiccups", 26, 14, 0.03], ["old phone", 60, 12, 0], ["ancient phone", 150, 30, 0], ["slow brain, fine picture", 20, 38, 0], ["an old ipad before it had a chance", 200, 45, 0]]) {
+    FIT.settled(0); MAIN.setQual("auto"); if (from) MAIN.setLevel(from); const t0 = t, log = []; let was = "", late = 0, n = 0; const last = [];
     while (t - t0 < 600e3) {
       const gpu = work * (PX[MAIN.level] * (1 - MAIN.soft / 10) / 0.8) ** 2 * EXTRA[MAIN.level], code = js * [1, 0.8, 0.62][MAIN.few], cap = MAIN.pace === 30 ? 2 : 1, ms = Math.max(cap, Math.ceil((Math.max(gpu, code) + (dice() < noise ? 25 : 0)) / 16.7)) * 16.7;
       t += ms; MAIN.watch(ms, t, code); if (t - t0 > 60e3) { n++; if (ms > 38) late++; } const k = [MAIN.level, MAIN.soft, MAIN.few].join(); if (k !== was) { log.push([Math.round((t - t0) / 1000), k]); was = k; }
     }
-    res[name] = { log, late: late / n, level: MAIN.level };
+    res[name] = { log, late: late / n, level: MAIN.level, soft: MAIN.soft, up: from && (log.find(l => l[1][0] === "1") || [Infinity])[0] };
   }
   FIT.settled(0); MAIN.setQual("auto"); return res;
 }
@@ -36,6 +36,8 @@ function speeds() {
     const p = await open(8), [m, small] = await mb(p); say("a normal phone gets everything", small === 0, m + " mb"); await p.evaluate(() => { MAIN.play(); __k(5); });
     await p.reload(); await p.waitForFunction(() => typeof FIT !== "undefined", null, { polling: 200 }); say("leaving on purpose isn't dying", await p.evaluate(() => FIT.small) === 0); out.mb = m;
     await p.waitForFunction(() => typeof MAIN !== "undefined" && !document.getElementById("title").hidden, null, { polling: 200 }); await shot(p, "small0"); const r = await p.evaluate(speeds);
+    { const q = r["ryan's phone, stuck on low"]; delete r["ryan's phone, stuck on low"]; say("one that can hold 30 and got stuck on low climbs out in five minutes", q.up < 300 && q.level === 1 && q.late < 0.04, `there at ${q.up} s, ${(q.late * 100).toFixed(1)}% late`); say("with room left over it gets sharper than it started", r["fast phone"].soft < 0, r["fast phone"].soft); }
+    say("high on a phone is one a phone can run", await p.evaluate(() => { MAIN.setQual("high"); const l = MAIN.level; MAIN.setQual("auto"); return l; }) === 1);
     for (const n in r) { const { log, late, level } = r[n], moves = log.filter(l => l[0] > 30).length, quick = log.filter(l => l[0] <= 30).pop()[0]; say(`${n}: under 4% late after a minute`, late < 0.04, (late * 100).toFixed(1) + "%"); say(`${n}: settled in 30 seconds and sits still`, moves <= 12, `done at ${quick} s, then ${moves} small changes in ten minutes. level ${level}`); }
     say("a fast phone doesn't get turned down", r["fast phone"].level <= 1 && r["ryan's phone"].level === 1);
   }, async () => { const p = await open(4), [m, small] = await mb(p); await shot(p, "small1"); out.one = m; say("a 4 gb phone gets smaller pictures", small === 1, m + " mb"); },
