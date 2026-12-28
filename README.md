@@ -1111,6 +1111,23 @@ real local songs go on that stage too. `SONGS` is one line each: the file, who i
 
 pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
+### college dropout
+
+it's the main road through town, but squeezing the city cut it off right past downtown and bent it back into a loop. `tools/college.py` puts it back: out of downtown on the diagonal, over mlk, past 4th and 11th hour, under i-10, over downleaux and minor, under the loop and out the west side. it runs after `exits.py`, on whatever map's there, and `ties.py` goes after it.
+
+`python3 tools/college.py FULL PACKS`, same two folders as `north.py`. put `map` on the end to skip the photo and trees.
+
+- `LINE` is where it goes, `WIDE` is how wide it is by how far east.
+- the stores are the real ones, four stretches slid over with their lots, trees and photo (`SLOTS`). names still come from names.js.
+- i-10 has real exits there now, both ways. it's the only way off between calder and the loop going south.
+- the two halves by mlk are one way, like the real ones.
+- the plantation house moved out to the far west end of it. `HX`, `HY` in there and `AT.plantation` in `web/homes.js` have to say the same thing.
+- payday loan places don't come over, because those sell guns in the game and there'd be four on one block.
+
+### roads that just end
+
+`python3 tools/ends.py` is why they don't anymore. it runs on map.json after college.py, then run ties.py. mlk goes down to cardinal and gets on and off there, and up north it's both ways. four downtown streets cross the tracks. streets that quit a block short meet the next one. "edge of town road" and "end of the world road" tie the big roads together where the map stops, and the interstate has a place to turn around at each end. it prints whatever still ends. eleven streets in town do, and they're cul-de-sacs or the joke's that they end (no outlet, breaking bend).
+
 ## the towns
 
 each town is a folder in `web/towns/` made by `tools/town.py`, and `web/towns/list.json` says which are in the game. boomont's map.json, layout.py, shrink.py and places.py don't know about them. how to make one is in CONTRIBUTING.md.

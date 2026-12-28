@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- a bunch of roads that just quit in the middle of nowhere go somewhere now. mlk runs all the way down to cardinal and it's two ways up north. downtown streets cross the tracks, and there's a road along the edge of the map so you don't drive off into a field.
+- college dropout goes all the way across town now, like it's supposed to. it used to quit right past downtown and loop back. it runs from downtown out past the loop, with the real stores along it, and i-10 finally has an exit for it.
 - beards hang off your chin now, not your neck. and there's no more bald stripe under a hat, or bald spot behind your ear.
 - the city put gun ranges in the parks. there's three, all called family fun range, and each one's right next to somebody who was there first. stand on the yellow line and you get 30 seconds. tap what you want to shoot, or drag to aim. 409's the score to beat. it's not a crime, they voted on it.
 - making yourself got fixed up. the tank top's a real tank top. there's a crop top if you want your stomach out. beards fit the face they're on, and there's a big one. there's a ponytail, long hair, a bun and a mullet, and they work on everybody.
