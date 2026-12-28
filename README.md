@@ -491,7 +491,7 @@ blocks get built in small bites now (`buildChunk` is a generator), so driving in
 
 ## the far view
 
-the city gets built in 250 m blocks and only the ones within 620 m are standing. past that it's `web/far.js`: a cheap copy of every building with painted on windows, a flat picture of every tree, one dot for every light, and a treeline that stays 2 km off no matter how far you drive. a cheap building hides itself when the real one goes up. cheap trees take over at 330 m, right where `drawTrees` quits.
+the city gets built in 250 m blocks and only the ones within 620 m are standing. past that it's `web/far.js`: a cheap copy of every building with painted on windows, a flat picture of every tree, one dot for every light, and a treeline that stays 2 km off no matter how far you drive. a cheap building hides itself when the real one goes up. cheap trees take over at 330 m, right where `drawTrees` quits. it's all cut in 1000 m squares, one draw each for the buildings and one for the trees.
 
 the tree pictures get taken of the real trees when the game starts, so if you change the trees the far ones change too. the haze is `uFogD` in render3d.js. friends' towns show up in it without doing anything.
 
