@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 27, 2026
 
 - people you make look a lot better, mostly on phones. no more spiky elbows, no more blurry picture, no weeds in the way, and their feet touch the ground. if your graphics got stuck looking bad, they'll fix themselves too.
+- tempted'ish is open, out on college dropout just past washyursister. it's the last one in town and there's a reason. the guy at the door's got 22 ways to tell you no. it's not a taco truck.
 - there's a fourth tattoo shop, regretomania, on no parkin' at fanny pack. somebody asked for one back on that corner, so it's back. four new things on the wall and a big heart on the roof with some names crossed out.
 - tattoo shops are a heart that says mom on the map now. they were an "i", and everybody thought it was information.
 - the drawings are back in the windows at hold still and that's permanent. the aliens are back too, they went invisible for a bit.

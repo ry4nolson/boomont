@@ -13,11 +13,12 @@ const FANS = (() => {
     cap: { b: 5, f(m) { dome(m, 1.32, 1.42, CLOTH, 20, 7, 1.23); brim(m, HEAD[1] + 0.022, HEAD[2] + 0.095, 0.1, 0.1, 0.026, CLOTH); m.box(0, HEAD[1] + 0.132, HEAD[2], 0.014, 0.008, 0.014, CLOTH); } },
     cone: { b: 5, f(m) { const N = 18, ring = (y, r) => Array.from({ length: N }, (_, i) => { const t = i / N * TAU; return [HEAD[0] + Math.sin(t) * r, HEAD[1] + y, HEAD[2] - 0.01 + Math.cos(t) * r]; }); m.loft([ring(0.1, 0.082), ring(0.18, 0.057), ring(0.27, 0.028), ring(0.33, 0.005)], P.paint, false); m.loft([ring(0.32, 0.004), ring(0.335, 0.022), ring(0.355, 0.022), ring(0.37, 0.004)], CLOTH); } },      // a birthday hat
     // a headband and sunglasses. it's sized to the polo guy's head
-    party: { b: 5, f(m) {
-      const X = -0.008, N = 28, B = RGB(4, 4, 6), at = (t, k, y) => [X + Math.sin(t) * (0.0955 + k), y, -0.002 + Math.cos(t) * (0.1035 + k)], tilt = t => 1.682 + Math.cos(t) * 0.008; m.loft([[-0.002, -0.018], [0.0035, -0.015], [0.005, 0], [0.0035, 0.015], [-0.002, 0.018]].map(([k, y]) => Array.from({ length: N }, (_, i) => at(i / N * TAU, k, tilt(i / N * TAU) + y))), CLOTH, false);
+    party: { b: 5, f(m, band = 1) {
+      const X = -0.008, N = 28, B = RGB(4, 4, 6), at = (t, k, y) => [X + Math.sin(t) * (0.0955 + k), y, -0.002 + Math.cos(t) * (0.1035 + k)], tilt = t => 1.682 + Math.cos(t) * 0.008; if (band) m.loft([[-0.002, -0.018], [0.0035, -0.015], [0.005, 0], [0.0035, 0.015], [-0.002, 0.018]].map(([k, y]) => Array.from({ length: N }, (_, i) => at(i / N * TAU, k, tilt(i / N * TAU) + y))), CLOTH, false);
       for (const s of [-1, 1]) { const lens = (d, k) => Array.from({ length: 14 }, (_, i) => { const a = i / 14 * TAU, c = Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.65, n = Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.65, x = s * (0.036 + c * 0.029 * k); return [X + x, 1.6235 + n * 0.0215 * k - Math.max(0, -n) * Math.abs(x) * 0.04, 0.1165 + d - x * x * 3.4]; }); m.loft([lens(-0.004, 1), lens(0.003, 1), lens(0.0045, 0.9)], P.black); m.loft([lens(0.0045, 0.86), lens(0.009, 0.8)], RGB(6, 10, 16)); const side = [[0.063, 1.63, 0.1], [0.085, 1.632, 0.06], [0.097, 1.632, 0.0], [0.097, 1.622, -0.03]]; m.loft(side.map(([x, y, z]) => [[-0.0025, -0.005], [0.0025, -0.005], [0.0025, 0.005], [-0.0025, 0.005]].map(([u, v]) => [X + s * x + u, y + v, z])), B); }
       m.box(X, 1.626, 0.115, 0.022, 0.006, 0.006, B);
     } },
+    shades: { b: 5, f: m => MAKE.party.f(m, 0) },      // same ones, no headband
     hardhat: { b: 5, f(m) { dome(m, 1.38, 1.44, P.paint, 22, 7); brim(m, HEAD[1] + 0.02, HEAD[2] + 0.1, 0.115, 0.05, 0.008, P.paint); for (const x of [-0.03, 0, 0.03]) m.loft([-0.8, -0.4, 0, 0.4, 0.8].map(t => { const y = HEAD[1] + Math.cos(t) * 0.107 * 1.38, z = HEAD[2] + Math.sin(t) * 0.108 * 1.38, d = x ? -0.006 : 0; return [[x - 0.007, y - 0.004 + d, z], [x + 0.007, y - 0.004 + d, z], [x + 0.007, y + 0.008 + d, z], [x - 0.007, y + 0.008 + d, z]]; }), P.paint); } },
     // money. it's all ones
     cash: { b: 14, f(m) { const C = [-0.358, 0.818, 0.011], D = [-0.282, -0.941, 0.188], N = [0.959, -0.277, 0.055], Z = [0.000, 0.196, 0.981]; for (let i = 0; i < 11; i++) { const a = (i / 10 - 0.5) * 1.7, up = (i - 5) * 0.0018, c = Math.cos(a), s = Math.sin(a), at = (u, v, h) => C.map((o, e) => o + D[e] * (u * c + v * s) + Z[e] * (v * c - u * s) + N[e] * (up + h)), K = [i & 1 ? RGB(20, 24, 17) : RGB(24, 27, 20), RGB(12, 19, 11), RGB(21, 25, 18), RGB(9, 14, 8)], R = [[0.032, 0.025, 0.181], [0.026, 0.035, 0.171], [0.021, 0.042, 0.164], [0.012, 0.085, 0.121], 0];
@@ -109,6 +110,35 @@ const FANS = (() => {
         ["bad day? stand right there.", "ok. now move your left foot. see?"],
       ],
     },
+    // the guy at the door at tempted'ish. it's always no, and it's never the same no twice in a row. he's made up. jokes are on the place, never on who works there, and kids get sent home
+    bouncer: {
+      as: { who: "polo", shirt: "#17171a", pants: "#1d1e22", hair: "#1d1611", tall: 1.07, wide: 1.2, bend: ISH.bend, gear: ["shades", "#17171a"] }, home: 1, name: "the bouncer", wait: 6, from: 11, to: 26, spots: [{ n: ISH.NAME, ...ISH.DOOR }],
+      kid: [["nope. how old are you? don't answer that.", "go home. drink some water."], ["still no.", "you'll be a no when you're forty nine, too."]],
+      bits: [
+        ["can't let you in. dress code.", "you're overdressed."],
+        ["we're full.", "there's nobody in there. that's how full it is."],
+        ["not tonight. the buffet won."],
+        ["i need two forms of id.", "and one for the car."],
+        ["you're not on the list.", "there's no list. you're still not on it."],
+        ["it's a private party.", "it's mine. i'm having it out here."],
+        ["the health inspector's in there.", "he's been in there since thursday."],
+        ["closed for remodeling.", "since 2009."],
+        ["it says tempted. ISH.", "the ish is where you go home."],
+        ["shrimp's out.", "not run out. OUT. watch your feet."],
+        ["roof's leaking.", "bring a bucket and we'll talk."],
+        ["cover's $409.", "it was five till you pulled up."],
+        ["it holds ninety.", "i count as forty."],
+        ["wrong door.", "yeah, there's only the one."],
+        ["we don't take cards. or cash.", "or people."],
+        ["tacos? we don't have tacos.", "the map's wrong. the map's always been wrong."],
+        ["you're here for the taco truck.", "everybody is. there's no taco truck."],
+        ["i saw you park.", "no."],
+        ["you smile too much.", "folks'll think we're nice."],
+        ["power's out.", "the sign? the sign's on its own thing."],
+        ["you were here last week.", "no? then who ate all the rolls."],
+        ["come back tomorrow.", "it'll be no then too, but fresh."],
+      ],
+    },
     locs: {
       as: { who: "locs", sub: "gym", shirt: "#1c1d20", pants: "#1d1e22", hair: "#15110f", tall: 0.98, wide: 1, bend: count, gear: ["cash", "#ffffff"] }, from: 9, to: 22, spots: [{ n: "port anger", x: 851.5, y: 3042.8, a: -2.8 }],
       bits: [
@@ -131,12 +161,13 @@ const FANS = (() => {
   function stand(F, s) { const p = F.p = makePerson(s.x, s.y, { shirt: s.shirt, pants: "#26272c", ...F.as, ...s.gear ? { gear: s.gear } : {}, job: "stand", look: s.a, a: s.a, oils: F.as.who }); F.s = s; p.home = [s.x, s.y]; p.was = p.hp; people.push(p); F.rest = 0; F.hi = 0; }      // oils.js knows how to stand somewhere, run from a car and walk back
   // the temp says what he does here first. if you've already seen him somewhere else today, that comes up
   function bit(F) {
+    if (F.kid && CREW.no()) return F.kid[(F.shoo = (F.shoo || 0) + 1) > 1 ? 1 : 0];
     if (F.s.l && !F.hi) { F.hi = 1; const n = seen.size, old = seen.has(F.s.n); seen.add(F.s.n); if (!old) return n ? [...F.again[Math.min(n, F.again.length) - 1], ...F.s.l] : F.s.l; }
     if (!F.bag.length) F.bag = F.met || F.s.l ? deal(F.bits) : [...deal(F.bits.slice(1)), F.bits[0]]; F.met = 1; return F.bag.pop();
   }
   function run(F, dt, look) {
     F.rest -= dt; if (look) {
-      const s = near(F.spots), d = Math.hypot(camX - s.x, camY - s.y), open = env.hour > F.from && env.hour < F.to && !(env.flood > 0.15), unseen = q => jump > 0 || NPC.hiddenSpot(q.x, q.y, 3);
+      const s = near(F.spots), d = Math.hypot(camX - s.x, camY - s.y), open = (env.hour > F.from && env.hour < F.to || env.hour < F.to - 24) && !(env.flood > 0.15), unseen = q => jump > 0 || NPC.hiddenSpot(q.x, q.y, 3);
       if (F.p) { const away = Math.hypot(camX - F.s.x, camY - F.s.y); if (away > 260 || (!here(F) || !open || F.s !== s) && away > (here(F) && !open ? 0 : 60) && unseen(F.p)) drop(F); }
       if (!F.p && open && d < 200 && unseen(s)) stand(F, s);
     }
@@ -145,7 +176,7 @@ const FANS = (() => {
     const d = D(p, car), busy = S.stars || S.dead || S.busted || MISSIONS.cur || BOOTH.on || GAME.shop;
     if (!F.play) { if (d < (car === player ? 7 : 11) && Math.hypot(car.vx, car.vy) < 7 && !busy && F.rest <= 0 && !POPS.few()) F.play = { l: bit(F), i: 0, t: 0 }; return; }
     if (busy || d > 22) { F.play = null; F.rest = 8; return; } if (HUD.cut && F.play.i && F.play.t > 0) { F.play.i--; F.play.t = 0; } if ((F.play.t -= dt) > 0) return;
-    if (F.play.i >= F.play.l.length) { F.play = null; F.rest = 14; return; }
+    if (F.play.i >= F.play.l.length) { F.play = null; F.rest = F.wait || 14; return; }
     const q = F.play.l[F.play.i], long = 1.7 + q.length * 0.045; if (HUD.chat(!F.play.i && F.name ? `${F.name}: "${q}"` : `"${q}"`, long + 0.3)) { F.play.i++; F.play.t = long; }
   }
   hooks.step.push(dt => { jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; const off = DEMO.on || STRESS.on, look = (lookT -= dt) < 0 || jump > 0; if (look) lookT = 0.5; for (const k in ALL) if (off) drop(ALL[k]); else run(ALL[k], dt, look); });
