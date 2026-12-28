@@ -247,6 +247,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crockpot.js` crockpot street downtown. the bricks, the arches, the five buildings, the stage and what the doors do
 - `flicks.js` the two movie theaters, bollywood theatres and twinkletoe flix. the buildings, the signs, what's playing
 - `badisons.js` badisons, the bar on downleaux. the building, the patio and the guy with the guitar
+- `ish.js` tempted'ish, out on college dropout. the outside, the sign and what falls over
 - `buttskin.js` buttskin brewing, in the corner between hyena's and lil' woozy's. the building, the patio and the deer
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
 - `trains.js` the freight line, the crossings and what happens if you race it
@@ -256,7 +257,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `goth.js` L, out front of the skate plaza
-- `fans.js` four people who asked to be in the game, and the dancing guy: where they stand and what they say
+- `fans.js` four people who asked to be in the game, the dancing guy, and the guy at the door at tempted'ish: where they stand and what they say
 - `groove.js` how the dancing guy dances, his song and his boombox
 - `skates.js` the roller skater, her skates and how she moves
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
@@ -874,6 +875,18 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - where he stands and what he says is `groove` in `ALL`, in fans.js.
 
 `node tools/fanscheck.js groove` watches him do all of it. under a minute. picture: `plans/dancing-guy.jpg`.
+
+
+## tempted'ish
+
+the last one of those in town, all of it in `web/ish.js`. you only ever see the outside, and that's on purpose. kids play this, so the jokes are the building, the neon, the buffet and the guy at the door. never who works there, and nobody's drawn on it.
+
+- the real one's on college, between two streets our smaller map squeezed out. ours is in the same order going west, in the field just past washyursister. the shape's off a street photo: white metal, a low roof with the point facing the road, block posts, yellow pipe rails, one tall sign. a map online says the real one's a taco truck, so there's that.
+- there's no picture file for it. every sign is letters made of shapes (`LETTERING`), because pictures are out of room. numbers over 3 in a color glow at night. `dead` is which letters burned out.
+- everything but the building falls over. that's `raise`.
+- the guy at the door is `bouncer` in `ALL`, in fans.js. he's there 11 am to 2 am. each pair of lines is one way of saying no. he says the first one first, then mixes them up and doesn't repeat till he's out. `kid` is what he says if you're playing as the kid. keep a line under 56 characters or it won't fit on a phone.
+- `to` can go past 24 now, so 26 is 2 am.
+- check: `node tools/fanscheck.js bouncer`. picture: `plans/tempted.jpg`
 
 ## hot flash
 

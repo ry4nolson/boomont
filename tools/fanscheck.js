@@ -1,5 +1,5 @@
-// are the people somebody asked for in the game, and do they work? that's the four who asked for themselves, and the dancing guy. opens the real game, walks up to every spot, listens, runs off with a car at them, and comes back at night.
-// node tools/fanscheck.js [groove]     name somebody to do just them
+// are the people somebody asked for in the game, and do they work? that's the four who asked for themselves, the dancing guy, and the guy at the door at tempted'ish. opens the real game, walks up to every spot, listens, runs off with a car at them, and comes back at night.
+// node tools/fanscheck.js [groove] [bouncer]     name somebody to do just them
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.join(__dirname, "../web");
 const THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js"), TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp" };
@@ -25,6 +25,11 @@ async function run(who) {
     { go(s); step(1); GAME.hurt(F.p, 99, 1, 0, player); step(1); S.stars = 0; say(`${k} can go down like anybody`, !mine(k).length); player.x += 700; camX = player.x; step(2); S.stars = 0; go(s); step(1); say(`${k}'s back later`, mine(k).length === 1); }
     player.x += 700; camX = player.x; step(1); env.hour = 3; go(s); step(1); say(`${k} goes home at night`, !F.p); env.hour = 14; player.x += 700; camX = player.x; step(1);
   } }
+  if (who.includes("bouncer")) {
+    const F = A.bouncer, s = F.spots[0], at = h => { player.x += 700; camX = player.x; step(1); env.hour = h; go(s); step(1); return !!F.p; }; say("he's still at it at 1 am", at(1)); say("and gone by 3", !at(3)); say("he's back for lunch", at(12));
+    player.x += 700; camX = player.x; step(1); go(s); const full = F.bits.map(b => b.join(" ")), said = []; F.bag = []; for (let k = 0, was = 0; k < 420 * 6 && said.length < full.length; k++) { __k.step(10); if (F.play && F.play.l !== was) said.push(was = F.play.l); } say("every no gets used before one comes back around", new Set(said).size === full.length, new Set(said).size + " of " + full.length); say("no two the same", new Set(full).size === full.length);
+    const me = SAVE.me; SAVE.me = "spade"; F.shoo = 0; player.x += 700; camX = player.x; step(1); go(s); const k = listen(14); say("he sends kids home", heard(k, F.kid[0]) && !k.some(w => F.bits.flat().some(q => w.includes(`"${q}"`))), k.join(" / ")); SAVE.me = me;
+  }
   if (who.includes("groove")) {
     const s = GROOVE.SPOT, F = A.groove, g = GROOVE.g, seen = new Set(); go(s, 30); step(2); go(s, 6); step(1); const p = F.p, k = [p.x, p.y]; let turn = 0, was = p.a; for (let i = 0; i < 60 * 55; i++) { __k.step(1); seen.add(g.now.n); const d = Math.abs(angDiff(p.a, was)); was = p.a; turn = Math.max(turn, d); }
     say("he does every move he knows", GROOVE.ROUTINE.every(n => seen.has(n)), [...seen].join(" ")); say("he stays put, and he doesn't jerk around", Math.hypot(p.x - k[0], p.y - k[1]) < 0.3 && turn < 0.25, turn.toFixed(2));
@@ -45,7 +50,7 @@ async function run(who) {
     await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(setup, false); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 });
     return p.evaluate(run, who);
   };
-  const all = (await Promise.all((process.argv[2] ? [process.argv.slice(2)] : [["temp"], ["bangs", "shag", "locs"], ["groove"]]).map(one))).flat(); await browser.close(); srv.close();
+  const all = (await Promise.all((process.argv[2] ? [process.argv.slice(2)] : [["temp"], ["bangs", "shag", "locs"], ["groove"], ["bouncer"]]).map(one))).flat(); await browser.close(); srv.close();
   for (const [what, ok, more] of all) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`);
   for (const e of broke) console.log("error in the game: " + e); process.exit(all.every(r => r[1]) && !broke.size ? 0 : 1);
 })();

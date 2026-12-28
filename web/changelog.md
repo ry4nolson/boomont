@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- tempted'ish is open, out on college dropout just past washyursister. it's the last one in town and there's a reason. the guy at the door's got 22 ways to tell you no. it's not a taco truck.
 - college dropout goes all the way across town now, like it's supposed to. it used to quit right past downtown and loop back. it runs from downtown out past the loop, with the real stores along it, and i-10 finally has an exit for it.
 - beards hang off your chin now, not your neck. and there's no more bald stripe under a hat, or bald spot behind your ear.
 - the city put gun ranges in the parks. there's three, all called family fun range, and each one's right next to somebody who was there first. stand on the yellow line and you get 30 seconds. tap what you want to shoot, or drag to aim. 409's the score to beat. it's not a crime, they voted on it.
