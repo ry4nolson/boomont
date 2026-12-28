@@ -1,4 +1,4 @@
-// do the tattoo shops work? opens the real game, walks up to all three, gets inked, gets it lasered off, and checks what it did.
+// do the tattoo shops work? opens the real game, walks up to all four, gets inked, gets it lasered off, and checks what it did.
 // node tools/inkcheck.js
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.join(__dirname, "../web");
@@ -12,7 +12,7 @@ async function run(crime) {
   for (let i = 0; i < 300 && !(FOLK.data.people.some(p => p.name === "ryan") && CREW.done); i++) await new Promise(r => setTimeout(r, 100));
   const real = R3.frame; R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; env.trafficMul = 0; MAIN.play(); step(1); if (car !== player) GAME.leave(true); step(0.5);
   const stand = (s, d = 0) => { player.x = s.door.x + Math.sin(s.door.a) * d; player.y = s.door.y - Math.cos(s.door.a) * d; player.z = 0; player.vx = player.vy = 0; };
-  say("three shops, all with a door you can stand at", INK.SHOPS.length === 3 && INK.SHOPS.every(s => s.door && !buildingAt(s.door.x, s.door.y)), INK.SHOPS.map(s => s.n).join(", "));
+  say("four shops, all with a door you can stand at", INK.SHOPS.length === 4 && INK.SHOPS.every(s => s.door && !buildingAt(s.door.x, s.door.y)), INK.SHOPS.map(s => s.n).join(", "));
   for (const s of INK.SHOPS) {
     stand(s, 8); step(0.5); const was = { hour: env.hour, cash: SAVE.cash }; stand(s); step(0.1); say(`${s.n} opens when you walk up`, INK.on && !el("ink").hidden && el("hud").hidden, el("i-name").textContent); if (!INK.on) continue;
     tap("Enter"); say("  it ignores the key you were already mashing", !INK.at.busy); step(0.6);

@@ -1,14 +1,16 @@
-// tattoo shops. three of them, and what you get stays on whoever you're being. walk up to the door and it asks what and where.
+// tattoo shops. four of them, and what you get stays on whoever you're being. walk up to the door and it asks what and where.
 // the shops, the names and everything on the wall are made up. it's three parts: the drawings, the buildings, and putting it on somebody.
 // a tattoo is a thin piece of that person's own skin with the drawing on it, so it works on every body and nobody's picture gets touched.
 "use strict";
 const INK = (() => {
-  const SPELL = "spell chek tatoos", STILL = "hold still tattoo", PERM = "that's permanent", F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`, K = "#17181c", RED = "#c22a22", CREAM = "#f4ecd8", GREEN = "#2f6b3c", YEL = "#e8b42c", ORANGE = "#e8661a", COST = 60, OFF = 40;
+  const SPELL = "spell chek tatoos", STILL = "hold still tattoo", PERM = "that's permanent", REGRET = "regretomania", F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`, K = "#17181c", RED = "#c22a22", CREAM = "#f4ecd8", GREEN = "#2f6b3c", YEL = "#e8b42c", ORANGE = "#e8661a", COST = 60, OFF = 40;
   // at is a spot inside the building, face is which way its front looks
   const SHOPS = [
     { n: SPELL, at: [-1979, 177], face: [0, 1], what: ["boomton", "mow", "strenth", "loyaly", "loose", "nien"], board: "no refunds. no erasers.", done: ["looks right to me.", "i sounded it out.", "i before e. every time.", "that's how my cousin spells it."] },
     { n: STILL, at: [-663, 197], face: [1, 0], what: ["mama", "gusher", "mudbug", "skeeter"], board: "walk ins welcome. limp outs too", done: ["you flinched. it's got character now.", "all done. you can quit crying.", "don't scratch it. don't look at it either."] },
     { n: PERM, at: [834, 994], face: [-0.74, 0.67], what: ["barcode", "cone", "engine", "adhere"], board: "we told you. it's on the sign", done: ["no, it doesn't wash off. people ask.", "you signed the thing. it's done.", "that's gonna be there at your funeral."] },
+    // somebody asked for a shop back on this corner. it's the first door on the odd side of park past fannin
+    { n: REGRET, at: [277, 540], face: [-0.74, 0.67], what: ["exes", "barbed", "goodboy", "butterfly"], board: "ask about our cover ups", done: ["everybody loves it today.", "see you in about six months.", "we do cover ups on tuesdays.", "that's the best it's ever gonna look."] },
   ];
 
   // ---------------------------------------------------------------- the drawings. 100 tall, and 100 or 300 wide
@@ -30,21 +32,36 @@ const INK = (() => {
     cone: { n: "a traffic cone", w: 1, say: "says done in 2030. it won't be.", draw(g) { path(g, "M42 6H58L80 80H20Z", ORANGE, K, 4); path(g, "M36 28H64L69 44H31ZM27 58H73L78 72H22Z", CREAM); path(g, "M8 80H92V94H8Z", ORANGE, K, 4); path(g, "M42 6H58L80 80H20Z", null, K, 4); } },
     engine: { n: "check engine", w: 1, say: "it's been on since march. now it matches.", draw(g) { GAS(g, () => { path(g, "M22 38H34V28H44V20H32V12H68V20H56V28H70L80 38V46H86V38H96V74H86V66H80V78H40L30 68H22V56H14V70H6V34H14V48H22Z", YEL, K, 4); line(g, "CHECK", 53, 54, 26, 46, K); }); } },
     adhere: { n: "your ad here", w: 1, say: "somebody's gonna call. don't pick up.", draw(g) { g.fillStyle = CREAM; g.fillRect(5, 12, 90, 76); g.setLineDash([9, 6]); g.strokeStyle = RED; g.lineWidth = 5; g.strokeRect(8, 15, 84, 70); g.setLineDash([]); line(g, "YOUR AD", 50, 40, 32, 72, K); line(g, "HERE", 50, 67, 34, 72, RED); } },
+    exes: { n: "the exes", w: 3, say: "there's room for one more. there always is.", draw(g) { g.fillStyle = CREAM; g.fillRect(4, 10, 292, 80); g.strokeStyle = K; g.lineWidth = 4; g.strokeRect(4, 10, 292, 80); line(g, "TAMMY", 58, 52, 44, 88, K); line(g, "TAMMI", 154, 52, 44, 84, K); path(g, "M12 60L104 40M110 42L198 60", null, RED, 7); line(g, "TAMMIE", 246, 52, 44, 88, K); } },
+    barbed: { n: "barbed wire", w: 3, say: "it's 1998 and you bench 185.", draw(g) { path(g, "M4 42Q40 66 77 42T150 42T223 42T296 42M4 60Q40 36 77 60T150 60T223 60T296 60", null, K, 6); for (const x of [40, 113, 187, 260]) path(g, `M${x - 14} 26L${x + 14} 76M${x + 14} 26L${x - 14} 76`, null, K, 6); } },
+    goodboy: { n: "your dog", w: 1, say: "it says dog so nobody has to ask.", draw(g) { path(g, "M26 20C6 14 2 44 14 54L26 44ZM74 20C94 14 98 44 86 54L74 44Z", "#7a4a24", K, 4); path(g, "M50 8C74 8 80 28 76 46C73 62 62 70 50 70C38 70 27 62 24 46C20 28 26 8 50 8Z", "#c98f4e", K, 4); path(g, "M42 44H58L50 54Z", K); path(g, "M50 54V60M40 62Q50 68 60 62", null, K, 3); g.fillStyle = K; for (const [x, y, q] of [[37, 30, 6], [64, 36, 4]]) { g.beginPath(); g.arc(x, y, q, 0, 7); g.fill(); } line(g, "DOG", 50, 85, 30, 70, K); } },
+    butterfly: { n: "a butterfly", w: 1, say: "number nine on the wall. forty of these a week.", draw(g) { path(g, "M47 46C36 10 4 4 6 28C7 46 26 52 47 50ZM53 46C64 10 96 4 94 28C93 46 74 52 53 50Z", "#8a3f9e", K, 4); path(g, "M47 52C24 52 12 66 20 80C30 94 46 76 48 58ZM53 52C76 52 88 66 80 80C70 94 54 76 52 58Z", "#e86aa8", K, 4); path(g, "M50 34V82", null, K, 7); path(g, "M50 36Q44 18 36 14M50 36Q56 18 64 14", null, K, 3); } },
   };
   const put = (g, k, x, y, h) => { g.save(); g.translate(x, y); g.scale(h / 100, h / 100); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round"; g.lineCap = "round"; ART[k].draw(g); g.restore(); };
 
-  // ---------------------------------------------------------------- the signs. they use empty rows in the picture with everybody's wall signs in it (world.js), so they cost no picture memory
-  const LOOK = { [SPELL]: ["#1d4f9e", "#fff4d6", "#f4ecd8"], [STILL]: ["#14110f", "#f2a43a", "#c22a22"], [PERM]: ["#f4ecd8", "#17181c", "#17181c"] }, ROWS = { "ink roof": 1 }; SHOPS.forEach((s, i) => { ROWS["ink board " + i] = s; ROWS["ink wall " + i] = s; }); let rows = null;
+  // ---------------------------------------------------------------- the signs. the name over the door is in the picture with everybody's wall signs (world.js). the rest is on a small one of our own, because that one ran out of room
+  const LOOK = { [SPELL]: ["#1d4f9e", "#fff4d6", "#f4ecd8"], [STILL]: ["#14110f", "#f2a43a", "#c22a22"], [PERM]: ["#f4ecd8", "#17181c", "#17181c"], [REGRET]: ["#5a1a3c", "#ffe2b8", "#f0a030"] }, ROWS = { "ink roof": 1, "ink names": 1 }; SHOPS.forEach((s, i) => { ROWS["ink board " + i] = s; ROWS["ink wall " + i] = s; }); const KEYS = Object.keys(ROWS), SW = 1024, SH = 512; let rows = null;
   function paint(g, nm, x, y) {
     const q = ROWS[nm]; if (!q) return false; g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, 512, 85); g.clip();
     if (nm === "ink roof") { g.fillStyle = "#e9e4d6"; g.fillRect(0, 0, 512, 85); line(g, "TAT OO", 250, 49, 88, 400, "#1d4f9e"); g.save(); g.translate(258, 40); g.rotate(-0.16); line(g, "T", 0, 0, 62, 60, RED); g.restore(); path(g, "M240 82L257 68L274 82", null, RED, 6); }      // somebody fixed it
+    // three names side by side, squeezed, because they get pulled wide on the roof
+    else if (nm === "ink names") ["RHONDA", "DARLENE", "YOUR NAME"].forEach((t, i) => { g.save(); g.translate(i * 512 / 3, 0); g.fillStyle = K; g.fillRect(0, 0, 171, 85); g.fillStyle = CREAM; g.fillRect(3, 6, 165, 73); g.save(); g.translate(85, 47); g.scale(0.62, 1); line(g, t, 0, 0, 74, 236, K); g.restore(); if (i < 2) path(g, "M10 60L160 26", null, RED, 11); g.restore(); });
     else if (/wall/.test(nm)) { g.fillStyle = "#3a2b20"; g.fillRect(0, 0, 512, 85); let u = 5; for (const k of [...q.what, ...q.what, ...q.what]) { const w = ART[k].w > 1 ? 162 : 78; if (u + w > 512) break; g.fillStyle = "#efe6cf"; g.fillRect(u, 4, w, 77); if (w > 100) put(g, k, u + 6, 18, 50); else put(g, k, u + 5, 9, 68); u += w + 6; } }
     else { const L = LOOK[q.n]; g.fillStyle = L[1]; g.fillRect(0, 0, 512, 85); g.fillStyle = L[0]; g.fillRect(5, 5, 502, 75); line(g, q.board, 256, 46, 62, 476, L[1]); }
     g.restore(); return true;
   }
-  const uv = (nm, a = 0, b = 1) => { const i = rows && rows.get(nm); if (i === undefined || i === null) return null; const e = 1.5, X = (i % 4) * 512, Y = Math.floor(i / 4) * 85; return [(X + e + a * (512 - 2 * e)) / 2048, 1 - (Y + 85 - e) / 2048, (X + e + b * (512 - 2 * e)) / 2048, 1 - (Y + e) / 2048]; };
+  // on a phone there's no picture memory to spare, so they go in half size, four to a row, in whatever's left at the bottom of the big picture. if that ever fills up they get a small one of their own
+  const PACK = matchMedia("(pointer: coarse)").matches ? ["ink spare 0", "ink spare 1", "ink spare 2"] : [], packed = () => PACK.length > 0 && !!rows && PACK.every(k => rows.has(k));
+  function spare(g, nm, x, y) { const n = PACK.indexOf(nm); if (n < 0) return false; if (packed()) KEYS.slice(n * 4, n * 4 + 4).forEach((k, i) => { g.save(); g.translate(x + (i % 2) * 256, y + (i >> 1) * 42.5); g.scale(0.5, 0.5); g.lineJoin = g.lineCap = "round"; paint(g, k, 0, 0); g.restore(); }); return true; }
+  const signs = () => { if (packed()) return TEX.canvas(4, 4, () => {}); const Z = PACK.length ? 0.5 : 1; return TEX.canvas(SW * Z, SH * Z, g => { g.scale(Z, Z); g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = g.lineCap = "round"; KEYS.forEach((k, i) => paint(g, k, (i % 2) * 512, (i >> 1) * 85)); }); };
+  const uv = (nm, a = 0, b = 1) => {
+    const own = KEYS.indexOf(nm), box = (X, Y, w, h, e, W, H) => [(X + e + a * (w - 2 * e)) / W, 1 - (Y + h - e) / H, (X + e + b * (w - 2 * e)) / W, 1 - (Y + e) / H];
+    if (own >= 0 && packed()) { const i = rows.get(PACK[own >> 2]), n = own & 3; return box((i % 4) * 512 + (n % 2) * 256, Math.floor(i / 4) * 85 + (n >> 1) * 42.5, 256, 42.5, 1, 2048, 2048); }
+    if (own >= 0) return box((own % 2) * 512, (own >> 1) * 85, 512, 85, 1.5, SW, SH);
+    const i = rows && rows.get(nm); return i === undefined || i === null ? null : box((i % 4) * 512, Math.floor(i / 4) * 85, 512, 85, 1.5, 2048, 2048);
+  }, sheetOf = nm => nm in ROWS && !packed() ? "inked" : "sign";
 
-  // ---------------------------------------------------------------- the buildings. all three were already on the map with nobody's name on them
+  // ---------------------------------------------------------------- the buildings. all four were already on the map with nobody's name on them
   const mine = (c, q) => c.i === Math.floor(q.x / 250) && c.j === Math.floor(q.y / 250);
   // the front wall, off the raw map: the longest one looking the right way. x, y is the middle of it
   function front(s) {
@@ -55,14 +72,14 @@ const INK = (() => {
   // before the map gets indexed: no parking and no trees by the door
   function build(map) { for (const s of SHOPS) { const b = map.buildings.find(q => inPoly(...s.at, q.p)); if (!b) continue; const p = b.p, [fx, fy] = s.face; let far = -1e9; for (let i = 0; i < p.length; i += 2) far = Math.max(far, (p[i] - s.at[0]) * fx + (p[i + 1] - s.at[1]) * fy); const x = s.at[0] + fx * (far + 3), y = s.at[1] + fy * (far + 3), r = 4.5; map.areas.push({ k: "clear", own: 1, p: [x - r, y - r, x + r, y - r, x + r, y + r, x - r, y + r] }); } }
   function place(c) {
-    for (const s of SHOPS) { const d = s.door; if (!d) continue; for (const k of ["autoSpots", "lotSpots"]) if (c[k]) c[k] = c[k].filter(q => Math.hypot(q.x - d.x, q.y - d.y) > 6); if (mine(c, d)) c.lamps.push({ x: d.x, y: d.y, z: 2.9, wall: 12, lot: 1, rgb: s.n === SPELL ? [1.1, 1.5, 2.3] : s.n === STILL ? [2.4, 1.1, 0.5] : [1.9, 1.7, 1.3] }); }
+    for (const s of SHOPS) { const d = s.door; if (!d) continue; for (const k of ["autoSpots", "lotSpots"]) if (c[k]) c[k] = c[k].filter(q => Math.hypot(q.x - d.x, q.y - d.y) > 6); if (mine(c, d)) c.lamps.push({ x: d.x, y: d.y, z: 2.9, wall: 12, lot: 1, rgb: s.n === SPELL ? [1.1, 1.5, 2.3] : s.n === STILL ? [2.4, 1.1, 0.5] : s.n === REGRET ? [2.3, 1, 1.7] : [1.9, 1.7, 1.3] }); }
   }
   const NEON = { blue: [0.6, 2.2, 6], red: [6, 0.5, 0.3], amber: [6, 3.6, 0.9], pink: [6, 0.7, 2.6] };
   function shapes(T) {
     const { loose, bump, walls, deck, shopfront, backs, band, awning, kit, at, pt, box, beam, tube, bucket, CELL, plain } = T;
     const face = (S, s) => S.Es.filter(e => e.nx * s.face[0] + e.ny * s.face[1] > 0.9).sort((a, b) => b.l - a.l)[0];
     // a row off the sign picture on a wall. u is its middle, a to b is how much of the row
-    function sign(E, nm, u, y0, w, d, h = w * 85 / 512, a = 0, b = 1) { const q = uv(nm, a, b); if (!q) return; const P = (i, j, x, y) => { const v = at(E, u - i * w / 2, d); return [v[0], y0 + j * h, v[1], x, y]; }; bucket("sign").quad(P(-1, 0, q[0], q[1]), P(1, 0, q[2], q[1]), P(1, 1, q[2], q[3]), P(-1, 1, q[0], q[3]), [E.nx, 0, E.ny], [0.95, 0.95, 0.95]); }
+    function sign(E, nm, u, y0, w, d, h = w * 85 / 512, a = 0, b = 1) { const q = uv(nm, a, b); if (!q) return; const P = (i, j, x, y) => { const v = at(E, u - i * w / 2, d); return [v[0], y0 + j * h, v[1], x, y]; }; bucket(sheetOf(nm)).quad(P(-1, 0, q[0], q[1]), P(1, 0, q[2], q[1]), P(1, 1, q[2], q[3]), P(-1, 1, q[0], q[3]), [E.nx, 0, E.ny], [0.95, 0.95, 0.95]); }
     // a pipe with round ends, for arms and fingers and needles
     function limb(p, q, r0, r1, col, k = 12) { const d = q.map((v, i) => v - p[i]), L = Math.hypot(...d) || 1, t = d.map(v => v / L), a = Math.abs(t[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], X = (m, n) => [m[1] * n[2] - m[2] * n[1], m[2] * n[0] - m[0] * n[2], m[0] * n[1] - m[1] * n[0]], e0 = X(t, a), l = Math.hypot(...e0), e = e0.map(v => v / l), f = X(t, e), kt = bucket("kit"), R = (i, o, r, s, z) => { const w = i / k * TAU, n = e.map((v, j) => v * Math.cos(w) + f[j] * Math.sin(w)); return [[...o.map((v, j) => v + n[j] * r + t[j] * z), ...plain], n.map((v, j) => v * s + t[j] * Math.sign(z || 0) * (1 - s))]; };
       const rings = [[p, r0 * 0.5, 0.5, -r0 * 0.8], [p, r0, 1, 0], [q, r1, 1, 0], [q, r1 * 0.5, 0.5, r1 * 0.8]]; for (let j = 0; j < 3; j++) for (let i = 0; i < k; i++) { const s = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([m, n]) => R(m, ...rings[n])), m = [0, 1, 2].map(v => s.reduce((z, o) => z + o[1][v], 0)); kt.quad(...s.map(o => o[0]), m, col, s.map(o => o[1])); }
@@ -82,7 +99,7 @@ const INK = (() => {
       // the sign on the roof's spelled wrong too. somebody got up there with a can of red
       [SPELL](b, S) {
         const { h } = shop(b, S, 0, { wall: "brick", wc: [1.1, 1.05, 0.98], trim: [0.14, 0.28, 0.55], neon: NEON.blue }), q = uv("ink roof"); if (!q) return; const E = [...S.Es].filter(e => e.nx > 0.9).sort((a, z) => z.l - a.l)[0]; if (!E) return;
-        const L = E.l * 0.86, w = Math.min(L * 85 / 512, 5), m = E.l / 2, y = h + 0.16, P = (u, d, a, e) => { const v = at(E, m + u * L / 2, d); return [v[0], y, v[1], a, e]; }, d0 = -2.1, k = P(1, 0)[2] < P(-1, 0)[2] ? 1 : -1; bucket("sign").quad(P(-k, d0, q[0], q[1]), P(k, d0, q[2], q[1]), P(k, d0 - w, q[2], q[3]), P(-k, d0 - w, q[0], q[3]), [0, 1, 0], [0.9, 0.9, 0.9]);
+        const L = E.l * 0.86, w = Math.min(L * 85 / 512, 5), m = E.l / 2, y = h + 0.16, P = (u, d, a, e) => { const v = at(E, m + u * L / 2, d); return [v[0], y, v[1], a, e]; }, d0 = -2.1, k = P(1, 0)[2] < P(-1, 0)[2] ? 1 : -1; bucket(sheetOf("ink roof")).quad(P(-k, d0, q[0], q[1]), P(k, d0, q[2], q[1]), P(k, d0 - w, q[2], q[3]), P(-k, d0 - w, q[0], q[3]), [0, 1, 0], [0.9, 0.9, 0.9]);
       },
       // a tattoo machine the size of a truck, and it's going in
       [STILL](b, S) {
@@ -90,6 +107,16 @@ const INK = (() => {
         limb(P(0, 0.2, 0), P(0, 1.7, 0), 0.07, 0.12, st, 8); limb(P(0, 1.6, 0), P(0, 2.5, 0), 0.3, 0.42, st); limb(P(0, 2.5, 0), P(0, 4, 0), 0.55, 0.55, bk); for (let i = 0; i < 4; i++) limb(P(0, 2.7 + i * 0.36, 0), P(0, 2.76 + i * 0.36, 0), 0.6, 0.6, [0.2, 0.2, 0.22]);
         const bl = (u0, u1, y0, y1, d0, d1, col) => bump(E, c + u0, c + u1, h + y0, h + y1, d0 - 5.4, d1 - 5.4, col); bl(-0.5, 3.5, 4.1, 4.5, -0.55, 0.55, br); bl(3.1, 3.5, 4.5, 7.6, -0.55, 0.55, br); bl(-0.6, 3.5, 7.2, 7.5, -0.3, 0.3, st); for (const u of [1.05, 2.3]) { limb(P(u, 4.7, 0), P(u, 6.8, 0), 0.52, 0.52, [0.75, 0.1, 0.06]); for (const y of [4.6, 6.9]) limb(P(u, y, 0), P(u, y + 0.06, 0), 0.62, 0.62, bk); } limb(P(-0.2, 4.3, 0), P(-0.2, 7.3, 0), 0.09, 0.09, st, 8); limb(P(3.4, 5, 0), P(5.2, 0.4, -1.4), 0.1, 0.1, bk, 6); limb(P(5.2, 0.4, -1.4), P(9, 0.25, -3), 0.1, 0.1, bk, 6);
         const k = bucket("kit"); for (const [u, d, r] of [[0, 0, 1.5], [1.5, 0.9, 0.55], [-1.6, -0.8, 0.7], [-0.7, 1.7, 0.4]]) for (let i = 0; i < 14; i++) { const f = j => { const a = (i + j) / 14 * TAU, w = r * (1 + Math.sin(a * 3 + u) * 0.14); return [...P(u + Math.cos(a) * w, 0.17, d + Math.sin(a) * w), ...plain]; }, m = [...P(u, 0.17, d), ...plain]; k.tri(m, f(0), f(1), [0, 1, 0], [0.02, 0.02, 0.035]); }
+      },
+      // the heart everybody gets, with everybody they got it for. it leans back, so it reads from the street and from straight up
+      [REGRET](b, S) {
+        const { E, c, h } = shop(b, S, 3, { wall: "brick", wc: [0.82, 0.62, 0.66], trim: [0.2, 0.06, 0.14], neon: NEON.pink }), LEAN = 0.8, up = Math.cos(LEAN), back = Math.sin(LEAN), kt = bucket("kit"), post = [0.16, 0.14, 0.15];
+        awning(E, 0.3, E.l * 0.5 - 10, 2.9, 1.2, [0.35, 0.1, 0.24], 1); awning(E, E.l * 0.5 + 10, E.l - 0.3, 2.9, 1.2, [0.35, 0.1, 0.24], 1);
+        const P = (u, v, t = 0) => pt(E, c + u, -2.6 - v * back + t * up, h + 0.7 + v * up + t * back), N = [E.nx * up, back, E.ny * up], M = 40, R = j => { const a = j / M * TAU, s = Math.sin(a); return [s * s * s * 5.2, (13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a) + 17) * 0.31]; };
+        for (let j = 0; j < M; j++) { const a = R(j), e = R(j + 1), grow = (q, k) => [q[0] * k, 4.9 + (q[1] - 4.9) * k], f = (q, t) => [...P(q[0], q[1], t), ...plain], mid = [0, 4.9], x = e[0] - a[0], y = e[1] - a[1], l = Math.hypot(x, y) || 1, w = [-y / l, x / l], n = [0, 1, 2].map(i => P(w[0], w[1])[i] - P(0, 0)[i]);
+          const A = grow(a, 1.07), Z = grow(e, 1.07); kt.tri(f(mid, 0.3), f(e, 0.3), f(a, 0.3), N, [0.72, 0.07, 0.07]); kt.tri(f(mid, 0.2), f(Z, 0.2), f(A, 0.2), N, [0.06, 0.05, 0.06]); kt.tri(f(mid, 0), f(A, 0), f(Z, 0), N.map(v => -v), [0.12, 0.1, 0.11]); kt.quad(f(A, 0), f(Z, 0), f(Z, 0.2), f(A, 0.2), n, [0.06, 0.05, 0.06]); }
+        for (const u of [-2.6, 2.6]) for (const v of [3.2, 7]) { const q = P(u, v); limb([q[0], h, q[2]], q, 0.1, 0.1, post, 6); } limb([P(0, 0.1)[0], h, P(0, 0.1)[2]], P(0, 0.1), 0.16, 0.16, post, 6);
+        for (let i = 0; i < 3; i++) { const q = uv("ink names", i / 3, (i + 1) / 3); if (!q) break; const v = 6.35 - i * 1.75, w = [3.9, 3.9, 3.1][i], f = (x, y, m, n) => [...P(-x * w, v + y * 0.78, 0.42), m, n]; bucket(sheetOf("ink names")).quad(f(-1, -1, q[0], q[1]), f(1, -1, q[2], q[1]), f(1, 1, q[2], q[3]), f(-1, 1, q[0], q[3]), N, [0.95, 0.95, 0.95]); }
       },
       // an arm on the roof, giving everybody a thumbs up it's gonna regret
       [PERM](b, S) {
@@ -149,8 +176,8 @@ const INK = (() => {
   function bare(name) { const P = FOLK.data && FOLK.data.people.find(q => q.name === name); if (!P) return []; const l = Object.keys(SITES).filter(k => { if ((TAKEN[name] || []).includes(k)) return false; const c = piece(P, name, k); return c && c.over < (/face|brow/.test(k) ? 0.7 : /neck|calf/.test(k) ? 0.25 : 0.45) && c.bare > (k === "face" ? 0.6 : 0.8) && c.full > 0.55; }); return l.length ? l : ["face"]; }
 
   // ---------------------------------------------------------------- drawing it
-  const CELL = {}, meshes = new Map(); let mat = null, inst = null, U_ = null; Object.keys(ART).filter(k => ART[k].w === 1).forEach((k, i) => { CELL[k] = [i % 4 * 128, (i >> 2) * 128, 128, 128]; }); Object.keys(ART).filter(k => ART[k].w > 1).forEach((k, i) => { CELL[k] = [i % 2 * 256, 256 + (i >> 1) * 85, 255, 85]; });
-  function sheet() { const c = document.createElement("canvas"); c.width = c.height = 512; const g = c.getContext("2d"); for (const k in CELL) { const [x, y, w, h] = CELL[k], m = 4; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); put(g, k, x + m, y + m, h - 2 * m); g.restore(); } return c; }
+  const CELL = {}, meshes = new Map(); let mat = null, inst = null, U_ = null; Object.keys(ART).filter(k => ART[k].w === 1).forEach((k, i) => { CELL[k] = [i % 4 * 128, (i >> 2) * 128, 128, 128]; }); Object.keys(ART).filter(k => ART[k].w > 1).forEach((k, i) => { CELL[k] = [i % 2 * 256, 384 + (i >> 1) * 85, 255, 85]; });
+  function sheet() { const c = document.createElement("canvas"); c.width = 512; c.height = 768; const g = c.getContext("2d"); for (const k in CELL) { const [x, y, w, h] = CELL[k], m = 4; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); put(g, k, x + m, y + m, h - 2 * m); g.restore(); } return c; }
   // people.js gives us the way it makes meshes and the part of the shader that bends people
   function init(i, dress) { inst = i; U_ = dress; }
   function material() {
@@ -175,7 +202,7 @@ const INK = (() => {
     const l = p.isPlayer ? on_() : p.ink; if (!l && !(p.isPlayer && open_)) return; const see = p.isPlayer && open_ ? open_ : null, all = see && see.k ? { ...l, [see.k]: see.d } : l;
     for (const k in all) {
       const d = all[k]; if (!d) continue; const m = mesh(P, name, k, lod); if (!m || m.count >= m.max) continue; const i = m.count++, c = m.piece, [x, y, w, h] = CELL[d], a = ART[d].w, turn = a > 1 && c.h > c.w * 1.4, long = turn ? Math.min(c.h, c.w * a) : Math.min(c.w, c.h * a), tall = long / a; from.getMatrixAt(n, M_); m.setMatrixAt(i, M_); m.A.iRow.setXY(i, row, 0);
-      m.A.iCell.setXYZW(i, x / 512, 1 - y / 512, w / 512, h / 512); m.A.iFit.setXYZW(i, turn ? -long : long, tall, see && see.k === k ? see.done : 2, p.mk ? clamp((p.mk.skin - 3.5) / 3, 0, 1) : c.dark);
+      m.A.iCell.setXYZW(i, x / 512, 1 - y / 768, w / 512, h / 768); m.A.iFit.setXYZW(i, turn ? -long : long, tall, see && see.k === k ? see.done : 2, p.mk ? clamp((p.mk.skin - 3.5) / 3, 0, 1) : c.dark);
     }
     if (see) { const c = piece(P, name, see.at, lod); if (c) { from.getMatrixAt(n, M_); const o = row * 288 + c.bone * 12; B_.set(...buf.subarray(o, o + 12), 0, 0, 0, 1); M_.multiply(B_); const v = new THREE.Vector3(...c.o).applyMatrix4(M_), w = new THREE.Vector3(...c.mid).transformDirection(M_); shot = { p: [v.x, v.y, v.z], n: [w.x, w.y, w.z], at: see.at }; } }
   }
@@ -227,5 +254,5 @@ const INK = (() => {
   // where the door is comes off the map, and it has to be ready before the blocks get built
   function doors() { for (const s of SHOPS) { const f = front(s); if (f) s.door = { x: f.x + f.nx * 1.5, y: f.y + f.ny * 1.5, a: Math.atan2(f.nx, -f.ny) }; } }
   hooks.ready.push(() => { for (const s of SHOPS) if (s.door) GAME.places.push({ kind: "ink", n: s.n, x: s.door.x, y: s.door.y, z: groundAt(s.door.x, s.door.y, 0).z, r: 7, go, shop: s }); });
-  return { SHOPS, ROWS, LOOK, ART, SITES, build, place, shapes, paint, doors, init, clear, wear, finish, bare, good, own, any: () => Object.keys(own()).length > 0, frame, key: press_, start, close, spot, step, buy, door: (x, y) => SHOPS.some(s => s.door && Math.hypot(x - s.door.x, y - s.door.y) < 14), shop: n => SHOPS.some(s => s.n === n), get on() { return !!open_; }, get at() { return open_; }, piece, get meshes() { return meshes; }, set rows(m) { rows = m; } };
+  return { SHOPS, PACK, signs, spare, LOOK, ART, SITES, build, place, shapes, doors, init, clear, wear, finish, bare, good, own, any: () => Object.keys(own()).length > 0, frame, key: press_, start, close, spot, step, buy, door: (x, y) => SHOPS.some(s => s.door && Math.hypot(x - s.door.x, y - s.door.y) < 14), shop: n => SHOPS.some(s => s.n === n), get on() { return !!open_; }, get at() { return open_; }, piece, get meshes() { return meshes; }, set rows(m) { rows = m; } };
 })();
