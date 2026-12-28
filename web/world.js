@@ -33,7 +33,8 @@ const WORLD = (() => {
       if (T.m) opt.mask = tex(T.m, false);
       mats[name] = patch(m, opt);
     };
-    U.uNoise.value = tex(TEX.noise.c, false); U.uWear.value = tex(TEX.wear.c, false); U.uTar.value = tex(TEX.tar.c, false);
+    U.uNoise.value = tex(TEX.noise.c, false); { const t = U.uWear.value = tex(TEX.wear.c, false); t.type = THREE.UnsignedShort5551Type; }      // stains and cracks. 32 shades of each is plenty, and it takes half the room
+    U.uTar.value = tex(TEX.tar.c, false);
     def("asphalt", "asphalt", 10, 10, { road: 1, lane: 1 }); U.uAsph.value = mats.asphalt.map; def("concrete", "concrete", 3, 3, { road: 1, slab: 1 }); def("dirt", "dirt", 8, 8, { road: 1 });
     def("lot", "lot", 6, 16, { road: 1 }); def("lawn", "grass", 14, 14, { road: 1 });
     def("shingle", "shingle", TEX.shingle.c.width > 512 ? 7 : 5, TEX.shingle.c.width > 512 ? 7 : 5, { fade: 1, roof: 1 }); def("gravel", "gravel", 10, 10, { fade: 1, roof: 1, flat: 1 }); def("metal", "metal", 4, 4, { fade: 1, roof: 1, flat: 1 }, { roughness: 0.5, metalness: 0.35 });
