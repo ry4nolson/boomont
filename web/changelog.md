@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 27, 2026
 
+- the city put gun ranges in the parks. there's three, all called family fun range, and each one's right next to somebody who was there first. stand on the yellow line and you get 30 seconds. tap what you want to shoot, or drag to aim. 409's the score to beat. it's not a crime, they voted on it.
 - making yourself got fixed up. the tank top's a real tank top. there's a crop top if you want your stomach out. beards fit the face they're on, and there's a big one. there's a ponytail, long hair, a bun and a mullet, and they work on everybody.
 - there's a guy dancing on college dropout, right by the corner with nachos. he's got a boombox and one song. honk at him.
 - you can make yourself now. pick a body, then skin, hair, glasses, a hat, a beard and colors, and you're driving around as that person right away. it's under "make your own" where you pick who you are, or go to boomont.com/make. you can send yours in too, with a first name and a few things to say. ryan looks at every one, and if he says yes they're walking around in everybody's town.
