@@ -296,7 +296,7 @@ function carGeometry(type, hi = true) {
     m.box(0, 0.52 + u, ZR + 0.0, w * 1.94, 0.17, 0.17, up ? P.black : P.chrome, 0.95); for (const e of [-1, 1]) m.box(e * w * 0.42, 0.692 + u, ZR - 0.01, w * 0.62, 0.01, 0.08, P.gun);      // the pads you step on. leave metal showing all the way around them, one big black one looks like a gap at night
     m.box(0, 0.55 + u, ZR + 0.087, 0.36, 0.11, 0.01, P.white, 1); if (hi) { m.box(0, 0.4 + u, ZR + 0.02, 0.09, 0.09, 0.2, P.black); m.cyl(0, 0.5 + u, ZR + 0.12, 0.028, 0.06, "y", P.chrome, 8); } tips(m, [0.7], 0.42 + u, ZR - 0.12, 0.045);
     if (hi) m.box(0, 1.775 + u, bz - 0.185, 0.36, 0.035, 0.03, P.tail); handles(m, sh, crew ? [-0.38 + A, 0.7 + A] : [-0.45, 0.45], 1.02 + u, up ? P.black : P.chrome, 0.19); mirror(m, w - 0.03, 1.3 + u + (long ? 0.03 : 0), -1.02 + A, up || long ? P.black : P.chrome, long ? 0.15 : 0.12, long ? 0.2 : 0.14); m.tube([[w - 0.1, 1.17 + u, -1.4 + A], [w - 0.09, 1.95 + u, -1.2 + A]], 0.005, P.black, 4);
-    for (const e of [-1, 1]) { m.tube([[e * (w + 0.02), 0.36 + u, -1.25 + A], [e * (w + 0.06), 0.33 + u, -1.1 + A], [e * (w + 0.06), 0.33 + u, 0.55 + C], [e * (w + 0.02), 0.36 + u, 0.7 + C]], 0.042, up ? P.black : P.chrome, 8); }
+    m.piece("stay", () => { for (const e of [-1, 1]) { m.tube([[e * (w + 0.02), 0.36 + u, -1.25 + A], [e * (w + 0.06), 0.33 + u, -1.1 + A], [e * (w + 0.06), 0.33 + u, 0.55 + C], [e * (w + 0.02), 0.36 + u, 0.7 + C]], 0.042, up ? P.black : P.chrome, 8); } });      // the step stays on the truck when the door swings open
     m.box(0, 0.36 + u, 0, 1.0, 0.12, L * 0.86, P.black);
     if (up) {
       // flares, light bar, snorkel, roll bar with a spare, and the bits you can see hanging down
@@ -313,7 +313,7 @@ function carGeometry(type, hi = true) {
       // two stacks in the bed, lights across the roof, and the ladder. everybody who rides in it needs the ladder
       for (const e of [-1, 1]) { m.cyl(e * (iw - 0.17), y0 + 0.78, bz + 0.2, 0.075, 1.5, "y", P.chrome, hi ? 14 : 6); m.cyl(e * (iw - 0.17), y0 + 1.535, bz + 0.2, 0.06, 0.015, "y", P.black, hi ? 12 : 6); }
       m.box(0, 1.835 + u, -0.7 + A, 1.2, 0.09, 0.09, P.black); for (let i = 0; i < (hi ? 8 : 1); i++) m.box(hi ? (i - 3.5) * 0.146 : 0, 1.847 + u, -0.752 + A, hi ? 0.12 : 1.14, 0.065, 0.02, P.head); for (const e of [-1, 1]) m.box(e * 0.58, 1.78 + u, -0.68 + A, 0.03, 0.09, 0.06, P.black);
-      { const x = -(w + 0.1), z0 = -0.9 + A, z1 = -0.5 + A; for (const z of [z0, z1]) m.tube([[x + 0.03, 0.4 + u, z], [x - 0.05, 0.3, z]], 0.018, P.alloy, 5); for (let i = 0; i < (hi ? 4 : 3); i++) { const t = (i + 0.3) / (hi ? 3.6 : 2.8); m.box(mix(x + 0.02, x - 0.05, t), mix(0.38 + u, 0.3, t), (z0 + z1) / 2, 0.07, 0.025, z1 - z0, P.alloy); } }
+      m.piece("stay", () => { const x = -(w + 0.1), z0 = -0.9 + A, z1 = -0.5 + A; for (const z of [z0, z1]) m.tube([[x + 0.03, 0.4 + u, z], [x - 0.05, 0.3, z]], 0.018, P.alloy, 5); for (let i = 0; i < (hi ? 4 : 3); i++) { const t = (i + 0.3) / (hi ? 3.6 : 2.8); m.box(mix(x + 0.02, x - 0.05, t), mix(0.38 + u, 0.3, t), (z0 + z1) / 2, 0.07, 0.025, z1 - z0, P.alloy); } });
       wheels(f, r, R, 0.42, { n: 8, kind: "twin", rim: 0.62, deep: 0.07, knob: 1, open: 1 }, W + 0.06);
     } else {
       if (long) {
