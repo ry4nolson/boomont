@@ -13,8 +13,8 @@ const GANTRY = (() => {
   ];
   // the same for the ramps that go up to the loop from i-10, by where they get on it
   const UPTO = [[-1950, 2270, ["loop 409", "slumbertown"], "b"], [-1100, 2400, ["69 & loop 409", "port anger"], "c"]];
-  // exits off i-10 with a lane of their own (x is "hook" in map.json), by where they come down. one so far. tools/hook.py draws it
-  const HOOKS = [[-1514, 1403, ["washyursister"], "k"]];
+  // exits off i-10 with a lane of their own (x is "hook" in map.json), by where they come down. tools/hook.py draws the first one, tools/badmonth.py the other two
+  const HOOKS = [[-1514, 1403, ["washyursister"], "k"], [-2096, 2953, ["badmonth"], "m"], [-2061, 3038, ["badmonth"], "m"]];
   const SAYS = { slumbertown: "keep it down", avoider: "now on both sides of i-10", ernge: "nothing rhymes with it", "grudge city": "we remember", "port anger": "what are you looking at", gropes: "come see the nut", "port nachos": "extra cheese", noperland: "nope" };
   const GREEN = [0.004, 0.17, 0.065], YELLOW = [0.85, 0.5, 0.02], STEEL = [0.36, 0.37, 0.38], ALL = "abcdefghijklmnopqrstuvwxyz0123456789HEL.,'&-½¼↗↓";
   let list = [], loop = [], scene = null, mat = null, glyph = null;

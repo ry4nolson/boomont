@@ -51,9 +51,9 @@ const STREETS = K => {
   // every name once, as wide as it needs to be, the way the real ones are made: white on green, a thin line around it, and a little st or rd up high
   function sheet(names, on) {
     const F = f => `600 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`, TAIL = / (st|ave|blvd|rd|dr|pkwy|ln|cir|pl|fwy)$/, PAD = 15, { cells } = on; let x = 0, y = 0;
-    // whatever shape leaves the least empty room
-    { const l = []; TEX.canvas(8, 8, g => { g.font = F(43); for (const nm of names) l.push(Math.max(96, Math.min(520, g.measureText(nm).width + 36)) + 2); });
-      for (let W = SHEET, top = 1e9; W >= 768; W -= 256) { let n = 1, w = 0; for (const u of l) { if (w + u > W) { w = 0; n++; } w += u; } const h = Math.ceil(n * ROW / 32) * 32; if (h <= SHEET && W * h < top) { top = W * h; on.w = W; on.h = h; } } }
+    // long names first, short ones in what's left of each row, and whatever shape leaves the least empty room
+    { let l = [], best = null; TEX.canvas(8, 8, g => { g.font = F(43); for (const nm of names) l.push([nm, Math.max(96, Math.min(520, g.measureText(nm).width + 36)) + 2]); }); l = l.sort((a, b) => b[1] - a[1]);
+      for (let W = SHEET, top = 1e9; W >= 768; W -= 256) { const rows = []; for (const [nm, u] of l) { let r = rows.find(r => r.w + u <= W); if (!r) rows.push(r = { w: 0, l: [] }); r.w += u; r.l.push(nm); } const h = Math.ceil(rows.length * ROW / 32) * 32; if (h <= SHEET && W * h < top) { top = W * h; on.w = W; on.h = h; best = rows; } } if (best) names = best.flatMap(r => r.l); }
     return TEX.canvas(on.w, on.h, g => {
       g.textBaseline = "alphabetic"; g.fillStyle = "#0a5136"; g.fillRect(0, 0, on.w, on.h);
       for (const nm of names) {

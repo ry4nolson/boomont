@@ -7,6 +7,9 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 27, 2026
 
 - 11th hour drag is back. it's the car show, in the big empty lot on 11th hour between i-10 and calder, 7 at night to 1. hoods up, lawn chairs out, a judge, and two guys who can't leave the street alone. burnouts work everywhere now: stop, hold slide and give it gas (on a phone just hold slide), then steer for donuts. do it in front of everybody and they pass a hat.
+- badmonth is open, the tire plant out on i-10 headed to houston. it's got its own exit, two warehouses, a refinery's worth of pipe, and the biggest tire in texas out front. it's flat.
+- there's a button in the menu that goes right back to the character you made, so you can change them without starting over.
+- afros come in small, big and huge now when you make yourself, and everybody can have one.
 - making yourself got a lot more to pick from. male or female, seven builds from stick thin to huge, five heights from tiny to giant, boob size, butt size, and clothes are their own thing now. ten more haircuts too: pigtails, a braid, a top knot, two buns, dreads, big curls, slicked back, a side part, a mohawk and a comb over. anybody you already made looks the same.
 - if the game only filled half your screen, it was us, not you. turning the phone could do it, and so could opening it inside another app. it fills the whole thing now.
 - people you make look a lot better, mostly on phones. no more spiky elbows, no more blurry picture, no weeds in the way, and their feet touch the ground. if your graphics got stuck looking bad, they'll fix themselves too.
