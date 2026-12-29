@@ -36,7 +36,10 @@ if (FIT.odd) { const C = THREE.ShaderChunk, a = C.shadowmap_pars_fragment.replac
 // a bad one turns into the plain color of whatever it's on. 60 is already way past white
 // one that's ours and not the chip's: pow() of something under zero. most chips give you the square anyway, an ipad gives you garbage. use sq()
 const BAD = c => `(isnan(${c}.r + ${c}.g + ${c}.b) || isinf(${c}.r + ${c}.g + ${c}.b) || !(${c}.r + ${c}.g + ${c}.b > -1. && ${c}.r + ${c}.g + ${c}.b < 6e4))`;
-THREE.ShaderChunk.opaque_fragment += `\n#ifndef CUT_BAD\nif (${BAD("gl_FragColor")}) gl_FragColor.rgb = ${BAD("diffuseColor")} ? vec3(.1) : clamp(diffuseColor.rgb, 0., 1.) * .5; gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(60.));\n#endif\n`;
+// not on apple's chips. they don't have that bug, and asking "is this a number" once made the whole shader slow: 9 of the 12 ms ryan's ipad spent painting the ground. if one ever does get out, the last two
+// passes at the bottom of this file still catch it, so it can't smear. unsure() is whether the check's in
+const unsure = () => !(CUT.bad ?? FIT.apple);
+THREE.ShaderChunk.opaque_fragment += `\n${FIT.apple ? "#ifdef KEEP_BAD" : "#ifndef CUT_BAD"}\nif (${BAD("gl_FragColor")}) gl_FragColor.rgb = ${BAD("diffuseColor")} ? vec3(.1) : clamp(diffuseColor.rgb, 0., 1.) * .5; gl_FragColor.rgb = min(gl_FragColor.rgb, vec3(60.));\n#endif\n`;
 // the ground and the blades standing on it (grass.js) both get their color from here. if they don't agree you can see right where the blades stop
 const LAWN = `
 vec3 calm(vec3 c) { float l = dot(c, vec3(.3, .55, .15));
@@ -164,7 +167,7 @@ const CUT = {};      // only ?stress=flip touches this. it leaves a piece out of
 function patch(mat, o = {}, own = null) {
   const kind = o.ground || o.road ? "street" : o.veh || o.folk || o.ped ? "things" : o.leaf ? "leaves" : "walls"; mat.holes = !!(o.fade || o.up);
   const what = mat.what = o.car ? "cars" : o.prop || o.veh ? "props" : o.folk || o.ped ? "people" : o.road ? "roads" : o.ground ? "dirt" : kind, gray = () => CUT.plain === kind || CUT.plain === what;
-  mat.customProgramCacheKey = () => JSON.stringify(o) + (CUT.nigh ? "a" : "") + (CUT.bad ? "b" : "") + (CUT.fade && (o.fade || o.up) ? "f" : "") + (gray() ? CUT.carry ? "c" : "p" : "") + (CUT.holes && kind === "things" ? "h" : "") + (CUT.day ? "d" : "") + (CUT.sun ? "s" : "") + (lite() ? "l" : "") + (CUT.whole && o.car ? "w" : "") + (CUT.street && kind === "street" ? CUT.street : "");
+  mat.customProgramCacheKey = () => JSON.stringify(o) + (CUT.nigh ? "a" : "") + (unsure() ? "" : "b") + (CUT.fade && (o.fade || o.up) ? "f" : "") + (gray() ? CUT.carry ? "c" : "p" : "") + (CUT.holes && kind === "things" ? "h" : "") + (CUT.day ? "d" : "") + (CUT.sun ? "s" : "") + (lite() ? "l" : "") + (CUT.whole && o.car ? "w" : "") + (CUT.street && kind === "street" ? CUT.street : "");
   // an old ipad's ground looks up less. the big slow blotches come off one picture and not four, and wet streets shine without the mirror, which it never had room for anyway
   const lite = () => FIT.small > 1 && !CUT.rich && kind === "street"; const mask = o.mask || null; if (o.mask) o = Object.assign({}, o, { mask: 1 });
   mat.onBeforeCompile = sh => {
@@ -488,11 +491,11 @@ if (uCloud > 0.) outgoingLight *= 1. - uCloud * smoothstep(.44, .62, texture2D(u
   float d = length(vWP.xz - uCam.xz); float fg = 1. - exp(-pow(d / uFogD, 2.2)); vec3 vd = normalize(vWP - uCam);${o.lane || o.p ? `
   // hot pavement way down the road looks like water, because it's bouncing the sky. only the road does it, nothing on screen moves
   if (uHeat > .01 && d > 50.) { float n = texture2D(uNoise, vec2(vd.x * 2.3 + vd.z * 1.7, vd.y * 9. + uT * .035)).r * .6 + texture2D(uNoise, vec2(vd.z * 5.1 - vd.x * 4.3, vd.y * 21. - uT * .06)).g * .4; outgoingLight = mix(outgoingLight, uFog, uHeat * .6 * smoothstep(50., 120., d) * smoothstep(.075, .035, -vd.y + (n - .5) * .09)); }` : ""} outgoingLight = mix(outgoingLight, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg);
-${CUT.bad ? "" : `  if (${BAD("outgoingLight")}) { vec3 l = uLit > .5 ? spill(vWP.xz, 1.) : vec3(0.); if (${BAD("l")}) l = vec3(0.); outgoingLight = (${BAD("diffuseColor")} ? vec3(.2) : clamp(diffuseColor.rgb, 0., 1.)) * (uSunL * max(uSunD.y, 0.) * .32 * mix(.45, 1., smoothstep(.3, .8, uSunD.y)) + uAmb + l * .85 * exp(-max(0., vWP.y - uFocus.y - 1.5) * .4)); outgoingLight = mix(outgoingLight, uFog, fg); }`} }      // about what the sun, the sky and the lamps would've done to it. when the sun's low half of everything's in the shade, so it only gets half
+${!unsure() ? "" : `  if (${BAD("outgoingLight")}) { vec3 l = uLit > .5 ? spill(vWP.xz, 1.) : vec3(0.); if (${BAD("l")}) l = vec3(0.); outgoingLight = (${BAD("diffuseColor")} ? vec3(.2) : clamp(diffuseColor.rgb, 0., 1.)) * (uSunL * max(uSunD.y, 0.) * .32 * mix(.45, 1., smoothstep(.3, .8, uSunD.y)) + uAmb + l * .85 * exp(-max(0., vWP.y - uFocus.y - 1.5) * .4)); outgoingLight = mix(outgoingLight, uFog, fg); }`} }      // about what the sun, the sky and the lamps would've done to it. when the sun's low half of everything's in the shade, so it only gets half
 #include <opaque_fragment>${o.road || o.ground ? "\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(uWet > .01 ? 60. : 3.));      // a dry street never gets brighter than this" : ""}`);
     // one piece of the ground's paint gone, so ?stress=draws can time each one on an ipad
     if (CUT.street && kind === "street") { const drop = { color: [col && "#include <color_fragment>" + col, "#include <color_fragment>" + (o.lane ? "\nfloat rut = 0., gut = 0., wat = 0., tarW = 0.;" : o.ground ? "\nfloat vegW = 0.;" : "")], sky: ["#include <lights_fragment_maps>", ""], tall: ["  if (uHtB.w < .5) return 1.; vec2 u", "  return 1.; vec2 u"], shade: ["if (receiveShadow) {", "if (false) {"], bumps: ["#include <normal_fragment_maps>", ""] }[CUT.street]; if (drop && drop[0]) f = f.replace(drop[0], () => drop[1]); }
-    sh.vertexShader = v; sh.fragmentShader = CUT.bad ? "#define CUT_BAD\n" + f : f;
+    sh.vertexShader = v; sh.fragmentShader = (unsure() ? "#define KEEP_BAD\n" : "#define CUT_BAD\n") + f;
   };
   return mat;
 }
