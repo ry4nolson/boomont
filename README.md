@@ -1390,10 +1390,10 @@ traffic won't take a step that puts it inside another car. after a while jammed 
 
 ### the rust part
 
-cars and people ask who's near them thousands of times a frame, and most of the time the answer's nobody. `rust/near` answers that part, and `web/near.js` hands it where everybody is. it never decides what anybody does. it says nobody's there and the javascript skips the work, or it says somebody might be and the same javascript as always runs. in a jam that's about a third off the car and people code.
+cars and people ask who's near them thousands of times a frame, and most of the time the answer's nobody. `rust/near` answers that part, and `web/near.js` hands it where everybody is. mostly it doesn't decide anything. it says nobody's there and the javascript skips the work, or it says somebody might be and the same javascript as always runs. the one thing it does all by itself is `shove`, the middle of `around` in bump.js: pushing somebody out of the cars, walls and people they're in. that has to land on the same spot as the javascript to the last digit, so it even does `Math.hypot` the way chrome does. all of it together takes about 40% off the car and people code in a jam, and you won't notice in normal traffic.
 
 - if near.wasm doesn't load, or a browser's too old for it, npc.js, bump.js and traffic.js do all of it themselves. so the javascript has to work alone, always.
-- if you change how far something looks (`company`, `around` and `hold` in bump.js, `apart` and `lookOut` in npc.js, `leader` in traffic.js), or what counts as touching, change it in `rust/near/src/lib.rs` too. too far is only slow. too short and somebody walks through somebody.
+- if you change how far something looks (`company`, `around` and `hold` in bump.js, `apart` and `lookOut` in npc.js, `leader` in traffic.js), what counts as touching, or how people get pushed, change it in `rust/near/src/lib.rs` too. too far is only slow. too short and somebody walks through somebody.
 - anything that moves a car or a person inside `step` in npc.js has to call `quick.moved` after.
 - `node tools/nearcheck.js` checks every rust answer against the slow way in two jams, then plays 15 seconds with it and without it, and both have to come out the same. about a minute.
 - `tools/near.sh` builds it. you only need rust if you changed the rust, the built file's in here.

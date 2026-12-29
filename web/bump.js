@@ -148,13 +148,14 @@ const BUMP = (() => {
   // returns what's in the way, or null
   function around(p, gx, gy, sp, dt, r = 0.3) {
     if (NPC.quick.knows(p) && !NPC.quick.crowded(p, r) && bare(p, r)) { if (p.goT > 0) p.goT -= dt; return null; }      // nobody and nothing close enough to touch, which is nearly always
-    let hit = null; const all = NPC.near(p.x, p.y, 7); for (const o of all) if (o.isPed && o !== p && !o.down && !o.hidden && !o.gone) { const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy); if (d < 0.45 && d > 0.01 && Math.abs((o.z || 0) - (p.z || 0)) < 1) { p.x += dx / d * (0.45 - d) * 0.5; p.y += dy / d * (0.45 - d) * 0.5; } }
-    const cs = all.filter(o => !o.isPed && !o.gone && Math.abs((o.z || 0) - (p.z || 0)) < 1.6), es = near(p.x, p.y, 1).filter(e => !e.soft && !(p.squeeze > 0 && !e.solid) && e.z1 > (p.z || 0) + (p.hop > 0.2 ? 1.95 : 0.25) && e.z0 < (p.z || 0) + 1.5); for (const o of cs) if (o.spec.poke) es.push(...pokes(o));
+    const props = () => near(p.x, p.y, 1).filter(e => !e.soft && !(p.squeeze > 0 && !e.solid) && e.z1 > (p.z || 0) + (p.hop > 0.2 ? 1.95 : 0.25) && e.z0 < (p.z || 0) + 1.5);
+    let hit = NPC.quick.knows(p) ? NPC.quick.shove(p, r, (dt || DT) * 9, props) : undefined; if (hit === undefined) { hit = null; const all = NPC.near(p.x, p.y, 7); for (const o of all) if (o.isPed && o !== p && !o.down && !o.hidden && !o.gone) { const dx = p.x - o.x, dy = p.y - o.y, d = Math.hypot(dx, dy); if (d < 0.45 && d > 0.01 && Math.abs((o.z || 0) - (p.z || 0)) < 1) { p.x += dx / d * (0.45 - d) * 0.5; p.y += dy / d * (0.45 - d) * 0.5; } }
+    const cs = all.filter(o => !o.isPed && !o.gone && Math.abs((o.z || 0) - (p.z || 0)) < 1.6), es = props(); for (const o of cs) if (o.spec.poke) es.push(...pokes(o));
     for (let it = 0; it < 3; it++) { let any = false;
       for (const o of [...cs, ...es]) { const car_ = !!o.spec, b = car_ ? carBox(o) : o; let h = round(p.x, p.y, r, b); if (!h) continue; any = true;
         if (car_ && Math.hypot(o.vx, o.vy) > 1) { const rx = b.c, ry = b.s, k = Math.sign((p.x - o.x) * rx + (p.y - o.y) * ry) || 1, lat = Math.abs((p.x - o.x) * rx + (p.y - o.y) * ry); h = [rx * k, ry * k, Math.min(b.hw + r - lat, (dt || DT) * 9)]; }      // it's moving. get out of its way, not in front of it
         p.x += h[0] * (h[2] + 0.005); p.y += h[1] * (h[2] + 0.005); if (!hit) hit = { o, h, b }; }
-      if (!any) break; }
+      if (!any) break; } }
     if (hit && dt) {                                       // pick a side and stick with it, even when the next thing they touch isn't the same thing. picking again every time had them bouncing between a bench and a hydrant
       const [nx, ny] = hit.h, tx = -ny, ty = nx, dx = gx - p.x, dy = gy - p.y, dot = dx * tx + dy * ty; if (!(p.goT > 0)) { const bias = (p.x - hit.b.x) * tx + (p.y - hit.b.y) * ty; p.goK = Math.abs(dot) > 0.8 ? Math.sign(dot) : Math.sign(bias) || 1; } p.goT = 1.2;
       if (dx * nx + dy * ny < 0.1) { p.x += tx * p.goK * sp * dt; p.y += ty * p.goK * sp * dt; p.a += angDiff(Math.atan2(tx * p.goK, -ty * p.goK), p.a) * Math.min(1, dt * 7); }
