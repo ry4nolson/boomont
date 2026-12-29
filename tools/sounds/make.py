@@ -48,6 +48,10 @@ LIST = {
     "hey": ([dogs(f"chars/alert/man/{i}.ogg") for i in (0, 1, 2)], {}),
     "cheer": (["supertuxkart/goal_scored.ogg"], dict(at=[0.2, 3.4])),
     "clap": (["supertuxkart/gp_end.ogg"], dict(at=[1, 3.5])),
+    # the ones ryan picked, trimmed where he trimmed them
+    "fart": (["ryan/840755__bassimat__fart-005.wav"], dict(at=[0.077, 1.837])),
+    "meow": (["ryan/110011__tuberatanka__cat-meow.wav"], {}),
+    "moo": (["ryan/84697__cmusounddesign__moo.wav"], dict(at=[0.004, 0.993])),
     "hiss": ([dogs("gas_leak.ogg")], dict(at=[0, 1.2])),
 }
 
