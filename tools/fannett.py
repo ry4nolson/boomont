@@ -37,10 +37,12 @@ def corner(q, nm):                        # roads only connect where they share 
         if d < 0.8: p.insert(i + 1, q); r["p"] = flat(p); n += 1
     return n
 TOP = max((e for r in new for e in (pts(r)[0], pts(r)[-1])), key=lambda e: e[1])      # the far end of the school's piece
+TEE = (-1136.1, 1656.7); tardy = next(r for r in R if name(r) == "Tardy Slip Road"); p = pts(tardy); assert p[0] == TOP; tardy["p"] = flat([TEE] + p[p.index((-1112.1, 1688.7)):])      # it was the bend at the end of the road. now the road keeps going, so it's a real corner
+M["stops"] += [list(TEE)]
 O, D = (-2074.5, 3004.3), (.9247, -.3808); P = lambda u, v: (r1(O[0] + D[0] * u - D[1] * v), r1(O[1] + D[1] * u + D[0] * v))      # fraud park's directions, out of fraud.py
 BOT, BACK = (-1925.0, 3841.0), P(-400, 565); assert corner(BACK, "Sold Out Drive") == 1
 like = {"c": 3, "w": 10, "k": 11513003, "s": 0, "x": "fannett"}
-LINE = smooth([TOP, (-1150, 1720), (-1164, 1900), (-1180, 2100), (-1207, 2300), (-1255, 2500), (-1350, 2745), (-1525, 3040), (-1715, 3370), (-1835, 3630), BOT])
+LINE = smooth([TOP, TEE, (-1166, 1690), (-1181, 1745), (-1184, 1900), (-1187, 2100), (-1207, 2300), (-1255, 2500), (-1350, 2745), (-1525, 3040), (-1715, 3370), (-1835, 3630), BOT])
 R.append({**like, "n": FAN, "p": flat(LINE)}); R.append({**like, "n": EDGE, "p": flat(smooth([BOT, (-1985, 3840), (-2090, 3832), (-2190, 3785), BACK]))})
 M["stops"] += [list(BACK)]
 g = LineString(LINE)
