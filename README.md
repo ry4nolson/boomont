@@ -384,6 +384,8 @@ a shader with `discard` anywhere in it is slow on a lot of phones, even if it ne
 
 `?stress=chip` is what the graphics chip spends its time on. it holds everything still, leaves one thing out at a time (no pixels, no shadows, plain gray streets, no trees and so on), and asks for a pixel back after every frame, so the wait is the chip and not our code. it says both. three or four minutes, and it works on anything, so it's the one to send somebody with a phone you don't have. to try an idea, add a line to `ALL` in `chipAll` and a switch to `thrift` in render3d.js. `?stress=things` is the second half of it, behind the car only, about two and a half minutes. it splits up cars, people and props, and tries a cheaper way to smooth edges (`EDGES` in shaders.js) with nothing turned on for real yet.
 
+`?stress=draws` is for ipads, under a minute. it asks if the slow part is how many things get drawn: nothing drawn at all, every draw cut down to one triangle, one pixel, a lot fewer pixels, then 300 more draws or half a million more triangles. it goes by how long a frame really takes. ryan's old ipad locks up if you pile things on, so don't make it heavier.
+
 `?stress=rust` flips the rust in near.js the same way, in normal traffic and in a jam, and goes by how long our own code takes. about a minute and a half.
 
 `?stress=room` finds out how much memory a phone has. it piles up 64 mb of pictures at a time till the page dies. it's supposed to crash. open the same link again and it says how far it got.
