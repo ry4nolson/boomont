@@ -1,5 +1,6 @@
 //! behind the wheel. one step of one car
 use crate::drive::*;
+use crate::drop::posted;
 use crate::legs::Leg;
 use crate::math::*;
 use crate::near::{body, GONE, PERSON};
@@ -16,6 +17,7 @@ unsafe extern "C" { /// can the camera see this spot?
 pub extern "C" fn step(a: usize, dt: f64) -> i32 { if !drives(a) || drive(a).path.is_none() { return 0; } let d = drive(a); if d.rest > 0.0 { d.rest -= dt; } if d.flip.is_some() { maneuver(a, dt); wheel_out(a); return 1; } let k = go(a, dt); wheel_out(a); k }
 
 fn go(a: usize, dt: f64) -> i32 {
+    if posted(a) { let (d, r) = (drive(a), ride(a)); r.v = 0.0; r.vx = 0.0; r.vy = 0.0; r.av = 0.0; r.brake = 1.0; r.sig = 1.0; r.stuck = 0.0; d.acc = 0.0; d.shv = 0.0; d.lead = None; d.tk = 0.0; return 1; } // somebody's out throwing boxes
     let mut p = path(a); let r = ride(a); let v = r.v; let (al, call, heavy, late) = (len(a), is(a, CALL), drive(a).spec.mass > 3.0, r.nuts == LATE);
     { let d = drive(a); while d.cur + 1 < d.legs.len() && d.s > p.start[d.cur + 1] { d.cur += 1; } d.on = Some(d.legs[d.cur].r.clone()); }
     let l: Leg = drive(a).legs[drive(a).cur].clone();
@@ -32,6 +34,7 @@ fn go(a: usize, dt: f64) -> i32 {
         if let (Some(o), Some(m)) = (o, &at) && !call && m.kind != Kind::Merge && m.kind != Kind::Bend && !drive(a).inside && is(o.who.n, LANE) && o.vel < 1.5 && o.s > m.line && o.s < m.jn + m.w + al + 3.0 { stop = stop.min(m.line); } // don't block the box
         if !panic { stop = stop.min(tracks(a, sf, (v * v / 3.4 + 14.0).max(20.0), if at.as_ref().is_some_and(|m| m.kind == Kind::Sig) { stop } else { INF })); } drive(a).stop = stop;
         if is(a, HALT) && !panic { let h = pull_over(a, sf); if h < stop { stop = h; } drive(a).stop = stop; }
+        if let Some(m) = &drive(a).mail && !panic && m.s < stop { stop = m.s; drive(a).stop = stop; }
         let hear = siren(a); if hear { let c = curb(a, &l); let shut = c > 0.5 && !clear(a, c - drive(a).sh); drive(a).shut = shut; } drive(a).pulled = hear; drive(a).tk = 0.03 + random() * 0.02;
         if !panic && drive(a).legs.iter().any(|q| !q.r.zones.borrow().is_empty()) { stop = stop.min(closing(a, sf, t)); drive(a).stop = stop; } else { drive(a).work = None; }
         if !drive(a).work.as_ref().is_some_and(|w| w.shut) { lanework(a, sf, t); } p = path(a); if ride(a).nuts != 0.0 && !panic { stop = whim(a, sf, stop, t); drive(a).stop = stop; }
@@ -48,7 +51,7 @@ fn go(a: usize, dt: f64) -> i32 {
     let ease = |acc: f64, g: f64, vo: f64, s0: f64, hw: f64| { let s = s0 + (v * hw + v * (v - vo) / (2.0 * (pull * hard).sqrt())).max(0.0); acc.min(pull * (1.0 - free - sq(s / g.max(0.1)))) };
     if stop < INF { let g = stop - sf; acc = if g < 0.35 && v < 1.2 { acc.min(-3.0) } else { ease(acc, g + 0.6, 0.0, 0.6, 0.15) }; }
     if let Some(l) = lead { let o = l.who.n; let ped = is(o, PERSON); if !(panic && ped) {
-        let still = !ped && !is(o, LANE) && o != car() && l.vel < 0.5; acc = ease(acc, gap, l.vel, if ped { 2.0 } else if still { 5.5 } else if call { 4.0 } else { 1.9 }, if ped { 0.5 } else if rush { 0.35 } else { 1.25 - r.temper * 0.5 }); if gap < 0.6 { acc = acc.min(-6.0); }
+        let still = !ped && (!is(o, LANE) || posted(o)) && o != car() && l.vel < 0.5; acc = ease(acc, gap, l.vel, if ped { 2.0 } else if still { 5.5 } else if call { 4.0 } else { 1.9 }, if ped { 0.5 } else if rush { 0.35 } else { 1.25 - r.temper * 0.5 }); if gap < 0.6 { acc = acc.min(-6.0); }
     } }
     if let Some((g, vo)) = d.zip && !panic { acc = ease(acc, g, vo, 1.5, 0.8); }
     acc = clamp(acc, -8.5, if panic { 5.0 } else { pull }); d.acc += (acc - d.acc) * (dt * if acc < -4.0 { 20.0 } else { 7.0 }).min(1.0); r.v = (v + d.acc * dt).max(0.0); if r.v < 0.04 && d.acc < 0.05 { r.v = 0.0; }
@@ -62,7 +65,7 @@ fn go(a: usize, dt: f64) -> i32 {
     if let Some(w) = d.around { let o = body(w.n); let (dx, dy) = (o.x - b.x, o.y - b.y); let (fx, fy) = facing(a); if !w.here() || dx * fx + dy * fy < -(al + len(w.n)) / 2.0 - 0.5 || hypot(dx, dy) > 24.0 || o.is(GONE) { d.around = None; d.to = 0.0; } }
 
     // the wheel. aim at a spot down the line and turn the front tires toward it
-    let v = r.v; let want = if pulled { if d.shut { d.sh } else { curb(a, &l) } } else if call && d.around.is_none() { let m = middle(a, &l, sf); d.mid = m; m } else if d.around.is_some() { d.to } else if r.nuts == PHONE && d.work.is_none() && v > 4.0 { wander(a) } else if d.spec.sway != 0.0 && d.work.is_none() && lead.is_none() && v > 5.0 { swang(a) } else { 0.0 };
+    let v = r.v; let drop = d.mail.is_some_and(|m| m.s - sf < 24.0); let want = if drop && d.around.is_none() && !pulled { curb(a, &l) } else if pulled { if d.shut { d.sh } else { curb(a, &l) } } else if call && d.around.is_none() { let m = middle(a, &l, sf); d.mid = m; m } else if d.around.is_some() { d.to } else if r.nuts == PHONE && d.work.is_none() && v > 4.0 { wander(a) } else if d.spec.sway != 0.0 && d.work.is_none() && lead.is_none() && v > 5.0 { swang(a) } else { 0.0 };
     let most = if r.back != 0.0 { v * 0.7 } else if d.swing != 0.0 { 3.0 } else if d.around.is_some() { v * 0.45 } else if call { (0.7 + v * 0.3).min(3.0) } else { (v * 0.24).min(1.8) }; let rate = clamp((want - d.sh) * 1.1, -most, most); d.shv += (rate - d.shv) * (dt * 4.0).min(1.0); d.sh += d.shv * dt;
     let (fx, fy) = facing(a); let wb = al * 0.58; let (mut rx, mut ry) = (b.x - fx * al * REAR, b.y - fy * al * REAR); let ld = clamp(v * 0.42 + wb * 0.7, wb * 0.9, 16.0); let q = p.at(d.s + ld, d.pi); let sh = d.sh + d.shv * ld / v.max(3.0); let (tx, ty) = (q.x - q.hy * sh - rx, q.y + q.hx * sh - ry);
     // something this short could whip around on its own nose, so it doesn't get all the wheel it's got
@@ -79,7 +82,7 @@ fn go(a: usize, dt: f64) -> i32 {
     let mut sig = 0.0;
     if r.temper < 0.85 {
         let q = &d.legs[d.cur]; let t = if d.cur > 0 { d.legs[d.cur - 1].turn } else { 0 }; if t != 0 && d.s - p.start[d.cur] < 25.0 && turn(atan2(q.fx, -q.fy), r.a).abs() > 0.14 { sig = t as f64; } // finish this one before you say anything about the next one
-        if sig == 0.0 { for j in d.cur..d.legs.len() { if p.start[j + 1] - sf > 14.0 + v * 3.0 { break; } if d.legs[j].turn != 0 { sig = d.legs[j].turn as f64; break; } } } if sig == 0.0 { sig = if d.around.is_some() { sign(d.to) } else { r.blink }; }
+        if sig == 0.0 { for j in d.cur..d.legs.len() { if p.start[j + 1] - sf > 14.0 + v * 3.0 { break; } if d.legs[j].turn != 0 { sig = d.legs[j].turn as f64; break; } } } if sig == 0.0 { sig = if drop { 1.0 } else if d.around.is_some() { sign(d.to) } else { r.blink }; }
     }
     if r.lane_t < 0.1 && d.sh.abs() < 0.5 { r.blink = 0.0; } r.sig = if rush { 0.0 } else if r.nuts == LOST { d.wrong } else { sig }; 1
 }
@@ -89,9 +92,9 @@ fn jammed(a: usize, l: Lead, gap: f64, dt: f64) {
     let push = |a: usize, w: Option<Who>| { let d = drive(a); d.skip = w; d.skip_t = 3.0; ride(a).ghost = 3.0; }; // ghost tells bump.js to let it
     if ped {
         if call && r.stuck > 0.3 && is(o, WALKS) && !is(o, AWAY) { let (c, s) = (cos(r.a), sin(r.a)); let k = if (body(o).x - body(a).x) * c + (body(o).y - body(a).y) * s < 0.0 { -1.0 } else { 1.0 }; unsafe { flee(o, k * c, k * s) }; r.stuck = 0.0; } if r.stuck > 12.0 { r.stuck = 0.0; d.honked = false; }
-    } else if !is(o, LANE) {
-        r.jam = 1.0; let you = o == car() || is(o, AWAY); let first = if call { 0.3 } else if you { 3.2 } else if is(o, LOT) { 9.0 } else { 1.6 };
-        if r.stuck > first { r.stuck = first - 1.0; let by = pass(a, o, call || d.fails > 1.0); d.fails = if by { 0.0 } else { d.fails + 1.0 }; if d.fails > if you { 22.0 } else if call { 8.0 } else { 1.0 + (1.0 - r.temper) * 2.0 } { turn_back(a); } }
+    } else if !is(o, LANE) || posted(o) {
+        let mail = posted(o); r.jam = !mail as i32 as f64; let you = o == car() || is(o, AWAY); let first = if call { 0.3 } else if you { 3.2 } else if is(o, LOT) { 9.0 } else { 1.6 };
+        if r.stuck > first { r.stuck = first - 1.0; let by = pass(a, o, call || d.fails > 1.0); d.fails = if by { 0.0 } else { d.fails + 1.0 }; if d.fails > if you { 22.0 } else if call { 8.0 } else if mail { 30.0 } else { 1.0 + (1.0 - r.temper) * 2.0 } { turn_back(a); } }
     } else if call { // the siren goes around, wherever there's room
         if r.stuck > 0.8 { r.stuck = 0.0; if !pass(a, o, true) { d.fails += 1.0; if d.fails > 4.0 { d.fails = 0.0; push(a, Some(l.who)); } } }
     } else if ride(o).jam != 0.0 && (ride(o).v < 0.3 || drives(o) && drive(o).flip.is_some()) {

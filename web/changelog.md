@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 29, 2026
 
 - maloo's farts are a real fart now, and it gets deeper when he's big. the cats and cows are real recordings too. it used to sound like a kazoo and nobody could tell it was him.
+- delivery trucks pull over now. the driver gets out in uniform, throws the box at the house, takes the picture and leaves. stand too close and it's coming at you. danile does it, and so does yourex, a new one with a terminal out on washyursister.
 - the game runs smoother on some phones, like the newest pixels. it was spending a quarter of its time just smoothing out edges, so it does that a cheaper way now.
 
 ## december 28, 2026
