@@ -10,18 +10,24 @@ concurrency:
   group: budget-${{ github.ref }}-${{ github.event.action }}
   cancel-in-progress: true
 jobs:
-  budget:
-    name: under budget
+  count:
+    name: count ${{ matrix.what }}
     # test on your own machine first. ryan's pull requests get checked once, when they're opened as ready.
     # a draft waits until it's marked ready. everybody else's get checked on every push.
     if: >-
       !github.event.pull_request.draft &&
       (github.event.action != 'synchronize' || github.event.pull_request.user.login != github.repository_owner)
     runs-on: ubuntu-latest
-    timeout-minutes: 30      # it goes all over town twice, main and this one. 8 to 15 minutes, depending on which computer github hands out
+    timeout-minutes: 30      # once around town, 5 to 15 minutes depending on which computer github hands out. main and this one used to go one after the other and ran out of time
+    strategy:
+      matrix:
+        include:
+          - { what: this one, file: now, web: web }
+          - { what: main, file: was, web: main-copy/web }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
+        if: matrix.file == 'was'
         with:
           ref: ${{ github.base_ref }}
           path: main-copy
@@ -30,4 +36,24 @@ jobs:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright@1.63.0 three@0.158.0
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: node tools/budget.js --base main-copy/web
+      - run: node tools/budget.js --web ${{ matrix.web }} --count ${{ matrix.file }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.file }}
+          path: ${{ matrix.file }}.json
+          retention-days: 3
+  budget:
+    name: under budget      # only a green one counts. if either count breaks, this one says skipped, and that's not a pass
+    needs: count
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - run: npm install --no-save --no-package-lock playwright@1.63.0 three@0.158.0
+      - run: node tools/budget.js --now now.json --was was.json
