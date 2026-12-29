@@ -112,7 +112,7 @@ VEH.tantrum = { name: "tantrum", len: 4.0, wid: 1.7, ht: 1.54, top: 51, mu: 0.88
 // a golf cart with a lift on it, cart.js. nobody drives one in traffic, there's just the one
 VEH.cart = { name: "the golf cart", len: 2.9, wid: 1.48, ht: 2.4, top: 21, mu: 0.92, pw: 46, pull: 0.62, rwd: 1, acc: 11, grip: 9, turn: 1.3, mass: 0.6, hp: 90, w: 0, paint: 0x2f9a2c, dirt: 1 };
 // the delivery van, danile.js. always that color
-VEH.stepvan = { name: "delivery van", len: 6.3, wid: 2.12, ht: 2.86, top: 41, mu: 0.72, pw: 58, pull: 0.46, rwd: 1, acc: 9, grip: 7, turn: 0.84, mass: 2.2, hp: 150, w: 5, paint: 0x2b3038 };
+VEH.stepvan = { name: "delivery van", len: 6.3, wid: 2.12, ht: 2.86, top: 41, mu: 0.72, pw: 58, pull: 0.46, rwd: 1, acc: 9, grip: 7, turn: 0.84, mass: 2.2, hp: 150, w: 3, paint: 0x2b3038 };
 // what else is out there in regular traffic. two: it's got two wheels, so it leans. cruise: as fast as anybody takes one on the street (m/s). paints: what color they come in.
 // the big loud one and the fast one, both in bikes.js. `ODD` in npc.js is how many
 VEH.possum = { name: "thunder possum 1800", len: 2.45, wid: 0.92, ht: 1.2, top: 54, mu: 0.94, pw: 122, pull: 0.68, rwd: 1, acc: 17, grip: 9.4, turn: 1.12, mass: 0.42, hp: 120, w: 0, bike: 1, two: 1, paints: [0x101113, 0x101113, 0x101113, 0x6e1016, 0x17305c, 0xc9c4b6, 0x8a4a12, 0x3c4045] };
@@ -147,8 +147,8 @@ VEH.firetruck = { name: "engine 409", len: 9.2, wid: 2.46, ht: 3.05, top: 40, mu
 // the one with the ladder, and the long one: four doors and a twelve foot bed. it needs two parking spots, so nobody leaves one in a parking lot (`long`, npc.js). both are in with the pickup in carkinds.js
 VEH.jacked = { name: "the overcompensator", len: 6.2, wid: 2.4, ht: 2.64, top: 46, mu: 0.74, pw: 104, pull: 0.56, rwd: 1, acc: 13, grip: 7, turn: 0.88, mass: 2.5, hp: 190, w: 8, dirt: 1, paints: [0xc8180f, 0xc8180f, 0x1450c0, 0xe85d04, 0x111214, 0x111214, 0xf0efea, 0x58a618, 0xe0b80c, 0x6a1fa0] };
 VEH.f409 = { name: "f409", len: 7.8, wid: 2.08, ht: 1.95, top: 47, mu: 0.76, pw: 92, pull: 0.52, rwd: 1, acc: 11, grip: 7.2, turn: 0.8, mass: 2.6, hp: 190, w: 7, long: 1, paints: [0xf0efea, 0xf0efea, 0xf0efea, 0x17181a, 0x9a9fa3, 0x203f74, 0x7c1417, 0x3d2a1e] };
-// yourex, the other delivery company. same truck, white, and everything else about it is stepvan's
-VEH.yourex = { ...VEH.stepvan, name: "yourex truck", w: 4, paint: 0xf1efe8 };
+// yourex, the other delivery company. same truck, white, and everything else about it is stepvan's. they split what danile used to get, so there are no more big trucks out than before
+VEH.yourex = { ...VEH.stepvan, name: "yourex truck", w: 2, paint: 0xf1efe8 };
 const BIKE_PAINTS = [0xc8481a, 0xc8481a, 0x1d4fa8, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414, 0xe4e2dc, 0x1a1b1e];
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 
