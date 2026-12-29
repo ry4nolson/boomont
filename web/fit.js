@@ -5,7 +5,7 @@
 const FIT = (() => {
   // an ipad says it's a mac, and one with a keyboard case can say it has a mouse. macs don't have touch screens, so that's how you tell. everything else in the game asks
   // "(pointer: coarse)" to find out if it's on a phone, so on an ipad the answer's always yes
-  const UA = navigator.userAgent, ipad = /iPad/.test(UA) || /^Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1, ios = ipad || /iPhone|iPod/.test(UA);
+  const UA = navigator.userAgent, ipad = /iPad/.test(UA) || /^Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1, ios = ipad || /iPhone|iPod/.test(UA), apple = ios || /^Mac/.test(navigator.platform);
   if (ipad && !matchMedia("(pointer: coarse)").matches) { const was = window.matchMedia; window.matchMedia = q => q === "(pointer: coarse)" ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } : was.call(window, q); }
   const KEY = "gtb-fit", phone = matchMedia("(pointer: coarse)").matches, test = /[?&]stress\b/.test(location.search), GOOD = 600;
   let me = {}; try { me = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {} const put = () => { if (test) return; try { localStorage.setItem(KEY, JSON.stringify(me)); } catch (e) {} };
@@ -36,5 +36,5 @@ const FIT = (() => {
   const most = l => phone ? [2.6, 2, 1.3, 0.75, 0.55][l] : Infinity;
   // how many extra looks a picture gets when you see it at a slant, which is all of the street. it's most of what the ground costs an old ipad. noise and stains don't need any, you can't see the difference
   const slant = small ? 2 : 8, plain = phone ? 1 : 8;
-  return { small, odd, power, slant, plain, ios, was: me.level, level, settled, most, lost, tick, keep: [350, 180, 120][small], come: [2000, 1500, 1200][small], go: [2700, 2000, 1600][small] };
+  return { small, apple, odd, power, slant, plain, ios, was: me.level, level, settled, most, lost, tick, keep: [350, 180, 120][small], come: [2000, 1500, 1200][small], go: [2700, 2000, 1600][small] };
 })();

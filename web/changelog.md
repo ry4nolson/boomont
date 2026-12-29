@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 29, 2026
 
+- the game's easier on ipads and iphones. it was double checking every pixel for a problem only some other phones have.
 - every once in a while somebody lets out the wilhelm scream. you know the one.
 - the sound got mixed. it knows what's going on now: a big explosion or wreck knocks everything else down for a second and it comes back, footsteps carry when it's quiet and get lost when it isn't, your motor settles down once you're cruising, and the radio comes up when you're flying. nothing's way louder than it should be anymore, scooters included.
 - a pile of new sounds: car alarm, backup beeper, bees, night bugs, basketball, the net, little wrecks, car doors, birds taking off, the tattoo machine, pool balls, the gator's bite and maloo's small farts. wind, fire, hydraulics, dirt bikes and swinging at nothing got redone too.
