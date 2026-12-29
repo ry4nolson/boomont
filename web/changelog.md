@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 29, 2026
 
+- the loading screen has art now. maloo and moon, the gator, the church lady with the crowbar, the little guy on the big truck and a few more. they take turns, so there's something to look at while it loads.
 - the game runs smoother on some phones, like the newest pixels. it was spending a quarter of its time just smoothing out edges, so it does that a cheaper way now.
 
 ## december 28, 2026
