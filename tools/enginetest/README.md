@@ -59,9 +59,10 @@ webgpu only does 4 step smooth edges or none. the game uses 2 on sharp phones, s
 
 round two's phone run got turned halfway, so webgl was drawn sideways and webgpu upright. only one pair lined up. this page fixes that and it's short.
 
-- four ways: `now` (webgl like the game, 2 step edges), `soft` (webgl, finest culling, the real game's `edges` from shaders.js on the finished picture), `canvas` (webgl, finest culling, drawn straight to a canvas that smooths itself), `swap` (webgpu). then the same four backwards, so heat evens out
+- five ways: `now` (webgl like the game, 2 step edges), `soft` (webgl, finest culling, the real game's `edges` from shaders.js on the finished picture), `canvas` (webgl, finest culling, drawn straight to a canvas that smooths itself), `pre` (same as `soft`, but the solid stuff gets drawn once with no paint first), `swap` (webgpu). then the same five backwards, so heat evens out
 - the first one picks the size, everybody draws that size. turn the phone and it waits
 - heavy paint: the first one works out how many extra picture reads it takes to get a frame to about 40 ms, then everybody does that many. 40 is a guess at where the real game lands once its cheap fixes are in
 - `chip`, `hidden`, `bunch` and `piece` are still in gl.js and gpu.js, the page just doesn't run them. letting the chip cull didn't help the phone or the mac
 - it finishes with three.js's own webgpu start, and writes down everything it does before its first shader
 - everybody draws near stuff first, like three.js does. round two drew in no order at all, and a chip that can't skip hidden pixels by itself pays for that
+- m4 pro, heavy paint, ms a frame: now 40, soft 29, pre 22, canvas 48, swap 14. looking straight down, where almost nothing's behind anything, `pre` and `swap` come out close. so the shaders cost the same, and webgpu on a mac skips hidden pixels that webgl paints. the phone's chip and driver are different, don't carry this over
