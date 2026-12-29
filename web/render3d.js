@@ -13,7 +13,7 @@ const R3 = (() => {
   const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehRuff = {}, nearRuff = {}, vehTodo = [], trees = {}, props = {}; let low = null, peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam;
   // what we don't make the chip do (README, "staying fast"). ?stress=chip flips these to see what each one's worth, nothing else touches them
   // depth: three.js copies out how far away every pixel is, every frame. only contact shadows ever look at it. thin: the shadow picture in 16 bits, a dot's still 1 cm deep
-  const thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: true, edges: false, calm: true };
+  const thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !/[?&]edges\b/.test(location.search), edges: /[?&]edges\b/.test(location.search), calm: true };
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
