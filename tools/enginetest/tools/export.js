@@ -1,0 +1,53 @@
+const open=require('./game'),fs=require('fs');(async()=>{const {p,close}=await open();await p.evaluate(open.crowd);
+await p.evaluate(async()=>{__k.draw=true;__k.draw=false;__k.step(2);MAIN.play();SAVE.quality='fixed';MAIN.setLevel(1);R3.allCars();for(let i=0;i<20;i++){__k.step(3);await new Promise(r=>setTimeout(r,150))}
+__go(-1959,756,true);__k.step(20);__top(300,60);for(let i=0;i<90;i++){__pin();__k.step(1);if(i%8==0)await new Promise(r=>setTimeout(r,50))}R3.names&&R3.names();});
+const info=await p.evaluate(async()=>{
+ const T=THREE,R=R3.renderer,cam=R3.camera,C=[__hold.x,__hold.y],out={cam:{p:cam.position.toArray(),q:cam.quaternion.toArray(),fov:cam.fov},hold:__hold,meshes:[],mats:[],tex:[],piles:[],cars:[],people:[]};
+ const chunks=[];let off=0;const put=a=>{const b=new Uint8Array(a.buffer,a.byteOffset,a.byteLength),pad=(4-b.length%4)%4,o=off;chunks.push(b);if(pad)chunks.push(new Uint8Array(pad));off+=b.length+pad;return o};
+ // pictures: draw each one flat and read it back, since the game lets go of the canvas
+ const texs=new Map();const tex=(t,srgb)=>{if(!t)return -1;if(texs.has(t))return texs.get(t);const i=out.tex.length;texs.set(t,i);R.initTexture(t);const gl=R.getContext(),g=R.properties.get(t).__webglTexture;let w=0,h=0;
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g);const im=t.image;w=im&&im.width||0;h=im&&im.height||0;if(!w){for(const s of[4096,2048,1024,512,256,128]){}}
+  R.resetState();out.tex.push({w,h,srgb,wrap:t.wrapS===T.RepeatWrapping?1:0,an:t.anisotropy,flip:t.flipY,rep:t.repeat&&t.repeat.toArray()});out.tex[i]._t=t;return i};
+ const mats=new Map(),mat=(m,name)=>{if(mats.has(m))return mats.get(m);const i=out.mats.length;mats.set(m,i);out.mats.push({name,map:tex(m.map,1),nor:tex(m.normalMap,0),ns:m.normalScale&&m.normalScale.x,rough:m.roughness,metal:m.metalness,side:m.side,at:m.alphaTest,tr:m.transparent?1:0,po:m.polygonOffset?m.polygonOffsetUnits:0,vc:m.vertexColors,ro:m.key||0});return i};
+ const V=new T.Vector3();
+ const geo=(g,{fix,color,noidx}={})=>{const P=g.attributes.position,n=P.count,N=g.attributes.normal,U=g.attributes.uv;const pos=new Float32Array(n*3);for(let i=0;i<n;i++){V.fromBufferAttribute(P,i);if(fix)fix(V,i);pos[i*3]=V.x;pos[i*3+1]=V.y;pos[i*3+2]=V.z}
+  const lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(let i=0;i<n;i++)for(let e=0;e<3;e++){const v=pos[i*3+e];if(v<lo[e])lo[e]=v;if(v>hi[e])hi[e]=v}
+  const q=new Uint16Array(n*4),nn=new Int8Array(n*4),uv=new Float32Array(n*2),c=new Uint8Array(n*4);for(let i=0;i<n;i++){for(let e=0;e<3;e++)q[i*4+e]=hi[e]>lo[e]?Math.round((pos[i*3+e]-lo[e])/(hi[e]-lo[e])*65535):0;
+   const x=N?N.getX(i):0,y=N?N.getY(i):1,z=N?N.getZ(i):0,l=Math.hypot(x,y,z)||1;nn[i*4]=x/l*127;nn[i*4+1]=y/l*127;nn[i*4+2]=z/l*127;if(U){uv[i*2]=U.getX(i);uv[i*2+1]=U.getY(i)}const k=color?color(i):[1,1,1,1];for(let e=0;e<4;e++)c[i*4+e]=Math.max(0,Math.min(255,Math.round(k[e]*255)))}
+  const r={n,lo,hi,p:put(q),nr:put(nn),uv:put(uv),c:put(c)};if(g.index&&!noidx){let hi=0;for(const v of g.index.array)if(v>hi)hi=v;const a=hi<65536?new Uint16Array(g.index.array):new Uint32Array(g.index.array);r.i=put(a);r.ni=a.length;r.w=hi<65536?2:4}return r};
+ const idx=(ix)=>{let hi=0;for(const v of ix.array)if(v>hi)hi=v;const a=hi<65536?new Uint16Array(ix.array):new Uint32Array(ix.array);return{i:put(a),ni:a.length,w:hi<65536?2:4}};
+ // paint, by what part it is. same numbers as shaders.js. alpha 1 means it takes the car's own color
+ const pal={1:[.018,.024,.03],2:[.022,.022,.022],3:[.66,.67,.66],4:[.32,.012,.012],5:[.5,.02,.02],6:[.02,.05,.6],7:[.62,.63,.65],8:[.07,.072,.076],9:[.6,.6,.585],10:[.2,.13,.08],11:[.62,.36,.025],12:[.02,.021,.025],14:[.62,.1,.018],15:[.03,.03,.03],16:[.4,.405,.415],17:[.6,.19,.015],18:[.5,.52,.54],19:[.14,.006,.007],20:[.045,.046,.05],22:[.02,.02,.02]};
+ const paint=g=>i=>{const P=Math.round(g.attributes.part.getX(i));if(P===0||P===13)return[1,1,1,1];if(P>99){const k=P>79999?P-80000:P>39999?P-40000:P-100,c=[Math.floor(k/1024),Math.floor(k%1024/32),k%32].map(v=>(v/31)**2);return[...c,0]}return[...(pal[P]||[.3,.3,.3]),0]};
+ let skipped={};
+ R3.scene.updateMatrixWorld(true);
+ R3.scene.traverseVisible(o=>{if(!o.isMesh||o.isInstancedMesh)return;const g=o.geometry,m=[o.material].flat()[0],A=g.attributes;if(m.type!=='MeshStandardMaterial'||!A.normal||!A.position||A.position.isInterleavedBufferAttribute){skipped[o.name+m.type]=1;return}
+  const e=o.matrixWorld.elements,col=A.color?i=>[A.color.getX(i),A.color.getY(i),A.color.getZ(i),A.color.itemSize>3?A.color.getW(i):1]:null;
+  const r=geo(g,{color:col});if(!g.index){}r.m=mat(m,o.name||'ground');r.at=[e[12],e[13],e[14]];r.name=o.name;r.cast=o.castShadow?1:0;r.recv=o.receiveShadow?1:0;r.ord=o.renderOrder;out.meshes.push(r)});
+ // piles that sit still: props and trees
+ const tint=(m,n)=>{const c=m.A.iCol;if(!c)return null;const s=m.src?m.src[m.bufs.indexOf(c)]:c.array;return s.slice(0,n*3)};
+ R3.scene.traverse(m=>{if(!m.isInstancedMesh||!m.pile||m.A===undefined||!m.src||!m.n)return;const g=m.geometry,A=g.attributes;const leaf=!!(A.cnr&&A.tip&&A.leaf),prop=/^prop /.test(m.name||'');if(!leaf&&!prop||prop&&!A.part)return;
+  const far=leaf&&(g.index?g.index.count:A.position.count)/3<450;
+  const X=new T.Vector3(),Y=new T.Vector3(),W=new T.Vector3();const r=leaf?geo(g,{fix:(v,i)=>{if(A.cnr.getW(i)>.5){W.set(A.tip.getX(i),A.tip.getY(i)*.4,A.tip.getZ(i));if(W.lengthSq()<1e-4)W.set(1,0,1);W.normalize();X.set(.02,1,.013).cross(W).normalize();Y.copy(W).cross(X);v.addScaledVector(X,A.cnr.getX(i)).addScaledVector(Y,A.cnr.getY(i))}},color:i=>{const l=A.leaf.getX(i),ao=l%1;if(l>1.5){const k=.14+.54*ao*ao;return[k*1.0,k,k*.95,1]}return[.33*l,.29*l,.245*l,0]}}):geo(g,{color:paint(g)});
+  r.leaf=leaf?1:0;r.name=m.name||'tree';r.near=m.close?1:0;r.cast=m.castShadow?1:0;const n=m.n;r.count=n;r.mt=put(new Float32Array(m.src[0].slice(0,n*16)));r.col=put(new Float32Array(tint(m,n)||n*3));r.lod=(g.simple||[]).slice(0,2).map(idx);out.piles.push(r)});
+ for(const t of ['sedan','compact','truck','van','pickup','muscle','sports','bus','junebug','stepvan']){const o=R3.scene.children.find(m=>m.name==='far car '+t);if(!o){skipped['nocar '+t]=1;continue}const r=geo(o.geometry,{color:paint(o.geometry)});r.name=t;r.lod=(o.geometry.simple||[]).slice(0,2).map(idx);const v=VEH[t];r.len=v.l||v.len;r.wid=v.w;r.mass=v.mass;out.cars.push(r);}
+ out.veh=Object.fromEntries(out.cars.map(c=>[c.name,JSON.parse(JSON.stringify(VEH[c.name]))]));
+ // roads people drive: every path a car planned
+ const seen=new Set();out.paths=[];for(const a of cars){if(a.mode!=='lane'||!a.path)continue;const P=a.path;let i0=-1,i1=-1;for(let i=0;i<P.X.length;i++)if(Math.hypot(P.X[i]-C[0],P.Y[i]-C[1])<380){if(i0<0)i0=i;i1=i}else if(i0>=0)break;if(i1-i0<4)continue;const L=P.S[i1]-P.S[i0];if(L<90)continue;const s=(l,k)=>l.slice(i0,i1+1).map(v=>Math.round(v*k)/k);out.paths.push({X:s(P.X,1e3),Y:s(P.Y,1e3),Z:s(P.Z,1e3),V:s(P.V,1e2)})}
+ out.colors=[...new Set(cars.map(c=>c.color))];
+ // sidewalks
+ out.walks=[];for(const r of new Set(query(C[0]-260,C[1]-260,C[0]+260,C[1]+260,'roads'))){if(r.c>6||r.c<=1||r.z)continue;const pts=[];for(let i=0;i<r.p.length;i+=2)pts.push([r.p[i],r.p[i+1]]);for(const sd of[1,-1]){const X=[],Y=[];for(let i=0;i<pts.length;i++){const a=pts[Math.max(0,i-1)],b=pts[Math.min(pts.length-1,i+1)],dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,o=(r.w/2+1.3)*sd;const x=pts[i][0]-dy/l*o,y=pts[i][1]+dx/l*o;if(Math.hypot(x-C[0],y-C[1])>280){if(X.length>1)break;X.length=Y.length=0;continue}X.push(+x.toFixed(2));Y.push(+y.toFixed(2))}if(X.length>1)out.walks.push({X,Y})}}
+ out.solids=BUMP.near(C[0],C[1],300).filter(e=>!e.soft&&e.z0<1.5).map(e=>[e.x,e.y,e.c,e.s,e.hw,e.hl].map(v=>+v.toFixed(3)));
+ out.skipped=Object.keys(skipped);
+ // read the pictures back
+ const sc=new T.Scene(),oc=new T.OrthographicCamera(-1,1,1,-1,0,1),qm=new T.ShaderMaterial({uniforms:{t:{value:null},s:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;uniform float s;varying vec2 u;void main(){vec4 c=textureLod(t,u,0.);if(s>.5)c.rgb=mix(c.rgb*12.92,1.055*pow(c.rgb,vec3(1./2.4))-.055,step(.0031308,c.rgb));gl_FragColor=c;}',depthTest:false,blending:T.NoBlending});sc.add(new T.Mesh(new T.PlaneGeometry(2,2),qm));
+ __k.draw=true;out.img=[];const probe=new T.ShaderMaterial({glslVersion:T.GLSL3,uniforms:{t:{value:null}},vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;out vec4 o;void main(){ivec2 s=textureSize(t,0);o=vec4(float(s.x/16)/255.,float(s.y/16)/255.,0.,1.);}',depthTest:false});
+ for(const x of out.tex){const t=x._t;delete x._t;R.initTexture(t);if(!x.w){const rt=new T.WebGLRenderTarget(1,1);sc.children[0].material=probe;probe.uniforms.t.value=t;R.setRenderTarget(rt);R.render(sc,oc);const b=new Uint8Array(4);R.readRenderTargetPixels(rt,0,0,1,1,b);x.w=b[0]*16;x.h=b[1]*16}
+  const w=Math.min(1024,x.w||256),h=Math.min(1024,x.h||256);x.gw=x.w;x.gh=x.h;x.w=w;x.h=h;const rt=new T.WebGLRenderTarget(w,h);sc.children[0].material=qm;qm.uniforms.t.value=t;qm.uniforms.s.value=x.srgb;R.setRenderTarget(rt);R.render(sc,oc);const b=new Uint8Array(w*h*4);R.readRenderTargetPixels(rt,0,0,w,h,b);R.setRenderTarget(null);
+  const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(b.buffer),w,h),0,0);out.img.push(c.toDataURL('image/webp',x.srgb?.82:.9));}
+ out.bin=off;const all=new Uint8Array(off);let o=0;for(const c of chunks){all.set(c,o);o+=c.length}window.__bin=all;return out});
+fs.mkdirSync('pack',{recursive:true});
+const parts=[];for(let o=0;o<info.bin;o+=8e6)parts.push(Buffer.from(await p.evaluate(([a,b])=>{const s=__bin.subarray(a,b);let r='';for(let i=0;i<s.length;i+=32768)r+=String.fromCharCode.apply(null,s.subarray(i,i+32768));return btoa(r)},[o,o+8e6]),'base64'));
+fs.writeFileSync('pack/scene.bin',Buffer.concat(parts));info.img.forEach((d,i)=>fs.writeFileSync(`pack/t${i}.webp`,Buffer.from(d.split(',')[1],'base64')));delete info.img;fs.writeFileSync('pack/scene.json',JSON.stringify(info));
+const s=info;console.log('bin',s.bin,'meshes',s.meshes.length,'mats',s.mats.length,'tex',s.tex.length,'piles',s.piles.length,s.piles.reduce((a,b)=>a+b.count,0),'cars',s.cars.map(c=>c.name+':'+(c.ni||c.n)/3+'/'+c.lod.map(l=>l.ni/3)).join(' '),'paths',s.paths.length,'walks',s.walks.length,'solids',s.solids.length,s.skipped);console.log(JSON.stringify(s.tex).slice(0,1500));console.log(JSON.stringify(s.veh).slice(0,600),JSON.stringify(s.mats[3]),JSON.stringify(s.cam));
+await close()})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>boomont engine test</title>
+<style>
+  html, body { margin: 0; min-height: 100%; background: #14171b; color: #e8e4da; font: 17px/1.45 system-ui, sans-serif; } #gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
+  #say { position: fixed; left: 12px; top: 12px; right: 12px; margin: 0; white-space: pre-line; font-size: 15px; text-shadow: 0 1px 3px #000, 0 0 2px #000; pointer-events: none; } main { max-width: 860px; margin: 0 auto; padding: 24px 16px 60px; } h1 { font-size: 26px; margin: 0 0 8px; } h2 { font-size: 19px; margin: 28px 0 8px; } p { margin: 0 0 12px; max-width: 62ch; }
+  button { font: inherit; font-weight: 600; color: #14171b; background: #f0b429; border: 0; border-radius: 10px; padding: 13px 20px; margin: 4px 8px 8px 0; cursor: pointer; } button.small { font-size: 15px; font-weight: 500; background: #2b3138; color: #e8e4da; padding: 10px 14px; } button:focus-visible, textarea:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  .wide { overflow-x: auto; } table { border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; } td, th { text-align: left; padding: 6px 12px 6px 0; border-bottom: 1px solid #333a42; vertical-align: top; font-weight: 400; } tr th[scope], tr:has(th + th) th { color: #f0b429; font-weight: 600; } textarea { width: 100%; box-sizing: border-box; height: 180px; background: #0d0f12; color: #cfd6dd; border: 1px solid #333a42; border-radius: 8px; padding: 10px; font: 13px/1.4 ui-monospace, monospace; } [hidden] { display: none; }
+</style>
+<p id="say"></p>
+<main id="home" hidden>
+  <h1>boomont engine test</h1>
+  <p>the same few blocks of boomont, drawn four different ways, with more and more cars and people until it chokes. it isn't the game, you can't drive. just let it run.</p>
+  <p>takes about 5 minutes and downloads about 30 mb the first time. keep the screen on and don't switch away. on a phone, turn it sideways first.</p>
+  <button id="all">run all four</button>
+  <section id="results" hidden><h2>what it got</h2><button id="copy">copy the numbers</button><div class="wide"><table id="table"></table></div><h2>all of it</h2><textarea id="raw" readonly aria-label="all the numbers"></textarea></section>
+  <h2>or just one</h2><div id="each"></div>
+</main>
+<script src="think.js"></script><script src="think-tidy.js"></script><script src="world.js"></script><script type="module" src="run.js"></script>
+</html>

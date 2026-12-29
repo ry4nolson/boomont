@@ -1,12 +1,12 @@
 // the badmonth tire plant, out on i-10 going to houston. ryan asked for it and the name's his. somebody who works out that way brought it up.
 // the jokes are on the tires and the company. never on who works there, and nobody gets hurt on the job in here. keep it that way. no blimps either, and none of it's a copy of a real sign.
-// the exit and the roads are tools/badmonth.py. O and D have to say the same thing in both. the pipes, towers and tanks come out of refinery.js's box of parts, the buildings and the flat one out front are in here.
+// the exit and the roads are tools/badmonth.py, and then tools/fraud.py scoots it all down the interstate. O and D have to match BO and BD in that. the pipes, towers and tanks come out of refinery.js's box of parts, the buildings and the flat one out front are in here.
 // no pictures: every sign is letters made of shapes (LETTERING).
 "use strict";
 const BADMONTH = (() => {
   const NAME = "badmonth", LONG = "badmonth warehouse", MONTH = "badmonth calendar", BIG = NAME.toUpperCase();
   // the plant's own directions: u runs along i-10 toward town, v runs away from it. 0, 0 is where the street goes under
-  const O = [-2074.5, 3004.3], D = [0.9247, -0.3808], V = [-D[1], D[0]], A = Math.atan2(D[1], D[0]), at = (u, v) => ({ x: O[0] + D[0] * u + V[0] * v, y: O[1] + D[1] * u + V[1] * v }), xy = (u, v) => { const p = at(u, v); return [p.x, p.y]; };
+  const O = [-2818.1, 3277.6], D = [0.8075, -0.5899], V = [-D[1], D[0]], A = Math.atan2(D[1], D[0]), at = (u, v) => ({ x: O[0] + D[0] * u + V[0] * v, y: O[1] + D[1] * u + V[1] * v }), xy = (u, v) => { const p = at(u, v); return [p.x, p.y]; };
   const uv = (x, y) => [(x - O[0]) * D[0] + (y - O[1]) * D[1], (x - O[0]) * V[0] + (y - O[1]) * V[1]], rect = (a, b, c, d) => [...xy(a, c), ...xy(b, c), ...xy(b, d), ...xy(a, d)], r1 = v => Math.round(v * 10) / 10;
   const C = at(-210, 200), OFFICE = [-98, -36, 122, 142], LOT = [-150, -20, 88, 116], SHED = [[-184, -20, 156, 196], [-184, -20, 214, 254]], H = 13, FLAT = [-330, 44], SIGN = [-205, 44];
   const ck = (x, y) => Math.floor(x / 250) + "," + Math.floor(y / 250), here = (c, u, v) => ck(...xy(u, v)) === c.k, near = c => Math.hypot(c.i * 250 + 125 - C.x, c.j * 250 + 125 - C.y) < 480;

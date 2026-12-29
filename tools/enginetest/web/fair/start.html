@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>boomont webgpu, starting up</title><base href="../">
+<style>html, body { margin: 0; background: #14171b; color: #e8e4da; font: 15px system-ui, sans-serif; } #gl { position: fixed; inset: 0; width: 100vw; height: 100vh; } #say { position: fixed; left: 12px; top: 12px; white-space: pre-line; z-index: 1; } [hidden] { display: none; }</style>
+<p id="say"></p><div id="home" hidden></div>
+<script src="think.js"></script><script src="think-tidy.js"></script><script src="world.js"></script>
+<script type="module">
+// starts round one's three.js webgpu version again with a stopwatch on it, to see where the 17 seconds went
+const Q = new URLSearchParams(location.search), M = { asked: [], ready: [], text: 0, mods: 0, pics: 0, salted: 0 }, now = () => performance.now(), salt = String(1000 + Math.random() * 8999 | 0);
+if (navigator.gpu) {
+  const D = GPUDevice.prototype, m = D.createShaderModule, r = D.createRenderPipeline, s = GPUQueue.prototype.submit, c = GPUQueue.prototype.copyExternalImageToTexture;
+  // phones remember shaders they've already built. one digit way down the line makes them new again
+  D.createShaderModule = function (d) { let code = d.code.replace(/0\.31830\d*/, () => { M.salted++; return "0.3183" + salt; }); M.mods++; M.text += code.length; return m.call(this, { ...d, code }); };
+  D.createRenderPipeline = function (d) { M.asked.push(now()); this.pushErrorScope("validation"); const p = r.call(this, d); this.popErrorScope().then(() => M.ready.push(now())); return p; };
+  GPUQueue.prototype.submit = function (l) { M.first ||= now(); return s.call(this, l); }; GPUQueue.prototype.copyExternalImageToTexture = function (...a) { M.pics++; return c.apply(this, a); };
+}
+const back = o => { try { const k = "boomont-fair", a = JSON.parse(localStorage.getItem(k)) || {}; a.start = o; localStorage.setItem(k, JSON.stringify(a)); } catch { } window.done = o; if (!Q.has("stay2")) location.replace(new URL("fair/index.html" + (Q.has("all") ? "?arm=piece&all=1" + (Q.has("quick2") ? "&quick=1" : "") : "?done=1"), document.baseURI)); };
+history.replaceState(0, "", location.pathname + "?arm=gpu&quick=2&stay=1");
+await import("../run.js"); const t = now(); while (!window.done && now() - t < 90000) await new Promise(r => setTimeout(r, 50));
+const d = window.done || {}, A = window.arm, t0 = A ? A.t0 : 0, k = v => Math.round(v - t0); window.done = null;
+back({ error: d.error, total: d.start, pipes: M.asked.length, text: Math.round(M.text / 1000), salted: M.salted, pics: M.pics, asked: M.asked.map(k), ready: M.ready.map(k) });
+</script>
+</html>

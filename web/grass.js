@@ -33,7 +33,7 @@ vNormal = normalize((viewMatrix * vec4(vec3(0., 1., 0.) + vec3(uSunD.x, 0., uSun
 vLamp = vec2(.72, .9);      // same as the ground takes a street light. any more and the blades glow and the dirt doesn't
 lightUp(vec3(at.x, base, at.y), vec3(0., 1., 0.), px.y * .2);`;
   const COLOR = `
-vec4 t = texture2D(uPic, vUv2); float cover = clamp((t.a - .45) / max(fwidth(t.a), .02) + .5, 0., 1.); if (cover < .1) discard;
+vec4 t = texture2D(uPic, vUv2); float cover = clamp((t.a - .45) / max(fwidth(t.a), .02) + .5, 0., 1.); if (cover < uThin) discard;
 diffuseColor.rgb = vTone * mix(vec3(1.), t.rgb * vec3(2.9, 2.6, 5.4), .4);`;
   function init(scene) {
     if (!PLANTS.pics.turf) return; own.uPic.value = PLANTS.pics.turf;
