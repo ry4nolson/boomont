@@ -96,7 +96,7 @@ const MAIN = (() => {
   }
   // up a level. extra sharpness doesn't come along, it has to earn that again
   function up(p) { calm = 0; setLevel(qLevel - 1, Math.max(0, p.soft)); if (SAVE.quality === "auto" && !STRESS.on) FIT.settled(qLevel); }
-  const early = ms => { const p = pace(); if (STRESS.on && !STRESS.paced || S.state !== "play") return false; return p.fps === 30 ? ms < 26 : touch.on && ms < 12.5; };      // a little slack, because screens don't tick at exactly 60
+  const early = ms => { if (STRESS.waiting) return ms < 250; const p = pace(); if (STRESS.on && !STRESS.paced || S.state !== "play") return false; return p.fps === 30 ? ms < 26 : touch.on && ms < 12.5; };      // a little slack, because screens don't tick at exactly 60
   // making yourself is one person standing still, so that gets a good picture no matter what the game's turned down to. if the phone really can't, it goes back
   let studio = null; function pose(y) { if (y && qLevel > 1) { studio = { n: 0, ms: 0 }; R3.setQuality({ ...Q[1], view: Q[qLevel].view || 620, lean: Q[qLevel].lean || false, most: FIT.most(1) }); } else if (!y && studio) { studio = null; setLevel(qLevel, soft); } }
   function watchPace(ms, now, js = code) {
