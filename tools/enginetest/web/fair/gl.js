@@ -68,6 +68,7 @@ export async function make(D, canvas, how, say) {
       gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, shT); if (mirror) scene(vs[3], 3, T.mir, cut); scene(vs[0], 0, T.main, cut); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(null);
       let a = T.main; for (const q of T.bl) { pass(P.down, q.d.f, q.d.w, q.d.h, a.c, null, 1 / a.w, 1 / a.h); a = q.d; } for (let i = 3; i >= 0; i--) { const q = T.bl[i]; pass(P.up, q.u.f, q.u.w, q.u.h, a.c, q.d.c, 0.5 / a.w, 0.5 / a.h); a = q.u; } pass(P.last, off ? T.off : null, W, H, T.main.c, a.c); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, null);
     },
+    mark() { const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); let d = false; return { get done() { if (!d && gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) { d = true; gl.deleteSync(s); } return d; } }; },
     // done when the chip's finished everything handed over so far
     fence() { const s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return new Promise(ok => { const ch = new MessageChannel(); ch.port1.onmessage = () => { if (gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) { gl.deleteSync(s); ch.port1.close(); ok(); } else ch.port2.postMessage(0); }; ch.port2.postMessage(0); }); },
   };
