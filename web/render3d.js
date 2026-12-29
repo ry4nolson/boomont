@@ -89,7 +89,7 @@ const R3 = (() => {
   // no trees, people, ground or shadows, and nothing far off. quality.wet is how much smaller than the screen, 0 is off, and then shine() does it the cheap way
   const wetCam = new THREE.PerspectiveCamera(), wetF = new THREE.Vector3(), wetU = new THREE.Vector3(); let wetT = null, wetRest = false;
   function wetStart(focus, lo) {
-    wetY = Math.max((focus.z || 0) + 0.1, FLOOD.y); wetOn = !!quality.wet && (env.wet > 0.02 || FLOOD.on) && (!env.cine || FLOOD.on); U.uMirK.value.set(wetOn ? 1 : 0, lo, quality.wet === 2 ? 1.2 : 0.4, wetY); if (!wetOn) return;
+    wetY = Math.max((focus.z || 0) + 0.1, FLOOD.y); wetOn = !!quality.wet && FIT.small < 2 && (env.wet > 0.02 || FLOOD.on) && (!env.cine || FLOOD.on); U.uMirK.value.set(wetOn ? 1 : 0, lo, quality.wet === 2 ? 1.2 : 0.4, wetY); if (!wetOn) return;
     const w = Math.max(2, Math.round(Wd * pr / quality.wet)), h = Math.max(2, Math.round(Hd * pr / quality.wet)); if (!wetT || wetT.width !== w || wetT.height !== h) { if (wetT) wetT.dispose(); wetT = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); U.uMir.value = wetT.texture; }
   }
   function wetDraw(mirror) {
