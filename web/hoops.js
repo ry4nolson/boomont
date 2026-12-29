@@ -34,13 +34,12 @@ const HOOPS = (() => {
   function build(map) { map.areas.push({ k: "pitch", p: [C.x - 20, C.y - 22, C.x + 17, C.y - 22, C.x + 17, C.y + 22, C.x - 20, C.y + 22], own: 1 }, { k: "clear", own: 1, p: [T.x - 9, T.y - 9, T.x + 6, T.y - 9, T.x + 6, T.y + 9, T.x - 9, T.y + 9] }); }
   const here = c => c.i === Math.floor(C.x / 250) && c.j === Math.floor(C.y / 250);
   // ---------------------------------------------------------------- the big concrete letters out front, facing the street, in a round brick flower bed
-  // short for boomont. u runs along the street from the b to the t, n is out toward the street, and a letter is TALL of these shapes high
+  // BOO. it was BMT till ryan changed it. u runs along the street, the way you read it, n is out toward the street, and a letter is TALL of these shapes high
   const T = { x: -2601, y: -1580 }, TALL = 3.1, DEEP = 0.66, SEAT = 0.92, RX = 5.7, RY = 2.9, onBed = (u, n) => ({ x: T.x - n, y: T.y + u });
   const LETTERS = [
     { k: "b", w: 0.74, out: [0, 0, 0.68, 0, 0.74, 0.07, 0.74, 0.36, 0.65, 0.43, 0.74, 0.5, 0.74, 0.94, 0.68, 1, 0, 1], holes: [[0.215, 0.16, 0.46, 0.16, 0.515, 0.21, 0.515, 0.38, 0.215, 0.38], [0.215, 0.53, 0.515, 0.53, 0.515, 0.7, 0.46, 0.75, 0.215, 0.75]] },
-    { k: "m", w: 0.86, out: [0, 0, 0.34, 0, 0.34, 0.13, 0.285, 0.13, 0.285, 0.51, 0.43, 0.37, 0.575, 0.51, 0.575, 0.13, 0.52, 0.13, 0.52, 0, 0.86, 0, 0.86, 0.13, 0.8, 0.13, 0.8, 0.71, 0.86, 0.71, 0.86, 1, 0, 1, 0, 0.71, 0.06, 0.71, 0.06, 0.13, 0, 0.13], holes: [[0.25, 0.85, 0.43, 0.67, 0.61, 0.85]] },
-    { k: "t", w: 0.74, out: [0.2, 0, 0.54, 0, 0.54, 0.13, 0.48, 0.13, 0.48, 0.71, 0.53, 0.71, 0.53, 0.61, 0.74, 0.61, 0.74, 1, 0, 1, 0, 0.61, 0.21, 0.61, 0.21, 0.71, 0.26, 0.71, 0.26, 0.13, 0.2, 0.13], holes: [] },
-  ];
+    { k: "o", w: 0.74, out: [0.1, 0, 0.64, 0, 0.74, 0.1, 0.74, 0.9, 0.64, 1, 0.1, 1, 0, 0.9, 0, 0.1], holes: [[0.27, 0.18, 0.47, 0.18, 0.525, 0.235, 0.525, 0.765, 0.47, 0.82, 0.27, 0.82, 0.215, 0.765, 0.215, 0.235]] },
+  ]; LETTERS.push(LETTERS[1]);
   function letters(c, { loose, bucket }, sign) {
     let sd = 409; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, U1 = [0, 1], N1 = [-1, 0], GAP = 0.3, kit = bucket("kit"), { blob, limb } = CROWBAR.shaper(kit, onBed, U1, N1), wall = [0.46, 0.47, 0.49], dirt = [0.075, 0.045, 0.028];
     const FERN = [[0.2, 0.36, 0.05], [0.28, 0.44, 0.07], [0.13, 0.26, 0.05]], WINE = [[0.2, 0.02, 0.05], [0.3, 0.03, 0.07]], BLOOM = [[0.75, 0.03, 0.05], [0.8, 0.08, 0.32], [0.88, 0.86, 0.8], [0.9, 0.35, 0.5], [0.5, 0.05, 0.4]], one = l => l[R() * l.length | 0];
@@ -62,17 +61,15 @@ const HOOPS = (() => {
     { const q = onBed(0, RY + 0.12); loose("plaque", q.x, q.y, Math.PI / 2, 0.75, 0.05, 0.5, () => sign("plaque", q.x, q.y, -Math.PI / 2, 1.5, 0.08), { keep: 1, hard: 0.6, col: [0.1, 0.1, 0.1] }); }
     // the letters. each one's a solid piece of concrete with stuff growing out the top, and each one goes over by itself
     let u0 = -(LETTERS.reduce((s, l) => s + l.w * TALL, 0) + GAP * 2) / 2;
-    for (const L of LETTERS) { const at0 = u0, w = L.w * TALL, mid = at0 + w / 2, q = onBed(mid, 0); u0 += w + GAP;
+    LETTERS.forEach((L, li) => { const at0 = u0, w = L.w * TALL, mid = at0 + w / 2, q = onBed(mid, 0); u0 += w + GAP;
       loose("letter" + L.k, q.x, q.y, Math.PI / 2, w / 2, DEEP / 2, SEAT + TALL, () => {
-        const b = bucket("stucco"), v2 = p => { const l = []; for (let i = 0; i < p.length; i += 2) l.push(new THREE.Vector2(p[i], p[i + 1])); return l; }, rims = [L.out, ...L.holes].map(v2), all = rims.flat(), F = (p, n, a, d) => V(at0 + p.x * TALL, SEAT + p.y * TALL, n, a, d);
-        for (const t of THREE.ShapeUtils.triangulateShape(rims[0], rims.slice(1))) for (const s of [1, -1]) { const p = t.map(i => F(all[i], s * DEEP / 2, at0 + all[i].x * TALL, all[i].y * TALL)); b.tri(p[0], p[1], p[2], [-s, 0, 0], wall); }
-        rims.forEach((r, h) => { const turn = Math.sign(THREE.ShapeUtils.area(r)) * (h ? -1 : 1); r.forEach((p, i) => { const e = r[(i + 1) % r.length], dx = e.x - p.x, dy = e.y - p.y, l = Math.hypot(dx, dy) * TALL, n = [0, -dx * turn, dy * turn], k = n[1] < 0 ? 0.72 : 0.94; b.quad(F(p, DEEP / 2, 0, 0), F(e, DEEP / 2, l, 0), F(e, -DEEP / 2, l, DEEP), F(p, -DEEP / 2, 0, DEEP), n, wall.map(q => q * k)); }); });
+        const b = bucket("stucco"); LETTERING.carve(b, [L.out, ...L.holes], (x, y, n, a, d) => V(at0 + x * TALL, SEAT + y * TALL, n, a, d), U1, N1, DEEP / 2, wall, TALL);
         // what it stands on
         { const g = GAP / 2, z = SEAT, y0 = 0.4, d = 0.5, a = at0 - g, e = at0 + w + g, S = wall.map(q => q * 0.86); for (const s of [1, -1]) { b.quad(V(a, y0, s * d, a, 0), V(e, y0, s * d, e, 0), V(e, z, s * d, e, z), V(a, z, s * d, a, z), [-s, 0, 0], S); const x = s > 0 ? e : a; b.quad(V(x, y0, d, 0, 0), V(x, y0, -d, 1, 0), V(x, z, -d, 1, z), V(x, z, d, 0, z), [0, 0, s], S); } b.quad(V(a, z, d, a, 0), V(e, z, d, e, 0), V(e, z, -d, e, 1), V(a, z, -d, a, 1), [0, 1, 0], S); }
         // half fern, half red stuff. the fern hangs down the front
-        const top = SEAT + TALL, side = L.k === "m" ? 1 : L.k === "t" ? 1 : -1; for (let i = 0; i < 11; i++) { const k = (i + 0.5) / 11, u = at0 + 0.12 + k * (w - 0.24), fern = side > 0 ? k > 0.45 : k < 0.5; leaves(u, top - 0.02, (R() - 0.5) * 0.3, 0.3, fern ? 0.42 : 0.3, one(fern ? FERN : WINE), 22);
+        const top = SEAT + TALL, side = li ? 1 : -1; for (let i = 0; i < 11; i++) { const k = (i + 0.5) / 11, u = at0 + 0.12 + k * (w - 0.24), fern = side > 0 ? k > 0.45 : k < 0.5; leaves(u, top - 0.02, (R() - 0.5) * 0.3, 0.3, fern ? 0.42 : 0.3, one(fern ? FERN : WINE), 22);
           for (let j = 0, m = fern ? 7 : 2; j < m; j++) { const f = R() < 0.7 ? 1 : -1, r = 0.15 + R() * R() * 0.85, x = u + (R() - 0.5) * 0.4, z = f * (DEEP / 2 + 0.04 + R() * 0.1), p = [x, top + 0.12 + R() * 0.2, z * 0.7]; limb([u, top, 0], p, 0.02, 0.022, one(fern ? FERN : WINE), 3); if (fern) limb(p, [x + (R() - 0.5) * 0.25, top - r, z + f * 0.05], 0.04, 0.008, one(FERN), 3); } }
-      }, { keep: 0.55, hard: 7, col: wall }); }
+      }, { keep: 0.55, hard: 7, col: wall }); });
     // flowers, front and back
     for (let i = 0; i < 22; i++) { const back = i > 14, k = back ? (i - 14.5) / 7 : (i + 0.5) / 15, t = (k - 0.5) * 2, lim = Math.sqrt(1 - t * t * 0.8), u = t * (RX - 0.95), n = (back ? -1 : 1) * lerp(0.85, Math.max(0.9, lim * (RY - 0.75)), R()), tall = Math.abs(t) > 0.82 ? 1.5 : 0.45 + R() * 0.45, q = onBed(u, n);
       loose("flowers", q.x, q.y, 0, 0.22, 0.22, 0.5 + tall, () => { const g = R() < 0.3 ? [0.3, 0.36, 0.3] : one(FERN), hot = one(BLOOM); leaves(u, 0.5, n, 0.42, tall * 0.8, g, 34);

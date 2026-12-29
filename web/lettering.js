@@ -25,6 +25,15 @@ const LETTERING = (() => {
       b.quad(P(x1 - u * p + v, y1 - v * p - u), P(x2 + u * q + v, y2 + v * q - u), P(x2 + u * q - v, y2 + v * q + u), P(x1 - u * p - v, y1 - v * p + u), normal, col); } });
   }
 
+  // cuts a thick letter out of its outline. rims is the outside and then any holes, x and y in a row. put(x, y, n, a, d) says where a spot goes: n is out the front, a and d are where it is on the wall's picture, in meters.
+  // along is the way you read it, out is the way it faces, half is half how thick, tall is how many meters 1 is.
+  // clean tips the light on the front up a hair. walls get streaks where the rain runs off, and on bright paint that looked like broken glass
+  function carve(b, rims, put, along, out, half, col, tall, clean) {
+    const R = rims.map(p => { const l = []; for (let i = 0; i < p.length; i += 2) l.push(new THREE.Vector2(p[i], p[i + 1])); return l; }), all = R.flat();
+    for (const t of THREE.ShapeUtils.triangulateShape(R[0], R.slice(1))) for (const s of [1, -1]) b.tri(...t.map(i => put(all[i].x, all[i].y, s * half, all[i].x * tall, all[i].y * tall)), clean ? [out[0] * s * 0.85, 0.53, out[1] * s * 0.85] : [out[0] * s, 0, out[1] * s], col);
+    R.forEach((r, h) => { const turn = Math.sign(THREE.ShapeUtils.area(r)) * (h ? -1 : 1); r.forEach((p, i) => { const e = r[(i + 1) % r.length], dx = e.x - p.x, dy = e.y - p.y, l = Math.hypot(dx, dy) * tall, n = [along[0] * dy * turn, -dx * turn, along[1] * dy * turn], k = n[1] < 0 ? 0.72 : 0.94; b.quad(put(p.x, p.y, half, 0, 0), put(e.x, e.y, half, l, 0), put(e.x, e.y, -half, l, half * 2), put(p.x, p.y, -half, 0, half * 2), n, col.map(q => q * k)); }); });
+  }
+
   // ---------------------------------------------------------------- the little signs. one picture, 1024 by 512, half that on a phone
   const CELL = { road: [0, 0, 512, 192], office: [512, 0, 512, 64], stage: [512, 64, 512, 64], fair: [512, 128, 512, 64], butch: [0, 320, 512, 64], rules: [512, 320, 256, 128], hooves: [768, 320, 256, 64], plaque: [768, 384, 256, 64], eats: [0, 384, 256, 64], back: [256, 384, 256, 64], spit: [0, 448, 512, 64], cattle: [512, 448, 512, 64] };
   // every booth at the fair: the name, the fine print, the sign's color and the ink
@@ -54,5 +63,5 @@ const LETTERING = (() => {
     const box = (x, y, z, w, h, l, col, a = 0) => { const C = Math.cos(a), D = Math.sin(a), P = (i, j, k) => [x + (i * w * C - k * l * D) / 2, y + j * h, z + (i * w * D + k * l * C) / 2], face = (q, m) => pile.quad(...q.map(v => P(...v)), [m[0] * C - m[2] * D, m[1], m[0] * D + m[2] * C], col); face([[-1, 1, -1], [1, 1, -1], [1, 1, 1], [-1, 1, 1]], [0, 1, 0]); face([[-1, 0, -1], [1, 0, -1], [1, 0, 1], [-1, 0, 1]], [0, -1, 0]); for (const s of [-1, 1]) { face([[s, 0, -1], [s, 0, 1], [s, 1, 1], [s, 1, -1]], [s, 0, 0]); face([[-1, 0, s], [1, 0, s], [1, 1, s], [-1, 1, s]], [0, 0, s]); } };
     f({ ...S, box, pile }); const g = new THREE.BufferGeometry(); for (const [k, a] of [["position", p], ["normal", n], ["color", c]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); g.computeBoundingSphere(); return g;
   }
-  return { UP, write, wide, sheet, sign, tall, mold, CELL, BOOTHS };
+  return { UP, write, carve, wide, sheet, sign, tall, mold, CELL, BOOTHS };
 })();
