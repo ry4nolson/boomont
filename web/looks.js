@@ -70,7 +70,7 @@ vAdd = vec3(0.); if (iRow.w > 1.5) { vec3 q = floor(mod(vec3(iRow.z, iRow.z / 25
   function shade(sh, p) {
     Object.assign(sh.uniforms, tones(p));
     sh.vertexShader = sh.vertexShader.replace("grp > 2.5) transformed", "(grp > 2.5 || gk.w > .5)) transformed").replace("attribute float grp;", "attribute vec4 gk;\n#define grp gk.x\n" + TOWARD).replace(/vTint = grp[^;]*;/, m => m + SHADE);
-    sh.fragmentShader = sh.fragmentShader.replace("varying vec3 vTint;", "varying vec3 vTint, vAdd; varying float vCut; uniform vec3 uSkin;").replace("diffuseColor.rgb *= vTint;", "if (vCut > 0.) discard; diffuseColor.rgb = mix(diffuseColor.rgb, uSkin * .82, smoothstep(-.05, -.02, vCut)) ; diffuseColor.rgb = diffuseColor.rgb * vTint + vAdd;").replace("diffuseColor.a = 1.; }", "if (vCut > 0.) discard; diffuseColor.rgb = mix(diffuseColor.rgb, uSkin * .82 * vTint, smoothstep(-.05, -.02, vCut)); diffuseColor.rgb += vAdd * clamp(1. - 5. * abs(w), 0., 1.); diffuseColor.a = 1.; }");
+    sh.fragmentShader = sh.fragmentShader.replace("varying vec3 vTint;", "varying vec3 vTint, vAdd; varying float vCut; uniform vec3 uSkin;").replace("diffuseColor.rgb *= vTint;", "\n#ifdef USE_ALPHATEST\nif (vCut > 0.) discard;\n#endif\ndiffuseColor.rgb = mix(diffuseColor.rgb, uSkin * .82, smoothstep(-.05, -.02, vCut)) ; diffuseColor.rgb = diffuseColor.rgb * vTint + vAdd;").replace("diffuseColor.a = 1.; }", "\n#ifdef USE_ALPHATEST\nif (vCut > 0.) discard;\n#endif\ndiffuseColor.rgb = mix(diffuseColor.rgb, uSkin * .82 * vTint, smoothstep(-.05, -.02, vCut)); diffuseColor.rgb += vAdd * clamp(1. - 5. * abs(w), 0., 1.); diffuseColor.a = 1.; }");
   }
   // which bits of a meshy head are hair. up is over their eyes, z is ahead of them (meters), s is how bright the picture is there. 1 hair, 2 skin the color check missed, 0 neither
   const LOCK = {
@@ -105,7 +105,7 @@ vAdd = vec3(0.); if (iRow.w > 1.5) { vec3 q = floor(mod(vec3(iRow.z, iRow.z / 25
   }
   const packed = new Map(), pack = h => { if (!packed.has(h)) { const q = new THREE.Color(h); packed.set(h, [q.r, q.g, q.b].reduce((s, v, i) => s + Math.round(Math.sqrt(v) * 255) * 256 ** i, 0)); } return packed.get(h); };
   // people.js, for everybody it draws. most of them aren't made up and get zeros
-  function paint(A, n, p, P) { const l = p.mk, R = A.iRow; if (!l) { R.setZ(n, 0); R.setW(n, 0); return; } sort(P); R.setZ(n, pack(SKIN[l.skin])); R.setW(n, P.face ? 2 : l.race && FACES.get(l) ? 4 : P.dye ? 2 : 3); }
+  function paint(A, n, p, P) { const l = p.mk, R = A.iRow; if (!l) { R.setZ(n, 0); R.setW(n, 0); return; } sort(P); R.setZ(n, pack(SKIN[l.skin])); const other = !P.face && l.race && FACES.get(l); if (other) FOLK.holes(P); R.setW(n, other ? 4 : P.face || P.dye ? 2 : 3); }
 
   return { RACE, wearing, facing, named, shade, tones, sort, paint, BODY, SKIN, HAIRS, CLOTH, HAIR, EYES, HAT, FACE, FIELDS, LISTS, START, TOP, girth, height, bust, seat, shorn, sized, can, fits, code, palm, read, dress };
 })();

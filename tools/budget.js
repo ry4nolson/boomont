@@ -3,6 +3,7 @@
 // it opens the real game in a headless browser set up like a phone, visits a spot about every 260 m in every camera, and
 // counts what gets sent to the graphics chip. nothing really gets drawn, so it's the same on any machine and takes about a minute.
 // --base does the same to another copy (main, usually) so you can see what an update added.
+// github counts both at the same time on two computers: --count out.json just counts and saves it, then --now one.json --was main.json compares them.
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), zlib = require("zlib"), { chromium } = require("playwright");
 const arg = (n, d) => { const i = process.argv.indexOf("--" + n); return i < 0 ? d : process.argv[i + 1]; };
@@ -99,7 +100,8 @@ async function measure(web) {
 }
 const LABEL = { calls_down: "draw calls, straight down", calls_behind: "draw calls, behind the car", calls_seat: "draw calls, driver's seat", tris_down: "million triangles, straight down", tris_behind: "million triangles, behind the car", tris_seat: "million triangles, driver's seat", sent: "mb sent to the chip every frame", textures: "pictures in memory, mb", shapes: "shapes in memory, mb", download: "download before you can play, mb" };
 (async () => {
-  const base = arg("base"), now = await measure(path.resolve(arg("web", path.join(__dirname, "../web")))), was = base ? await measure(path.resolve(base)) : null, f = v => v < 10 ? v.toFixed(2) : String(Math.round(v)), over = [];
+  const read = f => JSON.parse(fs.readFileSync(f)), web = path.resolve(arg("web", path.join(__dirname, "../web"))); if (arg("count")) { fs.writeFileSync(arg("count"), JSON.stringify(await measure(web))); return; }
+  const base = arg("base"), now = arg("now") ? read(arg("now")) : await measure(web), was = arg("was") ? read(arg("was")) : base ? await measure(path.resolve(base)) : null, f = v => v < 10 ? v.toFixed(2) : String(Math.round(v)), over = [];
   const T = [`| what | ${was ? "main | " : ""}this one | limit | room left | worst spot |`, `|---|${was ? "---|" : ""}---|---|---|---|`];
   for (const n of now.skips) over.push(`no simple version for far away: ${n}. make it with inst, README "simple from far away"`);
   for (const k in LABEL) { if (!now.m[k]) continue; const [v, spot] = now.m[k], lim = LIMITS[k]; if (v > lim) over.push(`${LABEL[k]}: ${f(v)}, the limit is ${f(lim)}${spot ? `, at ${spot}` : ""}`); T.push(`| ${LABEL[k]} | ${was ? (was.m[k] ? f(was.m[k][0]) : "") + " | " : ""}${f(v)} | ${f(lim)} | ${v > lim ? "over" : Math.round((1 - v / lim) * 100) + "%"} | ${spot || ""} |`); }
