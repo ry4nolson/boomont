@@ -3,7 +3,7 @@
 // and fading out whatever is between the camera and you.
 "use strict";
 const U = {
-  uHeat: { value: 0 }, uStreet: { value: 0 }, uUp: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Color() }, uLit: { value: 1 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 }, uWind: { value: 1 },
+  uHeat: { value: 0 }, uThin: { value: 0.1 }, uStreet: { value: 0 }, uUp: { value: new THREE.Vector3() }, uAmb: { value: new THREE.Color() }, uLit: { value: 1 }, uT: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 }, uWind: { value: 1 },
   uLM: { value: null }, uLMc: { value: new THREE.Vector3(0, 0, 100) }, uNoise: { value: null }, uUrban: { value: null }, uUrbanB: { value: new THREE.Vector4() }, uAsph: { value: null }, uWear: { value: null }, uTar: { value: null },
   uFog: { value: new THREE.Color() }, uFogD: { value: 900 }, uFocus: { value: new THREE.Vector3() }, uCam: { value: new THREE.Vector3() }, uFadeR: { value: 5 }, uNear: { value: 0 }, uHole: { value: new THREE.Vector3() }, uKeen: { value: 70 },
   uPh: { value: null }, uFar: { value: null }, uPhS: { value: 1536 }, uPhOn: { value: 0 }, uFarB: { value: new THREE.Vector4(0, 0, 1, 1) }, uHt: { value: null }, uHtB: { value: new THREE.Vector4(0, 0, 100, 0) }, uSunL: { value: new THREE.Color() }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uTopC: { value: new THREE.Color() }, uPhR: { value: new THREE.Vector4() },
@@ -159,7 +159,8 @@ const ROLL = `vec3 roll(vec3 q) { float w = iMo.y > 50. && whl.w > .5 ? 0. : iMo
 const CUT = {};      // only ?stress=flip touches this. it leaves a piece out of every shader to see what the piece costs
 function patch(mat, o = {}, own = null) {
   const kind = o.ground || o.road ? "street" : o.veh || o.folk || o.ped ? "things" : o.leaf ? "leaves" : "walls"; mat.holes = !!(o.fade || o.up);
-  mat.customProgramCacheKey = () => JSON.stringify(o) + (CUT.nigh ? "a" : "") + (CUT.bad ? "b" : "") + (CUT.fade && (o.fade || o.up) ? "f" : "") + (CUT.plain === kind ? "p" : "");
+  const what = mat.what = o.car ? "cars" : o.prop || o.veh ? "props" : o.folk || o.ped ? "people" : o.road ? "roads" : o.ground ? "dirt" : kind, gray = () => CUT.plain === kind || CUT.plain === what;
+  mat.customProgramCacheKey = () => JSON.stringify(o) + (CUT.nigh ? "a" : "") + (CUT.bad ? "b" : "") + (CUT.fade && (o.fade || o.up) ? "f" : "") + (gray() ? CUT.carry ? "c" : "p" : "") + (CUT.holes && kind === "things" ? "h" : "") + (CUT.day ? "d" : "") + (CUT.whole && o.car ? "w" : "");
   const mask = o.mask || null; if (o.mask) o = Object.assign({}, o, { mask: 1 });
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, own); if (mask) sh.uniforms.uMask = { value: mask };
@@ -198,8 +199,13 @@ wp_ = instanceMatrix * wp_;
 vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd.xy; vRi = rd.zw;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") +
-      (o.prop ? "varying vec4 vWear; varying vec3 vLP;\n" : "") + (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : "") + (o.dye ? "varying vec3 vTop, vLeg;\n" : ""));
-    f = f.replace("#include <lights_fragment_begin>", CUT.nigh ? THREE.ShaderChunk.lights_fragment_begin : SHADE).replace("#include <envmap_physical_pars_fragment>", BOUNCE); if (CUT.plain === kind) f = f.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\ngl_FragColor = vec4(.2, .2, .2, 1.); return;"); if (o.fade && !CUT.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+      (o.prop ? "varying vec4 vWear; varying vec3 vLP;\n" : "") + (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : "") + (o.dye ? "varying vec3 vTop, vLeg;\n" : "") + (CUT.holes && kind === "things" ? "#define discard\n" : "") + (CUT.day ? "#define uNight 0.\n#define uLit 0.\n#define uWet 0.\n#define uRain 0.\n#define uMirK vec4(0.)\n" : "") + (CUT.whole && o.car ? "#define vOff 0.\n#define vBent vec4(0.)\n" : ""));
+    f = f.replace("#include <lights_fragment_begin>", CUT.nigh ? THREE.ShaderChunk.lights_fragment_begin : SHADE).replace("#include <envmap_physical_pars_fragment>", BOUNCE); if (gray()) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+gl_FragColor = vec4(.2, .2, .2, 1.);${CUT.carry ? ` { float k = dot(vWP + vNormal + vViewPosition, vec3(1.));${o.veh ? " k += vSm.x + vSm.y + vPart + dot(vCol, vec3(1.)) + dot(vSt, vec4(1.));" + (o.inst ? " k += vDr + vOff;" : "") + (o.prop ? " k += dot(vWear, vec4(1.)) + dot(vLP, vec3(1.));" : "") + (o.car ? " k += dot(vOP + vCO + vAx, vec3(1.)) + dot(vBent, vec4(1.));" : "") : o.folk || o.ped ? " k += dot(vTint, vec3(1.));" : ""}
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+k += dot(vDirectionalShadowCoord[0], vec4(1.));
+#endif
+gl_FragColor.r += clamp(k * 1e-9, 0., .001); }` : ""} return;`); if (o.fade && !CUT.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
   float d = length(vWP - uCam - D * t), r = uFadeR * (.35 + .65 * t);
@@ -501,11 +507,25 @@ void main() {
 }`;
 const COMPOSITE_FRAG = `
 varying vec2 vUv; uniform sampler2D tA, tB, tO, tR; uniform vec3 uRay; uniform float uGrade, uOcc, uExp, uBloom, uVig, uGrain, uSat, uAb, uHurt, uT, uFlash, uGrey, uCon; uniform vec3 uTint, uLift;
+
+#ifdef EDGES
+// smooths edges out of the finished picture. looks at the corners of a dot, finds which way the edge runs, and blurs along it. bright dots count less, or a lamp eats everything next to it
+float lum(vec3 c) { float l = dot(c, vec3(.3, .59, .11)); return sqrt(l / (1. + l)); }
+vec4 soft(vec2 p) { vec3 c = min(textureLod(tA, p, 0.).rgb, vec3(60.)); float w = 1. / (1. + dot(c, vec3(.3, .59, .11))); return vec4(c * w, w); }
+vec3 edges(vec3 h) {
+  vec2 px = 1. / vec2(textureSize(tA, 0)); float a = lum(textureLod(tA, vUv - px * .5, 0.).rgb), b = lum(textureLod(tA, vUv + px * vec2(.5, -.5), 0.).rgb), c = lum(textureLod(tA, vUv + px * vec2(-.5, .5), 0.).rgb), d = lum(textureLod(tA, vUv + px * .5, 0.).rgb), m = lum(h), lo = min(m, min(min(a, b), min(c, d))), hi = max(m, max(max(a, b), max(c, d)));
+  if (hi - lo < max(.03, hi * .11)) return h;
+  vec2 g = vec2((c + d) - (a + b), (a + c) - (b + d)); g = clamp(g / (min(abs(g.x), abs(g.y)) + max((a + b + c + d) * .03, .008)), -8., 8.) * px;
+  vec4 u = soft(vUv - g / 6.) + soft(vUv + g / 6.), v = u + soft(vUv - g * .5) + soft(vUv + g * .5); vec3 w = v.rgb / v.a; float l = lum(w); return l < lo || l > hi ? u.rgb / u.a : w; }
+#endif
 vec3 aces(vec3 x) { const mat3 a = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777), b = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602);
   x = a * x; x = (x * (x + .0245786) - .000090537) / (x * (.983729 * x + .4329510) + .238081); return clamp(b * x, 0., 1.); }
 void main() {
   vec2 c = vUv - .5; float r = dot(c, c); vec2 o = c * r * uAb;
   vec3 h = vec3(texture2D(tA, vUv - o).r, texture2D(tA, vUv).g, texture2D(tA, vUv + o).b);
+#ifdef EDGES
+  h = edges(h);
+#endif
   if (${BAD("h")}) { h = textureLod(tA, vUv + vec2(0., .012), 0.).rgb; if (${BAD("h")}) h = vec3(.3); }
   if (uOcc > 0.) h *= mix(1., texture2D(tO, vUv).r, uOcc);
   { vec3 a = min(h, vec3(14.)); h += (texture2D(tB, vUv).rgb + a * smoothstep(.95, 2.1, max(a.r, max(a.g, a.b)))) * uBloom; } if (uRay.r > 0.) h += texture2D(tR, vUv).r * uRay;

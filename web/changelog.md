@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 28, 2026
 
+- the game quits piling up work on ipads. it used to hand them pictures faster than they could draw them, and the whole ipad could freeze up. now it waits its turn, and turns itself down if it has to.
 - the big BoOmOnT sign's up, out on i-10 west of town in front of the visitors center. somebody on tiktok asked for it. the letters are twenty feet tall, one of the o's is texas, and they go over one at a time if you hit them. get off at badmonth to drive right up to it.
 - the big concrete letters at raunchy park say BOO now.
 - you can pick a race when you make your own character. white, black, hispanic, asian, south asian or middle eastern, on any body, in any clothes. it used to be whatever face came with the outfit.
