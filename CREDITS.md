@@ -103,10 +103,13 @@ the rest:
 | yell | johnsonbrandediting | cc0 | c-dogs sdl, https://freesound.org/people/JohnsonBrandEditing/sounds/173944/ |
 | shriek | tcrocker68, pushkin, archeos | cc0 | c-dogs sdl, https://freesound.org/people/tcrocker68/sounds/235595/ |
 | hey | davdud101 (cc0), adam_n (cc0), iceofdoom (cc by 4.0) | see left | c-dogs sdl, https://freesound.org/people/Iceofdoom/sounds/411086/ |
+| fart | bassimat | cc0 | https://freesound.org/people/bassimat/sounds/840755/ |
+| meow | tuberatanka | cc0 | https://freesound.org/people/tuberatanka/sounds/110011/ |
+| moo | cmusounddesign | cc by 4.0 | https://freesound.org/people/cmusounddesign/sounds/84697/ |
 
 the ones from supertuxkart, trigger rally and c-dogs sdl came out of ubuntu's packages (`supertuxkart-data`, `trigger-rally-data`, `cdogs-sdl-data`). their copyright files say who made each one and under what. plenty of other sounds in those games are sharealike or gpl, so check before you take another.
 
-anything not on this list, like the bikes and golf carts, the trains, the cats, the helicopter, the saucer and the little menu sounds, is made up in `web/audio.js`.
+anything not on this list, like the bikes and golf carts, the trains, the helicopter, the saucer and the little menu sounds, is made up in `web/audio.js`.
 
 ## everything else
 
