@@ -15,8 +15,8 @@ if (navigator.gpu) {
 }
 const back = o => { try { const k = "boomont-fair", a = JSON.parse(localStorage.getItem(k)) || {}; a.start = o; localStorage.setItem(k, JSON.stringify(a)); } catch { } window.done = o; if (!Q.has("stay2")) location.replace(new URL("fair/index.html" + (Q.has("all") ? "?arm=piece&all=1" + (Q.has("quick2") ? "&quick=1" : "") : "?done=1"), document.baseURI)); };
 history.replaceState(0, "", location.pathname + "?arm=gpu&quick=2&stay=1");
-await import("../run.js"); const t = now(); while (!window.done && now() - t < 90000) await new Promise(r => setTimeout(r, 50));
+let bad = null; await import("./run.js").catch(e => { bad = String(e.message || e); }); const t = now(); while (!bad && !window.done && now() - t < 90000) await new Promise(r => setTimeout(r, 50));
 const d = window.done || {}, A = window.arm, t0 = A ? A.t0 : 0, k = v => Math.round(v - t0); window.done = null;
-back({ error: d.error, total: d.start, pipes: M.asked.length, text: Math.round(M.text / 1000), salted: M.salted, pics: M.pics, asked: M.asked.map(k), ready: M.ready.map(k) });
+back({ error: bad || d.error, total: d.start, pipes: M.asked.length, text: Math.round(M.text / 1000), salted: M.salted, pics: M.pics, asked: M.asked.map(k), ready: M.ready.map(k) });
 </script>
 </html>
