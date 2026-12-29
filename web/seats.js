@@ -34,15 +34,31 @@ const SEATS = (() => {
       for (const [a, b, c, D] of tri) { const u = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / D, v = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / D; if (u < 0 || v < 0 || u + v > 1) continue; const h = a[1] + u * (b[1] - a[1]) + v * (c[1] - a[1]); if (h > f.E[1] - 0.1 && h < y) y = h; } return had[k] = y;
     };
   }
+  // the body runs right through the cabin, so this cuts that part out. it used to get skipped a pixel at a time, and ryan's phone chip is slow at anything that skips pixels, holes or not.
+  // F says how far outside the cabin a corner is, one number per wall. a triangle gets sliced where it crosses a wall, and what's inside all of them goes away
+  function hollow(g, ix, box, under) {
+    const names = Object.keys(g.attributes), size = names.map(q => g.attributes[q].itemSize), hard = names.map(q => ["part", "whl", "zone"].includes(q)), was = g.attributes.position.count, V = names.map(q => g.attributes[q].array), more = names.map(() => []), P = names.indexOf("position"), S = names.indexOf("seam"), out = [];
+    const get = (q, i, e) => i < was ? V[q][i * size[q] + e] : more[q][(i - was) * size[q] + e], F = i => { const x = get(P, i, 0), y = get(P, i, 1), z = get(P, i, 2); return [box.x + box.y * x * x - z, z - box.z, x - box.w, -x - box.w, under.x - y, y - under.y]; };
+    const mids = new Map(); let next = was; const mid = (a, b, w, fa, fb) => { const key = a < b ? a + "," + b + "," + w : b + "," + a + "," + w; let j = mids.get(key); if (j !== undefined) return j; const k = fa / (fa - fb); j = next++; names.forEach((_, q) => { for (let e = 0; e < size[q]; e++) { const u = get(q, a, e); more[q].push(hard[q] ? u : u + (get(q, b, e) - u) * k); } }); mids.set(key, j); return j; };
+    for (let t = 0; t < ix.length; t += 3) {
+      let T = [[ix[t], ix[t + 1], ix[t + 2]]]; const f0 = T[0].map(F); if ([0, 1, 2, 3, 4, 5].some(w => f0.every(f => f[w] >= 0))) { out.push(...T[0]); continue; }
+      const keep = []; for (let w = 0; w < 6 && T.length; w++) { const inn = []; for (const [a, b, c] of T) {
+        const f = [F(a)[w], F(b)[w], F(c)[w]], up = f.map(v => v >= 0), n = up.filter(Boolean).length; if (!n) { inn.push([a, b, c]); continue; } if (n === 3) { keep.push([a, b, c]); continue; }
+        const one = n === 1, k = up.indexOf(one), I = [a, b, c], A = I[k], B = I[(k + 1) % 3], C = I[(k + 2) % 3], ab = mid(A, B, w, f[k], f[(k + 1) % 3]), ac = mid(A, C, w, f[k], f[(k + 2) % 3]); (one ? keep : inn).push([A, ab, ac]); (one ? inn : keep).push([ab, B, C], [ab, C, ac]); } T = inn; }
+      if (!T.length) out.push(ix[t], ix[t + 1], ix[t + 2]); else for (const q of keep) out.push(...q);
+    }
+    names.forEach((n, q) => { const A = g.attributes[n], d = new A.array.constructor(next * size[q]); d.set(A.array); d.set(more[q], was * size[q]); g.setAttribute(n, new THREE.BufferAttribute(d, size[q], A.normalized)); }); return out;
+  }
   // cut the glass out of a close up car and put the seats in. gives back the glass
   function open(type, g) {
     if (VEH[type].bike) { at[type] = { box: { value: new THREE.Vector4() }, under: { value: new THREE.Vector2() } }; const none = new THREE.BufferGeometry(); none.setIndex([0, 0, 0]); for (const q in g.attributes) none.setAttribute(q, g.attributes[q]); return none; }      // nothing to sit inside of. bikes.js puts the rider on
     if (VEH[type].rig) { at[type] = DIGGER.fit(type); const none = new THREE.BufferGeometry(); none.setIndex([0, 0, 0]); for (const q in g.attributes) none.setAttribute(q, g.attributes[q]); return none; }      // wide open. the seat's part of the machine
-    const f = COCKPIT.fit(type, g), n = g.attributes.position.count, ix = g.index.array, p = g.attributes.position.array, part = g.attributes.part.array, seam = g.attributes.seam.array, clear = [], rest = []; at[type] = f; f.sit = Math.max(f.E[1] - 0.76, f.fl + 0.1);
+    const f = COCKPIT.fit(type, g), ix = g.index.array, p = g.attributes.position.array, part = g.attributes.part.array, seam = g.attributes.seam.array, clear = []; let rest = [], n = g.attributes.position.count; at[type] = f; f.sit = Math.max(f.E[1] - 0.76, f.fl + 0.1);
     { const w = f.cowl(f.HW * 0.9), z = f.ws0[2]; f.box = { value: new THREE.Vector4(z + 0.02, (w[2] - z) / (f.HW * f.HW * 0.81), f.back + 0.03 - (COCKPIT.CABIN[type].solid || 0), f.HW + 0.028) };      // solid: how much of the back stays filled in, for cars you can't see into back there. it was eating their rear corners
       f.under = { value: new THREE.Vector2(f.fl, f.low + 0.05) }; if (type === "bus") { f.box.value.set(-3.64, 0, f.back, 1.08); f.under.value.set(1.6, 2.36); } if (COCKPIT.CABIN[type].open) f.under.value.set(0, 0); }      // the side by side is already hollow
     for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2], x = Math.abs(p[a * 3] + p[b * 3] + p[c * 3]) / 3; (Math.round(part[a]) === PART.glass && (type === "bus" ? x < 1 && p[a * 3 + 2] < -3.3 && p[a * 3 + 2] > -3.8 : seam[a * 2] > 9.5) ? clear : rest).push(a, b, c); }      // only real windows. mirrors and glass that's stuck on a wall stay solid
     f.over = ceiling(f, p, ix); { let y = 9; for (const i of ix) if (Math.abs(p[i * 3 + 2] - f.E[2]) < 0.6) y = Math.min(y, p[i * 3 + 1]); const h = g.attributes.whl.array; let toe = -99, tall = 0; for (let i = 0; i < n; i++) if (h[i * 4 + 1] > 0.01 && h[i * 4 + 2] < f.E[2]) { toe = Math.max(toe, p[i * 3 + 2]); tall = Math.max(tall, p[i * 3 + 1]); } f.toe = toe + 0.26; if (f.toe > f.E[2] - 0.5) { f.toe = -99; y = Math.max(y, tall + 0.08); } f.pan = clamp(y + 0.05, f.fl, f.sit - 0.04); }      // the lowest their feet can go
+    rest = hollow(g, rest, f.box.value, f.under.value); n = g.attributes.position.count;
     const glass = new THREE.BufferGeometry(); glass.setIndex(clear);
     const s = furnish(type, f), k = s.attributes.position.count; s.attributes.seam.array.fill(IN); for (const i of s.index.array) rest.push(i + n);
     for (const q in g.attributes) { const A = g.attributes[q], d = new Float32Array((n + k) * A.itemSize); d.set(A.array); if (s.attributes[q]) d.set(s.attributes[q].array, n * A.itemSize); g.setAttribute(q, new THREE.BufferAttribute(d, A.itemSize)); }

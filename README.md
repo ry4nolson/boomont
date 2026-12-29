@@ -260,6 +260,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
 - `bigsign.js` the big BoOmOnT sign and the visitors center behind it, across the street from fraud park
+- `unhinged.js` boomont unhinged high af, on fuhgett about it by 4th
 - `buttskin.js` buttskin brewing, in the corner between hyena's and lil' woozy's. the building, the patio and the deer
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
 - `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
@@ -379,6 +380,8 @@ the scenes are a list at the bottom of `web/movie.js`: a few spots to drive thro
 `?stress=lab` is the old one with no movie, for finding out what costs what. about six minutes. it also tries nicer pictures than phones get (sharper, finer shadows, contact shadows, `NICER` in stress.js), there and back again, then drives with the sharper ones held to 30. that's what says if phones can be turned up. it says what level the game's been on when you're just playing, too. it times the phone by itself at the start and the end, with a job that never changes, so check that before you blame the game for a slow run. it flips the sharp shadows on and off back to back, since the same view can be 8 ms apart from one minute to the next. every graphics level, behind the car again with contact shadows on, no glow, half the pixels and no grass, a wet night, then cars and people, draw calls and triangles till it breaks, then a drive. it slows down behind traffic and swings around anybody who won't move.
 
 `?stress=flip` is for one question: what does this one thing cost. it turns it on and off right after each other, four times each, and says the difference. use it for anything under 8 ms, the lab can't see that small. about two minutes. add yours to the list in `flipAll` (stress.js), and take it out once you've got your answer. far versions of things, cheap far pixels and the glow all came out under half a millisecond on ryan's phone. to time a piece of a shader, leave it out when `CUT` says so, like `nigh` does in shaders.js.
+
+a shader with `discard` anywhere in it is slow on a lot of phones, even if it never skips a pixel. on ryan's it was 14 ms a frame. so keep it out of anything big. cars in one piece get paint with none of it and no dent code (`calm: 1`), and beat up ones, the one you're sitting in, and anything with see through metal go in a rough pile (`vehRuff`, `nearRuff` in render3d.js). `drawVehicles` picks. turn `R3.thrift.calm` off and they all go in the rough one, and it should look exactly the same.
 
 `?stress=chip` is what the graphics chip spends its time on. it holds everything still, leaves one thing out at a time (no pixels, no shadows, plain gray streets, no trees and so on), and asks for a pixel back after every frame, so the wait is the chip and not our code. it says both. three or four minutes, and it works on anything, so it's the one to send somebody with a phone you don't have. to try an idea, add a line to `ALL` in `chipAll` and a switch to `thrift` in render3d.js. `?stress=things` is the second half of it, behind the car only, about two and a half minutes. it splits up cars, people and props, and tries a cheaper way to smooth edges (`EDGES` in shaders.js) with nothing turned on for real yet.
 
@@ -642,7 +645,7 @@ a body is a skin stretched around the car's outline with the wheel arches cut ou
 
 there are two of each: about 15,000 triangles up close, about 3,500 far off. render3d.js picks by how big the car is on screen. the up close ones get made one at a time while the title is up.
 
-the up close ones have glass you can see through (`web/seats.js`). it adds about 500 triangles of seats, dash and wheel to the car's own mesh, pulls the real windows out into a second mesh that gets drawn last, and the shader hollows out the cabin, since the body runs right through it. the driver is one of the people, sat down, hands bent to reach that car's wheel. the first time somebody sits in a kind of car it measures the roof over their head (`bend`). if it's tight they lean back, and if that's still not enough they get a little smaller. boots and robes stop at the car's floor, door and front wheel. drag them out and it's the same person. behind the car and in the driver's seat you only get drivers within 30 m. far off cars have plain dark glass.
+the up close ones have glass you can see through (`web/seats.js`). it adds about 500 triangles of seats, dash and wheel to the car's own mesh, pulls the real windows out into a second mesh that gets drawn last, and slices the cabin out of the body (`hollow`), since the body runs right through it. the driver is one of the people, sat down, hands bent to reach that car's wheel. the first time somebody sits in a kind of car it measures the roof over their head (`bend`). if it's tight they lean back, and if that's still not enough they get a little smaller. boots and robes stop at the car's floor, door and front wheel. drag them out and it's the same person. behind the car and in the driver's seat you only get drivers within 30 m. far off cars have plain dark glass.
 
 a new car gets all of it for free if it's made with `cab()` and has a line in `CABIN` (cockpit.js). glass that's just stuck on a wall stays solid. it also needs its tire size in `WHEEL` (render3d.js), and if it's a hatch, its name in `NOTRUNK` (wreck.js). if a back corner turns black, the cab reaches too far back into where the body curves in.
 
@@ -979,6 +982,21 @@ the big letters you see coming in from houston, in front of a visitors center th
 
 ![the big sign](plans/bigsign.jpg)
 
+## boomont unhinged high af
+
+somebody asked for the high school, and the name's ryan's. it sits where the real one does, on fuhgett about it right where it comes off may the 4th, and it's got the real one's teal roofs, long wings, red track and tennis courts. half the doors are off. it's unhinged.
+
+- `tools/unhinged.py` draws the streets and runs on map.json after `fraud.py`, then `ties.py` and `squeeze.py`: the start of fuhgett about it, tardy slip road around the back, the drop off out front and the road through the parking lot.
+- `web/unhinged.js` is what stands there. u runs up the street toward town, v runs away from it, and `O` and `D` have to match the ones in `unhinged.py`.
+- `LAID` is every building. a roof has to be steeper than about one in three or it gets the picture from the plane instead of its paint, so the wings are all 0.35, and the gym's teal is laid on top.
+- the timber wolf, the tall sign, the boards, the bleachers and the doors in the grass all fall over. the six buses are parked with `autoSpots`.
+- the jokes are on the doors, the money and the district. never the kids, the teachers or the neighborhood, and no fights or guns there.
+- `node tools/unhingedcheck.js` looks at the walls and the roads, finds the buses and runs over the wolf. under a minute.
+
+the other high school's went broke high af school now. it used to be westbroke.
+
+![boomont unhinged high af](plans/unhinged.jpg)
+
 ## badmonth
 
 the tire plant out on i-10 headed to houston, one exit past fraud park. the jokes are on the tires and the company. never on who works there, and nobody gets hurt on the job. no blimps, and none of the signs are copies.
@@ -1145,7 +1163,7 @@ every wall on a raised road stops the whole car, not just the middle of it. rail
 
 ## places that got added by hand
 
-`tools/places.py` runs after `interchange.py` and puts in what the small city had no room for: 11th hour (it took 13th street's spot, i-10 to past washington), westbroke high af school out on felon, the district office, NotOK, the plantation house, and three houses on streets we made up or finished. the spots aren't the real ones. it ties every new street into whatever it crosses and knocks down what's in the way, then run `node tools/drivecheck.js`.
+`tools/places.py` runs after `interchange.py` and puts in what the small city had no room for: 11th hour (it took 13th street's spot, i-10 to past washington), went broke high af school out on felon, the district office, NotOK, the plantation house, and three houses on streets we made up or finished. the spots aren't the real ones. it ties every new street into whatever it crosses and knocks down what's in the way, then run `node tools/drivecheck.js`.
 
 what stands there is in `web/homes.js`: the buildings, the yards (`YARDS` is one long list of plants and junk), the buses that are always parked and the alarm at the fortress. a building in map.json with `lm` gets drawn by the function with that name. areas with `own` get painted over the aerial photo, `clear` ones only keep fake parking lots off somebody's grass.
 
