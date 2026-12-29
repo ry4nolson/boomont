@@ -78,7 +78,7 @@ void lightUp(vec3 w, vec3 n, float thin) {
     mat.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, U, { uDet: D }, own); const flat = THREE.ShaderChunk.shadowmap_vertex.replace("worldPosition + vec4( shadowWorldNormal", "vec4(worldPosition.xyz + uSunD * vSkip, 1.) + vec4( shadowWorldNormal");
       sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nfloat vSkip = 0.; vec2 vLamp = vec2(1., .28);\n" + VERT + vert).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + where).replace("#include <shadowmap_vertex>", flat);
-      sh.fragmentShader = "#undef SHADOWMAP_TYPE_PCF_SOFT\n" + sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uNight; uniform vec3 uUp; uniform sampler2D uPic, uBark;\n" + FRAG).replace("#include <color_fragment>", color).replace("#include <normal_fragment_begin>", "float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;")
+      sh.fragmentShader = "#undef SHADOWMAP_TYPE_PCF_SOFT\n" + sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uNight, uThin; uniform vec3 uUp; uniform sampler2D uPic, uBark;\n" + FRAG).replace("#include <color_fragment>", color).replace("#include <normal_fragment_begin>", "float faceDirection = 1.; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;")
         .replace("#include <lights_fragment_end>", `#include <lights_fragment_end>\nreflectedLight.indirectDiffuse *= ${amb}; totalEmissiveRadiance += (diffuseColor.rgb + .004) * vGlow;`)
         .replace("#include <opaque_fragment>", "outgoingLight = mix(outgoingLight * vAir.y, vHaze, vAir.x);\n#include <opaque_fragment>\ngl_FragColor.a = cover;");
     };
@@ -104,7 +104,7 @@ else vTone = mix(vec3(.3, .25, .2), vec3(.36, .33, .29), rnd) * leaf;
 lightUp(w, wn, leaf > 1.5 ? ao : 0.); if (leaf < 1.5) vGlow *= .5;`, `
 float cover = 1.;
 if (vKind > 1.5) { vec4 t = texture2D(uPic, vUv2); vec2 dx = dFdx(vUv2), dy = dFdy(vUv2); float lod = clamp(.5 * log2(max(dot(dx, dx), dot(dy, dy)) * 1048576. + 1e-4), 0., 4.), a = t.a * (1. + lod * (vUv2.x > .5 && vUv2.y < .5 ? .05 : .15));      // shrinking a picture thins the leaves out, this puts them back
-  cover = clamp((a - .5) / max(fwidth(a), .02) + .5, 0., 1.); if (cover < .1) discard; vec3 c = t.rgb * vec3(2.77, 2.6, 5.4); diffuseColor.rgb = vTone * mix(c * c, c, .35) ; diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .6, .07))), diffuseColor.rgb, .8); }
+  cover = clamp((a - .5) / max(fwidth(a), .02) + .5, 0., 1.); if (cover < uThin) discard; vec3 c = t.rgb * vec3(2.77, 2.6, 5.4); diffuseColor.rgb = vTone * mix(c * c, c, .35) ; diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.33, .6, .07))), diffuseColor.rgb, .8); }
 else { if (vGone < .97 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > vGone * .9 + .06) discard; float b = texture2D(uBark, vUv2).r * 2.; diffuseColor.rgb = vTone * (.25 + .75 * b * b); }`, "1.9");
   }
   // near and far of each kind, keyed like the ones in render3d.js. inst makes one of its piles

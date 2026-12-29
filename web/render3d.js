@@ -13,7 +13,7 @@ const R3 = (() => {
   const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehTodo = [], trees = {}, props = {}; let low = null, peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam;
   // what we don't make the chip do (README, "staying fast"). ?stress=chip flips these to see what each one's worth, nothing else touches them
   // depth: three.js copies out how far away every pixel is, every frame. only contact shadows ever look at it. thin: the shadow picture in 16 bits, a dot's still 1 cm deep
-  const thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: true };
+  const thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: true, edges: false };
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -198,7 +198,7 @@ const R3 = (() => {
     eyes.setFromProjectionMatrix(M4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); mirOn = !!mirror; if (mirror) mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse));
     sx3.set(0, 1, 0).cross(sd).normalize(); sy3.copy(sd).cross(sx3); sunX = x * sx3.x + y * sx3.z; sunY = x * sy3.x + y * sy3.z; sunSpan = span + 1; { const p = sunN.target.position; nigh = U.uNighK.value; nighX = p.x * sx3.x + p.y * sx3.y + p.z * sx3.z; nighY = p.x * sy3.x + p.y * sy3.y + p.z * sy3.z; }
     sharp = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; sharpM = mirror ? mirror.projectionMatrix.elements[5] * 88 : 0;
-    const k = camera.matrixWorldInverse.elements.join() + camera.projectionMatrix.elements[0] + "," + camera.projectionMatrix.elements[5] + "," + sunX + "," + sunY + "," + span + "," + nigh + "," + nighX + "," + nighY + LOD.on; if (k !== sightK) { sightK = k; sightN++; }
+    const k = camera.matrixWorldInverse.elements.join() + camera.projectionMatrix.elements[0] + "," + camera.projectionMatrix.elements[5] + "," + sunX + "," + sunY + "," + span + "," + nigh + "," + nighX + "," + nighY + LOD.on + LOD.PX; if (k !== sightK) { sightK = k; sightN++; }
   }
   const inside = (f, x, y, z, r) => { for (const p of f.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return true; };
   // how many pixels a meter is at one meter off, for you and for the mirrors
@@ -346,10 +346,11 @@ const R3 = (() => {
   const gl = document.getElementById("gl"), room = () => [gl.clientWidth || innerWidth || 1, gl.clientHeight || innerHeight || 1, devicePixelRatio || 1]; let had = "", loose = false;
   function fits() { loose = false; if (room().join() !== had) resize(); }
   function resize() {
+    if (!!matComp.defines.EDGES !== thrift.edges) { matComp.defines = thrift.edges ? { EDGES: 1 } : {}; matComp.needsUpdate = true; }
     const now = room(); had = now.join(); [Wd, Hd] = now; pr = Math.min(Math.min(devicePixelRatio || 1, 2) * quality.px, Math.sqrt((quality.most || Infinity) * 1e6 / (Wd * Hd)));      // most: fit.js. a big screen on a small chip
     renderer.setPixelRatio(pr); renderer.setSize(Wd, Hd, false); camera.aspect = Wd / Hd;
     const w = Math.max(2, Math.round(Wd * pr)), h = Math.max(2, Math.round(Hd * pr)); if (hdr) { if (hdr.depthTexture) hdr.depthTexture.dispose(); hdr.dispose(); } for (const t of [...bloomA]) t.dispose();
-    hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: !thrift.smooth ? 0 : pr >= 1.5 || quality.px < 1 ? 2 : 4 }); if (thrift.depth && !quality.occ) renderer.properties.get(hdr).__ignoreDepthValues = true; if (thrift.small) smaller(w, h); bloomA = []; for (const t of [occA, occB, rayT]) if (t) t.dispose(); occA = occB = rayT = null;
+    hdr = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, samples: !thrift.smooth ? 0 : pr >= 1.5 || quality.px < 1 ? 2 : 4 }); if (thrift.depth && !quality.occ) renderer.properties.get(hdr).__ignoreDepthValues = true; U.uThin.value = hdr.samples ? 0.1 : 0.5; if (thrift.small) smaller(w, h); bloomA = []; for (const t of [occA, occB, rayT]) if (t) t.dispose(); occA = occB = rayT = null;
     if (quality.occ) { hdr.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); const o = { type: THREE.HalfFloatType, format: THREE.RGFormat, depthBuffer: false }; occA = new THREE.WebGLRenderTarget(Math.max(2, w >> 1), Math.max(2, h >> 1), o); occB = occA.clone(); if (quality.top) rayT = new THREE.WebGLRenderTarget(Math.max(2, w >> 2), Math.max(2, h >> 2), o); }
     for (let i = 2; i <= 6; i++) bloomA.push(new THREE.WebGLRenderTarget(Math.max(2, w >> i), Math.max(2, h >> i), { type: THREE.HalfFloatType, depthBuffer: false }));      // starts at a quarter of the screen. the half size one cost more than the rest put together
   }
@@ -358,6 +359,12 @@ const R3 = (() => {
     renderer.setRenderTarget(hdr); const gl = renderer.getContext(), P = renderer.properties, f = gl.R11F_G11F_B10F, rb = P.get(hdr).__webglColorRenderbuffer; renderer.state.bindTexture(gl.TEXTURE_2D, P.get(hdr.texture).__webglTexture); gl.texImage2D(gl.TEXTURE_2D, 0, f, w, h, 0, gl.RGB, gl.HALF_FLOAT, null);
     if (rb) for (const b of [rb].flat()) { gl.bindRenderbuffer(gl.RENDERBUFFER, b); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, hdr.samples, f, w, h); gl.bindRenderbuffer(gl.RENDERBUFFER, null); } renderer.setRenderTarget(null);
   }
+  // how many pictures the chip still owes us. safari lets you keep handing them over faster than it can draw them, and they pile up till the whole ipad locks up. three's plenty to keep it busy.
+  // skipping one also makes the gap between frames honest, so watchPace in main.js can tell it's too much. one that's two seconds old isn't coming
+  // the checks step the game by hand, a lot of frames in one go, and the browser doesn't look up from that to see what's done. so it's only for frames the browser asked for
+  const owed = []; let real = null;
+  function behind() { if (real === null) real = STRESS.on || /native code/.test(requestAnimationFrame); if (!real) return false; const gl = renderer.getContext(), now = performance.now(); while (owed.length && (now - owed[0][1] > 2000 || gl.getSyncParameter(owed[0][0], gl.SYNC_STATUS) !== gl.UNSIGNALED)) gl.deleteSync(owed.shift()[0]); return owed.length > 2; }
+  function owe() { if (!real) return; const gl = renderer.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (f) { owed.push([f, performance.now()]); gl.flush(); } }
   // done with this part of whatever just got drawn on, so the chip can drop it and not write it out to memory. has to come right after the render
   function toss(what) { const gl = renderer.getContext(); gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER, [gl[what]]); }
   // the shadow map, as a depth picture the chip can compare against by itself. shaders.js reads it four times where three.js would take 16
@@ -489,7 +496,7 @@ const R3 = (() => {
       renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
     }
     const u = matComp.uniforms; u.tA.value = hdr.texture; u.tO.value = occ ? occB.texture : null; u.uOcc.value = occ ? 0.85 : 0; u.tB.value = bloomA[0].texture; u.tR.value = ray ? rayT.texture : null; u.uRay.value.set(...d[1]).multiplyScalar(ray); u.uGrade.value = (1 - night) * (1 - over * 0.7); u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8] * (1 + 0.6 * gray); u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uSat.value = d[10] * (1 - over * 0.25);
-    u.uTint.value.set(...d[9]); u.uLift.value.set(0.0, 0.004, 0.012); u.uAb.value = 0.004 + shake * 0.0022; pass(matComp, null);
+    u.uTint.value.set(...d[9]); u.uLift.value.set(0.0, 0.004, 0.012); u.uAb.value = 0.004 + shake * 0.0022; pass(matComp, null); owe();
   }
   function pass(m, t) { fsQuad.material = m; renderer.setRenderTarget(t); renderer.render(fsScene, fsCam); }
 
@@ -605,6 +612,6 @@ const R3 = (() => {
   function project(x, y, h = 0) { V.set(x, h, y).project(camera); return [(V.x + 1) / 2 * Wd, (1 - V.y) / 2 * Hd, V.z < 1]; }
   // where the mouse ray meets height h
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
-  const R3api = { secs, inst, place, done, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, names() { for (const [w, l] of [["far car", veh], ["car", vehNear], ["glass", vehGlass], ["parts", vehLoose], ["prop", props], ["tree", trees]]) for (const t in l) if (l[t]) l[t].name = w + " " + t; }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, thrift, resize, reshade() { shadowRoom(sun); U.uNighK.value = 0; }, get hdr() { return hdr; }, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { secs, inst, place, done, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t]).geometry; }, allCars() { while (vehTodo.length) vehTodo.shift()(); }, names() { for (const [w, l] of [["far car", veh], ["car", vehNear], ["glass", vehGlass], ["parts", vehLoose], ["prop", props], ["tree", trees]]) for (const t in l) if (l[t]) l[t].name = w + " " + t; }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, behind, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, thrift, resize, reshade() { shadowRoom(sun); U.uNighK.value = 0; }, get hdr() { return hdr; }, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();
