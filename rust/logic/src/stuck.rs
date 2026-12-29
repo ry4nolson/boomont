@@ -41,7 +41,9 @@ impl Flip { pub fn back(&self) -> bool { self.0.borrow().g < 0.0 } }
 /// it's still only steering and rolling, and it never rolls into anything. nobody gets to drive through what's in the way
 #[unsafe(no_mangle)]
 pub extern "C" fn turn_back(a: usize) -> i32 {
-    if !drives(a) || drive(a).path.is_none() { return 0; } let d = drive(a); if d.flip.is_some() { return 1; } if d.rest > 0.0 { return 0; } let l = &d.legs[d.cur]; let p = d.cur.checked_sub(1).map(|i| &d.legs[i]); let out = if p.is_some_and(|p| p.uturn) && d.s - path(a).start[d.cur] < 16.0 { 1.0 } else { -1.0 }; // halfway around the end of a dead end, home is the way it was going
+    if !drives(a) || drive(a).path.is_none() { return 0; } let d = drive(a); if d.flip.is_some() { return 1; } if d.rest > 0.0 { return 0; }
+    if path(a).rail.iter().any(|q| q.dumb > 0.0 && q.end > d.s && q.line < d.s + 80.0) { return 0; } // everybody knows the stupid light takes forever. turning around there only plugs it up, and whatever's in the road gets dragged off
+    let l = &d.legs[d.cur]; let p = d.cur.checked_sub(1).map(|i| &d.legs[i]); let out = if p.is_some_and(|p| p.uturn) && d.s - path(a).start[d.cur] < 16.0 { 1.0 } else { -1.0 }; // halfway around the end of a dead end, home is the way it was going
     begin(a, l.r.one, 7.0, atan2(l.fx * out, -l.fy * out)); wheel_out(a); 1
 }
 /// the one in front needs to back up and we're on their bumper

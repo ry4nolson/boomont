@@ -315,7 +315,7 @@ const GAME = (() => {
   // the rat rod always comes back: out of the water by itself, from wherever it is with the button in the pause menu, or back in its spot once you've left it somewhere (keepCars)
   function dryOff(v, x, y, z, a) { Object.assign(v, { x, y, z, a, vx: 0, vy: 0, vz: 0, av: 0, sinking: 0, dead: 0, burn: 0, hp: v.spec.hp, gone: 0, pitch: 0, roll: 0, nose: 0, tip: 0, air: 0, climb: 0, bob: 0, smolder: undefined, parked: null, mode: v === car ? "player" : "free" }); }
   function bringCar(type = "ratrod") {
-    let v = cars.find(c => c.type === type && !c.gone && !c.away); if (v && v === car) return "you're in it"; if (S.stars) return "lose the cops first"; if (S.dead || S.busted || S.enter) return "hang on a second"; if (v && v.driver) v.driver = 0;
+    let v = cars.find(c => c.type === type && !c.gone && !c.away && !c.half); if (v && v === car) return "you're in it"; if (S.stars) return "lose the cops first"; if (S.dead || S.busted || S.enter) return "hang on a second"; if (v && v.driver) v.driver = 0;
     const s = snapToRoad(player.x, player.y), spot = curb({ x: player.x, y: player.y }, -1.1); if (!v) { v = makeVehicle(type, 0, 0, 0, { lock: 0, keep: 1 }); cars.push(v); } v.keep = 1; let [x, y] = [spot.x, spot.y];
     for (let k = 0; k < 6; k++) { const o = k * 5.5, tx = spot.x + Math.sin(s.a) * o, ty = spot.y - Math.cos(s.a) * o; if (!cars.some(c => c !== v && Math.hypot(c.x - tx, c.y - ty) < 4.6) && Math.hypot(player.x - tx, player.y - ty) > 1.7) { x = tx; y = ty; break; } }
     dryOff(v, x, y, spot.z || 0, s.a); return "";
@@ -326,7 +326,7 @@ const GAME = (() => {
     const hop = wasX !== null && Math.hypot(player.x - wasX, player.y - wasY) > 60; wasX = player.x; wasY = player.y;      // you jumped across town or woke up somewhere, so nothing's on screen yet
     if ((keptT -= dt) > 0 && !hop || S.dead || S.busted || S.enter) return; keptT = 0.5;
     for (const [type, color, at] of KEPT) {
-      let v = cars.find(c => c.type === type && !c.away && !c.gone); if (v && (v === car || v.mission)) continue;
+      let v = cars.find(c => c.type === type && !c.away && !c.gone && !c.half); if (v && (v === car || v.mission)) continue;
       const off = q => Math.hypot(q.x - player.x, q.y - player.y), out = q => hop || NPC.hiddenSpot(q.x, q.y, 6);
       if (v && (!v.dead && (off(v) < NEARBY || v.hp >= v.spec.hp && !v.sinking && Math.hypot(v.x - at.x, v.y - at.y) < 7) || off(v) < 60 || !out(v)) || !out(at)) continue;      // leave it where you parked it till you're gone. a wreck goes sooner, 60 meters and out of sight
       const [fx, fy] = fwd(at.a), to = [0, -5, 5].map(o => ({ x: at.x + fx * o, y: at.y + fy * o })).find(q => off(q) > 4 && !cars.some(c => c !== v && Math.hypot(c.x - q.x, c.y - q.y) < (Math.abs((c.x - at.x) * fy - (c.y - at.y) * fx) > 1.9 ? 2.2 : 4.6))); if (!to) continue;      // somebody's in the spot, so a length up or back from it
