@@ -247,7 +247,7 @@ const STRESS = (() => {
       ["shadows not redrawn", ...swap("rest", true, nop)], ["roads plain gray", ...plain("roads")], ["grass and dirt plain gray", ...plain("dirt")],
       ["cars plain gray", ...plain("cars")], ["people plain gray", ...plain("people")], ["props plain gray", ...plain("props")], ["all three plain gray", ...plain("things")], ["all three gray, but every corner still carries everything", ...carry],
       ["no cars at all", ...gone("cars")], ["no people at all", ...gone("people")], ["no props at all", ...gone("props")], ["simpler versions a lot sooner", () => { LOD.PX = PX * 3; }, () => { LOD.PX = PX; }],
-      ["cars that can't get dented", ...leave("whole")], ["no night or rain in any of it", ...leave("day")], ["both of those", ...both(leave("whole"), leave("day"))], ["nothing with holes in it", ...leave("holes")],
+      ["every car in the beat up paint", ...swap("calm", false, nop)], ["cars that can't get dented", ...leave("whole")], ["no night or rain in any of it", ...leave("day")], ["both of those", ...both(leave("whole"), leave("day"))], ["nothing with holes in it", ...leave("holes")],
       ["jagged edges", ...jag], ["edges smoothed the cheap way", ...soft], ["the cheap way, all three plain gray too", ...both(soft, plain("things"))], ["the cheap way, 100% sharp", ...both(soft, full)],
     ];
     const ALL = parts ? PARTS : [
