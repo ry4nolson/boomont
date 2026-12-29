@@ -140,7 +140,7 @@ const TRAFFIC = K => {
   // the closest thing sitting on our line
   function leader(a, W, sf) {
     let gap = Infinity, who = null, vel = 0; const far = W.n * 1.5;
-    for (const o of near(a.x, a.y, Math.min(80, far))) {
+    for (const o of NPC.quick.knows(a) ? NPC.quick.ahead(a, W, Math.min(80, far)) : near(a.x, a.y, Math.min(80, far))) {
       if (o === a || o.down || o.hidden || o === a.around || Math.abs((o.z || 0) - a.z) > 3 || a.skipT > 0 && (o === a.skip || !a.skip && o.mode === "lane" && o.v < 0.5 && Math.cos(o.a - a.a) < 0.7)) continue; const dx = o.x - a.x, dy = o.y - a.y; if (dx * Math.sin(a.a) - dy * Math.cos(a.a) < -a.len * 0.4 && dx * dx + dy * dy > 200) continue;
       let b = 1e9, k = 0; for (let i = 0; i < W.n; i++) { const q = (W.x[i] - o.x) ** 2 + (W.y[i] - o.y) ** 2; if (q < b) { b = q; k = i; } } if (b > 60 || !k) continue;
       const hx = W.hx[k], hy = W.hy[k], ex = o.x - W.x[k], ey = o.y - W.y[k], al = ex * hx + ey * hy, lat = Math.abs(-ex * hy + ey * hx); let hl = 0.4, hw = 0.4, c = 1;

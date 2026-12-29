@@ -86,6 +86,8 @@ const NPC = (() => {
   const farSpot = (x, y, m) => Math.hypot(x - camX, y - camY) > 120 || hiddenSpot(x, y, m);
   const ahash = new Map(), AC = 16;
   function rehash() { ahash.clear(); for (const list of [cars, people]) for (const a of list) { if (a.hidden) continue; const k = Math.floor(a.x / AC) * 7919 + Math.floor(a.y / AC); let c = ahash.get(k); if (!c) ahash.set(k, c = []); c.push(a); } }
+  // near.js, once its rust is here. it says when there's nobody around, so the checks below don't have to look
+  let quick = { knows: () => false, start() {}, stop() {}, moved() {} };
   function near(x, y, rad) { const out = []; for (let i = Math.floor((x - rad) / AC); i <= Math.floor((x + rad) / AC); i++) for (let j = Math.floor((y - rad) / AC); j <= Math.floor((y + rad) / AC); j++) { const c = ahash.get(i * 7919 + j); if (c) out.push(...c); } return out; }
 
   function trackPoint(a) {                               // sidewalk position for a person. lane is where on the walk they like to be, plus is to their right, so people coming at each other keep to their own half. a dog walks on their right, so they leave it room
@@ -173,7 +175,7 @@ const NPC = (() => {
       const at = a.lane + (a.shift || 0), far = a.dog ? 0.25 : 0.95; if (!a.crossing && (a.veer > 0 ? far - at < r + l : at + 1 < r - l)) { const other = a.veer > 0 ? at + 1 > r - l : far - at > r + l; if (other) a.veer = -a.veer; }      // not enough walk left on that side, and there is on the other
       if (f < r + 0.35 && way > -0.3 && Math.abs(l) < r * 0.95) a.slow = clamp(with_ / a.speed, 0.35, 1);
     };
-    for (const o of near(a.x, a.y, 3)) { if (!solid(a, o)) continue; see(o.x, o.y, room(a, o), o); if (o.dog && o.dog.x !== undefined) see(o.dog.x, o.dog.y, 0.45, o, 1); }
+    for (const o of quick.knows(a) ? quick.folks(a, 3, 2.9) : near(a.x, a.y, 3)) { if (!solid(a, o)) continue; see(o.x, o.y, room(a, o), o); if (o.dog && o.dog.x !== undefined) see(o.dog.x, o.dog.y, 0.45, o, 1); }
   }
   // waiting on a light or a train. they hold their spot, and come back to it if somebody squeezes by
   function stand(a, fx, fy, dt) {
@@ -185,8 +187,8 @@ const NPC = (() => {
     for (const p of people) {
       if (p.crowd > 0) p.crowd -= dt; if (p.squeeze > 0) p.squeeze -= dt; if (p === player || !loose_(p)) continue; let mx = 0, my = 0;
       const push = (x, y, r, share) => { let dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d >= r) return; if (d < 0.02) { const k = p.phase * 7; dx = Math.cos(k); dy = Math.sin(k); d = 1; mx += dx * r * share; my += dy * r * share; return; } const k = (r - d) * share / d; mx += dx * k; my += dy * k; };
-      for (const o of near(p.x, p.y, 2.5)) { if (!solid(p, o)) continue; push(o.x, o.y, room(p, o), !loose_(o) ? 1 : p.standing && !o.standing ? 0.15 : o.standing && !p.standing ? 0.85 : 0.5); if (o.dog && o.dog.x !== undefined) push(o.dog.x, o.dog.y, 0.4, 1); }
-      const m = Math.hypot(mx, my); if (m < 1e-4) continue; p.crowd = 0.2; const k = Math.min(1, 2.4 * dt / m), x = p.x + mx * k, y = p.y + my * k; if (buildingAt(x, y) && !buildingAt(p.x, p.y)) continue; p.x = x; p.y = y;
+      for (const o of quick.knows(p) ? quick.folks(p, 2.5, 0) : near(p.x, p.y, 2.5)) { if (!solid(p, o)) continue; push(o.x, o.y, room(p, o), !loose_(o) ? 1 : p.standing && !o.standing ? 0.15 : o.standing && !p.standing ? 0.85 : 0.5); if (o.dog && o.dog.x !== undefined) push(o.dog.x, o.dog.y, 0.4, 1); }
+      const m = Math.hypot(mx, my); if (m < 1e-4) continue; p.crowd = 0.2; const k = Math.min(1, 2.4 * dt / m), x = p.x + mx * k, y = p.y + my * k; if (buildingAt(x, y) && !buildingAt(p.x, p.y)) continue; p.x = x; p.y = y; quick.moved(p);
     }
   }
   function run(a, dt) {
@@ -289,7 +291,7 @@ const NPC = (() => {
   function step(dt) {
     clock += dt; DRIVE.tick(dt); if (Math.hypot(car.x - lx, car.y - ly) > 80) warmT = 0.5; lx = car.x; ly = car.y; const warm = warmT > 0; warmT -= dt;
     let nl = 0, np = 0; for (const c of cars) if (c.mode === "lane" && !c.wild) nl++; for (const p of people) if (p.walk) np++;
-    const quiet = env.hour < 5 || env.hour > 23 ? 0.5 : 1; rehash();
+    const quiet = env.hour < 5 || env.hour > 23 ? 0.5 : 1; rehash(); quick.start();
     for (let k = 0; k < (warm ? 8 : 1); k++) { if (nl++ < trafficMax * quiet * (env.trafficMul ?? 1)) spawnCar(warm); if (np++ < pedMax * busy * quiet * (env.rain > 0.4 ? 0.4 : 1) * (env.trafficMul ?? 1)) spawnPed(warm); }
     if (warm || (parkT -= dt) < 0) { parkT = 0.3; spawnParked(warm); }
     if (warm || (jobT -= dt) < 0) { jobT = 0.5; giveJob(warm); const sh = query(camX - 90, camY - 90, camX + 90, camY + 90, "buildings"); busy = clamp(0.2 + sh.reduce((s, b) => s + (b.t === 1 ? 0.05 : b.t === 2 ? 0.12 : 0), 0), 0.2, 1); }      // nobody walks in the neighborhoods. downtown, a few do
@@ -298,11 +300,11 @@ const NPC = (() => {
     for (let n = cars.length - 1; n >= 0; n--) {
       const a = cars[n]; if (a === car || a.keep || a.cop) continue;
       if (gone(a, a.wild || a.call ? 330 : a.parked ? 190 : 160)) { cars.splice(n, 1); continue; }
-      if (a.buggy) loose.push(a.buggy); if (a.mode === "lane") { BUMP.hold(a, () => laneCar(a, n, dt)); if (a.into) PARK.arrive(a); } else if (a.mode === "lot") PARK.drive(a, dt);
+      if (a.buggy) loose.push(a.buggy); if (a.mode === "lane") { BUMP.hold(a, () => laneCar(a, n, dt)); if (a.into) PARK.arrive(a); quick.moved(a); } else if (a.mode === "lot") { PARK.drive(a, dt); quick.moved(a); }
       else if (a.driver && !(a.sat && a.parked) && !a.dead && !a.trip && !a.float && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
     }
-    for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.climb) continue; const far = gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3)); if (a.job && !a.down) { if (far) people.splice(n, 1); else work(a, n, dt); continue; } if (!a.walk) { if (a.job && far) people.splice(n, 1); else if (a.job && a.push) loose.push(a.push); continue; } if (far) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); }
-    apart(dt);
+    for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.climb) continue; const far = gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3)); if (a.job && !a.down) { if (far) people.splice(n, 1); else { work(a, n, dt); quick.moved(a); } continue; } if (!a.walk) { if (a.job && far) people.splice(n, 1); else if (a.job && a.push) loose.push(a.push); continue; } if (far) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); quick.moved(a); }
+    apart(dt); quick.stop();
   }
-  return { lanes: DRIVE.lanes, send: DRIVE.start, reroute: DRIVE.reroute, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, farSpot, scare, rejoin, merge, errand, fetch, visit, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
+  return { get quick() { return quick; }, set quick(q) { quick = q; }, lanes: DRIVE.lanes, send: DRIVE.start, reroute: DRIVE.reroute, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, farSpot, scare, rejoin, merge, errand, fetch, visit, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
 })();

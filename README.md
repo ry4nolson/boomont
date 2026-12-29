@@ -215,6 +215,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `parking.js` pulling out of parking lots and into them
 - `doors.js` car doors, and climbing in and out
 - `npc.js` people, and what shows up on the road and when
+- `near.js` who's near who, in rust. see "the rust part"
 - `game.js` driving, walking, guns, cops, shops
 - `bikes.js` dirt bikes, quads, motorcycles, and whoever's sitting on one. `riders.js` is where they ride
 - `detour.js` the gps that keeps sending you down pinch-my-ass
@@ -1384,6 +1385,16 @@ the yellow posts down the middle of the wide roads are `sticks` in world.js. any
 people walk around cars and things, and each other. in npc.js: everybody has their own spot on the walk (`lane`) and keeps to their right, `lookOut` picks a side to pass on or slows them down, and `apart` runs last and eases out anybody who's still inside somebody. it only moves people who are on their way somewhere (`walk`, or going to or from a store). anybody standing somewhere on purpose stays put, so put those at least half a meter apart. nobody heads for a store they can't walk straight to (`clearWalk`), and anybody who's stuck against something for a few seconds turns around or gives up on the store. `node tools/peoplecheck.js` watches the busy corners, about a minute.
 
 traffic won't take a step that puts it inside another car. after a while jammed traffic gets let through other traffic so the road doesn't lock up, so you'll still catch one now and then. never through your car. if you're wedged and holding the gas, the game sets you down next to whatever you're stuck in.
+
+### the rust part
+
+cars and people ask who's near them thousands of times a frame, and most of the time the answer's nobody. `rust/near` answers that part, and `web/near.js` hands it where everybody is. it never decides what anybody does. it says nobody's there and the javascript skips the work, or it says somebody might be and the same javascript as always runs. in a jam that's about a third off the car and people code.
+
+- if near.wasm doesn't load, or a browser's too old for it, npc.js, bump.js and traffic.js do all of it themselves. so the javascript has to work alone, always.
+- if you change how far something looks (`company`, `around` and `hold` in bump.js, `apart` and `lookOut` in npc.js, `leader` in traffic.js), or what counts as touching, change it in `rust/near/src/lib.rs` too. too far is only slow. too short and somebody walks through somebody.
+- anything that moves a car or a person inside `step` in npc.js has to call `quick.moved` after.
+- `node tools/nearcheck.js` checks every rust answer against the slow way in two jams, then plays 15 seconds with it and without it, and both have to come out the same. about a minute.
+- `tools/near.sh` builds it. you only need rust if you changed the rust, the built file's in here.
 
 ## cars coming apart
 
