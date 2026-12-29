@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 28, 2026
 
+- fuhgett about it's where it goes now. it was way up in the northwest corner. it starts by washyursister and may the 4th, runs past the new high school, goes under loop 409 where all the freeways meet, by noperland and around behind fraud park. what was up in the corner is more edge of town road.
 - there's a new high school. it's boomont unhinged high af, on fuhgett about it by may the 4th. teal roofs, a red track, a wolf made out of lumber, and most of the doors have come off. somebody asked for it.
 - westbroke high is went broke high af school now.
 - knocking somebody on a dirt bike backwards could crash the whole game. it doesn't now.

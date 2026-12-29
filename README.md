@@ -1282,6 +1282,10 @@ picture: `plans/college-under-mlk.jpg`.
 
 `python3 tools/ends.py` is why they don't anymore. it runs on map.json after college.py, then run ties.py. mlk goes down to cardinal and gets on and off there, and up north it's both ways. four downtown streets cross the tracks. streets that quit a block short meet the next one. "edge of town road" and "end of the world road" tie the big roads together where the map stops, and the interstate has a place to turn around at each end. it prints whatever still ends. eleven streets in town do, and they're cul-de-sacs or the joke's that they end (no outlet, breaking bend).
 
+### fuhgett about it
+
+it used to be up in the northwest corner. the real one starts by washington and 4th and heads southwest out of town, so `python3 tools/fannett.py` puts it there: it picks up where `tools/unhinged.py` leaves it at the school, goes under the loop and the stack, past noperland and behind fraud park, down to the bottom of the map. a piece of edge of town road ties it to the street behind fraud park. the one in the corner's still there, it's just more of edge of town road now. run it after `tools/unhinged.py`, then ties.py and squeeze.py. picture: `plans/fuhgett.jpg`.
+
 ### the quarantine
 
 there's a five meter chain link fence with razor wire around all of southeast texas, about 34 km of it. i-10 ends at a gate on both sides, houston's closed and so is louisiana, and there are guard towers the whole way around with one bored guy in each. nobody ever says what it's for. keep it that way.
