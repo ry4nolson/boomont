@@ -3,3 +3,4 @@ data/towns/
 __pycache__/
 .wrangler/
 node_modules/
+target/

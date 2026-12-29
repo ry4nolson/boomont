@@ -30,6 +30,8 @@ run these on your own machine before you send it. github's copy is only there to
 | roads, a town, core.js | `node tools/drivecheck.js` | 0 bad spots |
 | towns.js, or anything that gets built once out of the map | `node tools/towncheck.js` | no line says BAD |
 | traffic | `node tools/trafficcheck.js` | nothing spinning, overlapping or stuck |
+| npc.js, bump.js, traffic.js, rust/near | `node tools/nearcheck.js` | all good |
+| parking, or getting in and out of cars | `node tools/parkcheck.js` | they leave, they park, the doors work |
 | driving, guard rails, groundAt | `node tools/railcheck.js` | no line says BAD |
 | the slab, or its spokes | `node tools/slabcheck.js` | no line says BAD |
 | ambulances, fire trucks, who pulls over | `node tools/rescuecheck.js` | no line says BAD |
@@ -49,6 +51,7 @@ run these on your own machine before you send it. github's copy is only there to
 | the tamale truck, or the pickup under it | `node tools/tamalecheck.js` | no line says BAD |
 | what gets saved, update.js, checkpoints | `node tools/updatecheck.js` | no line says BAD |
 | keys and mouse | `node tools/keycheck.js` | no line says BAD |
+| the rat rod's top | `node tools/topcheck.js` | no line says BAD |
 | phone buttons | `node tools/touchcheck.js` | no line says BAD |
 | driving, crashes, getting in and out, net.js, server/ | `node tools/friendcheck.js` | all good (two copies of the game in one room) |
 | anything you can see | `node tools/budget.js` | under budget (README "staying fast" has the setup) |

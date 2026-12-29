@@ -140,7 +140,7 @@ const TRAFFIC = K => {
   // the closest thing sitting on our line
   function leader(a, W, sf) {
     let gap = Infinity, who = null, vel = 0; const far = W.n * 1.5;
-    for (const o of near(a.x, a.y, Math.min(80, far))) {
+    for (const o of NPC.quick.knows(a) ? NPC.quick.ahead(a, W, Math.min(80, far)) : near(a.x, a.y, Math.min(80, far))) {
       if (o === a || o.down || o.hidden || o === a.around || Math.abs((o.z || 0) - a.z) > 3 || a.skipT > 0 && (o === a.skip || !a.skip && o.mode === "lane" && o.v < 0.5 && Math.cos(o.a - a.a) < 0.7)) continue; const dx = o.x - a.x, dy = o.y - a.y; if (dx * Math.sin(a.a) - dy * Math.cos(a.a) < -a.len * 0.4 && dx * dx + dy * dy > 200) continue;
       let b = 1e9, k = 0; for (let i = 0; i < W.n; i++) { const q = (W.x[i] - o.x) ** 2 + (W.y[i] - o.y) ** 2; if (q < b) { b = q; k = i; } } if (b > 60 || !k) continue;
       const hx = W.hx[k], hy = W.hy[k], ex = o.x - W.x[k], ey = o.y - W.y[k], al = ex * hx + ey * hy, lat = Math.abs(-ex * hy + ey * hx); let hl = 0.4, hw = 0.4, c = 1;
@@ -195,7 +195,7 @@ const TRAFFIC = K => {
   }
   function lanework(a, sf, L, lead, dt) {
     if (a.call) { a.clearL = clear(a, lanes(L[a.cur].r)[0] - off(L[a.cur]) - a.sh); }
-    const l = L[a.cur], n = lanes(l.r).length; if ((a.laneT = (a.laneT || 0) - dt) > 0) return; a.laneT = 0.25; let want = -1, room = 0, due = false; const P = a.path, rush = a.nuts === "late";
+    const l = L[a.cur], n = lanes(l.r).length; if ((a.laneT = (a.laneT || 0) - dt) > 0 || a.into) return; a.laneT = 0.25; let want = -1, room = 0, due = false; const P = a.path, rush = a.nuts === "late";
     for (let j = a.cur; j < L.length; j++) { room = P.start[j + 1] - sf; if (room > 60 + a.v * 7) break; if (L[j].want >= 0) { due = true; want = lanes(L[j].r).length === n ? L[j].want : L[j].want ? n - 1 : 0; if (L[j].lane === L[j].want) want = -1; else if (room < 26 && room > 14 && !L[j].uturn) { const q = choose(L[j], true, 0, a.spec.slow); if (q && !a.way) { const legs = L.slice(0, j + 1); legs[j] = { ...legs[j], pick: q }; a.legs = legs; extend(a); return; } } break; } }      // missed it. go straight, turn somewhere else
     if (n < 2 || a.v < 2 || Math.abs(a.sh) > 0.6 && !a.call) return; if (a.call && want < 0) return;
     if (want < 0 && lead && (lead.who.mode === "lane" || rush && lead.who === car) && lead.vel < vmax(P, a.pi, a.s) * (rush ? 0.9 : 0.65) && lead.s - sf < (rush ? 40 : 25)) { if ((a.slowT = (a.slowT || 0) + 0.25) > (rush ? 0.3 : 2) && !P.marks.some(m => m.line > sf && m.line < sf + (rush ? 25 : 70))) want = l.lane ? l.lane - 1 : 1; } else a.slowT = 0;
@@ -283,7 +283,7 @@ const TRAFFIC = K => {
 
     if ((a.call ? v < 7 : a.shove > clock + 0.5) && lead && lead.who.mode === "lane" && gap < 22 && lead.who.pulled) lead.who.shove = a.call ? clock + 3 : a.shove - 0.02;      // no room to get by. they move up till there is
     // gas and brakes. ease off toward whatever's ahead, harder the closer it gets
-    const pull = ((heavy ? 1.1 : 1.8) + a.temper * 0.8) * (a.wild || rush ? 1.6 : 1), b = rush ? 4 : 2.3, top = vmax(P, a.pi, a.s) * (panic ? 1.4 : 1); let v0 = top; if (a.swing && (!a.around || clock > a.swing)) a.swing = a.around = a.to = 0; if (a.around && !a.swing || a.back) v0 = Math.min(v0, 4); if (a.tap > clock) v0 = Math.min(v0, Math.max(3, top * 0.35)); if (a.back && Math.abs(a.sh) < 1) a.back = 0; if (a.lost > 1.4) v0 = Math.min(v0, 3);
+    const pull = ((heavy ? 1.1 : 1.8) + a.temper * 0.8) * (a.wild || rush ? 1.6 : 1), b = rush ? 4 : 2.3, top = vmax(P, a.pi, a.s) * (panic ? 1.4 : 1); let v0 = top; if (a.swing && (!a.around || clock > a.swing)) a.swing = a.around = a.to = 0; if (a.around && !a.swing || a.back) v0 = Math.min(v0, 4); if (a.tap > clock) v0 = Math.min(v0, Math.max(3, top * 0.35)); if (a.back && Math.abs(a.sh) < 1) a.back = 0; if (a.lost > 1.4) v0 = Math.min(v0, 3); if (a.into) v0 = Math.min(v0, PARK.slow(a));
     const pulled = a.pulled; if (pulled) v0 = Math.min(v0, a.shove > clock ? 13 : a.shut ? 9 : 3); if (a.call && a.slowS < Infinity) { const d = a.slowS - sf; v0 = Math.min(v0, d > 0 ? Math.sqrt(72 + 3.6 * d) : 8.5); } let acc = v > v0 ? Math.max(-4.5, (v0 - v) * 2.5) : pull * (1 - (v / Math.max(v0, 0.5)) ** 4);
     const ease = (g, vo, s0, hw) => { const s = s0 + Math.max(0, v * hw + v * (v - vo) / (2 * Math.sqrt(pull * b))); acc = Math.min(acc, pull * (1 - (v / Math.max(v0, 0.5)) ** 4 - (s / Math.max(0.1, g)) ** 2)); };
     if (stop < Infinity) { const g = stop - sf; if (g < 0.35 && v < 1.2) acc = Math.min(acc, -3); else ease(g + 0.6, 0, 0.6, 0.15); }
@@ -295,7 +295,7 @@ const TRAFFIC = K => {
     // stuck behind something that isn't moving: lean on the horn, then go around. if there's a person in it (you), they might just be waiting on a light
     if (a.v < (a.call && lead && lead.vel < 4 ? 6 : 0.4) && lead && gap < (a.call ? 16 : 8) && !(a.stopS < sf + gap)) {
       const o = lead.who; a.stuck = (a.stuck || 0) + dt; if (a.stuck > 1.8 && !a.honked) { a.honked = 1; if (o === car || o.isPed) SFX.horn(a, 0.3 + a.temper * 0.5); }
-      if (o.isPed) { if (a.call && a.stuck > 0.3 && o.walk && !o.away) { const k = (o.x - a.x) * Math.cos(a.a) + (o.y - a.y) * Math.sin(a.a) < 0 ? -1 : 1; Object.assign(o, { flee: 1.2, fx: k * Math.cos(a.a), fy: k * Math.sin(a.a) }); a.stuck = 0; } if (a.stuck > 12) a.honked = a.stuck = 0; } else if (o.mode !== "lane") { a.jam = 1; const you = o === car || o.away, first = a.call ? 0.3 : you ? 3.2 : 1.6; if (a.stuck > first) { a.stuck = first - 1; a.fails = pass(a, o, a.call || a.fails > 1) ? 0 : (a.fails || 0) + 1; if (a.fails > (you ? 22 : a.call ? 8 : 1 + (1 - a.temper) * 2)) turnBack(a); } } else if (a.call) { if (a.stuck > 0.8) { a.stuck = 0; if (!pass(a, o, 1) && (a.fails = (a.fails || 0) + 1) > 4) { a.fails = 0; a.skip = o; a.skipT = a.ghost = 3; } } } else if (o.jam && (o.v < 0.3 || o.flip)) {      // the siren goes around, wherever there's room
+      if (o.isPed) { if (a.call && a.stuck > 0.3 && o.walk && !o.away) { const k = (o.x - a.x) * Math.cos(a.a) + (o.y - a.y) * Math.sin(a.a) < 0 ? -1 : 1; Object.assign(o, { flee: 1.2, fx: k * Math.cos(a.a), fy: k * Math.sin(a.a) }); a.stuck = 0; } if (a.stuck > 12) a.honked = a.stuck = 0; } else if (o.mode !== "lane") { a.jam = 1; const you = o === car || o.away, first = a.call ? 0.3 : you ? 3.2 : o.mode === "lot" ? 9 : 1.6; if (a.stuck > first) { a.stuck = first - 1; a.fails = pass(a, o, a.call || a.fails > 1) ? 0 : (a.fails || 0) + 1; if (a.fails > (you ? 22 : a.call ? 8 : 1 + (1 - a.temper) * 2)) turnBack(a); } } else if (a.call) { if (a.stuck > 0.8) { a.stuck = 0; if (!pass(a, o, 1) && (a.fails = (a.fails || 0) + 1) > 4) { a.fails = 0; a.skip = o; a.skipT = a.ghost = 3; } } } else if (o.jam && (o.v < 0.3 || o.flip)) {      // the siren goes around, wherever there's room
         a.jam = 1; if (o.flip && o.flip.g < 0 && gap < 4 && a.stuck > 0.5) giveRoom(a); else if (a.stuck > 2.5 + (1 - a.temper) * 2) { a.stuck = 2; turnBack(a); } } else if (a.stuck > 9 && Math.sin(a.a) * Math.sin(o.a) + Math.cos(a.a) * Math.cos(o.a) < 0.9) { a.skip = o; a.skipT = a.ghost = 3; a.stuck = 0; }      // two cars nosed into each other. somebody has to blink. ghost tells bump.js to let it
     } else if (a.v > 2) a.stuck = a.honked = a.jam = a.fails = 0; else if (!lead) a.jam = 0;
     if (a.around) { const o = a.around, dx = o.x - a.x, dy = o.y - a.y, al = dx * Math.sin(a.a) - dy * Math.cos(a.a); if (al < -(a.len + o.len) / 2 - 0.5 || Math.hypot(dx, dy) > 24 || o.gone) { a.around = null; a.to = 0; } }
@@ -375,15 +375,15 @@ const TRAFFIC = K => {
   }
 
   // ---------------------------------------------------------------- getting on the road
-  function start(a, r, i, d, t, v) {                     // t meters along that stretch
-    const n = lanes(r).length; Object.assign(a, { r, i, d, legs: [leg(r, i, d, Math.random() < 0.6 ? n - 1 : Math.floor(Math.random() * n))], cur: 0, path: null, s: 0, sh: 0, shv: 0, pi: 0, v: 0, acc: 0, wheel: 0, at: null, around: null, zip: null, stopS: undefined, stuck: 0, waitT: 0, arr: 0, lineT: 0, skipT: 0, blink: 0, flip: null }); extend(a);
+  function start(a, r, i, d, t, v, lane) {               // t meters along that stretch
+    const n = lanes(r).length; Object.assign(a, { r, i, d, legs: [leg(r, i, d, lane ?? (Math.random() < 0.6 ? n - 1 : Math.floor(Math.random() * n)))], cur: 0, path: null, s: 0, sh: 0, shv: 0, pi: 0, v: 0, acc: 0, wheel: 0, at: null, around: null, zip: null, stopS: undefined, stuck: 0, waitT: 0, arr: 0, lineT: 0, skipT: 0, blink: 0, flip: null }); extend(a);
     // stuff that's already on the road starts in the lane it's going to need
     a.s = clamp(t, 0, a.path.len); let j = 0; while (j + 1 < a.legs.length && a.legs[j].want < 0) j++; if (a.legs[j].want >= 0 && a.legs[j].lane !== a.legs[j].want && v === undefined && a.path.start[j + 1] < 90) { relane(a, Math.min(n - 1, a.legs[j].want)); a.sh = 0; }
     { const w = v === undefined && r._wk && WORKS.ahead(a.legs, a.cur, a.path.start, a.s - 4, 90); if (w && w.shut) { relane(a, w.z.to); a.sh = 0; } }      // nobody starts out behind the barrels
     const q = loc(a.path, a.s); if (v === undefined) { a.a = Math.atan2(q.hx, -q.hy); a.x = q.x + q.hx * a.len * REAR; a.y = q.y + q.hy * a.len * REAR; a.z = q.z; const m = a.path.marks.find(m => m.line > front(a) && m.kind !== "merge" && m.kind !== "main"); a.v = Math.min(vmax(a.path, q.i, a.s) * 0.85, m ? Math.sqrt(3 * (m.line - front(a))) : 99); } return a;
   }
   // a car that got knocked around eases back into its lane from wherever it ended up
-  function resume(a, r, i, d, t) { start(a, r, i, d, t, 1); settle(a); a.v = clamp(a.vx * Math.sin(a.a) - a.vy * Math.cos(a.a), 0, 40); }
+  function resume(a, r, i, d, t, lane) { start(a, r, i, d, t, 1, lane); settle(a); a.v = clamp(a.vx * Math.sin(a.a) - a.vy * Math.cos(a.a), 0, 40); }
   // somebody just told them where to go. keep the piece they're on and the next one, forget the rest
   function reroute(a) { if (!a.path || a.flip) return; a.legs = a.legs.slice(0, a.cur + 2); a.legs[a.legs.length - 1] = { ...a.legs[a.legs.length - 1], pick: null }; extend(a); }
   return { oddball, drive, start, resume, reroute, turnBack, lanes, tick(dt) { clock += dt; if ((loudT -= dt) < 0) { loudT = 0.2; loud = cars.filter(c => c.siren && !c.hush && !c.dead); } } };

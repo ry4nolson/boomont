@@ -18,6 +18,9 @@ const SEATS = (() => {
     grid((u, v) => f.dash(mix(-HW, HW, u), v), 4, 7, (0, top), (u, v) => [0, f.yT - 0.45, f.zL - 0.45]);
     m.q4([-HW, fl, f.zL - 0.3], [HW, fl, f.zL - 0.3], [HW, fl, back], [-HW, fl, back], floor, [0, -9, 0]);
     if (type === "ratrod") for (const k of [-1, 1]) m.q4([k * HW, fl, f.zL - 0.2], [k * HW, f.low - 0.12, f.zL - 0.2], [k * HW, f.low - 0.12, f.zL + 0.1], [k * HW, fl, f.zL + 0.1], dark, [k * 9, 0, 0]);      // there's a gap in front of its doors, and you could see their legs
+    if (type === "ratrod") for (const e of [-1, 1]) { const y = f.roof, z = E[2] + 0.42, l = [[0.14, f.sit], [0.15, y - 0.16], [0.17, y - 0.11], [0.22, y - 0.09], [0.44, y - 0.09], [0.5, y - 0.12], [0.52, y - 0.17], [0.53, f.sit]]; m.hi = true; m.tube(l.map(([a, b]) => [e * a, b, z]), 0.022, col(0x5b5e62), 8); m.hi = false;
+      for (let i = 0; i < 6; i++) { const z0 = mix(f.zL + 0.05, 0.6, i / 6), z1 = mix(f.zL + 0.05, 0.6, (i + 1) / 6), [a, ya] = f.belt(z0), [b, yb] = f.belt(z1), X = HW - 0.03; m.q4([e * X, fl, z0], [e * X, ya - 0.01, z0], [e * X, yb - 0.01, z1], [e * X, fl, z1], face, [e * 9, 0, z0]); m.q4([e * X, ya - 0.01, z0], [e * (a + 0.03), ya, z0], [e * (b + 0.03), yb, z1], [e * X, yb - 0.01, z1], top, [0, -9, z0]); }
+      if (e > 0) m.q4([-HW, fl, 0.6], [HW, fl, 0.6], [HW, 0.9, 0.6], [-HW, 0.9, 0.6], dark, [0, 0, 9]); }      // the hoops behind the seats
     const on = (r, a, o = 0) => [0, 1, 2].map(i => hub[i] + (i === 0 ? r * Math.sin(a) : up[i] * r * Math.cos(a)) + ax[i] * o); grid((u, v) => on(wr + Math.cos(v * TAU) * 0.017, u * TAU, Math.sin(v * TAU) * 0.017), 14, 3, dark, u => on(wr, (u + 0.03) * TAU));
     for (const a of [-1.45, 1.45, Math.PI]) m.q4(on(0.03, a - 0.7), on(0.03, a + 0.7), on(wr, a + 0.08), on(wr, a - 0.08), dark, on(0.1, a, -1)); pad(...on(0, 0, -0.01), 0.06, 0.045, 0.03, face, -f.tilt); m.tube([on(0, 0, -0.02), on(0, 0, -0.24)], 0.035, dark, 5);
     return m.done(0.4);
