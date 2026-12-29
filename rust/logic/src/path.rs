@@ -12,7 +12,7 @@ pub enum Kind { None, Sig, Stop, In, Merge, Yield, Main, Even, Bend }
 #[derive(Clone)]
 pub struct Mark { pub line: f64, pub jn: f64, pub w: f64, pub k: Key, pub fx: f64, pub fy: f64, pub turn: i32, pub real: bool, pub kind: Kind, pub sig: Option<u32>, pub from: Option<Kind>, pub red: Cell<bool> }
 /// where it crosses the tracks. end is where the back bumper's clear
-pub struct Rail { pub c: u32, pub line: f64, pub end: f64 }
+pub struct Rail { pub c: u32, pub line: f64, pub end: f64, pub dumb: f64 }
 #[derive(Default)]
 pub struct Path { pub x: Vec<f64>, pub y: Vec<f64>, pub z: Vec<f64>, pub s: Vec<f64>, pub v: Vec<f64>, pub start: Vec<f64>, pub marks: Vec<Rc<Mark>>, pub rail: Vec<Rail>, pub len: f64, pub last: Cell<bool> }
 /// a spot on the line, and which way it's headed there
@@ -96,7 +96,7 @@ pub fn build(a: &Driver, l: &[Leg]) -> Path {
     }
     let ease = if a.heavy { 1.5 } else if a.rush { 3.2 } else { 2.1 }; for i in (0..n.max(1) - 1).rev() { v[i] = v[i].min((sq(v[i + 1]) + 2.0 * ease * (s[i + 1] - s[i])).sqrt()); } p.v = v;
     let marks = marks(a.len, l, &p, &cut); p.marks = marks.into_iter().map(Rc::new).collect();
-    let n = unsafe { rails(p.x.as_ptr(), p.y.as_ptr(), p.z.as_ptr(), p.s.as_ptr(), n) }; p.rail = pad()[..n * 3].chunks(3).map(|q| Rail { c: q[0] as u32, line: q[1], end: q[2] }).collect(); p
+    let n = unsafe { rails(p.x.as_ptr(), p.y.as_ptr(), p.z.as_ptr(), p.s.as_ptr(), n) }; p.rail = pad()[..n * 4].chunks(4).map(|q| Rail { c: q[0] as u32, line: q[1], end: q[2], dumb: q[3] }).collect(); p
 }
 
 struct Slow { a: f64, b: f64, z: Rc<Zone> }

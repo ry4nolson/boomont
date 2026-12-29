@@ -264,10 +264,11 @@ pub fn rules(a: usize, sf: f64, dt: f64) -> f64 {
     stop
 }
 /// how far they can go before they have to wait on a train. already on the tracks, they keep going. no room on the other side, they don't start.
+/// q.dumb is how far past the line the rails are, and it only counts at the stupid light. most people there pull up for the second red one and stop right on top of them.
 /// red is where a red light just past the tracks has them stopping, if there is one
 pub fn tracks(a: usize, sf: f64, look: f64, red: f64) -> f64 {
     let p = path(a); let (l, v) = (len(a), ride(a).v);
-    for q in &p.rail { if q.end < sf - l || sf > q.line + 0.8 { continue; } if q.line > sf + look { break; } let d = q.line - sf; if v * v / 12.0 < d + 1.5 && unsafe { shut(q.c) } != 0 { return q.line; } if let Some(o) = drive(a).lead && o.vel < 1.2 && o.s > q.line && o.s < q.end + l + 1.5 { return q.line; } if red > q.line && red < q.end + l + 1.0 { return q.line; } }
+    for q in &p.rail { let fool = q.dumb > 0.0 && ride(a).temper > 0.2; let on = q.line + q.dumb + l * 0.5; let sit = fool && p.marks.iter().any(|m| m.kind == Kind::Sig && m.line > on && m.line < q.end + 45.0 && light(m.sig.unwrap(), m.fx, m.fy) == Light::Red) && sf < on + 2.5 && v * v / 14.0 < on - sf + 1.0; if q.end < sf - l || sf > q.line + 0.8 && !sit { continue; } if q.line > sf + look { break; } let d = q.line - sf; if sf > q.line + 0.8 { return on; } if v * v / 12.0 < d + 1.5 && unsafe { shut(q.c) } != 0 { return q.line; } if sit { return on; } if fool { continue; } if let Some(o) = drive(a).lead && o.vel < 1.2 && o.s > q.line && o.s < q.end + l + 1.5 { return q.line; } if red > q.line && red < q.end + l + 1.0 { return q.line; } }
     INF
 }
 
