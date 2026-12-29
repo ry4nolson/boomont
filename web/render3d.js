@@ -13,7 +13,8 @@ const R3 = (() => {
   const veh = {}, vehNear = {}, vehGlass = {}, vehLoose = {}, vehRuff = {}, nearRuff = {}, vehTodo = [], trees = {}, props = {}; let low = null, peds, folk, fence, under, fenceT = 0, heli, rotor, marker, beam;
   // what we don't make the chip do (README, "staying fast"). ?stress=chip flips these to see what each one's worth, nothing else touches them
   // depth: three.js copies out how far away every pixel is, every frame. only contact shadows ever look at it. thin: the shadow picture in 16 bits, a dot's still 1 cm deep
-  const thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !/[?&]edges\b/.test(location.search), edges: /[?&]edges\b/.test(location.search), calm: true };
+  // edges: smooth them out of the finished picture and not with msaa. on for powervr phones, ?edges turns it on anywhere and ?edges=off turns it off
+  const cheap = /[?&]edges=off\b/.test(location.search) ? false : FIT.power || /[?&]edges\b/.test(location.search), thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !cheap, edges: cheap, calm: true, owe: 3 };
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -366,7 +367,7 @@ const R3 = (() => {
   // skipping one also makes the gap between frames honest, so watchPace in main.js can tell it's too much. one that's two seconds old isn't coming
   // the checks step the game by hand, a lot of frames in one go, and the browser doesn't look up from that to see what's done. so it's only for frames the browser asked for
   const owed = []; let real = null;
-  function behind() { if (real === null) real = STRESS.on || /native code/.test(requestAnimationFrame); if (!real) return false; const gl = renderer.getContext(), now = performance.now(); while (owed.length && (now - owed[0][1] > 2000 || gl.getSyncParameter(owed[0][0], gl.SYNC_STATUS) !== gl.UNSIGNALED)) gl.deleteSync(owed.shift()[0]); return owed.length > 2; }
+  function behind() { if (real === null) real = STRESS.on || /native code/.test(requestAnimationFrame); if (!real) return false; const gl = renderer.getContext(), now = performance.now(); while (owed.length && (now - owed[0][1] > 2000 || gl.getSyncParameter(owed[0][0], gl.SYNC_STATUS) !== gl.UNSIGNALED)) gl.deleteSync(owed.shift()[0]); return owed.length >= thrift.owe; }
   function owe() { if (!real) return; const gl = renderer.getContext(), f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); if (f) { owed.push([f, performance.now()]); gl.flush(); } }
   // done with this part of whatever just got drawn on, so the chip can drop it and not write it out to memory. has to come right after the render
   function toss(what) { const gl = renderer.getContext(); gl.invalidateFramebuffer(gl.DRAW_FRAMEBUFFER, [gl[what]]); }

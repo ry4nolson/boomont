@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 29, 2026
+
+- the game runs smoother on some phones, like the newest pixels. it was spending a quarter of its time just smoothing out edges, so it does that a cheaper way now.
+
 ## december 28, 2026
 
 - terrible park road comes off of fuhgett about it now, like it's supposed to. it was way up at the top of the map. what was up there is fine print road.
