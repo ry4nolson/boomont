@@ -842,7 +842,7 @@ a place with a `go` in `GAME.places` runs that when you're on it, and whatever t
 
 ## the shack
 
-`web/shack.js`. it's on the west side of terrible park road, north of town, past the last house and nowhere near anybody's family. on the map it's "go away", which is also what it says on the roof if you're looking straight down.
+`web/shack.js`. it's on the west side of fine print road, north of town, past the last house and nowhere near anybody's family. on the map it's "go away", which is also what it says on the roof if you're looking straight down.
 
 aaron lives there. he's in `web/crew/list.json` with `"at": "shack"`, and he stands out in front of the step (`POST`), because on the porch the roof hides him from straight above. play as him, or have a friend be him, and nobody's in the yard yelling. if his model hasn't loaded yet it comes "from inside". what he yells depends on how far in you've come: the road, the yard, the porch. it's different again late at night, if you knock something of his over, and if you're him and you're home. the lines are `SAY`. keep them under 90 letters or they don't fit on a phone. he's grumpy and that's the joke. nothing about being broke, the service or anybody's head.
 
@@ -1285,6 +1285,8 @@ picture: `plans/college-under-mlk.jpg`.
 ### fuhgett about it
 
 it used to be up in the northwest corner. the real one starts by washington and 4th and heads southwest out of town, so `python3 tools/fannett.py` puts it there: it picks up where `tools/unhinged.py` leaves it at the school, goes under the loop and the stack, past noperland and behind fraud park, down to the bottom of the map. a piece of edge of town road ties it to the street behind fraud park. the one in the corner's still there, it's just more of edge of town road now. run it after `tools/unhinged.py`, then ties.py and squeeze.py. picture: `plans/fuhgett.jpg`.
+
+terrible park road comes off of it, like the real one. `python3 tools/tyrrell.py` runs right after `tools/fannett.py`. it was up at the top of the map by the shack, and that one's fine print road now. the park itself is still up there, it doesn't fit inside the fence.
 
 ### the quarantine
 
