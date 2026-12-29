@@ -49,7 +49,7 @@ const FANS = (() => {
         { n: "bollywood theatres", x: -1551, y: -1388, a: 3.14, shirt: "#8c1f2b", l: ["enjoy the movie. i've seen the first nine minutes.", "of all of them."] },
         { n: "twinkletoe flix", x: -1424.4, y: 1564.5, a: 1.48, shirt: "#4a2d78", l: ["popcorn's inside. so's the other me.", "kidding. there's one of me. they checked."] },
         { n: "the tornado", x: -972, y: -1172, a: -2.7, shirt: BLACK, gear: ["cap", BLACK], l: ["security.", "i don't know what i'd do either."] },
-        { n: "fraud park", x: -3396.6, y: -2368.9, a: -2.45, shirt: "#d9a520", l: ["parking's that way. or that way. it's a field.", "i start at the taco place in ten minutes."] },
+        { n: "fraud park", x: -2259.4, y: 3237.3, a: -2, shirt: "#d9a520", l: ["parking's that way. or that way. it's a field.", "i start at the taco place in ten minutes."] },
         { n: "hell on wheels", x: -2534.8, y: -462.6, a: 3.14, shirt: "#b3261e", l: ["welcome to HELL on wheels.", "i've had worse mondays."] },
         { n: "olson's garage", x: -651.7, y: 794.8, a: -0.91, shirt: "#2b3a55", gear: ["cap", "#2b3a55"], l: ["i do tires here.", "well. i've done A tire here."] },
         { n: "awful house", x: -1373, y: 1027, a: 1.55, shirt: "#3f4a58", l: ["it's my break.", "from the other place. i start here at the end of it."] },

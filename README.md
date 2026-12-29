@@ -259,7 +259,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `pool.js` 13 break, the pool hall on college dropout. the building and the front door
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
-- `bigsign.js` the big BoOmOnT sign and the visitors center behind it, next to badmonth
+- `bigsign.js` the big BoOmOnT sign and the visitors center behind it, across the street from fraud park
 - `buttskin.js` buttskin brewing, in the corner between hyena's and lil' woozy's. the building, the patio and the deer
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
 - `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
@@ -969,9 +969,9 @@ somebody asked for them running around all the time. `web/rescue.js`, shapes in 
 
 ## the big sign
 
-the big letters you see coming in from houston, in front of a visitors center that says MISINFORMATION. the way in is off long month road, by badmonth.
+the big letters you see coming in from houston, in front of a visitors center that says MISINFORMATION. it's right across the street from fraud park, on the town side, same as the real one. the way in is off convenience fee road.
 
-- `web/bigsign.js` is all of it. the letters are outlines in `LETTERS`, where 1 is as tall as a big one, and `TALL` is how many meters that is. it uses badmonth's directions, so it has to load after `badmonth.js`.
+- `web/bigsign.js` is all of it. the letters are outlines in `LETTERS`, where 1 is as tall as a big one, and `TALL` is how many meters that is.
 - `LETTERING.carve` in `web/lettering.js` cuts them out. the BOO at raunchy park uses the same thing. give it an outline and any holes and it makes a thick letter, no picture.
 - every letter's its own `loose` on its own cart, so only the one you hit goes over.
 
@@ -979,10 +979,10 @@ the big letters you see coming in from houston, in front of a visitors center th
 
 ## badmonth
 
-the tire plant out on i-10 headed to houston, first straight piece of road past the stack. the jokes are on the tires and the company. never on who works there, and nobody gets hurt on the job. no blimps, and none of the signs are copies.
+the tire plant out on i-10 headed to houston, one exit past fraud park. the jokes are on the tires and the company. never on who works there, and nobody gets hurt on the job. no blimps, and none of the signs are copies.
 
 - `tools/badmonth.py` draws the roads and runs on map.json after `ends.py`. `dip.py` goes after it. a street under i-10 with a ramp on every corner, a road around the plant and one through the middle. the two exits work like the one at washyursister: `aux`, `x: "hook"`, and a line each in `HOOKS` in `web/gantry.js`.
-- `web/badmonth.js` is what stands there. it has its own directions: u runs along i-10 toward town, v runs away from it. `O` and `D` have to match the ones in `badmonth.py`.
+- `web/badmonth.js` is what stands there. it has its own directions: u runs along i-10 toward town, v runs away from it. `tools/fraud.py` moved it farther out than `badmonth.py` put it, so `O` and `D` have to match `BO` and `BD` in that.
 - the pipes, stacks, ball tanks and cooling towers come out of `web/refinery.js`. it calls `BADMONTH.plan()` with its box of parts after it's done with its own, so the real refinery doesn't move.
 - the name's on one roof and a calendar's on the other, for anybody looking straight down. it's all `LETTERING`, no pictures.
 - the stacks of tires fall over. the big one doesn't.
@@ -1207,9 +1207,9 @@ awful house is the diner that never closes. there's two, right across i-10 from 
 
 the tornado is a little music place on 11th hour north of i-10, up past hamish's, with a stage out in the lot. all of it is `web/tornado.js`, no map tool to run. `C` is where it is, and `build` puts the building, the lot and the driveway on the map when the game loads. there's a band from 8 at night till 2, unless it's raining, and you can hear it down the street. stop in the blue circle and your horn shoves whatever's in front of you out of the way for two minutes. it doesn't hurt anybody or dent anything. it's $10 with cops on and free with them off. shoot, or drive at them, and everybody runs. the four bands in `BANDS` are made up and the game plays every note itself, a different one each night. the top of the sign and the spiral on the roof turn (`cone` and `swirl`), and if you knock the sign over the top comes off and keeps spinning. on the map it's a purple m, once you zoom in. `node tools/tornadocheck.js` tests all of it in about 15 seconds. `plans/tornado.jpg` is what it looks like.
 
-fraud park is the arena and the fairgrounds on i-10 south, and the name's ryan's. it's all `web/fraud.js`, no map tool to run. `build` changes the map when the game loads: it cuts the parking lot roads out of the way (`PLAZA`), adds the arena and the hall, and gives the pavilion and the barns that were already there something to say. the loop runs right through where the arena really goes, so it's scooted over about 130 meters. the hall's roof is a ticket. out back there's a fair that never packs up: the ring toss is $5 and one throw in 41 pays $409, about one in five pays you $4, and the box office always has a reason you can't get in. fried butter works like tacos do. hit the ferris wheel's legs hard and it comes off, rolls and falls over (`off`, `roll`), and it's back once you've gone about 400 m. everything but the buildings knocks down.
+fraud park is the arena and the fairgrounds on i-10 southwest of town, and the name's ryan's. going out it's the big sign, fraud park, then badmonth. what stands there is `web/fraud.js`. `tools/fraud.py` put it there: it used to be up in the northwest corner on a leftover piece of i-10, so that picks up the real parking lots, buildings, trees and ground, turns them to line up with i-10 and sets them down, moves badmonth out, and puts grass where the leftover interstate was. it runs last on map.json, then ties.py and squeeze.py. `was` in fraud.js turns a spot on the full size map into where it ended up. `build` changes the map when the game loads: it cuts the parking lot roads out of the way (`PLAZA`), adds the arena and the hall, and gives the pavilion and the barns that were already there something to say. the arena's where the real one is, the loop's not in the way out here. the hall's roof is a ticket. out back there's a fair that never packs up: the ring toss is $5 and one throw in 41 pays $409, about one in five pays you $4, and the box office always has a reason you can't get in. fried butter works like tacos do. hit the ferris wheel's legs hard and it comes off, rolls and falls over (`off`, `roll`), and it's back once you've gone about 400 m. everything but the buildings knocks down.
 
-the butch llamas football center is the school district's stadium, `web/butch.js`. where it sits is our guess. the llamas play the alpacas, seven a side and a ref, and it never ends. `state` goes set, run, pile, and party when somebody scores. they get out of your way, and if they don't they get back up. start at midfield and drive it into either end zone and it's a touchdown, $49 with cops on, once every five minutes. the joke is the llamas. it's never the person the real one's named after, and it's never the students. the scoreboard's a real one, it's the only thing in there with its own picture (256 by 128).
+the butch llamas football center is the school district's stadium, `web/butch.js`. it's across i-10 from fraud park, and where it sits is our guess. the llamas play the alpacas, seven a side and a ref, and it never ends. `state` goes set, run, pile, and party when somebody scores. they get out of your way, and if they don't they get back up. start at midfield and drive it into either end zone and it's a touchdown, $49 with cops on, once every five minutes. the joke is the llamas. it's never the person the real one's named after, and it's never the students. the scoreboard's a real one, it's the only thing in there with its own picture (256 by 128).
 
 both of those: buildings have to go around the same way the map's do or the walls only show from the inside. `node tools/fraudcheck.js` plays both in about half a minute. picture: `plans/fraud-park.jpg`.
 

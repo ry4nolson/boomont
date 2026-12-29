@@ -1,9 +1,9 @@
 // the big boomont sign, out on i-10 west of town, in front of the visitors center. somebody on tiktok asked where it was and ryan spelled it: BoOmOnT.
 // every letter's on its own little cart and goes over by itself. one of the o's is texas, like the real one. the building's ours and so's what it says on it.
-// it borrows badmonth's directions: u runs along i-10 toward town, v runs away from it. the letters are cut out by LETTERING.carve, no pictures.
+// it's right across the street from fraud park, on the town side. u runs along i-10 toward town, v runs away from it. the letters are cut out by LETTERING.carve, no pictures.
 "use strict";
 const BIGSIGN = (() => {
-  const NAME = "big boomont sign", { at } = BADMONTH, D = BADMONTH.D, V = [-D[1], D[0]], A = Math.atan2(D[1], D[0]), xy = (u, v) => { const p = at(u, v); return [p.x, p.y]; }, rect = (a, b, c, d) => [...xy(a, c), ...xy(b, c), ...xy(b, d), ...xy(a, d)];
+  const NAME = "big boomont sign", O = [-2074.5, 3004.3], D = [0.9247, -0.3808], V = [-D[1], D[0]], at = (u, v) => ({ x: O[0] + D[0] * u + V[0] * v, y: O[1] + D[1] * u + V[1] * v }), A = Math.atan2(D[1], D[0]), xy = (u, v) => { const p = at(u, v); return [p.x, p.y]; }, rect = (a, b, c, d) => [...xy(a, c), ...xy(b, c), ...xy(b, d), ...xy(a, d)];
   // turned some toward whoever's coming in from houston. U is the way you read it, N is out the front
   const C = at(204, 47), T = 0.6, co = Math.cos(T), si = Math.sin(T), U = [-D[0] * co + V[0] * si, -D[1] * co + V[1] * si], N = [-V[0] * co - D[0] * si, -V[1] * co - D[1] * si], AU = Math.atan2(U[1], U[0]), spot = (u, n) => ({ x: C.x + U[0] * u + N[0] * n, y: C.y + U[1] * u + N[1] * n });
   const TALL = 6, DEEP = 1.1, SEAT = 0.62, GAP = 0.45, HOUSE = [184, 218, 80, 94], LOT = [112, 156, 64, 90];
@@ -24,12 +24,12 @@ const BIGSIGN = (() => {
   { let u = -(LETTERS.reduce((s, l) => s + l.w * TALL, 0) + GAP * (LETTERS.length - 1)) / 2; for (const l of LETTERS) { l.u = u; l.mid = u + l.w * TALL / 2; u += l.w * TALL + GAP; } }
   const HALF = -LETTERS[0].u;
 
-  // ---------------------------------------------------------------- before the map gets indexed: the building, what's on the ground, and the way in off long month road
+  // ---------------------------------------------------------------- before the map gets indexed: the building, what's on the ground, and the way in off convenience fee road
   function build(map) {
     const pad = (k, p) => map.areas.push({ k, own: 1, p }), sq = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]].flatMap(([u, n]) => { const p = spot(u, n); return [p.x, p.y]; });
     map.buildings.push({ p: rect(...HOUSE), h: 5.6, t: 2, lm: NAME }); pad("clear", rect(104, 236, 28, 104)); pad("lot", rect(...LOT)); pad("pad", rect(LOT[1], HOUSE[1], 70, HOUSE[2])); pad("pad", sq(-HALF - 1.5, HALF + 1.5, -2, 4));
-    const [x, y] = xy(0, 76); let q = null, e = 2; for (const r of map.roads) if (r.x === "place") for (let i = 0; i < r.p.length; i += 2) { const d = Math.hypot(r.p[i] - x, r.p[i + 1] - y); if (d < e) { e = d; q = [r.p[i], r.p[i + 1]]; } }
-    if (q) map.roads.push({ c: 7, w: 8, k: 14408406, x: "place", p: [...q, ...xy(58, 77), ...xy(LOT[0] + 3, 77)] });
+    const [x, y] = xy(0, 76); let q = null, e = 2; for (const r of map.roads) if (r.x === "fraud") for (let i = 0; i < r.p.length; i += 2) { const d = Math.hypot(r.p[i] - x, r.p[i + 1] - y); if (d < e) { e = d; q = [r.p[i], r.p[i + 1]]; } }
+    if (q) map.roads.push({ c: 7, w: 8, k: 14408406, x: "fraud", p: [...q, ...xy(58, 77), ...xy(LOT[0] + 3, 77)] });
   }
   function place(c) {
     if (!near(c)) return; c.trees = c.trees.filter(t => { const dx = t.x - C.x, dy = t.y - C.y, u = 204 + dx * D[0] + dy * D[1], v = 47 + dx * V[0] + dy * V[1]; return !(u > 100 && u < 238 && v > 12 && v < 104 || u > 0 && u < 110 && v > 69 && v < 85); });
