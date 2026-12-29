@@ -39,7 +39,7 @@ function text(o) {
 // the one that matters: webgpu at its best against webgl at its best, same picture
 function answer(o) {
   const ms = (k, n) => o[k]?.steps.find(s => s.n === n)?.busy, best = (l, n) => l.map(k => [ms(k, n), k]).filter(v => v[0]).sort((a, b) => a[0] - b[0])[0], out = [];
-  for (const s of STEPS.filter(s => /^(behind|driver|400)/.test(s.n))) { const a = best(["piece", "bunch"], s.n), b = best(["chip", "hidden"], s.n); if (!a || !b) continue; const p = Math.round((1 - b[0] / a[0]) * 100); out.push(`${s.n}: webgl's best ${a[0]} ms a frame, webgpu's best ${b[0]}. webgpu's ${Math.abs(p)}% ${p < 0 ? "slower" : "faster"}.`); } return out;
+  for (const s of STEPS.filter(s => /^(behind|driver|400)/.test(s.n))) { const a = best(["piece", "bunch"], s.n), b = best(["chip", "hidden"], s.n); if (!a || !b) continue; const p = Math.round((1 - b[0] / a[0]) * 100); out.push(`${s.n}: webgl's best ${a[0]} ms a frame, webgpu's best ${b[0]}. webgpu takes ${Math.abs(p)}% ${p < 0 ? "more" : "less"} time.`); } return out;
 }
 function table(o) {
   for (const l of answer(o)) { const p = document.createElement("p"); p.textContent = l; $("answer").append(p); }
