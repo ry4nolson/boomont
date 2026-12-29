@@ -46,15 +46,19 @@ export function frameData(v, w, h) { const o = new Float32Array(64); o.set(v[1].
 const inside = (f, x, y, z, r) => { for (let i = 0; i < 24; i += 4) if (f[i] * x + f[i + 1] * y + f[i + 2] * z + f[i + 3] < -r) return false; return true; };
 export function culler(D) {
   const pf = new Float32Array(D.piece.buffer, D.piece.byteOffset, D.np * 8), pu = new Uint32Array(D.piece.buffer, D.piece.byteOffset, D.np * 8), bf = new Float32Array(D.bunch.buffer, D.bunch.byteOffset, D.nb * 12), bu = new Uint32Array(D.bunch.buffer, D.bunch.byteOffset, D.nb * 12);
+  const starts = new Int32Array(D.np + 1); for (let i = 0; i < D.nb; i++) starts[(bu[i * 12 + 11] >> 2) + 1]++; for (let i = 0; i < D.np; i++) starts[i + 1] += starts[i];
   const mk = () => ({ n: 0, first: new Int32Array(D.nb), count: new Int32Array(D.nb), from: new Int32Array(5) });
   return { lists: [mk(), mk(), mk(), mk()], out: null, runs: [[], [], [], []],
-    still(v, vi, fine) {      // fills lists[vi] with what to draw, group by group
-      const o = this.lists[vi], P = v.planes, [ex, ey, ez] = v.eye, sun = v.sun; let n = 0, g = 0; o.from[0] = 0;
-      const F = fine ? bf : pf, U = fine ? bu : pu, N = fine ? D.nb : D.np, w = fine ? 12 : 8, a = fine ? 8 : 4;
-      for (let i = 0, k = 0; i < N; i++, k += w) {
-        const G = U[k + a + 2]; while (g < G) o.from[++g] = n; if (sun && !(U[k + a + 3] & 1)) continue; const x = F[k], y = F[k + 1], z = F[k + 2], r = F[k + 3]; if (!inside(P, x, y, z, r)) continue;
-        if (fine && F[k + 7] < 2) { if (sun) { if (-(SD[0] * F[k + 4] + SD[1] * F[k + 5] + SD[2] * F[k + 6]) >= F[k + 7]) continue; } else { const dx = x - ex, dy = y - ey, dz = z - ez; if (dx * F[k + 4] + dy * F[k + 5] + dz * F[k + 6] >= F[k + 7] * Math.sqrt(dx * dx + dy * dy + dz * dz) + r) continue; } }
-        const f = U[k + a], c = U[k + a + 1]; if (fine && n > o.from[g] && o.first[n - 1] + o.count[n - 1] === f) o.count[n - 1] += c; else { o.first[n] = f; o.count[n++] = c; }
+    still(v, vi, fine) {      // fills lists[vi] with what to draw, group by group. whole pieces first, so most bunches never get looked at
+      const o = this.lists[vi], P = v.planes, [ex, ey, ez] = v.eye, sun = v.sun, A = o.first, B = o.count; let n = 0, g = 0; o.from[0] = 0;
+      for (let i = 0, k = 0; i < D.np; i++, k += 8) {
+        const G = pu[k + 6]; while (g < G) o.from[++g] = n; if (sun && !pu[k + 7]) continue; const X = pf[k], Y = pf[k + 1], Z = pf[k + 2], R = pf[k + 3]; let all = true, out = false;
+        for (let e = 0; e < 24; e += 4) { const d = P[e] * X + P[e + 1] * Y + P[e + 2] * Z + P[e + 3]; if (d < -R) { out = true; break; } if (d < R) all = false; } if (out) continue;
+        if (!fine) { A[n] = pu[k + 4]; B[n++] = pu[k + 5]; continue; }
+        for (let b = starts[i], e = starts[i + 1], q = b * 12; b < e; b++, q += 12) {
+          const x = bf[q], y = bf[q + 1], z = bf[q + 2], r = bf[q + 3], w = bf[q + 7]; if (w < 2) { if (sun) { if (-(SD[0] * bf[q + 4] + SD[1] * bf[q + 5] + SD[2] * bf[q + 6]) >= w) continue; } else { const dx = x - ex, dy = y - ey, dz = z - ez; if (dx * bf[q + 4] + dy * bf[q + 5] + dz * bf[q + 6] >= w * Math.sqrt(dx * dx + dy * dy + dz * dz) + r) continue; } }
+          if (!all && !inside(P, x, y, z, r)) continue; const f = bu[q + 8], c = bu[q + 9]; if (n > o.from[g] && A[n - 1] + B[n - 1] === f) B[n - 1] += c; else { A[n] = f; B[n++] = c; }
+        }
       } while (g < 4) o.from[++g] = n; o.n = n; return o;
     },
     piles(C, vs) {      // every prop, tree, car and person, for every view, one after the other in one list

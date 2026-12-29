@@ -49,7 +49,7 @@ about 1.3 million triangles and 760 draws behind the car, 1.8 and 1000 in the dr
 
 webgpu only does 4 step smooth edges or none. the game uses 2 on sharp phones, so 2 gets timed too, webgl only.
 
-- nonstop: frames sent back to back with never more than two waiting, off screen. the chip stays busy, so this is what a frame really costs. use this one
+- nonstop: frames sent back to back with never more than four going at once, off screen. with fewer, webgl's slow way of saying it's done made it look 40% worse on the mac. the chip stays busy, so this is what a frame really costs. use this one
 - only one pixel drawn: what's left is triangles and shadows
 - `start.html` starts round one's three.js webgpu again and writes down when each shader was asked for and when it was ready
 - `node tools/fair.js` packs `web/pack` into `web/fair`
