@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 29, 2026
 
+- the sound got mixed. it knows what's going on now: a big explosion or wreck knocks everything else down for a second and it comes back, footsteps carry when it's quiet and get lost when it isn't, your motor settles down once you're cruising, and the radio comes up when you're flying. nothing's way louder than it should be anymore, scooters included.
+- a pile of new sounds: car alarm, backup beeper, bees, night bugs, basketball, the net, little wrecks, car doors, birds taking off, the tattoo machine, pool balls, the gator's bite and maloo's small farts. wind, fire, hydraulics, dirt bikes and swinging at nothing got redone too.
 - the loading screen has art now. maloo and moon, the gator, the church lady with the crowbar, the little guy on the big truck and a few more. they take turns, so there's something to look at while it loads.
 - maloo's farts are a real fart now, and it gets deeper when he's big. the cats and cows are real recordings too. it used to sound like a kazoo and nobody could tell it was him.
 - delivery trucks pull over now. the driver gets out in uniform, throws the box at the house, takes the picture and leaves. stand too close and it's coming at you. danile does it, and so does yourex, a new one with a terminal out on washyursister.
