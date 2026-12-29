@@ -207,8 +207,8 @@ const STRESS = (() => {
   const verdict = r => { const mid = l => { const q = l.slice().sort((x, y) => x - y); return (q[q.length / 2 - 1] + q[q.length / 2]) / 2; }, a = mid(r.on), b = mid(r.off), d = Math.abs(a - b), sure = d > 0.3 && (Math.min(...r.on) > b || Math.max(...r.on) < b) && (Math.min(...r.off) > a || Math.max(...r.off) < a); return `${NAME[r.cam]}, ${r.n}: ${sure ? "" : "too close to call. "}${a > b ? "costs" : "saves"} ${r1(d)} ms. on ${r.on.join(" ")}, off ${r.off.join(" ")}`; };
   // the rust in near.js only saves our own code time, so this one goes by that and not the whole frame. at 60 the screen would hide it
   async function rustAll() {
-    warmUp(); Object.assign(env, { frozen: true, forced: "clear", hour: 15, cloudy: 0, rain: 0, wet: 0 }); say("waiting on the last few models", 0.02); await models(); for (let i = 0; i < 50 && !(window.NEAR && NEAR.on); i++) await wait(0.2); if (!(window.NEAR && NEAR.on)) throw new Error("the rust never loaded, so there's nothing to time. the game's fine without it.");
-    const slow = { knows: () => false, start() {}, stop() {}, moved() {} }, N = 12, L = [[46, 34], [180, 200]]; out.phone = [phone()]; out.flips = [];
+    warmUp(); Object.assign(env, { frozen: true, forced: "clear", hour: 15, cloudy: 0, rain: 0, wet: 0 }); say("waiting on the last few models", 0.02); await models();
+    const slow = { ...NEAR, knows: () => false }, N = 12, L = [[46, 34], [180, 200]]; out.phone = [phone()]; out.flips = [];
     for (const [c, p] of L) { go(BACK); await crowd(c, p); await wait(1.5); await steady(); const r = { cam: BACK, on: [], off: [], fps: { on: [], off: [] } };
       for (let i = 0; i < N; i++) { const on = i % 4 === 0 || i % 4 === 3, k = on ? "on" : "off"; say(`${c} more cars, ${p} more people, rust ${k}`, (out.flips.length + i / N) / L.length); NPC.quick = on ? NEAR : slow; topUp(); const m = await measure(2, 0.5); r[k].push(m.code); r.fps[k].push(m.fps); r.n = `rust with ${m.cars} cars and ${m.people} people, our code a frame`; }
       NPC.quick = NEAR; out.flips.push(r); }

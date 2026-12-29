@@ -294,7 +294,7 @@ const MISSIONS = (() => {
         const lines = (dt, l) => { const was = m.c; m.c += dt; for (const [t, s, d = 3] of l) if (was < t && m.c >= t) HUD.toast(s, d); };
         const stand = () => { if (!guy.down) Object.assign(guy, { x: guy.home.x, y: guy.home.y, vx: 0, vy: 0, amp: 0, a: Math.atan2(car.x - guy.home.x, guy.home.y - car.y), chat: D(guy, car) < 14 ? 1 : 0 }); const l = hives.filter(h => !h.it.on && !h.it.fly).map(h => ({ x: h.it.x, y: h.it.y, z: h.it.z, r: 1.1, n: 12 })); l.push({ x: big.x, y: big.y, z: 1.2, r: 3.4, n: 60 }); BEES.idle(l); };
         // word got out. most of the traffic goes home, but nobody disappears right in front of you
-        const thin = () => { env.trafficMul = 0.15; for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i]; if (c.legs && !c.cop && !c.keep && c !== car && D(c, car) > 110 && Math.random() < 0.85) cars.splice(i, 1); } };
+        const thin = () => { env.trafficMul = 0.15; for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i]; if (c.route && !c.cop && !c.keep && c !== car && D(c, car) > 110 && Math.random() < 0.85) cars.splice(i, 1); } };
         // slower than they are and they catch up, faster and they fall back. on foot it's a run
         const swarm = dt => {
           stand(); const foot = car === player, sp = speed(car), r = v.road; m.grace = Math.max(0, m.grace - dt);

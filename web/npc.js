@@ -18,7 +18,6 @@ function makePerson(x, y, o = {}) {
 }
 
 const NPC = (() => {
-  const CAR_SPEED = [29, 24, 16, 15, 13, 12, 10, 6.5];   // m/s by road class
   const GREEN = 14, YELLOW = 3, ALLRED = 1.5, CYCLE = 2 * (GREEN + YELLOW + ALLRED);
   const TYPES = Object.keys(VEH).filter(t => VEH[t].w), TW = TYPES.reduce((s, t) => s + VEH[t].w, 0);
   const pickType = () => { let t = Math.random() * TW; for (const k of TYPES) if ((t -= VEH[k].w) <= 0) return k; return "sedan"; };
@@ -36,15 +35,15 @@ const NPC = (() => {
   const carOK = r => r.c <= 6, pedOK = r => r.c >= 2 && r.c <= 9 && r.c !== 5 && r.c !== 8 && !r.z;
   let clock = 0, ctrls = [];
   function learn(m) {      // m is boomont, or a town that just showed up
-    for (const r of m.roads) { if (r.c > 9) continue; for (let i = 0; i < r.p.length; i += 2) { const k = key(r.p[i], r.p[i + 1]); let a = junction.get(k); if (!a) junction.set(k, a = []); a.push({ r, i: i / 2 }); if (r.c <= 6) minClass.set(k, Math.min(minClass.get(k) ?? 9, r.c)); } }
+    for (const r of m.roads) { if (r.c > 9) continue; for (let i = 0; i < r.p.length; i += 2) { const k = key(r.p[i], r.p[i + 1]); let a = junction.get(k); if (!a) junction.set(k, a = []); a.push({ r, i: i / 2 }); if (r.c <= 6) minClass.set(k, Math.min(minClass.get(k) ?? 9, r.c)); } DRIVE.connect(r); }
     ctrls = MAP.ctrls || []; ctrls.forEach((c, i) => { c.off = (i * 7.3) % CYCLE; });
-    for (const [x, y, c] of m.signals || []) control.set(key(x, y), { sig: c });
-    for (const [x, y] of m.stops || []) if (!control.has(key(x, y))) control.set(key(x, y), { stop: 1 });
-    for (const [x, y] of m.crossings || []) if (!control.has(key(x, y))) control.set(key(x, y), { cross: 1 });
+    const put = (x, y, c) => { control.set(key(x, y), c); DRIVE.control(x, y, c); }; for (const [x, y, c] of m.signals || []) put(x, y, { sig: c });
+    for (const [x, y] of m.stops || []) if (!control.has(key(x, y))) put(x, y, { stop: 1 });
+    for (const [x, y] of m.crossings || []) if (!control.has(key(x, y))) put(x, y, { cross: 1 });
   }
   hooks.ready.push(() => learn(MAP)); hooks.arrive.push(learn);
   hooks.leave.push(m => {
-    const gone = new Set(m.roads); for (const l of [m.signals, m.stops, m.crossings]) for (const [x, y] of l) control.delete(key(x, y));
+    const gone = new Set(m.roads); for (const l of [m.signals, m.stops, m.crossings]) for (const [x, y] of l) { control.delete(key(x, y)); DRIVE.control(x, y); } DRIVE.forget(m.roads);
     for (const r of m.roads) for (let i = 0; i < r.p.length; i += 2) { const k = key(r.p[i], r.p[i + 1]), l = (junction.get(k) || []).filter(q => !gone.has(q.r)); minClass.delete(k); if (!l.length) { junction.delete(k); continue; } junction.set(k, l); for (const { r } of l) if (r.c <= 6) minClass.set(k, Math.min(minClass.get(k) ?? 9, r.c)); }
   });
   function axisOf(c, dx, dy) { const d = Math.abs(((Math.atan2(dy, dx) - ctrls[c].a) % Math.PI + Math.PI) % Math.PI); return d < Math.PI / 4 || d > Math.PI * 3 / 4 ? 0 : 1; }
@@ -86,8 +85,8 @@ const NPC = (() => {
   const farSpot = (x, y, m) => Math.hypot(x - camX, y - camY) > 120 || hiddenSpot(x, y, m);
   const ahash = new Map(), AC = 16;
   function rehash() { ahash.clear(); for (const list of [cars, people]) for (const a of list) { if (a.hidden) continue; const k = Math.floor(a.x / AC) * 7919 + Math.floor(a.y / AC); let c = ahash.get(k); if (!c) ahash.set(k, c = []); c.push(a); } }
-  // near.js, once its rust is here. it says when there's nobody around, so the checks below don't have to look
-  let quick = { knows: () => false, start() {}, stop() {}, moved() {} };
+  // near.js, the rust that says when there's nobody around, so the checks below don't have to look
+  let quick = NEAR;
   function near(x, y, rad) { const out = []; for (let i = Math.floor((x - rad) / AC); i <= Math.floor((x + rad) / AC); i++) for (let j = Math.floor((y - rad) / AC); j <= Math.floor((y + rad) / AC); j++) { const c = ahash.get(i * 7919 + j); if (c) out.push(...c); } return out; }
 
   function trackPoint(a) {                               // sidewalk position for a person. lane is where on the walk they like to be, plus is to their right, so people coming at each other keep to their own half. a dog walks on their right, so they leave it room
@@ -111,8 +110,8 @@ const NPC = (() => {
       const n = lastIdx(r); if (n < 1) continue;
       const i = Math.floor(Math.random() * n), d = r.o || Math.random() < 0.5 ? 1 : -1, a = makeVehicle(type || oddOne(r) || cruiser(r) || pickType(), 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random() }), at = d === 1 ? i : i + 1;
       if (!type && !env.frozen) DRIVE.oddball(a); DRIVE.start(a, r, at, d, Math.random() * segDir(r, at, d)[2]); const { x, y } = a;
-      if ((!warm && (env.camMode < 2 ? inView(x, y, 8) : Math.hypot(x - camX, y - camY) < 100)) || Math.hypot(x - camX, y - camY) > most || near(x, y, 13).some(o => !o.isPed) || cars.some(o => Math.hypot(o.x - x, o.y - y) < (o.mode === "lane" ? 13 : 8)) || (warm && Math.hypot(x - car.x, y - car.y) < 14)) continue;
-      if (!warm && !hiddenSpot(x, y, 8)) { if (--looks) continue; return; }      // looking takes a while, so only a few a turn
+      if ((!warm && (env.camMode < 2 ? inView(x, y, 8) : Math.hypot(x - camX, y - camY) < 100)) || Math.hypot(x - camX, y - camY) > most || near(x, y, 13).some(o => !o.isPed) || cars.some(o => Math.hypot(o.x - x, o.y - y) < (o.mode === "lane" ? 13 : 8)) || (warm && Math.hypot(x - car.x, y - car.y) < 14)) { NEAR.never(a); continue; }
+      if (!warm && !hiddenSpot(x, y, 8)) { NEAR.never(a); if (--looks) continue; return; }      // looking takes a while, so only a few a turn
       cars.push(a); return a;
     }
   }
@@ -141,16 +140,16 @@ const NPC = (() => {
 
   // ---------------------------------------------------------------- cars
   // how they drive is in traffic.js
-  const DRIVE = TRAFFIC({ near, options, junction, key, segDir, carOK, CAR_SPEED, control, seen, rejoin: a => rejoin(a), light: (c, dx, dy) => signalState(c, axisOf(c, dx, dy)) });
+  const DRIVE = TRAFFIC({ seen, rejoin: a => rejoin(a), light: (c, dx, dy) => signalState(c, axisOf(c, dx, dy)) });
   function laneCar(a, n, dt) { DRIVE.drive(a, n, dt); }
   // off a parking lot, right where parking.js says it is
-  function merge(a, r, i, d, t) { DRIVE.resume(a, r, i, d, t, DRIVE.lanes(r).length - 1); a.mode = "lane"; a.hop = undefined; a.back = 0; }
+  function merge(a, r, i, d, t) { DRIVE.resume(a, r, i, d, t, DRIVE.lanes(r).length - 1); a.mode = "lane"; a.hop = undefined; a.back = 0; quick.moved(a); }
   // a car that got knocked around goes back to its lane if it still can
   // going: still rolling. then it only counts if it's on the road and pointed the right way. from a stop, there has to be a clear way back to the street
   function rejoin(a, going) {
     const n = nearestRoad(a.x, a.y, going ? 14 : 24, false, 6); if (!n || !carOK(n.s.r)) return false; const s = n.s, r = s.r, dx = s.bx - s.ax, dy = s.by - s.ay, along = (Math.sin(a.a) * dx - Math.cos(a.a) * dy) / (Math.hypot(dx, dy) || 1), T = segT(a.x, a.y, s.ax, s.ay, s.bx, s.by), d = r.o || along > 0 ? 1 : -1, px = lerp(s.ax, s.bx, T), py = lerp(s.ay, s.by, T), out = Math.hypot(a.x - px, a.y - py);
     if (going ? (r.o ? along : Math.abs(along)) < 0.85 || out > r.w / 2 - a.wid / 2 : out > r.w / 2 && !clearLine([a.x, a.y], [px, py])) return false;
-    a.temper ??= 0.3; const i = d === 1 ? s.i : s.i + 1, L = segDir(r, i, d)[2], t = T * L; DRIVE.resume(a, r, i, d, Math.max(0, (d < 0 ? L - t : t) - a.len * 0.28)); a.mode = "lane"; a.hop = undefined; a.back = out > r.w / 2 ? 1 : 0; return true;
+    a.temper ??= 0.3; const i = d === 1 ? s.i : s.i + 1, L = segDir(r, i, d)[2], t = T * L; DRIVE.resume(a, r, i, d, Math.max(0, (d < 0 ? L - t : t) - a.len * 0.28)); a.mode = "lane"; a.hop = undefined; a.back = out > r.w / 2 ? 1 : 0; quick.moved(a); return true;
   }
 
   // ---------------------------------------------------------------- people
@@ -159,7 +158,7 @@ const NPC = (() => {
     const mx = a.x + dx / 2, my = a.y + dy / 2;
     for (const o of near(mx, my, 18)) { if (o.isPed) continue; const v = Math.hypot(o.vx, o.vy); if (v < 1) continue; const tx = mx - o.x, ty = my - o.y; if (Math.hypot(tx, ty) < 18 && (tx * o.vx + ty * o.vy) / v > -3) return false; } return true;
   }
-  function scare(x, y, rad, t = 5) { BRAWL.scare(x, y, rad); CROWBAR.scare(x, y, rad); TORNADO.scare(x, y, rad); CROCKPOT.scare(x, y, rad); DRAG.scare(x, y, rad); BADISONS.scare(x, y, rad); BUTTSKIN.scare(x, y, rad); TRUCKS.scare(x, y, rad); window.RESCUE?.scare(x, y, rad); for (const p of people) { if ((p.crew || p.oils || p.roll) && Math.hypot(p.x - x, p.y - y) < rad) { const k = Math.atan2(p.y - y, p.x - x); p.spook = t + 1; p.fx = Math.cos(k); p.fy = Math.sin(k); } if (!p.walk || p.down) continue; const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < rad) { const k = Math.atan2(dy, dx) + (Math.random() - 0.5); p.flee = t * (0.6 + Math.random() * 0.6); p.fx = Math.cos(k); p.fy = Math.sin(k); if (Math.random() < 0.3) SFX.scream(p); } } for (const a of cars) if (a.mode === "lane" && !a.cop && Math.hypot(a.x - x, a.y - y) < rad) a.panic = 6; }
+  function scare(x, y, rad, t = 5) { BRAWL.scare(x, y, rad); CROWBAR.scare(x, y, rad); TORNADO.scare(x, y, rad); CROCKPOT.scare(x, y, rad); DRAG.scare(x, y, rad); BADISONS.scare(x, y, rad); BUTTSKIN.scare(x, y, rad); TRUCKS.scare(x, y, rad); window.RESCUE?.scare(x, y, rad); for (const p of people) { if ((p.crew || p.oils || p.roll) && Math.hypot(p.x - x, p.y - y) < rad) { const k = Math.atan2(p.y - y, p.x - x); p.spook = t + 1; p.fx = Math.cos(k); p.fy = Math.sin(k); } if (!p.walk || p.down) continue; const dx = p.x - x, dy = p.y - y, d = Math.hypot(dx, dy); if (d < rad) { const k = Math.atan2(dy, dx) + (Math.random() - 0.5); p.flee = t * (0.6 + Math.random() * 0.6); p.fx = Math.cos(k); p.fy = Math.sin(k); if (Math.random() < 0.3) SFX.scream(p); } } for (const a of cars) if (a.mode === "lane" && !a.cop && Math.hypot(a.x - x, a.y - y) < rad) { a.panic = 6; quick.moved(a); } }
   // ---- not walking through each other
   // how close two people's middles get. somebody big takes up more room
   const room = (p, o) => 0.26 * ((p.wide || 1) + (o.wide || 1)), solid = (p, o) => o !== p && o.isPed && !o.down && !o.hidden && !o.gone && !o.aboard && !o.float && Math.abs((o.z || 0) - (p.z || 0)) < 1;
@@ -306,5 +305,5 @@ const NPC = (() => {
     for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.climb) continue; const far = gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3)); if (a.job && !a.down) { if (far) people.splice(n, 1); else { work(a, n, dt); quick.moved(a); } continue; } if (!a.walk) { if (a.job && far) people.splice(n, 1); else if (a.job && a.push) loose.push(a.push); continue; } if (far) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); quick.moved(a); }
     apart(dt); quick.stop();
   }
-  return { get quick() { return quick; }, set quick(q) { quick = q; }, lanes: DRIVE.lanes, send: DRIVE.start, reroute: DRIVE.reroute, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, farSpot, scare, rejoin, merge, errand, fetch, visit, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
+  return { get quick() { return quick; }, set quick(q) { quick = q; }, lanes: DRIVE.lanes, dug: DRIVE.dug, route: DRIVE.route, send: DRIVE.start, reroute: DRIVE.reroute, turnBack: DRIVE.turnBack, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, farSpot, scare, rejoin, merge, errand, fetch, visit, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
 })();

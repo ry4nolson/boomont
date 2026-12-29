@@ -1,5 +1,5 @@
 [package]
-name = "near"
+name = "logic"
 version = "0.1.0"
 edition = "2024"
 publish = false
@@ -8,7 +8,7 @@ publish = false
 crate-type = ["cdylib"]
 
 [profile.release]
-opt-level = 3
+opt-level = "s"      # same speed as 3 in a jam, and 9 kb less to download
 lto = "fat"
 codegen-units = 1
 panic = "abort"

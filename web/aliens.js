@@ -84,6 +84,7 @@ roughnessFactor = clamp(.22 + .26 * id + .3 * dirt * streak + .3 * seam, .1, 1.)
 
   hooks.ready.push(async () => {
     build(); if (!FOLK.on) return; const img = print();
+    while (S.state === "load") await new Promise(r => setTimeout(r, 200));      // nobody needs them before the title's up, and they're 130 kb
     on = await FOLK.add("grey", { img, skin }) && await FOLK.add("tourist", { img, skin });
   });
 
