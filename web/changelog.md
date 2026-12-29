@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 29, 2026
 
+- traffic's got a temper. the longer they sit the worse it gets: they honk, they crowd, and then they go around, over the curb if they have to. there's four kinds of drivers out there now: normal beaumont, asshole beaumont, mad max, and actual gta players. the gta players are the ones in the loud colors. stand in the road and people go around you. fire trucks and ambulances don't stop for anybody, so get out of the street.
 - every once in a while somebody lets out the wilhelm scream. you know the one.
 - the sound got mixed. it knows what's going on now: a big explosion or wreck knocks everything else down for a second and it comes back, footsteps carry when it's quiet and get lost when it isn't, your motor settles down once you're cruising, and the radio comes up when you're flying. nothing's way louder than it should be anymore, scooters included.
 - a pile of new sounds: car alarm, backup beeper, bees, night bugs, basketball, the net, little wrecks, car doors, birds taking off, the tattoo machine, pool balls, the gator's bite and maloo's small farts. wind, fire, hydraulics, dirt bikes and swinging at nothing got redone too.

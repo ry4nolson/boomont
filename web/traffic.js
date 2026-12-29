@@ -26,7 +26,7 @@ const TRAFFIC = K => {
       l.forEach((e, i) => { let k = tracks.indexOf(e.c); if (k < 0) k = tracks.push(e.c) - 1; q[i * 3] = k; q[i * 3 + 1] = e.line; q[i * 3 + 2] = e.end; }); return l.length;
     },
     shut: k => TRAINS.shut(tracks[k]) ? 1 : 0, signal: (c, dx, dy) => "gyr".indexOf(light(c, dx, dy)), horn(n, d) { SFX.horn(who[n], d); }, seen: (X, Y, m, h) => seen(X, Y, m, h) ? 1 : 0, ground: (X, Y, z) => groundAt(X, Y, z).z,
-    flee(n, fx, fy) { Object.assign(who[n], { flee: 1.2, fx, fy }); }, hits: (n, X, Y, a) => BUMP.hits(who[n], X, Y, a, 0.1) ? 1 : 0, blocked: (n, X, Y, a) => BUMP.blocked(who[n], X, Y, a) ? 1 : 0,
+    flee(n, fx, fy) { Object.assign(who[n], { flee: 1.2, fx, fy }); }, wall: (n, X, Y, a) => BUMP.wall(who[n], X, Y, a) ? 1 : 0, blocked: (n, X, Y, a) => BUMP.blocked(who[n], X, Y, a) ? 1 : 0,
     scene(n, reach) { scenes.set(who[n], BUMP.scene(who[n], reach)); }, touches: (n, X, Y, a) => scenes.get(who[n])(X, Y, a) ? 1 : 0, rejoin(n) { const a = who[n]; back(a); return rejoin(a) ? 1 : 0; },
   });
 
@@ -43,9 +43,11 @@ const TRAFFIC = K => {
   // somebody just told them where to go
   function reroute(a) { if (!a.route) return; ready(a); x().reroute(a._n); back(a); }
   function turnBack(a) { if (!a.route) return false; NEAR.moved(a, true); const k = x().turn_back(a._n); back(a); return !!k; }
-  function oddball(a) { ready(a); x().oddball(a._n); const o = NEAR.quirk(a); if (o.nuts) Object.assign(a, o); }
+  function backOff(a) { if (a.route) x().back_off(a._n); }
+  const LOUD = [0xff2fa0, 0x7dff1f, 0x8a2be2, 0xff7a00, 0x19e0d8];      // actual gta players. you can see them coming
+  function oddball(a) { ready(a); x().oddball(a._n); const o = NEAR.quirk(a); if (o.nuts) Object.assign(a, o); if (o.nuts === "gta" && !a.spec.paint) a.color = pick(LOUD); }
   // where it's headed: how far along it is, and every piece of road from a little ways back to a few blocks up. start is where each one starts, in the same meters
   function route(a) { if (!a.route) return null; const n = x().route(a._n); if (!n) return null; const q = paper(2 + n * 6), legs = []; for (let k = 2; k < 2 + n * 6; k += 6) legs.push({ r: roads[q[k]], i: q[k + 1], d: q[k + 2], lane: q[k + 3], turn: q[k + 4], start: q[k + 5] }); return { s: q[0], cur: q[1], legs }; }
   let loudT = 0; function tick(dt) { x().tick(dt); if ((loudT -= dt) < 0) { loudT = 0.2; const l = cars.filter(c => c.siren && !c.hush && !c.dead), q = paper(l.length); l.forEach((c, i) => { q[i] = NEAR.number(c); }); x().sirens(l.length); } }
-  return { oddball, drive, start, resume, reroute, turnBack, lanes, route, connect, control, forget, dug, tick };
+  return { oddball, drive, start, resume, reroute, turnBack, backOff, lanes, route, connect, control, forget, dug, tick };
 };

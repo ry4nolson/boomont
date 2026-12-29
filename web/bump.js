@@ -78,6 +78,11 @@ const BUMP = (() => {
     for (const o of NPC.near(x, y, 10)) if (o !== v && !o.isPed && Math.abs((o.z || 0) - z) < 2 && over(b, carBox(o))) return o;
     for (const [px, py] of [...corners(b), [x, y]]) { const q = house(px, py); if (q) return q; } return null;
   }
+  // same, for somebody going up over the curb. signs and mailboxes and trash cans don't count, they fall over (clip). trees, walls, light poles, parked cars and the bayou do. rust looks out for traffic
+  function wall(v, x, y, a) {
+    const b = carBox(v, x, y, a, 0.15), z = v.z || 0; for (const e of near(x, y, v.len / 2 + 1)) if (!e.soft && (e.solid || e.tree || e.hard > 2) && e.z1 > z + 0.2 && e.z0 < z + 1.2 && over(b, e)) return e;
+    for (const o of NPC.near(x, y, 10)) if (o !== v && !o.isPed && o.mode !== "lane" && Math.abs((o.z || 0) - z) < 2 && over(b, carBox(o))) return o; for (const [px, py] of [...corners(b), [x, y]]) { const q = house(px, py); if (q) return q; } return sinksAt(x, y, z) || null;
+  }
   // looks around once and hands back a quick test: would sitting there put it in something, or deeper in something it's already touching? people too
   // boxes are a hair big, and slack is how much of that hair you can use up. planning keeps more of it than rolling does
   function scene(v, reach = 0, slack = 0.03) {
@@ -180,7 +185,13 @@ const BUMP = (() => {
   const olds = new WeakMap();
   // is anybody close enough that one step could put them in each other? two meters is way more than a step
   function company(a) { if (NPC.quick.knows(a)) return NPC.quick.company(a); const r = (a.len + a.wid) / 2 + 2; for (const o of NPC.near(a.x, a.y, 11)) if (o !== a && !o.isPed && !o.gone && Math.abs((o.z || 0) - (a.z || 0)) < 4) { const d = r + (o.len + o.wid) / 2, x = o.x - a.x, y = o.y - a.y; if (x * x + y * y < d * d) return true; } return false; }
-  function clip(a) { if ((a.posts = (a.posts || 0) + 1) % 8 === 0) for (const e of near(a.x, a.y, a.len / 2)) if ((e.k === "stick" || e.o && e.o.wk && e.keep > 0.9) && over(carBox(a), e)) knock(e, a.vx, a.vy); }      // cut the corner too close
+  function clip(a) { if (a.around && a.v > 0.5) { const z = a.z || 0, b = carBox(a); for (const e of near(a.x, a.y, a.len / 2)) if (!e.solid && !e.tree && e.z1 > z + 0.15 && e.z0 < z + a.ht && over(b, e)) knock(e, a.vx, a.vy); } if ((a.posts = (a.posts || 0) + 1) % 8 === 0) for (const e of near(a.x, a.y, a.len / 2)) if ((e.k === "stick" || e.o && e.o.wk && e.keep > 0.9) && over(carBox(a), e)) knock(e, a.vx, a.vy); }      // cut the corner too close
+  // sirens and gta players don't wait on you to move, they move you. off to whichever side you're already closer to, and up the road some
+  function heave(a, by, v, T) {
+    if (!a.call && a.nuts !== "gta" || by.keep && (by.hush || by.mode !== "free") || by.mission || by.away || by.cop || by.call || by.spec.mass > a.spec.mass * 2 || a.nuts === "gta" && v > 6) return false; const fx = Math.sin(a.a), fy = -Math.cos(a.a), l = (by.x - a.x) * -fy + (by.y - a.y) * fx; if ((by.x - a.x) * fx + (by.y - a.y) * fy < -a.len * 0.4) return false;
+    const k = l < 0 ? -1 : 1, s = Math.min(1.3, Math.sqrt((a.spec.mass || 1) / (by.spec.mass || 1))) * 3.2; if (!(by.heaved > NPC.clock)) SFX.crash(by.x, by.y, 4); by.heaved = NPC.clock + 0.4; by.vx = fx * s * 0.8 - fy * k * s; by.vy = fy * s * 0.8 + fx * k * s; by.av = (by.av || 0) + k * 0.25; if (by.parked) by.parked = null;
+    if (by.mode === "lane" || by.mode === "lot") Object.assign(by, { mode: "free", slick: 0.5, idle: 0, stuck: 0, jerk: 0 }); stats.heaved++; a.v = Math.max(1.5, v * 0.8); a.vx = fx * a.v; a.vy = fy * a.v; return true;
+  }
   function hold(a, run) {
     // nobody around, so there's nothing to take back and no reason to keep a copy
     if (!a.back && !company(a)) { const d = a.dodge; run(); clip(a); if (a.back) return; if (a.dodge > 0 && !(d > 0) && !room(a)) { a.dodge = 0; a.stuck = 1.5; } if (a.mode !== "lane" || a.gone) return; if (a.ghost > 0) a.ghost -= DT; a.heldT = Math.max(0, (a.heldT || 0) - DT * 0.5); return; }
@@ -188,12 +199,13 @@ const BUMP = (() => {
     if (a.back && a.mode === "lane" && !a.gone && yard(a, was)) return; if (a.dodge > 0 && !(was.dodge > 0) && !room(a)) { a.dodge = 0; a.stuck = 1.5; } if (a.mode !== "lane" || a.gone) return; if (a.ghost > 0) a.ghost -= DT; const now = carBox(a, a.x, a.y, a.a, -0.04), then = carBox(was, was.x, was.y, was.a, -0.04); let by = null;
     if (!NPC.quick.knows(a) || NPC.quick.clash(a)) for (const o of NPC.near(a.x, a.y, 11)) { if (o === a || o.isPed || o.gone || a.ghost > 0 && o.mode === "lane" || Math.abs((o.z || 0) - a.z) > 2) continue; const b = carBox(o, o.x, o.y, o.a, -0.04), h = over(now, b); if (!h) continue; const h0 = over(then, b); if (!h0 || h[2] > h0[2] + 0.0005) { by = o; break; } }
     if (!by) { a.heldT = Math.max(0, (a.heldT || 0) - DT * 0.5); return; }
-    const v = Math.hypot(was.vx, was.vy), T = (a.heldT || 0) + DT; Object.assign(a, was, { heldT: T, brake: 1 }); NPC.quick.undo(a);
+    const v = Math.hypot(was.vx, was.vy), T = (a.heldT || 0) + DT; Object.assign(a, was, { heldT: T, brake: 1 }); NPC.quick.undo(a); if (heave(a, by, v, T)) return;
     if ((by.mode !== "lane" && by.mode !== "lot" || (a.nuts || by.nuts) && Math.hypot(was.vx - by.vx, was.vy - by.vy) > 3) && v > 4) { a.mode = "free"; a.slick = 0.6; a.idle = a.stuck = a.jerk = 0; return; }      // too fast to stop. that's a wreck, let the crash code have it
     a.v = a.vx = a.vy = 0; if (by.mode !== "lane") { if (T > (by.mode === "lot" ? 9 : 1) + (1 - a.temper) * 1.5) { a.heldT = 0; if (by !== car && unseen(a)) a.gone = 1; else NPC.turnBack(a); } return; }      // it's not going to move, so go around or go home. never through
-    if ((T > 4 && (by.heldT > 1 || by.stuck > 2.5) && (a.id > by.id || NPC.quick.behind(by, a)) || T > (a.call ? 3 : 24))) { a.heldT = 0; if (unseen(a)) a.gone = 1; else { a.ghost = 1.5; stats.ghost++; } }      // locked up for good. one of them has to give
+    if (a.around && !a.call && T > 1.5 && T - DT <= 1.5) return NPC.backOff(a);
+    if ((T > 4 && (by.heldT > 1 || by.stuck > 2.5) && (a.id > by.id || NPC.quick.behind(by, a)) || T > (a.call ? 3 : 12))) { a.heldT = 0; if (unseen(a)) a.gone = 1; else { a.ghost = 1.5; stats.ghost++; } }      // locked up for good. one of them has to give
   }
-  let DT = 1 / 120; const stats = { ghost: 0, freed: 0 };
+  let DT = 1 / 120; const stats = { ghost: 0, freed: 0, heaved: 0 };
 
   // would it be sitting in the wall of an overpass?
   const railed = (v, x, y) => query(x, y, x, y, "segs").some(s => s.r.z && railWalls(s).some(w => v.z + 0.25 < Math.max(w.t0, w.t1) && v.z + v.ht > Math.min(w.b0, w.b1) && over(carBox(v, x, y), w)));
@@ -201,5 +213,5 @@ const BUMP = (() => {
   function open(v, r0 = 1) { for (let r = r0; r < 30; r += 1) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = v.x + Math.cos(a) * r, y = v.y + Math.sin(a) * r; if (!hits(v, x, y, v.a, 0.1) && !inWater(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1 && !railed(v, x, y)) return [x, y]; } return null; }
 
   hooks.step.push(dt => { DT = dt; step(dt); });
-  return { carBox, pokes, over, round, corners, inside, learn, near, hits, scene, blocked, house, index, clear, addProp, put, take, knock, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };
+  return { carBox, pokes, over, round, corners, inside, learn, near, hits, wall, scene, blocked, house, index, clear, addProp, put, take, knock, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };
 })();
