@@ -30,6 +30,7 @@ run these on your own machine before you send it. github's copy is only there to
 | roads, a town, core.js | `node tools/drivecheck.js` | 0 bad spots |
 | towns.js, or anything that gets built once out of the map | `node tools/towncheck.js` | no line says BAD |
 | traffic | `node tools/trafficcheck.js` | nothing spinning, overlapping or stuck |
+| npc.js, bump.js, traffic.js, rust/near | `node tools/nearcheck.js` | all good |
 | parking, or getting in and out of cars | `node tools/parkcheck.js` | they leave, they park, the doors work |
 | driving, guard rails, groundAt | `node tools/railcheck.js` | no line says BAD |
 | the slab, or its spokes | `node tools/slabcheck.js` | no line says BAD |
