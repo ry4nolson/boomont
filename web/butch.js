@@ -1,18 +1,17 @@
-// the butch llamas football center, off the interstate across from fraud park. the llamas play the alpacas in there all day long and they've got all their own rules.
+// the butch llamas football center, off i-10 across from fraud park. the llamas play the alpacas in there all day long and they've got all their own rules.
 // drive or run it into an end zone and it counts. nothing can hurt them, they get up. every joke's on the llamas.
 // the real one's up i-10 past the edge of the map, so where this one sits is a guess.
 "use strict";
 const BUTCH = (() => {
   const NAME = "butch llamas football center", { write, sign, mold, UP } = LETTERING, HALF = Math.PI / 2, YD = 0.9144;
   // u is east, n is north, from the fifty yard line
-  const C = { x: -3835, y: -2560 }, at = (u, n) => ({ x: C.x + u, y: C.y - n }), rel = p => [p.x - C.x, C.y - p.y], L = 50 * YD, E = 60 * YD, W = 26.65 * YD, GATE = [-3643.1, -2431.3], STATUE = at(0, -71), BOARD = { u: 69, w: 17, h: 8.5, y: 5 };
+  const C = { x: -2250, y: 2800 }, at = (u, n) => ({ x: C.x + u, y: C.y - n }), rel = p => [p.x - C.x, C.y - p.y], L = 50 * YD, E = 60 * YD, W = 26.65 * YD, GATE = [-2111.6, 2914.2], STATUE = at(0, -71), BOARD = { u: 69, w: 17, h: 8.5, y: 5 };
   const PURPLE = [0.2, 0.07, 0.36], GOLD = [1, 0.72, 0.1], LIT = [3.4, 2.2, 0.2], WHT = [0.95, 0.94, 0.9], CON = [0.72, 0.71, 0.68], ST = [0.55, 0.57, 0.6], BK = [0.05, 0.055, 0.06], TEAL = [0.05, 0.4, 0.42], dim = (c, k) => c.map(v => v * k);
   const R = (a, b, c, d) => [[a, d], [b, d], [b, c], [a, c]].flatMap(([u, n]) => { const p = at(u, n); return [p.x, p.y]; }), dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-  // ---------------------------------------------------------------- before the map gets indexed. a road clear across from the feeder to south major, with the lot on it
+  // ---------------------------------------------------------------- before the map gets indexed. a road all the way around it, off the end of convenience fee road (tools/fraud.py), with the lot on it
   function build(map) {
-    const feed = map.roads.find(r => r.p[0] === -3360.6 && r.p[1] === -2754.8), i = feed.p.indexOf(-3675.7); feed.p.splice(i, 0, ...GATE); const major = map.roads.find(r => r.p[0] === -4113.1 && r.p[1] === -2371.1), side = [-4117.7, -2436.4]; major.p.splice(2, 0, ...side);
-    map.roads.push({ c: 7, w: 8, k: 14408406, x: "butch", p: [...GATE, -3690, -2440, -3738, -2446, -3835, -2446, -3935, -2446, -4030, -2440, ...side] }, { c: 7, w: 6, k: 14408406, x: "butch", p: [-3835, -2446, -3835, -2482] });
+    const { x, y } = C, S = y + 114, W0 = x - 136, E0 = GATE[0]; map.roads.push({ c: 7, w: 8, k: 14408406, x: "butch", p: [...GATE, E0 - 12, S + 6, E0 - 26, S, x, S, W0 + 20, S, W0 + 6, S - 6, W0, S - 20, W0, y, W0, y - 66, W0 + 6, y - 80, W0 + 20, y - 86, x, y - 86, E0 - 20, y - 86, E0 - 6, y - 80, E0, y - 66, E0, y, ...GATE] }, { c: 7, w: 6, k: 14408406, x: "butch", p: [x, S, x, y + 78] });
     map.buildings.push({ p: R(-52, 52, 33, 56), h: 13, t: 2, lm: "butch stands" }, { p: R(-52, 52, -56, -33), h: 13, t: 2, lm: "butch stands" }, { p: R(-102, -74, -15, 15), h: 6.5, t: 2, lm: "butch house" });
     map.areas.push({ k: "pad", own: 1, p: R(-74, 80, -33, 33) }, { k: "pad", own: 1, p: R(-74, 80, -78, -56) }, { k: "pad", own: 1, p: R(-74, -52, -56, -33) }, { k: "pad", own: 1, p: R(52, 80, -56, -33) }, { k: "lot", own: 1, p: R(-86, -8, -153, -119) }, { k: "lot", own: 1, p: R(8, 86, -153, -119) }, { k: "lot", own: 1, p: R(-86, -8, -109, -82) }, { k: "lot", own: 1, p: R(8, 86, -109, -82) }, { k: "clear", own: 1, p: R(-108, 92, -158, 66) });
   }

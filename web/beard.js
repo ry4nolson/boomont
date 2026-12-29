@@ -6,7 +6,7 @@
 const BEARD = (() => {
   const S = GAME.S, el = i => document.getElementById(i), ORANGE = "#f39f41", INK = "#0b0b0c", SHOP = "https://www.texasbeardcompany.com/?utm_source=boomont";
   // ---------------------------------------------------------------- the billboards. where, and which way the road goes there
-  const AT = [[-451, -551, -0.019], [-3468, -2515, -0.853], [-1344, 966, 1.458], [105, 2471, -0.161], [-1468, -1844, -2.683]], W = 12, H = 6, UP = 7.5;
+  const AT = [[-451, -551, -0.019], [-2440, 3127, 0.07], [-1344, 966, 1.458], [105, 2471, -0.161], [-1468, -1844, -2.683]], W = 12, H = 6, UP = 7.5;
   let logo = null, art = null, map = null;
   const line = (g, t, x, y, f, max, col = INK) => { const F = k => `800 ${k}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.font = F(f); const w = g.measureText(t).width; if (w > max) g.font = F(f * max / w); g.fillStyle = col; g.fillText(t, x, y); };
   // the logo in one color, w wide. top is how much of it, from the top down. a quarter's only the mustache

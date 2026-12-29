@@ -6,8 +6,8 @@ const el = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimi
 const M = Object.create(Math); for (const k of Object.getOwnPropertyNames(Math)) M[k] = Math[k]; M.random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
 const box = { console, performance, Math: M, addEventListener() {}, localStorage: { getItem: () => null, setItem() {} }, navigator: {}, document: el(), location: { search: "", hash: "" }, matchMedia: () => ({ matches: false }), innerWidth: 1400, innerHeight: 900, THREE: el(), GAME: { eject() {} }, SFX: el(), R3: el(), HUD: el(), WORLD: { near: () => [] }, UNDER: { k: 0, up: () => 0 } };
 box.GUESTS = { cast: p => p }; box.RANGE = { on: false, under: () => false }; box.window = box.self = box; vm.createContext(box); const run = (s, f) => vm.runInContext(s, box, { filename: f }), load = f => run(fs.readFileSync(path.join(web, f), "utf8"), f);
-["names.js", "core.js", "models.js"].forEach(load); run("const streetName = n => n; let camX = 0, camY = 0, scale = 5, camYaw = 0, car = {}, player = {}; const env = { hour: 14, rain: 0, camMode: 0 };"); ["bump.js", "works.js", "traffic.js", "npc.js", "guide.js"].forEach(load);
-box.__m = require("./towns.js")(web, box); run("prepare(__m); for (const f of hooks.ready) f();");
+["names.js", "core.js", "models.js"].forEach(load); run("const streetName = n => n; let camX = 0, camY = 0, scale = 5, camYaw = 0, car = {}, player = {}; const env = { hour: 14, rain: 0, camMode: 0 };"); ["bump.js", "works.js", "near.js", "traffic.js", "npc.js", "guide.js"].forEach(load);
+box.__m = require("./towns.js")(web, box); run("NEAR").wake(fs.readFileSync(path.join(web, "logic.wasm"))); run("prepare(__m); for (const f of hooks.ready) f();");
 const W = run("WORKS"), dt = 1 / 60; let bad = 0; if (W.ZONES.length < 5) { console.log("only found", W.ZONES.length, "zones"); bad++; }
 const only = process.argv.slice(2).filter(a => !/^\d+$/.test(a)), kind = z => z.fast ? "interstate" : z.n ? "street" : "block";
 if (!only.length || W.ZONES.some(z => kind(z) === only[0])) {      // a process per core, a handful of zones each

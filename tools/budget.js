@@ -77,7 +77,7 @@ async function visit([job, jobs, dice, at]) {
 }
 async function measure(web) {
   const sizes = {};
-  const srv = http.createServer((q, r) => fs.readFile(path.join(web, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")), (e, b) => { if (e) { r.writeHead(404); return r.end(); } const ext = path.extname(q.url.split("?")[0]) || ".html"; sizes[q.url.split("?")[0]] = /js|json|html|css/.test(ext) ? zlib.gzipSync(b, { level: 5 }).length : b.length; r.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream" }); r.end(b); })).listen(0);
+  const srv = http.createServer((q, r) => fs.readFile(path.join(web, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")), (e, b) => { if (e) { r.writeHead(404); return r.end(); } const ext = path.extname(q.url.split("?")[0]) || ".html"; sizes[q.url.split("?")[0]] = /js|json|html|css|wasm/.test(ext) ? zlib.gzipSync(b, { level: 5 }).length : b.length; r.writeHead(200, { "content-type": TYPES[ext] || "application/octet-stream" }); r.end(b); })).listen(0);
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), errors = [];
   try {
     const open = async () => {
