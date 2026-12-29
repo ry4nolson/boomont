@@ -174,7 +174,7 @@ const BUMP = (() => {
     const b = carBox(a), z = a.z || 0; for (const e of near(a.x, a.y, a.len / 2 + 0.3)) { if (e.z1 < z + 0.15 || e.z0 > z + a.ht || !over(b, e)) continue; if (!e.solid) { knock(e, a.vx, a.vy); continue; } return quit(a, was); }
     for (const [x, y] of corners(b)) if (house(x, y)) return quit(a, was); return false;
   }
-  function quit(a, was) { Object.assign(a, was, { mode: "free", back: 0, v: 0, vx: 0, vy: 0, av: 0 }); GAME.eject(a); return true; }
+  function quit(a, was) { Object.assign(a, was, { mode: "free", back: 0, v: 0, vx: 0, vy: 0, av: 0 }); NPC.quick.undo(a); GAME.eject(a); return true; }
   // runs a traffic car's own driving, then takes the step back if it ended up inside somebody. cars have so many fields that { ...a } takes over twice as long as the loop, and this is every car, every step.
   // each car keeps one copy to write over. making a new one every time cost more than the driving
   const olds = new WeakMap();
@@ -184,14 +184,14 @@ const BUMP = (() => {
   function hold(a, run) {
     // nobody around, so there's nothing to take back and no reason to keep a copy
     if (!a.back && !company(a)) { const d = a.dodge; run(); clip(a); if (a.back) return; if (a.dodge > 0 && !(d > 0) && !room(a)) { a.dodge = 0; a.stuck = 1.5; } if (a.mode !== "lane" || a.gone) return; if (a.ghost > 0) a.ghost -= DT; a.heldT = Math.max(0, (a.heldT || 0) - DT * 0.5); return; }
-    let was = olds.get(a); if (!was) olds.set(a, was = {}); for (const k in a) was[k] = a[k]; run(); clip(a);
+    let was = olds.get(a); if (!was) olds.set(a, was = {}); for (const k in a) was[k] = a[k]; NPC.quick.keep(a); run(); clip(a);
     if (a.back && a.mode === "lane" && !a.gone && yard(a, was)) return; if (a.dodge > 0 && !(was.dodge > 0) && !room(a)) { a.dodge = 0; a.stuck = 1.5; } if (a.mode !== "lane" || a.gone) return; if (a.ghost > 0) a.ghost -= DT; const now = carBox(a, a.x, a.y, a.a, -0.04), then = carBox(was, was.x, was.y, was.a, -0.04); let by = null;
     if (!NPC.quick.knows(a) || NPC.quick.clash(a)) for (const o of NPC.near(a.x, a.y, 11)) { if (o === a || o.isPed || o.gone || a.ghost > 0 && o.mode === "lane" || Math.abs((o.z || 0) - a.z) > 2) continue; const b = carBox(o, o.x, o.y, o.a, -0.04), h = over(now, b); if (!h) continue; const h0 = over(then, b); if (!h0 || h[2] > h0[2] + 0.0005) { by = o; break; } }
     if (!by) { a.heldT = Math.max(0, (a.heldT || 0) - DT * 0.5); return; }
-    const v = Math.hypot(was.vx, was.vy), T = (a.heldT || 0) + DT; Object.assign(a, was, { heldT: T, brake: 1 });
+    const v = Math.hypot(was.vx, was.vy), T = (a.heldT || 0) + DT; Object.assign(a, was, { heldT: T, brake: 1 }); NPC.quick.undo(a);
     if ((by.mode !== "lane" && by.mode !== "lot" || (a.nuts || by.nuts) && Math.hypot(was.vx - by.vx, was.vy - by.vy) > 3) && v > 4) { a.mode = "free"; a.slick = 0.6; a.idle = a.stuck = a.jerk = 0; return; }      // too fast to stop. that's a wreck, let the crash code have it
     a.v = a.vx = a.vy = 0; if (by.mode !== "lane") { if (T > (by.mode === "lot" ? 9 : 1) + (1 - a.temper) * 1.5) { a.heldT = 0; if (by !== car && unseen(a)) a.gone = 1; else NPC.turnBack(a); } return; }      // it's not going to move, so go around or go home. never through
-    if ((T > 4 && (by.heldT > 1 || by.stuck > 2.5) && (a.id > by.id || by.lead && by.lead.who === a) || T > (a.call ? 3 : 24))) { a.heldT = 0; if (unseen(a)) a.gone = 1; else { a.ghost = 1.5; stats.ghost++; } }      // locked up for good. one of them has to give
+    if ((T > 4 && (by.heldT > 1 || by.stuck > 2.5) && (a.id > by.id || NPC.quick.behind(by, a)) || T > (a.call ? 3 : 24))) { a.heldT = 0; if (unseen(a)) a.gone = 1; else { a.ghost = 1.5; stats.ghost++; } }      // locked up for good. one of them has to give
   }
   let DT = 1 / 120; const stats = { ghost: 0, freed: 0 };
 

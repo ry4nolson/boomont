@@ -158,7 +158,8 @@ const ROLL = `vec3 roll(vec3 q) { float w = iMo.y > 50. && whl.w > .5 ? 0. : iMo
 `;
 const CUT = {};      // only ?stress=flip touches this. it leaves a piece out of every shader to see what the piece costs
 function patch(mat, o = {}, own = null) {
-  mat.customProgramCacheKey = () => JSON.stringify(o) + (CUT.nigh ? "a" : "") + (CUT.bad ? "b" : "");
+  const kind = o.ground || o.road ? "street" : o.veh || o.folk || o.ped ? "things" : o.leaf ? "leaves" : "walls"; mat.holes = !!(o.fade || o.up);
+  mat.customProgramCacheKey = () => JSON.stringify(o) + (CUT.nigh ? "a" : "") + (CUT.bad ? "b" : "") + (CUT.fade && (o.fade || o.up) ? "f" : "") + (CUT.plain === kind ? "p" : "");
   const mask = o.mask || null; if (o.mask) o = Object.assign({}, o, { mask: 1 });
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, own); if (mask) sh.uniforms.uMask = { value: mask };
@@ -198,14 +199,14 @@ vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd.xy; vRi = rd.zw;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") +
       (o.prop ? "varying vec4 vWear; varying vec3 vLP;\n" : "") + (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : "") + (o.dye ? "varying vec3 vTop, vLeg;\n" : ""));
-    f = f.replace("#include <lights_fragment_begin>", CUT.nigh ? THREE.ShaderChunk.lights_fragment_begin : SHADE).replace("#include <envmap_physical_pars_fragment>", BOUNCE); if (o.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
+    f = f.replace("#include <lights_fragment_begin>", CUT.nigh ? THREE.ShaderChunk.lights_fragment_begin : SHADE).replace("#include <envmap_physical_pars_fragment>", BOUNCE); if (CUT.plain === kind) f = f.replace("#include <clipping_planes_fragment>", "#include <clipping_planes_fragment>\ngl_FragColor = vec4(.2, .2, .2, 1.); return;"); if (o.fade && !CUT.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 if (vWP.y > uFocus.y + 2.3) {
   vec3 D = uFocus - uCam; float t = clamp(dot(vWP - uCam, D) / dot(D, D), 0., 1.);
   float d = length(vWP - uCam - D * t), r = uFadeR * (.35 + .65 * t);
   float b = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   if (d < r && b > smoothstep(r * .45, r, d) * .9 + .06) discard;
 }${o.leaf ? "\nif (uNear > 0.) { float d = length(vWP - uCam); if (d < uNear && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(uNear * .45, uNear, d) * .9 + .04) discard; }" : ""}`);
-    if (o.up) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${HOLE}`);      // bridges. see under.js
+    if (o.up && !CUT.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${HOLE}`);      // bridges. see under.js
     // ---------------------------------------------------------------- color
     let col = "";
     if (o.ground) col = `

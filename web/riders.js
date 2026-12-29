@@ -95,7 +95,7 @@ const RIDERS = (() => {
       const far = p.l.every(v => Math.hypot(v.x - car.x, v.y - car.y) > 430); if (far && p.l.every(v => NPC.hiddenSpot(v.x, v.y, 6))) { for (const v of p.l) { const i = cars.indexOf(v); if (i >= 0) cars.splice(i, 1); } packs.splice(n, 1); continue; }
       if (p.l[0] !== p.lead) { p.lead = p.l[0]; p.l.forEach((v, i) => { v.slot = i; }); const L = p.lead; if (L.trip === "tail") { L.trip = null; if (!NPC.rejoin(L, true)) NPC.rejoin(L); } }
       const L = p.lead, C = p.crumbs, e = C[C.length - 1], sp = Math.hypot(L.vx, L.vy); if (!e || Math.hypot(L.x - e[0], L.y - e[1]) > 1) { C.push([L.x, L.y, L.z, sp]); if (C.length > 170) { C.splice(0, 20); p.cut += 20; } } p.wide += ((L.trip ? 1.7 : p.kin.wide) - p.wide) * Math.min(1, dt * 0.6);
-      if (L.mode === "lane" && (p.trip -= dt) < 0) { p.trip = 0.7; if (sp > 4 && !L.inside && !L.around && !L.flip && Math.hypot(L.x - car.x, L.y - car.y) < 320) { const T = plan(L); if (T) { L.mode = "free"; L.trip = T; L.idle = 0; L.speedF = sp; L.stopS = undefined; L.still = 0; } } }
+      if (L.mode === "lane" && (p.trip -= dt) < 0) { p.trip = 0.7; if (sp > 4 && !L.inside && !L.around && !L.flip && Math.hypot(L.x - car.x, L.y - car.y) < 320) { const T = plan(L); if (T) { L.mode = "free"; L.trip = T; L.idle = 0; L.speedF = sp; L.still = 0; } } }
       // showing off
       if (p.kin.pop && (p.pop -= dt) < 0) { p.pop = rand(3, 9); const v = pick(p.l), s = Math.hypot(v.vx, v.vy); if (s > 6 && s < 21 && Math.abs(v.av || 0) < 0.12 && !(v.trip && v.trip.P && v.trip.V[v.trip.i] < 12)) v.pop = rand(1.6, 5); }
     }

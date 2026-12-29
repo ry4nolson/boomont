@@ -54,18 +54,10 @@ const WORKS = (() => {
     z.neck = L.map((l, k) => k < z.first || k > z.last ? null : z.a + z.taper * clamp((l + S * 1.3 - z.edge) / (z.line - z.edge), 0, 1)); z.wide = Math.abs(z.edge - z.line);
     lay(z); if (z.items.some(q => q.z < 1 && TRAINS.over(q.x, q.y, 5))) return;      // not on the train tracks. even they know better
     z.bb = [1e9, 1e9, -1e9, -1e9]; for (const q of z.items) { z.bb[0] = Math.min(z.bb[0], q.x); z.bb[1] = Math.min(z.bb[1], q.y); z.bb[2] = Math.max(z.bb[2], q.x); z.bb[3] = Math.max(z.bb[3], q.y); }
-    (r._wk = r._wk || []).push(z); list.push(z);
+    (r._wk = r._wk || []).push(z); list.push(z); NPC.dug(r, z);
   }
 
   // ---------------------------------------------------------------- what drivers want to know
-  // the next work zone on somebody's route, within look meters of their bumper. shut: they're in a lane that ends. at: how far down their line it ends
-  function ahead(L, cur, start, s, look) {
-    for (let j = cur; j < L.length && start[j] - s < look; j++) {
-      const l = L[j]; if (l.r._wk) { const u0 = from(l); for (const z of l.r._wk) if (z.d === l.d && z.c > u0 && z.a < u0 + l.L) { const k = z.neck[l.lane], s0 = start[j] - u0; if (s0 + z.c > s && s0 + (k ?? z.a) - s < look) return { z, shut: k !== null, at: s0 + (k ?? z.a), end: s0 + z.c }; } }
-      if (l.turn) break;
-    } return null;
-  }
-  const from = l => { const D = l.r._wu; return l.d > 0 ? D[l.i] : D[D.length - 1] - D[l.i]; };      // where a leg starts, in the same meters
   // the closest thing to off that isn't behind a barrel. for lines that get laid down a lane
   function open(r, d, x, y, off, pad = 25) { if (!r._wk) return off; const u = along(r, d, x, y); for (const z of r._wk) if (z.d === d && u > z.a - pad && u < z.c + 8) { const k = z.keep; if (z.side > 0 ? off > k : off < k) return k; } return off; }
   // spots along one piece of road where the answer to that changes
@@ -183,5 +175,5 @@ const WORKS = (() => {
     },
   };
   Object.assign(window.YARD_BUILD || {}, BUILD);
-  return { TOOLS: { C, STEEL, CAT, beam, track, hood }, ZONES: list, KINDS: Object.keys(BUILD), MANY: "wbarrel", ahead, from, open, cuts, along, at, place, pave, work };
+  return { TOOLS: { C, STEEL, CAT, beam, track, hood }, ZONES: list, KINDS: Object.keys(BUILD), MANY: "wbarrel", open, cuts, along, at, place, pave, work };
 })();

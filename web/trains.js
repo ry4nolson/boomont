@@ -116,11 +116,6 @@ const TRAINS = (() => {
       const s = lerp(P.S[i], P.S[i + 1], t), d = v > u ? 1 : -1, q = c.sides.find(q => q.d === d) || c.sides[0], g = q ? q.g : 5; out.push({ c, line: s - g - 1, end: s + Math.min(g, 3.2 / Math.max(0.3, c.sin) + c.w * 0.3) }); break;
     } } return out.sort((a, b) => a.line - b.line);
   }
-  // how far a car can go before it has to wait. sf is its front bumper. already on the tracks, it keeps going. no room on the other side, it doesn't start.
-  // red is where a red light just past the tracks has it stopping, if there is one
-  function hold(a, sf, look, red) {
-    const l = a.path.rail; if (!l) return Infinity; for (const q of l) { if (q.end < sf - a.len || sf > q.line + 0.8) continue; if (q.line > sf + look) break; const d = q.line - sf; if (shut(q.c) && a.v * a.v / 12 < d + 1.5) return q.line; const o = a.lead; if (o && o.vel < 1.2 && o.s > q.line && o.s < q.end + a.len + 1.5) return q.line; if (red > q.line && red < q.end + a.len + 1) return q.line; } return Infinity;
-  }
   // people stand there too
   function waits(a, fx, fy) { for (const c of nearby(a.x, a.y)) { const dx = a.x - c.x, dy = a.y - c.y, d = dx * -c.ry + dy * c.rx, g = fx * -c.ry + fy * c.rx; if (Math.abs(d) > 5.5 || Math.abs(d) < 2.7 || d * g > -0.1 || Math.abs(dx * c.rx + dy * c.ry) > c.w / 2 / Math.max(0.35, c.sin) + 7) continue; if (shut(c)) return true; } return false; }
 
@@ -284,5 +279,5 @@ const TRAINS = (() => {
   function clean(c) { const off = q => (q.z || 0) < TOP && over(q.x, q.y, 3); for (const q of c.props) if (off(q) && q.k !== "powerpole") { q.off = 1; if (/lamp/.test(q.k)) c.lamps = c.lamps.filter(l => Math.hypot(l.x - q.x, l.y - q.y) > 2.6); } c.props = c.props.filter(q => !q.off); c.trees = c.trees.filter(q => !over(q.x, q.y, 4)); }
   // for the maps: every train as a line
   function lines() { const t = now(); return running(t).map(([T, h]) => { const p = []; for (let s = Math.min(h, LEN); s > Math.max(0, h - T.len); s -= 24) { const q = at(s); p.push(q.x, q.y); } const q = at(Math.max(0, h - T.len)); p.push(q.x, q.y); return p; }).filter(p => p.length > 3); }
-  return { KINDS: Object.keys(BUILD), build, crossings, shut, marks, hold, waits, over, beside, clean, step, show, place, raise, onLine, lines, around, at, train, head, running, now, get len() { return LEN; }, SPEED, EVERY };
+  return { KINDS: Object.keys(BUILD), build, crossings, shut, marks, waits, over, beside, clean, step, show, place, raise, onLine, lines, around, at, train, head, running, now, get len() { return LEN; }, SPEED, EVERY };
 })();

@@ -211,11 +211,11 @@ plain scripts, loaded in this order, all in `web/`:
 - `sky.js` the real sunset and the real weather
 - `render3d.js` lights, camera, weather, particles, the frame itself
 - `bulbs.js` finds where every car's lights are, off the car itself
-- `traffic.js` how traffic drives: routes, lanes, corners, right of way
+- `traffic.js` hands traffic over to the rust, which does the driving. `rust/logic` is routes, lanes, corners, right of way
 - `parking.js` pulling out of parking lots and into them
 - `doors.js` car doors, and climbing in and out
 - `npc.js` people, and what shows up on the road and when
-- `near.js` who's near who, in rust. see "the rust part"
+- `near.js` loads the rust and tells it where everybody is. see "the rust part"
 - `game.js` driving, walking, guns, cops, shops
 - `bikes.js` dirt bikes, quads, motorcycles, and whoever's sitting on one. `riders.js` is where they ride
 - `detour.js` the gps that keeps sending you down pinch-my-ass
@@ -379,6 +379,8 @@ the scenes are a list at the bottom of `web/movie.js`: a few spots to drive thro
 
 `?stress=flip` is for one question: what does this one thing cost. it turns it on and off right after each other, four times each, and says the difference. use it for anything under 8 ms, the lab can't see that small. about two minutes. add yours to the list in `flipAll` (stress.js), and take it out once you've got your answer. far versions of things, cheap far pixels and the glow all came out under half a millisecond on ryan's phone. to time a piece of a shader, leave it out when `CUT` says so, like `nigh` does in shaders.js.
 
+`?stress=chip` is what the graphics chip spends its time on. it holds everything still, leaves one thing out at a time (no pixels, no shadows, plain gray streets, no trees and so on), and asks for a pixel back after every frame, so the wait is the chip and not our code. it says both. three or four minutes, and it works on anything, so it's the one to send somebody with a phone you don't have. to try an idea, add a line to `ALL` in `chipAll` and a switch to `thrift` in render3d.js.
+
 `?stress=rust` flips the rust in near.js the same way, in normal traffic and in a jam, and goes by how long our own code takes. about a minute and a half.
 
 `?stress=room` finds out how much memory a phone has. it piles up 64 mb of pictures at a time till the page dies. it's supposed to crash. open the same link again and it says how far it got.
@@ -398,6 +400,8 @@ node tools/budget.js
 under 100 triangles gets skipped, it's not worth it. so do leaves, because they're cut out of a picture (plants.js has a near and a far one). if you've got something like that, make your own far version and set `whole` on the pile. type `LOD.on = false` in the console to see everything full size. `tools/budget.js` fails if there's a pile of something out there that didn't go through `inst`.
 
 **cheap from far away.** pixels cost a phone more than anything else, so shaders get the same deal. `keen(vWP)` in `shaders.js` is 1 up close and fades to 0 far off, and how far that is goes with the graphics level. rooms behind windows, potholes, patches and the careful half of the shade all check it first. if you add something every pixel pays for, put it behind that. the sky gets drawn last, so you only pay for the sky you can see.
+
+**don't write down what nobody reads.** a phone's chip draws in little squares on its own fast memory, and copying a square out to the regular memory is slow. three.js copies out how far away every pixel is, every frame, and only contact shadows ever look at that, which phones don't get. so `thrift` in render3d.js skips it, and `toss` tells the chip it can drop what's left. if you add something that reads `hdr.depthTexture`, it has to be on a level with `occ`, or there's nothing in there. the shadow picture's 16 bits deep instead of 24, which is still a centimeter.
 
 **an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time.
 
@@ -510,7 +514,7 @@ the potholes and cracks don't change how anything drives. the curbs on the big r
 
 `kerb()` in world.js pours the curbs in short pieces. some are chipped, sunk or missing, and they drop at driveways. mlk's are perfect.
 
-`r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`lanes` in traffic.js). signals lie on their side, red on the left.
+`r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`lanes` in roads.rs). signals lie on their side, red on the left.
 
 where two streets cross, only one gets drawn. two at the same height makes the graphics chip flip between them every frame, and the corner flickers. `beats` in world.js picks who's on top (bigger road first, then the wider street), and `lay` cuts everybody else out around it. bridges are left alone. anything new that's flat and sits at road height should go through `lay` too.
 
@@ -543,19 +547,21 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 ## how traffic drives
 
-`web/traffic.js`. each car plans a few blocks ahead, turns that into one line down real lanes with a curve through every corner (`build`), and steers along it. nothing sets a car's position or heading directly. it only gets a steering angle and a speed, so it can't slide sideways or spin in place.
+it's in rust, in `rust/logic/src`: `roads.rs` is the streets, `legs.rs` picks the way, `path.rs` draws the line, `drive.rs` is who goes first and what they're thinking, `wheel.rs` is the hands and feet, `stuck.rs` gets them out of trouble. `web/traffic.js` is the thin part in between. change any of the rust and you have to run `tools/logic.sh`, or nothing happens. see "the rust part".
+
+each car plans a few blocks ahead, turns that into one line down real lanes with a curve through every corner (`build`), and steers along it. nothing sets a car's position or heading directly. it only gets a steering angle and a speed, so it can't slide sideways or spin in place.
 
 - speed comes from the line. every point knows how fast you can be going there and still make the next bend.
-- `leader` is whatever's in front, car or person, and `drive` keeps a gap to it that grows with speed.
+- `leader` is whatever's in front, car or person, and `step` in wheel.rs keeps a gap to it that grows with speed.
 - `marks` and `rules` are lights, stop signs and bigger roads. `conflict` compares two cars' lines at a junction and `rank` says who goes first. lefts wait for oncoming, right on red after a stop.
 - `lanework` gets over before a turn, or around somebody slow. `pass` goes around a wreck or a parked car.
 - nobody shows up or leaves while you're looking. `hiddenSpot` in npc.js asks the real camera, buildings included, so use it for anything you add or take away. somebody who stands in one spot asks `farSpot` instead: over 120 meters off is fine too. with `hiddenSpot` alone, a long straight road never hides them, so you'd drive right by and they'd show up behind you. way down the road, where there's nowhere to hide, cars grow in over a second or two (`a.show` and `edge` in render3d.js).
 - everybody keeps right. one lane each way, they stay over by the curb. two or more, the left lane is for getting by somebody or turning left (`lanework`).
 - there's always a delivery van working the neighborhood you're in, if it's got houses. `another` in danile.js brings one in where you can't see it.
-- `a.siren` with no `a.hush` is somebody coming through loud. everybody up ahead of them pulls over to the curb and creeps (`siren`, `curb`), and moves up if there's no room to get by (`shove`). `a.call` is the one doing the driving: it goes down the middle of a two lane (`middle`), slows down for reds and stop signs instead of stopping, and everybody else waits for it (`rank`). in a real jam it gets let through the same way `skipT` does it.
-- some of them are bad at it. `BAD` in traffic.js is how many (about 1 in 8, no buses or big trucks) and `a.nuts` is what's wrong with them. `late` goes half again too fast, tailgates, honks, runs the end of the yellow and swings around you on a two lane (`swing`). `phone` wanders in the lane and looks down for a few seconds (`eyes`), and about 1 look in 5 it doesn't look up in time. `lost` is slow, brakes for nothing and never turns the blinker off. they always see people on foot. when one of them hits another traffic car at more than 3 m/s it's a real wreck, not the usual step back (`hold` in bump.js). none in the stress test or its movie, so those stay the same every time. they do show up in missions.
-- if two traffic cars really do lock up, they get to pass through each other after a while. that's `skipT`. it's rare and it beats a jam that never ends. it only ever works on other traffic. yours, a wreck or anything else that isn't driving itself stays solid.
-- can't get by your car? they honk, look for a way around (a little grass is fine), then `turnBack`. `plan` looks two moves ahead, every way to turn the wheel, forward and back, and picks what leaves them best off. it does that every time they stop, so they keep working at it instead of sitting there. it thinks a slice at a time so it never costs a frame. the longer they're stuck the less they care about the grass. whoever's on their bumper backs up (`giveRoom`). on a one way they back up and get a run at going around.
+- `a.siren` with no `a.hush` is somebody coming through loud. everybody up ahead of them pulls over to the curb and creeps (`siren`, `curb`), and moves up if there's no room to get by (`shove`). `a.call` is the one doing the driving: it goes down the middle of a two lane (`middle`), slows down for reds and stop signs instead of stopping, and everybody else waits for it (`rank`). in a real jam it gets let through the same way `skip_t` does it.
+- some of them are bad at it. `BAD` in drive.rs is how many (about 1 in 8, no buses or big trucks) and `a.nuts` is what's wrong with them. `late` goes half again too fast, tailgates, honks, runs the end of the yellow and swings around you on a two lane (`swing`). `phone` wanders in the lane and looks down for a few seconds (`eyes`), and about 1 look in 5 it doesn't look up in time. `lost` is slow, brakes for nothing and never turns the blinker off. they always see people on foot. when one of them hits another traffic car at more than 3 m/s it's a real wreck, not the usual step back (`hold` in bump.js). none in the stress test or its movie, so those stay the same every time. they do show up in missions.
+- if two traffic cars really do lock up, they get to pass through each other after a while. that's `skip_t`. it's rare and it beats a jam that never ends. it only ever works on other traffic. yours, a wreck or anything else that isn't driving itself stays solid.
+- can't get by your car? they honk, look for a way around (a little grass is fine), then `turn_back`. `plan` looks two moves ahead, every way to turn the wheel, forward and back, and picks what leaves them best off. it does that every time they stop, so they keep working at it instead of sitting there. it thinks a slice at a time so it never costs a frame. the longer they're stuck the less they care about the grass. whoever's on their bumper backs up (`give_room`). on a one way they back up and get a run at going around.
 
 `node tools/blockcheck.js` leaves a car in the road in 14 spots and sends traffic at it. nobody's allowed to end up inside it, and it says how much they sat around. under a minute.
 
@@ -718,7 +724,7 @@ all of them are in `VEH` in models.js. new kinds go at the end, playing with fri
 - `ODD` in npc.js is how many there are, by what kind of road it is: motorcycles first, then the small slow stuff. about 1 in 5 of what's driving around is a motorcycle. it was 1 in 11 and you could go ten minutes without seeing one.
 - `possum` is the big cruiser: tall bars, bags, two chrome pipes, loud. `badidea` is the sport bike: plastic, bright, folded up over the tank, and 4 out of 5 of them go way too fast. `scooter` is a step through moped and `minibike` is a lawnmower motor in a pipe frame. they're all built in bikes.js.
 - `KIN` in riders.js is who rides together. cruisers go around 3 to 6 at a time in a club, two wide. sport bikes go in twos and threes. those stay on the road, the dirt bikes don't. there's more of them riding alone in regular traffic.
-- `earlybird` is a stock golf cart and `creek` is a plain side by side. `slow: 1` keeps something off the interstate, the ramps and the biggest roads (`choose` in traffic.js), and `cruise` is as fast as they'll go in m/s. `two: 1` means two wheels, so it leans and falls over.
+- `earlybird` is a stock golf cart and `creek` is a plain side by side. `slow: 1` keeps something off the interstate, the ramps and the biggest roads (`choose` in legs.rs), and `cruise` is as fast as they'll go in m/s. `two: 1` means two wheels, so it leans and falls over.
 - `paints` is what colors a kind comes in. leave it out and it gets a regular car color.
 - `DRESS` in bikes.js is who rides what. `lid` in people.js is how many wear a helmet. this is texas.
 - each one has its own sound, `VOICE` in audio.js.
@@ -731,7 +737,7 @@ long square sedan, candy paint, and wire wheels with the spokes sticking half a 
 
 - `poke` in `VEH` is how far the spokes stick out, `axles` is where the wheels are. the car's own box is still just the car, so traffic and parking work like always. `BUMP.pokes` is the four little boxes for the wheels.
 - light stuff they touch gets knocked down. a pole, a tree or a wall throws sparks and pulls you toward it. the car next to you gets scratched, and it goes both ways: drive up on one in traffic and yours gets it. two traffic cars leave each other alone, or it'd jam up.
-- `sway` is how far it drifts side to side in its lane with nobody in front of it (`swang` in traffic.js). `cruise` is about 25 mph, `slow` keeps it off the interstate, and `SLABS` in npc.js is how many.
+- `sway` is how far it drifts side to side in its lane with nobody in front of it (`swang` in drive.rs). `cruise` is about 25 mph, `slow` keeps it off the interstate, and `SLABS` in npc.js is how many.
 - there's always a red one parked across from suds & duds, `HOME` in slab.js.
 - `node tools/slabcheck.js` checks all of that, about half a minute.
 
@@ -949,7 +955,7 @@ nothing in the top part of `rack.js` knows about the screen, so `node tools/pool
 
 ## ambulances and fire trucks
 
-somebody asked for them running around all the time. `web/rescue.js`, shapes in carkinds.js, driving in traffic.js.
+somebody asked for them running around all the time. `web/rescue.js`, shapes in carkinds.js, driving in `rust/logic`.
 
 - one's always on the way past you, siren on, then the other kind. `route` works out how far every corner is from where they're going, and they take the shortest way at each one.
 - somebody goes down within 95 m, the ambulance comes. two medics get out, get them back on their feet, and there's a bill. a car burns up, engine 409 comes and hoses it. if nobody can get there in under two minutes they give up.
@@ -1295,7 +1301,7 @@ two things keep it from feeling like a boat, so don't undo them. the car turns a
 
 steering calms down as you speed up, your car only: full go kart under 30 mph, half as sharp by 80 (`calm`), and the wheel takes longer to wind up (`fast`). let go of the wheel while you're pointed nearly down the road and follow() straightens you out to match it. any real steering, a drift, or being off the road turns that off. leaning on another car gives you all your steering back for a bit (`v.rub`), so you can still run people off the road. it was tuned with a pretend driver who's a quarter to a third of a second late on everything: before, that one spent 15% of the time off the street at 50 to 70, now none.
 
-on a slope the car rides on both axles (`axles` in game.js, the same idea in traffic.js), and groundAt() in core.js picks the piece of road you're on over the end of the last one. get that wrong and an overpass turns into stairs, tires in the concrete. on a flat road nothing shakes the car on purpose, so if it bounces, look for something switching on and off every frame. curbs move the wheels and the body follows, see "curbs".
+on a slope the car rides on both axles (`axles` in game.js, the same idea in wheel.rs), and groundAt() in core.js picks the piece of road you're on over the end of the last one. get that wrong and an overpass turns into stairs, tires in the concrete. on a flat road nothing shakes the car on purpose, so if it bounces, look for something switching on and off every frame. curbs move the wheels and the body follows, see "curbs".
 
 drifting is your car only (`v.drift`, 0 to 1). a tap of the handbrake, or a stomp on the brake while you're turning, kicks the back out. gas and steering keep it out for about a second after you let go (the 1.1), and holding the handbrake on the gas keeps it out as long as you want, around 40 degrees (the 1.05). hold the handbrake off the gas and after 0.45 s in a turn, 0.08 going straight, it quits drifting and stops you. a brake you keep holding is back to full after 0.25 s. what you lose sideways goes out the front, so a drift doesn't cost you speed. cops still slide the old way.
 
@@ -1390,13 +1396,19 @@ traffic won't take a step that puts it inside another car. after a while jammed 
 
 ### the rust part
 
-cars and people ask who's near them thousands of times a frame, and most of the time the answer's nobody. `rust/near` answers that part, and `web/near.js` hands it where everybody is. mostly it doesn't decide anything. it says nobody's there and the javascript skips the work, or it says somebody might be and the same javascript as always runs. the one thing it does all by itself is `shove`, the middle of `around` in bump.js: pushing somebody out of the cars, walls and people they're in. that has to land on the same spot as the javascript to the last digit, so it even does `Math.hypot` the way chrome does. all of it together takes about 40% off the car and people code in a jam, and you won't notice in normal traffic.
+there's one rust file in the game, `web/logic.wasm`, built from `rust/logic`. it does two jobs.
 
-- if near.wasm doesn't load, or a browser's too old for it, npc.js, bump.js and traffic.js do all of it themselves. so the javascript has to work alone, always.
-- if you change how far something looks (`company`, `around` and `hold` in bump.js, `apart` and `lookOut` in npc.js, `leader` in traffic.js), what counts as touching, or how people get pushed, change it in `rust/near/src/lib.rs` too. too far is only slow. too short and somebody walks through somebody.
-- anything that moves a car or a person inside `step` in npc.js has to call `quick.moved` after.
-- `node tools/nearcheck.js` checks every rust answer against the slow way in two jams, then plays 15 seconds with it and without it, and both have to come out the same. about a minute.
-- `tools/near.sh` builds it. you only need rust if you changed the rust, the built file's in here.
+driving. all of it: every car in traffic, start to finish (see "how traffic drives"). there's no javascript copy, so the game needs the file, and it comes down with everything else before the title screen.
+
+who's near who. cars and people ask that thousands of times a frame, and most of the time the answer's nobody (`near.rs`). here rust mostly doesn't decide anything. it says nobody's there and the javascript skips the work, or it says somebody might be and the same javascript as always runs. the one thing it does all by itself is `shove`, the middle of `around` in bump.js: pushing somebody out of the cars, walls and people they're in.
+
+- every car and person gets a number (`NEAR.number`), and rust keeps what it knows about them under it. `body` and `ride` in near.js are the lists both sides read and write, and they have to match `Body` in near.rs and `Ride` in drive.rs, in the same order. need something new off a car, add it to both.
+- `NEAR.moved` tells rust where somebody is, `NEAR.back` brings it back after rust drove them. anything that moves a car or a person inside `step` in npc.js has to call `quick.moved` after.
+- what rust can't do itself it asks for: walls, trains, lights, horns. that's `calls` in traffic.js.
+- sin, cos and the rest come from the browser and `hypot` copies chrome's, so the numbers come out the same as javascript to the last digit. that's how the driving got moved over: old and new side by side with the same dice, millions of steps, and every car had to be in the same spot.
+- if you change how far something looks (`company`, `around` and `hold` in bump.js, `apart` and `lookOut` in npc.js), what counts as touching, or how people get pushed, change it in `near.rs` too. too far is only slow. too short and somebody walks through somebody.
+- `node tools/nearcheck.js` checks every one of those answers against the slow way in two jams, then plays 15 seconds with them and without, and both have to come out the same. about a minute. for the driving it's trafficcheck, blockcheck, workcheck and traincheck.
+- `tools/logic.sh` builds it, a few seconds. you only need rust if you changed the rust, the built file's in here. send both.
 
 ## cars coming apart
 
