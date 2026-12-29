@@ -22,8 +22,8 @@ const TRAFFIC = K => {
     // somebody with somewhere to be (rescue.js)
     way(n, many) { const q = paper(3 + many * 3), at = k => ({ r: roads[q[k]], i: q[k + 1], d: q[k + 2] }), l = at(0), o = []; for (let k = 0; k < many; k++) o.push(at(3 + k * 3)); return o.every(e => e.r) ? o.indexOf(who[n].way(o, l)) : -1; },
     rails(X, Y, Z, S, n) {
-      const m = x().memory.buffer, of = p => new Float64Array(m, p, n), l = TRAINS.marks({ X: of(X), Y: of(Y), Z: of(Z), S: of(S) }), q = paper(l.length * 3);
-      l.forEach((e, i) => { let k = tracks.indexOf(e.c); if (k < 0) k = tracks.push(e.c) - 1; q[i * 3] = k; q[i * 3 + 1] = e.line; q[i * 3 + 2] = e.end; }); return l.length;
+      const m = x().memory.buffer, of = p => new Float64Array(m, p, n), l = TRAINS.marks({ X: of(X), Y: of(Y), Z: of(Z), S: of(S) }), q = paper(l.length * 4);
+      l.forEach((e, i) => { let k = tracks.indexOf(e.c); if (k < 0) k = tracks.push(e.c) - 1; q[i * 4] = k; q[i * 4 + 1] = e.line; q[i * 4 + 2] = e.end; q[i * 4 + 3] = e.dumb; }); return l.length;
     },
     shut: k => TRAINS.shut(tracks[k]) ? 1 : 0, signal: (c, dx, dy) => "gyr".indexOf(light(c, dx, dy)), horn(n, d) { SFX.horn(who[n], d); }, seen: (X, Y, m, h) => seen(X, Y, m, h) ? 1 : 0, ground: (X, Y, z) => groundAt(X, Y, z).z,
     flee(n, fx, fy) { Object.assign(who[n], { flee: 1.2, fx, fy }); }, wall: (n, X, Y, a) => BUMP.wall(who[n], X, Y, a) ? 1 : 0, blocked: (n, X, Y, a) => BUMP.blocked(who[n], X, Y, a) ? 1 : 0,

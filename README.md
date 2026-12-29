@@ -273,6 +273,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `drops.js` what you see when a delivery truck stops: the driver, the uniform, the boxes and what they say. the thinking's in rust
 - `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
 - `trains.js` the freight line, the crossings and what happens if you race it
+- `stupid.js` the light at 11th and washyursister, and cars in two pieces
 - `digger.js` the excavators, what they look like and what the arm does
 - `tamale.js` the tamale truck and its fifteen flags
 - `trucks.js` the five food trailers and the old green taco van
@@ -395,7 +396,7 @@ smooth edges come two ways. msaa is the normal one. phones with a powervr chip (
 
 `?stress=chip` is what the graphics chip spends its time on. it holds everything still, leaves one thing out at a time (no pixels, no shadows, plain gray streets, no trees and so on), and asks for a pixel back after every frame, so the wait is the chip and not our code. it says both. three or four minutes, and it works on anything, so it's the one to send somebody with a phone you don't have. to try an idea, add a line to `ALL` in `chipAll` and a switch to `thrift` in render3d.js. `?stress=things` is the second half of it, behind the car only, about two and a half minutes. it splits up cars, people and props, and tries a cheaper way to smooth edges (`EDGES` in shaders.js) with nothing turned on for real yet.
 
-`?stress=draws` is for ipads, about a minute. an ipad only shows a frame every 16.7 ms, so anything that saves less than that never shows up. this draws the town four times every frame, so a millisecond turns into four, and leaves out one piece of the ground's paint at a time. it goes by how long a frame really takes, because the wait for a pixel that `?stress=chip` goes by read the same no matter what on ryan's old ipad. what it's said so far: drawing the town once is 32 ms, painting the ground is 12 of that, cars 4, shadows 2, and people and buildings are about free. it only lets one frame wait on the chip at a time. let them pile up and the whole ipad locks up.
+`?stress=draws` is for ipads, about a minute. an ipad only shows a frame every 16.7 ms, so anything that saves less than that never shows up. this draws the town four times every frame, so a millisecond turns into four, and takes one thing out at a time, or puts one back. it goes by how long a frame really takes, because the wait for a pixel that `?stress=chip` goes by read the same no matter what on ryan's old ipad. what it's said so far: drawing the town once is 32 ms, painting the ground is 12 of that, cars 4, shadows 2, and people and buildings are about free. 9 of the ground's 12 was the check for broken pixels, see "chips that get it wrong". it only lets one frame wait on the chip at a time. let them pile up and the whole ipad locks up.
 
 pictures on the ground get looked up a bunch of extra times so they stay sharp at a slant (`slant` and `plain` in fit.js). phones skip that for noise and stains, and small ones do two looks and not eight for the rest. same picture, but it didn't save anything on ryan's ipad.
 
@@ -429,7 +430,7 @@ under 100 triangles gets skipped, it's not worth it. so do leaves, because they'
 
 **ipads.** the screen's got two to four times the dots of a phone's, on the same kind of chip, and safari says it's a mac and won't say how much memory it has. so `fit.js` spots one by it being a mac with a touch screen, and `most` in there is how many dots each level gets to draw no matter how big the screen is. the plain ipads up to the 9th (768 or 810 across) start two steps down on memory and at level 3 (of 0 to 4), and work their way up if they can. other ipads and older iphones start one step down on memory. at a crawl it skips straight to the bottom. the two lowest levels also build less of the city at once (`view` in `Q`), the far view covers the rest.
 
-**chips that get it wrong.** the newest snapdragons (adreno 8 something, so the galaxy s25 and s26) have a driver bug. in a shader as long as our street one, a shadow lookup or a picture read comes back as garbage now and then, in squares. one garbage pixel used to turn into a black hole with a white glow around it, because the glow smears it. two things stop that. every pixel gets checked on the way out (`BAD` in shaders.js), and a bad one becomes the plain color of what it's on, lit by the sun, sky and lamps there are right then (`uAmb` is the sky part), with the fog back on top. and those chips (`FIT.odd`, fit.js) compare shadows by hand and skip the sharp ones. `node tools/glitchcheck.js` breaks a square of street on purpose and makes sure you can't tell, morning to night and in fog, about two and a half minutes. a container can't have the real bug, so only a real phone says if it's gone.
+**chips that get it wrong.** the newest snapdragons (adreno 8 something, so the galaxy s25 and s26) have a driver bug. in a shader as long as our street one, a shadow lookup or a picture read comes back as garbage now and then, in squares. one garbage pixel used to turn into a black hole with a white glow around it, because the glow smears it. two things stop that. every pixel gets checked on the way out (`BAD` in shaders.js), and a bad one becomes the plain color of what it's on, lit by the sun, sky and lamps there are right then (`uAmb` is the sky part), with the fog back on top. not on apple's chips, they don't have the bug and the check was most of what the ground cost an ipad (`unsure`). and those chips (`FIT.odd`, fit.js) compare shadows by hand and skip the sharp ones. `node tools/glitchcheck.js` breaks a square of street on purpose and makes sure you can't tell, morning to night and in fog, about two and a half minutes. a container can't have the real bug, so only a real phone says if it's gone.
 
 ipads are pickier about `pow()`. anything under zero in there comes out as garbage, even `pow(x, 2.)`, and every other chip we've tried shrugs it off. that's what put solid black stripes down every lane. square things with `sq()` (shaders.js) or by hand, and put a `max(x, 0.)` around anything else that could go under. glitchcheck plays an ipad too, and the picture has to match a regular phone.
 
@@ -662,6 +663,25 @@ there's a freight line all the way across town, 5 miles, west edge to east edge.
 - keep new stuff off the tracks. props and road work move over by themselves, buildings don't. `TRAINS.onLine(x, y, pad)` says if you're too close.
 - the names on the cars are strokes, same as the road signs, so no picture memory. no real railroads.
 - after touching it, or a road near it, run `node tools/traincheck.js`. it runs a train through every crossing with traffic on, then parks one of everything on the tracks. `--only 0,5` does some of them.
+
+## the stupid light
+
+11th at washyursister. there's a red light, then train tracks, then another red light, and when the first one's green the second one's red. so half of everybody ends up parked on the rails. the tracks and the gates are in `web/trains.js`, what happens to people is in `web/stupid.js`, and the streets are `tools/stupid.py`.
+
+![the stupid light](plans/stupid-light.jpg)
+
+- the tracks are `SPUR`, a short line that comes out of its own hill by NotOK, cuts the corner and gets on the main one. its trains are short and run `LATE` seconds behind the regular ones, so they never meet. traincheck makes sure.
+- a crossing with `dumb` on it is one of the two bad ones. it closes for trains like the rest, and also whenever it feels like it (`lies`). it drops in under half a second, the good ones take two.
+- a gate that lands on the middle of a car cuts it in half. on a hood or a bumper it's only a dent. waiting for luck took forever, so every so often a gate gets an `itch` and the next car under it is the one. your odds are about one in three, theirs aren't. it leaves your car alone on a mission.
+- half a car is a real car with `half` on it, 1 for the front and -1 for the back. it's dead, it's half as long, and trains, walls and traffic treat it like any other wreck. after 8 seconds they get dragged off to the grass, because traffic won't go around them and then nobody's left to cut in half. never more than 6 in the road or 10 altogether, and they go away once you're not looking.
+- the first time a kind of car gets cut, `make` slices the up close model down the middle and puts a floor, a frame and torn up seats on the open end. it's done once and kept. bikes and diggers don't get cut.
+- most drivers there pull up for the second light and stop on top of the rails (`q.dumb` in drive.rs). everywhere else they know better.
+- about half a minute before a train gets there the first light goes green and the one past the tracks goes red (`TRAINS.soon`). so there's nearly always somebody on the rails when it shows up.
+- a few more cars than usual head that way when you're near, out of the same total. the ones that end up on the rails come from the little light's side, so that side gets filled first (`LINE`).
+- nobody turns around in that jam (`turn_back` in stuck.rs), and westport's one way. both used to plug up the first light, and then the train had nobody to hit.
+- the gates that go by the clock are the same for friends. the itchy ones and who got cut are only on your screen, same as the traffic.
+- the way the two lights work against each other is `vs` in map.json's `ctrls`: the number of the corner it's the opposite of.
+- if map.json gets rebuilt, run `tools/stupid.py` again after everything else. `node tools/traincheck.js` checks somebody gets cut and somebody gets hit.
 
 ## the cars
 

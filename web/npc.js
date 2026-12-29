@@ -36,7 +36,7 @@ const NPC = (() => {
   let clock = 0, ctrls = [];
   function learn(m) {      // m is boomont, or a town that just showed up
     for (const r of m.roads) { if (r.c > 9) continue; for (let i = 0; i < r.p.length; i += 2) { const k = key(r.p[i], r.p[i + 1]); let a = junction.get(k); if (!a) junction.set(k, a = []); a.push({ r, i: i / 2 }); if (r.c <= 6) minClass.set(k, Math.min(minClass.get(k) ?? 9, r.c)); } DRIVE.connect(r); }
-    ctrls = MAP.ctrls || []; ctrls.forEach((c, i) => { c.off = (i * 7.3) % CYCLE; });
+    ctrls = MAP.ctrls || []; ctrls.forEach((c, i) => { c.off = (i * 7.3) % CYCLE; }); for (const c of ctrls) if (c.vs !== undefined) { c.off = ctrls[c.vs].off + CYCLE / 2; c.dumb = ctrls[c.vs].dumb = 1; c.main = axisOf(ctrls.indexOf(c), ctrls[c.vs].x - c.x, ctrls[c.vs].y - c.y); }      // the stupid one. green here means red up there
     const put = (x, y, c) => { control.set(key(x, y), c); DRIVE.control(x, y, c); }; for (const [x, y, c] of m.signals || []) put(x, y, { sig: c });
     for (const [x, y] of m.stops || []) if (!control.has(key(x, y))) put(x, y, { stop: 1 });
     for (const [x, y] of m.crossings || []) if (!control.has(key(x, y))) put(x, y, { cross: 1 });
@@ -47,7 +47,8 @@ const NPC = (() => {
     for (const r of m.roads) for (let i = 0; i < r.p.length; i += 2) { const k = key(r.p[i], r.p[i + 1]), l = (junction.get(k) || []).filter(q => !gone.has(q.r)); minClass.delete(k); if (!l.length) { junction.delete(k); continue; } junction.set(k, l); for (const { r } of l) if (r.c <= 6) minClass.set(k, Math.min(minClass.get(k) ?? 9, r.c)); }
   });
   function axisOf(c, dx, dy) { const d = Math.abs(((Math.atan2(dy, dx) - ctrls[c].a) % Math.PI + Math.PI) % Math.PI); return d < Math.PI / 4 || d > Math.PI * 3 / 4 ? 0 : 1; }
-  window.signalState = (c, axis) => { let t = (clock + ctrls[c].off) % CYCLE; if (axis) t = (t + CYCLE / 2) % CYCLE; return t < GREEN ? "g" : t < GREEN + YELLOW ? "y" : "r"; };
+  window.signalState = (c, axis) => { if (ctrls[c].dumb && TRAINS.soon) return ctrls[c].main === axis ? "g" : "r";      // there's a train coming? then the first light's green, the second one's red, and good luck
+    let t = (clock + ctrls[c].off) % CYCLE; if (axis) t = (t + CYCLE / 2) % CYCLE; return t < GREEN ? "g" : t < GREEN + YELLOW ? "y" : "r"; };
   function segDir(r, i, dir) { const dx = px(r, i + dir) - px(r, i), dy = py(r, i + dir) - py(r, i), L = Math.hypot(dx, dy) || 1; return [dx / L, dy / L, L]; }
   // where to go from vertex i of road r, arriving with heading (hx, hy)
   function options(r, i, hx, hy, ok, car) {
@@ -305,5 +306,5 @@ const NPC = (() => {
     for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.climb) continue; const far = gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3)); if (a.job && !a.down) { if (far) people.splice(n, 1); else { work(a, n, dt); quick.moved(a); } continue; } if (!a.walk) { if (a.job && far) people.splice(n, 1); else if (a.job && a.push) loose.push(a.push); continue; } if (far) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); quick.moved(a); }
     apart(dt); quick.stop();
   }
-  return { get quick() { return quick; }, set quick(q) { quick = q; }, lanes: DRIVE.lanes, dug: DRIVE.dug, route: DRIVE.route, send: DRIVE.start, reroute: DRIVE.reroute, turnBack: DRIVE.turnBack, backOff: DRIVE.backOff, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, farSpot, scare, rejoin, merge, errand, fetch, visit, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
+  return { pickType, get quick() { return quick; }, set quick(q) { quick = q; }, lanes: DRIVE.lanes, dug: DRIVE.dug, route: DRIVE.route, send: DRIVE.start, reroute: DRIVE.reroute, turnBack: DRIVE.turnBack, backOff: DRIVE.backOff, get clock() { return clock; }, set clock(t) { clock = t; }, step, near, inView, seen, hiddenSpot, farSpot, scare, rejoin, merge, errand, fetch, visit, joinWalk, options, junction, key, segDir, spawnCar, carOK, warm() { warmT = 0.5; }, set density(k) { trafficMax = 46 * k; pedMax = 34 * k; }, set lot(k) { lotMax = k; } };
 })();
