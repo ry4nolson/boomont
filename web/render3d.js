@@ -14,7 +14,7 @@ const R3 = (() => {
   // what we don't make the chip do (README, "staying fast"). ?stress=chip flips these to see what each one's worth, nothing else touches them
   // depth: three.js copies out how far away every pixel is, every frame. only contact shadows ever look at it. thin: the shadow picture in 16 bits, a dot's still 1 cm deep
   // edges: smooth them out of the finished picture and not with msaa. on for powervr phones, ?edges turns it on anywhere and ?edges=off turns it off
-  const cheap = /[?&]edges=off\b/.test(location.search) ? false : FIT.power || /[?&]edges\b/.test(location.search), thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !cheap, edges: cheap, calm: true, owe: 3, again: 0 };
+  const cheap = /[?&]edges=off\b/.test(location.search) ? false : FIT.power || /[?&]edges\b/.test(location.search), thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !cheap, edges: cheap, calm: true, owe: 3, again: 0, last: 0 };
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -490,17 +490,18 @@ const R3 = (() => {
     wetDraw(mirror); if (mirror) { mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)); for (const m of moving) sift(m, false, true); GRASS.hide(true); } COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) { for (const m of moving) sift(m); GRASS.hide(false); }      // the mirrors look the other way, so they get their own pile
     // on a rainy night the moon's so dim you can barely find a shadow, so the shadows take turns with the mirrors. a flash of lightning or a jump across town gets fresh ones
     shOdd = !shOdd; const rest = thrift.rest || sun.intensity < 0.15 && Math.hypot(sxx - shX, syy - shY) < 12 && (COCKPIT.on && quality.mir === 2 ? !!mirror : shOdd); if (!rest) { shX = sxx; shY = syy; }
-    renderer.shadowMap.autoUpdate = !rest; renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera); if (thrift.depth && hdr.samples) toss("COLOR_ATTACHMENT0"); for (let i = 0; i < thrift.again; i++) renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true;      // again is only for ?stress=draws
+    renderer.shadowMap.autoUpdate = !rest; renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera); if (thrift.depth && hdr.samples) toss("COLOR_ATTACHMENT0"); for (let i = 0; i < thrift.again; i++) renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true;      // again and last are only for ?stress=draws
     // not in the driver's seat. the dash is 40 cm away with its own depth, and that view has the least room to spare
     const occ = occA && !COCKPIT.on; if (occ) { const e = camera.projectionMatrix.elements, q = matOcc.uniforms; q.tD.value = hdr.depthTexture; q.uPx.value.set(1 / occA.width, 1 / occA.height); q.uFull.value.set(hdr.width, hdr.height); q.uNF.value.set(camera.near, camera.far); q.uPr.value.set(1 / e[0], 1 / e[5], 0, 0); q.uFar.value = lo > 0.5 ? 130 : 900; pass(matOcc, occA); matOB.uniforms.tA.value = occA.texture; matOB.uniforms.uPx.value.set(1 / occA.width, 1 / occA.height); pass(matOB, occB); }
     // shafts, when the sun is somewhere ahead. it can be off the screen a little and still reach in
     let ray = 0; if (rayT && !COCKPIT.on && lo > 0.5 && seen.y > 0.02 && night < 0.5) { V.set(camera.position.x + seen.x * 900, camera.position.y + seen.y * 900, camera.position.z + seen.z * 900).applyMatrix4(camera.matrixWorldInverse); if (V.z < -1) { V.applyMatrix4(camera.projectionMatrix); const q = matRay.uniforms, m = Math.max(Math.abs(V.x), Math.abs(V.y)); ray = clamp((2.6 - m) / 1.4, 0, 1) * (1 - over) * clamp(d[2] / 2.5, 0, 1) * lerp(0.5, 0.16, clamp(seen.y * 1.6, 0, 1)); if (ray > 0.004) { q.tD.value = hdr.depthTexture; q.uSunP.value.set(V.x / 2 + 0.5, V.y / 2 + 0.5); q.uAsp.value = camera.aspect; pass(matRay, rayT); } else ray = 0; } }
-    if (quality.bloom) {
-      let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set((i ? 0.5 : 1) / src.width, (i ? 0.5 : 1) / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
-      renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
-    }
     const u = matComp.uniforms; u.tA.value = hdr.texture; u.tO.value = occ ? occB.texture : null; u.uOcc.value = occ ? 0.85 : 0; u.tB.value = bloomA[0].texture; u.tR.value = ray ? rayT.texture : null; u.uRay.value.set(...d[1]).multiplyScalar(ray); u.uGrade.value = (1 - night) * (1 - over * 0.7); u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8] * (1 + 0.6 * gray); u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uSat.value = d[10] * (1 - over * 0.25);
-    u.uTint.value.set(...d[9]); u.uLift.value.set(0.0, 0.004, 0.012); u.uAb.value = 0.004 + shake * 0.0022; pass(matComp, null); owe();
+    u.uTint.value.set(...d[9]); u.uLift.value.set(0.0, 0.004, 0.012); u.uAb.value = 0.004 + shake * 0.0022; for (let i = 0; i <= thrift.last; i++) { blooms(); pass(matComp, null); } owe();
+  }
+  function blooms() {
+    if (!quality.bloom) return;
+    let src = hdr; bloomA.forEach((t, i) => { matDown.uniforms.tA.value = src.texture; matDown.uniforms.uPx.value.set((i ? 0.5 : 1) / src.width, (i ? 0.5 : 1) / src.height); matDown.uniforms.uFirst.value = i ? 0 : 1; pass(matDown, t); src = t; });
+    renderer.autoClear = false; for (let i = bloomA.length - 1; i > 0; i--) { matUp.uniforms.tA.value = bloomA[i].texture; matUp.uniforms.uPx.value.set(1 / bloomA[i].width, 1 / bloomA[i].height); pass(matUp, bloomA[i - 1]); } renderer.autoClear = true;
   }
   function pass(m, t) { fsQuad.material = m; renderer.setRenderTarget(t); renderer.render(fsScene, fsCam); }
 
