@@ -260,6 +260,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
 - `bigsign.js` the big BoOmOnT sign and the visitors center behind it, across the street from fraud park
+- `unhinged.js` boomont unhinged high af, on fuhgett about it by 4th
 - `buttskin.js` buttskin brewing, in the corner between hyena's and lil' woozy's. the building, the patio and the deer
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
 - `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
@@ -983,6 +984,21 @@ the big letters you see coming in from houston, in front of a visitors center th
 
 ![the big sign](plans/bigsign.jpg)
 
+## boomont unhinged high af
+
+somebody asked for the high school, and the name's ryan's. it sits where the real one does, on fuhgett about it right where it comes off may the 4th, and it's got the real one's teal roofs, long wings, red track and tennis courts. half the doors are off. it's unhinged.
+
+- `tools/unhinged.py` draws the streets and runs on map.json after `fraud.py`, then `ties.py` and `squeeze.py`: the start of fuhgett about it, tardy slip road around the back, the drop off out front and the road through the parking lot.
+- `web/unhinged.js` is what stands there. u runs up the street toward town, v runs away from it, and `O` and `D` have to match the ones in `unhinged.py`.
+- `LAID` is every building. a roof has to be steeper than about one in three or it gets the picture from the plane instead of its paint, so the wings are all 0.35, and the gym's teal is laid on top.
+- the timber wolf, the tall sign, the boards, the bleachers and the doors in the grass all fall over. the six buses are parked with `autoSpots`.
+- the jokes are on the doors, the money and the district. never the kids, the teachers or the neighborhood, and no fights or guns there.
+- `node tools/unhingedcheck.js` looks at the walls and the roads, finds the buses and runs over the wolf. under a minute.
+
+the other high school's went broke high af school now. it used to be westbroke.
+
+![boomont unhinged high af](plans/unhinged.jpg)
+
 ## badmonth
 
 the tire plant out on i-10 headed to houston, one exit past fraud park. the jokes are on the tires and the company. never on who works there, and nobody gets hurt on the job. no blimps, and none of the signs are copies.
@@ -1149,7 +1165,7 @@ every wall on a raised road stops the whole car, not just the middle of it. rail
 
 ## places that got added by hand
 
-`tools/places.py` runs after `interchange.py` and puts in what the small city had no room for: 11th hour (it took 13th street's spot, i-10 to past washington), westbroke high af school out on felon, the district office, NotOK, the plantation house, and three houses on streets we made up or finished. the spots aren't the real ones. it ties every new street into whatever it crosses and knocks down what's in the way, then run `node tools/drivecheck.js`.
+`tools/places.py` runs after `interchange.py` and puts in what the small city had no room for: 11th hour (it took 13th street's spot, i-10 to past washington), went broke high af school out on felon, the district office, NotOK, the plantation house, and three houses on streets we made up or finished. the spots aren't the real ones. it ties every new street into whatever it crosses and knocks down what's in the way, then run `node tools/drivecheck.js`.
 
 what stands there is in `web/homes.js`: the buildings, the yards (`YARDS` is one long list of plants and junk), the buses that are always parked and the alarm at the fortress. a building in map.json with `lm` gets drawn by the function with that name. areas with `own` get painted over the aerial photo, `clear` ones only keep fake parking lots off somebody's grass.
 

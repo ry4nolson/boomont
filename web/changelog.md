@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 28, 2026
 
+- there's a new high school. it's boomont unhinged high af, on fuhgett about it by may the 4th. teal roofs, a red track, a wolf made out of lumber, and most of the doors have come off. somebody asked for it.
+- westbroke high is went broke high af school now.
 - knocking somebody on a dirt bike backwards could crash the whole game. it doesn't now.
 - southeast texas is under quarantine. houston and louisiana are both closed, there's a sign about it at each end of i-10. there's a chain link fence with razor wire around the whole map, and bored soldiers up in guard towers. nobody'll say what it's for. yes, you can drive through it.
 - fraud park moved. it was up in the corner on a piece of i-10 that didn't go anywhere. now it's on the real i-10 southwest of town with its own exit, right by the big sign, like it's supposed to be. the football center's across the interstate and badmonth's one exit farther out. south minor goes straight through where all that was.
