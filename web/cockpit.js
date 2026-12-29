@@ -390,7 +390,7 @@ const COCKPIT = (() => {
   const look_ = (v, every) => { if (!due(every)) return null; aimMir(v); return mirCam; };
   function mirrors(renderer, scene, v, every) {
     if (!st.on) return; U2.uMirK.value = every ? 1 : 0; if (!every || tick++ % every) return; aimMir(v);
-    const au = renderer.shadowMap.autoUpdate; group.visible = false; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(mirT); renderer.autoClear = true; renderer.render(scene, mirCam); renderer.shadowMap.autoUpdate = au; group.visible = true;
+    const au = renderer.shadowMap.autoUpdate; group.visible = false; renderer.shadowMap.autoUpdate = false; renderer.properties.get(mirT).__ignoreDepthValues = R3.thrift.depth; renderer.setRenderTarget(mirT); renderer.autoClear = true; renderer.render(scene, mirCam); renderer.shadowMap.autoUpdate = au; group.visible = true;
   }
   return { load, init, fit, seat, eye, hold, fov, snap, light, look: look_, mirrors, inCar, arms, FULL, ARMS, get on() { return st.on; }, build, CABIN, st, get cur() { return cur; } };
 })();

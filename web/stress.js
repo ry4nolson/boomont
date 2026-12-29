@@ -3,11 +3,12 @@
 // ?stress=lab is the boring one. it sits on a corner and goes through every graphics level, then piles on draw calls and triangles too.
 // ?stress=flip turns things on and off right after each other and says what each one costs. about two minutes.
 // ?stress=rust does the same with the rust in near.js, in normal traffic and in a jam. about a minute and a half.
+// ?stress=chip is what the graphics chip spends its time on. it holds everything still and leaves one thing out at a time. about three minutes, works on anything.
 // ?stress=room finds out how much memory the phone's got. it keeps piling up pictures till the browser gives up, so a crash is the answer, not a bug.
 // this file isn't even downloaded in the normal game. index.html only asks for it with ?stress on the end, and hooks up the menu button.
 "use strict";
 const STRESS = (() => {
-  const on = /[?&]stress\b/.test(location.search), lab = /[?&]stress=lab\b/.test(location.search), roomy = /[?&]stress=room\b/.test(location.search), rusty = /[?&]stress=rust\b/.test(location.search), flips = rusty || /[?&]stress=flip\b/.test(location.search);
+  const on = /[?&]stress\b/.test(location.search), lab = /[?&]stress=lab\b/.test(location.search), roomy = /[?&]stress=room\b/.test(location.search), rusty = /[?&]stress=rust\b/.test(location.search), chippy = /[?&]stress=chip\b/.test(location.search), flips = rusty || chippy || /[?&]stress=flip\b/.test(location.search);
   const pub = { on, paced: false };                       // paced is for the drives. everything else runs flat out, or there'd be nothing to measure
   window.save = () => {};                                // whatever it does to your settings, it doesn't keep
   const S = GAME.S, wait = s => new Promise(r => setTimeout(r, s * 1000)), avg = l => l.reduce((a, b) => a + b, 0) / (l.length || 1), r1 = v => Math.round(v * 10) / 10;
@@ -20,12 +21,13 @@ const STRESS = (() => {
 
   // ---------------------------------------------------------------- timing
   // every frame goes through here. code is our javascript, gpu is the graphics chip, if the browser will say
-  let gl, ext, open = [], drawn_ = 0; const seen_ = []; const raf = window.requestAnimationFrame.bind(window); let was = 0, wasAny = 0;
+  let gl, ext, open = [], drawn_ = 0; const seen_ = []; const raf = window.requestAnimationFrame.bind(window); let still = 0, poke = null; const dot = new Uint8Array(4); let was = 0, wasAny = 0;
   window.requestAnimationFrame = f => raf(t => {
     if (before) try { before(Math.min(0.05, (t - wasAny) / 1000)); } catch (e) { stop_("the test broke, not your phone. send me this: " + e.message, e); } wasAny = t;      // it used to just go black
     if (reel) log = MOVIE.shot && MOVIE.shot.t > 0.7 ? reel(MOVIE.shot) : null; const gap = t - was, row = log, drawn = R3.renderer && R3.renderer.info.render.frame; let q = null;
     if (row && ext && open.length < 8) { q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); }
-    const a = performance.now(); f(t); const code = performance.now() - a;
+    const a = performance.now(); f(still ? still += 0.01 : t); const code = performance.now() - a;      // still: nothing moves, but it all still gets drawn
+    if (poke) { const b = performance.now(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, dot); poke.push([performance.now() - b, code]); }      // asking for one pixel back makes the browser wait till the chip is completely done
     if (q) { gl.endQuery(ext.TIME_ELAPSED_EXT); open.push([q, row]); }
     const drew = !drawn || R3.renderer.info.render.frame !== drawn; if (drew) { was = t; drawn_++; }      // when it's holding a steady 30 it sits some of these out
     if (row && drew && gap < 400) { if (MAIN.soft > 0) row.soft = (row.soft || 0) + 1; if (MAIN.soft < 0) row.sharp = (row.sharp || 0) - MAIN.soft; const i = R3.renderer.info.render; row.gap.push(gap); row.code.push(code); row.calls = Math.max(row.calls, i.calls); row.tris = Math.max(row.tris, i.triangles); }
@@ -225,6 +227,33 @@ const STRESS = (() => {
     out.text = ["boomont stress test, on and off", ...about(), `the phone by itself: chip ${P[0].chip} ms at the start, ${P[1].chip} at the end. code ${P[0].js} ms at the start, ${P[1].js} at the end`, "", ...T].join("\n"); out.done = true; panel(["got it"], out.text);
   }
 
+  // ---------------------------------------------------------------- what the chip spends its time on
+  // nothing moves, one thing gets left out, and it asks for a pixel back every frame, so the wait is the chip and only the chip. it starts on the front of a frame before our code's done with
+  // the end of it, so the real number's a bit higher. fine for comparing
+  async function chipAll() {
+    warmUp(); const def = DEF, R = R3.renderer, T = R3.thrift; Object.assign(env, { frozen: true, forced: "clear", hour: 15, cloudy: 0, rain: 0, wet: 0 }); say("waiting on the last few models", 0.02); await models(); out.phone = [phone()]; out.chip = [];
+    const mats = () => { const s = new Set(); R3.scene.traverse(o => { for (const m of [o.material].flat()) if (m && m.isMaterial) s.add(m); }); return s; };
+    const cut = async (k, v) => { CUT[k] = v; for (const m of mats()) if (m.isMeshStandardMaterial) m.needsUpdate = true; await shown(2); for (const p of R.info.programs) if (!p.kept) { p.kept = 1; p.usedTimes++; } };
+    const shown = async n => { const a = drawn_, t = performance.now(); while (drawn_ - a < n && performance.now() - t < 2e4) await wait(0.02); };      // by the frame and not the clock, or a slow ipad would be here all night
+    const plain = k => [() => cut("plain", k), () => cut("plain", null)], swap = (k, v, go) => [() => { T[k] = v; go(); }, () => { T[k] = !v; go(); }], sort = f => [() => R.setOpaqueSort(f), () => R.setOpaqueSort(null)], nop = () => {};
+    const by = (a, b) => a.groupOrder - b.groupOrder || a.renderOrder - b.renderOrder, near = (a, b) => by(a, b) || a.z - b.z || a.id - b.id, thin = m => m.holes || m.alphaTest > 0 || m.alphaToCoverage ? 1 : 0, solid = (a, b) => by(a, b) || thin(a.material) - thin(b.material) || a.material.id - b.material.id || a.z - b.z || a.id - b.id;
+    const leaves = v => { for (const t in R3.low || {}) R3.low[t].far.material.visible = v; }, one = v => { R3.hdr.scissorTest = v; R3.hdr.scissor.set(0, 0, v ? 1 : R3.hdr.width, v ? 1 : R3.hdr.height); };
+    const ALL = [
+      ["all but one pixel left out", () => one(true), () => one(false), VIEWS], ["shadows not redrawn", ...swap("rest", true, nop), VIEWS], ["street and ground plain gray", ...plain("street"), VIEWS], ["buildings plain gray", ...plain("walls"), VIEWS], ["cars, people and props plain gray", ...plain("things"), VIEWS],
+      ["no trees", () => leaves(false), () => leaves(true)], ["no grass", () => { GRASS.off = true; }, () => { GRASS.off = false; }], ["no glow", () => R3.setQuality({ bloom: false }), () => R3.setQuality({ bloom: true })], ["no light map", ...swap("dark", true, nop)], ["jagged edges", ...swap("smooth", false, R3.resize)],
+      ["copying the depth out, like it used to", ...swap("depth", false, R3.resize), VIEWS], ["the old fat shadow picture", ...swap("thin", false, R3.reshade)], ["smaller colors", ...swap("small", true, R3.resize)], ["nothing fades out of your way", () => cut("fade", true), () => cut("fade", false)], ["closest things drawn first", ...sort(near)], ["solid things drawn first", ...sort(solid)],
+    ], all = ALL.reduce((n, l) => n + (l[3] || [BACK]).length, 0); let k = 0; const mid = l => { const q = l.slice().sort((a, b) => a - b); return q.length ? (q[q.length >> 1] + q[q.length - 1 >> 1]) / 2 : 0; };
+    const look = async secs => { await shown(2); poke = []; await wait(secs); if (poke.length < 6) await shown(6 - poke.length); const l = poke.slice(2); poke = null; if (S.state !== "play") throw new Error("it got paused or the screen went off, so the numbers are no good. run it again."); return [mid(l.map(q => q[0])), mid(l.map(q => q[1]))]; };
+    for (const cam of [BACK, ...VIEWS.filter(v => v !== BACK)]) {
+      MAIN.setLevel(def); say(NAME[cam], k / all); go(cam); await crowd(...CROWD[0]); await wait(1.5); await steady(); const free = await measure(1.5, 0.3), cam_ = { cam, fps: free.fps, cars: free.cars, people: free.people, rows: [], base: [] }; out.chip.push(cam_); still = performance.now();
+      for (const [n, off, back, where = [BACK]] of ALL) { if (!where.includes(cam)) continue; const r = { n, on: [], off: [] }; k++;
+        for (let i = 0; i < 6; i++) { const gone = i % 4 === 1 || i % 4 === 2; say(`${NAME[cam]}, ${n}`, (k - 1 + i / 6) / all); if (gone && i % 4 === 1) await off(); if (!gone && i % 4 === 3) await back(); const m = await look(0.5); r[gone ? "off" : "on"].push(m[0]); if (!gone) cam_.base.push(m); }
+        await back(); cam_.rows.push(r); }
+      still = 0; }
+    out.phone.push(phone()); say("done", 1); const P = out.phone, line = r => { const a = mid(r.on), b = mid(r.off), d = a - b, sure = Math.abs(d) > 0.2 && (Math.min(...r.on) > Math.max(...r.off) || Math.max(...r.on) < Math.min(...r.off)); return `  ${r.n}: ${sure ? "" : "about the same. "}${r1(a)} to ${r1(b)}, ${d >= 0 ? "saves" : "costs"} ${r1(Math.abs(d))}`; };
+    out.text = ["boomont stress test, the chip", ...about(), `${R3.hdr.width}x${R3.hdr.height} dots, the phone by itself: chip ${P[0].chip} ms at the start, ${P[1].chip} at the end. code ${P[0].js} ms at the start, ${P[1].js} at the end`, ...out.chip.flatMap(c => ["", `${NAME[c.cam]}, ${c.cars} cars, ${c.people} people: ${isFinite(c.fps) ? c.fps : "under 1"} fps. holding still, the chip takes ${r1(mid(c.base.map(m => m[0])))} ms a frame and our code ${r1(mid(c.base.map(m => m[1])))}`, ...c.rows.map(line)])].join("\n"); out.done = true; panel(["got it. send ryan the numbers"], out.text);
+  }
+
   // ---------------------------------------------------------------- how much room there is
   // 64 mb of pictures at a time, on top of the game. it writes down every step before it takes it, because the browser might not live through it. come back after a crash and it reads that
   const ROOM = "gtb-room", STEP = 64, MOST = 3072, notes = () => { try { return JSON.parse(localStorage.getItem(ROOM)); } catch (e) { return null; } }, note = o => { try { o ? localStorage.setItem(ROOM, JSON.stringify(o)) : localStorage.removeItem(ROOM); } catch (e) {} };
@@ -273,10 +302,10 @@ const STRESS = (() => {
     const e = err || new Error(why); if (out.done) return; if (notes_) note(null); console.error(e); out.error = e.message; out.done = true; hold = null; before = reel = null; for (const m of [...document.querySelectorAll(".mv")]) m.remove(); const w = el("div", COVER); const again = el("button", BTN, "run it again"); again.onclick = () => location.reload(); w.append(el("div", "font-size:30px;max-width:26em;", e.message), again); document.body.append(w);
   }
   hooks.ready.push(() => {
-    const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", roomy ? "this one finds out how much your phone can hold. it keeps piling up pictures till something gives, so the page is supposed to crash. when it does, open this same link again and it'll tell you how far it got. close your other apps first. takes about a minute." : flips ? "this one turns one thing off and back on over and over, so it can tell what each one costs. looks like nothing's happening. about two minutes. turn off battery saver and leave this on the screen the whole time." : lab ? "the boring one. it tries sharper pictures, then piles on cars and people till the game breaks. about six minutes. turn off battery saver and leave this on the screen the whole time." : "sit back. the car drives itself around town for about four minutes while the game gets measured. hold a phone sideways, turn off battery saver, turn the sound up. there's a traffic jam at the end that's supposed to get ugly."), b); document.body.append(p);
+    const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", roomy ? "this one finds out how much your phone can hold. it keeps piling up pictures till something gives, so the page is supposed to crash. when it does, open this same link again and it'll tell you how far it got. close your other apps first. takes about a minute." : chippy ? "this one finds out what the graphics chip is busy with. the picture freezes and parts of it go gray or disappear, that's supposed to happen. three or four minutes. close your other apps, turn off battery saver (low power mode on an iphone), and leave this on the screen the whole time. then hit share or copy at the end." : flips ? "this one turns one thing off and back on over and over, so it can tell what each one costs. looks like nothing's happening. about two minutes. turn off battery saver and leave this on the screen the whole time." : lab ? "the boring one. it tries sharper pictures, then piles on cars and people till the game breaks. about six minutes. turn off battery saver and leave this on the screen the whole time." : "sit back. the car drives itself around town for about four minutes while the game gets measured. hold a phone sideways, turn off battery saver, turn the sound up. there's a traffic jam at the end that's supposed to get ugly."), b); document.body.append(p);
     bar = el("div", "position:fixed;left:0;right:0;top:0;z-index:9;background:rgba(9,9,12,.8);padding:8px 6vw 10px;font-size:20px;"); bar.append(el("div", "margin-bottom:6px;"), el("div", "height:4px;width:0;background:var(--sodium);"));
     if (roomy && notes()) { p.remove(); document.body.append(bar); return told(notes(), "the whole page died"); }      // it crashed last time
-    const start = () => { if (start.did) return; start.did = 1; window.save = () => {}; SAVE.crime = false; document.body.classList.add("calm"); MAIN.play(); p.remove(); if (car === player) inCar(); if (lab || roomy || flips) { document.body.append(bar); say("getting ready", 0); } (roomy ? fill : rusty ? rustAll : flips ? flipAll : lab ? run : show_)().catch(e => stop_(e.message, e)); };
+    const start = () => { if (start.did) return; start.did = 1; window.save = () => {}; SAVE.crime = false; document.body.classList.add("calm"); MAIN.play(); p.remove(); if (car === player) inCar(); if (lab || roomy || flips) { document.body.append(bar); say("getting ready", 0); } (roomy ? fill : rusty ? rustAll : chippy ? chipAll : flips ? flipAll : lab ? run : show_)().catch(e => stop_(e.message, e)); };
     b.onclick = start; const t = setInterval(() => { if (S.state === "play") { clearInterval(t); start(); } }, 200);      // a key or a controller button starts the game underneath, so go with it
   });
   return Object.assign(pub, { out, lab });

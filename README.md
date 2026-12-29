@@ -379,6 +379,8 @@ the scenes are a list at the bottom of `web/movie.js`: a few spots to drive thro
 
 `?stress=flip` is for one question: what does this one thing cost. it turns it on and off right after each other, four times each, and says the difference. use it for anything under 8 ms, the lab can't see that small. about two minutes. add yours to the list in `flipAll` (stress.js), and take it out once you've got your answer. far versions of things, cheap far pixels and the glow all came out under half a millisecond on ryan's phone. to time a piece of a shader, leave it out when `CUT` says so, like `nigh` does in shaders.js.
 
+`?stress=chip` is what the graphics chip spends its time on. it holds everything still, leaves one thing out at a time (no pixels, no shadows, plain gray streets, no trees and so on), and asks for a pixel back after every frame, so the wait is the chip and not our code. it says both. three or four minutes, and it works on anything, so it's the one to send somebody with a phone you don't have. to try an idea, add a line to `ALL` in `chipAll` and a switch to `thrift` in render3d.js.
+
 `?stress=rust` flips the rust in near.js the same way, in normal traffic and in a jam, and goes by how long our own code takes. about a minute and a half.
 
 `?stress=room` finds out how much memory a phone has. it piles up 64 mb of pictures at a time till the page dies. it's supposed to crash. open the same link again and it says how far it got.
@@ -398,6 +400,8 @@ node tools/budget.js
 under 100 triangles gets skipped, it's not worth it. so do leaves, because they're cut out of a picture (plants.js has a near and a far one). if you've got something like that, make your own far version and set `whole` on the pile. type `LOD.on = false` in the console to see everything full size. `tools/budget.js` fails if there's a pile of something out there that didn't go through `inst`.
 
 **cheap from far away.** pixels cost a phone more than anything else, so shaders get the same deal. `keen(vWP)` in `shaders.js` is 1 up close and fades to 0 far off, and how far that is goes with the graphics level. rooms behind windows, potholes, patches and the careful half of the shade all check it first. if you add something every pixel pays for, put it behind that. the sky gets drawn last, so you only pay for the sky you can see.
+
+**don't write down what nobody reads.** a phone's chip draws in little squares on its own fast memory, and copying a square out to the regular memory is slow. three.js copies out how far away every pixel is, every frame, and only contact shadows ever look at that, which phones don't get. so `thrift` in render3d.js skips it, and `toss` tells the chip it can drop what's left. if you add something that reads `hdr.depthTexture`, it has to be on a level with `occ`, or there's nothing in there. the shadow picture's 16 bits deep instead of 24, which is still a centimeter.
 
 **an even 30.** the target on a phone is a steady 30 with looks first. frames that wander between 30 and 50 look worse than an even 30, so `watchPace` in main.js gives each camera a try at 60, and if too many frames show up late it locks that camera to 30. it tries again later, waiting twice as long each time.
 
