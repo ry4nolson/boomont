@@ -14,7 +14,7 @@ const R3 = (() => {
   // what we don't make the chip do (README, "staying fast"). ?stress=chip flips these to see what each one's worth, nothing else touches them
   // depth: three.js copies out how far away every pixel is, every frame. only contact shadows ever look at it. thin: the shadow picture in 16 bits, a dot's still 1 cm deep
   // edges: smooth them out of the finished picture and not with msaa. on for powervr phones, ?edges turns it on anywhere and ?edges=off turns it off
-  const cheap = /[?&]edges=off\b/.test(location.search) ? false : FIT.power || /[?&]edges\b/.test(location.search), thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !cheap, edges: cheap, calm: true, owe: 3 };
+  const cheap = /[?&]edges=off\b/.test(location.search) ? false : FIT.power || /[?&]edges\b/.test(location.search), thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !cheap, edges: cheap, calm: true, owe: 3, again: 0 };
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -490,7 +490,7 @@ const R3 = (() => {
     wetDraw(mirror); if (mirror) { mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)); for (const m of moving) sift(m, false, true); GRASS.hide(true); } COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) { for (const m of moving) sift(m); GRASS.hide(false); }      // the mirrors look the other way, so they get their own pile
     // on a rainy night the moon's so dim you can barely find a shadow, so the shadows take turns with the mirrors. a flash of lightning or a jump across town gets fresh ones
     shOdd = !shOdd; const rest = thrift.rest || sun.intensity < 0.15 && Math.hypot(sxx - shX, syy - shY) < 12 && (COCKPIT.on && quality.mir === 2 ? !!mirror : shOdd); if (!rest) { shX = sxx; shY = syy; }
-    renderer.shadowMap.autoUpdate = !rest; renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera); if (thrift.depth && hdr.samples) toss("COLOR_ATTACHMENT0"); renderer.shadowMap.autoUpdate = true;
+    renderer.shadowMap.autoUpdate = !rest; renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera); if (thrift.depth && hdr.samples) toss("COLOR_ATTACHMENT0"); for (let i = 0; i < thrift.again; i++) renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true;      // again is only for ?stress=draws
     // not in the driver's seat. the dash is 40 cm away with its own depth, and that view has the least room to spare
     const occ = occA && !COCKPIT.on; if (occ) { const e = camera.projectionMatrix.elements, q = matOcc.uniforms; q.tD.value = hdr.depthTexture; q.uPx.value.set(1 / occA.width, 1 / occA.height); q.uFull.value.set(hdr.width, hdr.height); q.uNF.value.set(camera.near, camera.far); q.uPr.value.set(1 / e[0], 1 / e[5], 0, 0); q.uFar.value = lo > 0.5 ? 130 : 900; pass(matOcc, occA); matOB.uniforms.tA.value = occA.texture; matOB.uniforms.uPx.value.set(1 / occA.width, 1 / occA.height); pass(matOB, occB); }
     // shafts, when the sun is somewhere ahead. it can be off the screen a little and still reach in
