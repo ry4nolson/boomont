@@ -960,7 +960,7 @@ somebody asked for them running around all the time. `web/rescue.js`, shapes in 
 - it's downloaded after the title's up (main.js), because the download before you can play is full. so it's `window.RESCUE?.` from other files. whoever's driving is a plain person till they get out, a dressed up one costs draw calls.
 - the names, the jokes and the paint are ours. no real department and no real company on either one, keep it like that.
 
-`node tools/rescuecheck.js` does all of that in five parts of town. a minute or two. picture: `plans/rescue.jpg`.
+`node tools/rescuecheck.js` does all of that in five parts of town. two or three minutes. picture: `plans/rescue.jpg`.
 
 ## badmonth
 
