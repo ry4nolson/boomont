@@ -67,7 +67,7 @@ const RIDERS = (() => {
   // where the one in front has been, a point a meter. you ride that, back a ways and off to your side of it
   function tail(v, p, dt) {
     const L = p.lead, C = p.crumbs, n = C.length; if (!L || n < 2) return true; let b = -1, bd = 1e9; for (let i = Math.max(0, (v.ci ?? 0) - p.cut - 4); i < n; i++) { const d = (C[i][0] - v.x) ** 2 + (C[i][1] - v.y) ** 2; if (d < bd - 0.01) { bd = d; b = i; } else if (d > bd + 900) break; } v.ci = b + p.cut; const back = n - 1 - b, slot = v.slot, gap = back - slot * 5.5; if (v.still > 3 && gap > 8 || gap > 110 || bd > 900) return stray(v);
-    const s = v.speedF || 0, k = Math.min(n - 1, b + 3 + Math.round(s * 0.36)), q = C[k], r = C[Math.max(0, k - 1)], l = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1, o = (slot & 1 ? 1 : -1) * 0.9 * p.wide, lv = Math.hypot(L.vx, L.vy); let want = gap < 0 ? Math.max(0, lv + gap * 0.9) : Math.min(lv + gap * 0.55, v.spec.top * 0.85, q[3] + 3 + gap * 0.12); if (lv < 0.5 && gap < 1.5) want = 0; if (!want && s < 0.5) v.still = 0; v.rev = lv < 0.5 && Math.random() < dt * 0.35 ? 0.5 : Math.max(0, (v.rev || 0) - dt);
+    const s = v.speedF || 0, k = clamp(b + 3 + Math.round(s * 0.36), 0, n - 1), q = C[k], r = C[Math.max(0, k - 1)], l = Math.hypot(q[0] - r[0], q[1] - r[1]) || 1, o = (slot & 1 ? 1 : -1) * 0.9 * p.wide, lv = Math.hypot(L.vx, L.vy); let want = gap < 0 ? Math.max(0, lv + gap * 0.9) : Math.min(lv + gap * 0.55, v.spec.top * 0.85, q[3] + 3 + gap * 0.12); if (lv < 0.5 && gap < 1.5) want = 0; if (!want && s < 0.5) v.still = 0; v.rev = lv < 0.5 && Math.random() < dt * 0.35 ? 0.5 : Math.max(0, (v.rev || 0) - dt);
     steer(v, q[0] - (q[1] - r[1]) / l * o, q[1] + (q[0] - r[0]) / l * o, want, dt); return true;
   }
   // lost them. go home, or start your own

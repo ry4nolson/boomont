@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 28, 2026
 
+- knocking somebody on a dirt bike backwards could crash the whole game. it doesn't now.
+- southeast texas is under quarantine. houston and louisiana are both closed, there's a sign about it at each end of i-10. there's a chain link fence with razor wire around the whole map, and bored soldiers up in guard towers. nobody'll say what it's for. yes, you can drive through it.
 - fraud park moved. it was up in the corner on a piece of i-10 that didn't go anywhere. now it's on the real i-10 southwest of town with its own exit, right by the big sign, like it's supposed to be. the football center's across the interstate and badmonth's one exit farther out. south minor goes straight through where all that was.
 - the game quits piling up work on ipads. it used to hand them pictures faster than they could draw them, and the whole ipad could freeze up. now it waits its turn, and turns itself down if it has to.
 - the big BoOmOnT sign's up, out on i-10 west of town in front of the visitors center. somebody on tiktok asked for it. the letters are twenty feet tall, one of the o's is texas, and they go over one at a time if you hit them. get off at fraud park to drive right up to it.

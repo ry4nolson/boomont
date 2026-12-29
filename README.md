@@ -1266,6 +1266,20 @@ picture: `plans/college-under-mlk.jpg`.
 
 `python3 tools/ends.py` is why they don't anymore. it runs on map.json after college.py, then run ties.py. mlk goes down to cardinal and gets on and off there, and up north it's both ways. four downtown streets cross the tracks. streets that quit a block short meet the next one. "edge of town road" and "end of the world road" tie the big roads together where the map stops, and the interstate has a place to turn around at each end. it prints whatever still ends. eleven streets in town do, and they're cul-de-sacs or the joke's that they end (no outlet, breaking bend).
 
+### the quarantine
+
+there's a five meter chain link fence with razor wire around all of southeast texas, about 34 km of it. i-10 ends at a gate on both sides, houston's closed and so is louisiana, and there are guard towers the whole way around with one bored guy in each. nobody ever says what it's for. keep it that way.
+
+it's all in `web/border.js`. nobody can see it from downtown, so it loads after the title's up and doesn't count against the download. ask for `window.BORDER?.` from anywhere else.
+
+- `EDGE` is the fence, corner to corner. if you add a road, a building or a town and it lands outside, move the corners. the two sides with gates in them stay put.
+- every panel, tower, sign and wall is its own `loose()`, so it all breaks. a slow bump doesn't get you out, a fast one does. with cops on that's a crime.
+- soldiers only exist when you're close. knock the tower over and he rides it down, he's fine.
+- the words are on the pavement too, because straight down you can't read a sign.
+- it's a dashed red line on both maps.
+
+`node tools/bordercheck.js` makes sure everything's inside the fence and nothing's standing in a road, then drives out through houston and knocks a tower over. about 15 seconds. picture: `plans/quarantine.jpg`.
+
 ## the towns
 
 each town is a folder in `web/towns/` made by `tools/town.py`, and `web/towns/list.json` says which are in the game. boomont's map.json, layout.py, shrink.py and places.py don't know about them. how to make one is in CONTRIBUTING.md.
