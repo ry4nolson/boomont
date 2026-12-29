@@ -49,7 +49,7 @@ const STRESS = (() => {
   // ---------------------------------------------------------------- setting up a scene
   let hold = null, wantCars = 0, wantPeople = 0, slots = [], drive = null;
   function go(cam, at = SPOT[cam]) {
-    drive = null; cars.length = people.length = 0; const [x, y] = at, q = snapToRoad(x, y, 300, 6); cars.push(car); hold = { x: q.x, y: q.y, z: q.z || 0, a: q.a + (cam === TOP ? 0 : Math.PI) }; MAIN.warp(x, y);      // the heavy view back there is the other way
+    if (car === player) inCar(); drive = null; cars.length = people.length = 0; const [x, y] = at, q = snapToRoad(x, y, 300, 6); cars.push(car); hold = { x: q.x, y: q.y, z: q.z || 0, a: q.a + (cam === TOP ? 0 : Math.PI) }; MAIN.warp(x, y);      // the heavy view back there is the other way
     env.camMode = cam; camYaw = camBase = hold.a; look.yaw = look.p = 0; zoomMul = 1; scale = Math.min(innerWidth, innerHeight * 1.25) / 74; slots = lay(q.x, q.y); wantCars = wantPeople = 0; env.trafficMul = 0;
   }
   // real lanes first, then anywhere that isn't a building
@@ -84,7 +84,7 @@ const STRESS = (() => {
   }
   // stands still, or gets driven down the biggest road ahead at about 55
   before = dt => {
-    if (!hold || S.state !== "play") return;
+    if (!hold || S.state !== "play") return; if (car === player) { inCar(); if (car === player) return; }      // somebody hit the exit button. get back in
     if (drive) {
       const d = drive, go = room(d, dt); d.s += go * dt; let [fx, fy, L] = NPC.segDir(d.r, d.i, d.d);
       while (d.s > L) { d.s -= L; const o = NPC.options(d.r, d.i + d.d, fx, fy, NPC.carOK, true).sort((a, b) => (b.dx * fx + b.dy * fy - b.r.c * 0.15) - (a.dx * fx + a.dy * fy - a.r.c * 0.15))[0]; if (o) Object.assign(d, { r: o.r, i: o.i, d: o.d }); else { d.i += d.d; d.d = -d.d; } [fx, fy, L] = NPC.segDir(d.r, d.i, d.d); }
@@ -318,7 +318,8 @@ const STRESS = (() => {
     const p = el("div", COVER + "display:grid;place-content:center;justify-items:start;"), b = el("button", BTN, "start"); p.append(el("div", "font-size:clamp(40px,8vw,72px);font-weight:800;font-style:italic;line-height:1;", "stress test"), el("div", "font-size:22px;line-height:1.3;max-width:30em;margin-top:14px;", roomy ? "this one finds out how much your phone can hold. it keeps piling up pictures till something gives, so the page is supposed to crash. when it does, open this same link again and it'll tell you how far it got. close your other apps first. takes about a minute." : chippy ? `this one finds out what the graphics chip is busy with. the picture freezes and parts of it go gray or disappear, that's supposed to happen. ${parts ? "about two and a half minutes" : "three or four minutes"}. close your other apps, turn off battery saver (low power mode on an iphone), and leave this on the screen the whole time. then hit share or copy at the end.` : flips ? "this one turns one thing off and back on over and over, so it can tell what each one costs. looks like nothing's happening. about two minutes. turn off battery saver and leave this on the screen the whole time." : lab ? "the boring one. it tries sharper pictures, then piles on cars and people till the game breaks. about six minutes. turn off battery saver and leave this on the screen the whole time." : "sit back. the car drives itself around town for about four minutes while the game gets measured. hold a phone sideways, turn off battery saver, turn the sound up. there's a traffic jam at the end that's supposed to get ugly."), b); document.body.append(p);
     bar = el("div", "position:fixed;left:0;right:0;top:0;z-index:9;background:rgba(9,9,12,.8);padding:8px 6vw 10px;font-size:20px;"); bar.append(el("div", "margin-bottom:6px;"), el("div", "height:4px;width:0;background:var(--sodium);"));
     if (roomy && notes()) { p.remove(); document.body.append(bar); return told(notes(), "the whole page died"); }      // it crashed last time
-    const start = () => { if (start.did) return; start.did = 1; window.save = () => {}; SAVE.crime = false; document.body.classList.add("calm"); MAIN.play(); p.remove(); if (car === player) inCar(); if (lab || roomy || flips) { document.body.append(bar); say("getting ready", 0); } (roomy ? fill : rusty ? rustAll : chippy ? chipAll : flips ? flipAll : lab ? run : show_)().catch(e => stop_(e.message, e)); };
+    const start = () => { if (start.did) return; start.did = 1; window.save = () => {}; SAVE.crime = false; document.body.classList.add("calm"); MAIN.play(); p.remove(); document.body.append(el("div", "position:fixed;inset:0;z-index:7;touch-action:none;")); if (car === player) inCar();      // that's a clear sheet over the buttons, so a thumb can't get you out of the car halfway through
+      if (lab || roomy || flips) { document.body.append(bar); say("getting ready", 0); } (roomy ? fill : rusty ? rustAll : chippy ? chipAll : flips ? flipAll : lab ? run : show_)().catch(e => stop_(e.message, e)); };
     b.onclick = start; const t = setInterval(() => { if (S.state === "play") { clearInterval(t); start(); } }, 200);      // a key or a controller button starts the game underneath, so go with it
   });
   return Object.assign(pub, { out, lab });
