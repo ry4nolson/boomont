@@ -1284,7 +1284,7 @@ picture: `plans/college-under-mlk.jpg`.
 
 ### fuhgett about it
 
-it used to be up in the northwest corner. the real one starts by washington and 4th and heads southwest out of town, so `python3 tools/fannett.py` puts it there: it picks up where `tools/unhinged.py` leaves it at the school, goes under the loop and the stack, past noperland and behind fraud park, down to the bottom of the map. a piece of edge of town road ties it to the street behind fraud park. the one in the corner's still there, it's just more of edge of town road now. run it after `tools/unhinged.py`, then ties.py and squeeze.py.
+it used to be up in the northwest corner. the real one starts by washington and 4th and heads southwest out of town, so `python3 tools/fannett.py` puts it there: it picks up where `tools/unhinged.py` leaves it at the school, goes under the loop and the stack, past noperland and behind fraud park, down to the bottom of the map. a piece of edge of town road ties it to the street behind fraud park. the one in the corner's still there, it's just more of edge of town road now. run it after `tools/unhinged.py`, then ties.py and squeeze.py. picture: `plans/fuhgett.jpg`.
 
 ### the quarantine
 
