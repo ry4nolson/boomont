@@ -1,18 +1,20 @@
 //! getting out of a jam: around a wreck, or back and forth till it's pointed home
 use crate::drive::*;
 use crate::math::*;
-use crate::near::{any, body, PERSON};
+use crate::near::{any, body, GONE, OUT, PERSON};
 use crate::roads::{dead_end, pieces, same, Seg, R};
 use std::cell::RefCell;
 use std::rc::Rc;
 
 #[link(wasm_import_module = "g")]
 unsafe extern "C" {
-    /// would sitting there put it in something? hits() and blocked() in bump.js
-    fn hits(who: usize, x: f64, y: f64, a: f64) -> i32; fn blocked(who: usize, x: f64, y: f64, a: f64) -> i32;
+    /// anything there that wouldn't just fall over? wall() in bump.js
+    pub fn wall(who: usize, x: f64, y: f64, a: f64) -> i32;
+    /// would sitting there put it in something? blocked() in bump.js
+    fn blocked(who: usize, x: f64, y: f64, a: f64) -> i32;
     /// look around once, as far as `reach`, then ask as many times as you want
     fn scene(who: usize, reach: f64); fn touches(who: usize, x: f64, y: f64, a: f64) -> i32;
-    fn ground(x: f64, y: f64, z: f64) -> f64;
+    pub fn ground(x: f64, y: f64, z: f64) -> f64;
     /// back to a lane, if there's one it can get to. npc.js does the looking and comes right back to resume()
     fn rejoin(who: usize) -> i32;
 }
@@ -20,12 +22,18 @@ unsafe extern "C" {
 /// around a wreck, or somebody parked in the road. never into a car coming the other way
 pub fn pass(a: usize, o: usize, wide: bool) -> bool {
     let d = drive(a); let l = d.legs[d.cur].clone(); let (fx, fy) = facing(a); let (me, b, ang) = (*body(a), *body(o), ride(a).a); let (dx, dy) = (b.x - me.x, b.y - me.y); let lat = -dx * fy + dy * fx + d.sh; let s = sin(ride(o).a - ang).abs(); let hw = s * len(o) / 2.0 + (1.0 - s) * wid(o) / 2.0;
-    let need = hw + wid(a) / 2.0 + if is(a, CALL) { 0.3 } else { 0.7 }; let edge = l.r.w / 2.0 - wid(a) / 2.0 + if wide { 2.8 } else { 0.0 }; let ahead = dx * fx + dy * fy; let at = l.off(); let (left, right) = (lat - need, lat + need); let sh = d.sh;
+    let need = hw + wid(a) / 2.0 + if is(a, CALL) { 0.3 } else { 0.7 }; let edge = l.r.w / 2.0 - wid(a) / 2.0 + if !wide { 0.0 } else if rush(a) { 4.6 } else { 2.8 }; let ahead = dx * fx + dy * fy; let at = l.off(); let (left, right) = (lat - need, lat + need); let sh = d.sh;
     let mut opts: Vec<f64> = vec![]; if at + left >= -edge { opts.push(left); } if at + right <= edge + 0.6 { opts.push(right); } opts.sort_by(|p, q| p.abs().total_cmp(&q.abs()));
     for to in opts {
         if !l.r.one && at + to < wid(a) / 2.0 && any(a, me.x + fx * 25.0, me.y + fy * 25.0, 40.0, |n, q| { if n == o || q.is(PERSON) { return false; } let r = ride(n); let (ox, oy) = facing(n); hypot(r.vx, r.vy) > 1.0 && ox * fx + oy * fy < -0.5 && (q.x - me.x) * fx + (q.y - me.y) * fy > 0.0 }) { continue; }
-        if any(a, b.x - fy * (to - lat), b.y + fx * (to - lat), 3.0, |n, q| n != o && !q.is(PERSON)) { continue; }
-        if wide && [-3.0, 0.0, 3.0, 6.0].iter().any(|k| unsafe { hits(a, me.x + fx * (ahead + k) - fy * (to - sh), me.y + fy * (ahead + k) + fx * (to - sh), ang) } != 0) { continue; }
+        // anybody already sitting where we'd be going by? people walking by will move. anybody else on foot might not, you included
+        if any(a, b.x - fy * (to - lat), b.y + fx * (to - lat), 9.0, |n, q| {
+            if n == o || q.is(OUT | GONE) || q.is(PERSON) && (q.is(WALKS) || !wide) || (q.z - me.z).abs() > 3.0 { return false; } let (ex, ey) = (q.x - me.x, q.y - me.y); let (al, la) = (ex * fx + ey * fy - ahead, -ex * fy + ey * fx + sh);
+            let (ql, qw) = if q.is(PERSON) { (3.0, 0.5) } else { let s = sin(ride(n).a - ang).abs(); let c = 1.0 - s; (s * wid(n) / 2.0 + c * len(n) / 2.0, s * len(n) / 2.0 + c * wid(n) / 2.0) }; al.abs() < len(a) / 2.0 + ql && (la - to).abs() < wid(a) / 2.0 + qw + 0.2
+        }) { continue; }
+        if !wide && l.r.lanes().len() > 1 && !clear(a, to - sh) { continue; } // somebody's coming up in the next lane
+        // up on the grass: nothing hard from here to past them
+        if wide && (at + to).abs() > l.r.w / 2.0 - wid(a) / 2.0 { let mut k = 3.0; let mut bad = false; while k < ahead + 7.0 { if unsafe { wall(a, me.x + fx * k - fy * (to - sh), me.y + fy * k + fx * (to - sh), ang) } != 0 { bad = true; break; } k += 2.0; } if bad { continue; } }
         let d = drive(a); d.around = Some(who(o)); d.to = to; return true;
     }
     false

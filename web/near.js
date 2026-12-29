@@ -2,7 +2,7 @@
 // for bump.js and npc.js, rust only answers "is anybody even there", and most of the time the answer's nobody. their real code runs when somebody is.
 "use strict";
 const NEAR = window.NEAR = (() => {
-  const SIZE = 11, RIDE = 34, PERSON = 1, GONE = 2, POKES = 4, OUT = 8, MOVING = 16, LANE = 32, LOT = 64, DEAD = 128, PARKED = 256, WALKS = 512, AWAY = 1024, WILD = 2048, INTO = 4096, WAY = 8192, CALL = 16384, HALT = 32768, NUTS = [0, "late", "phone", "lost"];
+  const SIZE = 11, RIDE = 34, PERSON = 1, GONE = 2, POKES = 4, OUT = 8, MOVING = 16, LANE = 32, LOT = 64, DEAD = 128, PARKED = 256, WALKS = 512, AWAY = 1024, WILD = 2048, INTO = 4096, WAY = 8192, CALL = 16384, HALT = 32768, NUTS = [0, "late", "phone", "lost", "max", "gta"];
   let x = null, most = 0, body, ride, list, found, things, spot, pad, on = false, step = 0, next = 0;
   const calls = {}, who = [], seen = [], free = [], turn = [], mine = new WeakMap();
   // rust asked for more room, and that throws out everything that was looking at the old room

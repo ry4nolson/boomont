@@ -20,7 +20,7 @@ for (const [name, [x, y]] of Object.entries(PLACES)) {
     run(`NPC.step(${dt})`); if (k < 60) continue;
     for (const c of cars) { if (c.nuts && !odd.has(c.id)) odd.set(c.id, c.nuts); if (c.mode === "free" && !c.parked) { if (!c.was) { c.was = 1; wrecks++; } c.x += c.vx * dt; c.y += c.vy * dt; c.vx *= 0.97; c.vy *= 0.97; } else c.was = 0; if (c.swing) swung.add(c.id); if (c.nuts === "late" && c.mode === "lane") fast = Math.max(fast, c.v); }      // no crash code in here, so a wreck just slides to a stop
     for (const c of cars) {
-      if (c.mode !== "lane") continue; const p = was.get(c.id), q = { x: c.x, y: c.y, a: c.a, t: 0, f: p && p.f }; was.set(c.id, q); if (!p) continue;
+      if (c.mode !== "lane") { was.delete(c.id); continue; } const p = was.get(c.id), q = { x: c.x, y: c.y, a: c.a, t: 0, f: p && p.f }; was.set(c.id, q); if (!p) continue;
       const dx = c.x - p.x, dy = c.y - p.y, d = Math.hypot(dx, dy), v = d / dt, da = c.a - p.a; n++; sum += v; const R = run("NPC").route(c), l = R.legs[R.cur], w = run("NPC").lanes(l.r).length; if (w > 1 && v > 2) { two++; if (l.lane === w - 1) right++; } if (Math.abs(Math.atan2(Math.sin(da), Math.cos(da))) / dt > 1.7) spin++; const B = c.len * 0.3, bx = dx - B * (Math.sin(c.a) - Math.sin(p.a)), by = dy + B * (Math.cos(c.a) - Math.cos(p.a)); if (v > 0.5 && Math.abs(by * Math.sin(c.a) + bx * Math.cos(c.a)) / d > 0.35) slide++;      // at the back axle. the middle of a bus goes sideways in any tight turn, the back tires don't
       if (v < 0.2) { still++; q.t = p.t + dt; if (q.t > 60 && !q.f) { q.f = 1; stuck++; } }
     }
