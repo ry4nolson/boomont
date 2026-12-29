@@ -98,6 +98,7 @@ the rest:
 | wade | eminyildirim (cc by 4.0), swuing (cc by 3.0) | both | c-dogs sdl, https://freesound.org/people/EminYILDIRIM/sounds/608663/ |
 | bark | scousemousejb | cc0 | c-dogs sdl, https://freesound.org/people/apolloaiello/sounds/276267/ |
 | yell | johnsonbrandediting | cc0 | c-dogs sdl, https://freesound.org/people/JohnsonBrandEditing/sounds/173944/ |
+| wilhelm | jarredgibb | cc0 | https://freesound.org/people/jarredgibb/sounds/219453/ |
 | shriek | tcrocker68, pushkin, archeos | cc0 | c-dogs sdl, https://freesound.org/people/tcrocker68/sounds/235595/ |
 | hey | davdud101 (cc0), adam_n (cc0), iceofdoom (cc by 4.0) | see left | c-dogs sdl, https://freesound.org/people/Iceofdoom/sounds/411086/ |
 | fart | bassimat | cc0 | https://freesound.org/people/bassimat/sounds/840755/ |

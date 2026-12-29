@@ -64,6 +64,7 @@ LIST = {
     "clack": (["ryan/539854__za-games__billiard-ball-clack.wav"], dict(at=[0, 0.143])),
     "chomp": (["ryan/457475__princessemilu__open-mouth-chomp.wav"], dict(at=[0.74, 1.081])),
     "swish": (["ryan/518048__hann90__basketball-net-swish-sound.wav"], dict(at=[0.102, 0.462])),
+    "wilhelm": (["ryan/219453__jarredgibb__wilhelm-1.wav"], {}),
     "hiss": ([dogs("gas_leak.ogg")], dict(at=[0, 1.2])),
 }
 
