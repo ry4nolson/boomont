@@ -4,7 +4,7 @@
 // half a car is a real car with `half` on it, 1 for the front and -1 for the back. it's dead and it's half as long, so trains, walls and traffic already know what to do with it.
 "use strict";
 const STUPID = (() => {
-  const MOST = 6, SAY = ["the gate came down. nobody knows why.", "it's a convertible now. kind of.", "half off.", "stupidest light in boomont."];      // MOST is how many halves can be lying around
+  const MOST = 6, PILE = 10, SAY = ["the gate came down. nobody knows why.", "it's a convertible now. kind of.", "half off.", "stupidest light in boomont."];      // MOST is how many halves can be lying in the road, PILE is how many before the oldest one's gone
   const halves = []; let n = 0;
   const can = v => !v.half && !v.dead && !v.away && !v.gone && !v.spec.bike && !v.spec.rig && !v.sinking && !v.air && (v.z || 0) < 1 && !(typeof MISSIONS !== "undefined" && MISSIONS.cur && (v === car || v.mission || v.keep));
   function chop(v) {
@@ -21,7 +21,7 @@ const STUPID = (() => {
     for (const q of c.sides) { if (!q.post || q.broke > TRAINS.now() || q.p && q.p.hit) continue; const B = TRAINS.arm(q); let hit = false;
       for (const v of [...NPC.near(B.x, B.y, B.hw + 5)]) {
         if (v.isPed || !cars.includes(v) || !can(v) || !BUMP.over(BUMP.carBox(v), B)) continue; const fx = Math.sin(v.a), fy = -Math.cos(v.a), dx = v.x - q.x, dy = v.y - q.y, nx = -q.ay, ny = q.ax, k = nx * fx + ny * fy, off = Math.abs(k) < 0.3 ? 9 : Math.abs((dx * nx + dy * ny) / k); hit = true;
-        if (off < v.len * 0.42 && halves.length + 2 <= MOST) chop(v); else { SFX.thud(v.x, v.y); GAME.hurtCar(v, v.spec.hp * 0.12, null, v.x - (dx * nx + dy * ny) * nx, v.y - (dx * nx + dy * ny) * ny); }
+        if (off < v.len * 0.42 && lying() + 2 <= MOST) chop(v); else { SFX.thud(v.x, v.y); GAME.hurtCar(v, v.spec.hp * 0.12, null, v.x - (dx * nx + dy * ny) * nx, v.y - (dx * nx + dy * ny) * ny); }
       }
       if (hit) { SFX.slap(B.x, B.y, 14); c.snap = Math.max(c.snap || 0, TRAINS.now() + 3); }      // stay down a second and look at what you did
     }
@@ -30,23 +30,35 @@ const STUPID = (() => {
   // your odds are better than theirs. this one's only on your screen, same as the traffic
   hooks.step.push(dt => {
     const t = TRAINS.now(); for (const c of TRAINS.crossings()) {
-      if (!c.dumb || Math.hypot(c.x - camX, c.y - camY) > 200) continue; if (c.itch === undefined || c.itch > t + 60) c.itch = t + rand(3, 9); if (c.itch > t || TRAINS.soon || c.down > 0.05 || halves.length + 2 > MOST) continue;
+      if (!c.dumb || Math.hypot(c.x - camX, c.y - camY) > 200) continue; if (c.itch === undefined || c.itch > t + 60) c.itch = t + rand(3, 9); if (c.itch > t || TRAINS.soon || c.down > 0.05 || lying() + 2 > MOST) continue;
       for (const q of c.sides) { if (!q.post || q.broke > t || q.p && q.p.hit) continue; const B = TRAINS.arm(q), nx = -q.ay, ny = q.ax, was = q.under; q.under = null; for (const v of NPC.near(B.x, B.y, B.hw + 6)) {
         if (v.isPed || !can(v)) continue; const x = v.x + v.vx * 0.32, y = v.y + v.vy * 0.32, d = (x - q.x) * nx + (y - q.y) * ny, a = (x - q.x) * q.ax + (y - q.y) * q.ay; if (Math.abs(d) > v.len * 0.22 || a < 0.4 || a > q.reach + 0.4) continue;
         if (v === car) { q.under = v; if (was === v || Math.random() > 0.35) continue; } c.snap = t + rand(3, 5.5); c.itch = c.snap + rand(12, 26); break;
       } if (c.snap > t) break; }
     }
   });
-  // somebody comes and gets them once you're not looking
-  hooks.step.push(dt => { for (let i = halves.length - 1; i >= 0; i--) { const h = halves[i]; h.t += dt; const out = !cars.includes(h); if (out || h.t > 12 && NPC.hiddenSpot(h.x, h.y, 6)) { if (!out) cars.splice(cars.indexOf(h), 1); halves.splice(i, 1); } } });
+  // which way the street goes at one of them, from the rails to its little light
+  const road = c => { if (c.go) return c.go; const q = MAP.ctrls.filter(q => q.vs !== undefined).sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0], L = Math.hypot(q.x - c.x, q.y - c.y); return c.go = [(q.x - c.x) / L, (q.y - c.y) / L]; };
+  // they can't stay in the road, traffic won't go around and then there's nobody left to cut in half. so after a bit they get dragged off to the grass, and they're gone once you're not looking
+  const lying = () => halves.reduce((s, h) => s + (h.off ? 0 : 1), 0);
+  hooks.step.push(dt => {
+    for (let i = halves.length - 1; i >= 0; i--) {
+      const h = halves[i], c = h.at || (h.at = TRAINS.crossings().filter(c => c.dumb).sort((a, b) => Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y))[0]); h.t += dt; const out = !cars.includes(h); if (out || h.t > 12 && NPC.hiddenSpot(h.x, h.y, 6)) { if (!out) cars.splice(cars.indexOf(h), 1); halves.splice(i, 1); continue; }
+      if (h.t < 8 || h.off || !c) continue; const [ux, uy] = road(c), w = (h.y - c.y) * ux - (h.x - c.x) * uy, s = w < 0 ? -2.2 : 2.2; if (Math.abs(w) > c.w / 2 + 2.4 || h.t > 26) { h.off = 1; h.vx = h.vy = 0; continue; } h.vx = -uy * s; h.vy = ux * s;
+    }
+    if (halves.length > PILE) { const h = halves.find(h => h.off); if (h) { cars.splice(cars.indexOf(h), 1); halves.splice(halves.indexOf(h), 1); } }
+  });
 
   // it's not a stupid light if nobody's stuck at it. when you're around, a few more cars head that way than would've, out of the same number as always
-  const PACKED = 16; let next = 0, ways = null, cx = 0, cy = 0;
+  const PACKED = 16, LINE = 5; let next = 0, ways = null, cx = 0, cy = 0;
   hooks.step.push(dt => {
     if ((next -= dt) > 0) return; next = 1.2; const l = TRAINS.crossings().filter(c => c.dumb); if (!l.length) return; if (!ways) { cx = l.reduce((s, c) => s + c.x, 0) / l.length; cy = l.reduce((s, c) => s + c.y, 0) / l.length; ways = []; for (const c of l) for (const r of query(c.x - 240, c.y - 240, c.x + 240, c.y + 240, "roads")) if (r.n === c.r.n && r.c < 7) for (let i = 0; i + 3 < r.p.length; i += 2) { const X = (r.p[i] + r.p[i + 2]) / 2, Y = (r.p[i + 1] + r.p[i + 3]) / 2, d = Math.hypot(X - c.x, Y - c.y); if (d > 45 && d < 240) ways.push({ r, i: i / 2, X, Y, c, L: Math.hypot(r.p[i + 2] - r.p[i], r.p[i + 3] - r.p[i + 1]) }); } }
-    if (Math.hypot(camX - cx, camY - cy) > 220 || env.frozen || env.trafficMul === 0 || typeof MISSIONS !== "undefined" && MISSIONS.cur || !ways.length) return; let n = 0; for (const c of cars) if (c.mode === "lane" && Math.hypot(c.x - cx, c.y - cy) < 150) n++; if (n >= PACKED * (env.hour < 5 || env.hour > 23 ? 0.4 : 1)) return;
+    if (Math.hypot(camX - cx, camY - cy) > 220 || env.frozen || env.trafficMul === 0 || typeof MISSIONS !== "undefined" && MISSIONS.cur || !ways.length) return; let n = 0; for (const c of cars) if (c.mode === "lane" && Math.hypot(c.x - cx, c.y - cy) < 150) n++; const slow = env.hour < 5 || env.hour > 23 ? 0.4 : 1;
+    // the ones that end up on the rails come from the side the little light's on. if that side's empty the train's got nobody to hit, so it goes first
+    const short = l.map(c => { const [ux, uy] = road(c), on = (x, y) => { const u = (x - c.x) * ux + (y - c.y) * uy; return u > 0 && u < 240 && Math.abs((y - c.y) * ux - (x - c.x) * uy) < 24; }; let m = 0; for (const a of cars) if (a.mode === "lane" && on(a.x, a.y) && Math.sin(a.a) * ux - Math.cos(a.a) * uy < 0) m++; return { c, m, on }; }).filter(o => o.m < LINE * slow).sort((a, b) => a.m - b.m)[0];
+    if (!short && n >= PACKED * slow) return; const from = short ? ways.filter(w => short.on(w.X, w.Y)) : ways; if (!from.length) return;
     for (let k = 0; k < 8; k++) {
-      const w = pick(ways), { r, i } = w, d = (r.p[2 * i + 2] - r.p[2 * i]) * (w.c.x - w.X) + (r.p[2 * i + 3] - r.p[2 * i + 1]) * (w.c.y - w.Y) > 0 ? 1 : -1; if (r.o && d < 0 || Math.hypot(w.X - camX, w.Y - camY) > 230 || !NPC.farSpot(w.X, w.Y, 10)) continue;
+      const w = pick(from), { r, i } = w, d = (r.p[2 * i + 2] - r.p[2 * i]) * (w.c.x - w.X) + (r.p[2 * i + 3] - r.p[2 * i + 1]) * (w.c.y - w.Y) > 0 ? 1 : -1; if (r.o && d < 0 || Math.hypot(w.X - camX, w.Y - camY) > 230 || !NPC.farSpot(w.X, w.Y, 10)) continue;
       const v = makeVehicle(NPC.pickType(), 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random() }); NPC.send(v, r, d > 0 ? i : i + 1, d, Math.random() * w.L); if (!NPC.farSpot(v.x, v.y, 8) || cars.some(o => Math.hypot(o.x - v.x, o.y - v.y) < 12)) { NEAR.never(v); continue; } cars.push(v); return;
     }
   });

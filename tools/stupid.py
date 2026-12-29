@@ -26,12 +26,12 @@ def corner(name, x, y):
             return q
     sys.exit(f"{name} moved")
 
-def road(name, w, line):
+def road(name, w, line, **more):
     if name not in N: N.append(name)
-    R.append({"c": 6, "w": w, "n": N.index(name), "k": 14408406, "x": "place", "p": [round(v * 10) / 10 for q in line for v in q]})
+    R.append({"c": 6, "w": w, "n": N.index(name), "k": 14408406, "x": "place", "p": [round(v * 10) / 10 for q in line for v in q], **more})
 
-W, E = corner(WASH, -1051.1, None), corner(ELEV, None, 1294)      # westport, on the northwest side
-road("Westport Drive", 7, [W, (-1041, 1363.5), (-1018, 1339.5), (-997, 1316.5), (-986, 1304), E])
+W, E = corner(WASH, -1051.1, None), corner(ELEV, None, 1294)      # westport, on the northwest side. one way, because people turning onto it off washington got stuck nose to nose and nobody made it to the rails
+road("Westport Drive", 7, [E, (-986, 1304), (-997, 1316.5), (-1018, 1339.5), (-1041, 1363.5), W], o=1)
 A, B = corner(ELEV, None, 1344), corner(COLL, -858, None)         # delta, on the other side, up to college
 road("Delta Street", 7, [A, (-962, 1331), (-940, 1305.5), (-916, 1274), (-893, 1243), (-872, 1212), B])
 

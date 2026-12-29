@@ -663,11 +663,12 @@ there's a freight line all the way across town, 5 miles, west edge to east edge.
 - the tracks are `SPUR`, a short line that comes out of its own hill by NotOK, cuts the corner and gets on the main one. its trains are short and run `LATE` seconds behind the regular ones, so they never meet. traincheck makes sure.
 - a crossing with `dumb` on it is one of the two bad ones. it closes for trains like the rest, and also whenever it feels like it (`lies`). it drops in under half a second, the good ones take two.
 - a gate that lands on the middle of a car cuts it in half. on a hood or a bumper it's only a dent. waiting for luck took forever, so every so often a gate gets an `itch` and the next car under it is the one. your odds are about one in three, theirs aren't. it leaves your car alone on a mission.
-- half a car is a real car with `half` on it, 1 for the front and -1 for the back. it's dead, it's half as long, and trains, walls and traffic treat it like any other wreck. there's never more than 6 lying around, and they go away once you're not looking.
+- half a car is a real car with `half` on it, 1 for the front and -1 for the back. it's dead, it's half as long, and trains, walls and traffic treat it like any other wreck. after 8 seconds they get dragged off to the grass, because traffic won't go around them and then nobody's left to cut in half. never more than 6 in the road or 10 altogether, and they go away once you're not looking.
 - the first time a kind of car gets cut, `make` slices the up close model down the middle and puts a floor, a frame and torn up seats on the open end. it's done once and kept. bikes and diggers don't get cut.
 - most drivers there pull up for the second light and stop on top of the rails (`q.dumb` in drive.rs). everywhere else they know better.
-- about 18 seconds before a train gets there the first light goes green and the one past the tracks goes red (`TRAINS.soon`). so there's nearly always somebody on the rails when it shows up.
-- a few more cars than usual head that way when you're near, out of the same total.
+- about half a minute before a train gets there the first light goes green and the one past the tracks goes red (`TRAINS.soon`). so there's nearly always somebody on the rails when it shows up.
+- a few more cars than usual head that way when you're near, out of the same total. the ones that end up on the rails come from the little light's side, so that side gets filled first (`LINE`).
+- nobody turns around in that jam (`turn_back` in stuck.rs), and westport's one way. both used to plug up the first light, and then the train had nobody to hit.
 - the gates that go by the clock are the same for friends. the itchy ones and who got cut are only on your screen, same as the traffic.
 - the way the two lights work against each other is `vs` in map.json's `ctrls`: the number of the corner it's the opposite of.
 - if map.json gets rebuilt, run `tools/stupid.py` again after everything else. `node tools/traincheck.js` checks somebody gets cut and somebody gets hit.

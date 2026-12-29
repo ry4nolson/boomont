@@ -104,10 +104,10 @@ const TRAINS = (() => {
   // the two at the stupid light come down whenever they feel like it, train or no train. that part goes by the clock like everything else, so friends get the same lies at the same time.
   // snap is stupid.js, when it sees somebody under one and can't help itself
   const FIB = 19; function lies(c, t) { const n = Math.floor(t / FIB), R = rand0(n * 2 + (/^w/i.test(MAP.names[c.r.n]) ? 1 : 0)), a = 1 + R() * 8; return R() < 0.62 && t - n * FIB > a && t - n * FIB < a + 3.5 + R() * 5; }
-  let soon = false, shutAt = -1;      // soon: about 18 seconds before a train gets to the stupid light, till it's gone
+  let soon = false, shutAt = -1;      // soon: about half a minute before a train gets to the stupid light, till it's gone
   const shutNow = new Set();
   function shut(c) {
-    const t = now(); if (t !== shutAt) { shutAt = t; shutNow.clear(); soon = false; const l = crossings(), n1 = Math.floor((t + WARN) / EVERY); for (let n = n1; n > n1 - 7; n--) for (const sp of [0, 1]) { const T = train(n, sp), a = head(T, t + WARN) + 5, b = head(T, t) - T.len - 4; if (a < DOOR || b > whole(T)) continue; for (const c of l) { const d = along(T, c.s); if (d >= 0 && d < a && d > b) shutNow.add(c); if (c.dumb && d >= 0 && d > b && d < a + SPEED * 10) soon = true; } } for (const c of l) if (c.dumb && (c.snap > t || lies(c, t))) shutNow.add(c); }
+    const t = now(); if (t !== shutAt) { shutAt = t; shutNow.clear(); soon = false; const l = crossings(), n1 = Math.floor((t + WARN) / EVERY); for (let n = n1; n > n1 - 7; n--) for (const sp of [0, 1]) { const T = train(n, sp), a = head(T, t + WARN) + 5, b = head(T, t) - T.len - 4; if (a < DOOR || b > whole(T)) continue; for (const c of l) { const d = along(T, c.s); if (d >= 0 && d < a && d > b) shutNow.add(c); if (c.dumb && d >= 0 && d > b && d < a + SPEED * 20) soon = true; } } for (const c of l) if (c.dumb && (c.snap > t || lies(c, t))) shutNow.add(c); }
     return shutNow.has(c);
   }
   // every car close enough to matter, as a spot and a heading. the ends of a car follow the rails and the middle cuts the corner, like a real one
