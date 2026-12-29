@@ -147,6 +147,8 @@ VEH.firetruck = { name: "engine 409", len: 9.2, wid: 2.46, ht: 3.05, top: 40, mu
 // the one with the ladder, and the long one: four doors and a twelve foot bed. it needs two parking spots, so nobody leaves one in a parking lot (`long`, npc.js). both are in with the pickup in carkinds.js
 VEH.jacked = { name: "the overcompensator", len: 6.2, wid: 2.4, ht: 2.64, top: 46, mu: 0.74, pw: 104, pull: 0.56, rwd: 1, acc: 13, grip: 7, turn: 0.88, mass: 2.5, hp: 190, w: 8, dirt: 1, paints: [0xc8180f, 0xc8180f, 0x1450c0, 0xe85d04, 0x111214, 0x111214, 0xf0efea, 0x58a618, 0xe0b80c, 0x6a1fa0] };
 VEH.f409 = { name: "f409", len: 7.8, wid: 2.08, ht: 1.95, top: 47, mu: 0.76, pw: 92, pull: 0.52, rwd: 1, acc: 11, grip: 7.2, turn: 0.8, mass: 2.6, hp: 190, w: 7, long: 1, paints: [0xf0efea, 0xf0efea, 0xf0efea, 0x17181a, 0x9a9fa3, 0x203f74, 0x7c1417, 0x3d2a1e] };
+// yourex, the other delivery company. same truck, white, and everything else about it is stepvan's
+VEH.yourex = { ...VEH.stepvan, name: "yourex truck", w: 4, paint: 0xf1efe8 };
 const BIKE_PAINTS = [0xc8481a, 0xc8481a, 0x1d4fa8, 0x1d4fa8, 0xb3161c, 0x2f8a2a, 0xd8b414, 0xe4e2dc, 0x1a1b1e];
 const PAINTS = [0xe8e6e0, 0xe8e6e0, 0xf0efea, 0xd9d5ca, 0x17181a, 0x17181a, 0x222427, 0x9a9fa3, 0x9a9fa3, 0x6d7278, 0xb9bcbe, 0x4b4f55, 0x7c1417, 0x203f74, 0xd9d5ca, 0xe8e6e0, 0x17181a, 0x6d7278, 0x9a9fa3, 0x203f74, 0x7c1417, 0xb3261e, 0x1f4a36, 0x3d2a1e, 0x155063, 0xc27a1a, 0x4b4f55, 0x8c7b5f];
 

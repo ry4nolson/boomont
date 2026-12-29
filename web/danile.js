@@ -1,5 +1,5 @@
-// the delivery station out on waldon't, and the vans. they're always in a hurry and none of them stop. every so often one throws a box at a house,
-// takes a picture of it and leaves. the name's ryan's, the rest is ours. every joke's on the company, never on whoever works there.
+// the delivery station out on waldon't, and the vans. they stop at your house, throw a box at it, take a picture and leave. the throwing's in drops.js.
+// the name's ryan's, the rest is ours. every joke's on the company, never on whoever works there.
 // the road, the lot and the footprint are tools/danile.py. the van's shape is `stepvan` in carkinds.js.
 "use strict";
 const DANILE = (() => {
@@ -89,66 +89,18 @@ const DANILE = (() => {
     for (let i = ROW.n - 1; i >= 0; i--) if (i !== 4 && i !== 10) l.unshift({ x: ROW.x, y: ROW.y + i * ROW.step, a: Math.PI / 2, t: "stepvan", used: false }); for (const i of [1, 2, 5, 9]) l.push({ x: -1686.55 + i * 2.9, y: 1551.6, a: 0 });
   }
 
-  // the name on the side of a van, out of little flat bricks. x is the side it's on, z the middle, k how big a brick is
-  const ROWS = ["1110......1...1.1.1.....", "1001......11..1...1.....", "1001.110..1.1.1.1.1.011.", "1001....1.1.1.1.1.1.1..1", "1001.1111.1..11.1.1.1111", "1001.1..1.1...1.1.1.1...", "1110.1111.1...1.1.1.0111"], BRICKS = [];
-  { const on = ROWS.map(r => [...r].map(c => c === "1")); for (let j = 0; j < 7; j++) for (let i = 0; i < 24; i++) { if (!on[j][i]) continue; let w = 1, h = 1; while (on[j][i + w]) w++; while (j + h < 7 && on[j + h].slice(i, i + w).every(Boolean)) h++; for (let b = 0; b < h; b++) on[j + b].fill(false, i, i + w); BRICKS.push([i, j, w, h]); } }
-  function letter(m, x, y, z, k, part, side) { for (const [i, j, w, h] of BRICKS) { const a = z + side * (12 - i) * k, b = z + side * (12 - i - w) * k, y1 = y + (7 - j) * k, y0 = y1 - h * k; m.quad([x, y0, a], [x, y0, b], [x, y1, b], [x, y1, a], part, [0, y, z]); } }
+  // the name on a truck, out of little flat bricks. x is the side it's on, z the middle, k how big a brick is. a number in ROWS picks which color out of part
+  const bricks = rows => { const on = rows.map(r => [...r]), l = []; for (let j = 0; j < rows.length; j++) for (let i = 0; i < on[j].length; i++) { const c = on[j][i]; if (c === "." || c === "0") continue; let w = 1, h = 1; while (on[j][i + w] === c) w++; while (j + h < rows.length && on[j + h].slice(i, i + w).every(q => q === c)) h++; for (let b = 0; b < h; b++) on[j + b].fill(".", i, i + w); l.push([i, j, w, h, c - 1]); } l.wide = rows[0].length / 2; return l; };
+  const NAMES = {
+    stepvan: bricks(["1110......1...1.1.1.....", "1001......11..1...1.....", "1001.110..1.1.1.1.1.011.", "1001....1.1.1.1.1.1.1..1", "1001.1111.1..11.1.1.1111", "1001.1..1.1...1.1.1.1...", "1110.1111.1...1.1.1.0111"]),
+    yourex: bricks(["1...1...............2222......", "1...1...............2.........", ".1.1..11..1..1.1.11.2....2...2", "..1..1..1.1..1.11...222...2.2.", "..1..1..1.1..1.1....2......2..", "..1..1..1.1..1.1....2.....2.2.", "..1...11...111.1....2222.2...2"]),
+  };
+  function letter(m, type, x, y, z, k, parts, side) { const l = NAMES[type]; for (const [i, j, w, h, c] of l) { const a = z + side * (l.wide - i) * k, b = z + side * (l.wide - i - w) * k, y1 = y + (7 - j) * k, y0 = y1 - h * k; m.quad([x, y0, a], [x, y0, b], [x, y1, b], [x, y1, a], parts[c], [0, y, z]); } }
+  // and flat on the roof, for whoever's looking straight down
+  function above(m, type, y, z, k, parts) { const l = NAMES[type]; for (const [i, j, w, h, c] of l) { const a = z + (l.wide - i) * k, b = z + (l.wide - i - w) * k, x0 = (j - 3.5) * k, x1 = x0 + h * k; m.quad([x0, y, a], [x0, y, b], [x1, y, b], [x1, y, a], parts[c], [0, 0, z]); } }
 
-  // ---------------------------------------------------------------- what they throw
+  // what they throw. drops.js does the throwing
   const BOX = [0xb98a56, 0xa87a48, 0xc49a68], KINDS = ["parcel"], P = PART;
   Object.assign(window.YARD_BUILD, { parcel(m) { m.box(0, 0, 0, 0.56, 0.4, 0.44, P.paint); m.box(0, 0.002, 0, 0.09, 0.402, 0.444, P.trim); m.box(0.14, 0.4, 0.08, 0.17, 0.004, 0.13, P.white); } });
-  const TOSS = [3, 9], MOST = 24, REACH = 36, SAID = ["your package was delivered. they've got a picture.", "your package was handed directly to a bush.", "delivered. the picture's of somebody else's house.", "your package was left in a safe place. it's the yard.", "your package was delivered. at speed.", "we tried to deliver your package. we really didn't."], BROKE = ["that was somebody's blender.", "that was one shoe.", "that was a box with a smaller box in it.", "that was somebody's anniversary.", "that said fragile.", "that was 400 straws. they ordered one."];
-  const boxes = [], had = new WeakMap(); let now = 0, late = 5, told = 0, moaned = 0, n = 0, m = 0;
-  const quiet = () => DEMO.on || STRESS.on || GAME.S.stars || GAME.S.dead || GAME.S.busted || MISSIONS.cur;
-  // the closest bit of wall on that house, and which way it faces from here
-  function wall(b, x, y) { let bx = 0, by = 0, bd = 1e9; for (let i = 0, l = b.p.length; i < l; i += 2) { const ax = b.p[i], ay = b.p[i + 1], cx = b.p[(i + 2) % l], cy = b.p[(i + 3) % l], t = clamp(segT(x, y, ax, ay, cx, cy), 0.15, 0.85), qx = lerp(ax, cx, t), qy = lerp(ay, cy, t), d = Math.hypot(qx - x, qy - y); if (d < bd) { bd = d; bx = qx; by = qy; } } return { x: bx, y: by, d: bd }; }
-  // a house on either side, close enough to hit, that hasn't gotten one lately
-  function aim(v) {
-    const fx = Math.sin(v.a), fy = -Math.cos(v.a); let best = null; for (const b of query(v.x - REACH, v.y - REACH, v.x + REACH, v.y + REACH, "buildings")) { if (b.t !== 0 || had.get(b) > now) continue; const w = wall(b, v.x, v.y); if (w.d < 5 || w.d > REACH || best && best.d < w.d) continue; const along = ((w.x - v.x) * fx + (w.y - v.y) * fy) / w.d; if (Math.abs(along) < 0.6) best = { ...w, b }; }
-    return best;
-  }
-  function toss(v, to) {
-    const ux = (to.x - v.x) / to.d, uy = (to.y - v.y) / to.d, wild = Math.random() < 0.3, short = wild ? -0.5 : 1.5 + Math.random() * 3, d = Math.max(3, to.d - short), t = 0.55 + d / 24, off = (Math.random() - 0.5) * 3, x = v.x + ux * 1.3, y = v.y + uy * 1.3, z = (v.z || 0) + 1.7, up = wild ? 1 + Math.random() * 1.8 : 0.1;
-    had.set(to.b, now + 120); boxes.push({ k: "parcel", x, y, z, a: Math.random() * TAU, px: 0, pr: 0, s: 0.85 + Math.random() * 0.5, col: pick(BOX), vx: (v.x + ux * d - uy * off - x) / t, vy: (v.y + uy * d + ux * off - y) / t, vz: (up - z + 4.9 * t * t) / t, spin: (Math.random() - 0.5) * 14, roll: (Math.random() - 0.5) * 12, from: v, still: 0, hits: 0 }); SFX.swing(v.x, v.y);
-    if (boxes.length > MOST) boxes.shift();
-  }
-  function smash(b, v) {
-    for (let i = 0; i < 9; i++) { const c = i % 3 ? [0.62, 0.45, 0.28] : [0.92, 0.92, 0.9]; R3.puff({ x: b.x, y: b.y, z: 0.3, vx: v.vx * 0.4 + rand(-3, 3), vy: v.vy * 0.4 + rand(-3, 3), vz: rand(1, 4), life: rand(0.5, 1.1), size: 0.16, grow: 0.1, r: c[0], g: c[1], b: c[2], a: 0.9 }); }
-    SFX.bump(b.x, b.y, 2); if (v === car && now > moaned && !quiet()) { moaned = now + 9; HUD.chat(BROKE[m++ % BROKE.length], 3); }
-  }
-  function fly(b, dt) {
-    b.vz -= 9.8 * dt; const x = b.x + b.vx * dt, y = b.y + b.vy * dt, h = buildingAt(x, y); b.z += b.vz * dt;
-    if (h && b.z < (h.h || 4) + 0.2) { b.vx *= -0.28; b.vy *= -0.28; b.hits++; SFX.thud(b.x, b.y); } else { b.x = x; b.y = y; }      // off the wall
-    b.a += b.spin * dt; b.px += b.roll * dt; const g = Math.max(groundAt(b.x, b.y, b.z).z || 0, floorAt(b.x, b.y));
-    if (b.z <= g) {
-      b.z = g; if (!b.down) { b.down = 1; landed(b); } SFX.thud(b.x, b.y); b.vz = -b.vz * 0.32; const k = 0.5; b.vx *= k; b.vy *= k; b.spin *= k; b.roll *= 0.2; if (b.vz < 0.9) { b.vz = 0; b.px = 0; b.still = 1; }
-    }
-  }
-  // the picture. that's the job
-  function landed(b) {
-    const v = b.from; if (cars.includes(v)) { R3.puff({ x: v.x, y: v.y, z: 2.2, vx: 0, vy: 0, vz: 0, life: 0.12, size: 1.6, grow: 2, r: 4, g: 4, b: 4.4, a: 0.9 }); SFX.tick(); }
-    if (now > told && !quiet() && Math.hypot(b.x - car.x, b.y - car.y) < 45) { told = now + 40; HUD.chat(SAID[n++ % SAID.length], 4); }
-  }
-  // there's always one working whatever neighborhood you're in. it comes around a corner like any other car
-  function another() {
-    const fast = Math.hypot(car.vx, car.vy) > 4, ahead = (x, y) => !fast || (x - car.x) * car.vx + (y - car.y) * car.vy > 0, out = cars.filter(v => v.type === "stepvan" && v.mode === "lane");
-    if (env.frozen || !(env.trafficMul ?? 1) || out.length > 5 || out.some(v => Math.hypot(v.x - car.x, v.y - car.y) < 100 && ahead(v.x, v.y))) return;
-    let k = 0; for (const b of query(car.x - 90, car.y - 90, car.x + 90, car.y + 90, "buildings")) if (b.t === 0) k++; if (k < 8) return;
-    const near = query(car.x - 150, car.y - 150, car.x + 150, car.y + 150, "roads").filter(r => r.c > 2 && r.c < 7 && r.c !== 5 && !r.z); if (!near.length) return;
-    for (let i = 0; i < 24; i++) {      // somewhere you can't see with houses on it, pointed your way
-      const r = pick(near), at = Math.floor(Math.random() * (r.p.length / 2 - 1)), ax = r.p[2 * at], ay = r.p[2 * at + 1], bx = r.p[2 * at + 2], by = r.p[2 * at + 3], x = (ax + bx) / 2, y = (ay + by) / 2, far = Math.hypot(x - car.x, y - car.y);
-      if (far < 50 || far > 150 || !ahead(x, y) || !aim({ x, y, a: Math.atan2(bx - ax, ay - by) }) || !NPC.hiddenSpot(x, y, 8) || NPC.near(x, y, 14).some(o => !o.isPed)) continue; const d = r.o || (bx - ax) * (car.x - x) + (by - ay) * (car.y - y) > 0 ? 1 : -1, v = makeVehicle("stepvan", 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random(), toss: 1 });
-      NPC.send(v, r, d > 0 ? at : at + 1, d, Math.hypot(bx - ax, by - ay) / 2); if (cars.some(o => Math.hypot(o.x - v.x, o.y - v.y) < 9)) continue; cars.push(v); return v;
-    }
-  }
-  hooks.step.push(dt => {
-    now += dt; if ((late -= dt) < 0) { late = 4; another(); }
-    for (const v of cars) { if (v.type !== "stepvan" || v.mode !== "lane" || !v.driver || v.dead || v === car) continue; if (v.toss === undefined) v.toss = 1 + Math.random() * 4; if ((v.toss -= dt) > 0) continue; v.toss = 0.4; if (Math.hypot(v.x - car.x, v.y - car.y) > 140 || (v.z || 0) > 1) continue; const to = aim(v); if (to) { toss(v, to); v.toss = lerp(...TOSS, Math.random()); } }
-    for (let i = boxes.length - 1; i >= 0; i--) {
-      const b = boxes[i]; if (!b.still) fly(b, Math.min(dt, 0.05)); if (Math.hypot(b.x - car.x, b.y - car.y) > 240) { boxes.splice(i, 1); continue; }
-      if (b.z < 1) { const v = NPC.near(b.x, b.y, 5).concat(car).find(v => !v.isPed && v !== b.from && Math.hypot(v.vx, v.vy) + (v.v || 0) > 1.5 && Math.abs((v.z || 0) - b.z) < 1.4 && Math.abs((b.x - v.x) * Math.cos(v.a) + (b.y - v.y) * Math.sin(v.a)) < v.wid / 2 + 0.25 && Math.abs((b.x - v.x) * Math.sin(v.a) - (b.y - v.y) * Math.cos(v.a)) < v.len / 2 + 0.25); if (v) { smash(b, v); boxes.splice(i, 1); continue; } }
-      env.loose.push(b);
-    }
-  });
-  return { NAME, MAT, KINDS, small, sheet, spare, tall, letter, build, place, boxes, aim, toss };
+  return { NAME, MAT, KINDS, small, sheet, spare, tall, letter, above, build, place };
 })();

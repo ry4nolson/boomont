@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 29, 2026
+
+- delivery trucks pull over now. the driver gets out in uniform, throws the box at the house, takes the picture and leaves. stand too close and it's coming at you. danile does it, and so does yourex, a new one with a terminal out on washyursister.
+
 ## december 28, 2026
 
 - terrible park road comes off of fuhgett about it now, like it's supposed to. it was way up at the top of the map. what was up there is fine print road.

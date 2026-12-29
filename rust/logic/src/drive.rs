@@ -2,6 +2,7 @@
 //! steers along it like a car: front wheels turn, back wheels follow. it can't slide sideways or spin in place, because
 //! nothing in here ever sets where a car is or which way it points, only how hard it steers and how hard it brakes.
 //! wheel.rs is the hands and feet, stuck.rs is getting out of a jam. npc.js spawns them.
+use crate::drop::Mail;
 use crate::legs::*;
 use crate::math::*;
 use crate::near::{any, body, MOST, OUT, PERSON, GONE};
@@ -58,11 +59,12 @@ pub struct Drive {
     pub wait_t: f64, pub fails: f64, pub rest: f64, pub arr: f64, pub line_t: f64, pub line_k: Option<Key>, pub stop_done: Option<Key>, pub pass_sig: Option<u32>, pub pass_t: f64, pub yel: Option<Key>, pub yel_go: bool, pub slow_s: f64,
     pub clear_l: bool, pub slow_t: f64, pub left_t: f64, pub work: Option<Work>, pub wk_t: f64, pub let_t: f64, pub let_c: f64, pub let_o: Option<Who>,
     pub pulled: bool, pub shut: bool, pub shove: f64, pub mid: f64, pub honked: bool, pub horn_t: f64, pub lost: f64,
-    pub odd_t: f64, pub wrong: f64, pub text: f64, pub blind: bool, pub nap: f64, pub tap: f64,
+    pub odd_t: f64, pub wrong: f64, pub text: f64, pub blind: bool, pub nap: f64, pub tap: f64, /// the house it's stopping for (drop.rs), and how long till it looks for the next one
+    pub mail: Option<Mail>, pub mail_t: f64,
 }
 impl Drive { fn new() -> Drive { Drive { spec: Spec::default(), on: None, legs: Rc::new(vec![]), path: None, cur: 0, s: 0.0, sh: 0.0, shv: 0.0, pi: 0, acc: 0.0, at: None, inside: false, lead: None, zip: None, stop: INF, cf: INF, cf_t: 0.0, tk: 0.0, td: 0.0, skip: None, skip_t: 0.0, around: None, to: 0.0, swing: 0.0, flip: None,
     wait_t: 0.0, fails: 0.0, rest: 0.0, arr: 0.0, line_t: 0.0, line_k: None, stop_done: None, pass_sig: None, pass_t: 0.0, yel: None, yel_go: false, slow_s: INF, clear_l: false, slow_t: 0.0, left_t: 0.0, work: None, wk_t: 0.0, let_t: 0.0, let_c: 0.0, let_o: None,
-    pulled: false, shut: false, shove: 0.0, mid: 0.0, honked: false, horn_t: 0.0, lost: 0.0, odd_t: 0.0, wrong: 0.0, text: 0.0, blind: false, nap: 0.0, tap: 0.0 } } }
+    pulled: false, shut: false, shove: 0.0, mid: 0.0, honked: false, horn_t: 0.0, lost: 0.0, odd_t: 0.0, wrong: 0.0, text: 0.0, blind: false, nap: 0.0, tap: 0.0, mail: None, mail_t: 2.0 } } }
 
 /// spots along the way, every meter and a half, from the back bumper to as far as it matters
 const SPOTS: usize = 70;
@@ -138,7 +140,7 @@ fn lay(a: usize, drop: usize) {
     let pace = if wild { if r.gait != 0.0 { r.gait } else { 1.15 } } else if rush { if d.spec.badidea { 1.75 } else if is(a, CALL) { 1.4 } else { 1.5 } } else if r.nuts == LOST { 0.7 } else { 1.0 };
     let side = (if heavy { 1.9 } else if d.spec.slow { 1.5 } else { 2.6 }) + r.temper * 1.2 + if wild || rush { 2.0 } else { 0.0 };
     let p = build(&Driver { len: len(a), heavy, rush, pace, side, wet: if crowd().rain { 0.85 } else { 1.0 }, temper: r.temper, cruise: d.spec.cruise }, &d.legs);
-    if let Some(old) = old { d.s = clamp(d.s - old.start[d.cur + drop] + p.start[d.cur], 0.0, p.len); d.stop = INF; d.lead = None; } d.path = Some(Rc::new(p)); d.pi = 0; d.cf_t = 0.0; d.tk = 0.0;
+    if let Some(old) = old { let by = p.start[d.cur] - old.start[d.cur + drop]; if let Some(m) = &mut d.mail { m.s += by; } d.s = clamp(d.s - old.start[d.cur + drop] + p.start[d.cur], 0.0, p.len); d.stop = INF; d.lead = None; } d.path = Some(Rc::new(p)); d.pi = 0; d.cf_t = 0.0; d.tk = 0.0;
 }
 /// move over: same route, different lane, and the car eases across
 fn relane(a: usize, lane: usize) {

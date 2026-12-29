@@ -30,6 +30,9 @@ const TRAFFIC = K => {
     scene(n, reach) { scenes.set(who[n], BUMP.scene(who[n], reach)); }, touches: (n, X, Y, a) => scenes.get(who[n])(X, Y, a) ? 1 : 0, rejoin(n) { const a = who[n]; back(a); return rejoin(a) ? 1 : 0; },
   });
 
+  // what the delivery trucks ask for. that's drops.js, and it isn't here till the title's up. till then nobody's home
+  for (const [k, none] of Object.entries({ houses: 0, tall: 0, floor: 0, open: 0, hop: 0, climb: 0, stand: 0, threw: 0, landed: 0, picture: 0, smash: 0, bonk: 0 })) calls[k] = (...a) => globalThis.DROPS ? globalThis.DROPS.rust[k](...a) : none;
+
   // ---------------------------------------------------------------- driving
   function ready(a) { NEAR.moved(a, true); const s = a.spec; x().now(env.rain || 0, NEAR.number(car), car.x, car.y); x().spec(a._n, s.mass || 0, s.cruise || 0, s.sway || 0, (s.slow ? 1 : 0) | (s.bike ? 2 : 0) | (s.two ? 4 : 0) | (a.type === "badidea" ? 8 : 0) | (a.type === "possum" ? 16 : 0)); }
   function drive(a, n, dt) { if (!a.route) return false; const k = x().step(a._n, dt); if (k === 2) return cars.splice(n, 1); if (k) back(a); else { a.mode = "free"; a.idle = a.route = 0; } return !!k; }      // it's been gone so long rust forgot about it. it'll find its way back to a lane

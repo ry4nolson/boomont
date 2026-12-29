@@ -262,7 +262,9 @@ plain scripts, loaded in this order, all in `web/`:
 - `bigsign.js` the big BoOmOnT sign and the visitors center behind it, across the street from fraud park
 - `unhinged.js` boomont unhinged high af, on fuhgett about it by 4th
 - `buttskin.js` buttskin brewing, in the corner between hyena's and lil' woozy's. the building, the patio and the deer
-- `danile.js` the delivery station on walden, the vans, and every box they throw at a house
+- `danile.js` the delivery station on walden, the vans, and what the boxes look like
+- `yourex.js` the yourex terminal out on washyursister
+- `drops.js` what you see when a delivery truck stops: the driver, the uniform, the boxes and what they say. the thinking's in rust
 - `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
 - `trains.js` the freight line, the crossings and what happens if you race it
 - `digger.js` the excavators, what they look like and what the arm does
@@ -563,7 +565,7 @@ each car plans a few blocks ahead, turns that into one line down real lanes with
 - `lanework` gets over before a turn, or around somebody slow. `pass` goes around a wreck or a parked car.
 - nobody shows up or leaves while you're looking. `hiddenSpot` in npc.js asks the real camera, buildings included, so use it for anything you add or take away. somebody who stands in one spot asks `farSpot` instead: over 120 meters off is fine too. with `hiddenSpot` alone, a long straight road never hides them, so you'd drive right by and they'd show up behind you. way down the road, where there's nowhere to hide, cars grow in over a second or two (`a.show` and `edge` in render3d.js).
 - everybody keeps right. one lane each way, they stay over by the curb. two or more, the left lane is for getting by somebody or turning left (`lanework`).
-- there's always a delivery van working the neighborhood you're in, if it's got houses. `another` in danile.js brings one in where you can't see it.
+- there's always a delivery van working the neighborhood you're in, if it's got houses. `another` in drops.js brings one in where you can't see it, danile one time and yourex the next.
 - `a.siren` with no `a.hush` is somebody coming through loud. everybody up ahead of them pulls over to the curb and creeps (`siren`, `curb`), and moves up if there's no room to get by (`shove`). `a.call` is the one doing the driving: it goes down the middle of a two lane (`middle`), slows down for reds and stop signs instead of stopping, and everybody else waits for it (`rank`). in a real jam it gets let through the same way `skip_t` does it.
 - some of them are bad at it. `BAD` in drive.rs is how many (about 1 in 8, no buses or big trucks) and `a.nuts` is what's wrong with them. `late` goes half again too fast, tailgates, honks, runs the end of the yellow and swings around you on a two lane (`swing`). `phone` wanders in the lane and looks down for a few seconds (`eyes`), and about 1 look in 5 it doesn't look up in time. `lost` is slow, brakes for nothing and never turns the blinker off. they always see people on foot. when one of them hits another traffic car at more than 3 m/s it's a real wreck, not the usual step back (`hold` in bump.js). none in the stress test or its movie, so those stay the same every time. they do show up in missions.
 - if two traffic cars really do lock up, they get to pass through each other after a while. that's `skip_t`. it's rare and it beats a jam that never ends. it only ever works on other traffic. yours, a wreck or anything else that isn't driving itself stays solid.
@@ -1199,7 +1201,17 @@ knocked out is `floor`, in there too. `ko` is the punch that did it: a hook spin
 
 calder west of old town (it's "colder" in the game) is built to look like the real one: one skinny lane each way, no curb, big oaks reaching over from both sides, a wall of vines and brush, then shops, then somebody's back fence, then woods again. `tools/calder.py` makes the road skinny, it runs after `loop.py`. the piece by the light at downleaux stays wide and the curb quits right after it. any road with `back` on it gets this treatment, and the two numbers say how far down calder each end is, in meters from the east. everything growing on it is in `web/calder.js`, in lists that go by that distance: `BRUSH`, `OAKS`, `FENCES`, `MYRTLE`. it stays out of driveways, side streets and lots by itself. the shops with the shingles, the white building with the porches, the red and white tower behind scratch-off city and the barriers on the little bridge are in there too. what's where along it is our guess. picture: `plans/calder.jpg`
 
-danile is the delivery station out on walden ("waldon't" in the game): a big white warehouse, a row of dark vans, and a sign with zero days on it. there wasn't any of walden on the map, so `tools/danile.py` adds it, from a corner on washyursister down to the loop's feeder, and the lot too. it runs last, on whatever map's there. the spot's a guess at where there was room, not the real one. everything else is `web/danile.js`: `build` is the building and the lot, `place` is the lights, pallets and parked vans, and on a phone the signs go in its own spot in the big picture of tall signs, same as big brutus. the van is `stepvan` in models.js and carkinds.js. ones in traffic throw a box at a house every few seconds when there's one in reach (`aim`, `toss`), it bounces off the wall, lands wherever, and they take the picture. `SAID` is what it tells you when that's close to you. run a box over and it breaks, `BROKE` is what was in it. a house gets one every two minutes at most, and it keeps quiet in missions and with cops on you. jokes are on the company, never on whoever's driving. it's only on your screen, friends see their own boxes. `plans/danile.jpg` is what it looks like.
+danile is the delivery station out on walden ("waldon't" in the game): a big white warehouse, a row of dark vans, and a sign with zero days on it. there wasn't any of walden on the map, so `tools/danile.py` adds it, from a corner on washyursister down to the loop's feeder, and the lot too. it runs last, on whatever map's there. the spot's a guess at where there was room, not the real one. everything else is `web/danile.js`: `build` is the building and the lot, `place` is the lights, pallets and parked vans, and on a phone the signs go in its own spot in the big picture of tall signs, same as big brutus. the van is `stepvan` in models.js and carkinds.js. the throwing is its own thing, next one down. jokes are on the company, never on whoever's driving. `plans/danile.jpg` is what it looks like.
+
+delivery trucks pull over at a house, the driver gets out in uniform, throws the box, takes the picture, gets back in and leaves. two companies do it: danile, and yourex, which has a terminal on washyursister way out west (six doors, a practice house out back, a sign that says it's not you, it's your address). that one's all in `web/yourex.js`, no map tool to run, and the spot's our guess.
+
+- the thinking is rust, `rust/logic/src/drop.rs`. `Step` is where the driver's at: out, walk, throw, picture, back, in. `pick` finds a house on either side of the street, and if it's across the street the box goes over the truck. `fine` is where a truck can stop, so not by a corner or in road work. `fly` is every box in the air.
+- a house gets left alone for two minutes after. about 1 in 8 boxes go out the window without stopping.
+- `web/drops.js` is what you see and hear. `FIRMS` is the uniforms and what they say. a regular made up person drives every truck.
+- stand within 24 meters where they can see you and about half the time it's coming at you. 4 health, and a box can't kill you.
+- shoot nearby, hit the driver or bump the truck and they quit and get out of there. take the truck while they're out and it's yours, same as any other stolen car.
+- run a box over and it breaks, `BROKE` is what was in it. it all stays quiet in missions and with cops on you. it's only on your screen, friends see their own boxes.
+- `node tools/dropcheck.js` tries all of that, about a minute. picture: `plans/delivery-trucks.jpg`
 
 11th hour north of i-10 has whispering overpass, the apartments right by the interstate, and famished hamish's, a bar and grill up the street. people asked for them. both places are made up, and so are the names. `tools/eleventh.py` first put them on the corner south of i-10, it runs after `brutus.py`. `tools/north.py` moves them (below). everything else is `web/eleventh.js`: `hamish` is the bar, `wing` is one apartment building (doors off a walk, stairs in the middle, and `bad` is the one door that doesn't match) and `pool` is the pool. nobody cleans it. the buildings are 1, 2 and 4. on a phone the signs go in the bar's own spot in the big picture of tall signs, same as big brutus. the clean plate on the roof is how you find the bar from straight above, and eating there works like the tacos do. jokes are on the pool, the landlord and the trucks, not on whoever lives there. `plans/eleventh.jpg` is what it looks like.
 
@@ -1447,9 +1459,11 @@ traffic won't take a step that puts it inside another car. after a while jammed 
 
 ### the rust part
 
-there's one rust file in the game, `web/logic.wasm`, built from `rust/logic`. it does two jobs.
+there's one rust file in the game, `web/logic.wasm`, built from `rust/logic`. it does three jobs.
 
 driving. all of it: every car in traffic, start to finish (see "how traffic drives"). there's no javascript copy, so the game needs the file, and it comes down with everything else before the title screen.
+
+delivery trucks: where they stop, what the driver does and where the box goes (`drop.rs`, see "delivery trucks pull over"). no javascript copy of that either.
 
 who's near who. cars and people ask that thousands of times a frame, and most of the time the answer's nobody (`near.rs`). here rust mostly doesn't decide anything. it says nobody's there and the javascript skips the work, or it says somebody might be and the same javascript as always runs. the one thing it does all by itself is `shove`, the middle of `around` in bump.js: pushing somebody out of the cars, walls and people they're in.
 
