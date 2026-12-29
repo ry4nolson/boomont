@@ -164,8 +164,9 @@ const CUT = {};      // only ?stress=flip touches this. it leaves a piece out of
 function patch(mat, o = {}, own = null) {
   const kind = o.ground || o.road ? "street" : o.veh || o.folk || o.ped ? "things" : o.leaf ? "leaves" : "walls"; mat.holes = !!(o.fade || o.up);
   const what = mat.what = o.car ? "cars" : o.prop || o.veh ? "props" : o.folk || o.ped ? "people" : o.road ? "roads" : o.ground ? "dirt" : kind, gray = () => CUT.plain === kind || CUT.plain === what;
-  mat.customProgramCacheKey = () => JSON.stringify(o) + (CUT.nigh ? "a" : "") + (CUT.bad ? "b" : "") + (CUT.fade && (o.fade || o.up) ? "f" : "") + (gray() ? CUT.carry ? "c" : "p" : "") + (CUT.holes && kind === "things" ? "h" : "") + (CUT.day ? "d" : "") + (CUT.sun ? "s" : "") + (CUT.whole && o.car ? "w" : "") + (CUT.street && kind === "street" ? CUT.street : "");
-  const mask = o.mask || null; if (o.mask) o = Object.assign({}, o, { mask: 1 });
+  mat.customProgramCacheKey = () => JSON.stringify(o) + (CUT.nigh ? "a" : "") + (CUT.bad ? "b" : "") + (CUT.fade && (o.fade || o.up) ? "f" : "") + (gray() ? CUT.carry ? "c" : "p" : "") + (CUT.holes && kind === "things" ? "h" : "") + (CUT.day ? "d" : "") + (CUT.sun ? "s" : "") + (lite() ? "l" : "") + (CUT.whole && o.car ? "w" : "") + (CUT.street && kind === "street" ? CUT.street : "");
+  // an old ipad's ground looks up less. the big slow blotches come off one picture and not four, and wet streets shine without the mirror, which it never had room for anyway
+  const lite = () => FIT.small > 1 && !CUT.rich && kind === "street"; const mask = o.mask || null; if (o.mask) o = Object.assign({}, o, { mask: 1 });
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, U, own); if (mask) sh.uniforms.uMask = { value: mask };
     let v = sh.vertexShader, f = sh.fragmentShader;
@@ -203,8 +204,8 @@ wp_ = instanceMatrix * wp_;
 vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd.xy; vRi = rd.zw;" : ""} ${o.lane || o.ground ? "vMean = max(textureLod(map, vec2(.5), 12.).rgb, .01); vTone = max(textureLod(uAsph, vec2(.5), 12.).rgb, .01);" : ""} }`);
 
     // vMean and vTone are what the ground's pictures come out to on average. same everywhere, so it's worked out once a corner and not once a dot
-    f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") + (o.lane || o.ground ? "flat varying vec3 vMean, vTone;\n" : "") +
-      (o.prop ? "varying vec4 vWear; varying vec3 vLP;\n" : "") + (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : "") + (o.dye ? "varying vec3 vTop, vLeg;\n" : "") + (CUT.holes && kind === "things" ? "#define discard\n" : "") + (CUT.day ? "#define uLit 0.\n" : "") + (CUT.day || CUT.sun ? "#define uNight 0.\n#define uWet 0.\n#define uRain 0.\n#define uMirK vec4(0.)\n" : "") + (o.calm || CUT.whole && o.car ? "#define vOff 0.\n#define vBent vec4(0.)\n" : ""));
+    f = f.replace("#include <common>", "#include <common>\n" + (lite() ? GLSL_COMMON.replace("w / 9.) - .5", "w / 5.3) - .5") : GLSL_COMMON) + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") + (o.lane || o.ground ? "flat varying vec3 vMean, vTone;\n" : "") +
+      (o.prop ? "varying vec4 vWear; varying vec3 vLP;\n" : "") + (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : "") + (o.dye ? "varying vec3 vTop, vLeg;\n" : "") + (CUT.holes && kind === "things" ? "#define discard\n" : "") + (CUT.day ? "#define uLit 0.\n" : "") + (lite() && !CUT.day && !CUT.sun ? "#define uMirK vec4(0.)\n" : "") + (CUT.day || CUT.sun ? "#define uNight 0.\n#define uWet 0.\n#define uRain 0.\n#define uMirK vec4(0.)\n" : "") + (o.calm || CUT.whole && o.car ? "#define vOff 0.\n#define vBent vec4(0.)\n" : ""));
     f = f.replace("#include <lights_fragment_begin>", CUT.nigh ? THREE.ShaderChunk.lights_fragment_begin : SHADE).replace("#include <envmap_physical_pars_fragment>", kind === "street" ? FLATSKY : BOUNCE); if (gray()) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 gl_FragColor = vec4(.2, .2, .2, 1.);${CUT.carry ? ` { float k = dot(vWP + vNormal + vViewPosition, vec3(1.));${o.veh ? " k += vSm.x + vSm.y + vPart + dot(vCol, vec3(1.)) + dot(vSt, vec4(1.));" + (o.inst ? " k += vDr + vOff;" : "") + (o.prop ? " k += dot(vWear, vec4(1.)) + dot(vLP, vec3(1.));" : "") + (o.car ? " k += dot(vOP + vCO + vAx, vec3(1.)) + dot(vBent, vec4(1.));" : "") : o.folk || o.ped ? " k += dot(vTint, vec3(1.));" : ""}
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -219,7 +220,7 @@ if (vWP.y > uFocus.y + 2.3) {
 }${o.leaf ? "\nif (uNear > 0.) { float d = length(vWP - uCam); if (d < uNear && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > smoothstep(uNear * .45, uNear, d) * .9 + .04) discard; }" : ""}`);
     if (o.up && !CUT.fade) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${HOLE}`);      // bridges. see under.js
     // ---------------------------------------------------------------- color
-    let col = "";
+    let col = ""; const less = lite();
     if (o.ground) col = `
 float vegW = 0.;
 { vec4 nA = texture2D(uNoise, vWP.xz / 310.), nB = texture2D(uNoise, vWP.xz / 47.);
@@ -250,7 +251,8 @@ float vegW = 0.;
     gr = mix(gr, as, k); }
   diffuseColor.rgb = gr; }`;
     if (o.road) col = `
-{ float n = texture2D(uNoise, vWP.xz / 83.).g, m = texture2D(uNoise, vWP.xz / 19.).r; diffuseColor.rgb *= .8 + .36 * n + .16 * (m - .5); ${o.p ? `
+${o.lane && less ? "vec4 nW = texture2D(uNoise, vWP.xz / 71.);" : ""}
+{ float n = ${o.lane && less ? "nW.g, m = nW.b" : "texture2D(uNoise, vWP.xz / 83.).g, m = texture2D(uNoise, vWP.xz / 19.).r"}; diffuseColor.rgb *= .8 + .36 * n + .16 * (m - .5); ${o.p ? `
   float fresh = step(.85, vColor.r), w = texture2D(uNoise, vWP.xz / 6.3).r * .5 + texture2D(uNoise, vWP.zx / 1.9).b * .5, old = texture2D(uNoise, vWP.xz / 270.).g; float wk = texture2D(uWear, vWP.xz / 24.).g; diffuseColor.a *= mix(1., smoothstep(.3, .52, w + (.62 - old) * .5 - .05), .92 * (1. - fresh)) * (1. - wk * .8 * (1. - fresh)); diffuseColor.rgb *= .8 + .3 * w;` : `
   vec4 wr = texture2D(uWear, vWP.xz / 24.);`} }`;
     // rd is where you are on the road: across, along. ri is the road itself: half width (over 1000 is the round end of a street), then
@@ -263,7 +265,7 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
   if (kd > 4.5 && kd < 5.5) { c = vec3(.05, .051, .054) * (.9 + .35 * n2.r) * (1. - rut * .08) * (1. - .1 * wr.r); c = mix(c, vec3(.44, .42, .37), smoothstep(.42, .38, ed)); }      // mlk gets fresh blacktop and a clean gutter
   else {
     bool hood = kd < 1.5, laid = kd > 6.5, tarmac = kd == 3. || kd > 5.5, fwy = kd == 4.; float bad = laid ? (kd > 8.5 ? .2 + .3 * sd : .12) : hood ? .55 + .4 * sd : tarmac ? .6 + .3 * sd : fwy ? .1 : .24 + .3 * sd;
-    vec3 det = diffuseColor.rgb / max(vMean * vColor, .01); float peb = texture2D(uTar, rp / 7.).b * 2. - 1., big = texture2D(uNoise, vWP.xz / 61.).r;
+    vec3 det = diffuseColor.rgb / max(vMean * vColor, .01); float peb = texture2D(uTar, rp / 7.).b * 2. - 1., big = ${less ? "nW.r" : "texture2D(uNoise, vWP.xz / 61.).r"};
     // slabs. each one has its own luck
     float SL = hood ? 5.3 : fwy ? 4.6 : 6.1, sl = floor(al / SL), jl = abs(fract(al / SL + .5) - .5) * SL; vec2 key = vec2(sl, id) + sd * 37.; float q = h21(key), q2 = h21(key + 17.3), q3 = h21(key + 41.9);
     if (tarmac) c = (kd == 9. ? vec3(.33, .292, .25) : kd == 8. ? vec3(.33, .235, .205) : kd == 7. ? vec3(.085, .084, .083) : kd == 6. ? vec3(.2, .15, .118) : vec3(.165, .155, .142)) * mix(vec3(1.), det, .9) * (.8 + .4 * big);
@@ -284,7 +286,7 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
     // potholes. dirt in the bottom, some of them never dry out
     if (!fwy && nr > 0.) { vec2 hc = vec2(floor(al / 8.3), id); float h1 = h21(hc * 1.3 + sd * 71.); if (h1 < bad * (hood ? .16 : tarmac ? .2 : .07)) { float h2 = h21(hc + 3.3), h3 = h21(hc + 9.1); vec2 o_ = vec2(al - (hc.x + .25 + h2 * .5) * 8.3, (fract(x / lw) - .3 - h3 * .4) * lw); float R = .22 + h2 * h2 * .65, d = length(o_ * vec2(.75, 1.15)) - R + (n2.b - .5) * .3 + (n2.g - .5) * .35, k = 1. - smoothstep(-.02, .02 + aa, d);
       c *= 1. - .3 * smoothstep(.45, .0, d); c = mix(c, vec3(.27, .235, .19) * (1. + peb * .5), (1. - smoothstep(.0, .07 + aa, abs(d - .05))) * .55); c = mix(c, mix(vec3(.028, .024, .02), vec3(.15, .118, .08) * (.8 + peb * .5), smoothstep(-.03, -.3, d)), k); tar *= 1. - k; crk *= 1. - k; wat = k * smoothstep(-.05, -.12, d) * step(.45, h3); } }
-    float low = smoothstep(.57, .63, texture2D(uNoise, vWP.xz / 71.).g * .7 + n2.g * .3); gut = smoothstep(hood ? 1.15 : .9, .05, ed + (n2.r - .5) * 1.3); c = mix(c, vec3(.17, .135, .088) * (.7 + .6 * n2.b), gut * (fwy ? .5 : .72)); if (!fwy) wat = max(wat, low * smoothstep(.75, .55, ed + (n2.b - .5) * .7));      // sand and leaves end up against the curb. so does the water
+    float low = smoothstep(.57, .63, ${less ? "nW.g" : "texture2D(uNoise, vWP.xz / 71.).g"} * .7 + n2.g * .3); gut = smoothstep(hood ? 1.15 : .9, .05, ed + (n2.r - .5) * 1.3); c = mix(c, vec3(.17, .135, .088) * (.7 + .6 * n2.b), gut * (fwy ? .5 : .72)); if (!fwy) wat = max(wat, low * smoothstep(.75, .55, ed + (n2.b - .5) * .7));      // sand and leaves end up against the curb. so does the water
     c *= 1. - (hood ? .42 : .3) * wr.r; c *= 1. + .12 * (wr.b - .3); c = mix(c, c * .3, crk * .8); c = mix(c, vec3(.017, .017, .018) * (1. + peb * .3), tar * (fwy ? .5 : .93)); tarW = tar; }
   diffuseColor.rgb = c; }`;
     if (o.roof) col = `
@@ -485,7 +487,7 @@ if (uCloud > 0.) outgoingLight *= 1. - uCloud * smoothstep(.44, .62, texture2D(u
 {
   float d = length(vWP.xz - uCam.xz); float fg = 1. - exp(-pow(d / uFogD, 2.2)); vec3 vd = normalize(vWP - uCam);${o.lane || o.p ? `
   // hot pavement way down the road looks like water, because it's bouncing the sky. only the road does it, nothing on screen moves
-  if (uHeat > .01) { float n = texture2D(uNoise, vec2(vd.x * 2.3 + vd.z * 1.7, vd.y * 9. + uT * .035)).r * .6 + texture2D(uNoise, vec2(vd.z * 5.1 - vd.x * 4.3, vd.y * 21. - uT * .06)).g * .4; outgoingLight = mix(outgoingLight, uFog, uHeat * .6 * smoothstep(50., 120., d) * smoothstep(.075, .035, -vd.y + (n - .5) * .09)); }` : ""} outgoingLight = mix(outgoingLight, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg);
+  if (uHeat > .01 && d > 50.) { float n = texture2D(uNoise, vec2(vd.x * 2.3 + vd.z * 1.7, vd.y * 9. + uT * .035)).r * .6 + texture2D(uNoise, vec2(vd.z * 5.1 - vd.x * 4.3, vd.y * 21. - uT * .06)).g * .4; outgoingLight = mix(outgoingLight, uFog, uHeat * .6 * smoothstep(50., 120., d) * smoothstep(.075, .035, -vd.y + (n - .5) * .09)); }` : ""} outgoingLight = mix(outgoingLight, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg);
 ${CUT.bad ? "" : `  if (${BAD("outgoingLight")}) { vec3 l = uLit > .5 ? spill(vWP.xz, 1.) : vec3(0.); if (${BAD("l")}) l = vec3(0.); outgoingLight = (${BAD("diffuseColor")} ? vec3(.2) : clamp(diffuseColor.rgb, 0., 1.)) * (uSunL * max(uSunD.y, 0.) * .32 * mix(.45, 1., smoothstep(.3, .8, uSunD.y)) + uAmb + l * .85 * exp(-max(0., vWP.y - uFocus.y - 1.5) * .4)); outgoingLight = mix(outgoingLight, uFog, fg); }`} }      // about what the sun, the sky and the lamps would've done to it. when the sun's low half of everything's in the shade, so it only gets half
 #include <opaque_fragment>${o.road || o.ground ? "\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(uWet > .01 ? 60. : 3.));      // a dry street never gets brighter than this" : ""}`);
     // one piece of the ground's paint gone, so ?stress=draws can time each one on an ipad
