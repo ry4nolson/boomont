@@ -83,7 +83,7 @@ the rest:
 | cheer | jordiroquer | cc by 3.0 | supertuxkart, https://freesound.org/people/jordiroquer/sounds/148153/ |
 | clap | mike koenig | cc by 3.0 | supertuxkart, http://soundbible.com/989-10-Second-Applause.html |
 | talk | alcappuccino | cc0 | supertuxkart, https://freesound.org/people/Alcappuccino/sounds/263528/ |
-| gravel, wind, crash-0 | kougloff | cc0 | trigger rally |
+| gravel, crash-0 | kougloff | cc0 | trigger rally |
 | crash-1, crash-2, hard | kmoon | cc by 3.0 | c-dogs sdl, https://freesound.org/people/kMoon/sounds/90782/ |
 | glass | spookymodem | cc by 3.0 | c-dogs sdl, "breaking bottle" on opengameart |
 | pistol | michel baradari | cc by 3.0 | c-dogs sdl, "chaingun, pistol, rifle, shotgun shots" on opengameart |
@@ -91,14 +91,11 @@ the rest:
 | pump | paul368 | cc0 | c-dogs sdl, https://freesound.org/people/Paul368/sounds/200966/ |
 | ping | rakurka | cc0 | c-dogs sdl, https://freesound.org/people/rakurka/sounds/187533/ |
 | boom | readeonly | cc0 | c-dogs sdl, https://freesound.org/people/ReadeOnly/sounds/186951/ |
-| fire | shastrocks | cc0 | c-dogs sdl, https://freesound.org/people/shastrocks/sounds/182119/ |
 | hiss | davidou | cc0 | c-dogs sdl, https://freesound.org/people/davidou/sounds/88495/ |
 | punch | cgeffex | cc by 4.0 | c-dogs sdl, https://freesound.org/people/CGEffex/sounds/98341/ |
 | body | toxicwafflezz | cc by 3.0 | c-dogs sdl, https://freesound.org/people/toxicwafflezz/sounds/150839/ |
 | step | swuing | cc by 3.0 | c-dogs sdl, https://freesound.org/people/swuing/sounds/38873/ |
 | wade | eminyildirim (cc by 4.0), swuing (cc by 3.0) | both | c-dogs sdl, https://freesound.org/people/EminYILDIRIM/sounds/608663/ |
-| bounce | ayavaron | cc0 | c-dogs sdl, https://freesound.org/people/Ayavaron/sounds/126501/ |
-| open, shut | jberkuta14 | cc0 | c-dogs sdl, https://freesound.org/people/jberkuta14/sounds/134894/ |
 | bark | scousemousejb | cc0 | c-dogs sdl, https://freesound.org/people/apolloaiello/sounds/276267/ |
 | yell | johnsonbrandediting | cc0 | c-dogs sdl, https://freesound.org/people/JohnsonBrandEditing/sounds/173944/ |
 | shriek | tcrocker68, pushkin, archeos | cc0 | c-dogs sdl, https://freesound.org/people/tcrocker68/sounds/235595/ |
@@ -106,10 +103,24 @@ the rest:
 | fart | bassimat | cc0 | https://freesound.org/people/bassimat/sounds/840755/ |
 | meow | tuberatanka | cc0 | https://freesound.org/people/tuberatanka/sounds/110011/ |
 | moo | cmusounddesign | cc by 4.0 | https://freesound.org/people/cmusounddesign/sounds/84697/ |
+| toot | deleted_user_1391979 | cc0 | https://freesound.org/people/deleted_user_1391979/sounds/94989/ |
+| alarm | itinerantmonk108 | cc0 | https://freesound.org/people/itinerantmonk108/sounds/733086/ |
+| beep | mihacappy | cc0 | https://freesound.org/people/Mihacappy/sounds/878172/ |
+| bees | esperar | cc0 | https://freesound.org/people/esperar/sounds/170761/ |
+| bugs | mariethompson | cc0 | https://freesound.org/people/mariethompson/sounds/516927/ |
+| dribble | zmobie | cc0 | https://freesound.org/people/zmobie/sounds/319785/ |
+| crunch | logicogonist | cc0 | https://freesound.org/people/Logicogonist/sounds/807438/ |
+| door | blondpanda | cc0 | https://freesound.org/people/BlondPanda/sounds/778421/ |
+| flap | gerent | cc0 | https://freesound.org/people/Gerent/sounds/558730/ |
+| needle | johndevilman | cc0 | https://freesound.org/people/johndevilman/sounds/221589/ |
+| cue, rack | reg7783 | cc0 | https://freesound.org/people/reg7783/sounds/204187/ |
+| clack | za-games | cc0 | https://freesound.org/people/Za-Games/sounds/539854/ |
+| chomp | princessemilu | cc0 | https://freesound.org/people/princessemilu/sounds/457475/ |
+| swish | hann90 | cc0 | https://freesound.org/people/Hann90/sounds/518048/ |
 
 the ones from supertuxkart, trigger rally and c-dogs sdl came out of ubuntu's packages (`supertuxkart-data`, `trigger-rally-data`, `cdogs-sdl-data`). their copyright files say who made each one and under what. plenty of other sounds in those games are sharealike or gpl, so check before you take another.
 
-anything not on this list, like the bikes and golf carts, the trains, the helicopter, the saucer and the little menu sounds, is made up in `web/audio.js`.
+`wind` and `fire` are made up too, by `tools/sounds/make.py`. anything not on this list, like the bikes and golf carts, the trains, the helicopter, the saucer and the little menu sounds, is made up in `web/audio.js`.
 
 ## everything else
 

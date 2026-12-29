@@ -170,8 +170,8 @@ window.RACK = (() => {
 
   // ---------------------------------------------------------------- noise. two hard things touching
   let last = 0; function click(k, v) {
-    const s = SFX.kit, now = performance.now(); if (!s || k !== "in" && now - last < 14) return; last = now; const q = Math.min(1, v / 3.2), o = s.fx, T = s.now(); if (k === "hit") { s.tone(o, T, 0.035, "sine", 2350 + Math.random() * 260, 1900, 0.05 + 0.3 * q, 0.001); s.burst(o, T, 0.022, "bandpass", 3600, 2600, 0.04 + 0.5 * q, 1.4); }
-    else if (k === "rail") { s.tone(o, T, 0.09, "sine", 170, 80, 0.05 + 0.35 * q); s.burst(o, T, 0.05, "lowpass", 700, 200, 0.2 * q); } else if (k === "cue") { s.burst(o, T, 0.03, "bandpass", 1500, 900, 0.1 + 0.5 * q, 1); s.tone(o, T, 0.05, "triangle", 760, 420, 0.06 + 0.2 * q, 0.001); } else { s.tone(o, T, 0.12, "sine", 210, 90, 0.4); s.tone(o, T + 0.09, 0.05, "triangle", 900, 700, 0.12); for (let i = 0; i < 5; i++) s.burst(o, T + 0.12 + i * 0.09, 0.08, "lowpass", 420, 260, 0.16 - i * 0.02); }
+    const s = SFX.kit, now = performance.now(); if (!s || k !== "in" && now - last < 14) return; last = now; const q = Math.min(1, v / 3.2), o = s.fx, T = s.now(); if (k === "hit" && s.hit(o, T, "clack", 0.1 + 1.1 * q) || k === "rack" && s.hit(o, T, "rack", 0.35 + 0.5 * q) || (k === "cue" || k === "rack") && s.hit(o, T, "cue", 0.15 + 0.5 * q)) return; if (k === "hit") { s.tone(o, T, 0.035, "sine", 2350 + Math.random() * 260, 1900, 0.05 + 0.3 * q, 0.001); s.burst(o, T, 0.022, "bandpass", 3600, 2600, 0.04 + 0.5 * q, 1.4); }
+    else if (k === "rail") { s.tone(o, T, 0.09, "sine", 170, 80, 0.08 + 0.6 * q); s.burst(o, T, 0.05, "lowpass", 700, 200, 0.4 * q); } else if (k === "cue" || k === "rack") { s.burst(o, T, 0.03, "bandpass", 1500, 900, 0.1 + 0.5 * q, 1); s.tone(o, T, 0.05, "triangle", 760, 420, 0.06 + 0.2 * q, 0.001); } else { s.hit(o, T, "door", 0.32, 1.5); s.hit(o, T + 0.11, "clack", 0.26, 0.7); for (let i = 0; i < 9; i++) s.burst(o, T + 0.14 + i * 0.055, 0.075, "lowpass", 520 - i * 22, 240, 0.42 - i * 0.04); }      // off the leather, onto the ones already in there, and down the hole
   }
   const buzz = n => { try { if (touch.on && !pad.on && navigator.vibrate) navigator.vibrate(n); } catch (_) { } };
 
@@ -261,7 +261,7 @@ window.RACK = (() => {
     } else if (st === "think") {
       const end = performance.now() + 5; while (!plan && performance.now() < end) { const r = brain.next(); if (r.done) plan = r.value; } if (plan && t > 0.7) { if (g.hand && plan.x !== undefined) { B[0].x = plan.x; B[0].y = plan.y; } g.hand = false; st = "line"; t = 0; turn.a = a; }
     } else if (st === "line") { const k = Math.min(1, t / 0.8), e = k * k * (3 - 2 * k); a = turn.a + angDiff(plan.a, turn.a) * e; if (t > 1.25) { a = plan.a; shoot(plan.v); } }
-    else if (st === "swing") { if (t > 0.09) { shot.a = a; click("cue", shot.v); buzz(12); strike(B[0], a, shot.v, tip[0], tip[1]); st = "roll"; acc = 0; t = 0; show(); } }
+    else if (st === "swing") { if (t > 0.09) { shot.a = a; click(g && !g.broke ? "rack" : "cue", shot.v); buzz(12); strike(B[0], a, shot.v, tip[0], tip[1]); st = "roll"; acc = 0; t = 0; show(); } }
     else if (st === "roll") { acc += dt * (t > 6 ? 2.2 : 1); let go = true; while (acc > DT && go) { acc -= DT; go = tick(B, heard); } if (!go && !B.some(b => b.sink)) settled(); }      // long rolls get hurried along
     if (!on) return; ui.bar.style.height = pow * 100 + "%"; ui.stick.style.transform = `translateY(${pow * 72}%)`; ui.dot.style.transform = `translate(${tip[0] * 27}px, ${-tip[1] * 27}px)`; look(dt); draw(dt); SFX.update(dt);
   }
