@@ -21,7 +21,7 @@ export async function load() {
   const want = (s, k, n, i, f) => s.seen[k + i] ??= (jobs.push(pic(f, s.size).then(((l, at) => p => { l[at] = p; })(s[k], s[n]))), s[n]++);
   J.mats.forEach((m, i) => { const s = sets[J.groups[i] === 0 || J.groups[i] === 3 ? 0 : 1]; mats.set([m.map >= 0 ? want(s, "color", "nc", m.map, `../pack/t${m.map}.webp`) : 0, m.nor >= 0 ? want(s, "bump", "nb", m.nor, `../pack/t${m.nor}.webp`) : 0, m.nor >= 0 ? m.ns : 0, m.rough, m.metal, m.at || 0, m.wrap || 0, 0], i * 8); });
   mats.set([0, 0, 0, 0.6, 0, 0, 0, 0], nm * 8); mats.set([want(sets[0], "color", "nc", "leaf", "../pack/leaves.webp"), 0, 0, 0.9, 0, 0.4, 0, 0], nm * 8 + 8); const faces = J.folk.kinds.map(k => want(sets[0], "color", "nc", "p" + k.name, `../pack/people-${k.name}.webp`)); await Promise.all(jobs);
-  return { J, W, sets, mats, faces, pos: u8("pos"), att: u8("att"), idx: new Uint32Array(bin, O.idx[0], O.idx[1] / 4), fpos: u8("fpos"), fatt: u8("fatt"), fidx: u8("fidx"), bunch: u8("bunch"), piece: u8("piece"), nb: J.count.bunches, np: J.count.pieces };
+  return { J, W, sets, mats, faces, pos: u8("pos"), att: u8("att"), idx: new Uint32Array(bin, O.idx[0], O.idx[1] / 4), fpos: u8("fpos"), fatt: u8("fatt"), fidx: u8("fidx"), bunch: u8("bunch").slice(), piece: u8("piece").slice(), drop() { for (const s of sets) for (const l of [s.color, s.bump]) { for (const p of l) p.close(); l.length = 0; } this.pos = this.att = this.idx = this.fpos = this.fatt = this.fidx = null; }, nb: J.count.bunches, np: J.count.pieces };
 }
 
 // one crowd. think-tidy does the driving, walking and posing, the same in all of them, so it isn't what's being tested
@@ -70,3 +70,6 @@ export function culler(D) {
           for (let l = 0; l < ls; l++) if (cnt[l]) { R.push(ki, l, at, cnt[l]); for (let i = 0; i < cnt[l]; i++) { const o = tmp[l][i], d = at++ * 16; for (let e = 0; e < 16; e++) out[d + e] = S[o + e]; } } } }); return at;
     } };
 }
+
+// this rebooted an old ipad twice, so nothing made by apple with a touch screen gets to run it
+export const apple = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;

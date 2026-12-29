@@ -6,6 +6,7 @@
 <script type="module">
 // starts round one's three.js webgpu version again with a stopwatch on it, to see where the 17 seconds went
 const Q = new URLSearchParams(location.search), M = { asked: [], ready: [], text: 0, mods: 0, pics: 0, salted: 0 }, now = () => performance.now(), salt = String(1000 + Math.random() * 8999 | 0);
+if (/iPad|iPhone|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) { location.replace(new URL("fair/index.html", document.baseURI)); await new Promise(() => { }); }
 if (navigator.gpu) {
   const D = GPUDevice.prototype, m = D.createShaderModule, r = D.createRenderPipeline, s = GPUQueue.prototype.submit, c = GPUQueue.prototype.copyExternalImageToTexture;
   // phones remember shaders they've already built. one digit way down the line makes them new again

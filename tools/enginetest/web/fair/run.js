@@ -1,5 +1,5 @@
 // runs each version through the same steps, writes down the numbers, goes on to the next one
-import { load, crowd } from "./core.js";
+import { load, crowd, apple } from "./core.js";
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), KEY = "boomont-fair", quick = +Q.get("quick") || 0, sleep = ms => new Promise(r => setTimeout(r, ms)), say = t => { $("say").textContent = t; };
 const ARMS = { piece: "1. webgl, how the game does it now", bunch: "2. webgl, our code throws out everything it can", swap: "3. webgpu, straight swap", chip: "4. webgpu, the chip decides", hidden: "5. webgpu, the chip decides, and skips what's behind buildings", again: "1 again, to see if the heat slowed it down" }, ORDER = ["piece", "bunch", "swap", "chip", "hidden", "again"];
 const STEPS = [{ n: "behind the car", c: [80, 60] }, { n: "driver's seat, with the mirror", c: [80, 60], o: { mirror: 1 } }, { n: "only one pixel drawn", c: [80, 60], o: { cut: 1 } }, { n: "no smooth edges", c: [80, 60], s: 1 }, { n: "2 step smooth edges, webgl only", c: [80, 60], s: 2, only: "piece" }, { n: "400 cars, 300 people", c: [400, 300] }];
@@ -10,7 +10,7 @@ function trip(S, t) { const q = S.cam.q, yaw0 = Math.atan2(2 * (q[3] * q[1] + q[
 async function run(id, all) {
   const how = id === "again" ? "piece" : id, canvas = document.createElement("canvas"); canvas.id = "gl"; document.body.prepend(canvas); const out = { steps: [] }; let lock = null; try { lock = await navigator.wakeLock.request("screen"); } catch { }
   try {
-    globalThis.SALT = String(1000 + Math.random() * 8999 | 0); say("getting the blocks..."); const D = await load(); say(`starting ${ARMS[id].slice(3)}...`); const t0 = performance.now(), A = await (await import(how === "piece" || how === "bunch" ? "./gl.js" : "./gpu.js")).make(D, canvas, how, say), k = Math.min(devicePixelRatio || 1, 2) * 0.8, w = Math.round(innerWidth * k), h = Math.round(innerHeight * k); canvas.width = w; canvas.height = h; out.px = [w, h];
+    globalThis.SALT = String(1000 + Math.random() * 8999 | 0); say("getting the blocks..."); const D = await load(); say(`starting ${ARMS[id].slice(3)}...`); const t0 = performance.now(), A = await (await import(how === "piece" || how === "bunch" ? "./gl.js" : "./gpu.js")).make(D, canvas, how, say), k = Math.min(devicePixelRatio || 1, 2) * 0.8, w = Math.round(innerWidth * k), h = Math.round(innerHeight * k); D.drop(); canvas.width = w; canvas.height = h; out.px = [w, h];
     const crowds = {}, put = async c => { let K = crowds[c]; if (!K) { K = crowds[c] = crowd(D, ...c); for (let i = 0; i < 60; i++) K.step(1 / 30); K.held = [K.src.slice(), K.th.bones.slice()]; } await A.crowd(K); return K; }; await A.size(w, h, 4); let C = await put(STEPS[0].c); C.step(1 / 60); A.frame(trip(D.J, 0)); await A.fence(); out.start = Math.round(performance.now() - t0); out.built = Math.round(A.built); out.took = A.took; out.multi = A.multi; out.small = A.small;
     let away = false, smooth = 4, now = STEPS[0].c; document.addEventListener("visibilitychange", () => { if (document.hidden) away = true; });
     const once = async s => {
@@ -47,7 +47,8 @@ function table(o) {
   for (const [t, f] of [["ms a frame, running nonstop. lower's better", s => s.busy], ["frames a second", s => s.fps], ["our code, ms a frame", s => s.code], ["triangles, millions", s => s.tris]]) { row([t, ...ids.map(k => ARMS[k])], 1); for (const s of STEPS) if (ids.some(k => find(k, s.n))) row([s.n, ...ids.map(k => { const r = find(k, s.n); return r ? `${f(r)}` : "-"; })]); }
   for (const k of ids) if (o[k].error) { const p = document.createElement("p"); p.textContent = `${ARMS[k]} broke: ${o[k].error}`; $("results").append(p); }
 }
-if (ORDER.includes(Q.get("arm"))) run(Q.get("arm"), Q.has("all"));
+if (apple()) { $("home").hidden = false; $("all").hidden = $("each").hidden = true; const p = document.createElement("p"); p.textContent = "not on an iphone or ipad. this test made an old ipad reboot, so it won't start here."; $("home").prepend(p); }
+else if (ORDER.includes(Q.get("arm"))) run(Q.get("arm"), Q.has("all"));
 else {
   const o = saved(); $("home").hidden = false; $("all").onclick = () => { save({}); location.href = navigator.gpu ? "start.html?all=1" + (quick ? "&quick2=1" : "") : "?arm=piece&all=1"; };
   for (const id of ORDER.slice(0, 5)) { const b = document.createElement("button"); b.textContent = ARMS[id]; b.className = "small"; b.onclick = () => { location.href = `?arm=${id}`; }; $("each").append(b); }
