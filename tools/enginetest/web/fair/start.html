@@ -4,7 +4,7 @@
 <p id="say"></p><div id="home" hidden></div>
 <script src="think.js"></script><script src="think-tidy.js"></script><script src="world.js"></script>
 <script type="module">
-// starts round one's three.js webgpu version again with a stopwatch on it, to see where the 17 seconds went
+// starts round one's three.js webgpu version again with a stopwatch on it, to see where the 20 seconds go before its first shader
 const Q = new URLSearchParams(location.search), M = { asked: [], ready: [], text: 0, mods: 0, pics: 0, salted: 0 }, now = () => performance.now(), salt = String(1000 + Math.random() * 8999 | 0);
 if (/iPad|iPhone|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) { location.replace(new URL("fair/index.html", document.baseURI)); await new Promise(() => { }); }
 if (navigator.gpu) {
@@ -14,10 +14,15 @@ if (navigator.gpu) {
   D.createRenderPipeline = function (d) { M.asked.push(now()); this.pushErrorScope("validation"); const p = r.call(this, d); this.popErrorScope().then(() => M.ready.push(now())); return p; };
   GPUQueue.prototype.submit = function (l) { M.first ||= now(); return s.call(this, l); }; GPUQueue.prototype.copyExternalImageToTexture = function (...a) { M.pics++; return c.apply(this, a); };
 }
-const back = o => { try { const k = "boomont-fair", a = JSON.parse(localStorage.getItem(k)) || {}; a.start = o; localStorage.setItem(k, JSON.stringify(a)); } catch { } window.done = o; if (!Q.has("stay2")) location.replace(new URL("fair/index.html" + (Q.has("all") ? "?arm=piece&all=1" + (Q.has("quick2") ? "&quick=1" : "") : "?done=1"), document.baseURI)); };
+// when everything that could be slow first happens, how often, and how long the page sat frozen in it
+const LOG = {}, wrap = (o, k, n = k) => { const f = o && o[k]; if (!f) return; o[k] = function (...a) { const t = now(), L = LOG[n] ||= { first: t, n: 0, ms: 0, last: 0, wait: 0 }; L.n++; const out = f.apply(this, a), e = now(); L.ms += e - t; L.last = e; if (out && out.then) out.then(() => { L.wait = Math.max(L.wait, now() - t); L.last = now(); }, () => { }); return out; }; }, frozen = [];
+if (navigator.gpu) { wrap(GPU.prototype, "requestAdapter"); wrap(GPUAdapter.prototype, "requestDevice"); for (const k of ["createTexture", "createBuffer", "createShaderModule", "createRenderPipeline", "createRenderPipelineAsync", "createComputePipeline", "createBindGroup", "createCommandEncoder"]) wrap(GPUDevice.prototype, k); for (const k of ["writeBuffer", "writeTexture", "copyExternalImageToTexture", "submit", "onSubmittedWorkDone"]) wrap(GPUQueue.prototype, k); wrap(GPUBuffer.prototype, "mapAsync"); wrap(GPUBuffer.prototype, "getMappedRange"); }
+wrap(globalThis, "fetch"); wrap(globalThis, "createImageBitmap"); try { new PerformanceObserver(l => { for (const e of l.getEntries()) if (e.duration > 200) frozen.push([e.startTime, e.duration]); }).observe({ type: "longtask", buffered: true }); } catch { }
+const back = o => { try { const k = "boomont-fair-2", a = JSON.parse(localStorage.getItem(k)) || {}; a.start = o; localStorage.setItem(k, JSON.stringify(a)); } catch { } window.done = o; if (!Q.has("stay2")) location.replace(new URL("fair/index.html" + "?done=1", document.baseURI)); };
 history.replaceState(0, "", location.pathname + "?arm=gpu&quick=2&stay=1");
 let bad = null; await import("./run.js").catch(e => { bad = String(e.message || e); }); const t = now(); while (!bad && !window.done && now() - t < 90000) await new Promise(r => setTimeout(r, 50));
 const d = window.done || {}, A = window.arm, t0 = A ? A.t0 : 0, k = v => Math.round(v - t0); window.done = null;
-back({ error: bad || d.error, total: d.start, pipes: M.asked.length, text: Math.round(M.text / 1000), salted: M.salted, pics: M.pics, asked: M.asked.map(k), ready: M.ready.map(k) });
+const L = Object.entries(LOG).sort((a, b) => a[1].first - b[1].first), marks = [`first shader asked for at ${k(M.asked[0])}, last one ready at ${k(M.ready.at(-1))}, ${M.asked.length} of them, ${M.pics} pictures`, ...L.map(([n, v]) => `${n}: ${v.n} times, ${k(v.first)} to ${k(v.last)}, held the page up ${Math.round(v.ms)} ms${v.wait > 1 ? `, longest wait ${Math.round(v.wait)}` : ""}`), `page frozen: ${frozen.map(([a, b]) => `${Math.round(b)} ms at ${k(a)}`).join(", ") || "never"}`, `files: ${performance.getEntriesByType("resource").filter(e => e.duration > 100).map(e => `${e.name.split("/").pop()} ${k(e.startTime)} to ${k(e.responseEnd)}`).join(", ")}`];
+back({ error: bad || d.error, total: d.start, marks });
 </script>
 </html>

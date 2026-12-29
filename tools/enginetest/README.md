@@ -54,3 +54,13 @@ webgpu only does 4 step smooth edges or none. the game uses 2 on sharp phones, s
 - `start.html` starts round one's three.js webgpu again and writes down when each shader was asked for and when it was ready
 - `node tools/fair.js` packs `web/pack` into `web/fair`
 - it won't run on an iphone or ipad. it rebooted an 8th gen ipad twice. it was asking for something like 700 mb on a 3 gb machine
+
+## round three, same folder
+
+round two's phone run got turned halfway, so webgl was drawn sideways and webgpu upright. only one pair lined up. this page fixes that and it's short.
+
+- four ways: `now` (webgl like the game, 2 step edges), `soft` (webgl, finest culling, the real game's `edges` from shaders.js on the finished picture), `canvas` (webgl, finest culling, drawn straight to a canvas that smooths itself), `swap` (webgpu). then the same four backwards, so heat evens out
+- the first one picks the size, everybody draws that size. turn the phone and it waits
+- heavy paint: the first one works out how many extra picture reads it takes to get a frame to about 40 ms, then everybody does that many. 40 is a guess at where the real game lands once its cheap fixes are in
+- `chip`, `hidden`, `bunch` and `piece` are still in gl.js and gpu.js, the page just doesn't run them. letting the chip cull didn't help the phone or the mac
+- it finishes with three.js's own webgpu start, and writes down everything it does before its first shader
