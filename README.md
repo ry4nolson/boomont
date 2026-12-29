@@ -385,6 +385,8 @@ a shader with `discard` anywhere in it is slow on a lot of phones, even if it ne
 
 `?stress=chip` is what the graphics chip spends its time on. it holds everything still, leaves one thing out at a time (no pixels, no shadows, plain gray streets, no trees and so on), and asks for a pixel back after every frame, so the wait is the chip and not our code. it says both. three or four minutes, and it works on anything, so it's the one to send somebody with a phone you don't have. to try an idea, add a line to `ALL` in `chipAll` and a switch to `thrift` in render3d.js. `?stress=things` is the second half of it, behind the car only, about two and a half minutes. it splits up cars, people and props, and tries a cheaper way to smooth edges (`EDGES` in shaders.js) with nothing turned on for real yet.
 
+`?stress=draws` is for ipads, under a minute. it asks if the slow part is how many things get drawn: nothing drawn at all, every draw cut down to one triangle, one pixel, a lot fewer pixels, then 300 more draws or half a million more triangles. it goes by how long a frame really takes. ryan's old ipad locks up if you pile things on, so don't make it heavier.
+
 `?stress=rust` flips the rust in near.js the same way, in normal traffic and in a jam, and goes by how long our own code takes. about a minute and a half.
 
 `?stress=room` finds out how much memory a phone has. it piles up 64 mb of pictures at a time till the page dies. it's supposed to crash. open the same link again and it says how far it got.
@@ -1283,6 +1285,20 @@ picture: `plans/college-under-mlk.jpg`.
 ### fuhgett about it
 
 it used to be up in the northwest corner. the real one starts by washington and 4th and heads southwest out of town, so `python3 tools/fannett.py` puts it there: it picks up where `tools/unhinged.py` leaves it at the school, goes under the loop and the stack, past noperland and behind fraud park, down to the bottom of the map. a piece of edge of town road ties it to the street behind fraud park. the one in the corner's still there, it's just more of edge of town road now. run it after `tools/unhinged.py`, then ties.py and squeeze.py.
+
+### the quarantine
+
+there's a five meter chain link fence with razor wire around all of southeast texas, about 34 km of it. i-10 ends at a gate on both sides, houston's closed and so is louisiana, and there are guard towers the whole way around with one bored guy in each. nobody ever says what it's for. keep it that way.
+
+it's all in `web/border.js`. nobody can see it from downtown, so it loads after the title's up and doesn't count against the download. ask for `window.BORDER?.` from anywhere else.
+
+- `EDGE` is the fence, corner to corner. if you add a road, a building or a town and it lands outside, move the corners. the two sides with gates in them stay put.
+- every panel, tower, sign and wall is its own `loose()`, so it all breaks. a slow bump doesn't get you out, a fast one does. with cops on that's a crime.
+- soldiers only exist when you're close. knock the tower over and he rides it down, he's fine.
+- the words are on the pavement too, because straight down you can't read a sign.
+- it's a dashed red line on both maps.
+
+`node tools/bordercheck.js` makes sure everything's inside the fence and nothing's standing in a road, then drives out through houston and knocks a tower over. about 15 seconds. picture: `plans/quarantine.jpg`.
 
 ## the towns
 
