@@ -116,7 +116,7 @@ vec3 crush(vec3 p, vec4 d, bool open) {
   return q;
 }`;
 // what's under a missing panel. it's drawn with real depth, by following your line of sight down into a height map made of a few shapes
-const CAR_FRAG = `uniform vec4 uCar, uBay, uBoot, uCab; uniform vec2 uFl; varying vec3 vOP, vCO, vAx; varying vec4 vBent;
+const CAR_FRAG = `uniform vec4 uCar, uBay, uBoot; varying vec3 vOP, vCO, vAx; varying vec4 vBent;
 float bx(vec2 p, vec2 c, vec2 h) { p = abs(p - c) - h; return max(p.x, p.y); }
 // x is how far down from the lid, y is what it's made of
 vec2 under(vec2 p, bool boot, float len) {
@@ -183,14 +183,14 @@ ${o.lush ? "" : `vec2 fq = (instanceMatrix[3].xz - uFarB.xy) / uFarB.zw; if (uPh
     if (o.flag) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>
 if (color.r > 1.5) { float k = color.r - 2., q = abs(k), g = .65 + .35 * sin(uT * .5 + position.x * .02), a = uT * (5.5 - min(2.6, q * 2.4)) - color.g; transformed += normal * k * g * (sin(a) + .35 * sin(a * 1.7 + position.y)) * .5; vNormal = normalize(vNormal + normalMatrix * cross(vec3(0., 1., 0.), normal) * cos(a) * min(.55, q * 3.)); vColor = vec3(1.01); }`);
     if (o.veh) v = v.replace("#include <begin_vertex>", `#include <begin_vertex>\nvPart = part; vSm = seam; ${o.prop ? "vWear = wear; vLP = position + vec3(0., 0., instanceMatrix[3].x + instanceMatrix[3].z * .37);" : ""} ${o.inst ? "vCol = iCol; vSt = iSt; if (iSt.y > 1.5) { float y = iSt.y, on = step(31.5, y); y -= on * 32.; float sw = step(15.5, y); y -= sw * 16.; float bo = step(7.5, y); y -= bo * 8.; float g = step(1.5, y) + step(3.5, y), m = step(0., position.x * (g - 1.5)); vSt.y = y - 2. * g; if (part > 16.5 && part < 17.5) vSt.y = m * on * step(position.y, 1.9); else if (part > 3.5 && part < 4.5) { if (bo * m > .5 && abs(position.x) > .3) { vSt.y = on; if (on > .5) vPart = 17.; } } else if (part > 2.5 && part < 3.5 && sw * m * on > .5 && position.z < -.4) { vPart = 17.; vSt.y = 1.; } } else if (part > 16.5 && part < 17.5) vSt.y = 0.; vDr = iMo.z; if (whl.y > .01) { transformed = roll(transformed - whl.xyz) + whl.xyz;" + (o.car ? " vec2 rd = whl.z < 0. ? iRide.xy : iRide.zw; transformed.y += whl.x > 0. ? rd.x : rd.y;" : "") + " }" : "vCol = vec3(1.); vSt = vec4(0.);"}
-${o.inst && !o.car ? "vOff = 0.;" : ""}${o.car ? `vOff = 0.; ${o.soft ? "if (whl.y < .01) transformed = soft_; " : ""}vOP = position; vAx = instanceMatrix[0].xyz; vCO = transpose(mat3(instanceMatrix)) * (uCam - instanceMatrix[3].xyz); vBent = vec4(0.);
+${o.inst && !o.car ? "vOff = 0.;" : ""}${o.car ? `vOff = 0.; ${o.soft ? "if (whl.y < .01) transformed = soft_; " : ""}vOP = position; vAx = instanceMatrix[0].xyz; vCO = transpose(mat3(instanceMatrix)) * (uCam - instanceMatrix[3].xyz); vBent = vec4(0.);${o.calm ? "" : `
 if (iMo.w < -.5) { if (abs(zone + iMo.w) > .5) transformed = vec3(0.); else { vBent = vec4(-1.); if (zone < 4.5 && zone > 2.5) { vec4 b = zone < 3.5 ? uBay : uBoot; transformed.y += abs(position.z - (b.x + b.y) * .5) * -.3; } } }      // a loose piece: only that part of the car. see wreck.js
 else {
   float k = floor((iMo.w + .5) / 512.), m = iMo.w - k * 512.; vBent = floor(mod(vec4(k, k / 8., k / 64., k / 512.) + .01, 8.)) / 7.; bool open = false;
   if (zone > .5 && mod(floor(m / exp2(zone - 1.) + .001), 2.) > .5) { open = true; vOff = zone; vec4 b = zone < 3.5 ? uBay : uBoot;
     if (zone > 6.5) transformed = vec3(0.); else if (zone > 4.5) transformed.x -= sign(position.x) * .09; else if (zone > 2.5) transformed.y = min(transformed.y, mix(b.z, b.w, clamp((position.z - b.x) / (b.y - b.x), 0., 1.)) + .05); else { transformed.z += zone < 1.5 ? .11 : -.11; transformed.x *= .95; } }
   if (whl.y < .01) transformed = crush(transformed, vBent, open);
-}` : ""}`);
+}`}` : ""}`);
     v = v.replace("#include <project_vertex>", `#include <project_vertex>
 { vec4 wp_ = vec4(transformed, 1.);
 #ifdef USE_INSTANCING
@@ -199,7 +199,7 @@ wp_ = instanceMatrix * wp_;
 vWP = (modelMatrix * wp_).xyz; ${o.lane ? "vRd = rd.xy; vRi = rd.zw;" : ""} }`);
 
     f = f.replace("#include <common>", "#include <common>\n" + GLSL_COMMON + (mask ? "uniform sampler2D uMask;\n" : "") + (o.lane ? "varying vec2 vRd; flat varying vec2 vRi;\n" : "") +
-      (o.prop ? "varying vec4 vWear; varying vec3 vLP;\n" : "") + (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : "") + (o.dye ? "varying vec3 vTop, vLeg;\n" : "") + (CUT.holes && kind === "things" ? "#define discard\n" : "") + (CUT.day ? "#define uNight 0.\n#define uLit 0.\n#define uWet 0.\n#define uRain 0.\n#define uMirK vec4(0.)\n" : "") + (CUT.whole && o.car ? "#define vOff 0.\n#define vBent vec4(0.)\n" : ""));
+      (o.prop ? "varying vec4 vWear; varying vec3 vLP;\n" : "") + (o.veh ? "varying vec2 vSm; varying float vPart; varying vec3 vCol; varying vec4 vSt;\n" + (o.inst ? "varying float vDr, vOff;\n" : "") : "") + (o.car ? CAR_FRAG + "\n" : "") + (o.leaf ? "varying float vLeaf, vTr; varying vec3 vLN, vCol; varying vec2 vLU;\n" : "") + (o.ped || o.folk ? "varying vec3 vTint;\n" : "") + (o.dye ? "varying vec3 vTop, vLeg;\n" : "") + (CUT.holes && kind === "things" ? "#define discard\n" : "") + (CUT.day ? "#define uNight 0.\n#define uLit 0.\n#define uWet 0.\n#define uRain 0.\n#define uMirK vec4(0.)\n" : "") + (o.calm || CUT.whole && o.car ? "#define vOff 0.\n#define vBent vec4(0.)\n" : ""));
     f = f.replace("#include <lights_fragment_begin>", CUT.nigh ? THREE.ShaderChunk.lights_fragment_begin : SHADE).replace("#include <envmap_physical_pars_fragment>", BOUNCE); if (gray()) f = f.replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>
 gl_FragColor = vec4(.2, .2, .2, 1.);${CUT.carry ? ` { float k = dot(vWP + vNormal + vViewPosition, vec3(1.));${o.veh ? " k += vSm.x + vSm.y + vPart + dot(vCol, vec3(1.)) + dot(vSt, vec4(1.));" + (o.inst ? " k += vDr + vOff;" : "") + (o.prop ? " k += dot(vWear, vec4(1.)) + dot(vLP, vec3(1.));" : "") + (o.car ? " k += dot(vOP + vCO + vAx, vec3(1.)) + dot(vBent, vec4(1.));" : "") : o.folk || o.ped ? " k += dot(vTint, vec3(1.));" : ""}
 #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -306,7 +306,7 @@ float rut = 0., gut = 0., wat = 0., tarW = 0.;
   diffuseColor.rgb = t.rgb * t.rgb * vCol * (.22 + .95 * ao * ao) * (.86 + .28 * vTr); }`;      // these come with their own colors
     if (o.veh) col = `
 vec3 lit = vec3(0.); ${o.car ? "float kD = 0., hD = 0., mD = 0., body = 0.; vec3 nD = vec3(0.); " : ""}float P = floor(vPart + .5); float burnt = smoothstep(.96, 1., vSt.w);
-${o.inst ? "if (vDr > 2. && (P == 1. || P == 22. || abs(vSm.x - 7.) < .1 || !gl_FrontFacing)) discard;      // you're sitting in this one, cockpit.js draws its own glass, wipers and seats\n" : ""}${o.open ? "if (abs(vSm.x - 7.) > .1 && vOP.z > uCab.x + uCab.y * vOP.x * vOP.x && vOP.z < uCab.z && abs(vOP.x) < uCab.w && vOP.y > uFl.x && vOP.y < uFl.y) discard;      // the body runs right through the cabin, so this hollows it out\n" : ""}${o.inst ? "if (!gl_FrontFacing && P != 15.) P = 2.;      // the inside of the body, behind the windows\n" : ""}{ vec3 c = vCol;
+${o.inst && !o.calm ? "if (vDr > 2. && (P == 1. || P == 22. || abs(vSm.x - 7.) < .1 || !gl_FrontFacing)) discard;      // you're sitting in this one, cockpit.js draws its own glass, wipers and seats\n" : ""}${o.inst ? "if (!gl_FrontFacing && P != 15.) P = 2.;      // the inside of the body, behind the windows\n" : ""}{ vec3 c = vCol;
   if (P == 0. || P == 9. || P == 11. || P == 12.) { c = min(c, vec3(.62)); if (P == 9.) c = vec3(.6, .6, .585); if (P == 11.) c = vec3(.62, .36, .025); if (P == 12.) c = vec3(.02, .021, .025);
     ${o.prop ? "if (vWear.y < .01) { float ny = clamp(inverseTransformDirection(normalize(vNormal), viewMatrix).y, 0., 1.); c *= mix(.62, 1.05, smoothstep(.1, .97, ny)); }" : `{ float ny = clamp(inverseTransformDirection(normalize(vNormal), viewMatrix).y, 0., 1.); c *= mix(.42, 1.05, smoothstep(.15, .97, ny)); }
     vec2 f = abs(vSm - floor(vSm + .5)) / max(fwidth(vSm), vec2(1e-5)); c *= 1. - .72 * (1. - smoothstep(.35, 1.1, min(f.x, f.y))); c *= .9 + .16 * texture2D(uNoise, vWP.xz / 3.).b;
@@ -316,7 +316,7 @@ ${o.inst ? "if (vDr > 2. && (P == 1. || P == 22. || abs(vSm.x - 7.) < .1 || !gl_
  else if (P == 10.) c = vec3(.2, .13, .08);
   else if (P == 13.) { c = min(c, vec3(.5)) * (.82 + .5 * texture2D(uNoise, (vWP.xz + vWP.y) / 1.7).r) + .004; }      // bedliner
   else if (P == 14.) c = vec3(.62, .1, .018) * (.85 + .3 * texture2D(uNoise, (vWP.xz + vWP.y) / 1.7).r);
-  else if (P == 15.) { c = vec3(.03); vec2 e = vec2(vSm.x * 14. + vSm.y * 26., vSm.x * 14. - vSm.y * 26.), w = fwidth(e); vec2 q = abs(fract(e) - .5); if (max(w.x, w.y) < .45 && max(q.x, q.y) < .39) discard; }      // expanded metal
+  else if (P == 15.) { c = vec3(.03); vec2 e = vec2(vSm.x * 14. + vSm.y * 26., vSm.x * 14. - vSm.y * 26.), w = fwidth(e); vec2 q = abs(fract(e) - .5); if (max(w.x, w.y) < .45 && max(q.x, q.y) < .39) ${o.calm ? "c = vec3(.03)" : "discard"}; }      // expanded metal
   else if (P == 16.) c = vec3(.4, .405, .415);
   else if (P == 17.) c = vec3(.6, .19, .015);
   else if (P == 18.) c = vec3(.5, .52, .54);
