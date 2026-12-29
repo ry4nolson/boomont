@@ -10,7 +10,7 @@ const VS = (kind, dark) => HEAD + `uniform mat4 uVP; layout(location=0) in vec3 
 ${kind ? "layout(location=4) in vec4 r0; layout(location=5) in vec4 r1; layout(location=6) in vec4 r2; layout(location=7) in vec4 ic;" : ""} ${kind === "folk" ? "layout(location=8) in uvec4 bi;\n" + SKIN : ""}
 out vec3 vP, vN; out vec2 vU; out vec4 vC; flat out int vM;
 void main() { vec3 p = pos, n = nor.xyz; int m = int(nor.w * 127. + .5); vec4 c = col;
-${kind === "folk" ? `int y = int(ic.x + .5); vec4 a = vec4(0.), b = a, d = a; for (int i = 0; i < 4; i++) { int x = int(bi[i]) * 3; a += bt(x, y) * col[i]; b += bt(x + 1, y) * col[i]; d += bt(x + 2, y) * col[i]; } vec4 q = vec4(p, 1.); p = vec3(dot(a, q), dot(b, q), dot(d, q)); n = vec3(dot(a.xyz, n), dot(b.xyz, n), dot(d.xyz, n)); c = vec4(m < 1 || m > 3 ? vec3(1.) : 2. * bt(71 + m, y).rgb, 1.); m = int(ic.y + .5);` : ""}
+${kind === "folk" ? `int y = int(ic.x + .5); vec4 a = vec4(0.), b = a, d = a; ${["x", "y", "z", "w"].map(e => `{ int x = int(bi.${e}) * 3; a += bt(x, y) * col.${e}; b += bt(x + 1, y) * col.${e}; d += bt(x + 2, y) * col.${e}; }`).join(" ")} vec4 q = vec4(p, 1.); p = vec3(dot(a, q), dot(b, q), dot(d, q)); n = vec3(dot(a.xyz, n), dot(b.xyz, n), dot(d.xyz, n)); c = vec4(m < 1 || m > 3 ? vec3(1.) : 2. * bt(71 + m, y).rgb, 1.); m = int(ic.y + .5);` : ""}
 ${kind ? "vec4 h = vec4(p, 1.); p = vec3(dot(r0, h), dot(r1, h), dot(r2, h)); n = vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n));" : ""} ${kind === "prop" ? "c.rgb *= mix(vec3(1.), ic.rgb, c.a);" : ""}
 vP = p; vN = n; vU = uv; vC = c; vM = m; gl_Position = uVP * vec4(p, 1.); }`;
 const LIT = `in vec3 vP, vN; in vec2 vU; in vec4 vC; flat in int vM; out vec4 o; uniform sampler2DArray tC, tN; uniform sampler2DShadow tS;
