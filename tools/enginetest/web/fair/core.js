@@ -47,11 +47,14 @@ const inside = (f, x, y, z, r) => { for (let i = 0; i < 24; i += 4) if (f[i] * x
 export function culler(D) {
   const pf = new Float32Array(D.piece.buffer, D.piece.byteOffset, D.np * 8), pu = new Uint32Array(D.piece.buffer, D.piece.byteOffset, D.np * 8), bf = new Float32Array(D.bunch.buffer, D.bunch.byteOffset, D.nb * 12), bu = new Uint32Array(D.bunch.buffer, D.bunch.byteOffset, D.nb * 12);
   const starts = new Int32Array(D.np + 1); for (let i = 0; i < D.nb; i++) starts[(bu[i * 12 + 11] >> 2) + 1]++; for (let i = 0; i < D.np; i++) starts[i + 1] += starts[i];
+  const ids = [...Array(D.np).keys()], gone = new Float32Array(D.np), ends = [0, 1, 2, 3].map(g => { let n = 0; while (n < D.np && pu[n * 8 + 6] <= g) n++; return n; });
   const mk = () => ({ n: 0, first: new Int32Array(D.nb), count: new Int32Array(D.nb), from: new Int32Array(5) });
   return { lists: [mk(), mk(), mk(), mk()], out: null, runs: [[], [], [], []],
     still(v, vi, fine) {      // fills lists[vi] with what to draw, group by group. whole pieces first, so most bunches never get looked at
       const o = this.lists[vi], P = v.planes, [ex, ey, ez] = v.eye, sun = v.sun, A = o.first, B = o.count; let n = 0, g = 0; o.from[0] = 0;
-      for (let i = 0, k = 0; i < D.np; i++, k += 8) {
+      // near stuff first, like three.js does, so what's hidden gets skipped before it's painted. see-through stuff keeps its order
+      if (!sun) { for (let i = 0; i < ends[2]; i++) gone[i] = (pf[i * 8] - ex) ** 2 + (pf[i * 8 + 1] - ey) ** 2 + (pf[i * 8 + 2] - ez) ** 2; for (let g = 0; g < 3; g++) { const a = g ? ends[g - 1] : 0; ids.splice(a, ends[g] - a, ...ids.slice(a, ends[g]).sort((x, y) => gone[x] - gone[y])); } }
+      for (let j = 0; j < D.np; j++) { const i = sun ? j : ids[j], k = i * 8;
         const G = pu[k + 6]; while (g < G) o.from[++g] = n; if (sun && !pu[k + 7]) continue; const X = pf[k], Y = pf[k + 1], Z = pf[k + 2], R = pf[k + 3]; let all = true, out = false;
         for (let e = 0; e < 24; e += 4) { const d = P[e] * X + P[e + 1] * Y + P[e + 2] * Z + P[e + 3]; if (d < -R) { out = true; break; } if (d < R) all = false; } if (out) continue;
         if (!fine) { A[n] = pu[k + 4]; B[n++] = pu[k + 5]; continue; }
@@ -62,12 +65,12 @@ export function culler(D) {
       } while (g < 4) o.from[++g] = n; o.n = n; return o;
     },
     piles(C, vs) {      // every prop, tree, car and person, for every view, one after the other in one list
-      const need = C.n * vs.length * 16; if (!this.out || this.out.length < need) this.out = new Float32Array(need); const out = this.out, S = C.src; let at = 0; const tmp = this.tmp ||= [new Int32Array(8192), new Int32Array(8192), new Int32Array(8192)], cnt = [0, 0, 0];
+      const need = C.n * vs.length * 16; if (!this.out || this.out.length < need) this.out = new Float32Array(need); const out = this.out, S = C.src; let at = 0; const tmp = this.tmp ||= [new Int32Array(8192), new Int32Array(8192), new Int32Array(8192)], cnt = [0, 0, 0], away = this.away ||= new Float32Array(8192);
       vs.forEach((v, vi) => { const R = this.runs[vi]; R.length = 0; const [ex, ey, ez] = v.eye, P = v.planes;
         for (let ki = 0; ki < C.kinds.length; ki++) { const k = C.kinds[ki], n = k.q.n, ls = k.lod.length; if (!n || v.sun && !k.cast) continue; cnt[0] = cnt[1] = cnt[2] = 0;
           for (let i = 0; i < n; i++) { const o = (k.at + i) * 16, x = S[o + 3], y = S[o + 7], z = S[o + 11], big = Math.sqrt(Math.max(S[o] * S[o] + S[o + 4] * S[o + 4] + S[o + 8] * S[o + 8], S[o + 1] * S[o + 1] + S[o + 5] * S[o + 5] + S[o + 9] * S[o + 9], S[o + 2] * S[o + 2] + S[o + 6] * S[o + 6] + S[o + 10] * S[o + 10])), r = k.reach * big, dx = x - ex, dy = y - ey, dz = z - ez, far = Math.sqrt(dx * dx + dy * dy + dz * dz);
-            if (k.close > 0 && far > FAR || k.close < 0 && far <= FAR || !inside(P, x, y, z, r)) continue; let l = 0; if (k.folk) l = far > 9 ? 1 : 0; else if (ls > 1) { const miss = big * v.px / Math.max(0.5, far - r); if (ls > 2 && 0.06 * miss < 0.5) l = 2; else if (0.02 * miss < 0.5) l = 1; } tmp[l][cnt[l]++] = o; }
-          for (let l = 0; l < ls; l++) if (cnt[l]) { R.push(ki, l, at, cnt[l]); for (let i = 0; i < cnt[l]; i++) { const o = tmp[l][i], d = at++ * 16; for (let e = 0; e < 16; e++) out[d + e] = S[o + e]; } } } }); return at;
+            if (k.close > 0 && far > FAR || k.close < 0 && far <= FAR || !inside(P, x, y, z, r)) continue; let l = 0; if (k.folk) l = far > 9 ? 1 : 0; else if (ls > 1) { const miss = big * v.px / Math.max(0.5, far - r); if (ls > 2 && 0.06 * miss < 0.5) l = 2; else if (0.02 * miss < 0.5) l = 1; } away[i] = far; tmp[l][cnt[l]++] = o; }
+          for (let l = 0; l < ls; l++) if (cnt[l]) { if (!v.sun) tmp[l].subarray(0, cnt[l]).sort((a, b) => away[a / 16 - k.at] - away[b / 16 - k.at]); R.push(ki, l, at, cnt[l]); for (let i = 0; i < cnt[l]; i++) { const o = tmp[l][i], d = at++ * 16; for (let e = 0; e < 16; e++) out[d + e] = S[o + e]; } } } }); return at;
     } };
 }
 

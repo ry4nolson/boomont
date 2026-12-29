@@ -3,8 +3,8 @@ import { load, crowd, apple } from "./core.js";
 const $ = id => document.getElementById(id), Q = new URLSearchParams(location.search), KEY = "boomont-fair-2", quick = +Q.get("quick") || 0, sleep = ms => new Promise(r => setTimeout(r, ms)), say = t => { $("say").textContent = t; };
 // there and back again, so a phone that's heating up is as unfair to one as it is to the other
 const HOW = {
-  now: { t: "webgl, how the game does it now", how: "piece", s: 2 }, soft: { t: "webgl at its best, edges smoothed in the finished picture", how: "soft", s: 0 }, canvas: { t: "webgl at its best, edges smoothed by the browser", how: "canvas", s: 4 }, swap: { t: "webgpu", how: "swap", s: 4 }
-}, ORDER = ["now", "soft", "canvas", "swap", "swap2", "canvas2", "soft2", "now2"], base = id => id.replace("2", ""), name = id => HOW[base(id)].t + (id.endsWith("2") ? ", second go" : ""), isGL = id => base(id) !== "swap";
+  now: { t: "webgl, how the game does it now", how: "piece", s: 2 }, pre: { t: "webgl at its best, shapes first and paint after", how: "pre", s: 0 }, soft: { t: "webgl at its best, edges smoothed in the finished picture", how: "soft", s: 0 }, canvas: { t: "webgl at its best, edges smoothed by the browser", how: "canvas", s: 4 }, swap: { t: "webgpu", how: "swap", s: 4 }
+}, ORDER = ["now", "soft", "pre", "canvas", "swap", "swap2", "canvas2", "pre2", "soft2", "now2"], base = id => id.replace("2", ""), name = id => HOW[base(id)].t + (id.endsWith("2") ? ", second go" : ""), isGL = id => base(id) !== "swap";
 const STEPS = [{ n: "light paint" }, { n: "paint as heavy as the real game's", heavy: 1 }], GOAL = 40;
 const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } }, save = o => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch { } };
 const mid = l => { const s = [...l].sort((a, b) => a - b); return s[s.length >> 1] || 0; }, mean = l => l.reduce((a, b) => a + b, 0) / (l.length || 1), r1 = v => Math.round(v * 10) / 10;
@@ -44,7 +44,7 @@ function text(o) {
 // both goes of each one, averaged. everybody drew the same size, or they wouldn't be in here
 function answer(o) {
   const out = []; for (const s of STEPS) { const both = k => [k, k + "2"].map(q => o[q] && !o[q].error && `${o[q].px}` === `${o.px}` && o[q].steps.find(v => v.n === s.n)?.busy).filter(Boolean), A = {}; for (const k in HOW) { const b = both(k); if (b.length) A[k] = r1(mean(b)); } if (!A.swap || !A.now) continue;
-    const less = (a, b) => { const p = Math.round((1 - a / b) * 100); return `${Math.abs(p)}% ${p < 0 ? "more" : "less"}`; }, gl = ["soft", "canvas"].filter(k => A[k]).sort((a, b) => A[a] - A[b])[0]; out.push(`${s.n}: the game now ${A.now} ms a frame, webgpu ${A.swap}, that's ${less(A.swap, A.now)}.${gl ? ` webgl's best ${A[gl]}, so webgpu's ${less(A.swap, A[gl])} than that.` : ""}`); } return out;
+    const less = (a, b) => { const p = Math.round((1 - a / b) * 100); return `${Math.abs(p)}% ${p < 0 ? "more" : "less"}`; }, gl = ["soft", "pre", "canvas"].filter(k => A[k]).sort((a, b) => A[a] - A[b])[0]; out.push(`${s.n}: the game now ${A.now} ms a frame, webgpu ${A.swap}, that's ${less(A.swap, A.now)}.${gl ? ` webgl's best ${A[gl]}, so webgpu's ${less(A.swap, A[gl])} than that.` : ""}`); } return out;
 }
 function table(o) {
   for (const l of answer(o)) { const p = document.createElement("p"); p.textContent = l; $("answer").append(p); }
