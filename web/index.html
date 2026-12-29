@@ -200,7 +200,14 @@ if ("standalone" in navigator) {
   #move :is(#v-make, #v-get, #v-yes, #v-no) { min-height: 56px; padding: 6px 24px 9px; border-radius: 4px; background: rgba(255,176,58,.94); color: #17120a; font-size: 24px; font-weight: 800; } #move #v-make { margin-top: 14px; } #move #v-yes { background: #24262d; color: var(--ink); } #move button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   #v-is { font-size: clamp(64px, 18vw, 104px); font-weight: 800; line-height: 1; margin: 12px 0 0; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; color: var(--sodium); user-select: text; -webkit-user-select: text; } #move #v-made ol { margin-top: 10px; }
   #b-got { min-height: 44px; padding: 4px 0 6px; font-size: 21px; font-weight: 800; color: var(--sodium); text-align: left; } body.demo #b-got { display: none; }
-  #load { position: fixed; inset: 0; background: #0c0d10; display: grid; align-content: end; padding: 0 6vw 12vh; } #load h2 { font-size: clamp(44px, 8vw, 104px); font-weight: 800; font-style: italic; line-height: .85; margin: 0 0 24px; } #load div { height: 5px; background: #26272c; } #bar { display: block; height: 100%; width: 0; background: var(--sodium); transition: width .2s; } #loadt { margin: 12px 0 0; color: var(--dim); min-height: 1.3em; } #loadt { max-width: 34em; text-wrap: balance; } #load #l-go { justify-self: start; margin-top: 18px; min-height: 48px; padding: 6px 20px 9px; border-radius: 4px; background: rgba(255,176,58,.92); color: #17120a; font-size: 22px; font-weight: 800; }
+  /* the pictures on it. --h is how far down the screen one goes. 5.7% of every file is extra sky on top (tools/art.py), and that hangs off the top so there's something in the corners when it tilts */
+  #art, #art i { position: absolute; inset: 0; overflow: hidden; } #art { --h: 102vh; } #art i { animation: art-in 1s both; } @keyframes art-in { from { opacity: 0; } }
+  #art img { position: absolute; top: 0; left: 50%; height: auto; max-width: none; width: max(108vw, calc(var(--h) * var(--r) * 1.07)); translate: -50% -5.7%; transform-origin: 50% 5.7%; animation: art-go 9s ease-in-out infinite alternate; will-change: transform; } #art .out img { animation-direction: alternate-reverse; }
+  @keyframes art-go { from { transform: rotate(-1deg); } to { transform: rotate(1deg) scale(1.09); } }
+  #art i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(12,13,16,.92), rgba(12,13,16,.45) 28%, transparent 52%); } #load > :not(#art) { position: relative; } #load h2 { text-shadow: 0 2px 18px rgba(0,0,0,.55); }
+  @media (max-aspect-ratio: 1/1) { #art i { --h: 72vh; } #art .low { --h: 55vh; } #art i::after { background: linear-gradient(0deg, #0c0d10 calc(102% - var(--h)), transparent calc(100% - var(--h) * .7)); } }
+  @media (prefers-reduced-motion: reduce) { #art img { animation: none; } }
+  #load { position: fixed; inset: 0; overflow: hidden; background: #0c0d10; display: grid; align-content: end; padding: 0 6vw 12vh; } #load h2 { font-size: clamp(44px, 8vw, 104px); font-weight: 800; font-style: italic; line-height: .85; margin: 0 0 24px; } #load div { height: 5px; background: #26272c; } #bar { display: block; height: 100%; width: 0; background: var(--sodium); transition: width .2s; } #loadt { margin: 12px 0 0; color: var(--dim); min-height: 1.3em; } #loadt { max-width: 34em; text-wrap: balance; } #load #l-go { justify-self: start; margin-top: 18px; min-height: 48px; padding: 6px 20px 9px; border-radius: 4px; background: rgba(255,176,58,.92); color: #17120a; font-size: 22px; font-weight: 800; }
 
   #tc { display: none; } body.touch #tc { display: block; } body.touch #help, body.pad #help { display: none; } body.pad #tc { display: none; } #tc > * { position: absolute; pointer-events: auto; touch-action: none; }
   #dot { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px rgba(0,0,0,.45); }
@@ -306,7 +313,7 @@ if ("standalone" in navigator) {
   <p id="v-said" role="status"></p></div><button id="v-x">close</button></div>
 <div id="ad" hidden role="dialog" aria-label="one more thing"></div>
 <div id="fade"></div>
-<div id="load"><h2>boomont</h2><div><b id="bar"></b></div><p id="loadt">unfolding the map</p><button id="l-go" hidden>try again</button></div>
+<div id="load"><span id="art" aria-hidden="true"></span><h2>boomont</h2><div><b id="bar"></b></div><p id="loadt">unfolding the map</p><button id="l-go" hidden>try again</button></div>
 <script>
 // getting the game onto your computer. it's right here on the page and not in a file of its own, so it still works when the files don't show up.
 // everything the game needs before the title comes through LOAD.get, which doesn't wait forever. nothing sits on this screen without saying why.
@@ -350,7 +357,19 @@ const LOAD = (() => {
     if (going) return; going = true; said("trying again", false); if (up) return location.reload(); const all = [...document.scripts].map(s => s.src).filter(ours);
     await Promise.race([Promise.allSettled(all.map(u => fetch(u, { cache: "reload" }).then(r => r.blob()))), new Promise(f => setTimeout(f, 10000))]); location.reload();
   });
-  return { get, fail, say(t) { if (over) return; slow = false; said(t, false); }, done() { up = true; }, get over() { return over; }, get got() { return got; } };
+  return { get, fail, say(t) { if (over) return; slow = false; said(t, false); }, done() { up = true; ART.off(); }, get over() { return over; }, get got() { return got; } };
+})();
+// the pictures while you wait. the game goes first: they come one at a time, behind everything else in line, and if one's slow getting here it's the last one.
+const ART = (() => {
+  const ALL = ["ryan", "gator", "pets", "delivery", "crowbar", "truck", "tower"], LOW = ["pets", "delivery"], EACH = 6500, SLOW = 2500, box = document.getElementById("art"), KEY = "gtb-art";      // LOW is the ones that have to be smaller to fit on a phone held up
+  let n = 0, t = 0, shown = 0, off = false; try { n = +localStorage.getItem(KEY) || 0; } catch (e) { }      // picks up where it left off last time, so it's not the same one every time you load
+  async function next() {
+    const name = ALL[n % ALL.length], w = innerWidth / innerHeight, im = new Image(), at = performance.now(); im.alt = ""; im.fetchPriority = "low"; im.src = `art/${name}-${w <= 1 ? "tall" : w < 1.95 ? "full" : "wide"}.webp`;
+    try { await im.decode(); } catch (e) { return; } if (off) return; n = (n + 1) % ALL.length; try { localStorage.setItem(KEY, n); } catch (e) { }
+    const i = document.createElement("i"), old = box.lastChild; i.className = (LOW.includes(name) ? "low " : "") + (shown++ % 2 ? "out" : ""); i.style.setProperty("--r", im.naturalWidth / im.naturalHeight); i.append(im); box.append(i); if (old) setTimeout(() => old.remove(), 1100);
+    if (performance.now() - at < SLOW && !(navigator.connection && navigator.connection.saveData)) t = setTimeout(next, EACH);
+  }
+  next(); return { off() { off = true; clearTimeout(t); box.remove(); } };
 })();
 </script>
 <script src="lib/three.min.js"></script>
