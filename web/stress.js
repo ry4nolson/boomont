@@ -280,7 +280,7 @@ const STRESS = (() => {
     const cut = async (key, v) => { CUT[key] = v; for (const m of all(m => m.isMeshStandardMaterial && (key === "bad" ? m.what : /^(roads|dirt)$/.test(m.what)))) m.needsUpdate = true; const n = drawn_, t = performance.now(); while (drawn_ - n < 2 && performance.now() - t < 2e4) await wait(0.02); for (const p of R.info.programs) if (!p.kept) { p.kept = 1; p.usedTimes++; } };
     const piece = (key, v) => [() => cut(key, v), () => cut(key, null)], none = () => {};
     const hide = w => { let gone = []; return [() => { gone = [...all(m => w.test(m.what) && m.visible)]; for (const m of gone) m.visible = false; }, () => { for (const m of gone) m.visible = true; }]; };
-    const LIST = [["once, the way you play it", () => { T.again = 0; }, () => { T.again = 3; }], ["four times", none, none], ["with the check for broken pixels, like before", ...piece("bad", false)], ["ground plain gray", ...piece("plain", "street")], ["no roads or dirt", ...hide(/^(roads|dirt)$/)], ["no cars", ...hide(/^cars$/)],
+    const LIST = [["once, the way you play it", () => { T.again = 0; T.owe = owe; }, () => { T.again = 3; T.owe = 1; }], ["four times", none, none], ["with the check for broken pixels, like before", ...piece("bad", false)], ["ground plain gray", ...piece("plain", "street")], ["no roads or dirt", ...hide(/^(roads|dirt)$/)], ["no cars", ...hide(/^cars$/)],
       ["one pixel", () => R3.setQuality({ px: 0.002 }), () => MAIN.setLevel(def)], ["the glow and the last touches four times too", () => { T.last = 3; }, () => { T.last = 0; }]];
     MAIN.setLevel(def); go(BACK); await crowd(...CROWD[0]); await wait(1.5); await steady(); const rows = LIST.map(([n]) => ({ n, l: [] })), steps = LIST.length * 2 + 2; still = performance.now();
     const look = async r => { say(r.n, k++ / steps); await wait(0.3); const l = log = blank(), n = drawn_, t = performance.now(); while (performance.now() - t < 1200 || drawn_ - n < 8 && performance.now() - t < 5000) await wait(0.02); const d = performance.now() - t; log = null; if (S.state !== "play") throw new Error("it got paused or the screen went off, so the numbers are no good. run it again."); r.l.push([d / Math.max(1, drawn_ - n), avg(l.code)]); };
@@ -346,10 +346,15 @@ const STRESS = (() => {
     if (roomy && notes()) { p.remove(); pub.waiting = false; document.body.append(bar); return told(notes(), "the whole page died"); }      // it crashed last time
     const start = () => { if (start.did) return; start.did = 1; pub.waiting = false; window.save = () => {}; SAVE.crime = false; document.body.classList.add("calm"); MAIN.play(); p.remove(); document.body.append(el("div", "position:fixed;inset:0;z-index:7;touch-action:none;")); if (car === player) inCar();      // that's a clear sheet over the buttons, so a thumb can't get you out of the car halfway through
       if (lab || roomy || flips) { document.body.append(bar); say("getting ready", 0); } (roomy ? fill : rusty ? rustAll : drawy ? drawsAll : chippy ? chipAll : flips ? flipAll : lab ? run : show_)().catch(e => stop_(e.message, e)); };
-    // an old ipad takes a second or two to get going, and the button used to just sit there. so it says so first, and the game starts once that's on the screen. sound and staying awake have to happen right in the tap
-    b.onclick = () => { if (b.disabled) return; b.disabled = true; b.textContent = "got it, starting"; b.style.opacity = 0.6; SFX.start(); requestAnimationFrame(() => setTimeout(start, 30)); }; b.onpointerdown = () => { b.style.opacity = 0.6; }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { if (!b.disabled) b.style.opacity = 1; };
-    pub.waiting = true;      // main.js only draws four times a second behind this page, so there's nothing in the way of your tap
-    const t = setInterval(() => { if (S.state === "play") { clearInterval(t); start(); } }, 200);      // a key or a controller button starts the game underneath, so go with it
+    // this page is up before the game's done loading, and a tap in there just sat in line till it was. so the button says so, and it doesn't say start till the game's drawn a couple times and the
+    // graphics chip's caught up. after that nothing gets drawn behind this page (main.js), so nothing's in the way of your tap. sound and staying awake have to happen right in the tap
+    const off = (t, o) => { b.disabled = true; b.textContent = t; b.style.opacity = o; }, T = R3.thrift, owe = T.owe; off("loading, hang on", 0.45); T.owe = 1; pub.waiting = true; let seen = 0, was = 0;
+    b.onclick = () => { if (b.disabled) return; off("got it, starting", 0.6); SFX.start(); requestAnimationFrame(() => setTimeout(start, 30)); }; b.onpointerdown = () => { b.style.opacity = 0.6; }; b.onpointerup = b.onpointercancel = b.onpointerleave = () => { if (!b.disabled) b.style.opacity = 1; };
+    const t = setInterval(() => {
+      if (pub.ready) { pollPad(); if (S.state === "play") { clearInterval(t); start(); } return; }      // a key or a controller button starts the game underneath, so go with it
+      if (S.state === "load" || !S.state) return; const n = R3.renderer.info.render.frame; if (n !== was) { was = n; seen++; }
+      if (S.state === "play" || seen > 2 && !R3.behind()) { pub.ready = true; T.owe = owe; b.disabled = false; b.textContent = "start"; b.style.opacity = 1; }
+    }, 50);
   });
   return Object.assign(pub, { out, lab });
 })();
