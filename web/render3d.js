@@ -14,7 +14,7 @@ const R3 = (() => {
   // what we don't make the chip do (README, "staying fast"). ?stress=chip flips these to see what each one's worth, nothing else touches them
   // depth: three.js copies out how far away every pixel is, every frame. only contact shadows ever look at it. thin: the shadow picture in 16 bits, a dot's still 1 cm deep
   // edges: smooth them out of the finished picture and not with msaa. on for powervr phones, ?edges turns it on anywhere and ?edges=off turns it off
-  const cheap = /[?&]edges=off\b/.test(location.search) ? false : FIT.power || /[?&]edges\b/.test(location.search), thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !cheap, edges: cheap, calm: true, owe: 3, again: 0, last: 0 };
+  const cheap = /[?&]edges=off\b/.test(location.search) ? false : FIT.power || /[?&]edges\b/.test(location.search), thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !cheap, edges: cheap, calm: true, owe: 3, again: 0, last: 0, brakes: FIT.small < 2 };      // brakes: red on the street behind a car in broad daylight. you can barely see it, and it's the only thing that keeps the light map going all day, so old ipads skip it
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -580,7 +580,7 @@ const R3 = (() => {
       if (blink) for (const q of lamps.rear) if (q.x * turn > 0) bulb(m, i, a, q, -1, lamps.both ? 0.6 : 0.5, 4, 1.5, 0.08, 0.35);
       if (lit && !a.dead) for (const q of lamps.head) if (!(blink && lamps.swap && q.x * turn > 0)) bulb(m, i, a, q, 1, q.size, 4.5 * q.k * grown, 4.2 * q.k * grown, 3.5 * q.k * grown);
       if (a.driver && !a.dead && (a.brake || lit)) { const k = (a.brake ? 3.6 : 1.3) * grown * (0.35 + 0.65 * night); for (const q of lamps.tail) if (!(turn && lamps.both && q.x * turn > 0.3)) bulb(m, i, a, q, -1, q.size * (a.brake ? 1.2 : 0.9), k * q.k, k * q.k * 0.03, k * q.k * 0.015); }
-      if (a.driver && !a.dead && (a.brake || lit)) for (const k of bk ? [0] : [-0.6, 0.6]) shine(a.x - fx * L - fy * k, a.y - fy * L + fx * k, 0.8, 1.5, a.brake ? 3 : 1.6, 0.08, 0.05, (0.4 + night * 0.6) * grown); if (a.driver && !a.dead && (a.brake || lit)) light(a.x - fx * L * 0.96, a.y - fy * L * 0.96, a.brake ? 8 : 5, a.brake ? 1.5 : 0.4, a.brake ? 0.05 : 0.015, 0.02, 2, a.a + Math.PI);
+      if (a.driver && !a.dead && (a.brake || lit)) for (const k of bk ? [0] : [-0.6, 0.6]) shine(a.x - fx * L - fy * k, a.y - fy * L + fx * k, 0.8, 1.5, a.brake ? 3 : 1.6, 0.08, 0.05, (0.4 + night * 0.6) * grown); if (a.driver && !a.dead && (a.brake || lit) && (thrift.brakes || night > 0.02 || env.wet > 0.05)) light(a.x - fx * L * 0.96, a.y - fy * L * 0.96, a.brake ? 8 : 5, a.brake ? 1.5 : 0.4, a.brake ? 0.05 : 0.015, 0.02, 2, a.a + Math.PI);
       if (siren) { const f = Math.sin(U.uT.value * 17) > 0, k = 0.5 + night * 0.7; light(a.x - fy * (f ? -4 : 4), a.y + fx * (f ? -4 : 4), 24, f ? 1.7 * k : 0.05, 0.05, f ? 0.04 : 2.4 * k); for (const q of f ? lamps.red : lamps.blue) bulb(m, i, a, q, 0, 1.6, f ? 5 : 0.2, 0.3, f ? 0.2 : 6); }
       if (a.type === "taxi" && lit) for (const q of lamps.sign) bulb(m, i, a, q, 0, 1.3, 1, 0.8, 0.2);
     }
