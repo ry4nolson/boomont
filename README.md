@@ -259,6 +259,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `pool.js` 13 break, the pool hall on college dropout. the building and the front door
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
+- `bigsign.js` the big BoOmOnT sign and the visitors center behind it, next to badmonth
 - `buttskin.js` buttskin brewing, in the corner between hyena's and lil' woozy's. the building, the patio and the deer
 - `danile.js` the delivery station on walden, the vans, and every box they throw at a house
 - `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
@@ -966,6 +967,16 @@ somebody asked for them running around all the time. `web/rescue.js`, shapes in 
 
 `node tools/rescuecheck.js` does all of that in five parts of town. two or three minutes. picture: `plans/rescue.jpg`.
 
+## the big sign
+
+the big letters you see coming in from houston, in front of a visitors center that says MISINFORMATION. the way in is off long month road, by badmonth.
+
+- `web/bigsign.js` is all of it. the letters are outlines in `LETTERS`, where 1 is as tall as a big one, and `TALL` is how many meters that is. it uses badmonth's directions, so it has to load after `badmonth.js`.
+- `LETTERING.carve` in `web/lettering.js` cuts them out. the BOO at raunchy park uses the same thing. give it an outline and any holes and it makes a thick letter, no picture.
+- every letter's its own `loose` on its own cart, so only the one you hit goes over.
+
+![the big sign](plans/bigsign.jpg)
+
 ## badmonth
 
 the tire plant out on i-10 headed to houston, first straight piece of road past the stack. the jokes are on the tires and the company. never on who works there, and nobody gets hurt on the job. no blimps, and none of the signs are copies.
@@ -1190,7 +1201,7 @@ raunchy park is a basketball court on old downleaux, and the hoa thinks it's the
 
 all of it is `web/hoops.js`, no map tool to run. how good each one is lives in `CREW` and what they say is in `SAID`. whether a shot goes in gets decided when you let go, and the ball just flies there. `doing` picks the move (dribble, shot, dunk, guard) and `web/ballin.js` works out the arms and legs from where the ball is, so hands stay on it on anybody, any size. everything falls over, hoops too, and nobody plays till the block comes back if you run over the north one. `raise` builds what can fall over every time the block gets built, `place` only does the lights. `plans/hoops.jpg` is what it looks like.
 
-the big concrete letters out front are `letters` in the same file, short for boomont. each one is an outline in `LETTERS` that gets cut out and made thick. every letter, every piece of the brick wall and every bunch of flowers is its own `loose`, so only what you hit goes over. the dirt stays. `plans/letters.jpg` is what it looks like.
+the big concrete letters out front are `letters` in the same file. they say BOO, they used to say BMT. each one is an outline in `LETTERS` that `LETTERING.carve` cuts out and makes thick. every letter, every piece of the brick wall and every bunch of flowers is its own `loose`, so only what you hit goes over. the dirt stays. `plans/letters.jpg` is what it looks like.
 
 awful house is the diner that never closes. there's two, right across i-10 from each other south of the plazas, and each one's sign says the good one's across the highway. all of it is `web/awful.js`, no map tool to run. `SITES` is where they are and which way they face, and `build` puts the building, the lot and a driveway off the frontage road on the map when the game loads, so another one is one more line there and one in `LOT`. there's a real room behind the glass, with two people working. the big yellow letters are shapes and not a picture (`ABC`), so they're sharp from any distance and cost no picture memory. the little signs are one 512 by 256 picture of their own, because the big picture of tall signs is full. eating there is `PERKS.eat` with its own lines, and different ones late at night or with water in the street. the fight in the lot at the southbound one is the third bar in `web/brawl.js`, and it goes from 11 at night to 5. the jokes are on the place and the hour, not on who works there. the waffle on the roof is how you find it from straight above. the one in avoider is only a sign on a regular store, in its `town.json`, but the food works. `plans/awful.jpg` is what it looks like.
 
