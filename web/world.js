@@ -20,7 +20,7 @@ const WORLD = (() => {
   function tex(canvas, srgb = true, keep = false) {
     const t = new THREE.CanvasTexture(canvas); t.wrapS = t.wrapT = THREE.RepeatWrapping;
     if (srgb) t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); users.set(canvas, (users.get(canvas) || 0) + 1 + (keep ? 1e6 : 0));
+    t.anisotropy = Math.min(FIT.slant, renderer.capabilities.getMaxAnisotropy()); users.set(canvas, (users.get(canvas) || 0) + 1 + (keep ? 1e6 : 0));
     t.onUpdate = () => { t.onUpdate = null; const n = users.get(canvas) - 1; users.set(canvas, n); if (n) return; for (const k in TEX) if (TEX[k] && TEX[k].c === canvas) average(k); canvas.width = canvas.height = 0; }; return t;      // toned() still wants to know what color it was
   }
   // which way a bumpy surface leans. only red and green get kept, shaders.js works out the blue, so it takes half the room
@@ -33,7 +33,7 @@ const WORLD = (() => {
       if (T.m) opt.mask = tex(T.m, false);
       mats[name] = patch(m, opt);
     };
-    U.uNoise.value = tex(TEX.noise.c, false); { const t = U.uWear.value = tex(TEX.wear.c, false); t.type = THREE.UnsignedShort5551Type; }      // stains and cracks. 32 shades of each is plenty, and it takes half the room
+    U.uNoise.value = tex(TEX.noise.c, false); U.uNoise.value.anisotropy = FIT.plain; { const t = U.uWear.value = tex(TEX.wear.c, false); t.type = THREE.UnsignedShort5551Type; t.anisotropy = FIT.plain; }      // stains and cracks. 32 shades of each is plenty, and it takes half the room
     U.uTar.value = tex(TEX.tar.c, false);
     def("asphalt", "asphalt", 10, 10, { road: 1, lane: 1 }); U.uAsph.value = mats.asphalt.map; def("concrete", "concrete", 3, 3, { road: 1, slab: 1 }); def("dirt", "dirt", 8, 8, { road: 1 });
     def("lot", "lot", 6, 16, { road: 1 }); def("lawn", "grass", 14, 14, { road: 1 });
