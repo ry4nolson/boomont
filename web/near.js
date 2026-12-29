@@ -2,7 +2,7 @@
 // so rust answers that part, and the real code in bump.js, npc.js and traffic.js only runs when somebody's actually there. nobody drives or walks any different.
 // this file and near.wasm come down once the title's up (main.js), so nobody waits on them. till they're here, or if they never show up, those three just do all of it themselves like they used to.
 "use strict";
-const NEAR = (() => {
+const NEAR = window.NEAR = (() => {
   const SIZE = 11, PERSON = 1, GONE = 2, POKES = 4; let x = null, body, line, found, who = [], on = false;
   async function load() {
     try {
