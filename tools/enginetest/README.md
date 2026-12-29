@@ -64,3 +64,4 @@ round two's phone run got turned halfway, so webgl was drawn sideways and webgpu
 - heavy paint: the first one works out how many extra picture reads it takes to get a frame to about 40 ms, then everybody does that many. 40 is a guess at where the real game lands once its cheap fixes are in
 - `chip`, `hidden`, `bunch` and `piece` are still in gl.js and gpu.js, the page just doesn't run them. letting the chip cull didn't help the phone or the mac
 - it finishes with three.js's own webgpu start, and writes down everything it does before its first shader
+- webgl's solid shader used to have a switched off `discard` in it and webgpu's didn't. that alone let webgpu skip hidden pixels and webgl not, so every webgl number before this fix reads too slow, round two's included
