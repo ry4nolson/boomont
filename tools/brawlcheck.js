@@ -17,7 +17,7 @@ function run(crime) {
   const calm = () => { ALIENS.ship = null; ALIENS.wait = 1e9; }; calm();
   for (const b of BRAWL.BARS) {
     hour(13); MAIN.warp(b.x - 20, b.y); step(3); say(`${b.n}: nobody's out there at lunch`, !b.phase);
-    const [ox, oy] = b.n === BRAWL.POOR ? [-5, 5] : b.n === AWFUL.NAME ? [-7, 0] : [6, 5], q = buildingAt(b.door[0] + ox, b.door[1] + oy); say("the building's there with the right name on it", q && q.lm === b.n, q && q.lm);
+    const [ox, oy] = b.n === BRAWL.POOR ? [5, -5] : b.n === AWFUL.NAME ? [-7, 0] : [6, 5], q = buildingAt(b.door[0] + ox, b.door[1] + oy); say("the building's there with the right name on it", q && q.lm === b.n, q && q.lm);
     hour(b.open + 0.75); MAIN.warp(b.x - 20, b.y); step(12); say(`there's a crowd ${b.when}`, b.all.length === 13 && b.all.every(p => !p.hidden), `${b.all.length}, ${b.all.filter(p => p.hidden).length} still inside`);
     say("two of them go at it", until(() => b.phase === "spar", 12)); say("somebody lands one", until(() => b.f.some(p => p.brawl && p.brawl.hp < 45), 20)); say("somebody goes down", until(() => b.phase === "won", 60)); const d = b.all.find(p => p.down); say("and gets back up", d && until(() => !d.down, 9)); say("then there's another one", until(() => b.phase === "spar", 20));
     step(1); say("the crowd stays out of the circle", b.all.filter(p => !b.f.includes(p) && !p.down && D(p, b) < 4.2).length < 2); say("nobody's standing in anybody", b.all.every(p => b.all.every(o => o === p || o.down || p.down || D(o, p) > 0.4)));

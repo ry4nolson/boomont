@@ -130,13 +130,14 @@
 
     // ---------------------------------------------------------------- picking something
     const near = (x, y, most = 1e9, named = true) => { let best = null, low = most * most; for (const r of M.roads) { if (named && r.n < 0 || r.c > 6) continue; const { p, b } = r, e = Math.sqrt(low); if (x < b[0] - e || x > b[2] + e || y < b[1] - e || y > b[3] + e) continue; for (let i = 0; i + 3 < p.length; i += 2) { const u = p[i + 2] - p[i], v = p[i + 3] - p[i + 1], t = clamp(((x - p[i]) * u + (y - p[i + 1]) * v) / (u * u + v * v || 1), 0, 1), a = p[i] + u * t, z = p[i + 1] + v * t, D = (a - x) ** 2 + (z - y) ** 2; if (D < low) { low = D; best = { r, x: a, y: z }; } } } return best; };
+    const on = p => { if (p.on) return p.on; const n = near(...p.go, 120); return n ? M.names[n.r.n] : ""; };      // the street it's on. the closest one, unless the game says different
     const townAt = (x, y) => { let t = null, low = 1100; for (const q of M.towns) { const D = Math.hypot(q.x - x, q.y - y); if (D < low) { low = D; t = q; } } return t; };
     const slug = n => n.toLowerCase().replace(/['.]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), ids = new Map(); for (const p of M.places) { let k = slug(p.n), i = 2; while (ids.has(k)) k = `${slug(p.n)}-${i++}`; ids.set(k, p); p.id = k; }
     function card(n, what, x, y) { $("c-name").textContent = n; $("c-what").textContent = what; $("c-what").hidden = !what; $("c-go").href = `/play?at=${Math.round(x)},${Math.round(y)}`; $("card").hidden = false; }
     function mark() { for (const b of $("list").querySelectorAll("button")) b.classList.toggle("on", !!pick && b._p === pick); }
     function shut() { pick = spot = null; $("card").hidden = true; mark(); if (location.hash) history.replaceState(null, "", location.pathname + location.search); ask(); }
     function choose(p, go) {
-      pick = p; spot = null; const n = near(...p.go, 120), st = n && M.names[n.r.n], bits = [p.kind && KIND[p.kind] && KIND[p.kind][1], st && st !== p.n && "on " + st, p.town && "in " + p.town].filter(Boolean); card(p.n, bits.join(", "), ...p.go); mark(); history.replaceState(null, "", "#" + p.id);
+      pick = p; spot = null; const st = on(p), bits = [p.kind && KIND[p.kind] && KIND[p.kind][1], st && st !== p.n && "on " + st, p.town && "in " + p.town].filter(Boolean); card(p.n, bits.join(", "), ...p.go); mark(); history.replaceState(null, "", "#" + p.id);
       if (go) to({ x: p.x, y: p.y + ($("card").offsetHeight > H * 0.4 ? H * 0.16 : 0) / Math.max(view.s, 0.45), s: Math.max(view.s, 0.45) }); ask();
     }
     function tap(x, y) {
@@ -159,7 +160,7 @@
 
     // ---------------------------------------------------------------- the list
     const find = $("find"), finding = on => document.body.classList.toggle("finding", on), plain = t => t.toLowerCase().replace(/['.]/g, ""), long = new Map(); for (const s of M.streets) if (!long.has(s.n) || long.get(s.n).T < s.T) long.set(s.n, s);
-    const twice = p => M.places.some(o => o !== p && o.n === p.n), on = p => { const n = near(...p.go, 120); return n ? M.names[n.r.n] : ""; };
+    const twice = p => M.places.some(o => o !== p && o.n === p.n);
     const THINGS = [...[...M.places].sort((a, b) => plain(a.n) < plain(b.n) ? -1 : 1).map(p => ({ n: p.n, sub: p.town || (twice(p) && on(p)) || (p.kind && KIND[p.kind] ? KIND[p.kind][1].split(".")[0] : ""), p, col: colorOf(p), go: () => choose(p, true) })), ...M.towns.map(t => ({ n: t.n, sub: "town", cls: "tw", col: "#f6f0e2", go: () => { shut(); to({ x: t.x, y: t.y, s: 0.3 }); } })), ...[...long.values()].sort((a, b) => a.n < b.n ? -1 : 1).map(s => ({ n: s.n, sub: "street", cls: "st", col: ROAD[s.c], street: 1, go: () => { let i = s.d.findIndex(v => v >= s.T / 2) * 2; const x = s.p[i], y = s.p[i + 1], t = townAt(x, y); shut(); spot = { x, y }; card(s.n, t ? "in " + t.n : "", x, y); to({ x, y, s: 0.8 }); } }))];
     let shown = [];
     function list() {

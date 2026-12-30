@@ -82,5 +82,5 @@ const PLAZA = (() => {
     for (const [k, u, n, w, h] of [["rules", -3.6, 23.6, 1.5, 1.1], ["cars", 2.6, 20.4, 0.8, 1.2]]) { const q = at(u, n), t = w * CELL[k][3] / CELL[k][2]; loose("plazapost", q.x, q.y, OUT, w / 2, 0.05, h + t, () => { wood(u, n, 0, 0.08, h + t, 0.08, steel); wood(u, n + 0.05, h - 0.02, w + 0.04, t + 0.04, 0.03, steel); sign(k, u, n + 0.075, h, w); }, { keep: 0.9, hard: 1.5, col: steel }); }
     { const q = at(3.2, 18.6), x = q.x - C.x, y = q.y - C.y; loose("plazacan", q.x, q.y, 0, 0.3, 0.3, 0.95, () => { W.limb([x, 0.05, y], [x, 0.9, y], 0.29, 0.3, [0.13, 0.2, 0.17], 14); W.blob(x, 0.9, y, 0.3, 0.05, 0.3, bk, 14, 4); }, { keep: 0.95, hard: 1, col: [0.13, 0.2, 0.17] }); }
   }
-  return { NAME, C, OUT, HIGH, LIP, get signed() { return !!home; }, at, high, foot, spare, build, place, raise };
+  return { NAME, C, ON: "laurel and hardly", OUT, HIGH, LIP, get signed() { return !!home; }, at, high, foot, spare, build, place, raise };
 })();
