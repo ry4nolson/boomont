@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- raunchy park moved. it's on the southwest corner of downleaux and dela-what now, where it should've been, with the big BOO letters facing the light. the court, the hoa and the snow cones all came with it.
 - you can play all of it at the sports complex now. one on one on the middle basketball court, three people to beat, pickleball with a partner, first to 7, and ten pitches at home plate on the softball field. stand where it says and you're in. win at pickleball or get 20 at the plate and it's $49.
 - the bridge on downleaux is twice as tall and a lot shorter, so it's steep now. hit it fast enough heading north and you'll catch air. the stores jammed up against the side of it are storage units now.
 - the people playing at the sports complex notice you now. punch one, pull a gun out and shoot, or drive at them, and they quit and run. give it a minute and somebody else walks up and takes the court.
