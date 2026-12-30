@@ -102,7 +102,7 @@ const SFX = (() => {
     needle() { if (bank.needle) return void (limit("nd", 2700) || play(undefined, 0, 0, (o, t) => hit(o, t, "needle", 0.6, 1, 2.6))); play(undefined, 0, 0, (o, t) => { tone(o, t, 0.24, "sawtooth", 118 + Math.random() * 10, 112, 0.09, 0.02); tone(o, t, 0.24, "square", 236, 228, 0.035, 0.02); burst(o, t, 0.22, "bandpass", 2600, 2300, 0.05); }); },      // the tattoo machine
     spray() { play(undefined, 0, 0, (o, t) => { burst(o, t, 0.5, "highpass", 4000, 6000, 0.3); burst(o, t + 0.6, 0.5, "highpass", 4000, 6000, 0.3); }); },
     thunder(d) { if (!ac) return; const o = out(); if (hit(o.g, now() + d, "thunder", 0.55, 0.75)) return; burst(o.g, now() + d, 3.2, "lowpass", 420, 40, 0.9); burst(o.g, now() + d, 0.5, "lowpass", 1500, 200, 0.4); },
-    engineOn(v) { engineOn(v); }, engineOff() { if (!eng) return; const e = eng; eng = null; e.g.gain.setTargetAtTime(0, now(), 0.12); setTimeout(() => { if (e.y) e.y.stop(); for (const o of e.o) o.stop(); }, 700); api.radio(-1); },
+    engineOn(v, cold) { engineOn(v, cold); }, engineOff() { if (!eng) return; const e = eng; eng = null; e.g.gain.setTargetAtTime(0, now(), 0.12); setTimeout(() => { if (e.y) e.y.stop(); for (const o of e.o) o.stop(); }, 700); api.radio(-1); },
     speak, quiet,
     squelch() { if (!ac) return; const t = now(); const o = out().g; burst(o, t, 0.09, "bandpass", 2600, 1800, 0.16, 1.2); tone(o, t + 0.02, 0.05, "square", 1180, 1180, 0.018); },
     // the saucer. a low hum you feel first, and once the beam's on, something like a theremin that can't pick a note
@@ -140,25 +140,14 @@ const SFX = (() => {
   }
   function quiet() { ask++; if (!said.length) return; for (const s of said) try { s.stop(); } catch (e) {} said = []; for (const q of [duck, hush]) { q.gain.cancelScheduledValues(now()); q.gain.setTargetAtTime(1, now(), 0.2); } }
 
-  // real motors: the same engine recorded holding still at a few speeds. they all run at once, and the closest two get faded together and sped up or slowed
-  // down to match, so nothing gets stretched far enough to sound like a cartoon. idle and top are what it turns, in rpm
-  // big is the same recordings turning slower, till there's a real v8. nothing's called two-a yet, so bikes and carts keep the made up motor
-  const MOTORS = { four: { idle: 950, top: 7400, k: ["four-a", "four-b", "four-c"] }, big: { idle: 850, top: 5000, k: ["four-a", "four-b", "four-c"] }, two: { idle: 1500, top: 8200, k: ["two-a", "two-b", "two-c"] } };
-  const PITCH = { quad: 0.72, sxs: 0.66, creek: 0.66, cart: 0.8, earlybird: 0.8, possum: 0.42, badidea: 1.25, scooter: 1.15, minibike: 0.8, van: 0.95, truck: 0.82, bus: 0.78, swat: 0.85, ambulance: 0.92, firetruck: 0.76, digger: 0.55, minidigger: 0.75, sports: 1.1, getter: 1.12, whale: 0.9, slab: 0.8, junebug: 0.88, jacked: 0.8, f409: 0.84 };      // same motor, bigger or smaller
-  const motor = v => MOTORS[v.spec.bike || ["sxs", "cart", "creek", "earlybird"].includes(v.type) ? "two" : v.type === "muscle" || v.type === "cop" || v.spec.mass > 1.5 ? "big" : "four"];
-  const ready = m => m.k.every(k => bank[k]);
-  function layers(m, dst) { const l = m.k.map(k => ({ ...run(k, dst, 0), rpm: bank[k].rpm })); return { m, l, stop() { for (const q of l) q.s.stop(); } }; }
-  // r is 0 at idle and 1 flat out
-  function turn(y, r, t, dop = 1) {
-    const { m, l } = y, R = m.idle * (m.top / m.idle) ** clamp(r, -0.1, 1.08); let i = 0; while (i < l.length - 2 && R > l[i + 1].rpm) i++; const a = l[i], b = l[i + 1], k = clamp(Math.log(R / a.rpm) / Math.log(b.rpm / a.rpm), 0, 1);
-    l.forEach((q, j) => { q.g.gain.setTargetAtTime(j === i ? Math.cos(k * Math.PI / 2) : j === i + 1 ? Math.sin(k * Math.PI / 2) : 0, t, 0.03); q.s.playbackRate.setTargetAtTime(clamp(R / q.rpm, 0.33, 2.6) * dop, t, 0.03); });
+  // the engine you're sitting on. motors.js plays it. it's quiet for the second it takes to show up, and if it's not coming you get the made up one
+  function motorUp(v, cold) {
+    const g = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2500; g.gain.value = 0; lp.connect(g).connect(mot); eng = { o: [], y: null, g, lp, v, rpm: 0.2, box: new MOTORS.Box(v.type), wait: 0, cold }; crank();
   }
-  function motorUp(v) {
-    const g = ac.createGain(), lp = ac.createBiquadFilter(), sh = ac.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 2.6); } sh.curve = c; lp.type = "lowpass"; lp.frequency.value = 500; g.gain.value = 0;
-    const m = motor(v), y = ready(m) ? layers(m, lp) : null, o = y ? [] : [["sawtooth", 1, 0.5], ["sawtooth", 0.5, 0.55], ["square", 0.252, 0.4], ["triangle", 2.01, 0.16]].map(([t, k, a]) => { const q = ac.createOscillator(), h = ac.createGain(); q.type = t; h.gain.value = a; q.connect(h).connect(sh); q.start(); q.k = k; return q; }); sh.connect(lp).connect(g).connect(mot); eng = { o, y, g, lp, v, gear: 0, rpm: 0.2 };
-  }
-  function engineOn(v) {
-    if (!ac) return; if (eng) { if (eng.y) eng.y.stop(); for (const o of eng.o) o.stop(); eng = null; } motorUp(v);
+  function crank() { const [name, pitch] = MOTORS.of(eng.v.type), e = MOTORS.get(ac, name); if (!e) return; for (const o of eng.o) o.stop(); eng.o = []; eng.y = new MOTORS.Motor(ac, e, eng.lp, pitch); if (eng.cold && eng.wait < 1) eng.y.start(); }
+  function fake() { const sh = ac.createWaveShaper(), c = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 2.6); } sh.curve = c; sh.connect(eng.lp); eng.o = [["sawtooth", 1, 0.5], ["sawtooth", 0.5, 0.55], ["square", 0.252, 0.4], ["triangle", 2.01, 0.16]].map(([t, k, a]) => { const q = ac.createOscillator(), h = ac.createGain(); q.type = t; h.gain.value = a; q.connect(h).connect(sh); q.start(); q.k = k; return q; }); }
+  function engineOn(v, cold) {
+    if (!ac) return; if (eng) { if (eng.y) eng.y.stop(); for (const o of eng.o) o.stop(); eng.g.disconnect(); eng = null; } motorUp(v, cold);
     if (v.spec.bike) api.radio(-1); else if (cur < STATIONS.length) { api.radio(cur); if (typeof HUD !== "undefined") HUD.station(STATIONS[cur].name); }
   }
   // dirt bikes and quads, the four loudest. you hear these from a quarter mile off, way before you see one. close up it's all the high end, far away it's just the note
@@ -166,32 +155,36 @@ const SFX = (() => {
   function bikes() {
     const c = new Float32Array(257); for (let i = 0; i < 257; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 3.4 + 0.5) - 0.46; }
     for (let i = 0; i < 4; i++) { const sh = ac.createWaveShaper(), body = ac.createBiquadFilter(), far = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner(), n = ac.createBufferSource(), ng = ac.createGain(); sh.curve = c; body.type = "peaking"; body.gain.value = 11; body.Q.value = 1.1; far.type = "lowpass"; g.gain.value = 0; n.buffer = noiseBuf; n.loop = true; ng.gain.value = 0.12; n.connect(ng).connect(sh);
-      const o = [["sawtooth", 1, 0.6], ["square", 0.5, 0.34], ["sawtooth", 2.01, 0.16]].map(([w, k, a]) => { const q = ac.createOscillator(), h = ac.createGain(); q.type = w; h.gain.value = a; q.connect(h).connect(sh); q.start(); q.k = k; return q; }); n.start(0, Math.random()); sh.connect(body).connect(far).connect(g).connect(p).connect(fx); const b = { o, body, far, g, p, v: null, r: 0.2, gear: 0 }; buzz.push(b); const M = MOTORS.two; when(M.k[0], () => when(M.k[1], () => when(M.k[2], () => { for (const q of o) q.stop(); n.stop(); body.disconnect(); b.y = layers(M, far); }))); }
+      const o = [["sawtooth", 1, 0.6], ["square", 0.5, 0.34], ["sawtooth", 2.01, 0.16]].map(([w, k, a]) => { const q = ac.createOscillator(), h = ac.createGain(); q.type = w; h.gain.value = a; q.connect(h).connect(sh); q.start(); q.k = k; return q; }); n.start(0, Math.random()); const syn = ac.createGain(); sh.connect(body).connect(syn).connect(far).connect(g).connect(p).connect(fx); buzz.push({ o, body, syn, far, g, p, v: null, r: 0.2, gear: 0, y: null }); }
   }
   // who gets a voice. whoever has one keeps it till they're gone or a lot quieter than somebody waiting, so it doesn't skip around
   // how low, how far up it goes, the same for the box it rattles in, how loud, and how far off you hear it
   const VOICE = { dirtbike: [48, 165, 360, 900, 0.085, HEAR], quad: [38, 128, 240, 620, 0.085, HEAR], possum: [25, 78, 170, 430, 0.13, 330], badidea: [56, 390, 520, 2000, 0.085, 420], scooter: [70, 200, 700, 1300, 0.02, 110], minibike: [40, 130, 380, 800, 0.05, 170] };
   function hear(dt, t, set) {
     const l = []; for (const c of cars) if (c.spec.bike && c !== car && c.driver && !c.dead && !c.sinking) { const d = Math.hypot(c.x - car.x, c.y - car.y); if (d < VOICE[c.type][5]) l.push([d - (buzz.some(b => b.v === c) ? 15 : 0), c]); } l.sort((a, b) => a[0] - b[0]); const top = l.slice(0, buzz.length).map(q => q[1]);
-    for (const b of buzz) if (b.v && !top.includes(b.v)) { b.v = null; set(b.g.gain, 0, 0.15); b.off = t + 0.4; }
-    for (const c of top) if (!buzz.some(b => b.v === c)) { const b = buzz.find(b => !b.v && !(b.off > t)); if (b) { b.v = c; b.r = 0.2; b.gear = 0; } }
+    for (const b of buzz) { if (b.v && !top.includes(b.v)) { b.v = null; set(b.g.gain, 0, 0.15); b.off = t + 0.4; } if (!b.v && b.y && t > b.off) { b.y.stop(); b.y = null; } }
+    for (const c of top) if (!buzz.some(b => b.v === c)) { const b = buzz.find(b => !b.v && !(b.off > t)); if (b) { b.v = c; b.r = 0.2; b.gear = 0; b.box = new MOTORS.Box(c.type); if (b.y) { b.y.stop(); b.y = null; } b.syn.gain.value = 1; } }
     for (const b of buzz) {
       const c = b.v; if (!c) continue; const [lo, up, box, rise, loud, reach] = VOICE[c.type], d = Math.hypot(c.x - car.x, c.y - car.y), s = Math.hypot(c.vx, c.vy), G = [0, 6, 10, 15, 21, 29, 60]; if (s > G[b.gear + 1] * 0.96 && b.gear < 5) { b.gear++; b.cut = 0.13; } else if (b.gear > 0 && s < G[b.gear] * 0.72) b.gear--; b.cut = Math.max(0, (b.cut || 0) - dt);
       const acc = c.accS || 0, gas = clamp(0.45 + acc * 0.2 + (c.pop > 0 ? 0.3 : 0), 0.08, 1), on = b.cut > 0 ? 0.15 : gas, want = s < 1.5 ? 0.13 + (c.rev > 0 ? 0.65 : 0) : 0.18 + 0.72 * clamp(s / G[b.gear + 1], 0, 1) + gas * 0.1; b.r += (want - b.r) * Math.min(1, dt * (want > b.r ? 8 : 6)); const flut = 1 + 0.025 * Math.sin(t * 31 + c.id) * (1 - gas) + 0.012 * Math.sin(t * 7.3 + c.id * 2);
       // coming at you it's higher, going away it's lower
       const dop = d > 3 ? clamp(1 - ((c.vx - (car.vx || 0)) * (c.x - car.x) + (c.vy - (car.vy || 0)) * (c.y - car.y)) / d / 343, 0.88, 1.14) : 1, f = (lo + b.r * up) * flut * dop, q = at(c.x, c.y), k = 1 / (1 + (d / 60) ** 1.1) * clamp((reach - d) / 90, 0, 1), night = 1 + 0.9 * U.uNight.value;
-      if (b.y) turn(b.y, (b.r - 0.13) / 0.92 + (flut - 1), t, dop * (PITCH[c.type] || 1)); for (const o of b.o) set(o.frequency, f * o.k, 0.025); set(b.body.frequency, box + b.r * rise, 0.04); set(b.far.frequency, (340 + 5200 / (1 + (d / 85) ** 1.25)) * (0.55 + on * 0.45), 0.05); set(b.g.gain, k * (0.35 + 0.65 * on) * loud * (b.y ? 2.6 : 1) * night, 0.05); set(b.p.pan, q.p, 0.08);
+      if (!b.y) { const [name, pitch] = MOTORS.of(c.type), e = MOTORS.get(ac, name); if (e) { b.y = new MOTORS.Motor(ac, e, b.far, pitch); b.syn.gain.value = 0; } } if (b.y) { b.box.tick(dt, s < 1.5 ? 0.16 + (c.rev > 0 ? 0.6 : 0) : 0.16 + 0.84 * clamp(s / G[b.gear + 1], 0, 1), b.gear, clamp(gas, 0, 1), s / c.spec.top); b.y.step(b.box.rpm(b.y.e) * dop, b.box.gas, true); } else for (const o of b.o) set(o.frequency, f * o.k, 0.025); set(b.body.frequency, box + b.r * rise, 0.04); set(b.far.frequency, (340 + 5200 / (1 + (d / 85) ** 1.25)) * (0.55 + on * 0.45), 0.05); set(b.g.gain, k * (0.35 + 0.65 * on) * loud * (b.y ? 3.5 : 1) * night, 0.05); set(b.p.pan, q.p, 0.08);
     }
   }
   const OWN = { dirtbike: 0.68, badidea: 0.77, quad: 0.7, possum: 0.95, minibike: 0.58, scooter: 0.43, cart: 0.4, earlybird: 0.4, sxs: 0.72, creek: 0.72 };      // how loud the one you're riding is, next to a regular car
-  let thunderT = 8;
+  let thunderT = 8, walkT = 0;
   function update(dt) {
     if (!ac || ac.state !== "running") return; const t = now(), set = (p, v, k = 0.06) => p.setTargetAtTime(v, t, k), S = GAME.S;
     let skid = 0, dirt = 0, wind = 0;
-    if (eng && !eng.y && ready(motor(eng.v))) { const { v, rpm } = eng; eng.g.disconnect(); for (const o of eng.o) o.stop(); eng = null; motorUp(v); eng.rpm = rpm; }      // the recordings showed up after you were already driving
+    if (!eng && (walkT -= dt) < 0) { walkT = 0.5; const c = cars.find(c => c !== car && !c.dead && Math.hypot(c.x - car.x, c.y - car.y) < 7); if (c) MOTORS.get(ac, MOTORS.of(c.type)[0]); }      // walking up to one, so it's here by the time you're in it
     if (eng) {
-      const v = eng.v, gas = Math.abs(S.gas || 0), f = v.rpm || 0.16;
-      const want = 0.04 + clamp(f, 0, 1.1) * 0.74 + gas * 0.14 + (v.slide > 0.3 && gas ? 0.2 : 0) + (v.roast || 0) * 0.1; eng.rpm += (want - eng.rpm) * Math.min(1, dt * 7); const big = v.spec.mass > 1.5 ? 0.72 : v.type === "sports" ? 1.4 : v.type === "muscle" ? 0.82 : v.type === "ratrod" ? 0.76 : v.type === "sxs" ? 1.12 : v.type === "cart" ? 1.45 : v.type === "dirtbike" ? 1.55 : v.type === "quad" ? 1.3 : v.type === "possum" ? 0.55 : v.type === "badidea" ? 2 : v.type === "creek" ? 1.12 : v.type === "earlybird" ? 1.5 : 1; for (const o of eng.o) set(o.frequency, (48 + eng.rpm * 190) * o.k * big, 0.03); if (eng.y) turn(eng.y, (eng.rpm - 0.15) / 0.85, t, PITCH[v.type] || 1); set(eng.lp.frequency, eng.y ? 900 + eng.rpm * 3500 + gas * 6000 : 260 + eng.rpm * 1500 + gas * 900); set(eng.g.gain, v.sinking ? 0 : (0.045 + eng.rpm * 0.06 + gas * 0.04) * (eng.y ? 3.1 : 1) * (v.spec.loud || 1) * (OWN[v.type] || 1) * (1 - 0.35 * calm));
+      if (!eng.y) { crank(); if (!eng.y && (eng.wait += dt) > 4 && !eng.o.length) fake(); }
+      const v = eng.v, S_ = S.gas || 0, gas = S_ < 0 && v.speedF > 0.5 ? 0 : Math.abs(S_), f = v.rpm || 0.16, box = eng.box, loose = v.slide > 0.3 && gas ? 0.16 : 0;      // spinning the tires winds it up. the brakes aren't the gas
+      box.tick(dt, Math.min(1.02, f + loose + (v.gear ? 0 : gas * 0.12)), v.gear || 0, gas, Math.hypot(v.vx, v.vy) / v.spec.top); eng.rpm = 0.15 + 0.85 * box.r;
+      if (box.clunk && v.spec.mass > 1.3) { const o = ac.createGain(); o.connect(mot); tone(o, t, 0.09, "sine", 78, 42, 0.16); burst(o, t, 0.03, "lowpass", 900, 300, 0.05); }
+      const up = eng.y && eng.y.go(gas); if (up) eng.y.step(box.rpm(eng.y.e), box.gas, box.cut > 0 && box.shift > 0.21); for (const o of eng.o) set(o.frequency, (48 + eng.rpm * 190) * o.k * MOTORS.of(v.type)[1], 0.03);
+      set(eng.lp.frequency, eng.y && !up ? 9000 : eng.y ? 2500 + eng.rpm * 6000 + box.gas * 7000 : 260 + eng.rpm * 1500 + gas * 900); set(eng.g.gain, v.sinking || v.dead || !eng.y && !eng.o.length ? 0 : (eng.y && !up ? 0.12 : 0.045 + eng.rpm * 0.06 + box.gas * 0.04) * (eng.y ? 4.2 : 1) * (v.spec.loud || 1) * (OWN[v.type] || 1) * (1 - 0.35 * calm));
       const spd = Math.hypot(v.vx, v.vy); skid = v.slide && v.road ? v.slide * Math.max(v.roast || 0, Math.min(1, spd / 9)) * (1 - env.wet * 0.6) : 0; dirt = !v.road && spd > 2 ? Math.min(1, spd / 14) : 0; wind = clamp((spd - 14) / 40, 0, 1);
     }
     // the mix, see LEVEL. a steady cruise lets the motor settle back, and stepping on it brings it right up

@@ -72,8 +72,6 @@ the rest:
 
 | file | who made it | license | where it's from |
 | --- | --- | --- | --- |
-| four-a, four-b | mike koenig | cc by 3.0 | supertuxkart, http://soundbible.com/804-Engine-Rev-Inside-Car.html |
-| four-c | snapjunkie or speedjunkie, it's spelled both ways | cc by 3.0 | supertuxkart, http://soundbible.com/1456-Car-Accelerating.html |
 | siren, yelp | lezer, a real one in washington dc | public domain | https://commons.wikimedia.org/wiki/File:American_police_siren_i.ogg |
 | skid | tom "audible-edge" haigh, iwan "qubodup" gabovitch | cc by 3.0 | supertuxkart, https://freesound.org/people/audible-edge/sounds/71739/ |
 | horn | mike koenig, marianne gagnon, magne djupvik | cc by 3.0 | supertuxkart, http://soundbible.com/1048-Horn-Honk.html |
@@ -121,7 +119,9 @@ the rest:
 
 the ones from supertuxkart, trigger rally and c-dogs sdl came out of ubuntu's packages (`supertuxkart-data`, `trigger-rally-data`, `cdogs-sdl-data`). their copyright files say who made each one and under what. plenty of other sounds in those games are sharealike or gpl, so check before you take another.
 
-`wind` and `fire` are made up too, by `tools/sounds/make.py`. anything not on this list, like the bikes and golf carts, the trains, the helicopter, the saucer and the little menu sounds, is made up in `web/audio.js`.
+every engine in `web/sounds/motors/` came out of firing-order by meenic (https://github.com/Meenic/firing-order), mit, copyright (c) 2026 meenic. some of the engines are his as they come, some we changed, and that's all in `tools/sounds/engines.cpp`. his license is in `web/sounds/motors/firing-order-LICENSE.txt`.
+
+`wind` and `fire` are made up too, by `tools/sounds/make.py`. anything not on this list, like the trains, the helicopter, the saucer and the little menu sounds, is made up in `web/audio.js`.
 
 ## everything else
 
