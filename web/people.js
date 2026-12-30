@@ -3,7 +3,7 @@
 const FOLK = (() => {
   let coat = null, late = null;      // the santa suit. it downloads after you start playing (santa.js, groove.js), so it might not be here yet
   const B = 24, MAX = 196, W = B * 3 + 3;      // a row is everybody's bones, then three more for how somebody's built (form)
-  let make = null, coated = null, depth = null, data = null, meshes = [], tex = null, buf, clips, last = 0, tick = 0;
+  let sent = false, make = null, coated = null, depth = null, data = null, meshes = [], tex = null, buf, clips, last = 0, tick = 0;
   const TOWN = ["tee", "gym", "overall", "dad", "polo", "long", "suit", "stripes", "plant", "jeans", "shorts", "track", "skirt", "dress", "tank", "sunday"], ODDS = [10, 7, 4, 9, 8, 7, 3, 6, 6, 10, 7, 8, 5, 6, 8, 4], SUM = ODDS.reduce((a, b) => a + b);
   const LOCKS = { dark: ["#1b1410", "#241a14", "#120e0c"], light: ["#2f2015", "#4a3220", "#6e4e2c", "#a07a48", "#1d1611", "#7a3a1c"], old: ["#9a9690", "#c4c0b8", "#6f6b66"] }, OF = { overall: "old", stripes: "old", skirt: "old", tee: "light", dad: "light", plant: "light", jeans: "light", track: "light", sunday: "light", cop: "light" };
   const HATS = ["#7a2620", "#23395c", "#c9c2ae", "#8a7a52", "#2c2f33", "#b05a20", "#33472f"], HER = ["#7d2f4a", "#2f6b6a", "#c9a23f", "#5a4a86", "#d8d2c6", "#a8433a", "#36557f", "#1f2022"];
@@ -81,7 +81,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   function holes(P) { for (const m of P.m) if (m.material.alphaTest !== 0.4) { m.material.alphaTest = 0.4; m.material.needsUpdate = true; } }
   function init(inst) {
     if (!data) return false;
-    buf = new Float32Array(W * MAX * 4); tex = new THREE.DataTexture(buf, W, MAX, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.needsUpdate = true;
+    buf = new Float32Array(W * MAX * 4); tex = new THREE.DataTexture(buf, W, MAX, THREE.RGBAFormat, THREE.FloatType); tex.minFilter = tex.magFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.onUpdate = () => { sent = true; }; tex.needsUpdate = true;
     depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = dress;
     const cloth = p => {
       const map = new THREE.Texture(p.img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; if (p.wear) WEAR.add(p.name, map, p.img);
@@ -349,7 +349,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
       const P = find(p.n); if (p.hidden || !P || row >= MAX) continue; bend(row, P, p.rot); const s = CREW.size(p), far = low || Math.hypot(p.x - cam.x, p.y - cam.z, cam.y - (p.z || 0)) > 40 + p.big * 40, m = P.m[far ? 1 : 0], n = m.count; if (n >= m.max) continue; m.count++; m.A.iRow.setXY(n, row++, 0);
       p.lift = (p.lift ?? 0.07) + ((p.up || 0.07) - (p.lift ?? 0.07)) * Math.min(1, dt * 8); const over = -P.pet.low * s * Math.sin(p.tilt || 0); place(m, n, p.x + Math.cos(p.a) * over, p.y + Math.sin(p.a) * over, (p.z || 0) + p.lift + p.bob + (p.hop || 0) - P.pet.low * s * Math.cos(p.tilt || 0) - deep(p, s * p.k.back * 0.62), p.a + Math.PI, 0, p.tilt || 0, s, 1, 1);
     }
-    for (const m of meshes) done(m); if (BIKES.lids) { done(BIKES.lids); done(BIKES.shells); } HELD.done(done); PURSE.done(done); SKATES.done(done); FANS.done(done); INK.finish(done); SUIT.finish(done); if (coat) coat.finish(done); PARTS.done(done); tex.needsUpdate = true;
+    for (const m of meshes) done(m); if (BIKES.lids) { done(BIKES.lids); done(BIKES.shells); } HELD.done(done); PURSE.done(done); SKATES.done(done); FANS.done(done); INK.finish(done); SUIT.finish(done); if (coat) coat.finish(done); PARTS.done(done); if (sent) tex.image = { data: buf.subarray(0, Math.max(1, row) * W * 4), width: W, height: Math.max(1, row) }; tex.needsUpdate = true;      // the first time it's all of it, to make room. after that it's only the people who are here
   }
   return { load, init, draw, sat, coat(s) { late(s); }, find, add, lend, holes, get, like, toss, sharp, pic, coated: (p, img) => coated(p, img), row: W * 4, has: n => !!data && !!find(n), hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
 })();
