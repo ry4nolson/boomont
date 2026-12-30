@@ -4,6 +4,8 @@
 const TEX = (() => {
   let seed = 1234567;
   const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  // a tiny see through picture that repeats. on(x, y) is how solid that dot is, 0 to 1. fences, mostly
+  function wire(w, h, on) { const d = new Uint8Array(w * h * 4); for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const o = (j * w + i) * 4; d[o] = d[o + 1] = d[o + 2] = 255; d[o + 3] = 255 * clamp(on(i + 0.5, j + 0.5), 0, 1); } const t = new THREE.DataTexture(d, w, h); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; }
   function canvas(w, h, draw) {
     const c = document.createElement("canvas"); c.width = w; c.height = h;
     draw(c.getContext("2d", { willReadFrequently: true }), w, h);
@@ -334,6 +336,7 @@ const TEX = (() => {
     for (const [y, k] of [[Y, 0.93], [Y + h - l, 1]]) { r(L, y, s, l); r(L + s - 1, y + l - f, w * k - s + 1, f); }
   };
   // a name in whatever font is set, f px tall and centered like fillText. if it starts with HELL that word gets the stacked Ls, so the car wash matches the store
+  T.wire = wire;
   const HL = /^HELL\b/; T.nameWide = (g, n, f) => HL.test(n) ? T.hellWide(f * 0.5, f * 0.1) + g.measureText(n.slice(4)).width : g.measureText(n).width;
   T.name = (g, n, x, y, f) => { if (!HL.test(n)) return g.fillText(n, x, y); const w = T.hellWide(f * 0.5, f * 0.1), W = T.nameWide(g, n, f), was = g.textAlign; T.hell(g, x - W / 2 + w / 2, y - f * 0.01, f * 0.71, f * 0.5, f * 0.1, g.fillStyle); g.textAlign = "left"; g.fillText(n.slice(4), x - W / 2 + w, y); g.textAlign = was; };
   return T;

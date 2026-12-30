@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 29, 2026
 
+- there's a second plumber's crack supply, on the corner of boobie and mlk where the building said gumbo. it's got a big fenced lot, racks and racks of pipe, and a sign so you know how they feel about laying it. all of it falls over.
 - everything's got its own engine now. the rat rod's a v8, the swindletop has a blower on it, big trucks are diesels, the dirt bike's a two stroke. you hear it wind up when you get on it, shift, and pop when you let off. parked cars have to start up when you get in, and the fast ones roar about it. steal one off somebody and it's already running. it used to be one motor for every car in town.
 - long curls when you make your own character. they hang to about your shoulders, big on the sides, with a few loose ones over the forehead.
 - traffic's got a temper. the longer they sit the worse it gets: they honk, they crowd, and then they go around, over the curb if they have to. there's four kinds of drivers out there now: normal beaumont, asshole beaumont, mad max, and actual players from "that game". those are the ones in the loud colors. stand in the road and people go around you. fire trucks and ambulances don't stop for anybody, so get out of the street.
