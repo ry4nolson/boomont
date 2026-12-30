@@ -55,10 +55,12 @@ const MAKE = (() => {
     l = tidy({ body: who[r(who.length)], skin: r(L.skin.length), hair: some(L.hair.length, 0.6), dye: r(Math.random() < 0.8 ? 11 : L.dye.length), eyes: some(L.eyes.length, 0.35), hat: some(L.hat.length, 0.35), hatc: r(L.hatc.length), face: some(L.face.length, 0.25), shirt: r(L.shirt.length), pants: r(L.pants.length), top: some(L.top.length, 0.3), build: Math.random() < 0.65 ? 1 + r(4) : 5 + r(3), tall: Math.random() < 0.75 ? 1 + r(3) : 4 + r(2), bust: r(3), seat: r(3), race: 1 + r(6) }); if (l.race === body().race) l = tidy({ ...l, race: 0 }); if (Math.random() < 0.8) { const c = LOOKS.RACE[cur("race")]; l.skin = clamp(c.skin + r(3) - 1, 0, 9); } tab = "sex"; wear(p, LOOKS.read(LOOKS.code(l))); SFX.tick(); ui();
   }
 
+  // while you're in here the address says /make, so if you copy it or share it, that's what people get (server/cards.js)
+  const sign = (a, b) => { if (location.pathname === a) try { history.replaceState(null, "", b + location.search + location.hash); } catch (e) {} };
   function open() {
-    if (on || PICK.up) return; on = true; t = 0; spin = 0; near = 0; drag = null; was = PICK.empty(); l = { ...(PICK.own() || LOOKS.read(LOOKS.START)) }; p = stand(); wear(p, LOOKS.read(LOOKS.code(l))); tab = "sex"; drew = ""; box.hidden = false; form.hidden = true; $("k-pick").hidden = false; $("k-go").textContent = was.from === "title" ? "play as them" : "be them"; ui(); if (document.activeElement) document.activeElement.blur(); MAIN.pose(true); mine();
+    if (on || PICK.up) return; on = true; t = 0; spin = 0; near = 0; drag = null; was = PICK.empty(); l = { ...(PICK.own() || LOOKS.read(LOOKS.START)) }; p = stand(); wear(p, LOOKS.read(LOOKS.code(l))); tab = "sex"; drew = ""; box.hidden = false; form.hidden = true; $("k-pick").hidden = false; $("k-go").textContent = was.from === "title" ? "play as them" : "be them"; ui(); if (document.activeElement) document.activeElement.blur(); MAIN.pose(true); mine(); sign("/", "/make");
   }
-  function close() { if (!on) return; on = false; MAIN.pose(false); const me = p; PICK.refill(was, q => q === me); p = null; box.hidden = true; }
+  function close() { if (!on) return; on = false; sign("/make", "/"); MAIN.pose(false); const me = p; PICK.refill(was, q => q === me); p = null; box.hidden = true; }
   const keep = () => { SAVE.look = LOOKS.code(l); save(); };
   function done() { if (!awake()) return; const title = was.from === "title"; keep(); PICK.be("mine"); close(); if (title) MAIN.play(); }
   function frame(dt) { t += dt; const o = PICK.spot(); near += ((asks() || CLOSE.includes(tab) ? 1 : 0) - near) * Math.min(1, dt * 6); if (Math.abs(pad.rx) > 0.3) spin += pad.rx * dt * 3; Object.assign(p, { x: o.x, y: o.y, vx: 0, vy: 0, amp: 0, down: 0 }); p.a = Math.PI + spin + (drag ? 0 : Math.sin(t * 0.5) * 0.3); shoot(dt, p, near); }

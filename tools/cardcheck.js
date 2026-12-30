@@ -1,0 +1,34 @@
+// what facebook and texts see when somebody pastes a link: does every page have its own words and a picture that's really there? and do those links still open the game the right way?
+// node tools/cardcheck.js
+// needs: npm install --no-save playwright wrangler three@0.158.0. under a minute.
+const fs = require("fs"), path = require("path"), { spawn } = require("child_process"), { chromium } = require("playwright");
+const ROOT = path.join(__dirname, ".."), PORT = 8796, AT = `http://127.0.0.1:${PORT}`, THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js"), nap = ms => new Promise(r => setTimeout(r, ms));
+let bad = 0; const ok = (y, what, more = "") => { if (!y) bad++; console.log((y ? "ok   " : "BAD  ") + what + (more !== "" ? `  (${more})` : "")); };
+const tags = t => Object.fromEntries([...t.slice(0, t.indexOf("</head>")).matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)"/g)].map(m => [m[1], m[2]]));
+const size = f => { const b = fs.readFileSync(f); for (let i = 2; i < b.length;) { const m = b[i + 1], n = b.readUInt16BE(i + 2); if (m >= 0xc0 && m <= 0xc2) return b.readUInt16BE(i + 7) + "x" + b.readUInt16BE(i + 5); i += n + 2; } };
+function look(name, html, url) {
+  const t = tags(html), no = [], img = (t["og:image"] || "").replace("https://boomont.com/img/", ""), file = path.join(ROOT, "site/img", img);
+  for (const k of ["description", "og:title", "og:description", "og:type", "og:image", "og:image:width", "og:image:height", "og:image:alt"]) if (!t[k]) no.push("no " + k);
+  if (t["twitter:card"] !== "summary_large_image") no.push("small picture"); if (!img || !fs.existsSync(file)) no.push("the picture isn't there"); else if (size(file) !== "1200x630") no.push("picture's " + size(file)); if (t["og:url"] !== url) no.push("og:url is " + t["og:url"]);
+  ok(!no.length, `${name}: "${t["og:title"]}"`, no.join(", ") || img); return t;
+}
+(async () => {
+  const srv = spawn("npx", ["wrangler", "dev", "--port", String(PORT), "--ip", "127.0.0.1", "--inspector-port", "0", "--persist-to", fs.mkdtempSync(path.join(require("os").tmpdir(), "card-"))], { cwd: ROOT, detached: true, env: { ...process.env, WRANGLER_SEND_METRICS: "false" } }); process.on("exit", () => { try { process.kill(-srv.pid, "SIGKILL"); } catch (e) {} });
+  for (let i = 0; i < 120; i++) { try { if ((await fetch(AT + "/")).ok) break; } catch (e) {} await nap(500); }
+  const file = f => fs.readFileSync(path.join(ROOT, f), "utf8"), get = async p => { const r = await fetch(AT + p, { headers: { "user-agent": "facebookexternalhit/1.1", "if-none-match": plain } }); if (r.status !== 200) ok(false, p + " answers", r.status); return r; }; let plain = "x";
+  const seen = [look("boomont.com", file("site/index.html"), "https://boomont.com/"), look("the map", file("site/map/index.html"), "https://boomont.com/map/")], home = await fetch(AT + "/"); plain = home.headers.get("etag") || "x"; const body = await home.text(); look("the game", body); look("numbers", file("web/numbers.html"));
+  for (const [p, url] of [["/make", "https://play.boomont.com/make"], ["/watch", "https://play.boomont.com/watch"], ["/friend?with=abcdef2345"]]) { const r = await get(p), t = await r.text(); seen.push(look(p, t, url)); ok(t.slice(t.indexOf("</head>")) === body.slice(body.indexOf("</head>")) && /no-transform/.test(r.headers.get("cache-control")) && r.headers.get("etag") !== plain, p + " is the same game underneath"); }
+  for (const k of ["og:title", "og:description", "og:image"]) ok(new Set(seen.map(t => t[k])).size === seen.length, "no two pages share " + k);
+  ok((await fetch(AT + "/make", { method: "HEAD" })).status === 200 && (await fetch(AT + "/make", { method: "POST" })).status === 405 && (await fetch(AT + "/room/nope")).status === 404, "the odd ones get the right answer");
+
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), broke = [];
+  const visit = async q => { const c = await b.newContext({ viewport: { width: 412, height: 892 }, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(80000); p.on("pageerror", e => broke.push(q + " " + e.message)); await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" }));
+    await p.addInitScript(() => { localStorage.setItem("gtb-save", JSON.stringify({ quality: "low", picked: 99, vol: 0 })); const P = WebGL2RenderingContext.prototype; for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "clear", "blitFramebuffer", "generateMipmap"]) P[n] = () => {}; }); await p.goto(AT + q, { waitUntil: "commit" }); return p; };
+  const where = p => p.evaluate(() => decodeURIComponent(location.pathname + location.search));
+  await Promise.all([
+    (async () => { const p = await visit("/make?at=10,20"); await p.waitForFunction(() => typeof MAKE !== "undefined" && MAKE.on); ok(await where(p) === "/make?at=10,20", "/make opens the character maker, and the address still says so", await where(p)); await p.evaluate(() => MAKE.close()); ok(await where(p) === "/?at=10,20", "and goes back to the plain one when you leave", await where(p)); await p.evaluate(() => { PICK.close(); MAKE.open(); }); ok(await where(p) === "/make?at=10,20", "from inside the game too"); })(),
+    (async () => { const p = await visit("/watch"); await p.waitForFunction(() => typeof DEMO !== "undefined" && DEMO.on); ok(await where(p) === "/?demo=1", "/watch plays itself", await where(p)); })(),
+    (async () => { const p = await visit("/friend?with=abcdef2345"); await p.waitForFunction(() => typeof NET !== "undefined" && /friend's waiting/.test(document.getElementById("title").textContent)); ok(await where(p) === "/?with=abcdef2345", "/friend keeps the code", await where(p)); })(),
+  ]);
+  ok(!broke.length, "nothing broke", broke.join(" | ")); await b.close(); console.log(bad ? `${bad} BAD` : "all good"); process.exit(bad ? 1 : 0);
+})().catch(e => { console.error("the check itself broke: " + e.message); process.exit(2); });

@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 30, 2026
+
+- paste a link to the character maker, or one to get a friend in your town, and it shows its own picture now instead of the regular one.
+
 ## december 29, 2026
 
 - the boomont sports complex is open, on college dropout. basketball courts, twelve pickleball courts, three softball fields with a game that never ends, and 409 over golf center. stand on a mat and hit a bucket of balls. the cart's worth 49, so aim for the cart.

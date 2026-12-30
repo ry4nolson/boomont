@@ -24,6 +24,14 @@
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="manifest" href="app.webmanifest" id="manifest">
 <script>
+// /make, /watch and /friend are this same page with a different preview for facebook and texts (server/cards.js). from here on they're the plain address with a ? on it
+"use strict";
+{
+  const to = { "/make": "make=1", "/watch": "demo=1", "/friend": "" }[location.pathname], q = location.search.slice(1);
+  if (to !== undefined) { const all = [to, q].filter(Boolean).join("&"); history.replaceState(null, "", "/" + (all && "?" + all) + location.hash); }
+}
+</script>
+<script>
 // the home screen icon (install.js). an iphone gives the icon an empty save of its own, so the address it was made from has yours on it (?home=). it only counts the first time, from the icon, when there's nothing saved yet.
 // with a manifest the icon would open the plain address and lose that, so iphones don't get one. the tags up there do the same job.
 "use strict";
