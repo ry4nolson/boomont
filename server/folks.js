@@ -7,7 +7,7 @@
 //   POST   /folk/me     put yours in line: { look, name, lines }. it takes the place of the one you had waiting, and the one that's already in town stays till this one's looked at
 //   DELETE /folk/me     take yours out, all of it
 //   GET    /folk/door   ryan's page (web/door.js): who's waiting, who's in. his key goes in x-door
-//   POST   /folk/door   { id, rev, say } and say is yes, no or pull
+//   POST   /folk/door   { id, rev, say } and say is yes, no or pull. a yes can bring its own name and lines, for when he fixed something first. same rules as everybody else's
 import { DurableObject } from "cloudflare:workers";
 
 // his key, scrambled. it's 200 random bits, so this doesn't help anybody. for a new one: put the sha-256 of it here and send him play.boomont.com/#door=thekey
@@ -66,7 +66,7 @@ export class Folks extends DurableObject {
       if (!get) {
         if (req.method !== "POST") return no(405); const o = await body(); if (!o || typeof o.id !== "string") return no(400); const r = this.sql.exec("SELECT * FROM folks WHERE id = ?", o.id).toArray()[0]; if (!r) return no(404);
         if (o.say === "pull") this.sql.exec("UPDATE folks SET live = NULL, no = 1 WHERE id = ?", r.id);
-        else { if (!r.wait || r.rev !== o.rev) return no(409); if (o.say === "yes") this.sql.exec("UPDATE folks SET live = wait, wait = NULL, no = 0 WHERE id = ?", r.id); else if (o.say === "no") this.sql.exec("UPDATE folks SET wait = NULL, no = 1 WHERE id = ?", r.id); else return no(400); }      // they changed it while he was looking at the old one, so he's got to look again
+        else { if (!r.wait || r.rev !== o.rev) return no(409); if (o.say === "yes") { const w = JSON.parse(r.wait); if (o.name !== undefined && !(w.name = named(o.name))) return no(400, "name"); if (o.lines !== undefined && !(w.lines = lined(o.lines))) return no(400, "lines"); this.sql.exec("UPDATE folks SET live = ?, wait = NULL, no = 0 WHERE id = ?", JSON.stringify(w), r.id); } else if (o.say === "no") this.sql.exec("UPDATE folks SET wait = NULL, no = 1 WHERE id = ?", r.id); else return no(400); }      // they changed it while he was looking at the old one, so he's got to look again
       }
       const l = this.sql.exec("SELECT id, wait, live, rev, at FROM folks WHERE wait IS NOT NULL OR live IS NOT NULL ORDER BY at").toArray(), q = (r, k) => ({ id: r.id, rev: r.rev, at: r.at, ...JSON.parse(r[k]) }); return say({ wait: l.filter(r => r.wait).slice(0, 200).map(r => ({ ...q(r, "wait"), again: r.live ? 1 : 0 })), live: l.filter(r => r.live).map(r => q(r, "live")) });
     }
