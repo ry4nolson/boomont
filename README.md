@@ -290,6 +290,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `yourex.js` the yourex terminal out on washyursister
 - `pipeyard.js` the plumber's crack supply on mlk: the building, the fence, the pipe and the sign
 - `sports.js` the boomont sports complex on college dropout: the courts, the fields and the golf center
+- `hospital.js` lack of medical center, the hospital between mlk and 11th: the buildings, the streets inside it, and the bays the ambulances live in
 - `golf.js` hitting balls at the golf center. it only downloads once you're close
 - `league.js` everybody playing at the sports complex. same deal, only once you're close
 - `playball.js` is you playing pickleball and softball there
@@ -1055,12 +1056,26 @@ somebody asked for them running around all the time. `web/rescue.js`, shapes in 
 - somebody goes down within 95 m, the ambulance comes. two medics get out, get them back on their feet, and there's a bill. a car burns up, engine 409 comes and hoses it. if nobody can get there in under two minutes they give up.
 - on a scene it's lights and no siren (`hush`). shoot at them and they run back to the truck.
 - take one and the horn button (h) runs the siren. people pull over for you too. taking it while the crew's working is a star, if you've got crime on. there's some health in the back of the ambulance, one time.
-- two ambulances park at the hospital and a fire truck by the old fire station (`HOME`).
+- the ambulances live at the hospital, more on that right below. a fire truck parks by the old fire station (`HOME`).
 - they leave you alone in missions and when you've got stars.
 - it's downloaded after the title's up (main.js), because the download before you can play is full. so it's `window.RESCUE?.` from other files. whoever's driving is a plain person till they get out, a dressed up one costs draw calls.
 - the names, the jokes and the paint are ours. no real department and no real company on either one, keep it like that.
 
 `node tools/rescuecheck.js` does all of that in five parts of town. two or three minutes. picture: `plans/rescue.jpg`.
+
+## the hospital
+
+lack of medical center. it's both of the town's real hospitals mashed into one, brown brick on one half and white with a red stripe on the other, and it kept going after it ran out of block. it runs from mlk and cheddar over marinara and out to 11th, eight buildings, with a skybridge over the street. somebody in the middle wouldn't sell, so there's a little old house in there. all of it's in `web/hospital.js`, no map tool to run.
+
+- `at(u, v)` is meters from the corner of mlk and cheddar. u goes along mlk, v goes toward 11th, and every number in the file is in those.
+- the streets inside are one road called "billing cycle", tied into mlk, cheddar, marinara and 11th. they're marked `x: "place"`, so no road work and no power poles land on them.
+- it's where the ambulances live. six bays by the er, four usually full. two medics walk out, get in and leave, and one comes home, parks, and they walk in. `hub` in rescue.js runs that when you're within 210 m. somebody goes down close by, one comes out of a bay for them. `PARK` (parking.js) works out getting in and out, same as anybody's parking spot.
+- walk in the er hurt and it's $49. if you die in town you wake up out front.
+- beds, wheelchairs, signs and the covered walk all go over when you hit them.
+- roofs get their own paint (`roof`), because a flat roof picks up grass from the ground picture.
+- jokes are about the bill, never about whoever's sick. no real hospital's name, colors as a logo, or anything religious. the name came from somebody on facebook and ryan picked it.
+
+`node tools/hospitalcheck.js` does all of that, about a minute. add a number, 0 to 3, for one part of it. picture: `plans/hospital.jpg`.
 
 ## the big sign
 
@@ -1520,7 +1535,9 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 - **places:** never type in a spot and hope. `street`, `tail`, `house`, `flats` and `poi` find real ones, `road` puts it on the street, and cars and things slide over by themselves if there's a building in the way.
 - **on foot:** a mission doesn't need a `m.vital`. without one, checkpoints put you back on foot where you were standing. past due does that till you take the president's car.
 - **clocks:** `drivetime(from, to, speed)` is how long the real route takes. add slack to that.
-- **checkpoints:** wrap a step in `save(...)`. coming back runs the mission's setup again, then moves `m.vital`, reloads it, and restores every number on `m`. so keep the mission's numbers on `m`, not in a `let`, and don't pick random places in the setup. the second argument goes easy on the numbers, so nobody comes back with 2 seconds on the clock.
+- **checkpoints:** wrap a step in `save(...)`. coming back runs the mission's setup again, then moves `m.vital`, reloads it, and restores every number on `m`. so keep the mission's numbers on `m`, not in a `let`, and don't pick random places in the setup. the second argument goes easy on the numbers, so nobody comes back with 2 seconds on the clock. the third is for the button, `["the vet run", "gator's already loaded"]` says "try the vet run again. gator's already loaded".
+- **clocks:** count down with `tock(m, dt, v)`. it holds `m.t` still while `TRAINS.stuck` says a train's got `v` stopped: arms down, sitting still, facing it, within 45 m, and the gps line goes over it. it never adds time.
+- **hints:** a step can have a `hint()`, one line on what to do right now. it beats "get in the" whatever's parked there. `grab` and `putIn` come with one.
 - **things that hop in the truck:** give an item `fly = { t: 0, x, y, z, into: v }` and it lands in the next slot in the bed, even if the truck's moving. `gone: 1` and it disappears at the other end. set `m.draw` for anything a mission has to light up every frame. not my barrels uses all of it.
 - **talking to people:** clean getaway does it. `env.cine` is the camera, `p.chat = 1` makes somebody talk with their hands, and the lines are plain messages on a clock. keep it under 15 seconds, nobody drives to boomont to read.
 - **what it says on screen:** on a phone the clock and the meter share a line up top, and the radio, the job and little messages stack under them. the radio is one line at a time there, like subtitles, in step with the recording (`oneLine` in hud.js). a computer gets the whole call at once. a job over 45 letters goes away after ten seconds of driving (`objFade` in hud.js). stop, or open the menu, and it's back.
@@ -1555,7 +1572,7 @@ the one out past town. a truck full of hives tipped over in grudge city, you pic
 - `hooks.won` runs when the win screen closes. push a function on it to add something after. it gets true the first time and false on a rewatch.
 - the crowd is everybody in the crew plus random townspeople. picture: `plans/you-win.jpg`.
 
-`node tools/nudgecheck.js` starts as somebody new, takes every job and checks the ending. about two minutes. `--past` only checks that finished jobs stay finished. the missions themselves are skipped, missioncheck plays those.
+`node tools/nudgecheck.js` starts as somebody new, takes every job and checks the ending. about two minutes. `--past` only checks that finished jobs stay finished. `--gator` is the first job step by step: every prompt, the pets, the clock at a train and the try again button, in 15 seconds. the missions themselves are skipped, missioncheck plays those.
 
 ## what's solid and what breaks
 
@@ -1678,7 +1695,7 @@ every car's got its own, or close to it: 25 engines for 39 things you can drive.
 
 `web/crew.js` and `web/crew/`. ryan, sara, jessica, mary, monica, hunter, traci, aaron, adam, madi, louis and daryl each have one spot in town and never show up in a crowd. leave `at` out and somebody's only there to play as, like spade. `"town": 1` is the other way around: they stand around town and nobody can play as them. `web/crew/list.json` is who's in and where: a name, and either a spot from `SPOTS.AT` or map meters. (`"chair"` is sara's and `"shack"` is aaron's.) nobody goes in that file until they've said yes themselves. adam, madi, louis and daryl made their own characters and let ryan use them. who owns what is in CREDITS.md. "playing as" in the pause menu picks who you play as (`SAVE.me`), and whoever you are isn't standing around town. "say" is the line under their name when you pick.
 
-maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "ride" on touch. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`. nothing can hurt them.
+maloo (the dog) and moon (the cat) follow you on foot and ride along when you drive. with no car in reach, the get in button gets you on the closest one: e, y on a pad, "get in" on touch. **nothing on screen says so, on purpose.** it's an easter egg, so no prompt and no line in the pause menu. a car or something you're supposed to pick up for a job wins if a pet's standing there too. radio swaps to the other one, horn makes them talk, shift or the right trigger gallops. sizes and leg lengths are in `KIND`. nothing can hurt them.
 
 how they move is `gait` in crew.js, all worked out, no clips. each paw gets a spot on the ground, stays on it while the body goes over, and the leg bends to fit. they walk, trot or run depending on how fast that is for their size, so little maloo keeping up with you is running at a speed big maloo walks. the back folds and stretches at a run and they lean into turns. the flat out run is copied off a video of the real maloo. he also farts every minute or so (`fart` in crew.js, the sound's in audio.js) and people behind him leave. whoever's riding is `ride` in people.js: legs around the ribs, hands on the neck, and the back bends till the hands get there. the pets' bones and what skin goes with which are in `tools/crew/pets.mjs`. the top joint of each leg sits way up in the body like on a real one, so the shoulder and the hip move too. change something in there, run `node tools/crew/pets.mjs` and it redoes the models already in the game. `tools/crew/collar.py` makes maloo's collar orange, run it after pack.mjs. louis can't reach, he just stands there. run `node tools/petcheck.js` after touching any of it.
 
