@@ -3,20 +3,36 @@
 // the park, the hoa and everything they say are made up. SAID is what they say, CREW is who they are and how good they are.
 "use strict";
 const HOOPS = (() => {
-  const NAME = "raunchy park", C = { x: -2578, y: -1565 }, W = 7.5, L = 14, RIM = 3.05, ARC = 6.3, G = 9.8, BALL = 0.15;      // the middle of the court, half its width and length, how high the rim is, where two pointers start
-  const H = { x: C.x, y: C.y - 12.3 }, FAR = { x: C.x, y: C.y + 12.3 }, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), fwd = a => [Math.sin(a), -Math.cos(a)], face = (p, t) => Math.atan2(t.x - p.x, p.y - t.y);
+  const NAME = "raunchy park", HOME = { x: -2578, y: -1565 }, C = { ...HOME }, W = 7.5, L = 14, RIM = 3.05, G = 9.8, BALL = 0.15;      // the middle of the court, half its width and length, how high the rim is, where two pointers start
+  const H = { x: C.x, y: C.y - 12.3 }, FAR = { x: C.x, y: C.y + 12.3 }, HOOP_ = { ...H }, FAR_ = { ...FAR }, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), fwd = a => [Math.sin(a), -Math.cos(a)], face = (p, t) => Math.atan2(t.x - p.x, p.y - t.y);
   // run is how fast they are without the ball, drive with it. aim is how often a wide open shot goes in, hands is steals, up is blocks
-  const CREW = [
+  let ARC = 6.3; const HOA = [
     { n: "the treasurer", who: "polo", shirt: "#2f7a78", pants: "#c9b894", tall: 0.93, wide: 1.45, run: 3.7, drive: 3.4, aim: 0.38, hands: 0.1, up: 0.3, to: 3, hair: "#6f6b66" },
     { n: "the secretary", who: "track", shirt: "#2f7a78", pants: "#23262c", tall: 1, wide: 0.92, run: 5.1, drive: 4.7, aim: 0.45, hands: 0.24, up: 0.45, to: 4, hair: "#7a3a1c" },
     { n: "the president", who: "hoa", shirt: "#23262c", pants: "#23262c", tall: 1.2, wide: 1.05, run: 4.5, drive: 4.2, aim: 0.5, hands: 0.16, up: 0.75, to: 5, hair: "#120e0c" },
   ];
-  const SAID = {
+  const MINUTES = {
     hi: ["your dues are late and so's your jumper.", "let the minutes show you got cooked.", "that hoop's four inches over code. so am i."],
     score: [["put it on your account.", "that's a processing fee."], ["so noted.", "motion carries."], ["all in favor? me.", "that's going in the newsletter."]],
     got: [["i'm going to need a receipt.", "that's not in the budget."], ["i'm not writing that down.", "strike that."], ["who approved that?", "i know your landlord."]],
     block: ["denied.", "you didn't file for that.", "not without a permit."], out: ["i'm just a volunteer.", "i resign.", "this isn't over. there's a meeting tuesday."],
   };
+
+  // the middle court at the sports complex. same ball, same rules, different people. whichever court you're close to is the one that's going, C, H and FAR are that one
+  const REGULARS = [
+    { n: "the warmup", who: "dad", shirt: "#c9b27c", pants: "#23262c", tall: 0.95, wide: 1.15, run: 4, drive: 3.7, aim: 0.36, hands: 0.1, up: 0.3, to: 3, hair: "#3a2a1c" },
+    { n: "the ringer", who: "track", shirt: "#f2602a", pants: "#1f2022", tall: 1.03, wide: 0.95, run: 5, drive: 4.7, aim: 0.46, hands: 0.22, up: 0.5, to: 4, hair: "#17120e" },
+    { n: "the almost pro", who: "tank", shirt: "#06383c", pants: "#06383c", tall: 1.12, wide: 1, run: 4.9, drive: 4.6, aim: 0.52, hands: 0.18, up: 0.7, to: 5, hair: "#17120e" },
+  ];
+  const TALK = {
+    hi: ["i just got here. go easy.", "they called me in for this.", "i had a tryout once. there was traffic."],
+    score: [["my knee's not even warm.", "that one was for the parking lot."], ["i do this for gas money.", "next."], ["they still talk about that one. i do.", "put that on the tape."]],
+    got: [["it's windy.", "i was tying my shoe."], ["i'm still getting paid.", "that's one."], ["that's a travel in most states.", "the scout didn't see that."]],
+    block: ["not in this complex.", "read the sign.", "nope."], out: MINUTES.out,
+  };
+  const COURTS = [{ ...HOME, rim: 12.3, arc: 6.3, crew: HOA, said: MINUTES, side: [-9.6, -2.6], ask: "stand here to play the hoa", lose: who => `${HOA[who].n} wins. ${who ? "and you were this close." : "it's $50 and a letter."}`, won: ["your court now", "the hoa's been dissolved. until tuesday."], fined: "you got fined" },
+    { x: 0, y: 0, rim: 12.45, arc: 6.75, crew: REGULARS, said: TALK, side: [-9, 2.2], ask: "stand here to get next", lose: who => `${REGULARS[who].n} stays on. ${who ? "you're next again, if you wait." : "that was the easy one."}`, won: ["it's your court", "you beat everybody who showed up. it's a tuesday."], fined: "you lost" }];
+  let K = COURTS[0], CREW = HOA, SAID = MINUTES;
 
   // ---------------------------------------------------------------- the sign. a 512 by 256 picture in the big picture of tall signs, so it costs no picture memory
   const CELL = { name: [0, 0, 512, 128], rules: [0, 128, 340, 128], paid: [340, 128, 172, 84], plaque: [340, 212, 172, 44] }; let home = null;
@@ -31,8 +47,8 @@ const HOOPS = (() => {
 
   // ---------------------------------------------------------------- the court
   // before the map gets indexed: a clearing in the trees
-  function build(map) { map.areas.push({ k: "pitch", p: [C.x - 20, C.y - 22, C.x + 17, C.y - 22, C.x + 17, C.y + 22, C.x - 20, C.y + 22], own: 1 }, { k: "clear", own: 1, p: [T.x - 9, T.y - 9, T.x + 6, T.y - 9, T.x + 6, T.y + 9, T.x - 9, T.y + 9] }); }
-  const here = c => c.i === Math.floor(C.x / 250) && c.j === Math.floor(C.y / 250);
+  function build(map) { map.areas.push({ k: "pitch", p: [HOME.x - 20, HOME.y - 22, HOME.x + 17, HOME.y - 22, HOME.x + 17, HOME.y + 22, HOME.x - 20, HOME.y + 22], own: 1 }, { k: "clear", own: 1, p: [T.x - 9, T.y - 9, T.x + 6, T.y - 9, T.x + 6, T.y + 9, T.x - 9, T.y + 9] }); }
+  const here = c => c.i === Math.floor(HOME.x / 250) && c.j === Math.floor(HOME.y / 250);
   // ---------------------------------------------------------------- the big concrete letters out front, facing the street, in a round brick flower bed
   // BOO. it was BMT till ryan changed it. u runs along the street, the way you read it, n is out toward the street, and a letter is TALL of these shapes high
   const T = { x: -2601, y: -1580 }, TALL = 3.1, DEEP = 0.66, SEAT = 0.92, RX = 5.7, RY = 2.9, onBed = (u, n) => ({ x: T.x - n, y: T.y + u });
@@ -77,12 +93,12 @@ const HOOPS = (() => {
   }
   // the lights, once. raise() is the rest, every time the block gets built, so whatever got run over stays down
   function place(c, prop) {
-    if (here(c)) for (const e of [-1, 1]) { const lx = C.x + e * 9.6, ly = C.y - 7 * e, a = Math.PI / 2; prop("lotlamp", lx, ly, 0, a, 0x55585c); for (const k of [-1, 1]) c.lamps.push({ x: lx - Math.sin(a) * 1.2 * k, y: ly, z: 8.6, wall: 24, lot: 1, rgb: [7, 6.5, 5.4] }); }
+    if (here(c)) for (const e of [-1, 1]) { const lx = HOME.x + e * 9.6, ly = HOME.y - 7 * e, a = Math.PI / 2; prop("lotlamp", lx, ly, 0, a, 0x55585c); for (const k of [-1, 1]) c.lamps.push({ x: lx - Math.sin(a) * 1.2 * k, y: ly, z: 8.6, wall: 24, lot: 1, rgb: [7, 6.5, 5.4] }); }
     if (here(c)) for (const e of [-2.7, 2.7]) c.lamps.push({ x: T.x - RY - 0.6, y: T.y + e, z: 0.3, wall: 11, lot: 1, rgb: [5, 4.4, 3.3] });      // two spotlights in the grass
   }
   function raise(c, { loose, box, bucket }) {
     if (!here(c)) return;
-    const { x, y } = C, UP = [0, 1, 0], kit = bucket("kit"), st = [0.5, 0.52, 0.55], wd = [0.42, 0.29, 0.18], wt = [0.88, 0.87, 0.83], or = [0.95, 0.3, 0.06]; let sd = 911; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, u = 0.125, v = 0.875;
+    const { x, y } = HOME, UP = [0, 1, 0], kit = bucket("kit"), st = [0.5, 0.52, 0.55], wd = [0.42, 0.29, 0.18], wt = [0.88, 0.87, 0.83], or = [0.95, 0.3, 0.06]; let sd = 911; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, u = 0.125, v = 0.875;
     const rect = (x0, y0, x1, y1, h, col) => kit.quad([x0, h, y0, u, v], [x1, h, y0, u, v], [x1, h, y1, u, v], [x0, h, y1, u, v], UP, col), line = (ax, ay, bx, by, w, h, col) => { const l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l * w / 2, ny = (bx - ax) / l * w / 2; kit.quad([ax + nx, h, ay + ny, u, v], [bx + nx, h, by + ny, u, v], [bx - nx, h, by - ny, u, v], [ax - nx, h, ay - ny, u, v], UP, col); };
     // concrete all around, then paint that's been in the sun since it went down. every square's a little different, and some of it's worn through
     for (let i = -9; i < 9; i++) for (let j = -16; j < 16; j++) {
@@ -94,9 +110,9 @@ const HOOPS = (() => {
     const ln = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 1.4); for (let i = 0; i < n; i++) { const k = 0.72 + R() * 0.3; if (R() > 0.04) line(x + lerp(ax, bx, i / n), y + lerp(ay, by, i / n), x + lerp(ax, bx, (i + 1) / n), y + lerp(ay, by, (i + 1) / n), 0.1, 0.075, wt.map(q => q * k)); } };
     const arc = (cx, cy, r, a0, a1, n) => { for (let i = 0; i < n; i++) { const p = k => [cx + Math.cos(lerp(a0, a1, k / n)) * r, cy + Math.sin(lerp(a0, a1, k / n)) * r]; ln(...p(i), ...p(i + 1)); } };
     ln(-W, -L, W, -L); ln(-W, L, W, L); ln(-W, -L, -W, L); ln(W, -L, W, L); ln(-W, 0, W, 0); arc(0, 0, 1.8, 0, TAU, 28);
-    for (const e of [-1, 1]) { ln(-2.5, e * L, -2.5, e * (L - 5.8)); ln(2.5, e * L, 2.5, e * (L - 5.8)); ln(-2.5, e * (L - 5.8), 2.5, e * (L - 5.8)); arc(0, e * (L - 5.8), 1.8, 0, TAU, 24); arc(0, e * 12.3, ARC, e < 0 ? -0.26 : 0.26, e < 0 ? Math.PI + 0.26 : -Math.PI - 0.26, 34); }
+    for (const e of [-1, 1]) { ln(-2.5, e * L, -2.5, e * (L - 5.8)); ln(2.5, e * L, 2.5, e * (L - 5.8)); ln(-2.5, e * (L - 5.8), 2.5, e * (L - 5.8)); arc(0, e * (L - 5.8), 1.8, 0, TAU, 24); arc(0, e * 12.3, 6.3, e < 0 ? -0.26 : 0.26, e < 0 ? Math.PI + 0.26 : -Math.PI - 0.26, 34); }
     // a hoop: pole, arm, board, rim. the net moves, so it's drawn with the ball
-    for (const [h, e] of [[H, -1], [FAR, 1]]) { const py = y + e * (L + 1), by = h.y + e * 0.62; loose("hoop", x, py, 0, 0.14, 0.14, 4, () => {
+    for (const [h, e] of [[HOOP_, -1], [FAR_, 1]]) { const py = y + e * (L + 1), by = h.y + e * 0.62; loose("hoop", x, py, 0, 0.14, 0.14, 4, () => {
       box(x, 0, py, 0.22, 3.6, 0.22, 0, "kit", [0.2, 0.26, 0.28]); box(x, 0, py, 0.7, 0.12, 0.7, 0, "kit", st); for (const d of [2.75, 3.5]) box(x, d, (py + by) / 2, 0.12, 0.12, Math.abs(py - by), 0, "kit", [0.2, 0.26, 0.28]); box(x, 2.9, by + e * 0.05, 1.84, 1.1, 0.07, 0, "kit", wt);
       for (const [a, b, w, q] of [[0, 2.9, 1.84, 0.06], [0, 3.94, 1.84, 0.06], [-0.89, 2.9, 0.06, 1.1], [0.89, 2.9, 0.06, 1.1], [0, 3.1, 0.62, 0.05], [0, 3.52, 0.62, 0.05], [-0.29, 3.1, 0.05, 0.45], [0.29, 3.1, 0.05, 0.45]]) box(x + a, b, by - e * 0.01, w, q, 0.07, 0, "kit", or);
       for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * TAU; box(h.x + Math.cos(a) * 0.29, RIM - 0.02, h.y + Math.sin(a) * 0.29, 0.045, 0.045, 0.125, a, "kit", or); } box(x, RIM - 0.05, h.y + e * 0.45, 0.16, 0.08, 0.3, 0, "kit", or);
@@ -120,9 +136,15 @@ const HOOPS = (() => {
       const q = new THREE.BufferGeometry(); for (const [k, a] of [["position", P], ["normal", N], ["color", K]]) q.setAttribute(k, new THREE.Float32BufferAttribute(a, 3)); netM = R3.inst(q, patchy({}), 2, [], false); }
   }
   const upright = h => BUMP.near(h.x, h.y + (h === H ? -2.7 : 2.7), 0.6).some(e => e.k === "hoop");      // somebody might have run it over
-  const spot = i => ({ x: C.x - 9.6 + (i === 1 ? 0.5 : 0), y: C.y - 2.6 + i * 1.5 });      // where they stand when it isn't their turn
+  const spot = i => ({ x: C.x + K.side[0] + (i === 1 ? 0.5 : 0), y: C.y + K.side[1] + i * 1.5 });      // where they stand when it isn't their turn
   function gather() { for (const p of mob) { const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); } mob = CREW.map((k, i) => { const s = spot(i), p = makePerson(s.x, s.y, { who: k.who, shirt: k.shirt, pants: k.pants, tall: k.tall, wide: k.wide, hp: 60, hoa: i, bend: arms, a: Math.PI / 2 }); people.push(p); return p; }); mad = false; }
   function scatter() { for (const p of mob) { const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); } mob = []; mad = false; }
+  function court(k) { if (K === k) return; if (g) stop(true); scatter(); K = k; CREW = k.crew; SAID = k.said; ARC = k.arc; shut = 0; Object.assign(C, { x: k.x, y: k.y }); Object.assign(H, { x: k.x, y: k.y - k.rim }); Object.assign(FAR, { x: k.x, y: k.y + k.rim }); Object.assign(b, { x: C.x, y: C.y - 2, z: BALL, vx: 0, vy: 0, vz: 0, own: null, fly: null, rest: true }); }
+  // they're done. off they go, and somebody else has the court in a minute
+  let shut = 0; function run_(x, y) { if (!mob.length || MISSIONS.cur) return; if (g) stop(true); const l = mob; mob = []; mad = false; shut = 45; for (const p of l) { p.hoa = p.bend = undefined; p.hop = p.pose = p.wind = p.shot = 0; p.rel = p.hang = null; if (b.own === p) free(0, 0, 0); if (p.down) continue; NPC.joinWalk(p); const a = Math.atan2(p.y - y, p.x - x) + rand(-0.4, 0.4); p.flee = rand(4, 8); p.fx = Math.cos(a); p.fy = Math.sin(a); if (Math.random() < 0.3) SFX.scream(p); } }
+  const scare = (x, y, rad) => { if (mob.some(p => Math.hypot(p.x - x, p.y - y) < rad + 4)) run_(x, y); };
+  // you hit one. the hoa takes a vote and comes after you, everybody else runs
+  function hit(p, dx, dy) { if (MISSIONS.cur || mad) return; if (K !== COURTS[0]) return run_(p.x - dx, p.y - dy); if (g) stop(true); mad = true; HUD.toast("the hoa: all in favor of beating them up?", 3); for (const q of mob) { q.hitT = 0.6; q.chat = 0; } }
 
   // ---------------------------------------------------------------- what everybody's doing right now. ballin.js turns it into arms and legs
   function arms(p, a, setQ, aim, K) { BALLIN.pose(p, a, K, doing(p)); }
@@ -175,19 +197,19 @@ const HOOPS = (() => {
   // ---------------------------------------------------------------- a game. who is 0, 1 or 2, done gets 1 if you won and -1 if you didn't
   const no = () => { const S = GAME.S; return S.stars ? "not with the cops here." : S.mount ? "no pets on the court. it's in the bylaws." : !upright(H) ? "somebody ran over the hoop." : ""; };
   function start(who, done) {
-    if (!mob.length || mob.some(p => p.down)) gather(); const k = CREW[who], foe = mob[who]; stop(true); COUNT.game("hoops", "go"); player.bend = arms; g = { on: 1, who, k, foe, me: 0, it: 0, done, first: who, seenX: player.x, seenY: player.y, think: 0, stealT: 0, slow: 0 }; mad = false; GAME.S.gun = "fist"; HUD.toast(`${k.n}: ${SAID.hi[who]}`, 4); check(player); return true;
+    if (!mob.length || mob.some(p => p.down)) gather(); const k = CREW[who], foe = mob[who]; stop(true); COUNT.game(K === COURTS[1] ? "basketball" : "hoops", "go"); player.bend = arms; g = { on: 1, who, k, foe, me: 0, it: 0, done, first: who, seenX: player.x, seenY: player.y, think: 0, stealT: 0, slow: 0 }; mad = false; GAME.S.gun = "fist"; HUD.toast(`${k.n}: ${SAID.hi[who]}`, 4); check(player); return true;
   }
   // check it up top. whoever's got the ball is out past the line, the other one's in front of them
   function check(p) { g.phase = "check"; g.t = 0; g.pass = null; g.shot = g.dunk = null; g.hold = 0; g.armed = false; g.clear = true; g.next = p; b.own = null; b.fly = null; b.rest = true; player.wind = g.foe.wind = 0; player.rel = g.foe.rel = null; g.held = 0; g.from = [player, g.foe].map(q => ({ x: q.x, y: q.y })); g.b0 = { x: b.x, y: b.y, z: b.z }; label(); }
   function stop(quiet) {
-    player.wind = player.shot = 0; player.rel = player.hang = null; if (g && g.dunk) GAME.S.hopV = -1; if (g || b.own === player) label(true); if (g) { const s = g; if (!s.foe.down) s.foe.wind = s.foe.hop = s.foe.shot = 0; s.foe.rel = null; g = null; if (!quiet) { COUNT.game("hoops", "quit"); if (s.done) s.done(-1); } } if (b.own) free(0, 0, 0); show(0);
+    player.wind = player.shot = 0; player.rel = player.hang = null; if (g && g.dunk) GAME.S.hopV = -1; if (g || b.own === player) label(true); if (g) { const s = g; if (!s.foe.down) s.foe.wind = s.foe.hop = s.foe.shot = 0; s.foe.rel = null; g = null; if (!quiet) { COUNT.game(K === COURTS[1] ? "basketball" : "hoops", "quit"); if (s.done) s.done(-1); } } if (b.own) free(0, 0, 0); show(0);
   }
   function bucketOf(f) {
     const mine = f.p === player, n = f.two ? 2 : 1; if (!g) { if (mine) { streak++; HUD.toast(streak > 2 ? `${streak} in a row` : f.two ? "from downtown boomont" : pick(["good", "all net", "still got it"]), 1.6); } return; } if (!g.on) return;
     if (mine) g.me += n; else g.it += n; const w = g.who, top = mine ? g.me : g.it; g.phase = "dead"; g.t = 0; g.next = mine ? g.foe : player; if (mine) SFX.pickup();
     if (top >= g.k.to) { g.phase = "over"; HUD.toast(`${g.k.n}: ${mine ? SAID.out[w] : "game. pay up."}`, 3.5); if (mine) SFX.clear(); return; } HUD.toast(`${g.k.n}: ${pick(mine ? SAID.got[w] : SAID.score[w])}`, 2.4);
   }
-  function over() { const s = g, won = s.me > s.it ? 1 : -1; COUNT.game("hoops", won > 0 ? "won" : "lost"); stop(true); if (s.done) s.done(won); }
+  function over() { const s = g, won = s.me > s.it ? 1 : -1; COUNT.game(K === COURTS[1] ? "basketball" : "hoops", won > 0 ? "won" : "lost"); stop(true); if (s.done) s.done(won); }
 
   // ---------------------------------------------------------------- your half of it
   const Btn = () => { const S = SAVE.crime && mouse.down; return { act: !!(keys.fire || keys.punch || S || touch.fire || touch.punch || pad.punch || pad.gas > 0.5), hop: !!(keys.hb || touch.jp || pad.hb) }; };
@@ -198,7 +220,7 @@ const HOOPS = (() => {
     const h = g ? H : D(player, H) < D(player, FAR) ? H : FAR, d = D(player, h), any = btn.act || btn.hop, s = me; if (!any) s.armed = true;
     if (s.dunk) { const q = s.dunk, t = q.t = Math.min(1, q.t + dt / 0.86), e = h === H ? 1 : -1, s1 = BALLIN.size(player)[0], up = Math.max(0, (t - 0.24) / 0.76), tall_ = RIM + 0.02 - 0.07 - 1.98 * s1, k = t * (1.55 - 0.55 * t);      // a step and a half, then up. how high comes from how tall you are
       player.x = lerp(q.x, h.x, k); player.y = lerp(q.y, h.y + e * 0.55, k); player.hop = Math.max(q.z * (1 - up), Math.sin(up * Math.PI * 0.56) / Math.sin(Math.PI * 0.56) * tall_); player.a += angDiff(face(player, h), player.a) * Math.min(1, dt * 18); if (t > 0.24 && !q.up) { q.up = 1; SFX.swing(); } player.vx = player.vy = 0; GAME.S.hopV = 0; put(player);
-      if (t >= 1) { const o = g && g.foe, stuffed = o && !o.down && o.hop > 0.3 && D(o, player) < 1.8 && Math.random() < 0.7; s.dunk = null; if (g) g.dunk = null; GAME.S.hopV = -0.5; if (!stuffed) player.hang = { t: 0, h, k: q.k, x: player.x, y: player.y, z: player.hop }; if (stuffed) { const a = Math.random() * TAU; free(Math.cos(a) * 4, Math.sin(a) * 4, 2); b.last = o; HUD.toast(pick(SAID.block), 2); SFX.slap(b.x, b.y, 18); } else { b.x = h.x; b.y = h.y; b.z = RIM; free(0, 0, -5); swish[h === H ? 0 : 1] = 1.6; shake = Math.max(shake, 5); SFX.clank(h.x, h.y); SFX.swish(h.x, h.y); bucketOf({ p: player, two: 0 }); } } return; }
+      if (t >= 1) { const o = g && g.foe, stuffed = o && !o.down && o.hop > 0.3 && D(o, player) < 1.8 && Math.random() < 0.7; s.dunk = null; if (g) g.dunk = null; GAME.S.hopV = -0.5; if (!stuffed) player.hang = { t: 0, h, k: q.k, x: player.x, y: player.y, z: player.hop }; if (stuffed) { const a = Math.random() * TAU; free(Math.cos(a) * 4, Math.sin(a) * 4, 2); b.last = o; HUD.toast(pick(SAID.block), 2); SFX.slap(b.x, b.y, 18); } else { b.x = h.x; b.y = h.y; b.z = RIM; free(0, 0, -5); swish[h === H ? 0 : 1] = 1.6; shake = Math.max(shake, 5); if (K !== COURTS[0] && !g) HUD.toast("the sign says you can't do that.", 2); SFX.clank(h.x, h.y); SFX.swish(h.x, h.y); bucketOf({ p: player, two: 0 }); } } return; }
     if (g && !g.clear) { if (d > ARC + 0.2) { g.clear = true; HUD.toast("ok. now score.", 1.4); } }
     if (player.rel) { const r = player.rel; r.t = Math.min(1, r.t + dt / 0.13); put(player); if (r.t >= 1) { s.hold = 0; throwIt(player, r.h, r.goes, r.two); } return; }      // it leaves your hands a hair after you let go, once your arms are up
     if (s.hold > 0) {
@@ -248,9 +270,11 @@ const HOOPS = (() => {
   // ---------------------------------------------------------------- each step
   const idle = { armed: true, hold: 0 };
   function run(dt) {
-    const S = GAME.S, foot = car === player, near_ = D(car, C); b.dt = dt; me = me || idle;
+    const S = GAME.S, foot = car === player; { const k = D(car, COURTS[1]) < 240 ? COURTS[1] : D(car, COURTS[0]) < 400 || MISSIONS.cur ? COURTS[0] : K; if (k !== K) { court(k); } } const near_ = D(car, C); b.dt = dt; me = me || idle;
     if (DEMO.on || STRESS.on) { if (g) stop(true); if (mob.length) scatter(); return; }
-    if (near_ > 260) { if (g) stop(); if (mob.length && !mad) scatter(); if (b.own) free(0, 0, 0); Object.assign(b, { x: C.x, y: C.y - 2, z: BALL, rest: true, own: null, fly: null }); return; } if (!mob.length && near_ < 220 && !MISSIONS.cur) gather();
+    if (near_ > 90 && mad && !MISSIONS.cur) { mad = false; for (const p of mob) p.pose = 0; } if (shut > 0) shut -= dt; if (mob.some(p => !people.includes(p)) && !g) scatter();
+    { const p = mob.find(p => p.flee > 0); if (p) run_(car.x, car.y); }
+    if (near_ > 260) { shut = 0; if (g) stop(); if (mob.length && !mad) scatter(); if (b.own) free(0, 0, 0); Object.assign(b, { x: C.x, y: C.y - 2, z: BALL, rest: true, own: null, fly: null }); return; } if (!mob.length && near_ < 220 && !MISSIONS.cur && !(shut > 0) && (shut === 0 || near_ > 70 || [0, 2].every(i => { const s = spot(i); return !NPC.seen(s.x, s.y, 2); }))) { gather(); shut = 0; }
     if (me.reachT > 0) me.reachT -= dt; if (me.nag > 0) me.nag -= dt; if (player.shot > 0) player.shot -= dt; for (let i = 0; i < 2; i++) swish[i] *= Math.exp(-dt * 5);
     const bad = !foot || S.dead || S.busted || S.mount || S.enter || S.swim; for (const p of mob) if (p.down) { p.downT = (p.downT || 0) + dt; p.hop = 0; }
     if ((g || b.own === player) && bad) { if (g) stop(); else { stop(true); } }
@@ -295,17 +319,17 @@ const HOOPS = (() => {
   }
 
   // ---------------------------------------------------------------- the spot in the middle. stand on it and you've got next
-  function next(who) { start(who, won => { if (won < 0) { HUD.big("you got fined", "#ff5a3c", `${CREW[who].n} wins. ${who ? "and you were this close." : "it's $50 and a letter."}`, 3.5); return; } if (who < 2) { HUD.big(CREW[who + 1].n, "#ffb03a", `that's ${who + 1} down. you're up again.`, 2); next(who + 1); } else { SFX.win(); HUD.big("your court now", "#8fd672", "the hoa's been dissolved. until tuesday.", 5); } }); }
-  function go() { if (g || mad || car !== player || MISSIONS.cur || GAME.S.dead || GAME.S.busted) return ""; const why = no(); if (why) return why; if (Math.hypot(player.vx, player.vy) > 0.6) { still = 0; return "stand here to play the hoa"; } if ((still += 1 / 60) > 0.7) { still = 0; next(0); } return "stand here to play the hoa"; }
-  hooks.ready.push(() => { GAME.places.push({ kind: "hoops", n: NAME, x: C.x, y: C.y, z: 0, r: 1.7, go }); });
+  function next(who) { start(who, won => { if (won < 0) { HUD.big(K.fined, "#ff5a3c", K.lose(who), 3.5); return; } if (who < 2) { HUD.big(CREW[who + 1].n, "#ffb03a", `that's ${who + 1} down. you're up again.`, 2); next(who + 1); } else { SFX.win(); HUD.big(K.won[0], "#8fd672", K.won[1], 5); } }); }
+  function go(q) { if (q && D(q, C) > 5) return ""; if (!mob.length && shut) return "they ran off. give it a minute"; if (g || mad || car !== player || MISSIONS.cur || GAME.S.dead || GAME.S.busted) return ""; const why = no(); if (why) return why; if (Math.hypot(player.vx, player.vy) > 0.6) { still = 0; return K.ask; } if ((still += 1 / 60) > 0.7) { still = 0; next(0); } return K.ask; }
+  hooks.ready.push(() => { Object.assign(COURTS[1], SPORTS.at(SPORTS.HOOP[1], SPORTS.HY)); GAME.places.push({ kind: "hoops", n: NAME, ...HOME, z: 0, r: 1.7, go }, { kind: "hoops", n: "center court", x: COURTS[1].x, y: COURTS[1].y, z: 0, r: 1.7, go }); });
   hooks.step.push(run);
   hooks.frame.push(dt => {
     const c = R3.camera.position, far = Math.hypot(c.x - C.x, c.z - C.y) > 380; if (far) { if (ballM && ballM.count) { ballM.count = netM.count = 0; R3.done(ballM); R3.done(netM); } return; } if (!ballM) make();
     ballM.count = 1; const r = b.own ? spin : (b.x + b.y) / BALL; R3.place(ballM, 0, b.x, b.y, b.z + 0.05, b.own ? b.own.a : Math.atan2(b.vx, -b.vy), b.rest ? 0.4 : -r, 0, 1); R3.done(ballM);
     let n = 0; [H, FAR].forEach((h, i) => { if (!upright(h)) return; const w = swish[i], t = U.uT.value * 22; R3.place(netM, n, h.x, h.y, RIM, 0, Math.sin(t) * w * 0.22, Math.cos(t * 0.8) * w * 0.16, 1 + w * 0.08); n++; }); netM.count = n; R3.done(netM);
   });
-  hooks.ready.push(() => FOLK.lend("hoa", "suit", () => C));
-  return { NAME, C, H, CREW, build, place, raise, spare, start, stop, gather, no, get on() { return !!g || b.own === player; }, get game() { return g; }, get ball() { return b; }, get hold() { return me ? me.hold : 0; }, green, get mob() { return mob; }, angry(k) { mad = k; if (k) for (const p of mob) { p.hitT = 0.6; p.chat = 0; } }, get mad() { return mad; },
+  hooks.ready.push(() => FOLK.lend("hoa", "suit", () => HOME));
+  return { NAME, C: HOME, H, CREW: HOA, COURTS, court, hit, scare, build, place, raise, spare, start, stop, gather, no, get on() { return !!g || b.own === player; }, get game() { return g; }, get ball() { return b; }, get hold() { return me ? me.hold : 0; }, green, get mob() { return mob; }, angry(k) { mad = k; if (k) for (const p of mob) { p.hitT = 0.6; p.chat = 0; } }, get mad() { return mad; },
     get pace() { return g ? (g.slow > 0 ? 0.35 : me && me.hold > 0 ? 0.22 : b.own === player ? 0.8 : 0.88) : me && me.hold > 0 ? 0.22 : 1; },
     hop: () => !!g && (b.own === player || g.phase !== "live") || b.own === player };
 })();

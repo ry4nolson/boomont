@@ -33,7 +33,7 @@ run these on your own machine before you send it. github's copy is only there to
 | npc.js, bump.js, traffic.js, near.js, rust/logic | `node tools/nearcheck.js` | all good |
 | parking, or getting in and out of cars | `node tools/parkcheck.js` | they leave, they park, the doors work |
 | driving, guard rails, groundAt | `node tools/railcheck.js` | no line says BAD |
-| sports.js, golf.js, league.js | `node tools/sportscheck.js` | no line says BAD |
+| sports.js, golf.js, league.js, playball.js | `node tools/sportscheck.js` | no line says BAD |
 | the slab, or its spokes | `node tools/slabcheck.js` | no line says BAD |
 | ambulances, fire trucks, who pulls over | `node tools/rescuecheck.js` | no line says BAD |
 | road work | `node tools/workcheck.js` | every line says ok |
