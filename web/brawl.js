@@ -165,10 +165,10 @@ const BRAWL = (() => {
     if (foe || out || !can(b)) return; if (!p) p = b.f.find(q => !q.down) || pickOne(b); if (!p) return; for (const o of b.f) if (o !== p && !o.down) { o.pose = o.stance = 0; o.jolt = undefined; o.brawl.swing = 0; } b.f = [p]; round = 0; if (S().gun !== "fist") { S().drawn = S().gun; S().gun = "fist"; } next(b, p, 1.3);
   }
   function next(b, p, wait) {
-    const [n, hp, dmg, rate, tall_, wide, , says] = FOES[round]; ready(p, { hp, max: hp, dmg, rate, cd: wait + 0.5 }); if (round) { p.tall = tall_; p.wide = wide; } b.f = [p]; b.phase = "you"; foe = p; grace = wait; HUD.toast(`${n}: "${says}"`, 3.2); show_(); loud(b, 0.7);
+    const [n, hp, dmg, rate, tall_, wide, , says] = FOES[round]; ready(p, { hp, max: hp, dmg, rate, cd: wait + 0.5 }); if (round) { p.tall = tall_; p.wide = wide; } b.f = [p]; b.phase = "you"; foe = p; grace = wait; COUNT.game("fights", "go"); HUD.toast(`${n}: "${says}"`, 3.2); show_(); loud(b, 0.7);
   }
   function show_() { meter = true; HUD.meter(FOES[round][0], Math.max(0, foe.brawl.hp / foe.brawl.max * 100)); }
-  function quit(why) { if (foe && foe.brawl) { foe.stance = foe.pose = 0; foe.jolt = undefined; } foe = null; if (meter) { meter = false; HUD.meter("", null); } late_ = null; player.stance = 0; player.jolt = undefined; if (why) HUD.toast(why, 3); }
+  function quit(why, how = "quit") { if (foe) COUNT.game("fights", how); if (foe && foe.brawl) { foe.stance = foe.pose = 0; foe.jolt = undefined; } foe = null; if (meter) { meter = false; HUD.meter("", null); } late_ = null; player.stance = 0; player.jolt = undefined; if (why) HUD.toast(why, 3); }
   // you swung and it reached somebody. game.js asks this instead of hurt(), so there's no blood on it and no stars
   let late_ = null;      // it lands when your fist gets there, not when you hit the button
   function punch(p, a) { if (!foe || p !== foe) return land(p, a); late_ = { p, a, t: FISTS.LAND / 2.7 }; }
@@ -178,7 +178,7 @@ const BRAWL = (() => {
     q.hits++; q.hitT = 1.3; const won = hit(b, p, 16 * rand(0.85, 1.2), dx, dy, player.blow); shake = Math.max(shake, 2); if (won) return win(b); if (q.hits >= (round < 2 ? 3 : 2)) { q.hits = 0; q.guard = 1.3; q.cd = 0.45; } show_();
   }
   function win(b) {
-    const cash = FOES[round][6]; quit(); player.won = 2.6; b.f = []; streak++; GAME.pay(cash); SFX.cash(); player.hp = Math.min(100, player.hp + 25); round++;
+    const cash = FOES[round][6]; quit("", "won"); player.won = 2.6; b.f = []; streak++; GAME.pay(cash); SFX.cash(); player.hp = Math.min(100, player.hp + 25); round++;
     if (round >= FOES.length) { round = 0; b.phase = "champ"; b.t = 9; b.left = 0; loud(b, 1); SFX.win(); HUD.big("champ of the lot", "#ffd257", `${b.n}. $${cash}, and nobody will ever care`); return; }
     b.phase = "next"; b.t = 4.2; HUD.toast(`$${cash}, and somebody hands you a beer. step out if you're done. the next one's coming.`, 4);
   }
@@ -186,7 +186,7 @@ const BRAWL = (() => {
   function ouch(b, p, n, dx, dy, how = 1) {
     if (S().god) return; if (S().fed > 0) n *= 0.6; SFX.thud(player.x, player.y); { const d = D(player, b), in_ = d > R - 1.4; player.vx += in_ ? (b.x - player.x) / d * 4 : dx * 3; player.vy += in_ ? (b.y - player.y) / d * 4 : dy * 3; }      // near the edge the crowd shoves you back in
     player.jolt = 0; player.took = how; env.hurt = Math.min(0.6, env.hurt + n * 0.02); shake = Math.max(shake, 5); loud(b, 0.2); if (player.hp - n > 6) { player.hp -= n; return; }
-    player.hp = 6; out = 3.6; S().out = 1; quit(); player.down = 1; player.ko = how; player.downT = 0; player.pose = 0; player.vx = player.vy = 0; player.a = Math.atan2(-dx, dy); b.phase = "won"; b.t = 5; b.f = [p]; loud(b, 1); HUD.big("knocked out", "#ffb03a", pick(["somebody's already looking through your pockets", "you had him. everybody saw it. he had you more.", "the pavement's warm at least"]), 3);
+    player.hp = 6; out = 3.6; S().out = 1; quit("", "lost"); player.down = 1; player.ko = how; player.downT = 0; player.pose = 0; player.vx = player.vy = 0; player.a = Math.atan2(-dx, dy); b.phase = "won"; b.t = 5; b.f = [p]; loud(b, 1); HUD.big("knocked out", "#ffb03a", pick(["somebody's already looking through your pockets", "you had him. everybody saw it. he had you more.", "the pavement's warm at least"]), 3);
   }
   function wake() { const b = BARS.reduce((a, q) => D(q, player) < D(a, player) ? q : a), n = Math.min(SAVE.cash, 20); out = 0; S().out = 0; player.down = 0; if (S().dead || S().busted) return; player.hp = 55; const a = Math.atan2(b.door[1] - b.y, b.door[0] - b.x) + Math.PI; player.x = b.x + Math.cos(a) * (R + 3.4); player.y = b.y + Math.sin(a) * (R + 3.4); player.vx = player.vy = 0; HUD.fade(); if (n) GAME.pay(-n); HUD.toast(n ? `you came to by the curb. somebody took $${n} for gas.` : "you came to by the curb. they checked, you've got no money.", 4.5); left = true; }
   let left = true;      // you have to step out before the circle takes you again

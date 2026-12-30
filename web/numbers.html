@@ -37,6 +37,9 @@
   .ends { display: flex; justify-content: space-between; color: var(--dim); font-size: 17px; }
   .rows { margin-top: 10px; display: grid; gap: 12px; } .rows div { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; } .rows s { grid-column: 1 / -1; display: block; height: 10px; text-decoration: none; background: linear-gradient(var(--bar), var(--bar)) 0 / var(--w) 100% no-repeat; border-radius: 0 4px 4px 0; border-left: 1px solid #55534d; }
   .wide { overflow-x: auto; margin-top: 8px; } table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: 8px 0 8px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; } th { color: var(--dim); font-weight: 600; } th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  #folks { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 14px; } #folks li { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; } #folks img, #folks i { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; background: #1a1b1f; margin-bottom: 8px; } #folks b { display: block; font-size: 23px; } #folks p { color: var(--dim); font-size: 17px; margin-top: 4px; }
+  #snap { position: fixed; left: 0; top: 0; width: 360px; height: 480px; border: 0; opacity: 0; pointer-events: none; z-index: -1; }
+  @media (max-width: 480px) { #games :is(th, td):not(:first-child) { padding-left: 10px; } }
   details { margin-top: 40px; } summary { cursor: pointer; min-height: 44px; } #foot { margin-top: 36px; display: grid; gap: 14px; justify-items: start; }
 </style>
 </head>
@@ -52,10 +55,12 @@
     <h2>what time they start</h2><p class="say" id="h-say"></p><div class="cols" id="h-cols"></div><p class="ends"><span>midnight</span><span>noon</span><span>11 pm</span></p>
     <h2>how long they stick around</h2><p class="dim">out of everybody who opened it</p><div class="rows" id="stay"></div>
     <h2>what they're on</h2><div class="rows" id="on"></div>
+    <h2>games in the game</h2><p class="dim" id="g-say"></p><div class="wide"><table id="games"></table></div>
     <h2>missions</h2><p class="dim" id="j-none"></p><div class="wide"><table id="jobs"></table></div>
+    <h2>characters people made</h2><p class="dim" id="f-say" role="status"></p><ul id="folks"></ul>
     <h2>the website</h2><div class="rows" id="site"></div>
     <details><summary>every day, in a table</summary><div class="wide"><table id="days"></table></div></details>
-    <div id="foot"><button id="mine"></button><p class="dim">"people" is phones and computers that played that day. the same person on two of them is two. there's no names in here and no way to tell who's who.</p></div>
+    <div id="foot"><button id="mine"></button><p class="dim">"people" is phones and computers that played that day. the same person on two of them is two. there's no names on any of the counts and no way to tell who's who. the characters only have what somebody typed in for theirs.</p></div>
   </div>
 </main>
 <script>
@@ -65,7 +70,7 @@
   const el = (t, text, ...kids) => { const e = document.createElement(t); if (text !== undefined && text !== null) e.textContent = text; e.append(...kids); return e; };
   const n = v => Math.round(v).toLocaleString("en-US"), many = (v, one, more) => `${n(v)} ${v === 1 ? one : more}`, time = s => s < 60 ? `${Math.round(s)} sec` : s < 5400 ? `${n(s / 60)} min` : s < 36e3 ? `${(s / 3600).toFixed(1)} hours` : `${n(s / 3600)} hours`;
   const date = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o }).toLowerCase(), hour = h => h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12} ${h < 12 ? "am" : "pm"}`;
-  const key = location.hash.slice(1) || box.get("gtb-numbers") || ""; let days = [], names = {}, back = 7, now = null;
+  const key = location.hash.slice(1) || box.get("gtb-numbers") || ""; let days = [], names = {}, games = {}, back = 7, now = null;
 
   const sum = (l, k) => l.reduce((a, d) => a + (d[k] || 0), 0);
   // touch one or run a finger across it and the line above says what it is. arrow keys do it too
@@ -87,6 +92,9 @@
     rows("on", [["phones", "phone"], ["computers", "computer"], ["tablets", "tablet"]].map(([w, k]) => [w, sum(l, k)]), sum(l, "phone") + sum(l, "computer") + sum(l, "tablet"));
     const ids = [...new Set(l.flatMap(d => Object.keys(d)).map(k => (/^j\.(.+)\.go$/.exec(k) || [])[1]).filter(Boolean))], jobs = ids.map(i => { const [go, won, lost, quit] = ["go", "won", "lost", "quit"].map(w => sum(l, `j.${i}.${w}`)); return [names[i] || i, go, won, lost, quit, Math.max(0, go - won - lost - quit)]; }).sort((a, b) => b[1] - a[1]);
     $("j-none").textContent = jobs.length ? "every try counts, so starting over is another one. \"left\" means they closed the game in the middle of it." : "nobody's taken one yet."; if (jobs.length) table("jobs", ["", "tries", "beat it", "blew it", "quit", "left"], jobs); else $("jobs").replaceChildren();
+    // every game's on here, so you can see the ones nobody plays too. some of them you can't win
+    const first = days.find(d => Object.keys(d).some(k => k.startsWith("g."))), gs = [...new Set([...Object.keys(games), ...l.flatMap(d => Object.keys(d)).map(k => (/^g\.(.+)\.go$/.exec(k) || [])[1]).filter(Boolean)])].map(i => { const [who, go, won, lost, quit] = ["who", "go", "won", "lost", "quit"].map(w => sum(l, `g.${i}.${w}`)), end = won || lost || quit; return [games[i] || i, who, go, end ? won : "", end ? lost : "", end ? quit : ""]; }).sort((a, b) => b[1] - a[1] || b[2] - a[2]);
+    $("g-say").textContent = first ? `counted since ${date(first.day)}. every round counts, so a rematch is another one.` : "nobody's played one since we started counting."; if (first) table("games", ["", "people", "rounds", "won", "lost", "quit"], gs); else $("games").replaceChildren();
     const s = sum(l, "site"), m = sum(l, "map"); rows("site", [["looked at the front page", s], ["looked at the map", m], ["hit play", sum(l, "tap")]], Math.max(s, m, sum(l, "tap")));
     table("days", ["", "people", "new", "games", "time", "opened"], [...days].reverse().map(d => [date(d.day), d.people || 0, d.new || 0, d.play || 0, time(d.sec || 0), d.open || 0]));
   }
@@ -96,13 +104,28 @@
     if (!key) { $("wait").textContent = "this page needs the whole link, with the long part on the end."; return; }
     try {
       const r = await fetch("/numbers/data", { headers: { "x-key": key }, cache: "no-store" }); if (r.status === 403) { $("wait").textContent = "that key's no good. use the whole link."; return; } if (!r.ok) throw r.status; const q = await r.json(); box.set("gtb-numbers", key);
-      now = q.now; days = fill(q.days, now.day); $("wait").textContent = `since ${date(days[0].day)}. days are beaumont time.`; $("all").hidden = false; draw();
+      now = q.now; days = fill(q.days, now.day); $("wait").textContent = `since ${date(days[0].day)}. days are beaumont time.`; $("all").hidden = false; draw(); people();
     } catch (e) { if ($("all").hidden) $("wait").textContent = "can't get to it. try again in a minute."; }
+  }
+  // the characters ryan said yes to. a look is sixteen letters and the only thing that can draw one is the game, so the game gets opened out of sight and takes their pictures (snap.js). they're kept on this device for a week, so it's only slow the first time
+  let folks = "", asked = 0; const SHELF = "gtb-snaps", spot = look => `/snap/${Math.floor(Date.now() / 6048e5)}/${look}`;
+  async function people() {
+    if (Date.now() - asked < 3e5) return; asked = Date.now(); let l;
+    try { const r = await fetch("/folk/live", { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw r.status; l = (await r.json()).filter(q => q && /^[0-9a-z]{10,16}$/.test(q.look) && typeof q.name === "string" && Array.isArray(q.lines)); } catch (e) { asked = 0; if (!folks) $("f-say").textContent = "can't get to them right now."; return; }
+    l.sort((a, b) => a.name.localeCompare(b.name) || (a.id < b.id ? -1 : 1)); const is = JSON.stringify(l); if (is === folks) return; folks = is;
+    const many_ = l.length >= 80 ? "80 of them, there's more in town." : l.length ? `${n(l.length)} in the game.` : "none in the game yet."; $("f-say").textContent = many_;
+    const holes = new Map(); $("folks").replaceChildren(...l.map(q => { const i = el("i"), li = el("li", null, i, el("b", q.name), ...q.lines.map(t => el("p", `"${t}"`))); holes.set(q.look, [...holes.get(q.look) || [], i]); i.dataset.name = q.name; return li; }));
+    const show = (look, blob) => { for (const i of holes.get(look) || []) { const m = el("img"); m.alt = `what ${i.dataset.name} looks like`; m.src = URL.createObjectURL(blob); i.replaceWith(m); } holes.delete(look); };
+    const shelf = await (window.caches ? caches.open(SHELF) : Promise.reject()).catch(() => null); if (shelf) try { const good = new Set(l.map(q => spot(q.look))); for (const k of await shelf.keys()) if (!good.has(new URL(k.url).pathname)) await shelf.delete(k); for (const look of [...holes.keys()]) { const r = await shelf.match(spot(look)); if (r) show(look, await r.blob()); } } catch (e) {}
+    if (!holes.size) return; const f = el("iframe"); f.id = "snap"; f.tabIndex = -1; f.setAttribute("aria-hidden", "true"); let quiet = 0; const old = $("snap"); if (old) old.remove(); $("f-say").textContent = many_ + " getting their pictures, the first time takes a minute.";
+    const stop = () => { clearInterval(w); f.remove(); if (folks === is) $("f-say").textContent = many_ + (holes.size ? " couldn't get every picture this time." : ""); }, w = setInterval(() => { if (!f.isConnected) clearInterval(w); else if (!document.hidden && ++quiet > 120) stop(); }, 1000);      // two minutes of nothing means it's stuck
+    window.snaps = { want: [...holes.keys()], got: (look, blob) => { quiet = 0; show(look, blob); if (shelf) shelf.put(spot(look), new Response(blob, { headers: { "content-type": blob.type } })).catch(() => {}); }, done: () => setTimeout(stop, 500) }; f.src = "/?snap=1"; document.body.append(f);
   }
   const mine = () => { const off = !!box.get("gtb-nocount"); $("mine").textContent = off ? "this device isn't counted. count it again" : "don't count this device"; }; $("mine").onclick = () => { box.set("gtb-nocount", box.get("gtb-nocount") ? null : "1"); mine(); }; mine();
   for (const b of document.querySelectorAll("#span button")) b.onclick = () => { back = +b.dataset.n; draw(); };
   // the missions' real names come out of the game, so there's no second list to keep up
   fetch("/missions.js").then(r => r.text()).then(t => { for (const m of t.matchAll(/\{ id: "([a-z0-9]+)", letter: "[^"]*", name: "([^"]+)"/g)) names[m[1]] = m[2]; if (days.length) draw(); }).catch(() => {});
+  fetch("/count.js").then(r => r.text()).then(t => { for (const m of (/const GAMES = \{([^}]*)\}/.exec(t) || ["", ""])[1].matchAll(/(\w+): "([^"]+)"/g)) games[m[1]] = m[2]; if (days.length) draw(); }).catch(() => {});
   get(); setInterval(() => { if (!document.hidden) get(); }, 60000); document.addEventListener("visibilitychange", () => { if (!document.hidden) get(); });
 }
 </script>

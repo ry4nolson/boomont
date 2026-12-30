@@ -97,7 +97,7 @@ const BOOTH = (() => {
   const SAID = ["got it. that's your bad side.", "you blinked.", "that one's going on the wall.", "perfect. nobody can tell it's you.", "one more. no, never mind.", "the car looks great."]; let armed = true;
   function go() {
     const S = GAME.S; if (cam || S.enter || MISSIONS.cur || !armed || Math.hypot(AT.x - car.x, AT.y - car.y) > 4.6) return ""; if (S.stars) return "not with the cops here. they blink."; if (Math.hypot(car.vx, car.vy) > 1.2) return "";
-    pose(0, () => HUD.toast(pick(SAID), 3)); return "";
+    if (pose(0, () => HUD.toast(pick(SAID), 3))) COUNT.game("booth"); return "";
   }
   // the whole show: twice around, and the arm empties the money gun on you. good is 1 if somebody loaded it with the real stuff
   function pose(good, done) { if (!shoot({ secs: 5.4, turns: 2, slow: 0.3, home: 1, r: car === player ? 3.6 : 7.6, up: car === player ? 1.6 : 2.5, done })) return false; armed = false; if (good) { bills.length = 0; kept = 0; } left = 130; real = good; gunT = 0.5; HUD.toast("hold still", 1.6); return true; }
