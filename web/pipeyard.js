@@ -16,11 +16,11 @@ const PIPEYARD = (() => {
   function build(map) {
     const b = map.buildings.find(q => inPoly(C.x, C.y, q.p)); if (!b) return; Object.assign(b, { lm: LM, h: H }); delete b.c;
     const lay = (k, u0, u1, v0, v1) => map.areas.push({ k, own: 1, p: rect(u0, u1, v0, v1) }); lay("pad", W, 20, D, S); lay("pad", 20, 42, D, S); lay("gravel", 42, L, D, S); lay("gravel", L, E, 0, 45); lay("gravel", L, E, 45, S); lay("clear", W - 2, E + 2, -2, S + 2);
-    // roads only connect where they share a corner, so both streets get one
-    const tie = (n, u, v) => { let hit = null; const { x, y } = at(u, v); for (const r of map.roads) { if (map.names[r.n] !== n) continue; for (let j = 0; j + 3 < r.p.length; j += 2) { const [a, b, c, d] = r.p.slice(j, j + 4), t = ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2), q = [a + (c - a) * t, b + (d - b) * t], e = Math.hypot(q[0] - x, q[1] - y); if (t > 0.02 && t < 0.98 && e < 14 && (!hit || e < hit.e)) hit = { r, j, e, q: q.map(k => Math.round(k * 10) / 10) }; } } if (hit) hit.r.p.splice(hit.j + 2, 0, ...hit.q); return hit && hit.q; };
-    const m = (GATE[0] + GATE[1]) / 2, a = tie("Bowie Street", m, S + 9), z = tie("Holmes Avenue", E + 8, LANE), P = (u, v) => { const p = at(u, v); return [p.x, p.y].map(k => Math.round(k * 10) / 10); };
+    const m = (GATE[0] + GATE[1]) / 2, P = (u, v) => { const p = at(u, v); return [p.x, p.y].map(k => Math.round(k * 10) / 10); }, a = tie(map, "Bowie Street", ...Object.values(at(m, S + 9))), z = tie(map, "Holmes Avenue", ...Object.values(at(E + 8, LANE)));
     if (a && z) map.roads.push({ c: 7, w: 7, k: 14408406, x: "place", p: [...a, ...P(m, S), ...P(m, LANE + 6), ...P(m + 1.8, LANE + 1.8), ...P(m + 6, LANE), ...P(E, LANE), ...z] });
   }
+  // roads only connect where they share a corner, so this puts one in the closest road with that name. the showroom uses it too
+  const tie = (map, n, x, y) => { let hit = null; for (const r of map.roads) { if (map.names[r.n] !== n) continue; for (let j = 0; j + 3 < r.p.length; j += 2) { const [a, b, c, d] = r.p.slice(j, j + 4), t = ((x - a) * (c - a) + (y - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2), q = [a + (c - a) * t, b + (d - b) * t], e = Math.hypot(q[0] - x, q[1] - y); if (t > 0.02 && t < 0.98 && e < 14 && (!hit || e < hit.e)) hit = { r, j, e, q: q.map(k => Math.round(k * 10) / 10) }; } } if (hit) hit.r.p.splice(hit.j + 2, 0, ...hit.q); return hit && hit.q; };
   // where cars park. nose in to the building, then two rows back to back
   const PARK = [...[1.5, 4.5, 7.5, 21, 24, 27].map(u => [u, 40.6, 0]), ...[0, 3, 6, 9, 12, 15, 18].flatMap(u => [[u, 55.4, Math.PI], [u, 60.8, 0]])], TRUCKS = [46, 53, 67];
   // once a block: no trees in the lot, the lights, the cars and what's lying around
@@ -34,9 +34,10 @@ const PIPEYARD = (() => {
 
   // ---------------------------------------------------------------- what it looks like
   const UP = [0, 1, 0], BLUE = [0.035, 0.12, 0.42], GOLD = [0.95, 0.5, 0.03], WT = [0.95, 0.94, 0.9], LIT = [3, 2.9, 2.6], ST = [0.5, 0.52, 0.54], INK = [0.06, 0.06, 0.065], YEL = [1, 0.68, 0.06], WALL = [1.06, 1.08, 1.1], COPPER = [2.4, 0.78, 0.26], HOLE = [0.02, 0.02, 0.022];
+  const HERE = { at, U_, V_, A };      // the showroom's got its own
   // what's on the racks. the teal's sewer, the white's everything else
   const KIND = { teal: [0.03, 0.42, 0.36], white: [0.9, 0.9, 0.86], blue: [0.05, 0.22, 0.6], gray: [0.42, 0.44, 0.46], black: [0.06, 0.06, 0.07], copper: [0.72, 0.3, 0.13] };
-  const tools = (bucket, box) => { const b = bucket("kit"), q = CROWBAR.shaper(b, at, U_, V_), B = (u, v, h, w, t, d, col) => { const p = at(u, v); box(p.x, h, p.y, w, t, d, A, "kit", col); };
+  const tools = (bucket, box, { at, U_, V_, A } = HERE) => { const b = bucket("kit"), q = CROWBAR.shaper(b, at, U_, V_), B = (u, v, h, w, t, d, col) => { const p = at(u, v); box(p.x, h, p.y, w, t, d, A, "kit", col); };
     // words, one letter at a time, so a skinny letter doesn't leave a hole. s is meters to a square, f is 1 to be read from the boobie side and -1 from the crockpot side
     const SLIM = { i: 1.6, l: 1.6, " ": 2.4, "'": 1.6, I: 2.6 }, wide = t => [...t].reduce((n, k) => n + (SLIM[k] ?? 4) + 1.5, -1.5), line = (t, put, n, col, w = 0.5) => { let x = -wide(t) / 2; for (const k of t) { const m = SLIM[k] ?? 4; if (k !== " ") LETTERING.write(b, k, (a, y) => put(x + m / 2 + a, y), n, col, w); x += m + 1.5; } }, stand = (t, u, v, h, W, f, col, w) => { const s = W / wide(t); line(t, (a, y) => q.P(u + a * s * f, h + y * s, v).slice(0, 3), [V_[0] * f, 0, V_[1] * f], col, w); }, flat = (t, u, v, h, W, col, w) => { const s = W / wide(t); line(t, (a, y) => q.P(u + a * s, h, v - y * s).slice(0, 3), UP, col, w); };
     // a piece of pipe you can see down the end of
@@ -87,5 +88,5 @@ const PIPEYARD = (() => {
         const s = 0.42, X = (j, x, y) => [u + f * ((SLOT[j] - 1.5) * 5.4 + x - 2) * s, h0 + 2.05 + y * s, v + f * 0.5]; LOVE.forEach((l, j) => l.forEach((p, i) => { const a = X(j, ...p); blob(...a, 0.27, 0.27, 0.27, COPPER.map(k => k * 0.8), 10, 6); if (l[i + 1]) limb(a, X(j, ...l[i + 1]), 0.2, 0.2, COPPER, 10); })); }
     }, { keep: 0.55, hard: 7, col: BLUE, legs: [-2.4, 2.4].map(e => [e, 0, 0.24, 0.24]) }); }
   }
-  return { NAME, LM, C, SIGN, GATE, LANE, PARK, at, uv, yard, under, build, place, shapes, raise };
+  return { NAME, LM, C, SIGN, GATE, LANE, PARK, at, uv, yard, under, build, place, shapes, raise, tie, tools };
 })();
