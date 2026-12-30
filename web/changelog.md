@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 29, 2026
 
+- long curls when you make your own character. they hang to about your shoulders, big on the sides, with a few loose ones over the forehead.
 - traffic's got a temper. the longer they sit the worse it gets: they honk, they crowd, and then they go around, over the curb if they have to. there's four kinds of drivers out there now: normal beaumont, asshole beaumont, mad max, and actual players from "that game". those are the ones in the loud colors. stand in the road and people go around you. fire trucks and ambulances don't stop for anybody, so get out of the street.
 - the stupid light is in, 11th at washyursister. there's a red light on both sides of the tracks and they don't agree. the gates come down whenever they want and cut cars in half, and if you stop on the rails the train gets you.
 - the game's easier on ipads and iphones. it was double checking every pixel for a problem only some other phones have.
