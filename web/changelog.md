@@ -6,6 +6,9 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- a train stops you on a job with a clock, and the clock stops too. it starts again when the arms go up or you turn around.
+- the gator job tells you what to do: walk into the glow, walk back to the truck. the bar says it's how mad he is, and if you blow the drive it says he's already in the truck.
+- on a computer the full screen button moved over by the stars. it was sitting on the clock.
 - new people start behind the car now, and play's a real button. yours stays however you had it. the view button still goes to straight down.
 - first time playing, something shows up and takes a car right in front of you. somebody calls with a job a few seconds after that.
 - miss a call about a job and there's a "missed call" you can tap to get it back. t or d-pad up works any time. say yes while you're still rolling and it holds on till you stop, and you can say yes while you're swimming.

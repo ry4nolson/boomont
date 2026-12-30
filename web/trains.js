@@ -131,6 +131,15 @@ const TRAINS = (() => {
     } } return out.sort((a, b) => a.line - b.line);
   }
   // people stand there too
+  // is a train the reason you're sitting there? stopped, looking at it, no more than a few cars back, and the way you're headed (path, from the gps) goes over it.
+  // the job clock holds still for this, so it has to quit the second the arms go up or you turn around
+  function stuck(v, path) {
+    if (!path || !path.length || Math.hypot(v.vx, v.vy) > 1.5) return false; const fx = Math.sin(v.a), fy = -Math.cos(v.a);
+    for (const c of nearby(v.x, v.y)) {
+      const dx = c.x - v.x, dy = c.y - v.y, d = Math.hypot(dx, dy); if (d > 45 || Math.abs(dx * -c.ry + dy * c.rx) < 1.7 || dx * fx + dy * fy < d * 0.4 || !shut(c)) continue;
+      let x = v.x, y = v.y, far = 0; for (let i = path.length > 1 ? 1 : 0; i < path.length && far < 60; i++) { const [px, py] = path[i]; if (segDist2(c.x, c.y, x, y, px, py) < 25) return true; far += Math.hypot(px - x, py - y); x = px; y = py; }
+    } return false;
+  }
   function waits(a, fx, fy) { for (const c of nearby(a.x, a.y)) { const dx = a.x - c.x, dy = a.y - c.y, d = dx * -c.ry + dy * c.rx, g = fx * -c.ry + fy * c.rx; if (Math.abs(d) > 5.5 || Math.abs(d) < 2.7 || d * g > -0.1 || Math.abs(dx * c.rx + dy * c.ry) > c.w / 2 / Math.max(0.35, c.sin) + 7) continue; if (shut(c)) return true; } return false; }
 
   // ---------------------------------------------------------------- it wins
@@ -304,5 +313,5 @@ const TRAINS = (() => {
   function clean(c) { const off = q => (q.z || 0) < TOP && over(q.x, q.y, 3); for (const q of c.props) if (off(q) && q.k !== "powerpole") { q.off = 1; if (/lamp/.test(q.k)) c.lamps = c.lamps.filter(l => Math.hypot(l.x - q.x, l.y - q.y) > 2.6); } c.props = c.props.filter(q => !q.off); c.trees = c.trees.filter(q => !over(q.x, q.y, 4)); }
   // for the maps: every train as a line
   function lines() { const t = now(); return running(t).map(([T, h]) => { const p = []; for (let s = Math.min(h, whole(T)); s > Math.max(0, h - T.len); s -= 24) { const q = at(spot(T, s)); p.push(q.x, q.y); } const q = at(spot(T, Math.max(0, h - T.len))); p.push(q.x, q.y); return p; }).filter(p => p.length > 3); }
-  return { get soon() { if (list) shut(list[0]); return soon; }, KINDS: Object.keys(BUILD), build, crossings, shut, marks, waits, over, beside, clean, step, show, place, raise, onLine, lines, around, at, train, head, along, spot, whole, arm, slams, running, now, nearby, get len() { return LEN; }, get spur() { return [S0, LS, SJ]; }, SPEED, EVERY };
+  return { get soon() { if (list) shut(list[0]); return soon; }, KINDS: Object.keys(BUILD), build, crossings, shut, stuck, marks, waits, over, beside, clean, step, show, place, raise, onLine, lines, around, at, train, head, along, spot, whole, arm, slams, running, now, nearby, get len() { return LEN; }, get spur() { return [S0, LS, SJ]; }, SPEED, EVERY };
 })();

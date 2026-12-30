@@ -12,7 +12,7 @@ const POPS = (() => {
   // whatever you just did beats a post, and a post beats the radio. a new instruction gets read before anybody else talks
   function choose() {
     const l = IDS.filter(n => up(n) && full(E[n]) && !(n === "scan" && (few() || shut > 0))); if (!l.length) return []; const miss = E.again.classList.contains("miss"); if (miss && l.includes("again") && l.some(n => /toast|post|hint|obj/.test(n))) l.splice(l.indexOf("again"), 1);      // a missed call waits for everything but the radio
-    if (l.includes("again") && (miss || MISSIONS.here || NUDGE.line) && l[0] !== "toast") return ["again"];      // parked on a job or somebody's calling, so the question beats the radio. it used to sit behind it till the call ran out
+    if (l.includes("again") && (miss || MISSIONS.here || NUDGE.line || MISSIONS.again()) && l[0] !== "toast") return ["again"];      // parked on a job or somebody's calling, or you just blew it, so the question beats the radio. it used to sit behind it till the call ran out
    
     if (l.includes("obj") && fresh > 0 && l[0] !== "toast") return ["obj"]; if (MISSIONS.cur && l[0] !== "obj" && l.includes("obj")) return [l[0], "obj"]; return [l[0]];
   }
@@ -24,7 +24,7 @@ const POPS = (() => {
   // everything that can't be covered, as [left, top, right, bottom, how bad]
   function walls() {
     const out = [], W = innerWidth, H = innerHeight, box = (e, k) => { const b = e.getBoundingClientRect(); if (b.width && b.height && getComputedStyle(e).visibility !== "hidden") out.push([b.left - 4, b.top - 4, b.right + 4, b.bottom + 4, k]); };
-    for (const n of ["radar", "vitals", "street", "exit", "speedo", "timer", "meter", "score", "stars", "cash", "gun", "clock", "fps", "b-full", "stick"]) { const e = $e(n); if (e && full(e) || /radar|vitals|stick|stars|b-full/.test(n)) box(e, 60); } for (const b of $e("tc").querySelectorAll("button")) box(b, 60);
+    for (const n of ["radar", "vitals", "street", "exit", "speedo", "timer", "held", "meter", "score", "stars", "cash", "gun", "clock", "fps", "b-full", "stick"]) { const e = $e(n); if (e && full(e) || /radar|vitals|stick|stars|b-full/.test(n)) box(e, 60); } for (const b of $e("tc").querySelectorAll("button")) box(b, 60);
     if (show[0] === "again" && !E.again.classList.contains("roll")) box($e("tzone"), 60);      // one that's a button stays out from under your steering thumb
     const S = GAME.S, s = Math.sin(car.a), c = -Math.cos(car.a), z = car.z || 0, L = car.isPed ? 1.2 : car.len / 2, B = (car.isPed ? 1 : car.wid / 2) + 0.2, spot = (f, r, h) => R3.project(car.x + s * f - c * r, car.y + c * f + s * r, z + h);
     const around = (l, k) => { let a = 1e9, b = 1e9, x = -1e9, y = -1e9; for (const q of l) { if (!q[2]) return; a = Math.min(a, q[0]); b = Math.min(b, q[1]); x = Math.max(x, q[0]); y = Math.max(y, q[1]); } if (x > 0 && y > 0 && a < W && b < H) out.push([a, b, x, y, k]); };

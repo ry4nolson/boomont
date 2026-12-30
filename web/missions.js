@@ -26,12 +26,16 @@ const MISSIONS = (() => {
   const item = (k, p, o = {}) => { p = reach(p); const it = GAME.drop(k, p.x, p.y, p.z || 0, Object.assign({ t: 1e9, still: 1, s: 1 }, o)); cur.items.push(it); return it; };
   const getIn = (v, text) => ({ text, target: () => v, done: () => car === v });
   const goTo = (p, text, o = {}) => ({ text, target: () => p, need: o.need, fast: o.fast, tick: o.tick, enter: o.enter, done: () => D(car, p) < (o.r || 5.5) && speed(car) < (o.fast ? 99 : 4.5) && (!o.need || car === o.need) && (!o.foot || car === player), after: o.after });
-  const grab = (it, text, after) => ({ text, target: () => ({ x: it.x, y: it.y, z: it.bz, r: 1.4 }), done: () => car === player && D(player, it) < 1.6, after: () => { S.carry = it; SFX.pickup(); after && after(); } });
-  const putIn = (v, text, after) => ({ text, target: () => v, done: () => S.carry && car === player && D(player, v) < v.len / 2 + 1.3, after: () => { const it = S.carry; S.carry = null; it.on = v; if (it.k === "spool") it.s = 0.7; it.slot = (v.load = (v.load || 0) + 1) - 1; SFX.thud(v.x, v.y); after && after(); } });
+  const grab = (it, text, after) => ({ text, target: () => ({ x: it.x, y: it.y, z: it.bz, r: 1.4 }), it, hint: () => car !== player ? (speed(car) < STOP ? key("get out") : "") : D(player, it) < 40 ? "walk into the glow" : "", done: () => car === player && (it.got || D(player, it) < 1.6), after: () => { S.carry = it; SFX.pickup(); after && after(); } });
+  const putIn = (v, text, after) => ({ text, target: () => v, hint: () => S.carry && car === player ? "walk back to " + (/pickup|lifted/.test(v.type) ? "the truck" : "your ride") : "", done: () => S.carry && car === player && D(player, v) < v.len / 2 + 1.3, after: () => { const it = S.carry; S.carry = null; it.on = v; if (it.k === "spool") it.s = 0.7; it.slot = (v.load = (v.load || 0) + 1) - 1; SFX.thud(v.x, v.y); after && after(); } });
   // seconds from one place to another along the streets, at mps meters a second
   const drivetime = (a, b, mps) => { const l = HUD.findRoute(a.x, a.y, b.x, b.y); let L = 0; if (l) for (let i = 1; i < l.length; i++) L += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); return (L || D(a, b) * 1.4) / mps; };
   // a step that's a checkpoint. blow it after this and "pick it back up" starts here, in the car, with whatever you'd loaded. fix(m) can go easy on the numbers
-  const save = (step, fix) => Object.assign(step, { save: fix || (() => {}) });
+  // say is for the "try again" button: [what you're doing over, what you've already got]
+  const save = (step, fix, say) => Object.assign(step, { save: fix || (() => {}), say });
+  const key = s => (touch.on && !pad.on ? "" : pad.on ? "y  " : "e  ") + s;
+  // a job's clock. it holds still while a train's got you stopped, and only then, so it never adds any time
+  const tock = (m, dt, v) => { const held = TRAINS.stuck(v, HUD.route); if (!held) m.t -= dt; HUD.timer(m.t, held); };
   const lose = text => ({ text, target: () => null, done: () => !S.stars });
 
   // ---------------------------------------------------------------- the missions
@@ -40,11 +44,11 @@ const MISSIONS = (() => {
       at: () => road({ x: 511, y: 1032 }),      // one right turn from the porch. it used to be twice as far, and nobody new got to the gator
       run(m) {
         const vet = road({ x: 333, y: 298 }), h = house(700, 980), porch = h ? yard(h, 0.8) : { x: 700, y: 980 }, bayou = road({ x: 560, y: -95 }), spot = curbSpot(m.at, 7, road(porch)), truck = spawnCar("pickup", spot, { color: 0xe8e6e0 }), g = item("gator", porch, { col: 0x4a5c28, a: 2 }); m.mad = 15; m.t = 0;
-        const angry = dt => { if (car === truck) { if (speed(truck) > 29) m.mad += 5 * dt; if (truck.hbT > 0 && speed(truck) > 8) m.mad += 9 * dt; } m.mad = Math.max(0, m.mad - 2.4 * dt); g.wig = Math.sin(performance.now() / (m.mad > 60 ? 40 : 200)) * (m.mad > 60 ? 0.22 : 0.1); HUD.meter("gator", m.mad, true); if (m.mad >= 100) fail("the gator got up in the cab with you. it's animal control's truck now."); };
+        const angry = dt => { if (car === truck) { if (speed(truck) > 29) m.mad += 5 * dt; if (truck.hbT > 0 && speed(truck) > 8) m.mad += 9 * dt; } m.mad = Math.max(0, m.mad - 2.4 * dt); g.wig = Math.sin(performance.now() / (m.mad > 60 ? 40 : 200)) * (m.mad > 60 ? 0.22 : 0.1); HUD.meter("how mad the gator is", m.mad, true); if (m.mad >= 100) fail("the gator got up in the cab with you. it's animal control's truck now."); };
         m.crash = n => { if (g.on) m.mad += Math.min(26, n * 1.8); }; m.vital = truck;
         return [getIn(truck, "animal control is short a driver. take the truck."), goTo(road(porch), "someone's got a gator on their doormat near the port. go get it.", { r: 13 }), grab(g, "there it is. pick it up. gently."), putIn(truck, "put it in the bed before it thinks about it"),
-          Object.assign(getIn(truck, "get back in"), { tick: angry }), save(goTo(vet, "it's got a fishing hook in its mouth. vet's downtown. drive nice.", { need: truck, enter: () => { m.t = drivetime(truck, vet, 13) + 25; }, tick: dt => { angry(dt); HUD.timer(m.t -= dt); if (m.t <= 0) fail("too slow. the hook's fine, you're fired."); }, after: () => HUD.timer(null) }), m => { m.mad = Math.min(m.mad, 25); }),
-          save(goTo(bayou, `hook's out. ${waterName("hillebrandt")}'s too far. turn it loose at the ${waterName("neches")}.`, { need: truck, tick: angry, r: 7, after: () => { m.bonus = Math.max(0, Math.round((60 - m.mad) * 10)); } }), m => { m.mad = Math.min(m.mad, 25); })];
+          Object.assign(getIn(truck, "get back in"), { tick: angry }), save(goTo(vet, "it's got a fishing hook in its mouth. vet's downtown. drive nice, crashing and speeding make it mad.", { need: truck, enter: () => { m.t = drivetime(truck, vet, 13) + 25; }, tick: dt => { angry(dt); tock(m, dt, truck); if (m.t <= 0) fail("too slow. the hook's fine, you're fired."); }, after: () => HUD.timer(null) }), m => { m.mad = Math.min(m.mad, 25); }, ["the vet run", "gator's already loaded"]),
+          save(goTo(bayou, `hook's out. ${waterName("hillebrandt")}'s too far. turn it loose at the ${waterName("neches")}.`, { need: truck, tick: angry, r: 7, after: () => { m.bonus = Math.max(0, Math.round((60 - m.mad) * 10)); } }), m => { m.mad = Math.min(m.mad, 25); }, ["the river run", "gator's already loaded"])];
       }, end: "gator's home. it didn't say thanks." },
 
     { id: "k9", letter: "k", name: "good boy", call: "somebody left a cop car running. nobody's in it.", story: "2016. a guy stole a k9 unit during a traffic stop. the dog was still in the back.", pay: 1200,
@@ -164,7 +168,7 @@ const MISSIONS = (() => {
           picture("first one's in the air. end of the street, jump the interstate. 60 or better.", "got it. your mouth was open.", () => v.air > 0.2 && speed(v) > 12, { target: hop, enter: () => { env.trafficMul = 0.5; }, after: () => { env.trafficMul = 1; }, cam: { secs: 3, slow: 0.1, r: 8.4, up: 1.2 } }),
           save(picture("now one sideways. tap slide in a turn and stay on the gas.", "that one's going over the fireplace.", dt => { m.side = clamp(m.side + (slid() > 0.3 ? dt / 0.8 : -dt * 0.25), 0, 1); HUD.meter("sideways", m.side * 100); return m.side >= 1; }, { cam: { secs: 2.8, slow: 0.12 } }), m => { m.side = 0; }),
           save(picture("last one needs a cop in it. let one get close.", "the officer wants a copy. you're free to go.", () => { if (!S.stars) GAME.setStars(1); const c = cop(); return !!c; }, { enter: () => { S.lockHeat = 1; GAME.setStars(1); HUD.toast("somebody told them you'd be flattered", 3); }, cam: { secs: 3, slow: 0.1, r: 9, up: 3.1 }, after: () => { S.lockHeat = 0; GAME.setStars(0); } })),
-          save(goTo(B, "back to the booth. park on the platform for the big one.", { need: v, r: 4.8, enter: () => { m.t = drivetime(v, B, 12) + 25; }, tick: dt => { HUD.timer(m.t -= dt); if (m.t <= 0) fail("the booth got rented out. it's a baby shower now."); }, after: () => HUD.timer(null) }), m => { m.t = 0; }),
+          save(goTo(B, "back to the booth. park on the platform for the big one.", { need: v, r: 4.8, enter: () => { m.t = drivetime(v, B, 12) + 25; }, tick: dt => { tock(m, dt, v); if (m.t <= 0) fail("the booth got rented out. it's a baby shower now."); }, after: () => HUD.timer(null) }), m => { m.t = 0; }),
           { text: "hold still. don't blink.", target: () => null, tick: () => { v.vx = v.vy = v.av = 0; if (!m.snap) { m.snap = 1; if (!BOOTH.pose(1, () => { m.snap = 2; })) m.snap = 0; } }, done: () => m.snap === 2, after: () => { m.t = 16; SFX.cash(); HUD.toast("that wasn't the fake money", 3); } },
           { text: "that's the rent money. grab all you can before somebody notices.", target: () => null, tick: dt => { HUD.timer(m.t -= dt); HUD.meter(`$${BOOTH.kept * 10}`, BOOTH.kept / 1.3); }, done: () => m.t <= 0 || m.t < 14 && !BOOTH.loose, after: () => { m.bonus = BOOTH.kept * 10; HUD.timer(null); HUD.meter("", null); } }];
       }, end: "every one of them came out blurry. they love it." },
@@ -229,7 +233,7 @@ const MISSIONS = (() => {
         const load = () => { for (let i = 0; i < m.got * 3; i++) if (!crew[i].aboard || !crew[i].aboard.v) B.ride(crew[i], v, i); }, park = () => crew.forEach((p, i) => { const q = B.at(i * 1.1 - 3, 9); B.join(p, q.x, q.y); });
         const lines = (dt, l) => { const was = m.c; m.c += dt; for (const [t, s, d = 3] of l) if (was < t && m.c >= t) HUD.toast(s, d); };
         const SAID = ["the library let out early. they've been quiet for 40 years. not today.", "that's six. nobody's got a permit. go."], YELL = ["what do we want? roads!", "when do we want it? 2030 at the latest!", "no kings! no crowns! no tax breaks!", "hey hey! ho ho! slow down! ow! ho!"]; let y = 0;
-        const clock = dt => { HUD.timer(m.t -= dt); if (m.got && car === v && (m.say -= dt) < 0) { m.say = 10; HUD.toast(YELL[y++ % YELL.length], 2.6); SFX.cheer(v.x, v.y, 0.6); for (const p of crew) p.upT = 1.6; } if (m.t <= 0) fail("too late. the county voted him a second statue."); };
+        const clock = dt => { tock(m, dt, v); if (m.got && car === v && (m.say -= dt) < 0) { m.say = 10; HUD.toast(YELL[y++ % YELL.length], 2.6); SFX.cheer(v.x, v.y, 0.6); for (const p of crew) p.upT = 1.6; } if (m.t <= 0) fail("too late. the county voted him a second statue."); };
         const stop = (i, text) => save(goTo(Object.assign({ r: 6 }, STOPS[i]), text, { need: v, fast: 1, r: 9, tick: clock, after: () => { m.got = i + 1; load(); SFX.cheer(v.x, v.y, 0.8); HUD.toast(SAID[i], 3.4); m.say = 6; } }), m => { m.t = Math.max(m.t, 75 - i * 20); load(); });
         const you = B.at(-9, 5.7), a = Math.atan2(B.HOST.x - you.x, you.y - B.HOST.y);
         return [{ text: "somebody's waving you over to the red and white tent.", target: () => ({ ...B.HOST, r: 1.4 }), done: () => car === player && D(player, B.HOST) < 2.4 },
@@ -376,7 +380,7 @@ const MISSIONS = (() => {
   function next() { const m = cur, o = m.steps[m.i]; if (o && o.after) o.after(); if (cur !== m) return; m.i++; begin(); }
   function begin() { const m = cur, s = m.steps[m.i]; if (!s) return win(); if (s.save) checkpoint(m); if (s.enter) s.enter(); HUD.objective(s.text); HUD.dirty(); if (m.i > 0) SFX.tick(); }
   // everything it takes to put you back here: the step, where the car was, what was in it, and every number the mission keeps on m
-  function checkpoint(m) { const v = m.vital || player, nums = {}; for (const k in m) if (typeof m[k] === "number") nums[k] = m[k]; saved = { d: m.d, nums, stars: S.stars, at: { x: v.x, y: v.y }, items: m.items.map(o => ({ k: o.k, on: !!(o.on || o.fly && o.fly.into), slot: o.slot })) }; }
+  function checkpoint(m) { const v = m.vital || player, nums = {}; for (const k in m) if (typeof m[k] === "number") nums[k] = m[k]; saved = { d: m.d, nums, say: m.steps[m.i].say, stars: S.stars, at: { x: v.x, y: v.y }, items: m.items.map(o => ({ k: o.k, on: !!(o.on || o.fly && o.fly.into), slot: o.slot })) }; }
   // the mission's already set up from the top. move its car to the checkpoint, load it back up and put you in it
   function resume(m, c) {
     if (!m.vital) { Object.assign(m, c.nums); m.steps[m.i].save(m); Object.assign(player, c.at, { z: groundAt(c.at.x, c.at.y, 0).z }); camX = player.x; camY = player.y; return; }      // on foot, nothing to load
@@ -389,6 +393,12 @@ const MISSIONS = (() => {
   function fail(why) { if (!cur) return; COUNT.job(cur.d, why === "you walked away" || !why && !S.dead && !S.busted ? "quit" : "lost"); NUDGE.flop(cur.d); cleanup(); cur = null; wait = 4; lastT = 25; SFX.fail(); if (!S.dead && !S.busted) { HUD.big("mission failed", "#ff5a3c", why, 4.5); GAME.setStars(Math.min(S.stars, 1)); } }
   // back to the last checkpoint, or to where it started if you didn't get to one. over = from the top no matter what
   const again = () => !cur && SAVE.crime && lastT > 0 && !S.dead && !S.busted && !S.enter ? last : null;
+  // what the "try again" button says. roll is when you're still moving and can't press it yet
+  function redo(roll) { const w = saved && saved.say; return w ? `${roll ? "stop to " : ""}try ${w[0]} again${roll ? "" : ". " + w[1]}` : (roll ? "stop to try again: " : saved ? "pick it back up: " : "try again: ") + last.name; }
+  // what to do right now, for the line at the bottom. beats "get in the" whatever's parked there
+  const hint = () => { const s = cur && !S.dead && !S.busted && !S.enter && cur.steps[cur.i]; return s && s.hint ? s.hint() : ""; };
+  // the get in button, standing near something you're supposed to pick up. that beats climbing on a pet
+  function grabIt() { const s = cur && cur.steps[cur.i]; if (!s || !s.it || D(player, s.it) > 5) return false; return s.it.got = true; }
   function retry(any, over) { return go(any ? last : again(), over ? null : saved); }
   // you're parked on one and you said yes
   // moving too much to say yes. treading water never stops all the way, so that doesn't count
@@ -415,5 +425,5 @@ const MISSIONS = (() => {
   // for an update (update.js): the last job and its checkpoint, in a shape that fits in localStorage, and back again
   const keep = () => last ? { id: last.id, at: saved && { ...saved, d: 0, nums: Object.fromEntries(Object.entries(saved.nums).filter(e => Number.isFinite(e[1]))) } } : null;
   function bring(q) { const d = q && list.find(o => o.id === q.id); if (!d) return; last = d; saved = q.at ? { ...q.at, d } : null; }
-  return { keep, bring, shut, rolling, take: d => go(d, null), open: () => cur || !SAVE.crime ? [] : list.filter(d => !shut(d)), get cur() { return cur; }, get target() { return target; }, start, fail, again, retry, pull, STOP, get here() { return cur ? null : here; }, get last() { return last; }, get saved() { return saved; }, get list() { return list; }, next };
+  return { redo, reach: grabIt, get hint() { return hint(); }, keep, bring, shut, rolling, take: d => go(d, null), open: () => cur || !SAVE.crime ? [] : list.filter(d => !shut(d)), get cur() { return cur; }, get target() { return target; }, start, fail, again, retry, pull, STOP, get here() { return cur ? null : here; }, get last() { return last; }, get saved() { return saved; }, get list() { return list; }, next };
 })();
