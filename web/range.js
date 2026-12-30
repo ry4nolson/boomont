@@ -91,13 +91,13 @@ const RANGE = (() => {
   let g = null, still = 0, armed = true, paid = -1e9, blew = null; const el = n => document.getElementById(n), coarse = () => touch.on && !pad.on;
   const no = () => S.stars ? "not with the cops here. they'd want a turn." : S.mount ? "no pets on the line." : "";
   function start(s) {
-    if (g || S.dead || S.busted || S.enter || MISSIONS.cur || DEMO.on || STRESS.on) return false; site = s; g = { s, t: SECS, ready: 1.6, pts: 0, shots: 0, hits: 0, ax: 0.5, ay: 0.45, cool: 0, left: MAG, load: 0, kick: 0, held: true, over: 0 };
+    if (g || S.dead || S.busted || S.enter || MISSIONS.cur || DEMO.on || STRESS.on) return false; site = s; g = { s, t: SECS, ready: 1.6, pts: 0, shots: 0, hits: 0, ax: 0.5, ay: 0.45, cool: 0, left: MAG, load: 0, kick: 0, held: true, over: 0 }; COUNT.game("range", "go");
     fingers.clear(); for (const v of cars) { const [u, w] = into(s, v); if (Math.abs(u) < 4 && w > -7 && w < 4) { const q = at(s, u, -9.5); Object.assign(v, { x: q.x, y: q.y, vx: 0, vy: 0 }); } }      // whatever you drove up in gets out of the way of the camera
     up = []; bits = []; clayT = rand(5, 8); fill(5); document.body.classList.add("range"); el("sight").hidden = false; el("score").hidden = false; label(); HUD.toast(coarse() ? "drag to aim, or just tap what you want to shoot" : pad.on ? "aim with either stick. rt shoots" : "aim with the mouse, click to shoot", 4); return true;
   }
   function label() { if (!touch.on) return; for (const [n, t] of [["t-gas", "shoot"], ["t-door", "leave"]]) { el(n).hidden = false; el(n).textContent = t; } }
   function stop() {
-    if (window.GOLF?.on) return GOLF.stop(); if (!g) return; g = null; armed = false; still = 0; fingers.clear(); env.cine = null; GLIDE.go(); player.pose = 0; player.gun = 0; document.body.classList.remove("range"); el("sight").hidden = true; el("score").hidden = true; touch.fire = false; touch.was = touch.armed = null;
+    if (window.GOLF?.on) return GOLF.stop(); if (!g) return; if (!g.over) COUNT.game("range", "quit"); g = null; armed = false; still = 0; fingers.clear(); env.cine = null; GLIDE.go(); player.pose = 0; player.gun = 0; document.body.classList.remove("range"); el("sight").hidden = true; el("score").hidden = true; touch.fire = false; touch.was = touch.armed = null;
   }
   // one shot, at a spot on the screen. whatever's drawn there is what gets hit, so what you see is what you get
   function near(px, py) {
@@ -113,7 +113,7 @@ const RANGE = (() => {
   const TALK = [[0, "the park's fine. everything else is too."], [60, "the dirt never stood a chance."], [160, "somebody's uncle gave you a nod."], [290, "that toilet had it coming."], [GOAL, "409 or better. they're naming a bench after you."]];
   const again = () => { if (!g || !(g.over > 1.2)) return false; const q = g.s; stop(); return start(q); };
   function finish() {
-    const n = g.pts, best = SAVE.range || 0, first = n > best; g.over = 0.01; if (first) SAVE.range = n; const cash = n >= GOAL && SAVE.crime && performance.now() - paid > 300e3; if (cash) { paid = performance.now(); GAME.pay(49); SFX.cash(); } save(); if (n >= GOAL) SFX.win(); else SFX.pickup();
+    const n = g.pts, best = SAVE.range || 0, first = n > best; g.over = 0.01; COUNT.game("range", n >= GOAL ? "won" : "lost"); if (first) SAVE.range = n; const cash = n >= GOAL && SAVE.crime && performance.now() - paid > 300e3; if (cash) { paid = performance.now(); GAME.pay(49); SFX.cash(); } save(); if (n >= GOAL) SFX.win(); else SFX.pickup();
     HUD.big(n + (n === GOAL ? ". on the nose" : ""), n >= GOAL ? "#8fd672" : "#ffb03a", (TALK.findLast(l => n >= l[0]))[1] + (cash ? " here's $49." : first && best ? " that's your best." : ""), 4.5);
   }
   function round(dt) {

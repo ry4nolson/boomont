@@ -91,7 +91,7 @@ window.RACK = (() => {
   const cash = n => SAVE.crime ? n : 0, best = () => { const p = SAVE.pool && typeof SAVE.pool === "object" ? SAVE.pool : {}; return { won: Array.isArray(p.won) ? p.won : [], solo: +p.solo || 0 }; }, alone = () => foe === -1, two = () => foe === -2, bot = () => foe >= 0 && g.turn === 1;
   const name = w => w ? two() ? "player two" : WHO[foe].n : two() ? "player one" : "you", say = (s, k = 3.4) => { line = s; lineT = k; ui.say.textContent = s; ui.say.classList.toggle("on", !!s); };
   function rack(i) {
-    foe = i; B = racked(); g = { turn: 0, mine: [null, null], broke: false, hand: false }; shots = 0; a = 0; tip = [0, 0]; pow = 0; plan = brain = null; for (const b of balls) b.quaternion.setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, 0));
+    COUNT.game("pool", "go"); foe = i; B = racked(); g = { turn: 0, mine: [null, null], broke: false, hand: false }; shots = 0; a = 0; tip = [0, 0]; pow = 0; plan = brain = null; for (const b of balls) b.quaternion.setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, 0));
     ui.menu.hidden = true; turn(true); say(alone() ? "clear the table. nobody's watching." : two() ? "player one breaks. no elbows." : "you break. eight ball, house rules.");
   }
   function turn(first) { pow = 0; eye = null; t = 0; armed = false; hold = null; tip = [0, 0]; if (bot()) { st = "think"; brain = think(g, B, WHO[foe]); plan = null; } else if (g.hand) { st = "place"; if (B[0].in || !free(B, B[0].x, B[0].y, B[0])) respot(B, 0); } else { st = "aim"; if (!first) aimNear(); } show(); }
@@ -114,7 +114,7 @@ window.RACK = (() => {
     turn();
   }
   function finish(w, me, o) {
-    if (two()) return over(`${name(w)} wins`, w === me ? "clean." : "the eight went in early. that's how friendships end.", true); const q = WHO[foe], won = w === 0; let more = "";
+    if (two()) return over(`${name(w)} wins`, w === me ? "clean." : "the eight went in early. that's how friendships end.", true); const q = WHO[foe], won = w === 0; let more = ""; COUNT.game("pool", won ? "won" : "lost");
     if (won) { const b = best(), l = [...b.won]; l[foe] = (+l[foe] || 0) + 1; SAVE.pool = { ...b, won: Array.from(l, v => +v || 0) }; if (SAVE.crime) { if (performance.now() - (paid[foe] ?? -1e9) > 300e3) { paid[foe] = performance.now(); GAME.pay(q.pay); SFX.cash(); more = ` here's $${q.pay}.`; } else more = " no money this time. you just took it."; } save(); }
     else if (SAVE.crime && SAVE.cash >= FEE) { GAME.pay(-FEE); more = ` loser pays for the table. $${FEE}.`; }
     over(won ? "you win" : "you lose", (me !== w ? `${me === 0 ? "you" : q.n} put the eight in ${o.foul === "scratch" ? "and scratched" : "too early"}. ` : "") + pick(won ? q.win : q.lose) + more, won);
@@ -278,6 +278,6 @@ window.RACK = (() => {
   function open() {
     if (on) return; on = true; was = { pad: null, env: env.cine }; if (!scene) { page(); build(); } if (document.activeElement) document.activeElement.blur(); player.vx = player.vy = 0; $("hud").hidden = true; ui.box.hidden = false; $("b-full").style.visibility = "hidden"; view = null; spinKeys = {}; HUD.fade(); B = racked(); menu();
   }
-  function close() { if (!on) return; on = false; g = null; hold = null; ui.box.hidden = true; $("hud").hidden = false; $("b-full").style.visibility = ""; if (rt) { rt.dispose(); rt = null; } GLIDE.go(); HUD.fade(); HUD.dirty(); }
+  function close() { if (!on) return; if (g && st !== "over") COUNT.game("pool", "quit"); on = false; g = null; hold = null; ui.box.hidden = true; $("hud").hidden = false; $("b-full").style.visibility = ""; if (rt) { rt.dispose(); rt = null; } GLIDE.go(); HUD.fade(); HUD.dirty(); }
   return { open, close, frame, key, rack, menu, racked, tick, run, strike, judge, legal, think, ahead, copy, ball, WHO, L, W, R, POCKETS, FAST, shoot, get on() { return on; }, get st() { return st; }, get B() { return B; }, set B(v) { B = v; }, get g() { return g; }, get a() { return a; }, set a(v) { a = v; }, get pow() { return pow; }, get tip() { return tip; }, get top() { return top; }, get eye() { return eye; }, rise, spot, ui, get cam() { return cam; }, get scene() { return scene; } };
 })();

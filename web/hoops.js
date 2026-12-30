@@ -175,19 +175,19 @@ const HOOPS = (() => {
   // ---------------------------------------------------------------- a game. who is 0, 1 or 2, done gets 1 if you won and -1 if you didn't
   const no = () => { const S = GAME.S; return S.stars ? "not with the cops here." : S.mount ? "no pets on the court. it's in the bylaws." : !upright(H) ? "somebody ran over the hoop." : ""; };
   function start(who, done) {
-    if (!mob.length || mob.some(p => p.down)) gather(); const k = CREW[who], foe = mob[who]; stop(true); player.bend = arms; g = { on: 1, who, k, foe, me: 0, it: 0, done, first: who, seenX: player.x, seenY: player.y, think: 0, stealT: 0, slow: 0 }; mad = false; GAME.S.gun = "fist"; HUD.toast(`${k.n}: ${SAID.hi[who]}`, 4); check(player); return true;
+    if (!mob.length || mob.some(p => p.down)) gather(); const k = CREW[who], foe = mob[who]; stop(true); COUNT.game("hoops", "go"); player.bend = arms; g = { on: 1, who, k, foe, me: 0, it: 0, done, first: who, seenX: player.x, seenY: player.y, think: 0, stealT: 0, slow: 0 }; mad = false; GAME.S.gun = "fist"; HUD.toast(`${k.n}: ${SAID.hi[who]}`, 4); check(player); return true;
   }
   // check it up top. whoever's got the ball is out past the line, the other one's in front of them
   function check(p) { g.phase = "check"; g.t = 0; g.pass = null; g.shot = g.dunk = null; g.hold = 0; g.armed = false; g.clear = true; g.next = p; b.own = null; b.fly = null; b.rest = true; player.wind = g.foe.wind = 0; player.rel = g.foe.rel = null; g.held = 0; g.from = [player, g.foe].map(q => ({ x: q.x, y: q.y })); g.b0 = { x: b.x, y: b.y, z: b.z }; label(); }
   function stop(quiet) {
-    player.wind = player.shot = 0; player.rel = player.hang = null; if (g && g.dunk) GAME.S.hopV = -1; if (g || b.own === player) label(true); if (g) { const s = g; if (!s.foe.down) s.foe.wind = s.foe.hop = s.foe.shot = 0; s.foe.rel = null; g = null; if (!quiet && s.done) s.done(-1); } if (b.own) free(0, 0, 0); show(0);
+    player.wind = player.shot = 0; player.rel = player.hang = null; if (g && g.dunk) GAME.S.hopV = -1; if (g || b.own === player) label(true); if (g) { const s = g; if (!s.foe.down) s.foe.wind = s.foe.hop = s.foe.shot = 0; s.foe.rel = null; g = null; if (!quiet) { COUNT.game("hoops", "quit"); if (s.done) s.done(-1); } } if (b.own) free(0, 0, 0); show(0);
   }
   function bucketOf(f) {
     const mine = f.p === player, n = f.two ? 2 : 1; if (!g) { if (mine) { streak++; HUD.toast(streak > 2 ? `${streak} in a row` : f.two ? "from downtown boomont" : pick(["good", "all net", "still got it"]), 1.6); } return; } if (!g.on) return;
     if (mine) g.me += n; else g.it += n; const w = g.who, top = mine ? g.me : g.it; g.phase = "dead"; g.t = 0; g.next = mine ? g.foe : player; if (mine) SFX.pickup();
     if (top >= g.k.to) { g.phase = "over"; HUD.toast(`${g.k.n}: ${mine ? SAID.out[w] : "game. pay up."}`, 3.5); if (mine) SFX.clear(); return; } HUD.toast(`${g.k.n}: ${pick(mine ? SAID.got[w] : SAID.score[w])}`, 2.4);
   }
-  function over() { const s = g, won = s.me > s.it ? 1 : -1; stop(true); if (s.done) s.done(won); }
+  function over() { const s = g, won = s.me > s.it ? 1 : -1; COUNT.game("hoops", won > 0 ? "won" : "lost"); stop(true); if (s.done) s.done(won); }
 
   // ---------------------------------------------------------------- your half of it
   const Btn = () => { const S = SAVE.crime && mouse.down; return { act: !!(keys.fire || keys.punch || S || touch.fire || touch.punch || pad.punch || pad.gas > 0.5), hop: !!(keys.hb || touch.jp || pad.hb) }; };

@@ -14,11 +14,11 @@ window.GOLF = (() => {
   }
   const taken = i => !!(window.LEAGUE && LEAGUE.bays.includes(i));
   function start(i) {
-    if (g || S.dead || S.busted || S.enter || MISSIONS.cur || DEMO.on || STRESS.on) return false; g = { i, v: BAY(i), left: BALLS, pts: 0, aim: 0, p: 0, up: 1, hold: false, swing: 0, wait: 0.8, held: true, over: 0, row: 0, best: 0, cam: 0 }; balls = []; fingers.clear(); mouse_ = false;
+    if (g || S.dead || S.busted || S.enter || MISSIONS.cur || DEMO.on || STRESS.on) return false; g = { i, v: BAY(i), left: BALLS, pts: 0, aim: 0, p: 0, up: 1, hold: false, swing: 0, wait: 0.8, held: true, over: 0, row: 0, best: 0, cam: 0 }; balls = []; fingers.clear(); mouse_ = false; COUNT.game("golf", "go");
     document.body.classList.add("range"); el("sight").hidden = true; el("score").hidden = false; label(); HUD.toast(coarse() ? "drag to aim. hold swing, let go to hit" : pad.on ? "aim with the stick. hold rt, let go to hit" : "aim with the mouse. hold the button, let go to hit", 4.5); return true;
   }
   function label() { if (touch.on) for (const [n, t] of [["t-gas", "swing"], ["t-door", "leave"]]) { el(n).hidden = false; el(n).textContent = t; } }
-  function stop() { if (!g) return; g = null; armed = false; still = 0; fingers.clear(); mouse_ = false; env.cine = null; HUD.meter("", null); GLIDE.go(); player.bend = null; document.body.classList.remove("range"); el("score").hidden = true; touch.fire = false; touch.was = touch.armed = null; }
+  function stop() { if (!g) return; if (!g.over) COUNT.game("golf", "quit"); g = null; armed = false; still = 0; fingers.clear(); mouse_ = false; env.cine = null; HUD.meter("", null); GLIDE.go(); player.bend = null; document.body.classList.remove("range"); el("score").hidden = true; touch.fire = false; touch.was = touch.armed = null; }
   function hit() {
     const p = g.p, d = range(p), a = g.aim, v = Math.sqrt(d * G / Math.sin(2 * LOFT)); g.left--; balls.push({ x: TEE, y: g.v, z: 0.12, vx: Math.cos(a) * v * Math.cos(LOFT), vy: Math.sin(a) * v * Math.cos(LOFT), vz: v * Math.sin(LOFT), t: 0, mine: 1, hot: 1, tr: 0 }); SFX.swing(); SFX.clank(...Object.values(at(TEE, g.v)));
   }
@@ -26,7 +26,7 @@ window.GOLF = (() => {
   const score = (n, u, v) => { if (!g || g.over) return; g.pts += n; g.row++; say(n, u, v, n >= 20); SFX.pickup(); if (n === CART) HUD.toast("you hit the cart. he's not even mad.", 2); };
   const MISS = ["that's somebody's windshield.", "grass counts for nothing.", "they'll find that one in the spring.", "the net's there for a reason.", "keep your head down. or don't."];
   function finish() {
-    const n = g.pts, best = SAVE.golf || 0; g.over = 0.01; if (n > best) SAVE.golf = n; const cash = n >= GOAL && SAVE.crime && performance.now() - paid > 300e3; if (cash) { paid = performance.now(); GAME.pay(49); SFX.cash(); } save(); if (n >= GOAL) SFX.win(); HUD.meter("", null);
+    const n = g.pts, best = SAVE.golf || 0; g.over = 0.01; COUNT.game("golf", n >= GOAL ? "won" : "lost"); if (n > best) SAVE.golf = n; const cash = n >= GOAL && SAVE.crime && performance.now() - paid > 300e3; if (cash) { paid = performance.now(); GAME.pay(49); SFX.cash(); } save(); if (n >= GOAL) SFX.win(); HUD.meter("", null);
     HUD.big(n + (n === GOAL ? ". on the nose" : ""), n >= GOAL ? "#8fd672" : "#ffb03a", (n >= GOAL ? "409 or over. it's right there on the sign." : n >= 250 ? "you've done this before." : n >= 120 ? "not bad. the cart's still scared." : n ? "the turf took most of it." : "you paid nothing and got it.") + (cash ? " here's $49." : best && n > best ? " that's your best." : ""), 4.5);
   }
   const again = () => { if (!g || g.over < 1.2) return false; const i = g.i; stop(); return start(i); };

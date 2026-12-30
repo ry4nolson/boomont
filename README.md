@@ -138,16 +138,18 @@ the install button is on the title screen (phones only, till you've opened it on
 
 ## counting
 
-how many people play, how long, what they're on, and which missions they take, beat or quit. it's tallies and nothing else: no names, no ids, no cookies, no addresses kept. there's no way to look at one person, on purpose, because kids play this.
+how many people play, how long, what they're on, which missions they take, beat or quit, and which little games they play. it's tallies and nothing else: no names, no ids, no cookies, no addresses kept. there's no way to look at one person, on purpose, because kids play this.
 
 - `web/count.js` sends them from the game, `site/count.js` from the website, `server/count.js` adds them up, one row a day. days are beaumont days.
 - the phone remembers the last day it played, so it can say "one more person today" without the server knowing it's the same phone.
 - time only counts while somebody's really playing. paused, in another app, or three minutes parked without touching anything doesn't.
 - only the real game counts. your copy, pull request previews, robots and the demo don't. `?count` on a local copy turns it on, for testing.
 - the server only takes what's on its list (`OK`). a new thing to count goes there, in `web/count.js` and on the page. a new mission counts by itself.
+- **the little games** (pool, hoops, golf and so on): `GAMES` in `web/count.js` is the list, and the names on the page come from there. for a new one add a line, then call `COUNT.game("its id", "go")` when a round starts and `"won"`, `"lost"` or `"quit"` when it ends. if you can't win it, `COUNT.game("its id")` is enough. the server and the page don't need anything. a game played inside a mission doesn't count, the mission does.
+- **the characters people made** are on the page too, the ones ryan said yes to. a look is only sixteen letters, so the page opens the game out of sight with `?snap` and `web/snap.js` takes their pictures. the device keeps them a week. that doesn't count as somebody playing.
 - the page is `/numbers`, and it needs a key on the end of the link. ryan's got it. the repo only has a scrambled copy (`LOCK`), and changing that shuts off the old link.
 
-`node tools/countcheck.js` plays the game against a local server and checks the math. under a minute.
+`node tools/countcheck.js` plays the game against a local server and checks the math. about two minutes.
 
 ## when it won't load
 
@@ -311,6 +313,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `move.js` taking your save to another device with a code
 - `update.js` updates and the what's new list, `changelog.md` is the list
 - `looks.js`, `faces.js`, `grow.js`, `locks.js`, `crop.js`, `fine.js`, `parts.js`, `make.js`, `door.js`, `guests.js` people folks make themselves, see "making yourself". the server half is `server/folks.js`
+- `snap.js` takes pictures of the characters people made, only for the numbers page
 - `count.js` counts how many people play, never who. `numbers.html` is the page that shows it
 - `net.js` playing with friends. the server half is `server/room.js`, outside `web/`
 - `life.js` birds, falling leaves, sprinklers, roof steam, bugs in the street lights
