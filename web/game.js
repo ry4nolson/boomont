@@ -534,7 +534,7 @@ const GAME = (() => {
   hooks.leave.push(m => { for (const l of [places, hosp, jail, items]) for (let i = l.length - 1; i >= 0; i--) if (l[i].town === m.id) l.splice(i, 1); });
   // everything in boomont, or in a town, that you can walk up to
   function stock(m) {
-    const town = m.id, poi = re => m.pois.filter(p => re.test(p.k)), door = p => Object.assign(curb(p), { town }); hosp.push(...poi(/amenity:hospital/).map(door)); jail.push(...poi(/amenity:police/).map(door));
+    const town = m.id, poi = re => m.pois.filter(p => re.test(p.k)), door = p => Object.assign(curb(p), { town }); hosp.push(...town ? poi(/amenity:hospital/).map(door) : [{ ...HOSPITAL.WAKE }]); jail.push(...poi(/amenity:police/).map(door));
     for (const p of poi(/shop:car_repair/)) { let q = snapToRoad(p.x, p.y, 200, 7); if (buildingAt(q.x, q.y)) q = snapToRoad(p.x, p.y, 200, 6); if (!buildingAt(q.x, q.y)) places.push({ kind: "spray", x: q.x, y: q.y, z: q.z, town }); } for (const p of poi(/shop:(money_lender|pawnbroker)/)) { const q = curb(p); places.push({ kind: "pawn", n: p.sign || parody(p), x: q.x, y: q.y, z: q.z, town }); }
     const put = (re, k, o, n = 99) => poi(re).slice(0, n).forEach(p => { const q = curb(p, 2.2); drop(k, q.x, q.y, q.z, Object.assign({ fixed: 1, town }, o)); });
     put(/amenity:bar/, "gun", { gun: "pistol" }); put(/man_made:works|shop:storage_rental/, "gun", { gun: "smg" }, 12); put(/shop:hardware|leisure:park/, "gun", { gun: "shotgun" }, 9); put(/amenity:(clinic|pharmacy|doctors)/, "heart", {}); put(/amenity:(police|fire_station)/, "vest", {});

@@ -287,6 +287,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `yourex.js` the yourex terminal out on washyursister
 - `pipeyard.js` the plumber's crack supply on mlk: the building, the fence, the pipe and the sign
 - `sports.js` the boomont sports complex on college dropout: the courts, the fields and the golf center
+- `hospital.js` general admission, the hospital between mlk and 11th: the buildings, the streets inside it, and the bays the ambulances live in
 - `golf.js` hitting balls at the golf center. it only downloads once you're close
 - `league.js` everybody playing at the sports complex. same deal, only once you're close
 - `playball.js` is you playing pickleball and softball there
@@ -1036,12 +1037,26 @@ somebody asked for them running around all the time. `web/rescue.js`, shapes in 
 - somebody goes down within 95 m, the ambulance comes. two medics get out, get them back on their feet, and there's a bill. a car burns up, engine 409 comes and hoses it. if nobody can get there in under two minutes they give up.
 - on a scene it's lights and no siren (`hush`). shoot at them and they run back to the truck.
 - take one and the horn button (h) runs the siren. people pull over for you too. taking it while the crew's working is a star, if you've got crime on. there's some health in the back of the ambulance, one time.
-- two ambulances park at the hospital and a fire truck by the old fire station (`HOME`).
+- the ambulances live at the hospital, more on that right below. a fire truck parks by the old fire station (`HOME`).
 - they leave you alone in missions and when you've got stars.
 - it's downloaded after the title's up (main.js), because the download before you can play is full. so it's `window.RESCUE?.` from other files. whoever's driving is a plain person till they get out, a dressed up one costs draw calls.
 - the names, the jokes and the paint are ours. no real department and no real company on either one, keep it like that.
 
 `node tools/rescuecheck.js` does all of that in five parts of town. two or three minutes. picture: `plans/rescue.jpg`.
+
+## the hospital
+
+general admission. it's both of the town's real hospitals mashed into one, brown brick on one half and white with a red stripe on the other, and it kept going after it ran out of block. it runs from mlk and cheddar over marinara and out to 11th, eight buildings, with a skybridge over the street. somebody in the middle wouldn't sell, so there's a little old house in there. all of it's in `web/hospital.js`, no map tool to run.
+
+- `at(u, v)` is meters from the corner of mlk and cheddar. u goes along mlk, v goes toward 11th, and every number in the file is in those.
+- the streets inside are one road called "billing cycle", tied into mlk, cheddar, marinara and 11th. they're marked `x: "place"`, so no road work and no power poles land on them.
+- it's where the ambulances live. six bays by the er, four usually full. two medics walk out, get in and leave, and one comes home, parks, and they walk in. `hub` in rescue.js runs that when you're within 210 m. somebody goes down close by, one comes out of a bay for them. `PARK` (parking.js) works out getting in and out, same as anybody's parking spot.
+- walk in the er hurt and it's $49. if you die in town you wake up out front.
+- beds, wheelchairs, signs and the covered walk all go over when you hit them.
+- roofs get their own paint (`roof`), because a flat roof picks up grass from the ground picture.
+- jokes are about the bill, never about whoever's sick. no real hospital's name, colors as a logo, or anything religious. the name's ours.
+
+`node tools/hospitalcheck.js` does all of that, about a minute. add a number, 0 to 3, for one part of it. picture: `plans/hospital.jpg`.
 
 ## the big sign
 

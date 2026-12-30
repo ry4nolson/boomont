@@ -132,9 +132,9 @@ const NPC = (() => {
   function spawnParked(warm) {
     const fresh = []; let n = 0; for (const c of cars) if (c.parked) n++;
     const open = []; for (const ch of WORLD.near(camX, camY, 190)) for (const s of ch.spots) { const d = Math.hypot(s.x - camX, s.y - camY); if (s.used) { if (d > 330) s.used = false; } else if (d <= 185) open.push([d, s]); }
-    open.sort((a, b) => a[0] - b[0]);      // closest first, or the lot you're in sits empty while one two blocks over fills up
+    open.sort((a, b) => (b[1].own ? 1 : 0) - (a[1].own ? 1 : 0) || a[0] - b[0]);      // closest first, or the lot you're in sits empty while one two blocks over fills up
     for (const [d, s] of open) {
-      if (n > (s.t ? lotMax + 14 : lotMax)) continue; if (Math.hypot(s.x - car.x, s.y - car.y) < 6) continue; const hid = warm || hiddenSpot(s.x, s.y, 7); if (!hid && (env.camMode < 2 || d < 150)) continue;
+      if (n > (s.own ? 90 : s.t ? lotMax + 14 : lotMax)) continue; if (Math.hypot(s.x - car.x, s.y - car.y) < 6) continue; const hid = warm || hiddenSpot(s.x, s.y, 7); if (!hid && (env.camMode < 2 || d < 150)) continue;
       const t = s.t || (Math.random() < 0.14 ? pick(WORLD.urbanAt(s.x, s.y) < 0.9 ? ["possum", "possum", "badidea", "badidea", "scooter", "minibike", "dirtbike", "quad", "earlybird", "creek"] : ["possum", "badidea", "scooter"]) : pickType()); s.used = true; if (!s.t && (t === "truck" || t === "taxi" || t === "bus" || t === "stepvan" || VEH[t].long)) continue; const v = makeVehicle(t, s.x, s.y, s.a + (Math.random() - 0.5) * 0.07, { parked: s, lean: 0.17, ...s.as }), B = BUMP.carBox(v); if (BUMP.hits(v, v.x, v.y, v.a) || fresh.some(o => BUMP.over(B, BUMP.carBox(o)))) continue; if (!hid) v.show = 0; cars.push(v); fresh.push(v); n++;
     }
   }
