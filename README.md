@@ -1592,7 +1592,7 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 
 ## engines
 
-every car's got its own, or close to it: 25 engines for 38 things you can drive. they're not recordings of real cars. they come out of [firing-order](https://github.com/Meenic/firing-order), a program that fakes a whole engine, cylinders and pipes and all. we run that at home and record it. running it live would eat a phone.
+every car's got its own, or close to it: 25 engines for 39 things you can drive. they're not recordings of real cars. they come out of [firing-order](https://github.com/Meenic/firing-order), a program that fakes a whole engine, cylinders and pipes and all. we run that at home and record it. running it live would eat a phone.
 
 - **what's recorded.** for each one: holding steady at ten speeds (five on the gas, five barely on it), one pull from idle to the redline, one coast back down, the pops when you let off, if it pops, and turning the key. one mp3 each in `web/sounds/motors/`, and `motors.json` says what's where. around 200 kb, and it only gets downloaded when you walk up to something that has it.
 - **playing it.** `web/motors.js`. speeding up plays the pull, slowing down plays the coast, cruising plays the steady ones. if the car's quicker or slower than the recording, a second copy takes over from the right spot. everything's kept at the same point in the engine's cycle, that's what `turn` is, so none of that clicks or goes hollow.
