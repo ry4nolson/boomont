@@ -4,7 +4,7 @@
 "use strict";
 const UPDATE = (() => {
   const S = GAME.S, KEY = "gtb-back", EVERY = 300, FRESH = 30 * 60e3, OLDHAND = (() => { try { return !!localStorage.getItem("gtb-save"); } catch (e) { return false; } })();      // asked before the game saves anything, so this is whether you've ever played
-  let mine = null, live = null, told = 0, looked = 0, asking = null, going = false, steed = null;
+  let mine = null, live = null, told = 0, looked = 0, asking = null, going = false, steed = null, late = false;      // late: you pressed start before the list got here
 
   // ---------------------------------------------------------------- the list
   // "## a day" and "- a thing" under it, newest on top. everything else in the file is for people
@@ -12,7 +12,7 @@ const UPDATE = (() => {
   async function get() { const r = await fetch("changelog.md", { cache: "no-cache", signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error("changelog.md " + r.status); const q = read(await r.text()); if (!q.n) throw new Error("changelog.md is empty"); return q; }
   const ready = () => !!(mine && live && live.n > mine.n), many = (n, w) => n === 1 ? "one new thing" : `${n} ${w}`;
   // true means it got an answer. one at a time
-  function look() { looked = performance.now(); return asking = asking || get().then(q => { if (!mine) mine = q; live = q; ui(); return true; }, () => false).finally(() => { asking = null; }); }
+  function look() { looked = performance.now(); return asking = asking || get().then(q => { if (!mine) mine = q; live = q; ui(); if (late) seen(); return true; }, () => false).finally(() => { asking = null; }); }
   // a phone that was in your pocket finds out when you take it out
   const maybe = s => { if (!document.hidden && mine && performance.now() - looked > s * 1000) look(); };
   setInterval(() => { maybe(EVERY); if (ready() && told < live.n && S.state === "play" && !DEMO.on && !STRESS.on && !MAIN.busy()) { told = live.n; HUD.toast("there's an update. it's in the menu", 5); } }, 5000);
@@ -84,8 +84,7 @@ const UPDATE = (() => {
   const tap = (id, f) => $(id).addEventListener("click", e => { e.stopPropagation(); f(); });      // the whole title screen is a start button. these aren't
   tap("n-all", open); tap("n-get", go); tap("b-log", open); tap("b-update", go); tap("log-x", close);
   // you pressed start, so you've seen it
-  function seen() { if (mine && SAVE.seen !== mine.n) { SAVE.seen = mine.n; save(); } $("news").hidden = true; }
+  function seen() { late = !mine; if (mine && SAVE.seen !== mine.n) { SAVE.seen = mine.n; save(); } $("news").hidden = true; }
   hooks.ready.push(() => { if (waiting()) $("go").textContent = matchMedia("(pointer: coarse)").matches ? "updated. tap to keep going" : "updated. press anything to keep going"; });
-  look();      // right away, so it's the list that came with this copy
   return { get spot() { const q = waiting(); return q && [q.at.x, q.at.y]; }, look, maybe, resume, seen, key, go, keep, pack, get open() { return !log.hidden; }, get ready() { return ready(); }, get mine() { return mine; }, get waiting() { return !!waiting(); } };
 })();
