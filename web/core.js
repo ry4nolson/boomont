@@ -360,7 +360,8 @@ function* elevate(roads) {      // a second of work for a whole city, so it stop
   // anything that has to be up stays level for FLAT meters past where it has to be, then heads down. rounding off the top eats into that and not into the headroom
   let open = []; const lift = (k, v) => { if ((h.get(k) || 0) < v - 0.005) { h.set(k, v); open.push(k); } };
   const raise = (k, v) => { const far = new Map([[k, 0]]), q = [k]; lift(k, v); while (q.length) { const a = q.shift(), d = far.get(a); for (const [b, L] of adj.get(a) || []) { const e = d + L; if (e <= FLAT && e < (far.get(b) ?? 1e9) - 0.01) { far.set(b, e); lift(b, v); q.push(b); } } } };
-  const spread = () => { while (open.length) { const next = [], was = open; open = next; for (const k of was) for (const [o, L] of adj.get(k) || []) { const v = h.get(k) - L * GRADE; if (v > 0.05) lift(o, v); } } };
+  const steep = new Map(); for (const r of drive) if (r.steep) for (let i = 0; i < r.p.length; i += 2) steep.set(K(r.p[i], r.p[i + 1]), r.steep);      // a road that says how steep its ramps are, like the bridge on downleaux
+  const spread = () => { while (open.length) { const next = [], was = open; open = next; for (const k of was) for (const [o, L] of adj.get(k) || []) { const v = h.get(k) - L * Math.max(GRADE, Math.min(steep.get(k) || 0, steep.get(o) || 0)); if (v > 0.05) lift(o, v); } } };
   for (const r of drive) if (r.c <= 1) for (let i = 0; i < r.p.length; i += 2) raise(K(r.p[i], r.p[i + 1]), RISE);
   // stretches the map says stay up (up: 1, or how many meters). a town's streets go under those, and the town isn't here yet to ask
   for (const r of drive) if (r.up) for (let i = 0; i < r.p.length; i += 2) raise(K(r.p[i], r.p[i + 1]), r.up > 1 ? r.up : DECK);
