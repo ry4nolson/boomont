@@ -292,6 +292,7 @@ const GAME = (() => {
     if (p === player) { if (S.god) return; if (S.fed > 0) n *= 0.6; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
     if (p.alien) return ALIENS.hurt(p, n, dx, dy); if (p.safe) { const l = Math.hypot(dx, dy) || 1; p.spook = 5; p.fx = dx / l || 1; p.fy = dy / l; return SFX.scream(p); }      // some people you can't hurt. they just run
     if (p.picket) CROWBAR.scatter("that's not how a protest works. everybody left.");
+    if (p.league) LEAGUE.quit(p.league, p.x - dx, p.y - dy);
     if (p.brawl) BRAWL.scatter(p.brawl.b, "that's not how this works. everybody left.");      // a gun or a car. fists go through BRAWL.punch
     p.hp -= n; blood(p.x, p.y, p.z, Math.min(9, 3 + n / 10), dx, dy); if (p.cop && by === player) crime(0.5);
     if (p.hp <= 0) { p.down = 1; p.downT = 0; const l = Math.hypot(dx, dy); if (l > 0.5) p.a = Math.atan2(-dx, dy); p.x += dx * 0.07; p.y += dy * 0.07; R3.splat(p.x, p.y, rand(0.7, 1.2), p.z, 0.13, 0.006, 0.006, 0.8); fire("killed", p, by); if (by === player) { S.stats.hit++; crime(p.cop ? 1 : 0.55); if (Math.random() < 0.45) drop("cash", p.x + rand(-1, 1), p.y + rand(-1, 1), p.z, { n: 5 + Math.random() * 60 | 0 }); if (p.cop && Math.random() < 0.6) drop("gun", p.x + 0.8, p.y, p.z, { gun: "pistol" }); } }

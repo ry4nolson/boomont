@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- the people playing at the sports complex notice you now. punch one, pull a gun out and shoot, or drive at them, and they quit and run. give it a minute and somebody else walks up and takes the court.
 - paste a link to the character maker, or one to get a friend in your town, and it shows its own picture now instead of the regular one.
 
 ## december 29, 2026
