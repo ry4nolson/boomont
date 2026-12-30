@@ -119,7 +119,7 @@ const HUD = (() => {
     if (GAME.S.stars) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineWidth = 6 * d; ctx.strokeStyle = GAME.S.unseen > 1 ? "rgba(255,255,255,.35)" : fl ? "rgba(255,60,50,.8)" : "rgba(70,110,255,.8)"; ctx.strokeRect(0, 0, w, h); }
   }
   const view = { s: 1, x: 0, y: 0 };
-  function openMap(o) { bigOpen = o; hide("bigmap", !o); if (!o && near.c) { near.c.width = near.c.height = 0; near.c = null; near.k = 0; } if (o) { keys.up = keys.down = keys.left = keys.right = false;      // still holding the gas shouldn't slide the map
+  function openMap(o) { if (!o !== !bigOpen && GAME.S.state !== "pause") SFX.pause(o); bigOpen = o; hide("bigmap", !o); if (!o && near.c) { near.c.width = near.c.height = 0; near.c = null; near.k = 0; } if (o) { keys.up = keys.down = keys.left = keys.right = false;      // still holding the gas shouldn't slide the map
     const c = id("bigc"); c.width = innerWidth * Math.min(2, devicePixelRatio || 1); c.height = innerHeight * Math.min(2, devicePixelRatio || 1); view.s = Math.max(0.05, innerHeight / 5200); view.x = car.x; view.y = car.y; pick = waypoint; spots(); drawBig(); } }
   // jumping. tap a spot, or line it up under the cross with the sticks. saved spots live on this phone or computer and nowhere else
   let pick = null; const streetAt = (x, y) => { const n = nearestRoad(x, y, 60, true); return n ? roadName(MAP.names[n.s.r.n]) : "the middle of nowhere"; };
