@@ -905,7 +905,7 @@ const WORLD = (() => {
   function near3(x, y) {
     const [far, sh] = NEAR[level], high_ = Math.max(0, U.uCam.value.y - 12), H = CH / 2; todo = [];
     for (const c of up) { let least = 1e9; for (let q = 0; q < 4; q++) { const x0 = c.i * CH + q % 2 * H, y0 = c.j * CH + (q >> 1) * H, d = Math.hypot(Math.max(x0 - x, x - x0 - H, 0), Math.max(y0 - y, y - y0 - H, 0), high_), m = c.close[q]; least = Math.min(least, d);
-      if (!m) { if (c.notes[q].length && d < far + 25) todo.push([d, c, q]); } else if (d > far + 60) { scene.remove(m); m.geometry.dispose(); c.close[q] = null; } else { m.visible = d < far; m.castShadow = d < sh; } } if (c.fine) c.fine.castShadow = least < Math.max(sh, 40); }
+      if (!m) { if (c.notes[q].length && d < far + 25) todo.push([d, c, q]); } else if (d > far + 60) { scene.remove(m); m.geometry.dispose(); c.close[q] = null; } else { m.visible = d < far; m.castShadow = d < sh; } } if (c.fine) c.fine.castShadow = least < Math.max(sh, 40); for (const m of c.meshes) if (m.name === "kit" || m.name === "concrete") m.castShadow = level < 4 || m.name === "concrete" && c.meshes.some(q => q.name === "concreteUp"); }      // on the lowest level a dot of shadow is 37 cm, so trim and curbs don't leave one you'd see, and they're over a third of the shapes in there. a block with a bridge keeps its concrete
     todo.sort((a, b) => a[0] - b[0]);
   }
   function dress(late) {

@@ -137,7 +137,7 @@ const STRESS = (() => {
   }
 
   // ---------------------------------------------------------------- the movie
-  const MOV = "movie", JAM = [171, 280], RUSH = [[24, 24], ...CROWD.slice(0, 4)];      // downtown packs a lot more road into the picture than the lab's corner does, so it starts with fewer cars. and it stops at 180, nobody ever sees that many. a good ipad kept going to 270 and its graphics quit
+  const MOV = "movie", JAM = [171, 280], RUSH = [[24, 24], ...CROWD.slice(0, 4)];      // downtown packs a lot more road into the picture than the lab's corner does, so it starts with fewer cars. and it stops at 180, nobody ever sees that many. a good phone kept going to 270 and its graphics quit
   async function show_() {
     const css = document.createElement("style"); css.textContent = `#hud { visibility: hidden; } .mv { position: fixed; z-index: 8; pointer-events: none; } .mvb { left: 0; right: 0; height: 7vh; background: #000; }
       #mvt { left: 5vw; bottom: calc(7vh + 18px); text-shadow: 0 2px 14px rgba(0,0,0,.7); opacity: 0; transition: opacity .8s; } #mvt b { display: block; font-size: clamp(34px, 7vw, 68px); line-height: 1; font-style: italic; font-weight: 800; } #mvt span { font-size: clamp(17px, 2.6vw, 25px); }

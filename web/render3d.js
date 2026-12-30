@@ -477,12 +477,12 @@ const R3 = (() => {
     for (const f of hooks.frame) f(dt, night, inLM);
     FLOOD.draw(renderer, scene, dt, focus, cx, cy, lerp(top, 70, lo), sun, hemi, quality.px > 0.75 ? 384 : 256);
     stepParticles(dt);
-    for (const [P, n] of [[pA, pnA], [pB, pnB], [pC, pnC]]) { P.g.instanceCount = Math.min(PMAX, n); P.p.needsUpdate = P.c.needsUpdate = P.k.needsUpdate = true; }
+    for (const [P, n] of [[pA, pnA], [pB, pnB], [pC, pnC]]) { const k = P.g.instanceCount = Math.min(PMAX, n); if (k) for (const b of [P.p, P.c, P.k]) { b.updateRange.count = k * b.itemSize; b.needsUpdate = true; } }      // only as many as there are. it used to send all 1700 every frame, most of them empty
     pB.m.uniforms.uPxH.value = camera.projectionMatrix.elements[5] * renderer.domElement.height / 2; pA.m.uniforms.uAmb.value.setRGB(...d[3]).multiplyScalar(0.5 + d[2] * 0.12);
     // only send the new skid marks, not all 2600. if the last batch never went out, send that too
     dTop = Math.max(dTop, dHi); dg.setDrawRange(0, dTop * 6);
     if (dHi) { for (const [b, n] of [[dp, 18], [dc, 24]]) { const u = b.updateRange, w = u.count > 0, lo = w ? Math.min(u.offset, dLo * n) : dLo * n, hi = Math.max(w ? u.offset + u.count : 0, dHi * n); u.offset = lo; u.count = hi - lo; b.needsUpdate = true; } dLo = DMAX; dHi = 0; }
-    lmMesh.geometry.instanceCount = ln; lPos.needsUpdate = lCol.needsUpdate = lDir.needsUpdate = lCut.needsUpdate = true;
+    lmMesh.geometry.instanceCount = ln; if (ln) for (const b of [lPos, lCol, lDir, lCut]) { b.updateRange.count = ln * b.itemSize; b.needsUpdate = true; }
     rainMesh.visible = env.rain > 0.02; rainMesh.material.uniforms.uA.value = env.rain * (far ? 0.5 : 0.75); rainMesh.material.uniforms.uF.value.set(far ? camera.position.x : cx, 0, far ? camera.position.z : cy, far ? 60 : span * 1.8);
 
     heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset();
