@@ -146,6 +146,11 @@ roughnessFactor = clamp(.22 + .26 * id + .3 * dirt * streak + .3 * seam, .1, 1.)
   function call() {
     if (!hull || !on) return "they're not picking up. try again in a second"; if (MISSIONS.cur) return "finish the job first"; if (S.dead || S.busted || S.up) return "hang on a second"; if (ship && ship.mode !== "sit" && ship.mode !== "out" && D(ship, car) < 200) return "they're already here"; for (const p of [...crew]) if (!p.down) { people.splice(people.indexOf(p), 1); crew.splice(crew.indexOf(p), 1); } asked = true; arrive(); return "";
   }
+  // somebody who's never played: a few seconds in, it comes and takes a car right in front of them, day or night, before anybody's asked them for anything.
+  // it's a car that's already on the road if there's a good one, or the one we left at the curb for it. it doesn't look at you and it doesn't stay
+  let hi = 0, bait = null; const good = v => v && v !== car && cars.includes(v) && !v.float && front(v) && D(v, car) > 12 && D(v, car) < 75;
+  function leave_() { const [x, y] = fwd(car.a); for (const d of [42, 52, 34, 62]) { const q = snapToRoad(car.x + x * d, car.y + y * d, 40, 6), w = (q.r ? q.r.w / 2 : 3) - 0.9, p = { x: q.x + Math.cos(q.a) * w, y: q.y + Math.sin(q.a) * w }; if ((q.z || 0) > 1 || (p.x - car.x) * x + (p.y - car.y) * y < 20 || cars.some(v => D(v, p) < 7)) continue; cars.push(bait = makeVehicle("sedan", p.x, p.y, q.a, { lock: 0 })); return; } }
+  function hello(dt) { if (S.rookie && hi >= 0 && !busy()) { if (!hi) leave_(); if ((hi += dt) > 2.5) { hi = -1; if (!ship && !S.up) { arrive(); Object.assign(ship, { hello: 1, takes: 4 }); } } } }
   function arrive() {
     const a = car.a + rand(-0.5, 0.5), [x, y] = fwd(a); ship = { mode: "in", x: car.x + x * 230, y: car.y + y * 230, z: 95, vx: 0, vy: 0, vz: 0, a: 0, spin: 0, beam: 0, tilt: 0, roll: 0, gz: 0, t: 0, takes: 2 + (Math.random() * 3 | 0), had: null, held: [], loud: 1, over: 0 }; came++;
   }
@@ -165,19 +170,19 @@ roughnessFactor = clamp(.22 + .26 * id + .3 * dirt * streak + .3 * seam, .1, 1.)
 
   function step(dt) {
     const s = ship; s.t += dt; s.gz = 0; const night = dark(), quit = () => { s.mode = "out"; s.t = 0; s.tgt = null; };
-    if (busy() && s.mode !== "out" && !S.up) { if (s.tgt && s.tgt.float) letGo(s.tgt); quit(); }
-    if (s.mode !== "in") s.over = still() && !S.stars ? (s.over || 0) + dt : Math.max(0, (s.over || 0) - dt * 3);
+    if (s.hello && s.mode !== "out") { s.all = (s.all || 0) + dt; s.over = 0; if (s.all > 16 && !(s.tgt && s.tgt.float)) quit(); } if (busy() && s.mode !== "out" && !S.up) { if (s.tgt && s.tgt.float) letGo(s.tgt); quit(); }
+    if (s.mode !== "in" && !s.hello) s.over = still() && !S.stars ? (s.over || 0) + dt : Math.max(0, (s.over || 0) - dt * 3);
     const glowTo = b => { s.beam += (b - s.beam) * ease(dt, b > s.beam ? 3.5 : 6); };
     if (s.mode === "in") {
       const [x, y] = ahead(), lead = clamp(Math.hypot(car.vx, car.vy) * 1.1, 0, 26) + out(); glowTo(0); if (fly(s, car.x + x * lead, car.y + y * lead, high(), 95, dt) < 9 || s.t > 9) { s.mode = "hunt"; s.t = 0; if (came === 1 || asked) say(["that's not a helicopter", "that's not the news", "what in the world is that"]); asked = false; }
     } else if (s.mode === "hunt") {
       // sit still out in the open and you're the most interesting thing around
       glowTo(0.0); const [x, y] = ahead(), v = Math.hypot(car.vx, car.vy), l = out() + v * 0.9; fly(s, car.x + x * l, car.y + y * l, high(), 42, dt);
-      if (s.over > 3.5 && !s.you) { s.mode = "you"; s.t = 0; s.on = 0; HUD.toast("they're looking at you", 2.2); } else if (s.t > 1.6 && s.takes > 0) { s.t = 0.6; if (S.stars || Math.random() < 0.8 || s.party) { s.tgt = want(); if (s.tgt) { s.mode = "take"; s.t = 0; s.takes--; } } else party(s); } if (s.t > 9 && !s.over || s.takes <= 0 && s.t > 4 && !s.over && !crew.some(p => p.job1)) quit(); if (D(s, car) > 260) quit();
+      if (s.over > 3.5 && !s.you) { s.mode = "you"; s.t = 0; s.on = 0; HUD.toast("they're looking at you", 2.2); } else if (s.hello) { if (s.t > 0.3 && s.takes > 0) { s.t = 0; s.tgt = good(bait) ? bait : want(); if (s.tgt) { s.mode = "take"; s.takes--; } } } else if (s.t > 1.6 && s.takes > 0) { s.t = 0.6; if (S.stars || Math.random() < 0.8 || s.party) { s.tgt = want(); if (s.tgt) { s.mode = "take"; s.t = 0; s.takes--; } } else party(s); } if (s.t > 9 && !s.over || s.takes <= 0 && s.t > 4 && !s.over && !crew.some(p => p.job1)) quit(); if (D(s, car) > 260) quit();
     } else if (s.mode === "take") {
       const o = s.tgt, l = o.isPed ? people : cars; if (!l.includes(o) || o === car || o.down || o.dead) { s.tgt = null; s.mode = "hunt"; s.t = 0; return; } o.floor ??= o.z || 0;
       if (!o.float) { const d = fly(s, o.x + (o.vx || Math.sin(o.a) * (o.v || 0)) * 0.42, o.y + (o.vy || -Math.cos(o.a) * (o.v || 0)) * 0.42, high(), 40, dt); glowTo(d < 9 ? 1 : 0); s.on = D(s, o) < 2.6 ? (s.on || 0) + dt : 0; if (s.on > 0.55) { s.gz = 0; grab(o); s.on = 0; } else if (s.t > 11 || D(o, car) > 110) { s.mode = "hunt"; s.t = 0; s.tgt = null; } }
-      else { glowTo(1); fly(s, s.x, s.y, high(), 5, dt); if (rise(o, s, dt)) { hide(o); s.tgt = null; s.t = 0; s.had = o; if (o.was && o.was.cop) { say(COP); s.mode = "hunt"; } else if (Math.random() < 0.55) { s.mode = "look"; s.hold = rand(2.2, 4); } else { say(o.isPed ? WHO : TOOK.map(t => t.replace("{car}", o.spec.name))); s.mode = "hunt"; } } }
+      else { glowTo(1); fly(s, s.x, s.y, high(), 5, dt); if (rise(o, s, dt)) { hide(o); s.tgt = null; s.t = 0; s.had = o; if (s.hello) { say(o.isPed ? WHO : TOOK.map(t => t.replace("{car}", o.spec.name))); quit(); } else if (o.was && o.was.cop) { say(COP); s.mode = "hunt"; } else if (Math.random() < 0.55) { s.mode = "look"; s.hold = rand(2.2, 4); } else { say(o.isPed ? WHO : TOOK.map(t => t.replace("{car}", o.spec.name))); s.mode = "hunt"; } } }
     } else if (s.mode === "look") {      // going over it up there. then out it comes
       glowTo(0); const o = s.had, q = s.at || (s.at = (() => { for (let i = 0; i < 12; i++) { const a = rand(0, TAU), r = snapToRoad(car.x + Math.cos(a) * 22, car.y + Math.sin(a) * 22, 60, 6); if (!buildingAt(r.x, r.y) && (r.z || 0) < 0.5 && !sinksAt(r.x, r.y, 0) && D(r, car) > 9) return r; } return null; })()); if (!q) { s.mode = "hunt"; s.at = null; s.t = 0; return; }
       const d = fly(s, q.x, q.y, 11, 30, dt); if (s.t > s.hold && d < 2.5) { if (NPC.near(s.x, s.y, 7).some(c => c === car || c === player)) { s.at = null; return; } Object.assign(o, { x: s.x, y: s.y, z: o.isPed ? 0 : s.z - 2.4, a: o.isPed ? o.a : q.a, vx: 0, vy: 0, pitch: 0, roll: 0 }); (o.isPed ? people : cars).push(o); letGo(o); if (!o.isPed) o.vz = -1; say(o.isPed ? BACKP : BACK); s.at = null; s.mode = "hunt"; s.t = 0; }
@@ -221,7 +226,7 @@ roughnessFactor = clamp(.22 + .26 * id + .3 * dirt * streak + .3 * seam, .1, 1.)
 
   // ---------------------------------------------------------------- when
   hooks.step.push(dt => {
-    if (S.soft > 0 && !S.up && (S.soft -= dt) <= 0) S.god = false; talk -= dt; if (!hull) return;
+    if (S.soft > 0 && !S.up && (S.soft -= dt) <= 0) S.god = false; talk -= dt; if (!hull) return; hello(dt);
     for (const v of cars) if (v.zap > 0) { v.zap -= dt; if (v === car && Math.random() < dt * 5) R3.puff({ x: v.x + rand(-0.9, 0.9), y: v.y + rand(-0.9, 0.9), z: v.z + rand(0.4, 1.2), vx: v.vx * 0.8, vy: v.vy * 0.8, vz: 0.6, life: 0.4, size: 0.07, grow: 0, r: 0.6, g: 2.2, b: 1.5, a: 1, add: 1 }); if (v.zap <= 0) { v.boost = v.shine > 0 ? 1.18 : 1; if (v === car) HUD.toast("whatever they did to the car wore off"); } }
     if (S.up && (!ship || S.dead)) { free(false); } if (ship) step(dt); for (const p of [...crew]) step1(p, dt);
     if ((slow -= dt) > 0) return; slow = 1; mingle(); if (busy() || !on) return; const night = dark(); if (!night) sat = false;

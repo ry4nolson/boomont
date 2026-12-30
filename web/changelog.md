@@ -6,6 +6,12 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- new people start behind the car now, and play's a real button. yours stays however you had it. the view button still goes to straight down.
+- first time playing, something shows up and takes a car right in front of you. somebody calls with a job a few seconds after that.
+- miss a call about a job and there's a "missed call" you can tap to get it back. t or d-pad up works any time. say yes while you're still rolling and it holds on till you stop, and you can say yes while you're swimming.
+- on a phone the radio doesn't cover up the button when somebody calls with a job.
+- porch gator's closer, you start in the truck, and it's pointed at the gator. six other jobs started you out facing the wrong way too. fixed.
+- looking straight down, the next turn sign doesn't sit on top of your car anymore.
 - opening the map doesn't leave your engine stuck on one note anymore. everything goes quiet till you close it, same as the pause menu.
 - you can play all of it at the sports complex now. one on one on the middle basketball court, three people to beat, pickleball with a partner, first to 7, and ten pitches at home plate on the softball field. stand where it says and you're in. win at pickleball or get 20 at the plate and it's $49.
 - the bridge on downleaux is twice as tall and a lot shorter, so it's steep now. hit it fast enough heading north and you'll catch air. the stores jammed up against the side of it are storage units now.

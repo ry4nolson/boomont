@@ -53,7 +53,9 @@
     <div id="span" role="group" aria-label="how far back"><button data-n="7">7 days</button><button data-n="30">30 days</button><button data-n="9999">all of it</button></div>
     <h2>people a day</h2><p class="say" id="d-say"></p><div class="cols" id="d-cols"></div><p class="ends" id="d-ends"></p>
     <h2>what time they start</h2><p class="say" id="h-say"></p><div class="cols" id="h-cols"></div><p class="ends"><span>midnight</span><span>noon</span><span>11 pm</span></p>
-    <h2>how long they stick around</h2><p class="dim">out of everybody who opened it</p><div class="rows" id="stay"></div>
+    <h2>how long they stick around</h2><p class="dim" id="s-say"></p><div class="rows" id="stay"></div>
+    <h2>how long it took to load</h2><p class="dim">out of everybody who made it to the title</p><div class="rows" id="wait-t"></div>
+    <h2>how far new people get</h2><p class="dim">out of everybody who's never played, the first time they get in</p><div class="rows" id="fresh"></div>
     <h2>what they're on</h2><div class="rows" id="on"></div>
     <h2>games in the game</h2><p class="dim" id="g-say"></p><div class="wide"><table id="games"></table></div>
     <h2>missions</h2><p class="dim" id="j-none"></p><div class="wide"><table id="jobs"></table></div>
@@ -88,7 +90,11 @@
     $("tiles").replaceChildren(...[[n(t.new || 0), "never played before"], [n(t.play || 0), t.play === 1 ? "game started" : "games started"], [time(t.sec || 0), "played, all together"], [t.play ? time((t.sec || 0) / t.play) : "0 min", "for the average game"]].map(([a, b]) => el("div", null, el("b", a), el("span", b))));
     cols("d-cols", "d-say", l.map(d => ({ v: d.people || 0, a: date(d.day, { weekday: "short", month: "short", day: "numeric" }), b: `${many(d.people || 0, "person", "people")}, ${n(d.new || 0)} new, ${time(d.sec || 0)} played` })), l.length - 1); $("d-ends").replaceChildren(...(l.length > 1 ? [el("span", date(l[0].day)), el("span", "today")] : [el("span", "today")]));
     const hs = Array.from({ length: 24 }, (_, h) => sum(l, "h" + h)); cols("h-cols", "h-say", hs.map((v, h) => ({ v, a: hour(h), b: many(v, "game started", "games started") })), hs.indexOf(Math.max(...hs)));
-    rows("stay", [["opened the game", "open"], ["pressed start", "play"], ["played a minute", "m1"], ["5 minutes", "m5"], ["15 minutes", "m15"], ["half an hour", "m30"], ["an hour", "m60"]].map(([w, k]) => [w, sum(l, k)]), sum(l, "open"));
+    const since = days.find(d => d.page), S0 = since && l[0].day >= since.day ? [["showed up", "page"], ["saw the title", "open"], ["hit play", "start"], ["picked somebody and got in", "play"]] : [["saw the title", "open"], ["got in the game", "play"]];
+    $("s-say").textContent = since ? S0.length > 2 ? "out of everybody who showed up" : `out of everybody who saw the title. who showed up and left before that is only counted since ${date(since.day)}` : "out of everybody who saw the title";      // mixing days from before it was counted would make the first two lines a lie
+    rows("wait-t", [["under 5 seconds", "w5"], ["5 to 15", "w15"], ["15 to 30", "w30"], ["30 to a minute", "w60"], ["longer", "w99"]].map(([w, k]) => [w, sum(l, k)]), ["w5", "w15", "w30", "w60", "w99"].reduce((a, k) => a + sum(l, k), 0));
+    rows("fresh", [["got in the game", "n.play"], ["went somewhere", "n.move"], ["got the first call", "n.call"], ["took a job", "n.job"], ["got the gator", "n.gator"], ["changed the view", "n.cam"]].map(([w, k]) => [w, sum(l, k)]), sum(l, "n.play"));
+    rows("stay", [...S0, ["played a minute", "m1"], ["5 minutes", "m5"], ["15 minutes", "m15"], ["half an hour", "m30"], ["an hour", "m60"]].map(([w, k]) => [w, sum(l, k)]), sum(l, S0[0][1]));
     rows("on", [["phones", "phone"], ["computers", "computer"], ["tablets", "tablet"]].map(([w, k]) => [w, sum(l, k)]), sum(l, "phone") + sum(l, "computer") + sum(l, "tablet"));
     const ids = [...new Set(l.flatMap(d => Object.keys(d)).map(k => (/^j\.(.+)\.go$/.exec(k) || [])[1]).filter(Boolean))], jobs = ids.map(i => { const [go, won, lost, quit] = ["go", "won", "lost", "quit"].map(w => sum(l, `j.${i}.${w}`)); return [names[i] || i, go, won, lost, quit, Math.max(0, go - won - lost - quit)]; }).sort((a, b) => b[1] - a[1]);
     $("j-none").textContent = jobs.length ? "every try counts, so starting over is another one. \"left\" means they closed the game in the middle of it." : "nobody's taken one yet."; if (jobs.length) table("jobs", ["", "tries", "beat it", "blew it", "quit", "left"], jobs); else $("jobs").replaceChildren();

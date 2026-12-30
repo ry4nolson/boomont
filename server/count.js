@@ -3,7 +3,7 @@
 // web/count.js and site/count.js send them, web/numbers.html shows them. README "counting".
 import { DurableObject } from "cloudflare:workers";
 
-const OK = /^(open|play|people|new|sec|m(1|5|15|30|60)|phone|tablet|computer|site|map|tap|j\.[a-z0-9]{1,12}\.(go|won|lost|quit)|g\.[a-z0-9]{1,12}\.(who|go|won|lost|quit))$/;      // everything that gets counted. the readme says what each one is
+const OK = /^(page|open|w(5|15|30|60|99)|start|n\.(play|move|call|job|gator|cam)|play|people|new|sec|m(1|5|15|30|60)|phone|tablet|computer|site|map|tap|j\.[a-z0-9]{1,12}\.(go|won|lost|quit)|g\.[a-z0-9]{1,12}\.(who|go|won|lost|quit))$/;      // everything that gets counted. the readme says what each one is
 const FROM = /^https:\/\/(play\.|www\.)?boomont\.com$|^https:\/\/boomont\.(beard\.workers\.dev|netlify\.app)$/, BIG = 2000, KEYS = 300, RATE = 600, SPAN = 600e3;      // a whole phone company can come from one address, so the limit's high
 // the numbers page needs a key. this is a scrambled copy, you can't get the key back out of it. to change it: make up a long random one, put its sha-256 here
 const LOCK = "18a9d36f083bb2139c2823b119869e06f8f21b9d5cb39e4fe46aad95c17e38ad";

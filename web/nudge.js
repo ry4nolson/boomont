@@ -1,28 +1,29 @@
 // pushes you at the jobs one at a time, and throws you a party when you've done them all.
 // drive around long enough and somebody needs something: a line on the screen and a button that puts you right on the job. t, d-pad up, or tap it.
-// ignore it and it goes away and waits longer before it asks again. nothing's locked, and driving around forever is still fine.
+// miss it and there's a little "missed call" for a minute and a half that gets it back, and t or d-pad up gets it back any time after that. either one only rings again, it never starts the job.
+// ignore it and it waits longer before it asks again. nothing's locked, and driving around forever is still fine.
 // who's asking is `call` on each mission in missions.js. the order is the order they're in over there.
 "use strict";
 const NUDGE = (() => {
-  const S = GAME.S, FIRST = 45, UP = 25, MOST = 600; let quiet = 0, due = 0, up = 0, no = 0, had = -1, ready = 0, show = null; const flops = {};
+  const S = GAME.S, FIRST = 45, ROOKIE = 16, UP = 25, MISSED = 90, MOST = 600; let quiet = 0, due = 0, up = 0, no = 0, had = -1, ready = 0, show = null, miss = 0, rang = false; const flops = {};
   const left = () => MISSIONS.list.filter(d => !SAVE.done[d.id]), done = () => MISSIONS.list.length - left().length, all = () => MISSIONS.list.length > 0 && !left().length;
   // the first one you haven't done. blow the same one three times and somebody else calls first
   const next = () => { const l = left().filter(d => !MISSIONS.shut(d)); return l.find(d => !(flops[d.id] > 2)) || l[0] || null; };
   const clear = () => S.state === "play" && !DEMO.on && !STRESS.on && !TOWNS.start && !MISSIONS.cur && !MISSIONS.again() && !MAIN.busy() && !HOOPS.on && !RANGE.on && !BOOTH.on && !POOL.on && !BRAWL.near && !CROWBAR.job && !GAME.shop;
 
   function offer(won) {
-    const d = next(); if (!d) return; up = UP; SFX.tick(); HUD.toast(`${won ? `${done()} down, ${left().length} to go. ` : ""}${d.call}${SAVE.crime ? "" : " cops come with the job."}`, 7);
+    const d = next(); if (!d) return; const one = S.rookie && !rang; rang = true; up = UP; miss = 0; SFX.tick(); COUNT.mark("call"); HUD.toast(`${won ? `${done()} down, ${left().length} to go. ` : ""}${d.call}${one ? ` first of ${left().length} jobs.` : ""}${SAVE.crime ? "" : " cops come with the job."}`, 7);
     // no line on the road. that's only for places you picked yourself, or it looks like the job already started
   }
   function rest(s) { up = quiet = 0; due = s; }
   // straight there and straight into it
-  function go(d = next()) { const why = MAIN.busy(); if (!d) return false; if (why) { HUD.toast(why); return true; } no = 0; rest(60); if (!SAVE.crime) MAIN.setCrime(true); MISSIONS.take(d); return true; }
+  function go(d = next()) { const why = MAIN.busy(); if (!d) return false; if (why) { HUD.toast(why); return true; } const was = SAVE.crime; if (!was) MAIN.setCrime(true); if (!MISSIONS.take(d)) { if (!was) MAIN.setCrime(false); HUD.toast("hang on a second"); return true; } no = miss = 0; rest(60); HUD.hush(); return true; }      // halfway in a door or something. it stays up so you can hit it again
 
   hooks.step.push(dt => {
-    if (show) return party(dt); if (!due) due = FIRST; if (had < 0) had = done(); if (!clear()) { if (MISSIONS.cur) up = 0; ready = 0; return; }
+    if (show) return party(dt); if (!due) due = FIRST; if (had < 0) had = done(); if (!clear()) { if (MISSIONS.cur) up = miss = 0; ready = 0; return; }
     if (all()) { if (!(SAVE.won >= MISSIONS.list.length) && (ready += dt) > 1.5) win(); return; }
     if (done() > had) { had = done(); no = 0; rest(1e9); return offer(true); }      // just finished one. the next one's already calling
-    if (up > 0) { if ((up -= dt) <= 0) rest(Math.min(MOST, 180 * ++no)); } else if (!POPS.few() && (quiet += dt) > due) offer();      // fewer popups means nobody calls. the jobs are still on the map and in the menu
+    miss -= dt; if (up > 0) { if ((up -= dt) <= 0) { rest(Math.min(MOST, 180 * ++no)); miss = MISSED; } } else if (!POPS.few() && (quiet += dt) > (S.rookie && !rang ? Math.min(due, ROOKIE) : due)) offer();      // fewer popups means nobody calls. the jobs are still on the map and in the menu
   });
 
   // ---------------------------------------------------------------- you win
@@ -77,5 +78,7 @@ const NUDGE = (() => {
   $("b-end").onclick = () => { MAIN.pause(false); const why = MAIN.busy(); if (why) HUD.toast(why); else win(); };
   function title() { if (SAVE.won) $("t-say").textContent = "you won. it's still your town. go drive around."; }
   hooks.ready.push(title);
-  return { next, go, win, over, key, menu, get word() { return word(); }, flop(d) { flops[d.id] = (flops[d.id] || 0) + 1; }, soon(s) { if (!up) rest(s); }, take() { return up > 0 ? go() : false; }, get on() { return !!show; }, get line() { const d = up > 0 && clear() ? next() : null; return d ? "take the job: " + d.name : ""; } };
+  return { next, go, win, over, key, menu, get word() { return word(); }, flop(d) { flops[d.id] = (flops[d.id] || 0) + 1; }, soon(s) { if (!up) rest(s); }, take() { return up > 0 ? go() : false; },
+    // ring again. and don't hang up on somebody who said yes and is still slowing down
+    back() { if (up > 0 || !clear() || !next()) return false; quiet = 0; offer(); return true; }, hold() { if (up > 0) up = UP; }, get missed() { return miss > 0 && !(up > 0) && clear() ? next() : null; }, get on() { return !!show; }, get line() { const d = up > 0 && clear() ? next() : null; return d ? "take the job: " + d.name : ""; } };
 })();

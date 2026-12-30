@@ -11,7 +11,8 @@ const POPS = (() => {
   // ---------------------------------------------------------------- which one
   // whatever you just did beats a post, and a post beats the radio. a new instruction gets read before anybody else talks
   function choose() {
-    const l = IDS.filter(n => up(n) && full(E[n]) && !(n === "scan" && (few() || shut > 0))); if (!l.length) return []; if (l.includes("again") && MISSIONS.here && l[0] !== "toast") return ["again"];      // parked on a job, so the question beats the radio
+    const l = IDS.filter(n => up(n) && full(E[n]) && !(n === "scan" && (few() || shut > 0))); if (!l.length) return []; const miss = E.again.classList.contains("miss"); if (miss && l.includes("again") && l.some(n => /toast|post|hint|obj/.test(n))) l.splice(l.indexOf("again"), 1);      // a missed call waits for everything but the radio
+    if (l.includes("again") && (miss || MISSIONS.here || NUDGE.line) && l[0] !== "toast") return ["again"];      // parked on a job or somebody's calling, so the question beats the radio. it used to sit behind it till the call ran out
    
     if (l.includes("obj") && fresh > 0 && l[0] !== "toast") return ["obj"]; if (MISSIONS.cur && l[0] !== "obj" && l.includes("obj")) return [l[0], "obj"]; return [l[0]];
   }
