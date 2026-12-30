@@ -6,31 +6,14 @@
   # the two match on a first build or a manual redeploy, and those should always go through
   ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site netlify.toml"
 
-# a link to a friend's town. the game's server gives /friend, /make and /watch their own preview for facebook and texts (server/cards.js)
+# /play, /make and /watch are pages (site/play.html and so on) that send you to the game. they can't be redirects, facebook won't show a preview for those. README "link previews"
+# a link to a friend's town is /play?with=code, and that one gets friend.html
 [[redirects]]
   from = "/play"
   query = { with = ":with" }
-  to = "https://play.boomont.com/friend?with=:with"
-  status = 302
-
-# where the play buttons go. this file is the only place on the site the game's address lives.
-# netlify passes along whatever's after the ?
-[[redirects]]
-  from = "/play"
-  to = "https://play.boomont.com/"
-  status = 302
-
-# make your own person and play as them (web/make.js)
-[[redirects]]
-  from = "/make"
-  to = "https://play.boomont.com/make"
-  status = 302
-
-# the demo that plays itself
-[[redirects]]
-  from = "/watch"
-  to = "https://play.boomont.com/watch"
-  status = 302
+  to = "/friend.html"
+  status = 200
+  force = true
 
 # the map on /map/. github redraws it after every update to the game and leaves it on the branch called map (.github/workflows/map.yml).
 # it's handed out from here, so the site never has to be rebuilt for it. if this doesn't answer, the page uses site/map/map.json
