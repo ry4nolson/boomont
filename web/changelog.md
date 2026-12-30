@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 29, 2026
 
+- there's a bridge on downleaux now, the one over the train tracks. it's split four lanes all the way down to a light at college, and it doesn't run into washyursister anymore. marceline goes under it, right next to the tracks. power lines quit hanging across bridges too.
 - picking a race when you make your character doesn't leave a line around their neck anymore. dyed shirts lost the white slivers in the seams, and long hair quit showing scalp at the front.
 - the first plumber's crack supply, out on the feeder, is the showroom now. there's toilets on both sides of the walk, two whole bathrooms with no house around them, a pile of appliances, and one toilet that's almost thirty feet tall. it's plumbed, so if you knock it over you're getting wet.
 - all the hair's been redone when you make your own character. every haircut's made out of real locks now, with some shine to it and a hairline that doesn't look cut out with scissors.

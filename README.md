@@ -1341,6 +1341,18 @@ mlk used to be the one that ducked. `python3 tools/dip.py` flips it like the rea
 
 picture: `plans/college-under-mlk.jpg`.
 
+### the bridge on downleaux
+
+the tracks go under downleaux. the map had it down as a bridge the whole time, but when the city got squeezed it landed flat, with crossing arms on it. `python3 tools/downleaux.py` fixes that on map.json. it runs after everything else, then ties.py and squeeze.py.
+
+- two halves, two lanes each, `HALF` meters off the middle, from up by felon all the way to a light at college. it quits there. it used to turn into washyursister and run on down to 23rd and me, and that piece is gone.
+- the part over the tracks is marked `up`, so it's 6.6 m up and the ramps work themselves out. no road crosses the tracks there anymore, so there's no arms either.
+- marceline hooked onto the middle of it. now it goes under, next to the tracks, and comes out in the storage lot on the other side.
+- two more tracks quit right before the bridge. they go under it too and get on the main one. trains only run on the main one.
+- power lines don't get strung across a bridge (`overBridge` in world.js), here or anywhere else.
+
+![the bridge on downleaux](plans/downleaux.jpg)
+
 ### roads that just end
 
 `python3 tools/ends.py` is why they don't anymore. it runs on map.json after college.py, then run ties.py. mlk goes down to cardinal and gets on and off there, and up north it's both ways. four downtown streets cross the tracks. streets that quit a block short meet the next one. "edge of town road" and "end of the world road" tie the big roads together where the map stops, and the interstate has a place to turn around at each end. it prints whatever still ends. eleven streets in town do, and they're cul-de-sacs or the joke's that they end (no outlet, breaking bend).
