@@ -210,14 +210,14 @@ const MISSIONS = (() => {
           scene([[0.4, "you: it got all over the cops. what is this stuff?", 2.8], [3.4, "boss: it's for tomorrow. 8 am. i'm 45 now.", 3], [6.6, "you: the pickup at the colonoscopy was for a colonoscopy?", 3], [9.8, "boss: a gallon of it. tonight. pray for me.", 3]], 12.8)];
       }, end: "he's fine. if you're 45, go get yours. that part's not a joke." },
     { id: "dues", letter: "u", name: "past due", call: "the hoa took over the basketball court.", tale: "the hoa took over the court at raunchy park. nobody plays without a form.", pay: 1600,
-      at: () => road({ x: -2617, y: HOOPS.C.y + 64 }),
+      at: () => road({ x: -2526, y: -330 }),
       // three games, one for each officer (hoops.js), then they call a vote and you leave in the president's car
       run(m) {
-        const c = Object.assign({ z: 0 }, HOOPS.C), out = road({ x: -2560, y: -1105 }), ride = spawnCar("suv", curbSpot({ x: -2617, y: c.y - 12 }, 3, out), { color: 0x23262c }); m.res = 0; HOOPS.gather(); S.lockHeat = 1;
+        const c = Object.assign({ z: 0 }, HOOPS.C), out = road({ x: -2312, y: -830 }), ride = spawnCar("suv", curbSpot({ x: -2348, y: -304 }, 3, out), { color: 0x23262c }); m.res = 0; HOOPS.gather(); S.lockHeat = 1;
         const beat = (i, text) => save({ text, target: () => null, enter: () => { m.res = 0; HOOPS.start(i, r => { m.res = r; }); }, tick: () => { if (m.res < 0) fail(i ? "they won. you've been fined for loitering." : "you lost to the treasurer. it's $50 and a letter."); }, done: () => m.res === 1, after: () => { if (i < 2) HUD.big(HOOPS.CREW[i + 1].n, "#ffb03a", `that's ${i + 1} down`, 1.8); } });
         return [goTo(Object.assign(c, { r: 1.7 }), "the hoa's on the court. go tell them you've got next.", { foot: 1, r: 2 }), beat(0, `beat the treasurer. first to ${HOOPS.CREW[0].to}.`), beat(1, `beat the secretary. first to ${HOOPS.CREW[1].to}.`), beat(2, `beat the president. first to ${HOOPS.CREW[2].to}.`),
           save(Object.assign(getIn(ride, "they called a vote and you lost. take the president's car."), { foot: 1, enter: () => { m.vital = ride; HOOPS.angry(true); SFX.shout(player); HUD.toast("the president: all in favor of beating them up?", 3.5); } })),
-          goTo(out, "go. it's up the road and out of the neighborhood.", { need: ride, fast: 1, r: 14, after: () => { HOOPS.angry(false); } })];
+          goTo(out, "go. up downleaux and out of the neighborhood.", { need: ride, fast: 1, r: 14, after: () => { HOOPS.angry(false); } })];
       }, end: "the court's yours. so's the car. the lien isn't." },
     { id: "lever", letter: "l", name: "leverage", call: "effoff put up a statue. somebody's got a crowbar.", story: "june 2025. no kings protests all over the country, and one of them was in a park right here.", pay: 1900,
       at: () => road(CROWBAR.at(-3, 15)),
