@@ -97,7 +97,7 @@ const RANGE = (() => {
   }
   function label() { if (!touch.on) return; for (const [n, t] of [["t-gas", "shoot"], ["t-door", "leave"]]) { el(n).hidden = false; el(n).textContent = t; } }
   function stop() {
-    if (!g) return; g = null; armed = false; still = 0; fingers.clear(); env.cine = null; GLIDE.go(); player.pose = 0; player.gun = 0; document.body.classList.remove("range"); el("sight").hidden = true; el("score").hidden = true; touch.fire = false; touch.was = touch.armed = null;
+    if (window.GOLF?.on) return GOLF.stop(); if (!g) return; g = null; armed = false; still = 0; fingers.clear(); env.cine = null; GLIDE.go(); player.pose = 0; player.gun = 0; document.body.classList.remove("range"); el("sight").hidden = true; el("score").hidden = true; touch.fire = false; touch.was = touch.armed = null;
   }
   // one shot, at a spot on the screen. whatever's drawn there is what gets hit, so what you see is what you get
   function near(px, py) {
@@ -191,5 +191,5 @@ const RANGE = (() => {
     piles.on = 1; for (const k in KIND) piles[k].count = 0; const put = (k, u, v, z, p, roll, s) => { const m = piles[k], q = at(site, u, v); if (m.count < m.max) R3.place(m, m.count++, q.x, q.y, z, site.a + Math.PI, p, roll, s); };
     for (const t of up) put(t.k, spot(t), t.v, t.z, t.k === "clay" ? 0.35 : 0, 0, t.k === "clay" ? 1.25 : ringUp(t.t / 0.22)); for (const b of bits) put(b.k, b.u, b.v, b.z, b.p, 0, b.t > 1 ? (1.3 - b.t) / 0.3 : 1); for (const k in KIND) R3.done(piles[k]);
   });
-  return { NAME, SITES, KIND, SAID, GOAL, LABELS: SITES.map(s => [NAME, s.x, s.y]), at, sheet, build, under, place, raise, start, stop, fine, bullet, mid, near, get on() { return !!g; }, get game() { return g; }, get up() { return up; }, get crew() { return crew; }, get site() { return site; } };
+  return { NAME, SITES, KIND, SAID, GOAL, LABELS: SITES.map(s => [NAME, s.x, s.y]), at, sheet, build, under, place, raise, start, stop, fine, bullet, mid, near, get on() { return !!g || !!window.GOLF?.on; }, get game() { return g; }, get up() { return up; }, get crew() { return crew; }, get site() { return site; } };
 })();

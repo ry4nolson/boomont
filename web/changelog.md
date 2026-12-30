@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 29, 2026
 
+- the boomont sports complex is open, on college dropout. basketball courts, twelve pickleball courts, three softball fields with a game that never ends, and 409 over golf center. stand on a mat and hit a bucket of balls. the cart's worth 49, so aim for the cart.
 - there's a bridge on downleaux now, the one over the train tracks. it's split four lanes all the way down to a light at college, and it doesn't run into washyursister anymore. vaseline goes under it, right next to the tracks. power lines quit hanging across bridges too.
 - the pool table at 13 break got fixed up. the pockets are holes now instead of rings, and the cue doesn't block your shot when you're up against a rail. there's a fine aim strip for moving it a hair, and a look button so you can walk around the table without losing your aim. two fingers does it too.
 - picking a race when you make your character doesn't leave a line around their neck anymore. dyed shirts lost the white slivers in the seams, and long hair quit showing scalp at the front.
