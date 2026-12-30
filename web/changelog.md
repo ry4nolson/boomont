@@ -6,6 +6,12 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- new people start behind the car now, and play's a real button. yours stays however you had it. the view button still goes to straight down.
+- first time playing, something shows up and takes a car right in front of you. somebody calls with a job a few seconds after that.
+- miss a call about a job and there's a "missed call" you can tap to get it back. t or d-pad up works any time. say yes while you're still rolling and it holds on till you stop, and you can say yes while you're swimming.
+- on a phone the radio doesn't cover up the button when somebody calls with a job.
+- porch gator's closer, you start in the truck, and it's pointed at the gator. six other jobs started you out facing the wrong way too. fixed.
+- looking straight down, the next turn sign doesn't sit on top of your car anymore.
 - edge of town road is kief road now, and college west of minor is 90 to nothin.
 - a bunch of places moved to where they really are. the far left's on colder just east of downleaux, the school disaster's office is off i-10, poor decisions is on the right side of mullet creek, and tempted'ish is east of downleaux on college dropout. there's a third awful house, on downleaux by colder. and the south minor that was up north for no reason is "not that minor drive" now.
 - raunchy park moved. it's on the southwest corner of downleaux and dela-what now, where it should've been, with the big BOO letters facing the light. the court, the hoa and the snow cones all came with it.

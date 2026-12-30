@@ -59,7 +59,7 @@ const PICK = (() => {
     held = null; back(people, was.people, mine); back(cars, was.cars, () => false); Object.assign(env, was.env); if (!env.cine) GLIDE.go(); $("b-full").style.visibility = ""; if (was.from === "title") show("title", true); else { show("hud", true); show("pause", true); $("o-me").focus({ preventScroll: true }); } HUD.fade(); HUD.dirty();
   }
   function close() { if (!on) return; on = false; refill(was, p => line.some(q => q.p === p)); line = []; down = null; box.hidden = true; }
-  function be(n) { SAVE.me = n; SAVE.picked = 2; save(); dress(player, n); player.wear = null; CREW.ui(); WEAR.look(); WEAR.ui(); NET.hello(); ui(); }
+  function be(n) { if (S.state === "title" && fresh()) S.rookie = 1; SAVE.me = n; SAVE.picked = 2; save(); dress(player, n); player.wear = null; CREW.ui(); WEAR.look(); WEAR.ui(); NET.hello(); ui(); }
   function go() { if (!awake()) return; const title = was.from === "title"; const n = at.moved || CREW.done ? at.n : want; be(n); close(); if (title) MAIN.play(); }
   function key(c, e) {
     if (/^(Escape|KeyP|PadB|PadMenu)$/.test(c)) return close(); if (!awake()) return;
@@ -89,6 +89,8 @@ const PICK = (() => {
   // the first time, start means pick, no matter how you got here: an old save, an update, a friend's link. 2 is somebody who's been asked since the lineup quit
   // picking for people. a 1 is from before that, and it might not be who they meant, so they get asked once more
   const first = () => !(SAVE.picked >= 2);
+  // never played at all. a save shows up as soon as the title does, so having one doesn't mean anything. S.rookie is this, once you're in: they start behind the car (main.js), somebody calls sooner (nudge.js) and there's the saucer (aliens.js)
+  const fresh = () => !SAVE.picked && !SAVE.cash && !SAVE.crime && !Object.keys(SAVE.done || {}).length;
   // whose files to get first: whoever's about to be on the screen
-  return { be, own, spot, empty, refill, get up() { return !!held; }, get soon() { return first() ? START : SAVE.me === "mine" ? "" : SAVE.me; }, open, close, go, key, frame, dress, is, name, first, step, ui, choose: n => choose(line.find(q => q.n === n)), TOWN, get on() { return on; }, get at() { return at && at.n; }, get line() { return line.map(q => q.n); } };
+  return { be, own, spot, empty, refill, get up() { return !!held; }, get soon() { return first() ? START : SAVE.me === "mine" ? "" : SAVE.me; }, open, close, go, key, frame, dress, is, name, first, fresh, step, ui, choose: n => choose(line.find(q => q.n === n)), TOWN, get on() { return on; }, get at() { return at && at.n; }, get line() { return line.map(q => q.n); } };
 })();

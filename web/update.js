@@ -85,6 +85,6 @@ const UPDATE = (() => {
   tap("n-all", open); tap("n-get", go); tap("b-log", open); tap("b-update", go); tap("log-x", close);
   // you pressed start, so you've seen it
   function seen() { late = !mine; if (mine && SAVE.seen !== mine.n) { SAVE.seen = mine.n; save(); } $("news").hidden = true; }
-  hooks.ready.push(() => { if (waiting()) $("go").textContent = matchMedia("(pointer: coarse)").matches ? "updated. tap to keep going" : "updated. press anything to keep going"; });
+  hooks.ready.push(() => { if (waiting()) $("go-say").textContent = "updated. you'll be right where you were"; });
   return { get spot() { const q = waiting(); return q && [q.at.x, q.at.y]; }, look, maybe, resume, seen, key, go, keep, pack, get open() { return !log.hidden; }, get ready() { return ready(); }, get mine() { return mine; }, get waiting() { return !!waiting(); } };
 })();
