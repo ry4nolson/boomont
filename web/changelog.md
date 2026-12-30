@@ -6,7 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
-- there's a hospital now, general admission. it goes from mlk all the way over marinara to 11th, and you can drive in from either end. the ambulances live there, so you'll see the medics come out, load up and leave. walk in hurt and it's $49. if you die in town, that's where you wake up.
+- there's a hospital now, the lack of medical center. it goes from mlk all the way over marinara to 11th, and you can drive in from either end. the ambulances live there, so you'll see the medics come out, load up and leave. walk in hurt and it's $49. if you die in town, that's where you wake up.
 - raunchy park moved. it's on the southwest corner of downleaux and dela-what now, where it should've been, with the big BOO letters facing the light. the court, the hoa and the snow cones all came with it.
 - opening the map doesn't leave your engine stuck on one note anymore. everything goes quiet till you close it, same as the pause menu.
 - you can play all of it at the sports complex now. one on one on the middle basketball court, three people to beat, pickleball with a partner, first to 7, and ten pitches at home plate on the softball field. stand where it says and you're in. win at pickleball or get 20 at the plate and it's $49.

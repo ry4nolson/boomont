@@ -287,7 +287,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `yourex.js` the yourex terminal out on washyursister
 - `pipeyard.js` the plumber's crack supply on mlk: the building, the fence, the pipe and the sign
 - `sports.js` the boomont sports complex on college dropout: the courts, the fields and the golf center
-- `hospital.js` general admission, the hospital between mlk and 11th: the buildings, the streets inside it, and the bays the ambulances live in
+- `hospital.js` lack of medical center, the hospital between mlk and 11th: the buildings, the streets inside it, and the bays the ambulances live in
 - `golf.js` hitting balls at the golf center. it only downloads once you're close
 - `league.js` everybody playing at the sports complex. same deal, only once you're close
 - `playball.js` is you playing pickleball and softball there
@@ -1046,7 +1046,7 @@ somebody asked for them running around all the time. `web/rescue.js`, shapes in 
 
 ## the hospital
 
-general admission. it's both of the town's real hospitals mashed into one, brown brick on one half and white with a red stripe on the other, and it kept going after it ran out of block. it runs from mlk and cheddar over marinara and out to 11th, eight buildings, with a skybridge over the street. somebody in the middle wouldn't sell, so there's a little old house in there. all of it's in `web/hospital.js`, no map tool to run.
+lack of medical center. it's both of the town's real hospitals mashed into one, brown brick on one half and white with a red stripe on the other, and it kept going after it ran out of block. it runs from mlk and cheddar over marinara and out to 11th, eight buildings, with a skybridge over the street. somebody in the middle wouldn't sell, so there's a little old house in there. all of it's in `web/hospital.js`, no map tool to run.
 
 - `at(u, v)` is meters from the corner of mlk and cheddar. u goes along mlk, v goes toward 11th, and every number in the file is in those.
 - the streets inside are one road called "billing cycle", tied into mlk, cheddar, marinara and 11th. they're marked `x: "place"`, so no road work and no power poles land on them.
@@ -1054,7 +1054,7 @@ general admission. it's both of the town's real hospitals mashed into one, brown
 - walk in the er hurt and it's $49. if you die in town you wake up out front.
 - beds, wheelchairs, signs and the covered walk all go over when you hit them.
 - roofs get their own paint (`roof`), because a flat roof picks up grass from the ground picture.
-- jokes are about the bill, never about whoever's sick. no real hospital's name, colors as a logo, or anything religious. the name's ours.
+- jokes are about the bill, never about whoever's sick. no real hospital's name, colors as a logo, or anything religious. the name came from somebody on facebook and ryan picked it.
 
 `node tools/hospitalcheck.js` does all of that, about a minute. add a number, 0 to 3, for one part of it. picture: `plans/hospital.jpg`.
 

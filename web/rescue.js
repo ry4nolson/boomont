@@ -1,6 +1,6 @@
 // the ambulance and the fire truck. there's always one running around somewhere near you with the siren on. somebody goes down, the ambulance shows up, gets them back
 // on their feet and bills them. a car burns up, engine 409 comes and hoses it. what they look like is in carkinds.js, how they get through traffic is `call` in traffic.js.
-// they work out of general admission (hospital.js). the ones on shift sit in the bays, and when you're around there you see them load up and go, and come back and back in.
+// they work out of lack of medical center (hospital.js). the ones on shift sit in the bays, and when you're around there you see them load up and go, and come back and back in.
 // nobody needs one while the game's loading, so main.js gets this file once the title's up. ask for window.RESCUE?. from anywhere else.
 // a vehicle's `call` is 1 when it's in a hurry, `way` picks its turns, `halt` is what it's stopping for, and `hush` is lights with no noise
 "use strict";

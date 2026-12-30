@@ -1,4 +1,4 @@
-// general admission: is it all there and out of the road, can you get in from mlk, cheddar, marinara and 11th and drive clear through, do things fall over,
+// lack of medical center: is it all there and out of the road, can you get in from mlk, cheddar, marinara and 11th and drive clear through, do things fall over,
 // and do the ambulances load up, leave, come back, park and go get people. opens the real game, nothing drawn. about a minute.
 // node tools/hospitalcheck.js
 // needs: npm install --no-save playwright three@0.158.0
