@@ -58,18 +58,19 @@ const LOOKS = (() => {
 
   // ---------------------------------------------------------------- skin and hair in another color
   // it's painted into everybody's picture, so this works out which corners of a body are skin and which are hair, once, the first time somebody needs it. after that the chip
-  // slides those from the color they were to the color you want. gk is four numbers a corner: which part it is, how much it's skin, how much it's hair. iRow.z is the skin, all in one number. the last number in gk is a hat or glasses that
-  // are part of the body. iRow.w is 2 for a made up person, 3 if the hair and hat they came with are put away. going a lot lighter, part of it's laid on flat, or every speck in a dark picture gets blown up
+  // slides those from the color they were to the color you want. gk is four numbers a corner: which part it is, how much it's skin, how much it's hair. iRow.z is the skin, all in one number. the last number in gk is 1 for a hat or glasses that
+  // are part of the body, and over 1 it's how bright that corner is, 128 is regular (crop.js). iRow.w is 2 for a made up person, 3 if the hair and hat they came with are put away. going a lot lighter, part of it's laid on flat, or every speck in a dark picture gets blown up
   const SHADE = `
 vCut = -1.; if (iRow.w > 3.5) { vec4 hd = vec4(equal(floor(skI + .5), vec4(5.))); vCut = position.y / 12000. - uCut.x + .4 * (position.z / 12000. - uCut.y + .1) - uCut.z; float on = dot(hd, skW); if (grp > 2.5 || gk.z > 128. && vCut > -.05) vCut = 1.; else if (gk.y + gk.z < 100. && on < .5) vCut = -1.; }
 vAdd = vec3(0.); if (iRow.w > 1.5) { vec3 q = floor(mod(vec3(iRow.z, iRow.z / 256., iRow.z / 65536.), 256.)) / 255.; q *= q; vec4 a = toward(q, uSkin), b = toward(iHair, uLock); float s = gk.y / 255., h = gk.z / 255.; if (vCut > -.07 && s > .25) { s = 1.; h = 0.; }
-  vTint = vTint * (1. - s - h) + a.rgb * (1. - a.w) * s + b.rgb * (1. - b.w) * h; vAdd = q * a.w * s + iHair * b.w * h; }`;
+  vTint = vTint * (1. - s - h) + a.rgb * (1. - a.w) * s + b.rgb * (1. - b.w) * h; vAdd = q * a.w * s + iHair * b.w * h; }
+if (gk.w > 1.5) { vec3 t = vec3(gk.w / 128.); if (gk.y > 128.) t = pow(t, vec3(.8, 1., 1.1)); vTint *= t; vAdd *= t; }`;
   const TOWARD = "uniform vec3 uSkin, uLock, uCut; varying vec3 vAdd; varying float vCut; vec4 toward(vec3 want, vec3 was) { vec3 t = want / was; float g = (t.r + t.g + t.b) / 3.; return vec4(t, clamp(1. - 1.6 / g, 0., .72)); }\n";
   const tones = p => p.tones || (p.tones = { uSkin: { value: new THREE.Vector3(0.5, 0.3, 0.2) }, uLock: { value: new THREE.Vector3(0.1, 0.1, 0.1) }, uCut: { value: new THREE.Vector3() } });
   // people.js runs every body's shader through here
   function shade(sh, p) {
     Object.assign(sh.uniforms, tones(p));
-    sh.vertexShader = sh.vertexShader.replace("grp > 2.5) transformed", "(grp > 2.5 || gk.w > .5)) transformed").replace("attribute float grp;", "attribute vec4 gk;\n#define grp gk.x\n" + TOWARD).replace(/vTint = grp[^;]*;/, m => m + SHADE);
+    sh.vertexShader = sh.vertexShader.replace("grp > 2.5) transformed", "(grp > 2.5 || gk.w > .5 && gk.w < 1.5)) transformed").replace("attribute float grp;", "attribute vec4 gk;\n#define grp gk.x\n" + TOWARD).replace(/vTint = grp[^;]*;/, m => m + SHADE);
     sh.fragmentShader = sh.fragmentShader.replace("varying vec3 vTint;", "varying vec3 vTint, vAdd; varying float vCut; uniform vec3 uSkin;").replace("diffuseColor.rgb *= vTint;", "\n#ifdef USE_ALPHATEST\nif (vCut > 0.) discard;\n#endif\ndiffuseColor.rgb = mix(diffuseColor.rgb, uSkin * .82, smoothstep(-.05, -.02, vCut)) ; diffuseColor.rgb = diffuseColor.rgb * vTint + vAdd;").replace("diffuseColor.a = 1.; }", "\n#ifdef USE_ALPHATEST\nif (vCut > 0.) discard;\n#endif\ndiffuseColor.rgb = mix(diffuseColor.rgb, uSkin * .82 * vTint, smoothstep(-.05, -.02, vCut)); diffuseColor.rgb += vAdd * clamp(1. - 5. * abs(w), 0., 1.); diffuseColor.a = 1.; }");
   }
   // which bits of a meshy head are hair. up is over their eyes, z is ahead of them (meters), s is how bright the picture is there. 1 hair, 2 skin the color check missed, 0 neither
