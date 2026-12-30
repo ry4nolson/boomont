@@ -1,9 +1,9 @@
-// raunchy park: one court off old downleaux, and the hoa that thinks it runs it. play them one at a time, make it or lose the ball.
+// raunchy park: one court on the southwest corner of downleaux and dela-what, where ryan says it goes, and the hoa that thinks it runs it. play them one at a time, make it or lose the ball.
 // it works with missions off. the mission "past due" plays the same three games and then has to get you out of there.
 // the park, the hoa and everything they say are made up. SAID is what they say, CREW is who they are and how good they are.
 "use strict";
 const HOOPS = (() => {
-  const NAME = "raunchy park", HOME = { x: -2578, y: -1565 }, C = { ...HOME }, W = 7.5, L = 14, RIM = 3.05, G = 9.8, BALL = 0.15;      // the middle of the court, half its width and length, how high the rim is, where two pointers start
+  const NAME = "raunchy park", HOME = { x: -2350, y: -364 }, C = { ...HOME }, W = 7.5, L = 14, RIM = 3.05, G = 9.8, BALL = 0.15;      // the middle of the court, half its width and length, how high the rim is, where two pointers start
   const H = { x: C.x, y: C.y - 12.3 }, FAR = { x: C.x, y: C.y + 12.3 }, HOOP_ = { ...H }, FAR_ = { ...FAR }, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), fwd = a => [Math.sin(a), -Math.cos(a)], face = (p, t) => Math.atan2(t.x - p.x, p.y - t.y);
   // run is how fast they are without the ball, drive with it. aim is how often a wide open shot goes in, hands is steals, up is blocks
   let ARC = 6.3; const HOA = [
@@ -47,41 +47,42 @@ const HOOPS = (() => {
 
   // ---------------------------------------------------------------- the court
   // before the map gets indexed: a clearing in the trees
-  function build(map) { map.areas.push({ k: "pitch", p: [HOME.x - 20, HOME.y - 22, HOME.x + 17, HOME.y - 22, HOME.x + 17, HOME.y + 22, HOME.x - 20, HOME.y + 22], own: 1 }, { k: "clear", own: 1, p: [T.x - 9, T.y - 9, T.x + 6, T.y - 9, T.x + 6, T.y + 9, T.x - 9, T.y + 9] }); }
+  function build(map) { map.areas.push({ k: "pitch", p: [HOME.x - 20, HOME.y - 22, HOME.x + 17, HOME.y - 22, HOME.x + 17, HOME.y + 22, HOME.x - 20, HOME.y + 22], own: 1 }, { k: "clear", own: 1, p: [[-9, -6], [9, -6], [9, 9], [-9, 9]].flatMap(([u, n]) => { const q = onBed(u, n); return [q.x, q.y]; }) },
+    { k: "park", own: 1, p: [-2514, -405, -2304, -405, -2297, -396, -2296, -345, -2307, -324, -2349, -311, -2384, -299, -2404, -290, -2428, -274, -2429, -324, -2514, -324] }); }      // the grass, out to the streets
   const here = c => c.i === Math.floor(HOME.x / 250) && c.j === Math.floor(HOME.y / 250);
-  // ---------------------------------------------------------------- the big concrete letters out front, facing the street, in a round brick flower bed
+  // ---------------------------------------------------------------- the big concrete letters on the corner, facing the light, in a round brick flower bed
   // BOO. it was BMT till ryan changed it. u runs along the street, the way you read it, n is out toward the street, and a letter is TALL of these shapes high
-  const T = { x: -2601, y: -1580 }, TALL = 3.1, DEEP = 0.66, SEAT = 0.92, RX = 5.7, RY = 2.9, onBed = (u, n) => ({ x: T.x - n, y: T.y + u });
+  const T = { x: -2309, y: -396 }, N1 = [Math.SQRT1_2, -Math.SQRT1_2], U1 = [N1[1], -N1[0]], LOOKS = Math.atan2(N1[0], -N1[1]), TALL = 3.1, DEEP = 0.66, SEAT = 0.92, RX = 5.7, RY = 2.9, onBed = (u, n) => ({ x: T.x + U1[0] * u + N1[0] * n, y: T.y + U1[1] * u + N1[1] * n }), aim = (u, h, n) => [U1[0] * u + N1[0] * n, h, U1[1] * u + N1[1] * n];      // N1 is which way they look
   const LETTERS = [
     { k: "b", w: 0.74, out: [0, 0, 0.68, 0, 0.74, 0.07, 0.74, 0.36, 0.65, 0.43, 0.74, 0.5, 0.74, 0.94, 0.68, 1, 0, 1], holes: [[0.215, 0.16, 0.46, 0.16, 0.515, 0.21, 0.515, 0.38, 0.215, 0.38], [0.215, 0.53, 0.515, 0.53, 0.515, 0.7, 0.46, 0.75, 0.215, 0.75]] },
     { k: "o", w: 0.74, out: [0.1, 0, 0.64, 0, 0.74, 0.1, 0.74, 0.9, 0.64, 1, 0.1, 1, 0, 0.9, 0, 0.1], holes: [[0.27, 0.18, 0.47, 0.18, 0.525, 0.235, 0.525, 0.765, 0.47, 0.82, 0.27, 0.82, 0.215, 0.765, 0.215, 0.235]] },
   ]; LETTERS.push(LETTERS[1]);
   function letters(c, { loose, bucket }, sign) {
-    let sd = 409; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, U1 = [0, 1], N1 = [-1, 0], GAP = 0.3, kit = bucket("kit"), { blob, limb } = CROWBAR.shaper(kit, onBed, U1, N1), wall = [0.46, 0.47, 0.49], dirt = [0.075, 0.045, 0.028];
+    let sd = 409; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, GAP = 0.3, kit = bucket("kit"), { blob, limb } = CROWBAR.shaper(kit, onBed, U1, N1), wall = [0.46, 0.47, 0.49], dirt = [0.075, 0.045, 0.028];
     const FERN = [[0.2, 0.36, 0.05], [0.28, 0.44, 0.07], [0.13, 0.26, 0.05]], WINE = [[0.2, 0.02, 0.05], [0.3, 0.03, 0.07]], BLOOM = [[0.75, 0.03, 0.05], [0.8, 0.08, 0.32], [0.88, 0.86, 0.8], [0.9, 0.35, 0.5], [0.5, 0.05, 0.4]], one = l => l[R() * l.length | 0];
     const V = (u, h, n, a, b) => { const q = onBed(u, n); return [q.x, h, q.y, a / 4, b / 3.2]; }, ring = (t, k) => [Math.sin(t) * (RX - k), Math.cos(t) * (RY - k)];
     // a bunch of leaves, both sides, lit like one round bush. r is how wide, t is how tall
-    const leaves = (u, h, n, r, t, col, m) => { for (let i = 0; i < m; i++) { const a = R() * TAU, up = 0.15 + R() * 0.85, o = r * (1.1 - up * 0.6) * (0.6 + R() * 0.5), l = 0.13 + R() * 0.12, cu = Math.cos(a), cn = Math.sin(a), x = u + cu * o, z = n + cn * o, y = h + t * up, w = l * 0.36, tip = V(x + cu * l, y + l * (0.9 - R() * 1.1), z + cn * l, 0.5, 0.5), p = [V(x - cn * w, y, z + cu * w, 0.5, 0.5), V(x + cn * w, y, z - cu * w, 0.5, 0.5), tip].map(q => [q[0], q[1], q[2], 0.125, 0.875]), lit = [-cn * 0.7, 0.75, cu * 0.7], c0 = col.map(q => q * (0.55 + up * 0.6 + R() * 0.25)); for (const f of [1, -1]) kit.tri(...p, [0, f, 0.001], c0, [lit, lit, lit]); } };
+    const leaves = (u, h, n, r, t, col, m) => { for (let i = 0; i < m; i++) { const a = R() * TAU, up = 0.15 + R() * 0.85, o = r * (1.1 - up * 0.6) * (0.6 + R() * 0.5), l = 0.13 + R() * 0.12, cu = Math.cos(a), cn = Math.sin(a), x = u + cu * o, z = n + cn * o, y = h + t * up, w = l * 0.36, tip = V(x + cu * l, y + l * (0.9 - R() * 1.1), z + cn * l, 0.5, 0.5), p = [V(x - cn * w, y, z + cu * w, 0.5, 0.5), V(x + cn * w, y, z - cu * w, 0.5, 0.5), tip].map(q => [q[0], q[1], q[2], 0.125, 0.875]), lit = aim(cu * 0.7, 0.75, cn * 0.7), c0 = col.map(q => q * (0.55 + up * 0.6 + R() * 0.25)); for (const f of [1, -1]) kit.tri(...p, [0, f, 0.001], c0, [lit, lit, lit]); } };
     // the dirt. it's still there if you take the bricks out
     { const n = 28, dirtAt = (k, h) => i => { const [u, v] = ring(i / n * TAU, k), q = onBed(u, v); return [q.x, h, q.y, 0.125, 0.875]; }, a = dirtAt(0.15, 0.03), b = dirtAt(0.34, 0.44), d = dirtAt(1.5, 0.52), mid = [T.x, 0.52, T.y, 0.125, 0.875];
-      for (let i = 0; i < n; i++) { const [u, v] = ring((i + 0.5) / n * TAU, 0), col = dirt.map(q => q * (0.8 + R() * 0.5)); kit.quad(a(i), a(i + 1), b(i + 1), b(i), [-v, 1, u], col); kit.quad(b(i), b(i + 1), d(i + 1), d(i), [0, 1, 0], col); kit.tri(d(i), d(i + 1), mid, [0, 1, 0], col); }
+      for (let i = 0; i < n; i++) { const [u, v] = ring((i + 0.5) / n * TAU, 0), col = dirt.map(q => q * (0.8 + R() * 0.5)); kit.quad(a(i), a(i + 1), b(i + 1), b(i), aim(u, 1, v), col); kit.quad(b(i), b(i + 1), d(i + 1), d(i), [0, 1, 0], col); kit.tri(d(i), d(i + 1), mid, [0, 1, 0], col); }
       c.floors.push(addFloor(Array.from({ length: 14 }, (_, i) => { const [u, v] = ring(i / 14 * TAU, 0.34), q = onBed(u, v); return [q.x, q.y]; }).flat(), 0.48)); }
     // the bricks, a piece at a time, so you only knock out what you hit
     const N = 16, H0 = 0.52, brick = bucket("brick"), cap = bucket("stucco");
     for (let i = 0; i < N; i++) { const m = (i + 0.5) / N * TAU, [mu, mn] = ring(m, 0.17), q = onBed(mu, mn), [p0, p1] = [ring(i / N * TAU, 0.17), ring((i + 1) / N * TAU, 0.17)], half = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) / 2;
-      loose("bedwall", q.x, q.y, Math.atan2(p1[0] - p0[0], -(p1[1] - p0[1])), half, 0.17, H0 + 0.12, () => {
-        for (let j = 0; j < 2; j++) { const t0 = (i + j / 2) / N * TAU, t1 = (i + (j + 1) / 2) / N * TAU, tm = (t0 + t1) / 2, nn = [-Math.cos(tm) * RX, 0, Math.sin(tm) * RY], l = Math.hypot(nn[0], nn[2]), o = nn.map(v => v / l), k0 = (i + j / 2) * 1.75, k1 = k0 + 0.875, P = (t, k, h, a, b) => V(...ring(t, k).slice(0, 1), h, ring(t, k)[1], a, b), W = [1.05, 0.92, 0.86], G = [0.86, 0.84, 0.79];
+      loose("bedwall", q.x, q.y, (([x,, y]) => Math.atan2(y, x))(aim(p1[0] - p0[0], 0, p1[1] - p0[1])), half, 0.17, H0 + 0.12, () => {
+        for (let j = 0; j < 2; j++) { const t0 = (i + j / 2) / N * TAU, t1 = (i + (j + 1) / 2) / N * TAU, tm = (t0 + t1) / 2, nn = aim(Math.sin(tm) * RY, 0, Math.cos(tm) * RX), l = Math.hypot(nn[0], nn[2]), o = nn.map(v => v / l), k0 = (i + j / 2) * 1.75, k1 = k0 + 0.875, P = (t, k, h, a, b) => V(...ring(t, k).slice(0, 1), h, ring(t, k)[1], a, b), W = [1.05, 0.92, 0.86], G = [0.86, 0.84, 0.79];
           brick.quad(P(t0, 0, 0, k0, 0), P(t1, 0, 0, k1, 0), P(t1, 0, H0, k1, H0), P(t0, 0, H0, k0, H0), o, W); brick.quad(P(t0, 0.32, 0, k0, 0), P(t1, 0.32, 0, k1, 0), P(t1, 0.32, H0, k1, H0), P(t0, 0.32, H0, k0, H0), o.map(v => -v), W);
           cap.quad(P(t0, -0.05, H0, k0, 0), P(t1, -0.05, H0, k1, 0), P(t1, -0.05, H0 + 0.12, k1, 0.12), P(t0, -0.05, H0 + 0.12, k0, 0.12), o, G); cap.quad(P(t0, 0.37, H0, k0, 0), P(t1, 0.37, H0, k1, 0), P(t1, 0.37, H0 + 0.12, k1, 0.12), P(t0, 0.37, H0 + 0.12, k0, 0.12), o.map(v => -v), G); cap.quad(P(t0, -0.05, H0 + 0.12, k0, 0), P(t1, -0.05, H0 + 0.12, k1, 0), P(t1, 0.37, H0 + 0.12, k1, 0.42), P(t0, 0.37, H0 + 0.12, k0, 0.42), [0, 1, 0], G); }
       }, { keep: 0.86, hard: 3, col: [0.5, 0.2, 0.13] }); }
-    { const q = onBed(0, RY + 0.12); loose("plaque", q.x, q.y, Math.PI / 2, 0.75, 0.05, 0.5, () => sign("plaque", q.x, q.y, -Math.PI / 2, 1.5, 0.08), { keep: 1, hard: 0.6, col: [0.1, 0.1, 0.1] }); }
+    { const q = onBed(0, RY + 0.12); loose("plaque", q.x, q.y, LOOKS, 0.75, 0.05, 0.5, () => sign("plaque", q.x, q.y, LOOKS, 1.5, 0.08), { keep: 1, hard: 0.6, col: [0.1, 0.1, 0.1] }); }
     // the letters. each one's a solid piece of concrete with stuff growing out the top, and each one goes over by itself
     let u0 = -(LETTERS.reduce((s, l) => s + l.w * TALL, 0) + GAP * 2) / 2;
     LETTERS.forEach((L, li) => { const at0 = u0, w = L.w * TALL, mid = at0 + w / 2, q = onBed(mid, 0); u0 += w + GAP;
-      loose("letter" + L.k, q.x, q.y, Math.PI / 2, w / 2, DEEP / 2, SEAT + TALL, () => {
+      loose("letter" + L.k, q.x, q.y, LOOKS, w / 2, DEEP / 2, SEAT + TALL, () => {
         const b = bucket("stucco"); LETTERING.carve(b, [L.out, ...L.holes], (x, y, n, a, d) => V(at0 + x * TALL, SEAT + y * TALL, n, a, d), U1, N1, DEEP / 2, wall, TALL);
         // what it stands on
-        { const g = GAP / 2, z = SEAT, y0 = 0.4, d = 0.5, a = at0 - g, e = at0 + w + g, S = wall.map(q => q * 0.86); for (const s of [1, -1]) { b.quad(V(a, y0, s * d, a, 0), V(e, y0, s * d, e, 0), V(e, z, s * d, e, z), V(a, z, s * d, a, z), [-s, 0, 0], S); const x = s > 0 ? e : a; b.quad(V(x, y0, d, 0, 0), V(x, y0, -d, 1, 0), V(x, z, -d, 1, z), V(x, z, d, 0, z), [0, 0, s], S); } b.quad(V(a, z, d, a, 0), V(e, z, d, e, 0), V(e, z, -d, e, 1), V(a, z, -d, a, 1), [0, 1, 0], S); }
+        { const g = GAP / 2, z = SEAT, y0 = 0.4, d = 0.5, a = at0 - g, e = at0 + w + g, S = wall.map(q => q * 0.86); for (const s of [1, -1]) { b.quad(V(a, y0, s * d, a, 0), V(e, y0, s * d, e, 0), V(e, z, s * d, e, z), V(a, z, s * d, a, z), aim(0, 0, s), S); const x = s > 0 ? e : a; b.quad(V(x, y0, d, 0, 0), V(x, y0, -d, 1, 0), V(x, z, -d, 1, z), V(x, z, d, 0, z), aim(s, 0, 0), S); } b.quad(V(a, z, d, a, 0), V(e, z, d, e, 0), V(e, z, -d, e, 1), V(a, z, -d, a, 1), [0, 1, 0], S); }
         // half fern, half red stuff. the fern hangs down the front
         const top = SEAT + TALL, side = li ? 1 : -1; for (let i = 0; i < 11; i++) { const k = (i + 0.5) / 11, u = at0 + 0.12 + k * (w - 0.24), fern = side > 0 ? k > 0.45 : k < 0.5; leaves(u, top - 0.02, (R() - 0.5) * 0.3, 0.3, fern ? 0.42 : 0.3, one(fern ? FERN : WINE), 22);
           for (let j = 0, m = fern ? 7 : 2; j < m; j++) { const f = R() < 0.7 ? 1 : -1, r = 0.15 + R() * R() * 0.85, x = u + (R() - 0.5) * 0.4, z = f * (DEEP / 2 + 0.04 + R() * 0.1), p = [x, top + 0.12 + R() * 0.2, z * 0.7]; limb([u, top, 0], p, 0.02, 0.022, one(fern ? FERN : WINE), 3); if (fern) limb(p, [x + (R() - 0.5) * 0.25, top - r, z + f * 0.05], 0.04, 0.008, one(FERN), 3); } }
@@ -94,7 +95,7 @@ const HOOPS = (() => {
   // the lights, once. raise() is the rest, every time the block gets built, so whatever got run over stays down
   function place(c, prop) {
     if (here(c)) for (const e of [-1, 1]) { const lx = HOME.x + e * 9.6, ly = HOME.y - 7 * e, a = Math.PI / 2; prop("lotlamp", lx, ly, 0, a, 0x55585c); for (const k of [-1, 1]) c.lamps.push({ x: lx - Math.sin(a) * 1.2 * k, y: ly, z: 8.6, wall: 24, lot: 1, rgb: [7, 6.5, 5.4] }); }
-    if (here(c)) for (const e of [-2.7, 2.7]) c.lamps.push({ x: T.x - RY - 0.6, y: T.y + e, z: 0.3, wall: 11, lot: 1, rgb: [5, 4.4, 3.3] });      // two spotlights in the grass
+    if (here(c)) for (const e of [-2.7, 2.7]) c.lamps.push({ ...onBed(e, RY + 0.6), z: 0.3, wall: 11, lot: 1, rgb: [5, 4.4, 3.3] });      // two spotlights in the grass
   }
   function raise(c, { loose, box, bucket }) {
     if (!here(c)) return;
@@ -105,7 +106,7 @@ const HOOPS = (() => {
       const a = x + i, b = y + j, mx = i + 0.5, my = Math.abs(j + 0.5), k = 0.9 + R() * 0.16, on = Math.abs(mx) < W && my < L, key = Math.abs(mx) < 2.5 && my > L - 5.8, worn = on && R() < 0.07 + (key ? 0.1 : 0) + (my < 1.5 ? 0.06 : 0);
       const col = !on ? [0.5, 0.47, 0.41] : worn ? [0.42, 0.43, 0.38] : key ? [0.5, 0.17, 0.11] : [0.13, 0.34, 0.3]; rect(a, b, a + 1, b + 1, 0.05, col.map(q => q * k));
     }
-    rect(-2609.5, y - 1.2, x - 9, y + 1.2, 0.045, [0.52, 0.49, 0.43]);      // the walk in from the street
+    { const walk = (...p) => line(...p, 2.4, 0.045, [0.52, 0.49, 0.43]); walk(x + 6, y - 16, x + 6, -412.5); walk(x + 9, y - 11, ...Object.values(onBed(-1, -RY - 2.5))); }      // the walks, up to dela-what and over to the letters
     for (const [ax, ay, n] of [[-6, -13, 9], [4, 2, 8], [-3, 11, 7], [7, -6, 6]]) { let px = x + ax, py = y + ay, a = R() * TAU; for (let i = 0; i < n; i++) { const l = 0.6 + R() * 0.9; a += (R() - 0.5) * 1.3; const qx = clamp(px + Math.cos(a) * l, x - 8.8, x + 8.8), qy = clamp(py + Math.sin(a) * l, y - 15.8, y + 15.8); line(px, py, qx, qy, 0.05 + R() * 0.04, 0.066, [0.09, 0.09, 0.08]); px = qx; py = qy; } }
     const ln = (ax, ay, bx, by) => { const n = Math.ceil(Math.hypot(bx - ax, by - ay) / 1.4); for (let i = 0; i < n; i++) { const k = 0.72 + R() * 0.3; if (R() > 0.04) line(x + lerp(ax, bx, i / n), y + lerp(ay, by, i / n), x + lerp(ax, bx, (i + 1) / n), y + lerp(ay, by, (i + 1) / n), 0.1, 0.075, wt.map(q => q * k)); } };
     const arc = (cx, cy, r, a0, a1, n) => { for (let i = 0; i < n; i++) { const p = k => [cx + Math.cos(lerp(a0, a1, k / n)) * r, cy + Math.sin(lerp(a0, a1, k / n)) * r]; ln(...p(i), ...p(i + 1)); } };
