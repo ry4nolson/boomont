@@ -10,7 +10,7 @@ const NET = (() => {
   let room = "", ws = null, me = 0, up = false, heard = 0, pinged = 0, rtt = 0.08, tries = 0, again = 0, sendT = 0, skyT = 0, last = null, trips = [], asked = false, still = 0, meet = false, told = 0, wait = "", here = false;
   function code(n) { const a = "abcdefghjkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(n)); return [...r].map(v => a[v % a.length]).join(""); }
   const good = c => /^[a-z0-9]{6,16}$/.test(c || ""), clean = s => String(s || "").replace(/[^\p{L}\p{N} '.-]/gu, "").trim().slice(0, 12), num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
-  const link = () => (local ? location.origin + location.pathname : `https://${LIVE}/`) + "?with=" + room;
+  const link = () => (local ? location.origin + location.pathname : `https://${LIVE}/friend`) + "?with=" + room;
 
   // ---------------------------------------------------------------- the connection
   function join(c) { if (!good(c)) return; if (room) leave(); room = c; tries = 0; meet = true; told = 0; try { const u = new URL(location.href); u.searchParams.set("with", c); history.replaceState(null, "", u); } catch (e) {} open(); ui(); }

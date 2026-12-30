@@ -70,9 +70,21 @@ https://boomont.com (boomont.netlify.app still works too). `site/` is the page a
 
 the video at the top is bits of the demo. the calls in `site/sound/` are recordings from `web/voices/` stuck together, so if monica's lines change, redo those.
 
-the picture people see when they share a link is `site/img/share-hell.jpg`. the site and the game both point at it, at the top of `site/index.html` and `web/index.html`. if you change the picture, give the file a new name, because facebook and everybody else hang on to the old one.
+the front page and the game share one preview picture, `site/img/share-hell.jpg`. the rest have their own, see "link previews".
 
 to look at it: `cd site && python3 -m http.server 8001`.
+
+## link previews
+
+the picture and words that show up when somebody pastes a link. every page has its own.
+
+- the site's pages have theirs at the top of the html.
+- the game's plain address has its at the top of `web/index.html`. `/make`, `/watch` and `/friend?with=code` on play.boomont.com are the same game with those tags swapped by the server (`server/cards.js`), because facebook reads the page and never runs it. a script at the top of index.html turns them into `?make=1`, `?demo=1` and `?with=code`.
+- while somebody's making a person the address says `/make`, so copying it out of the browser gets the right picture.
+- pictures are 1200x630 jpgs in `site/img/share-*.jpg`. a new picture needs a new file name, facebook keeps the old one.
+- don't put `og:url` on anything with a code in it. facebook sends people there instead, and the code's gone.
+
+`node tools/cardcheck.js` reads every page the way facebook does, then opens them for real. under a minute.
 
 ### the map on the website
 
