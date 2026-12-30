@@ -5,8 +5,8 @@
 "use strict";
 const BRAWL = (() => {
   const WOOZY = "lil' woozy's", POOR = "poor decisions", R = 4.3, OPEN = 20.75, CLOSE = 3, HEADS = 13, F = f => `800 ${f}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-  // where poor decisions sits. it's turned to face the street, so u is along the front and v is toward the back
-  const AT = { x: -2739, y: -1241, c: 0.793, s: 0.609, w: 13, d: 7.5 }, L = (u, v) => [AT.x + AT.c * u - AT.s * v, AT.y + AT.s * u + AT.c * v], TURN = Math.atan2(AT.s, AT.c);
+  // where poor decisions sits, on the east side of mullet creek. it's turned to face the street, so u is along the front and v is toward the back
+  const AT = { x: -2716, y: -1329.5, c: -0.793, s: -0.609, w: 13, d: 7.5 }, L = (u, v) => [AT.x + AT.c * u - AT.s * v, AT.y + AT.s * u + AT.c * v], TURN = Math.atan2(AT.s, AT.c);
   const bar = (n, ring, door, open = OPEN, close = CLOSE, when = "after 9") => ({ n, open, close, when, x: ring[0], y: ring[1], door, all: [], f: [], phase: "", t: 0, hype: 0, shut: 0, wave: 0 });
   const BARS = [bar(WOOZY, [-1767.4, 70.5], [-1759.3, 60.5]), bar(POOR, L(0, -16.5), L(-3, -8.4)), bar(AWFUL.NAME, [AWFUL.RING.x, AWFUL.RING.y], [AWFUL.DOOR.x, AWFUL.DOOR.y], 23, 5, "after 11")];
 
@@ -27,12 +27,15 @@ const BRAWL = (() => {
   }
 
   // ---------------------------------------------------------------- the buildings
-  // before the map gets indexed. woozy's was already there, on the end of a strip, so it gets cut loose. poor decisions is a new building on a lot that was already there
+  // before the map gets indexed. woozy's was already there, on the end of a strip, so it gets cut loose. poor decisions is a new building, with its own lot and a way in off mullet creek
   function build(map) {
     const b = map.buildings, i = b.findIndex(q => q.p.length === 34 && q.p[0] === -1804.4 && q.p[1] === -69); if (i >= 0) { const p = b[i].p, cut = p.indexOf(-1741); b.push({ ...b[i], p: [-1741.3, 56.9, ...p.slice(cut, cut + 6)], h: 5.2 }); b[i].p = [...p.slice(0, cut), -1741.3, 56.9, ...p.slice(cut + 6)]; }
     const { w, d } = AT; b.push({ p: [...L(-w, -d), ...L(w, -d), ...L(w, d), ...L(-w, d)], h: 4.3, t: 1, c: 0x2c2a30, m: "brick", mc: [0.4, 0.36, 0.38] });
     const box = (x, y, r) => map.areas.push({ k: "clear", own: 1, p: [x - r, y - r, x + r, y - r, x + r, y + r, x - r, y + r] }); for (const q of BARS) box(q.x, q.y, 16); box(AT.x, AT.y, 17);
-    for (const p of [[-1773, 57.2, -1758.7, 57.2, -1758.7, 82, -1773, 82], [...L(-9, -26), ...L(9, -26), ...L(9, -7.6), ...L(-9, -7.6)]]) map.areas.push({ k: "pad", own: 1, p });      // there's a tree in the way in real life, both places
+    for (const p of [[-1773, 57.2, -1758.7, 57.2, -1758.7, 82, -1773, 82], [...L(-17, -28), ...L(17, -28), ...L(17, -7.6), ...L(-17, -7.6)]]) map.areas.push({ k: "pad", own: 1, p });      // there's a tree in the way in real life at woozy's
+    // roads only connect where they share a corner, so mullet creek gets one where the driveway meets it
+    const o = L(12, 0), n = [AT.s, -AT.c]; let hit = null; for (const r of map.roads) { if (r.c !== 6) continue; for (let j = 0; j + 3 < r.p.length; j += 2) { const [ax, ay, bx, by] = r.p.slice(j, j + 4), dx = bx - ax, dy = by - ay, k = n[0] * dy - n[1] * dx; if (Math.abs(k) < 1e-6) continue; const t = ((ax - o[0]) * dy - (ay - o[1]) * dx) / k, e = ((ax - o[0]) * n[1] - (ay - o[1]) * n[0]) / k; if (t > 28 && t < 60 && e > 0.02 && e < 0.98 && (!hit || t < hit.t)) hit = { r, j, t }; } }
+    if (hit) { const r1 = v => Math.round(v * 10) / 10, q = L(12, -hit.t).map(r1); hit.r.p.splice(hit.j + 2, 0, ...q); map.roads.push({ c: 7, w: 6.5, k: 14408406, x: "place", p: [...q, ...L(12, -14).map(r1)] }); }
   }
   const NEON = { pink: [6, 0.7, 2.6], cyan: [0.6, 4.6, 6], amber: [6, 3.6, 0.9] };
   // what they look like. landmarks.js asks for these by the name on the sign
@@ -222,7 +225,7 @@ const BRAWL = (() => {
     if (b.phase === "champ") { b.hype = 1; if ((b.t -= dt) <= 0) { b.phase = "talk"; b.t = 5; left = true; } return; }
     show(b, dt); if (inside && !left && can(b) && b.phase !== "you") { left = true; start(b); }
   }
-  return { WOOZY, POOR, BARS, ROWS, build, shapes, place, raise, bare, paint, own, tall, scare, punch, scatter, on: n => BARS.some(b => b.n === n && b.phase), get foe() { return foe; }, get cur() { return cur; }, get round() { return round; }, get out() { return out; },
+  return { AT, WOOZY, POOR, BARS, ROWS, build, shapes, place, raise, bare, paint, own, tall, scare, punch, scatter, on: n => BARS.some(b => b.n === n && b.phase), get foe() { return foe; }, get cur() { return cur; }, get round() { return round; }, get out() { return out; },
     // close enough on foot that your fists should work, even with cops and missions off
     get near() { return !!cur && car === player && !out && D(cur, player) < R + 5; }, set rows(m) { rows = m; } };
 })();

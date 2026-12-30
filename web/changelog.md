@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- edge of town road is kief road now, and college west of minor is 90 to nothin.
+- a bunch of places moved to where they really are. the far left's on colder just east of downleaux, the school disaster's office is off i-10, poor decisions is on the right side of mullet creek, and tempted'ish is east of downleaux on college dropout. there's a third awful house, on downleaux by colder. and the south minor that was up north for no reason is "not that minor drive" now.
 - raunchy park moved. it's on the southwest corner of downleaux and dela-what now, where it should've been, with the big BOO letters facing the light. the court, the hoa and the snow cones all came with it.
 - opening the map doesn't leave your engine stuck on one note anymore. everything goes quiet till you close it, same as the pause menu.
 - you can play all of it at the sports complex now. one on one on the middle basketball court, three people to beat, pickleball with a partner, first to 7, and ten pitches at home plate on the softball field. stand where it says and you're in. win at pickleball or get 20 at the plate and it's $49.

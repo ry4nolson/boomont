@@ -21,7 +21,7 @@ async function write() {
   // the family's houses aren't on the website. the game's own map has them, this one leaves them off
   const home = new Set(HOMES.LABELS.map(l => l[0])), places = [], add = o => { if (!home.has(o.n)) places.push(o); };
   const shops = GAME.places.filter(p => p.n && p.kind !== "crawl"), town = new Map(TOWNS.all.map(w => [w.id, w.t.name]));
-  for (const l of WORLD.landmarks) { const s = shops.find(p => p.n === l.n && Math.hypot(p.x - l.x, p.y - l.y) < 150); add({ n: l.n, x: q(l.x), y: q(l.y), go: [Math.round(l.gx), Math.round(l.gy)], look: l.look && l.look.slice(0, 3), big: l.big ? 1 : 0, late: l.late || 0, kind: s && s.kind, town: town.get(l.town) }); }
+  for (const l of WORLD.landmarks) { const s = shops.find(p => p.n === l.n && Math.hypot(p.x - l.x, p.y - l.y) < 150); add({ n: l.n, x: q(l.x), y: q(l.y), go: [Math.round(l.gx), Math.round(l.gy)], look: l.look && l.look.slice(0, 3), big: l.big ? 1 : 0, late: l.late || 0, kind: s && s.kind, town: town.get(l.town), on: l.on }); }
   for (const p of shops) if (!places.some(l => l.n === p.n && Math.hypot(l.x / Q - p.x, l.y / Q - p.y) < 150)) add({ n: p.n, x: q(p.x), y: q(p.y), go: [Math.round(p.x), Math.round(p.y)], look: (SPOTS.LOOK[p.n] || SPOTS.PAINT[p.n] || []).slice(0, 3), big: 0, late: 1, kind: p.kind, town: town.get(p.town) });
   return {
     q: Q, bounds: MAP.bounds, updates: 0, names,

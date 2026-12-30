@@ -78,4 +78,4 @@ RIVER = [
 ]
 
 # flat ground for things that aren't really there. x0, y0, x1, y1
-CLEAR = [(-3728, 356, -3668, 401)]        # the far left and its gravel lot
+CLEAR = [(-3728, 356, -3668, 401)]        # where the far left was. it's on calder now

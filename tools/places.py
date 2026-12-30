@@ -80,7 +80,7 @@ house(-1150, 1508, 62, 15, 0, 6.2, 3, m="corrugated"); area("gravel", -1190, 146
 street(None, 7, 7, [(-4000, 377), (-4000, 318), (-4010, 306), (-4150, 306), (-4160, 318), (-4160, 368)], over=12)
 house(-4080, 262, 124, 30, 0, 5.2, 2, m="brick"); house(-3992, 240, 40, 40, 0, 9.5, 2, m="brick", lm="gym")
 area("lot", -4148, 314, -4010, 314, -4010, 352, -4148, 352); area("turf", -4252, 128, -4196, 128, -4196, 240, -4252, 240)
-# the district office, a few doors down from washington
+# the district office, a few doors down from washington. tools/spots.py moves it to where the real one is, by i-10
 house(-1008, 1240, 26, 44, 0, 5, 2, m="brick"); area("lot", -1050, 1216, -1024, 1216, -1024, 1264, -1050, 1264); street(None, 7, 6, [(-975, 1274), (-1058, 1274), (-1058, 1210), (-975, 1210)])
 
 # ---------------------------------------------------------------- three streets for the family
