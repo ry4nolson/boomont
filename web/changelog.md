@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- there's a guy playing guitar in the median on downleaux, right at the light at college dropout. he knows four songs and he's got till it's green. honk if you like it.
 - new people start behind the car now, and play's a real button. yours stays however you had it. the view button still goes to straight down.
 - first time playing, something shows up and takes a car right in front of you. somebody calls with a job a few seconds after that.
 - miss a call about a job and there's a "missed call" you can tap to get it back. t or d-pad up works any time. say yes while you're still rolling and it holds on till you stop, and you can say yes while you're swimming.
