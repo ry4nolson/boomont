@@ -2,7 +2,7 @@
 // (footprints, streets, yards) is tools/places.py. what stands on it is here. the spots are made up, and so are half the jokes.
 "use strict";
 const HOMES = (() => {
-  const P = PART, AT = { mama: [-1783, -382], fortress: [-2290, 1142], methica: [-1842, -676], plantation: [-3720, 1475], notok: [-1150, 1508], school: [-4080, 262], district: [-1008, 1240] };
+  const P = PART, AT = { mama: [-1783, -382], fortress: [-2290, 1142], methica: [-1842, -676], plantation: [-3720, 1475], notok: [-1150, 1508], school: [-4080, 262], district: [-1488, -279] };
   // the cattle pen at NotOK: the middle, how big around, how many panels. the hay and the water are in it. so are the cows, that's cows.js
   const PEN = { x: AT.notok[0] + 15.2, y: AT.notok[1] - 28.6, r: 5.5, n: 14 }, HAY = { x: PEN.x - 0.4, y: PEN.y + 0.2 }, TANK = { x: PEN.x - 3.3, y: PEN.y + 3.1 };
   // labels only. the ones with a real sign out front are in places.js
@@ -87,7 +87,7 @@ const HOMES = (() => {
   window.YARD_BUILD.haybale = m => { const hay = (r, g, b) => 100 + r * 1024 + g * 32 + b, A = hay(20, 17, 11), D = hay(17, 14, 8), L = hay(23, 21, 15); m.cyl(0, 0.7, 0, 0.72, 1.25, "x", A, 22); for (const k of [-1, 1]) for (let i = 1; i < 5; i++) m.cyl(k * (0.62 + i * 0.012), 0.7, 0, 0.72 - i * 0.14, 0.03, "x", i % 2 ? D : A, 18); for (const x of [-0.42, -0.14, 0.14, 0.42]) m.cyl(x, 0.7, 0, 0.732, 0.03, "x", L, 22); for (let i = 0; i < 44; i++) { const a = i * 2.4, d = 0.72 + (i * 0.37 % 1) * 0.5, l = 0.12 + (i * 0.23 % 1) * 0.16; m.box(Math.cos(a) * d, 0, Math.sin(a) * d, i % 2 ? l : 0.035, 0.012 + (i % 4) * 0.012, i % 2 ? 0.035 : l, i % 3 ? A : D); } };
   window.YARD_BUILD.stocktank = m => { m.cyl(0, 0.3, 0, 0.72, 0.6, "y", P.chrome, 22); for (const y of [0.14, 0.32, 0.5]) m.cyl(0, y, 0, 0.735, 0.03, "y", P.chrome, 22); m.cyl(0, 0.61, 0, 0.66, 0.02, "y", P.glass, 20); };
   // buses and trucks that are always parked there
-  const PARKED = [...[0, 1, 2, 3, 4, 5].map(i => ({ x: AT.school[0] + 104 - i * 0, y: 0, i })).map(q => ({ x: -3985 + q.i * 4.1, y: 292, a: 0, t: "bus" })), { x: -1041, y: 1226, a: Math.PI / 2, t: "bus" }, { x: -1041, y: 1231, a: Math.PI / 2, t: "bus" }, { x: -1121, y: 1512, a: 0.1, t: "truck" }, { x: -1116.6, y: 1513, a: 0, t: "truck" }, { x: -1183, y: 1492, a: 1.2, t: "truck" }, { x: -1147, y: 1491, a: Math.PI / 2, t: "f409", as: { color: 0xf0efea, lock: 0 } }];
+  const PARKED = [...[0, 1, 2, 3, 4, 5].map(i => ({ x: AT.school[0] + 104 - i * 0, y: 0, i })).map(q => ({ x: -3985 + q.i * 4.1, y: 292, a: 0, t: "bus" })), ...[-14, -9].map(d => ({ x: AT.district[0] - 33, y: AT.district[1] + d, a: Math.PI / 2, t: "bus" })), { x: -1121, y: 1512, a: 0.1, t: "truck" }, { x: -1116.6, y: 1513, a: 0, t: "truck" }, { x: -1183, y: 1492, a: 1.2, t: "truck" }, { x: -1147, y: 1491, a: Math.PI / 2, t: "f409", as: { color: 0xf0efea, lock: 0 } }];
   function place(c, prop) {
     const CW = 250, x0 = c.i * CW, y0 = c.j * CW, here = (x, y) => x >= x0 && x < x0 + CW && y >= y0 && y < y0 + CW, own = query(x0, y0, x0 + CW, y0 + CW, "areas").filter(a => a.own);
     if (own.length) c.trees = c.trees.filter(t => t.k === "bush" || !own.some(a => inPoly(t.x, t.y, a.p)));

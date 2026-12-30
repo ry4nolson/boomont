@@ -7,6 +7,14 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 30, 2026
 
 - there's a hospital now, the lack of medical center. it goes from mlk all the way over marinara to 11th, and you can drive in from either end. the ambulances live there, so you'll see the medics come out, load up and leave. walk in hurt and it's $49. if you die in town, that's where you wake up.
+- new people start behind the car now, and play's a real button. yours stays however you had it. the view button still goes to straight down.
+- first time playing, something shows up and takes a car right in front of you. somebody calls with a job a few seconds after that.
+- miss a call about a job and there's a "missed call" you can tap to get it back. t or d-pad up works any time. say yes while you're still rolling and it holds on till you stop, and you can say yes while you're swimming.
+- on a phone the radio doesn't cover up the button when somebody calls with a job.
+- porch gator's closer, you start in the truck, and it's pointed at the gator. six other jobs started you out facing the wrong way too. fixed.
+- looking straight down, the next turn sign doesn't sit on top of your car anymore.
+- edge of town road is kief road now, and college west of minor is 90 to nothin.
+- a bunch of places moved to where they really are. the far left's on colder just east of downleaux, the school disaster's office is off i-10, poor decisions is on the right side of mullet creek, and tempted'ish is east of downleaux on college dropout. there's a third awful house, on downleaux by colder. and the south minor that was up north for no reason is "not that minor drive" now.
 - raunchy park moved. it's on the southwest corner of downleaux and dela-what now, where it should've been, with the big BOO letters facing the light. the court, the hoa and the snow cones all came with it.
 - opening the map doesn't leave your engine stuck on one note anymore. everything goes quiet till you close it, same as the pause menu.
 - you can play all of it at the sports complex now. one on one on the middle basketball court, three people to beat, pickleball with a partner, first to 7, and ten pitches at home plate on the softball field. stand where it says and you're in. win at pickleball or get 20 at the plate and it's $49.

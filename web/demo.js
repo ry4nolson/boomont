@@ -5,7 +5,7 @@
 "use strict";
 const DEMO = (() => {
   const S = GAME.S, WAIT = 9, off = /[?&](stress|town=)/.test(location.search) || matchMedia("(prefers-reduced-motion: reduce)").matches && !/[?&]demo\b/.test(location.search);
-  let on = false, still = /[?&]demo\b/.test(location.search) ? WAIT - 1 : 0, tired = false, kept = null, n = 0, phase = "", go = "", t = 0, c = null, went = 0;
+  let on = false, still = /[?&]demo\b/.test(location.search) ? WAIT - 1 : 0, tired = false, kept = null, n = 0, phase = "", t = 0, c = null, went = 0;
   const avg = (a, b, k) => a + (b - a) * k, ease = k => k * k * (3 - 2 * k), fwd = a => [Math.sin(a), -Math.cos(a)];
   const say = text => { if (text) $("dsay").textContent = text; $("dsay").classList.toggle("on", !!text); }, dark = v => $("dk").classList.toggle("on", v);
   const radio = l => { $("dradio").hidden = !l; if (l) { $("dradio").children[0].textContent = l[0]; $("dradio").children[1].textContent = l[1]; $("dradio").classList.toggle("other", l[0] !== "monica"); } };
@@ -69,7 +69,7 @@ const DEMO = (() => {
   function start() {
     const some = l => Object.fromEntries(l.map(k => [k, env[k]]));
     kept = { env: some(KEEP), save: window.save, SAVE: JSON.stringify(SAVE), sky: MAIN.sky(), zoom: zoomMul, cars: cars.filter(v => v.keep), me: Object.fromEntries(POSE.map(k => [k, player[k]])), safe: S.lastSafe };
-    window.save = () => {}; on = true; tired = false; went = 0; n = -1; S.state = "play"; S.god = true; cars.length = 0; document.body.classList.add("demo"); go = $("go").textContent; $("go").textContent = touch.on ? "tap to drive" : "press anything to drive"; $("demo").hidden = false; dark(true); next(); AWAKE.check();
+    window.save = () => {}; on = true; tired = false; went = 0; n = -1; S.state = "play"; S.god = true; cars.length = 0; document.body.classList.add("demo"); $("demo").hidden = false; dark(true); next(); AWAKE.check();
   }
   function next() {
     end(); n++; if (n >= SCENES.length) { n = 0; went++; tired = true; AWAKE.check(); }      // it keeps the screen on for one time through. after that a phone can go to sleep
@@ -89,7 +89,7 @@ const DEMO = (() => {
   hooks.step.push(dt => { if (on && c && c.rolling && c.scene.each) c.scene.each(c, dt); });
   // puts everything back. playing means there's no title to go back to, somebody wants to drive
   function stop(playing) {
-    if (!on) return; end(); on = false; still = 0; phase = ""; say(""); dark(false); $("demo").hidden = true; document.body.classList.remove("demo", "last"); $("go").textContent = go;
+    if (!on) return; end(); on = false; still = 0; phase = ""; say(""); dark(false); $("demo").hidden = true; document.body.classList.remove("demo", "last");
     CREW.off(true); if (car !== player) GAME.leave(true); cars.length = 0; cars.push(...kept.cars); people.length = 0; people.push(player); Object.assign(player, kept.me, { vx: 0, vy: 0 });
     Object.assign(env, kept.env); env.cine = null; MAIN.sky(kept.sky); zoomMul = kept.zoom; window.save = kept.save; Object.assign(SAVE, JSON.parse(kept.SAVE)); S.god = false; S.last = null; S.lastSafe = kept.safe; S.heat = 0; look.yaw = look.p = look.px = look.py = 0; for (const k in keys) keys[k] = false; for (const k of ["toast", "big"]) $(k).classList.remove("on");
     camX = player.x; camY = player.y; camYaw = camBase = player.a; shake = 0; S.state = "title"; AWAKE.check(); if (playing) WORLD.stream(player.x, player.y, 170, 600);      // the blocks around the start got dropped while we were across town
