@@ -66,7 +66,7 @@ a browser keeps saves apart by address, so a new address would start everybody a
 
 ## the website
 
-https://boomont.com (boomont.netlify.app still works too). `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the site gets the game's address from one spot, the `/play` and `/watch` redirects in `netlify.toml`. `/watch` is the demo, and `/play?with=code` drops somebody in a friend's town. the friend button makes that code the same way `web/net.js` does, so if the rules for a code change there, change `site/drive.js` too.
+https://boomont.com (boomont.netlify.app still works too). `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the game's address is in `site/play.html`, `make.html`, `watch.html` and `friend.html`, the little pages that send you there. `/watch` is the demo, and `/play?with=code` drops somebody in a friend's town. the friend button makes that code the same way `web/net.js` does, so if the rules for a code change there, change `site/drive.js` too.
 
 the video at the top is bits of the demo. the calls in `site/sound/` are recordings from `web/voices/` stuck together, so if monica's lines change, redo those.
 
@@ -79,6 +79,7 @@ to look at it: `cd site && python3 -m http.server 8001`.
 the picture and words that show up when somebody pastes a link. every page has its own.
 
 - the site's pages have theirs at the top of the html.
+- `boomont.com/play`, `/make`, `/watch` and `/play?with=code` are tiny pages in `site/` with the tags on them and a script that sends you to the game. they were redirects, and facebook's post box came up blank for those, even with its debugger saying it was fine. the words are the same as in `server/cards.js`, change both.
 - the game's plain address has its at the top of `web/index.html`. `/make`, `/watch` and `/friend?with=code` on play.boomont.com are the same game with those tags swapped by the server (`server/cards.js`), because facebook reads the page and never runs it. a script at the top of index.html turns them into `?make=1`, `?demo=1` and `?with=code`.
 - while somebody's making a person the address says `/make`, so copying it out of the browser gets the right picture.
 - pictures are 1200x630 jpgs in `site/img/share-*.jpg`. a new picture needs a new file name, facebook keeps the old one.
