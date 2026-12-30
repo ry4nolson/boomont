@@ -1000,9 +1000,9 @@ the pool hall, on the south side of college dropout between avalanche and glenfa
 
 walk up to the door and you're in. eight ball, bar rules: the break doesn't pick your side, the next one you make does. miss everything, hit theirs first or scratch and the other one puts the cue ball anywhere. the eight on the break comes back up. sink it early, or scratch on it, and you lose. there's three people to play, easy to mean, plus somebody next to you, or just you and a shot count. with cops and missions on they pay up when you beat them ($13, $49, $130, each one every five minutes) and losing is $13 for the table.
 
-- phone: drag to aim, pull the cue on the right back and let go. push it back up if you changed your mind. tap the white ball for spin.
-- keyboard: left and right aim, shift goes slow, hold space and let go. i j k l is spin, v is the view, esc quits. the mouse works like a finger.
-- controller: left stick aims, hold rt (or a) and let go. right stick is spin, y is the view, b backs out.
+- phone: drag to aim, pull the cue on the right back and let go. push it back up if you changed your mind. tap the white ball for spin. the fine aim strip moves it a hair, and tapping either end moves it less than that. look (or two fingers) walks you around the table without touching your aim.
+- keyboard: left and right aim, shift goes slow, hold space and let go. comma and period move it a hair. i j k l is spin, c looks around, v is the view, esc quits. the mouse works like a finger, and the right button looks around.
+- controller: left stick aims, hold rt (or a) and let go. d-pad left and right move it a hair. right stick is spin, x looks around with the right stick, y is the view, b backs out.
 
 the balls are real enough: they slide till they roll, so low comes back and high follows, and side spin matters off a rail. nobody cheats. the other guy tries every shot in its head with the same table you've got, and then `shake` in `WHO` is how bad its hands are.
 

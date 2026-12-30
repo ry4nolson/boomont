@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 29, 2026
 
+- the pool table at 13 break got fixed up. the pockets are holes now instead of rings, and the cue doesn't block your shot when you're up against a rail. there's a fine aim strip for moving it a hair, and a look button so you can walk around the table without losing your aim. two fingers does it too.
 - the first plumber's crack supply, out on the feeder, is the showroom now. there's toilets on both sides of the walk, two whole bathrooms with no house around them, a pile of appliances, and one toilet that's almost thirty feet tall. it's plumbed, so if you knock it over you're getting wet.
 - all the hair's been redone when you make your own character. every haircut's made out of real locks now, with some shine to it and a hairline that doesn't look cut out with scissors.
 - there's a second plumber's crack supply, on the corner of boobie and mlk where the building said gumbo. it's got a big fenced lot, racks and racks of pipe, and a sign so you know how they feel about laying it. all of it falls over.
