@@ -71,7 +71,7 @@ const HOSPITAL = (() => {
       [WHITE](b, S) {
         const { say, flat, B } = tools(bucket, box), h = b.h, F = face(S, N); own(b, S, "office", GRN); walls(b.p, 0, h, "office", GRN, 4.2, 9, false); deck(b, b.p, h, 1, "kit", WT, WT, S.R, { units: 4, bare: 1, clean: 1, nosky: 1, roof: "gravel", rc: [0.86, 0.87, 0.86] }); tools(bucket, box).roof(W, h, [0.74, 0.74, 0.71]); b.flatY = 0; for (let y = 0; y < h; y += 4.2) band(b.p, y - (y ? 0.75 : 0), y + 0.95, 0.16, WT); band(b.p, h - 1.3, h, 0.2, WT);
         for (const e of S.Es) for (let u = 0; u <= e.l + 0.1; u += e.l / Math.max(1, Math.round(e.l / 7.4))) bump(e, Math.max(0, u - 0.6), Math.min(e.l, u + 0.6), 0, h - 1, 0, 0.22, WT); { const m = (W[0] + W[1]) / 2 + 16; B(m, W[2] - 0.05, 0, 7, h + 1.8, 1.1, RED, "block"); }
-        say("MEDICAL CENTER", -132, W[2] - 0.3, h - 0.55, 25, N, SKY, { tall: 1.15, w: 0.7 }); flat("MEDICAL CENTER", -128, 102, h + 0.1, 40, SKY, { w: 0.62 }); say("OUT OF NETWORK", W[1] + 0.26, 102, h - 0.55, 15, EA, SKY, { tall: 1.1, w: 0.7 }); say("TWO HOSPITALS. TWO BILLS.", -128, W[3] + 0.26, h - 0.55, 30, S_, SKY, { tall: 1.1, w: 0.7 });
+        say("MEDICAL CENTER", -132.5, W[2] - 0.3, h + 0.75, 30, N, SKY, { tall: 2.6, w: 0.7 }); flat("MEDICAL CENTER", -128, 102, h + 0.1, 40, SKY, { w: 0.62 }); say("OUT OF NETWORK", W[1] + 0.26, 102, h - 0.55, 15, EA, SKY, { tall: 1.1, w: 0.7 }); say("TWO HOSPITALS. TWO BILLS.", -128, W[3] + 0.26, h - 0.55, 30, S_, SKY, { tall: 1.1, w: 0.7 });
       },
       // the round lobby, with the brim
       [LOBBY](b, S) {

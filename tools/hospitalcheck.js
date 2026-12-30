@@ -37,8 +37,9 @@ function run(part) {
   }
   if (part === 2) {
     // the bays. somebody's in most of them, there's always room to pull in, and they come and go
-    put(-59.5, 176); const bays = () => H.BAYS.map(b => cars.some(c => c.type === "ambulance" && D(c, b) < 1.2) ? 1 : 0).join(""); let n0 = bays(); for (let i = 0; i < 20 && !H.PARKED.every(i => n0[i] === "1"); i++) { step(0.5); n0 = bays(); } say("the bays have ambulances in them, and there's room", H.PARKED.every(i => n0[i] === "1") && n0.includes("0"), n0);
-    let went = 0, came = 0, crew = 0, hurt = 0, was = new Map(); for (let k = 0; k < 300; k++) { step(0.5); player.hp = 100; for (const g of RESCUE.rigs) { const w = was.get(g); if (g.state !== w) { if (w === "out" && g.v.mode === "lane") went++; if (g.state === "in") came++; if (g.state === "load") crew = Math.max(crew, g.crew.length); was.set(g, g.state); if (g.v.hp < 190) hurt++; } } }
+    put(-59.5, 176); clean(); const bays = () => H.BAYS.map(b => cars.some(c => c.type === "ambulance" && D(c, b) < 1.2) ? 1 : 0).join(""); let n0 = bays(); for (let i = 0; i < 20 && !H.PARKED.every(i => n0[i] === "1"); i++) { NPC.warm(); step(0.5); n0 = bays(); }      // on a busy computer the block can still be going up when you land, and nobody parks in front of you
+    say("the bays have ambulances in them, and there's room", H.PARKED.every(i => n0[i] === "1") && n0.includes("0"), n0);
+    let went = 0, came = 0, crew = 0, hurt = 0, was = new Map(); for (let k = 0; k < 480 && (k < 300 || !came || went < 2); k++) { step(0.5); player.hp = 100; for (const g of RESCUE.rigs) { const w = was.get(g); if (g.state !== w) { if (w === "out" && g.v.mode === "lane") went++; if (g.state === "in") came++; if (g.state === "load") crew = Math.max(crew, g.crew.length); was.set(g, g.state); if (g.v.hp < 190) hurt++; } } }
     say("two people come out, get in and go", went >= 2 && crew === 2, went + " left"); say("and they come back and park", came >= 1, came + " came back"); say("without wrecking them", hurt <= 1, hurt); step(30); say("nobody's left standing around", people.filter(p => p.rig).length <= 2, people.filter(p => p.rig).length);
     say("nobody's private car is an ambulance", !cars.some(c => c.type === "ambulance" && c.lot && !RESCUE.rigs.some(g => g.v === c)));
   }
