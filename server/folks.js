@@ -13,7 +13,7 @@ import { DurableObject } from "cloudflare:workers";
 // his key, scrambled. it's 200 random bits, so this doesn't help anybody. for a new one: put the sha-256 of it here and send him play.boomont.com/#door=thekey
 // a DOOR in the environment beats it, that's how tools/makecheck.js gets in
 const DOOR = "fb4142b237fcf315e455d221f22ac941d12f93c17dd582e719e78b22be661a8a";
-const SIZES = [16, 10, 25, 15, 4, 5, 18, 5, 18, 18, 4, 8, 6, 3, 3, 7];      // how many of everything there is to pick from, in the same order as FIELDS in web/looks.js. add something there, count it here (tools/makecheck.js looks)
+const SIZES = [16, 10, 26, 15, 4, 5, 18, 5, 18, 18, 4, 8, 6, 3, 3, 7];      // how many of everything there is to pick from, in the same order as FIELDS in web/looks.js. add something there, count it here (tools/makecheck.js looks)
 const LINES = 3, LONG = 70, SHOWN = 80, FULL = 1500, BIG = 2000;
 const LIMIT = { live: [120, 600e3], me: [60, 600e3], send: [8, 3600e3], door: [400, 600e3], wrong: [10, 3600e3] };      // how many from one place, and how long till it forgets
 

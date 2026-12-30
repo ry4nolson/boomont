@@ -102,6 +102,24 @@ const GROW = (() => {
     };
     S.sheet(nu, nv, to, 46, 0.42, 0.5);
   }
+  // long curly hair. a hundred or so corkscrews, each one a ribbon wound around the way it falls, over a cap that keeps your scalp from showing. the ones up top are shorter and sit out farther, so it's biggest by your ears
+  function ringlets(h, S, far, brim) {
+    const s = h.s, lid = h.lid ? 0.012 : brim, rows = [[74, 13, 0, 0.034, -0.05], [54, 21, 20, 0.034, -0.085], [34, 27, 50, 0.031, -0.12], [14, 30, 68, 0.026, -0.145], [-4, 28, 80, 0.017, -0.165], [-20, 16, 108, 0.009, -0.175]];
+    if (!h.lid) cap(h, S, far, (a, e, d) => s * (0.011 + 0.012 * ss(40, 80, d) + (far ? 0 : 0.004 * Math.sin(a * 13 + Math.sin(e * 8) * 2) * Math.sin(e * 14 + a * 3))), null, 1);
+    // what's behind them, so you can't see through to the other side
+    S.sheet(far ? 12 : 40, far ? 3 : 9, (i, j, ii) => { const e = lid ? 102 : 84, a = lerp(e, 360 - e, i) * R, d = Math.min(a, TAU - a) / R, y = lerp(-0.004, -0.13 + 0.03 * rough(ii + 7) - 0.015 * ss(120, 180, d), j) * s; return on(h, a, y, lerp(h.out(a, -0.004 * s) + 0.004, Math.max(h.out(a, 0) + s * 0.004, Math.min(h.out(a, y) + 0.008, h.out(a, 0) + 0.02)), ss(0, 0.3, j)) + (far ? 0 : 0.003 * Math.sin(ii * 2.1 + j * 9))); }, 7, 0.15, 0.85);
+    const curl = (n, a0, e0, a1, off, end, tight = 0) => {
+      const [d, r] = h.ball(a0, e0 * R), pts = [], mid = h.out(a1, 0) + off * s, y0 = h.C[1] + d[1] * r, K = 14; if (lid && y0 > lid - 0.012) return;
+      // out from the root and over, then down. it quits when it lands on a shoulder
+      let last = 0; for (let k = 0; k <= K; k++) { const v = k / K, a = lerp(a0, a1, ss(0, 0.5, v)), y = lerp(y0, end * s, v ** 1.25) + s * 0.012 * Math.sin(Math.min(1, v * 2.4) * Math.PI) * ss(0, 40, e0), up = (y - h.C[1]) / (r + off * s), skin = h.out(a, y), low = y < 0 ? 1 - 0.2 * rough(n + 8) * ss(0, 0.17, -y / s) : 1; let q = Math.max(up > 0 ? Math.sqrt(Math.max(0, 1 - up * up)) * mid : mid * low, y > -0.1 * s ? skin + 0.006 : 0); q = lerp(Math.hypot(d[0], d[2]) * r + 0.002, q, ss(0, 0.28, v)); if (y < -0.09 * s && skin + 0.008 > q) { if (skin > q + 0.02) break; q = skin + 0.008; } last = q; pts.push(new THREE.Vector3(...on(h, a + 0.05 * Math.sin(v * 5 + n) * v, y, q))); }
+      if (pts.length < 4) return; const c = new THREE.CatmullRomCurve3(pts), L = c.getLength(), turns = Math.max(1.5, L / (tight ? 0.019 : 0.032 + 0.013 * rough(n + 3))), w = s * (tight ? 0.0075 : 0.0085 + 0.007 * rough(n + 11)), way = rough(n + 5) > 0.5 ? 1 : -1, ph = rough(n + 17) * TAU, size = v => w * ss(tight ? 0.1 : -0.12, tight ? 0.6 : 0.3, v) * (1 + 0.35 * ss(0.55, 0.9, v)) * (1 - 0.3 * ss(0.92, 1, v)), side = new THREE.Vector3(Math.cos(a1), 0, -Math.sin(a1));
+      if (far) { S.sheet(3, 6, (i, j) => { const q = c.getPoint(j), g = c.getTangent(j), z = g.clone().cross(side).normalize(), b = i * TAU, x = size(j) * 1.5 * (1 + 0.25 * Math.sin(j * 20 + n)) * (j === 1 ? 0.3 : 1); return [q.x + side.x * Math.cos(b) * x + z.x * Math.sin(b) * x, q.y + side.y * Math.cos(b) * x + z.y * Math.sin(b) * x, q.z + side.z * Math.cos(b) * x + z.z * Math.sin(b) * x]; }, 2, 0.12, 0.93); return; }
+      const nv = Math.ceil(turns * (tight ? 10 : 8)); S.sheet(1, nv, (i, j) => { const q = c.getPoint(j), g = c.getTangent(j), z = g.clone().cross(side).normalize(), b = way * j * turns * TAU + ph, x = size(j), e = (i - 0.5) * s * 0.0145 * (1 - 0.75 * ss(0.86, 1, j)); return [0, 1, 2].map(m => { const o = "xyz"[m]; return q[o] + (side[o] * Math.cos(b) + z[o] * Math.sin(b)) * x + g[o] * e; }); }, 0.45, 0.1, 0.92);
+    };
+    let n = 0; rows.forEach(([e, num, from, off, end], k) => { const N = far ? Math.ceil(num / 3.4) : num; for (let i = 0; i < N; i++) { n++; const q = (i + 0.5) / N * 2 - 1, d = lerp(from, 180, Math.abs(q)) + (rough(n) - 0.5) * 9, z = Math.sign(q) || 1, to = Math.max(d, lerp(74, 90, rough(n + 9))); curl(n, z * d * R, e + (rough(n + 2) - 0.5) * 9, z * to * R, off * (0.7 + 0.75 * rough(n + 4)) * (1 - 0.3 * ss(130, 180, d)), end - 0.062 * rough(n + 6) + 0.03); } });
+    // a few get away and hang over the forehead
+    if (!lid) for (const [a0, a1, y] of far ? [[-6, -9, 0.026], [26, 38, 0.02], [-34, -48, 0.01]] : [[-3, -5, 0.018], [7, 5, 0.034], [22, 30, 0.03], [34, 46, 0.012], [46, 60, -0.012], [-20, -27, 0.034], [-32, -44, 0.016], [-46, -59, -0.016]]) curl(++n, a0 * R, 58, a1 * R, 0.013, y, 1);
+  }
   // a tube along pts, r wide at each one
   function rope(S, far, pts, r, flat = 1, nv = far ? 7 : 20, nu = far ? 7 : 14) { const c = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p))), K = r.length - 1; S.sheet(nu, nv, (i, j) => { const q = c.getPoint(j), g = c.getTangent(j), z = new THREE.Vector3(0, g.z, -g.y).normalize(), e = Math.min(K - 1e-6, j * K), w = lerp(r[e | 0], r[(e | 0) + 1], e % 1), a = i * TAU; return [q.x + Math.cos(a) * w, q.y + z.y * Math.sin(a) * w * flat, q.z + z.z * Math.sin(a) * w * flat]; }, 2, 0.12, 0.93); }
   // hanging straight down from y0, from a0 around the back to the other side. it rests on whatever it lands on
@@ -137,6 +155,7 @@ const GROW = (() => {
         for (let k = 0; k <= 6; k++) { const y = y0 - L * k / 6; r = clamp(h.out(a, y) + 0.012, r - 0.004, r + 0.007); p.push(on(h, a + 0.02 * Math.sin(k * 1.3 + i * 2.1), y, r + row * 0.004 + 0.003 * Math.sin(k + i))); } rope(S, far, p, [0.006, 0.0085, 0.0085, 0.008, 0.0075, 0.004], 1, far ? 5 : 9, far ? 4 : 6);
       }
     },
+    ringlets(h, S, far, brim) { ringlets(h, S, far, brim); },
     curls(h, S, far) { cap(h, S, far, (a, e, d) => { const w = 0.5 + 0.5 * Math.sin(a * 11 + Math.sin(e * 9) * 1.4) * Math.sin(e * 15 + Math.sin(a * 7) * 1.2); return h.s * ((0.016 + 0.024 * ss(35, 80, d) + 0.01 * ss(20, 70, e / R)) + 0.018 * w); }, d => -0.045 * ss(60, 80, d) * (1 - ss(82, 94, d)), 2); },
     smallafro(h, S, far, brim) { afro(h, S, far, 0.024, brim); }, bigafro(h, S, far, brim) { afro(h, S, far, 0.066, brim); }, hugeafro(h, S, far, brim) { afro(h, S, far, 0.125, brim); },
     slick(h, S, far) { back(h, S, far, [Math.PI, 0.004 * h.s], 0.014); },
