@@ -124,6 +124,8 @@ const LOCKS = (() => {
       c.S.lock(pts, c.wide((o.w || 0.0135) * c.s * lerp(0.8, 1.25, c.r()), o.tip || 0.55), c.lane(), c.tone(0.8, 1.2) * lerp(0.72, 1, ss(0, 0.05, up)), c.no() * 0.3, { root: 0.75, soft: 0.12 });
     };
     c.roots(n, 0.002, go); c.rim(o.rim || 70, 0.004, go);
+    // little ones packed in tight across the front, or you see scalp where it parts
+    if (!c.h.lid) for (let i = 0, m = c.far ? 10 : 52; i < m; i++) { const a = ((i + 0.3 + 0.4 * c.r()) / m * 2 - 1) * 48 * R, d = Math.abs(a) / R; if (o.skip && o.skip(d, 0)) continue; const y = edge(d, c.s) - 0.0015 * c.s, e = Math.atan2(y - c.C[1], c.ring(a, y)); c.S.lock(c.comb(a, e, { long: 0.055 * c.s, n: 6, fat: v => 0.0012 + 0.006 * c.s * ss(0, 0.6, v), way: (d, p, v) => { const w = way(d, p, v); return [w[0] * 0.55 * ss(3, 22, Math.abs(a) / R), w[1] * ss(0, 15, Math.abs(a) / R), w[2] - 0.5]; }, stiff: 0.4, hug: 1 }), c.wide(0.011 * c.s, 0.6), FULL[i % 3], c.tone(0.75, 1), c.no() * 0.2, { root: 0.95, soft: 0.1 }); }
   }
   // bangs. cut straight across at y1
   function fringe(c, y1, w = 46, n = 34, sweep = 0) { for (let i = 0; i < (c.far ? n / 3 : n); i++) for (const row of [0, 1]) { const q = ((i + c.r()) / (c.far ? Math.ceil(n / 3) : n) * 2 - 1), a = q * w * R, e = (58 + row * 14) * R, pts = c.comb(a * 0.75, e, { long: 0.14 * c.s, n: 7, fat: v => c.s * (0.004 + (0.011 + row * 0.004) * Math.sin(Math.min(1, v * 1.4) * Math.PI / 2) * (1 - 0.35 * ss(0.6, 1, v))), way: (d, p) => [q * 0.35 + sweep + c.no() * 0.05, -1, 0.35 * ss(0.8, 0.4, d[1]) + 0.5], stiff: 0.45, end: (y1 + 0.012 * q * q * (w > 40 ? -1 : 1)) * c.s + c.no() * 0.002 }); c.S.lock(pts, c.wide(0.0085 * c.s, 0.8), FULL[i % 3], c.tone(0.85, 1.18), c.no() * 0.15, { root: 0.8, soft: 0.2 }); } }
