@@ -179,7 +179,7 @@ const walkW = r => r.s === 0 ? 0 : r.c >= 2 && r.c <= 6 && r.c !== 5 ? 2.2 : 0;
 // the walks on the big roads sit CURB meters up, with a lip you bump over. everything that cares asks kerbAt(x, y), which says how far up that spot is, 0 to 1.
 // world.js draws it from the same numbers, so what you see is what you hit. it comes down to nothing at driveways, side streets, lots, tracks and corners.
 const CURB = 0.18, SKIRT = 2.4;                  // SKIRT is how far the grass behind the walk takes to get back down
-const NO_WALK = /interstate|frontage|freeway|cardinal|fannett|frint road|tyrrell park|edge of town|end of the world|erie street/i;      // feeders and country roads. they've got ditches
+const NO_WALK = /interstate|frontage|freeway|cardinal|fannett|frint road|tyrrell park|keith road|end of the world|erie street/i;      // feeders and country roads. they've got ditches
 const curbed = r => r.c >= 2 && r.c <= 4 && r.s !== 0;
 const flatSeg = s => s.az <= 0.05 && s.bz <= 0.05;
 // does the other road carry on the same way from this end, or is it a corner?

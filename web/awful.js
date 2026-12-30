@@ -1,27 +1,31 @@
-// awful house. there's two of them, right across the interstate from each other, because there always are. each one's sign says the other one's better.
+// awful house. there's two of them right across the interstate from each other, because there always are, and each one's sign says the other one's better.
+// the third one's on downleaux by calder, where the real one is. its sign knows about the other two.
 // they never close. not at 3 am, not in a storm, not with the street under water. eating there works like the tacos (perks.js),
 // and late at night there's a fight in the lot at the southbound one (brawl.js). nobody in here is real. the jokes are on the place and the hour, not on who works there.
-// no map tool to run, `build` puts both of them on the map when the game loads. to move one, change SITES. to add one, add a line.
+// no map tool to run, `build` puts all of them on the map when the game loads. to move one, change SITES. to add one, add a line, and one in LOT.
 "use strict";
 const AWFUL = (() => {
   const NAME = "awful house", W = 8.5, D = 4.5, H = 3.7;      // half the front, half as deep as it is, and how tall
   // the middle of the building, and which way it looks. the east one has train tracks (trains.js) right north of it. everything else goes by u (along the front) and n (toward the street) from there
-  const SITES = [[-1379, 1030, 0.12], [-1211.6, 1084, Math.PI + 0.13]].map(([x, y, a]) => { const N = [Math.cos(a), Math.sin(a)], U = [-N[1], N[0]], at = (u, n) => ({ x: x + U[0] * u + N[0] * n, y: y + U[1] * u + N[1] * n }); return { x, y, N, U, at, turn: Math.atan2(U[1], U[0]) }; });
+  const SITES = [[-1379, 1030, 0.12], [-1211.6, 1084, Math.PI + 0.13], [-2174, 714, Math.PI]].map(([x, y, a]) => { const N = [Math.cos(a), Math.sin(a)], U = [-N[1], N[0]], at = (u, n) => ({ x: x + U[0] * u + N[0] * n, y: y + U[1] * u + N[1] * n }); return { x, y, N, U, at, turn: Math.atan2(U[1], U[0]) }; });
   const RING = SITES[0].at(16.5, 5), DOOR = SITES[0].at(1.5, D + 1.4);      // where they fight, and where they come out
-  const LOT = [[-12.5, 23.5], [-12.5, 12.5]], DEEP = 18.6, STALLS = [-10.8, -8, -5.2, 6.6, 9.4];      // how far the lot goes each way, how far out, and where people park
+  const LOT = [[-12.5, 23.5], [-12.5, 12.5], [-8.5, 8.5]], POLE = [[-11.6, D + 7.8], [-11.6, D + 7.8], [-4, D + 17.4]], DEEP = 18.6, STALLS = [-10.8, -8, -5.2, 6.6, 9.4];      // how far the lot goes each way, how far out, where the tall sign goes, and where people park. the one on downleaux already had a drive around it, so the lot's skinny and it doesn't need a way in
 
-  // ---------------------------------------------------------------- the small signs. they get their own picture and it's a little one, 512 by 256, because the big picture of tall signs is full (world.js)
-  const CELL = { across: [0, 0, 512, 64], never: [0, 64, 512, 64], menu: [0, 128, 256, 128], rule: [256, 128, 256, 64], hire: [256, 192, 256, 64] };
+  const fits = (i, u) => u - 1.4 > LOT[i][0] && u + 1.4 < LOT[i][1];
+
+  // ---------------------------------------------------------------- the small signs. they get their own picture and it's a little one, 512 by 320, because the big picture of tall signs is full (world.js)
+  const CELL = { across: [0, 0, 512, 64], never: [0, 64, 512, 64], menu: [0, 128, 256, 128], rule: [256, 128, 256, 64], hire: [256, 192, 256, 64], third: [0, 256, 512, 64] }, TALL = 320;
   function panel(g) {
     const line = (t, x, y, f, max, col) => { const F = k => `800 ${k}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.font = F(f); const w = g.measureText(t).width; if (w > max) g.font = F(f * max / w); g.fillStyle = col; g.fillText(t, x, y); }, INK = "#17150f", YEL = "#ffc814", PAPER = "#f6f1e0";
     const card = (k, bg, edge) => { const [x, y, w, h] = CELL[k]; g.fillStyle = edge; g.fillRect(x, y, w, h); g.fillStyle = bg; g.fillRect(x + 4, y + 4, w - 8, h - 8); };
     card("across", PAPER, INK); line("the good one's across the highway", 256, 35, 52, 486, INK);
+    card("third", PAPER, INK); line("there's two more. they're worse", 256, 291, 52, 486, INK);
     card("never", INK, YEL); line("we never close. we lost the key", 256, 99, 52, 486, YEL);
     card("menu", INK, YEL); line("HASH BROWNS", 128, 150, 30, 230, YEL); [["scattered", "3"], ["questioned", "4"], ["released", "6"], ["with cheese", "7"]].forEach(([a, b], i) => { g.textAlign = "left"; line(a, 16, 177 + i * 21, 26, 180, PAPER); g.textAlign = "right"; line(b, 240, 177 + i * 21, 26, 40, YEL); g.textAlign = "center"; });
     card("rule", PAPER, "#b3221c"); line("fight outside", 384, 150, 32, 236, "#b3221c"); line("tip first", 384, 176, 28, 236, INK);
     card("hire", YEL, INK); line("now hiring", 384, 214, 34, 236, INK); line("can you duck?", 384, 239, 26, 236, "#b3221c");
   }
-  const sheet = () => TEX.canvas(512, 256, g => { g.textAlign = "center"; g.textBaseline = "middle"; panel(g); });
+  const sheet = () => TEX.canvas(512, TALL, g => { g.textAlign = "center"; g.textBaseline = "middle"; panel(g); });
 
   // ---------------------------------------------------------------- the letters. they're shapes and not a picture, so they stay sharp however close you get. 0 to 1 both ways, y is up
   const R = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], flip = q => q.map(([x, y]) => [1 - x, y]), T = 0.24;
@@ -41,6 +45,7 @@ const AWFUL = (() => {
       const P = l => l.flatMap(([u, n]) => { const p = s.at(u, n); return [p.x, p.y]; }), [a, b] = LOT[i];
       map.buildings.push({ p: P([[-W, D], [W, D], [W, -D], [-W, -D]]), h: H, t: 1, lm: NAME });
       map.areas.push({ k: "pad", own: 1, p: P([[a, D], [b, D], [b, DEEP], [a, DEEP]]) }, { k: "clear", own: 1, p: P([[a - 2, -D - 2], [b + 2, -D - 2], [b + 2, DEEP + 2], [a - 2, DEEP + 2]]) }); if (b > W + 5) map.areas.push({ k: "pad", own: 1, p: P([[W, -D], [b, -D], [b, D], [W, D]]) });
+      if (i > 1) return;
       // straight out the front till it hits the frontage road. roads only connect where they share a corner, so the road gets one there
       const o = s.at(1, 0); let hit = null; for (const r of map.roads) { if (r.c !== 3) continue; for (let j = 0; j + 3 < r.p.length; j += 2) { const [ax, ay, bx, by] = r.p.slice(j, j + 4), dx = bx - ax, dy = by - ay, k = s.N[0] * dy - s.N[1] * dx; if (Math.abs(k) < 1e-6) continue; const t = ((ax - o.x) * dy - (ay - o.y) * dx) / k, v = ((ax - o.x) * s.N[1] - (ay - o.y) * s.N[0]) / k; if (t > 0 && t < 45 && v > 0.02 && v < 0.98 && (!hit || t < hit.t)) hit = { r, j, t }; } }
       if (hit) { const q = s.at(1, hit.t), x = Math.round(q.x * 10) / 10, y = Math.round(q.y * 10) / 10, e = s.at(1, D + 8.5); hit.r.p.splice(hit.j + 2, 0, x, y); map.roads.push({ c: 7, w: 6, k: 14408406, x: "place", p: [x, y, Math.round(e.x * 10) / 10, Math.round(e.y * 10) / 10] }); }
@@ -50,8 +55,9 @@ const AWFUL = (() => {
   // once a block: the lights and who's parked. the lights never go off, that's the point of the place
   function place(c) {
     for (const [s, i] of mine(c)) {
+      c.props = c.props.filter(q => q.k !== "ac" || Math.hypot(q.x - s.x, q.y - s.y) > 11);      // breakfast's up there
       const lamp = (u, n, z, wall, rgb) => c.lamps.push({ ...s.at(u, n), z, wall, lot: 1, rgb }), WARM = [2.3, 1.8, 0.9]; lamp(-4.2, -0.6, 2.7, 8, WARM); lamp(4.2, -0.6, 2.7, 8, WARM); lamp(-5, D + 2.2, 3.1, 12, WARM); lamp(5, D + 2.2, 3.1, 12, WARM); lamp(0, D + 12, 6, 15, [1.8, 1.5, 0.8]);
-      c.lotSpots = (c.lotSpots || []).filter(q => Math.hypot(q.x - s.x, q.y - s.y) > 27); STALLS.forEach((u, j) => { if ((j + i) % 5 !== 2) c.lotSpots.push({ ...s.at(u, D + 4.3), a: Math.atan2(-s.N[0], s.N[1]) }); });
+      c.lotSpots = (c.lotSpots || []).filter(q => Math.hypot(q.x - s.x, q.y - s.y) > 27); STALLS.forEach((u, j) => { if (fits(i, u) && (j + i) % 5 !== 2) c.lotSpots.push({ ...s.at(u, D + 4.3), a: Math.atan2(-s.N[0], s.N[1]) }); });
     }
   }
   const bare = q => SITES.some(s => Math.hypot(q.x - s.x, q.y - s.y) < 24);
@@ -60,10 +66,10 @@ const AWFUL = (() => {
   function shapes(T_) {
     const { loose, bump, deck, band, bucket, box } = T_;
     return { [NAME](b, S) {
-      const i = Math.hypot(b.cx - SITES[0].x, b.cy - SITES[0].y) < 5 ? 0 : 1, s = SITES[i], { at, U, N } = s, kit = bucket("kit"), { P, blob, limb } = CROWBAR.shaper(kit, at, U, N), F = S.Es.find(e => e.nx * N[0] + e.ny * N[1] > 0.9), l = F.l, near = [N[0], 0, N[1]], UP = [0, 1, 0], disc = (u, n, y, r, col, K = 16) => { for (let k = 0; k < K; k++) { const p = t => P(u + Math.cos(t / K * TAU) * r, y, n + Math.sin(t / K * TAU) * r); kit.tri(P(u, y, n), p(k), p(k + 1), UP, col); } };
+      const i = SITES.findIndex(q => Math.hypot(b.cx - q.x, b.cy - q.y) < 5), s = SITES[i], { at, U, N } = s, kit = bucket("kit"), { P, blob, limb } = CROWBAR.shaper(kit, at, U, N), F = S.Es.find(e => e.nx * N[0] + e.ny * N[1] > 0.9), l = F.l, near = [N[0], 0, N[1]], UP = [0, 1, 0], disc = (u, n, y, r, col, K = 16) => { for (let k = 0; k < K; k++) { const p = t => P(u + Math.cos(t / K * TAU) * r, y, n + Math.sin(t / K * TAU) * r); kit.tri(P(u, y, n), p(k), p(k + 1), UP, col); } };
       const B = (u, n, h, w, t, d, col, a = 0, m = "kit") => { const q = at(u, n); box(q.x, h, q.y, w, t, d, s.turn + a, m, col); };      // a box: middle, middle, bottom, wide, tall, deep
       // a small sign. r is which way it reads, in u and n, and it faces a quarter turn from that
-      const sign = (k, u, n, h0, w, r = [-1, 0], back = 0) => { const [x, y, cw, ch] = CELL[k], e = 0.8, u0 = (x + e) / 512, u1 = (x + cw - e) / 512, v0 = 1 - (y + ch - e) / 256, v1 = 1 - (y + e) / 256, h = w * ch / cw, [fu, fn] = [r[1], -r[0]], V = (j, t, a, c) => { const o = -(t - h0) * back, q = at(u + r[0] * j * w / 2 + fu * o, n + r[1] * j * w / 2 + fn * o); return [q.x, t, q.y, a, c]; }; bucket("awful").quad(V(-1, h0, u0, v0), V(1, h0, u1, v0), V(1, h0 + h, u1, v1), V(-1, h0 + h, u0, v1), [U[0] * fu + N[0] * fn, back, U[1] * fu + N[1] * fn], [1.02, 1.02, 1.02]); };
+      const sign = (k, u, n, h0, w, r = [-1, 0], back = 0) => { const [x, y, cw, ch] = CELL[k], e = 0.8, u0 = (x + e) / 512, u1 = (x + cw - e) / 512, v0 = 1 - (y + ch - e) / TALL, v1 = 1 - (y + e) / TALL, h = w * ch / cw, [fu, fn] = [r[1], -r[0]], V = (j, t, a, c) => { const o = -(t - h0) * back, q = at(u + r[0] * j * w / 2 + fu * o, n + r[1] * j * w / 2 + fn * o); return [q.x, t, q.y, a, c]; }; bucket("awful").quad(V(-1, h0, u0, v0), V(1, h0, u1, v0), V(1, h0 + h, u1, v1), V(-1, h0 + h, u0, v1), [U[0] * fu + N[0] * fn, back, U[1] * fu + N[1] * fn], [1.02, 1.02, 1.02]); };
       b.ownSign = 1; b.signY = H; S.wall = "brick"; S.wc = BRICK; S.pm = "brick"; F.res.push([0, l]);
 
       // three brick walls, and a front that's nearly all glass. it's open so you can see in, there's a real room in there
@@ -97,14 +103,14 @@ const AWFUL = (() => {
 
       // the tall one, by the road. you can read it off the interstate
       // it's turned to face up and down the road, so you see it coming
-      { const u = -11.6, n = D + 7.8, q = at(u, n), z = 2.3, y = 10.6; loose("bigsign", q.x, q.y, s.turn, 0.3, 5.9, y + z * 2, () => {
+      { const [u, n] = POLE[i], q = at(u, n), z = 2.3, y = 10.6; loose("bigsign", q.x, q.y, s.turn, 0.3, 5.9, y + z * 2, () => {
         for (const e of [-2.6, 2.6]) B(u, n + e, 0, 0.42, y, 0.42, BLK); for (const [w, r] of [["AWFUL", 1], ["HOUSE", 0]]) { const o = y + r * (z + 0.12); B(u, n, o - 0.06, 0.44, z + 0.18, z * 5 + 0.24, BLK); for (const e of [1, -1]) tiles(kit, w, z, (x, t, up) => P(u + e * (0.25 + up), o + t, n + e * (x - z * 2.5)), [U[0] * e, 0, U[1] * e]); }
-        B(u, n, y - 1.36, 0.3, 1.14, 8.6, BLK); for (const e of [1, -1]) sign("across", u + e * 0.24, n, y - 1.32, 8.4, [0, e]);
+        B(u, n, y - 1.36, 0.3, 1.14, 8.6, BLK); for (const e of [1, -1]) sign(i > 1 ? "third" : "across", u + e * 0.24, n, y - 1.32, 8.4, [0, e]);
       }, { keep: 0.55, hard: 7, legs: [[0, -2.6, 0.21, 0.21], [0, 2.6, 0.21, 0.21]] }); }
       // by the door
       { const u = 2.6, n = D + 1.5, q = at(u, n); loose("aframe", q.x, q.y, s.turn, 0.75, 0.3, 0.75, () => { B(u, n - 0.16, 0.02, 1.5, 0.72, 0.04, BLK); sign("hire", u, n + 0.1, 0.22, 1.4, [-1, 0], 0.3); for (const e of [-0.72, 0.72]) limb([u + e, 0, n + 0.18], [u + e, 0.72, n - 0.12], 0.025, 0.025, WOOD, 5); }, { keep: 0.95, hard: 0.5, col: YEL.map(v => v / 4) }); }
       for (const [k, u, n, col] of [["bin", -2.2, D + 0.7, [0.25, 0.16, 0.1]], ["news", 7.6, D + 0.6, [0.16, 0.28, 0.55]]]) { const q = at(u, n); loose(k, q.x, q.y, s.turn, 0.28, 0.28, 1, () => { B(u, n, 0, 0.55, 0.95, 0.55, col); B(u, n, 0.95, 0.6, 0.08, 0.6, BLK); }, { keep: 0.9, hard: 0.7, col }); }
-      for (const v of STALLS) { const q = at(v, D + 1.5); loose("wheelstop", q.x, q.y, s.turn, 0.85, 0.09, 0.14, () => B(v, D + 1.5, 0.05, 1.7, 0.13, 0.18, [0.7, 0.69, 0.65]), { keep: 0.98, hard: 0.6 }); for (const e of [-1.4, 1.4]) kit.quad(P(v + e - 0.05, 0.075, D + 1.6), P(v + e + 0.05, 0.075, D + 1.6), P(v + e + 0.05, 0.075, D + 6.8), P(v + e - 0.05, 0.075, D + 6.8), UP, [0.86, 0.84, 0.76]); }
+      for (const v of STALLS.filter(v => fits(i, v))) { const q = at(v, D + 1.5); loose("wheelstop", q.x, q.y, s.turn, 0.85, 0.09, 0.14, () => B(v, D + 1.5, 0.05, 1.7, 0.13, 0.18, [0.7, 0.69, 0.65]), { keep: 0.98, hard: 0.6 }); for (const e of [-1.4, 1.4]) kit.quad(P(v + e - 0.05, 0.075, D + 1.6), P(v + e + 0.05, 0.075, D + 1.6), P(v + e + 0.05, 0.075, D + 6.8), P(v + e - 0.05, 0.075, D + 6.8), UP, [0.86, 0.84, 0.76]); }
     } };
   }
   // ---------------------------------------------------------------- who's in there, all night

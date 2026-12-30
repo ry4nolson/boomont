@@ -1,11 +1,11 @@
 // tempted'ish, the last one of those in town. somebody online asked for it and the name's ryan's. you only ever see the outside, and that's the whole deal.
 // kids play this. so the jokes are the building, the neon, the buffet and the guy at the door. never who works there, and nobody's drawn on it anywhere. keep it that way.
-// the real one's on college past 23rd. that stretch isn't in the small city, so ours is the next open lot out that way. the shape's off a photo ryan sent: white metal, a low roof with the point facing the road, gray brick posts, yellow pipe rails. the sign isn't a copy.
+// it's on college just east of downleaux, same as the real one. the shape's off a photo ryan sent: white metal, a low roof with the point facing the road, gray brick posts, yellow pipe rails. the sign isn't a copy.
 // a map online has the real one labeled as a taco truck. that's where the taco jokes come from.
 // no map tool to run and no picture either: every sign is letters made of shapes (LETTERING). the guy at the door is `bouncer` in fans.js.
 "use strict";
 const ISH = (() => {
-  const NAME = "tempted'ish", BIG = NAME.toUpperCase(), W = 10, D = 12, H = 3.4, PITCH = 0.23, TOP = H + 10 * PITCH, C = { x: -2188, y: 1192 };
+  const NAME = "tempted'ish", BIG = NAME.toUpperCase(), W = 10, D = 12, H = 3.4, PITCH = 0.23, TOP = H + 10 * PITCH, C = { x: -2114, y: 1192 };
   // the front looks south, at the road. u is to your left when you're looking at it, n is out toward the road
   const N = [0, 1], U_ = [-1, 0], at = (u, n) => ({ x: C.x - u, y: C.y + n }), rect = (a, b, c, d) => [[a, d], [b, d], [b, c], [a, c]].flatMap(([u, n]) => { const p = at(u, n); return [p.x, p.y]; });
   const LOT = [-20, 14, D, 35], STALLS = [-15.5, -12.5, -9.5, 8.2, 11.2], POLE = [5.4, 23], DOOR = { ...at(-1.9, D + 4.1), a: Math.PI };
