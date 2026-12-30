@@ -1274,7 +1274,7 @@ the sports complex is on the south side of college dropout, between too long roa
 
 - `web/sports.js` is everything that stands there. no map tool to run. `at(u, v)` is meters east and south of too long road's corner, and every other number in the file is in those. `build` lays the ground, takes out two old buildings and ties the drives into college and washyursister. `FIELDS` is the softball fields, `PB` is the pickleball, `RINGS` is how far each golf ring is and what it's worth.
 - `web/golf.js` is the golf. stand on a mat, aim, hold to fill it up, let go to swing. twelve balls, the ring that lights up is where it'll land, and the cart's worth 49 if you can hit it. 409 wins, and pays $49 every five minutes with cops and missions on. `RANGE.on` says yes while you're playing, so whatever stays quiet for the gun range stays quiet here.
-- `web/league.js` is the people. each bunch in `ALL` shows up when you're close and goes home when you leave. `toss` puts a ball in the air and has it get there on time.
+- `web/league.js` is the people. each bunch in `ALL` shows up when you're close and goes home when you leave. `toss` puts a ball in the air and has it get there on time. hurt one, or `scare` near them, and `quit` turns the whole bunch into regular people running off. the next bunch comes in from `ways`, somewhere you can't see, through the gates.
 
 `node tools/sportscheck.js` counts it all, drives through it, runs some of it over, watches everybody play and hits a few buckets with thumbs, a mouse and a controller. half a minute. you can't shoot hoops here yet, that's still raunchy park. not tried on a real phone. picture: `plans/sports.jpg`.
 
