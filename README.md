@@ -271,6 +271,9 @@ plain scripts, loaded in this order, all in `web/`:
 - `danile.js` the delivery station on walden, the vans, and what the boxes look like
 - `yourex.js` the yourex terminal out on washyursister
 - `pipeyard.js` the plumber's crack supply on mlk: the building, the fence, the pipe and the sign
+- `sports.js` the boomont sports complex on college dropout: the courts, the fields and the golf center
+- `golf.js` hitting balls at the golf center. it only downloads once you're close
+- `league.js` everybody playing at the sports complex. same deal, only once you're close
 - `showroom.js` the one out on the feeder: the toilets, the bathrooms, the appliances and the huge toilet
 - `drops.js` what you see when a delivery truck stops: the driver, the uniform, the boxes and what they say. the thinking's in rust
 - `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
@@ -1253,6 +1256,14 @@ danile is the delivery station out on walden ("waldon't" in the game): a big whi
 plumber's crack supply has two stores. the first one's out on the feeder and it's the showroom, that's the next one down. the one on the corner of boobie and mlk is all in `web/pipeyard.js`: it takes a long metal building that was already on the map and gives it back its yard. no map tool to run. `build` lays the ground and ties a lane into boobie and jailed doctor, `side` runs a piece of fence, `rack` is one rack and `MIX` is what's on them, `PARK` is where cars go. the sign's LOVE is made of pipe (`LOVE`), the rest is regular letters. everything but the building falls over. where the gates and racks go is our guess. mlk's trees and curb are left alone, so the sign's up high enough to read over them. `node tools/pipecheck.js` checks it, under a minute. picture: `plans/pipeyard.jpg`
 
 the showroom is `web/showroom.js`, and it's only what's out front. the building and its two signs come from the map like any other store. `build` lays concrete and ties a lane from the feeder to the side street, `PARK` is the stalls. in `raise`, `spot` is a place to build one thing, turned and blown up however much you want, `john` is a toilet, and the huge one is the same toilet times `HUGE`. `KIND` is the appliances and `bath` is a bathroom. all of it falls over, and the huge one leaves a fountain behind (`smash` in game.js). what's on display, where it sits and the little signs are our guess. `node tools/showcheck.js` checks it, under a minute. picture: `plans/showroom.jpg`
+
+the sports complex is on the south side of college dropout, between too long road and 23rd and me. three basketball courts, twelve pickleball courts, the last tennis court, three softball fields around a tower, and 409 over golf center. it's laid out after how the real one looks from the air. the names, the signs and the colors are our guess, and it's a little squeezed to fit.
+
+- `web/sports.js` is everything that stands there. no map tool to run. `at(u, v)` is meters east and south of too long road's corner, and every other number in the file is in those. `build` lays the ground, takes out two old buildings and ties the drives into college and washyursister. `FIELDS` is the softball fields, `PB` is the pickleball, `RINGS` is how far each golf ring is and what it's worth.
+- `web/golf.js` is the golf. stand on a mat, aim, hold to fill it up, let go to swing. twelve balls, the ring that lights up is where it'll land, and the cart's worth 49 if you can hit it. 409 wins, and pays $49 every five minutes with cops and missions on. `RANGE.on` says yes while you're playing, so whatever stays quiet for the gun range stays quiet here.
+- `web/league.js` is the people. each bunch in `ALL` shows up when you're close and goes home when you leave. `toss` puts a ball in the air and has it get there on time.
+
+`node tools/sportscheck.js` counts it all, drives through it, runs some of it over, watches everybody play and hits a few buckets with thumbs, a mouse and a controller. half a minute. you can't shoot hoops here yet, that's still raunchy park. not tried on a real phone. picture: `plans/sports.jpg`.
 
 delivery trucks pull over at a house, the driver gets out in uniform, throws the box, takes the picture, gets back in and leaves. two companies do it: danile, and yourex, which has a terminal on washyursister way out west (six doors, a practice house out back, a sign that says it's not you, it's your address). that one's all in `web/yourex.js`, no map tool to run, and the spot's our guess.
 
