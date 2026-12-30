@@ -292,6 +292,7 @@ const GAME = (() => {
     if (p === player) { if (S.god) return; if (S.fed > 0) n *= 0.6; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
     if (p.alien) return ALIENS.hurt(p, n, dx, dy); if (p.safe) { const l = Math.hypot(dx, dy) || 1; p.spook = 5; p.fx = dx / l || 1; p.fy = dy / l; return SFX.scream(p); }      // some people you can't hurt. they just run
     if (p.picket) CROWBAR.scatter("that's not how a protest works. everybody left.");
+    if (p.hoa !== undefined) HOOPS.hit(p, dx, dy);
     if (p.league) LEAGUE.quit(p.league, p.x - dx, p.y - dy);
     if (p.brawl) BRAWL.scatter(p.brawl.b, "that's not how this works. everybody left.");      // a gun or a car. fists go through BRAWL.punch
     p.hp -= n; blood(p.x, p.y, p.z, Math.min(9, 3 + n / 10), dx, dy); if (p.cop && by === player) crime(0.5);

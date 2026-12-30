@@ -222,7 +222,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `booth.js` is all your bad sides, the 360 photo booth, and the camera move that goes with it
 - `colon.js` is the colonoscopy, the strip mall with the columns, and aspartame's downtown, where the boss eats
 - `crowbar.js` is the boomont crowbar club: the picket line, the gold statue, the crown and prying it off
-- `hoops.js` is raunchy park: the court, the ball, the hoa and the game you play against them
+- `hoops.js` is raunchy park and the middle court at the sports complex: the ball, who's on the court and the game you play against them
 - `ballin.js` is how everybody moves with a basketball, down to which way their palms face
 - `brawl.js` is the two bars, lil' woozy's and poor decisions, and the fights in their parking lots
 - `dance.js` is gator dance co: the building, the signs and the show
@@ -289,6 +289,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `sports.js` the boomont sports complex on college dropout: the courts, the fields and the golf center
 - `golf.js` hitting balls at the golf center. it only downloads once you're close
 - `league.js` everybody playing at the sports complex. same deal, only once you're close
+- `playball.js` is you playing pickleball and softball there
 - `showroom.js` the one out on the feeder: the toilets, the bathrooms, the appliances and the huge toilet
 - `drops.js` what you see when a delivery truck stops: the driver, the uniform, the boxes and what they say. the thinking's in rust
 - `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
@@ -1278,8 +1279,10 @@ the sports complex is on the south side of college dropout, between too long roa
 - `web/sports.js` is everything that stands there. no map tool to run. `at(u, v)` is meters east and south of too long road's corner, and every other number in the file is in those. `build` lays the ground, takes out two old buildings and ties the drives into college and washyursister. `FIELDS` is the softball fields, `PB` is the pickleball, `RINGS` is how far each golf ring is and what it's worth.
 - `web/golf.js` is the golf. stand on a mat, aim, hold to fill it up, let go to swing. twelve balls, the ring that lights up is where it'll land, and the cart's worth 49 if you can hit it. 409 wins, and pays $49 every five minutes with cops and missions on. `RANGE.on` says yes while you're playing, so whatever stays quiet for the gun range stays quiet here.
 - `web/league.js` is the people. each bunch in `ALL` shows up when you're close and goes home when you leave. `toss` puts a ball in the air and has it get there on time. hurt one, or `scare` near them, and `quit` turns the whole bunch into regular people running off. the next bunch comes in from `ways`, somewhere you can't see, through the gates.
+- `web/playball.js` is you in the pickleball and softball games. it takes a spot in a bunch from league.js (`g.taken`), runs the game itself, and gives it back when you leave. pickleball is you and a partner, first to 7. walk to the circle and swing when the big ring closes in on the little one, the stick aims. softball is ten pitches. on time goes a long way, early goes left, late goes right. a single's 1 and a homer's 4, and 20 is good. winning either one pays $49 every five minutes with cops and missions on. `HIT` is how early you have to swing.
+- basketball is the middle court. it's `COURTS` in `web/hoops.js`, same game as raunchy park against three different people (`REGULARS`).
 
-`node tools/sportscheck.js` counts it all, drives through it, runs some of it over, watches everybody play and hits a few buckets with thumbs, a mouse and a controller. half a minute. you can't shoot hoops here yet, that's still raunchy park. not tried on a real phone. picture: `plans/sports.jpg`.
+`node tools/sportscheck.js` counts it all, drives through it, runs some of it over, watches everybody play and plays all of it with thumbs, keys and a controller. a few minutes. add `yours` for just pickleball and softball. not tried on a real phone. picture: `plans/sports.jpg`.
 
 delivery trucks pull over at a house, the driver gets out in uniform, throws the box, takes the picture, gets back in and leaves. two companies do it: danile, and yourex, which has a terminal on washyursister way out west (six doors, a practice house out back, a sign that says it's not you, it's your address). that one's all in `web/yourex.js`, no map tool to run, and the spot's our guess.
 
