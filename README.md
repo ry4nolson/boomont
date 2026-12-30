@@ -1347,7 +1347,7 @@ the tracks go under downleaux. the map had it down as a bridge the whole time, b
 
 - two halves, two lanes each, `HALF` meters off the middle, from up by felon all the way to a light at college. it quits there. it used to turn into washyursister and run on down to 23rd and me, and that piece is gone.
 - the part over the tracks is marked `up`, so it's 6.6 m up and the ramps work themselves out. no road crosses the tracks there anymore, so there's no arms either.
-- marceline hooked onto the middle of it. now it goes under, next to the tracks, and comes out in the storage lot on the other side.
+- vaseline (marceline on the map) hooked onto the middle of it. now it goes under, next to the tracks, and comes out in the storage lot on the other side.
 - two more tracks quit right before the bridge. they go under it too and get on the main one. trains only run on the main one.
 - power lines don't get strung across a bridge (`overBridge` in world.js), here or anywhere else.
 
