@@ -6,8 +6,15 @@
   # the two match on a first build or a manual redeploy, and those should always go through
   ignore = "[ \"$CACHED_COMMIT_REF\" != \"$COMMIT_REF\" ] && git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site netlify.toml"
 
-# where the play buttons go. these two are the only place the game's address lives.
-# netlify passes along whatever's after the ?, so /play?with=code is a link to a friend's town
+# a link to a friend's town. the game's server gives /friend, /make and /watch their own preview for facebook and texts (server/cards.js)
+[[redirects]]
+  from = "/play"
+  query = { with = ":with" }
+  to = "https://play.boomont.com/friend?with=:with"
+  status = 302
+
+# where the play buttons go. this file is the only place on the site the game's address lives.
+# netlify passes along whatever's after the ?
 [[redirects]]
   from = "/play"
   to = "https://play.boomont.com/"
@@ -16,13 +23,13 @@
 # make your own person and play as them (web/make.js)
 [[redirects]]
   from = "/make"
-  to = "https://play.boomont.com/?make=1"
+  to = "https://play.boomont.com/make"
   status = 302
 
-# the demo that plays itself. it needs the =1, netlify drops a bare ?demo
+# the demo that plays itself
 [[redirects]]
   from = "/watch"
-  to = "https://play.boomont.com/?demo=1"
+  to = "https://play.boomont.com/watch"
   status = 302
 
 # the map on /map/. github redraws it after every update to the game and leaves it on the branch called map (.github/workflows/map.yml).
