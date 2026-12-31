@@ -180,9 +180,9 @@ void main() { float fg = 1. - exp(-pow(d / uFogD, 2.2)), x = q.x * 2., t = uT;
   vec3 c = uFog * .55 + uSunL * .16 + vec3(.075, .052, .03) * uNight * (1. - q.y * .7); gl_FragColor = vec4(mix(c, uFog, fg) * a, a); }` });
     fxM = new THREE.Mesh(g, m); fxM.frustumCulled = false; fxM.layers.enable(4); fxM.renderOrder = 9; R3.scene.add(fxM);
   }
-  // new year's. the flares get taller, 0 is how they always are and 1 is about 150 meters. fireworks.js does this
+  // new year's. the flares get taller, 0 is how they always are and 1 is about 260 meters. fireworks.js does this
   let three = null; const stacks = () => three ||= fx.filter(q => q[5] && q[0] > 1400 && q[0] < 1720 && q[1] > 1700 && q[1] < 2400);
-  function roar(l) { if (!fxM) return; const b = fxM.geometry.attributes.iS; stacks().forEach((q, i) => { const k = l[i] || 0; b.setXY(fx.indexOf(q), q[3] * (1 + k * 9), q[4] + k * (150 - q[4])); }); b.needsUpdate = true; }
+  function roar(l) { if (!fxM) return; const b = fxM.geometry.attributes.iS; stacks().forEach((q, i) => { const k = l[i] || 0; b.setXY(fx.indexOf(q), q[3] * (1 + k * 14), q[4] + k * (260 - q[4])); }); b.needsUpdate = true; }
   function make() {
     made = []; const geos = {}, cut = {}, mats = [paint(0), paint(0), paint(1)]; for (const k of SHAPES) { geos[k] = geo(k); cut[k] = rough(k) || geos[k]; }
     const size = p => { const l = [0, 4, 8].map(i => Math.hypot(p.m[i], p.m[i + 1], p.m[i + 2])).sort((a, b) => b - a); return l[1]; };
