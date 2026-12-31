@@ -78,14 +78,14 @@ void main() { vec4 t = texture2D(uLeaf, q); float b = fract(52.9829189 * fract(d
   }
 
   // ---------------------------------------------------------------- the edge of the world
-  // two rows of woods that stay as far off as you can see. they don't get any closer, which nobody has ever noticed on a freeway
+  // two rows of woods that stay as far off as you can see. from up high you can see the real trees behind the town haze over in front of them, so they have to haze over too or it's a dark line in the sky. they don't get any closer, which nobody has ever noticed on a freeway
   function woodsRing() {
     const p = [], ix = [], N = 72; for (const [r, h, k] of [[1, 1, 0], [0.86, 0.8, 1]]) { const o = p.length / 4; for (let i = 0; i <= N; i++) { const a = i / N * TAU; for (const y of [0, 1]) p.push(Math.cos(a) * r, y * h, Math.sin(a) * r, k); if (i < N) { const q = o + i * 2; ix.push(q, q + 2, q + 3, q, q + 3, q + 1); } } }
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p.filter((_, i) => i % 4 < 3), 3)); g.setAttribute("row", new THREE.Float32BufferAttribute(p.filter((_, i) => i % 4 === 3), 1)); g.setIndex(ix);
     ring = new THREE.Mesh(g, mat("attribute float row; uniform vec3 uCam; varying vec2 q; varying float k; varying vec3 vW; void main() { k = row; q = vec2(atan(position.z, position.x), position.y); vec3 p = vec3(uCam.x + position.x * 2250., position.y * 44. - 1., uCam.z + position.z * 2250.); vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }", `${HEAD}
 varying vec2 q; varying float k; varying vec3 vW;
 void main() { vec2 a = normalize(vW.xz - uCam.xz) * (3.1 + k * 1.7); float big = texture2D(uNoise, a * .11 + k * .3).r, mid = texture2D(uNoise, a * .9 + k * .7).g, s = texture2D(uNoise, a * 4.7).r; float h = .2 + .5 * big + .26 * mid + .22 * (s - .5), y = q.y / (k > .5 ? .8 : 1.); if (y > h) discard;
-  vec3 c = shade(vec3(.05, .075, .032) * (.7 + .6 * s), normalize(vec3(-a.x, 1.2, -a.y))); gl_FragColor = vec4(mix(c, uFog, (k > .5 ? .5 : .68) + .16 * (1. - y / h)), 1.); }`, { side: THREE.DoubleSide })); ring.frustumCulled = false; ring.matrixAutoUpdate = false; scene.add(ring); made.push(ring);
+  vec3 c = shade(vec3(.05, .075, .032) * (.7 + .6 * s), normalize(vec3(-a.x, 1.2, -a.y))); gl_FragColor = vec4(mix(c, uFog, mix((k > .5 ? .5 : .68) + .16 * (1. - y / h), .97, smoothstep(14., 40., uCam.y))), 1.); }`, { side: THREE.DoubleSide })); ring.frustumCulled = false; ring.matrixAutoUpdate = false; scene.add(ring); made.push(ring);
   }
 
   // ---------------------------------------------------------------- lights
