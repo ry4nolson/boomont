@@ -6,7 +6,7 @@ const DOORS = window.DOORS = (() => {
   const WIDE = 1.12, SWING = 5.5, ease = t => t * t * (3 - 2 * t), moving = new Set(), climbing = new Set();
   const zone = k => k < 0 ? WRECK.Z.left : WRECK.Z.right, mid = v => WRECK.MID[v.type], hung = (v, k) => !v.spec.bike && !v.spec.rig && WRECK.has(v, zone(k)) && v.type !== "bus";
   // side by sides and golf carts don't have doors, you still climb in. nobody climbs into a motorcycle, a bulldozer or a car that's on its way down the road
-  const can = v => !v.spec.bike && !v.spec.rig && !v.dead && !v.sinking && !v.air && !!(SEATS.at[v.type] && SEATS.at[v.type].hub) && Math.abs(v.roll || 0) < 0.5;
+  const can = v => !v.spec.bike && !v.spec.rig && !v.dead && !v.pit && !v.sinking && !v.air && !!(SEATS.at[v.type] && SEATS.at[v.type].hub) && Math.abs(v.roll || 0) < 0.5;
   const at = (v, x, z) => [v.x + Math.cos(v.a) * x - Math.sin(v.a) * z, v.y + Math.sin(v.a) * x + Math.cos(v.a) * z];      // from the car's own left and right, front and back
   const reach = (v, k) => { const z = zone(k), M = mid(v), H = WRECK.HALF[v.type]; return M && M[z] ? [M[z][2] - H[z][2], M[z][2] + H[z][2]] : [-0.5, 0.35]; };      // the hinge, and the end with the handle
   // where you stand to open it: by the back edge, so it doesn't hit you

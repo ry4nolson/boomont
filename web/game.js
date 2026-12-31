@@ -67,6 +67,7 @@ const GAME = (() => {
     return [(a + b) / 2, (a - b) / (2 * e)];
   }
   function drive(v, gas, steer, hb, dt) {
+    if (v.pit) return SINK.hold(v, gas, dt);      // down a sinkhole
     const sp = v.spec, [fx, fy] = fwd(v.a), rx = -fy, ry = fx, g = groundAt(v.x, v.y, v.z); let vf = v.vx * fx + v.vy * fy, vr = v.vx * rx + v.vy * ry; if (sp.bike) { v.vx0 = v.vx; v.vy0 = v.vy; }
     const walkUp = curbs(v, vf, dt); vf *= v.ks; const road = g.road, seg = g.seg, off = !road && !walkUp && WORLD.urbanAt(v.x, v.y) < 0.5, mud = off && sp !== VEH.lifted && sp !== VEH.pickup && sp !== VEH.f409 && !sp.dirt ? 1 : 0, wet = env.wet * 0.24, tall = v.type === "lifted" || sp.dirt, pool = DIP.deep(v.x, v.y, v.z), flood = pool > 0.12 ? tall ? lerp(0.9, 0.5, clamp(pool / 1.3, 0, 1)) : 0.42 : (env.flood || 0) > 0.05 && v.z < 0.5 ? tall ? 0.9 : 0.42 : 1; if (pool > (tall ? 1.35 : 0.85)) gas *= 0.35;      // it's in the intake
    
@@ -214,7 +215,7 @@ const GAME = (() => {
   // still stuck inside something after all that? then you get set down next to it
   let wedge = 0, boxed = 0, ways = 0; const wedgeAt = [0, 0], boxAt = [0, 0];
   function unstick(dt) {
-    if (car === player || S.dead || car.sinking || car.roast > 0 || car.air && car.air < 5) { wedge = boxed = ways = 0; return; } const gas = Math.abs(S.pedal || 0) > 0.4;
+    if (car === player || S.dead || car.pit || car.sinking || car.roast > 0 || car.air && car.air < 5) { wedge = boxed = ways = 0; return; } const gas = Math.abs(S.pedal || 0) > 0.4;
     if (Math.hypot(car.x - wedgeAt[0], car.y - wedgeAt[1]) > 0.8) { wedge = 0; wedgeAt[0] = car.x; wedgeAt[1] = car.y; }
     if (Math.hypot(car.x - boxAt[0], car.y - boxAt[1]) > 3.5) { boxed = ways = 0; boxAt[0] = car.x; boxAt[1] = car.y; }
     if (!gas) return; wedge += dt; boxed += dt; ways |= S.pedal > 0 ? 1 : 2; const box = boxed > 6 && ways === 3;      // gas and reverse both tried for six seconds and you're still in the same spot
@@ -325,7 +326,7 @@ const GAME = (() => {
 
   // ---------------------------------------------------------------- getting in and out
   // the rat rod always comes back: out of the water by itself, from wherever it is with the button in the pause menu, or back in its spot once you've left it somewhere (keepCars)
-  function dryOff(v, x, y, z, a) { Object.assign(v, { x, y, z, a, vx: 0, vy: 0, vz: 0, av: 0, sinking: 0, dead: 0, burn: 0, hp: v.spec.hp, gone: 0, pitch: 0, roll: 0, nose: 0, tip: 0, air: 0, climb: 0, bob: 0, smolder: undefined, parked: null, mode: v === car ? "player" : "free" }); }
+  function dryOff(v, x, y, z, a) { Object.assign(v, { x, y, z, a, vx: 0, vy: 0, vz: 0, av: 0, sinking: 0, dead: 0, burn: 0, hp: v.spec.hp, gone: 0, pitch: 0, roll: 0, nose: 0, tip: 0, air: 0, climb: 0, bob: 0, pit: null, smolder: undefined, parked: null, mode: v === car ? "player" : "free" }); }
   function bringCar(type = "ratrod") {
     let v = cars.find(c => c.type === type && !c.gone && !c.away && !c.half); if (v && v === car) return "you're in it"; if (S.stars) return "lose the cops first"; if (S.dead || S.busted || S.enter) return "hang on a second"; if (v && v.driver) v.driver = 0;
     const s = snapToRoad(player.x, player.y), spot = curb({ x: player.x, y: player.y }, -1.1); if (!v) { v = makeVehicle(type, 0, 0, 0, { lock: 0, keep: 1 }); cars.push(v); } v.keep = 1; let [x, y] = [spot.x, spot.y];
@@ -582,7 +583,7 @@ const GAME = (() => {
     clockT += dt; NPC.step(dt); heal(dt);
     if (S.up || S.out) { S.gas = S.st = 0; } else if (car === player) walk(dt); else { const v = car, turn = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), fast = v.rub > 0 ? 0 : clamp((Math.abs(v.speedF || 0) - 11) / 20, 0, 1), st = turn * lerp(1, Math.abs(turn), lerp(0.4, 0.75, fast)), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const to = stop ? 0 : st, was = S.st || 0, rate = dt * (Math.abs(to) < Math.abs(was) || to * was < 0 ? 16 : lerp(13, 4.5, fast)); S.st = was + clamp(to - was, -rate, rate); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 14, dt * 10); if (S.pedal * gas < 0) S.pedal = 0; v.stomp = !!(keys.down || pad.brake > 0.6 || touch.b); if (v.rub > 0) v.rub -= dt; follow(v, turn, dt); drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
     if (car.sig && Math.abs(angDiff(car.a, S.sigA)) > 1 && Math.abs(S.st) < 0.2) car.sig = 0;      // the blinker shuts off after the turn
-    for (const v of cars) if (v.mode === "free" && v !== car && !v.cop && (v.sinking || v.trip || v.vx || v.vy || v.vz || v.av || v.hv)) { shaken(v, dt); if (v.mode === "lane" || v.trip) continue; if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
+    for (const v of cars) if (v.mode === "free" && v !== car && v.pit) SINK.hold(v, 0, dt); else if (v.mode === "free" && v !== car && !v.cop && (v.sinking || v.trip || v.vx || v.vy || v.vz || v.av || v.hv)) { shaken(v, dt); if (v.mode === "lane" || v.trip) continue; if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
     carsCollide(dt); unstick(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && !S.out && !CROWBAR.job && !RANGE.on && !SUIT.job && !NUDGE.on && (SAVE.crime && !HOOPS.on || BRAWL.near)) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
     for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; carUpkeep(v, dt); if (v.gone && v !== car) cars.splice(i, 1); }
     keepCars(dt);

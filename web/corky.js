@@ -29,6 +29,8 @@ const CORKY = (() => {
     train: ["there's a train stopped on {st}. got out and met everybody. there's a dozen of us. somebody has ribs."],
     him: ["just about got run over filming a hole on {st}. no hard feelings. it's a real nice shot of the hole."],
     sign: ["the sign on the freeway says \"{sign}.\" somebody got paid to write that and i want to shake their hand.", "\"{sign}.\" it's on the big sign. i've gone around twice to read it again.", "whoever does the freeway signs, i see you. \"{sign}.\" i missed my exit.", "\"{sign}.\" that's a real sign. that's up there right now."],
+    sinkhole: ["{st} opened up and ate a truck. fella's fine. we're calling it a sinkhole, i'm calling it kevin.", "there's a car standing on its nose on {st}. driver's fine, he's telling everybody. twice.", "you can see the water main from {st} now. never met it before. good looking pipe.", "sinkhole on {st}. i dropped a rock in it and somebody down there said ow. kidding. it was a frog."],
+    swallowed: ["a {car} went down the hole on {st}. they're ok. i waved, they waved, it's a nice hole.", "somebody parked on {st}. straight down. best parking job i've seen this year.", "just watched {st} swallow a {car} like a vitamin. everybody's fine. bring cones. bring a lot of cones."],
     nice: ["drove down mlk just because. windows down. do the rest of them like that."],
     night: ["it's dark out here on {st}. pretty stars though. fix the light, but pretty stars.", "out here with a flashlight looking at {st}. a lady brought me a plate."],
     // nothing going on. he likes somebody, or he found a hole
@@ -45,7 +47,7 @@ const CORKY = (() => {
   const BACK = ["debbie: what about MY street", "gene: it's been like that since '88", "debbie: come look at my ditch", "tammy: is the taco place open", "gene: who's got a truck", "earl: i hit that one twice", "tammy: following", "earl: that's my couch", "debbie: call me", "gene: nice hat", "tammy: we love you corky", "earl: i've got ribs"];
   // which thing you broke gets which post
   const KIND = { cone: "cone", wbarrel: "cone", wgate: "cone", barrel: "cone", barricade: "cone", wdigger: "machine", wmini: "machine", wroller: "machine", wcrane: "machine", wwall: "machine", wtower: "machine", wjohn: "john", powerpole: "pole", lamp: "lamp", finelamp: "lamp", lotlamp: "lamp", lightpole: "lamp", signal: "signal", stop: "stop", hydrant: "hydrant", bighydrant: "hydrant", watertower: "tower", roadboard: "board", itchy: "board", flagpole: "flag", oak: "tree", pear: "tree", pine: "tree", palm: "tree", bin: "trash", dumpster: "trash", bag: "trash" };
-  const RANK = { tower: 9, ship: 8, him: 7, flood: 6, signal: 5, pole: 5, hydrant: 5, john: 5, machine: 4, board: 4, cops: 4, jump: 3, fast: 3, sign: 2, ribbon: 6, truck: 6 };      // when two things happen at once he goes with the bigger one
+  const RANK = { swallowed: 8.5, sinkhole: 6.5, tower: 9, ship: 8, him: 7, flood: 6, signal: 5, pole: 5, hydrant: 5, john: 5, machine: 4, board: 4, cops: 4, jump: 3, fast: 3, sign: 2, ribbon: 6, truck: 6 };      // when two things happen at once he goes with the bigger one
 
   // ---------------------------------------------------------------- posting
   const el = n => document.getElementById(n); const last = {}, bags = {}; let want = null, echo = "", wait = 0, up = 0, idle = 70, gap = 25, clock = 0;

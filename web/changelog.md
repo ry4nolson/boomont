@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 31, 2026
 
+- sinkholes. the street can cave in right in front of you and take your car, or whoever's in front of you. everybody's fine. hold reverse and it climbs out, or get out and walk. go fast enough and you jump it. a few are already around town with cones on them, and one's got a wrecker pulling a truck out. corky's thrilled.
 - you can put yours in a bikini now. it's under clothes in the character maker, for women. any colors you want.
 
 ## december 30, 2026
