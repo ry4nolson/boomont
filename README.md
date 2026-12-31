@@ -863,6 +863,8 @@ the four cops are ryan's too, out of meshy: the mustache, the bun, the kid and t
 
 parts carry a color group: 1 shirt, 2 pants, 3 hair, 4 hat, 5 the old gun (never drawn now), 0 keeps its own color. gray cloth in the picture gets the person's own shirt and pants color. standing around is made up in people.js (`stand`), because the stock idle looks like a fight stance. they lean on one leg and switch every so often, and some cross their arms or put a hand on a hip. `build` measures each body's waist and chest, so the hands land on the outside of a belly and not in it. how tall they stand comes from their own legs, so the one they're leaning on is straight. the running clips are hunched way over, `PERK` straightens them up. if people.json doesn't load, the old drawn ones come back.
 
+carrying the gator is `cradle` in people.js. it measures whoever's got it, puts the gator against their belly a bit under the shoulders, and sends both arms under it. missions.js reads where that is off `player.held`. don't go back to one fixed height, everybody's built different and it floats.
+
 guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pistol", "smg", "shotgun") or 0. the crew's hands are all different sizes, so `GRIP` says where the grip goes for each of them. add somebody to the crew and check theirs from both sides, or it ends up inside the hand like ryan's did. `wield` in people.js puts both hands on it: `HOLD` is where the grip goes from the shoulder and where the other hand grabs. it points at the ground till somebody aims.
 
 ## making yourself

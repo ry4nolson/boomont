@@ -158,6 +158,17 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
       two(b + 1, S, E, len(b + 1, b + 2), len(b + 2, b + 3), [k * 0.5, -1, -0.3], k); setQ(b + 3, ...H); setQ(b + 4, ...mul(H, [0, 0, -k * c, d]));
     }
   }
+  // the gator, across both arms. it goes by whoever's got it: up against their belly, a bit under their shoulders, and it bobs when they do. p.held is where that is in meters, ahead and up (missions.js puts it there).
+  // then the arms go under it, one by the front legs and one by the back ones, palms up. short arms don't make it all the way across, they still end up underneath
+  const GIRTH = 0.158, UNDER = 0.045;      // half as wide as it is, and how thick a forearm is
+  function cradle(p, P) {
+    const J = P.J, k = p.fit || 1.08 * (p.tall || 1), w = k * (1 + ((p.wide || 1) - 1) * 0.35), fat = p.mk && LOOKS.girth(p.mk), L = joint(P, 7), R = joint(P, 12), belly = (P.build || (P.build = build(P))).front * (fat ? fat.belly[1] : 1) + (SUIT.worn(p) ? 0.1 : 0), len = (i, j) => dist3(J, i * 3, j * 3);
+    const lean = Math.max(0, (L[2] + R[2]) / 2 - J[23]), z = belly + lean + GIRTH / w, y = (L[1] + R[1]) / 2 - 0.36 / k; p.held = { f: z * w, z: y * k + (p.body ? p.body.lift : 0.07) };
+    for (const [b, q, S] of [[6, 1, L], [11, -1, R]]) {
+      const a = len(b + 1, b + 2), c = len(b + 2, b + 3), E = [q * 0.2 / w, y - UNDER / k, z + 0.04 / w], x = E[0] - S[0], h = E[1] - S[1], far = Math.sqrt(Math.max(0, ((a + c) * 0.985) ** 2 - x * x - h * h)); E[2] = Math.min(E[2], S[2] + far);
+      two(b + 1, S, E, a, c, [q * 0.5, -1, -0.5], q); const H = BALLIN.palm(q, [-q * 0.25, 0.12, 1], [0, 1, -0.2]); setQ(b + 3, ...H); setQ(b + 4, ...mul(H, [0, 0, -q * Math.sin(0.3), Math.cos(0.3)]));
+    }
+  }
   function wield(p, a, P, dt, move) {
     const want = (p.pose || 0) > 0.5 ? 1 : 0, u = a.sight = a.sight === undefined ? want : a.sight + clamp(want - a.sight, -dt * 5, dt * 9), k = u * u * (3 - 2 * u), G = HOLD[p.gun] || HOLD.pistol, J = P.J, s = J[1] / 0.923, long = !!G.fore, dip = G.dip * (1 - k), w = -G.turn * (0.55 + 0.45 * k);
     const face = (b, y, x) => setQ(b, ...mul([0, Math.sin(y / 2), 0, Math.cos(y / 2)], nod(x))); if (!move) for (const [b, f] of [[2, 0.4], [3, 1]]) face(b, w * f, 0.04 + k * 0.05); else if (w) for (const b of [2, 3]) setQ(b, ...mul([0, Math.sin(w * (b - 1) / 4), 0, Math.cos(w * (b - 1) / 4)], four(T, b)));
@@ -190,12 +201,13 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     if (!p.down) {
       if (ps >= 3 || p.jolt !== undefined || p.won > 0) ;      // fists.js has it, down below
       else if (ps > 1.5) { const s = Math.sin(U.uT.value * 5 + a.seed * 9) * 0.05; for (const [b, k] of [[7, 1], [12, -1]]) { setQ(b, 0, 0, k * (0.5 + s), 0.86); for (const e of [1, 2, 3]) setQ(b + e, -0.1, 0, k * (0.68 + s), 0.72); } }
+      else if (ps > 0.5 && p.isPlayer && GAME.S.carry && GAME.S.carry.k === "gator") cradle(p, person);
       else if (ps > 0.5 && p.isPlayer && GAME.S.carry) for (const [b, k] of [[6, 1], [11, -1]]) { aim(b + 1, k, 1, [0.32, -0.86, 0.36]); aim(b + 2, k, 1, [-0.05, -0.06, 1]); for (const e of [3, 4]) aim(b + e, k, 1, [-0.12, 0.05, 1]); }      // arms full
       else if (p.gun) wield(p, a, person, dt, !!GAIT[want]);
       else if (ps > 0.5) sample("push", a.t, T, null, true, ARMS);
       else if (p.push && !p.push.still) shove(p, person);
       else if (p.dog && a.v < 4) { hang(12, -1, 1.4, 0.3); hang(13, -1, 1.45, 1); hang(14, -1, 1.5, 1.15, -0.5); hang(15, -1, 2.3, 1.2, -0.5); }      // one hand on the leash
-      if (p.bend) p.bend(p, a, setQ, aim, { T, P: person, h: hT, dt, two }); else if (!p.gun && SUIT.worn(p)) SUIT.wide(T); FISTS.pose(p, a, setQ, aim, { T, P: person, h: hT, dt, two });
+      if (p.bend) p.bend(p, a, setQ, aim, { T, P: person, h: hT, dt, two }); else if (!p.gun && SUIT.worn(p) && !(p.isPlayer && GAME.S.carry)) SUIT.wide(T); FISTS.pose(p, a, setQ, aim, { T, P: person, h: hT, dt, two });
     }
     if (p.down || a.up_) FISTS.floor(p, a, setQ, { T, P: person, h: hT, dt, two });
     if (a.mix < 1) { const k = a.mix * a.mix * (3 - 2 * a.mix); for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, k); for (let e = 0; e < 3; e++) hT[e] = a.fh[e] * (1 - k) + hT[e] * k; }
