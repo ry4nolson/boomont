@@ -157,7 +157,8 @@ const FANS = (() => {
 
   // ---------------------------------------------------------------- them being there
   let lx = 0, ly = 0, jump = 0, lookT = 0; const seen = new Set(), deal = l => l.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]), near = l => l.reduce((a, b) => Math.hypot(b.x - camX, b.y - camY) < Math.hypot(a.x - camX, a.y - camY) ? b : a);
-  for (const k in ALL) { const F = ALL[k]; F.p = F.s = F.play = null; F.rest = 0; F.bag = []; if (!F.home) hooks.ready.push(() => FOLK.lend(F.as.who, F.as.sub, () => near(F.spots))); }      // the body comes down when you get close
+  function add(k, F) { ALL[k] = F; F.p = F.s = F.play = null; F.rest = 0; F.bag = []; if (!F.home) { const f = () => FOLK.lend(F.as.who, F.as.sub, () => near(F.spots)); FOLK.on ? f() : hooks.ready.push(f); } }
+  for (const k in ALL) add(k, ALL[k]);      // the body comes down when you get close
   const here = F => F.p && people.includes(F.p) && !F.p.down;
   function drop(F) { const i = F.p ? people.indexOf(F.p) : -1; if (i >= 0 && !F.p.down) people.splice(i, 1); F.p = F.s = F.play = null; }
   function stand(F, s) { const p = F.p = makePerson(s.x, s.y, { shirt: s.shirt, pants: "#26272c", ...F.as, ...s.gear ? { gear: s.gear } : {}, job: "stand", look: s.a, a: s.a, oils: F.as.who }); F.s = s; p.home = [s.x, s.y]; p.was = p.hp; people.push(p); F.rest = 0; F.hi = 0; }      // oils.js knows how to stand somewhere, run from a car and walk back
@@ -183,5 +184,5 @@ const FANS = (() => {
   }
   hooks.step.push(dt => { jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; const off = DEMO.on || STRESS.on, look = (lookT -= dt) < 0 || jump > 0; if (look) lookT = 0.5; for (const k in ALL) if (off) drop(ALL[k]); else run(ALL[k], dt, look); });
   // now() is for somebody whose clothes just got here. they can show up even if you're already looking at their spot
-  return { ALL, KINDS: Object.keys(MAKE), init, put, seen, now() { jump = 0.5; }, clear() { for (const k in meshes) meshes[k].count = 0; }, done(f) { for (const k in meshes) f(meshes[k]); } };
+  return { ALL, add, KINDS: Object.keys(MAKE), init, put, seen, now() { jump = 0.5; }, clear() { for (const k in meshes) meshes[k].count = 0; }, done(f) { for (const k in meshes) f(meshes[k]); } };
 })();

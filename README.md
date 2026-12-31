@@ -252,6 +252,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crew.js` the one of a kind people, and maloo and moon
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
+- `picker.js` the guitar player in the median on downleaux: his guitar, how he holds it, his songs and what he says. it comes down after the title's up
 - `santa.js` the dancing guy's santa suit. it only downloads once you're playing
 - `suit.js` the green thing, the fuzzy costume with lips you get for bad hair day
 - `wear.js` ryan's shirts and shorts
@@ -974,6 +975,22 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - the body comes out of `tools/people/` like the first 18, with the line at the end of `cast.py`. `bake.py ... goth`, `pack.mjs ... goth`, then the one person in out.json is `web/crew/goth.json` and the picture's `web/crew/goth.webp`. the band shirt, tights, striped sleeves, makeup, thick soles and buckles are all made in `bake.py`. if somebody makes a better one in meshy, it goes through `tools/crew/` like the skater's did and keeps the same name.
 
 `node tools/gothcheck.js` walks up, listens, runs at L with a car, comes back at 3 in the morning, then takes the stairs, jumps the lip and knocks the whole plaza over. about 20 seconds. pictures: `plans/goth.jpg`, `plans/plaza.jpg`.
+
+## the guitar player on downleaux
+
+somebody really does stand in that median and play for whoever's stuck at the light, so ours does too. made up face, no name, no logo on the jacket. the jokes are about the light, never about him, and he's not asking anybody for money, so there's no cup and no sign. keep it that way.
+
+- he's the work shirt guy (`polo`) with a canvas jacket, a ball cap and a beard. `cd tools/crew && python3 picker.py` builds him (numpy, scipy, pillow). the sleeves and the waist are the old shirt let out, the cap and the waistband are new pieces.
+- everything else is `web/picker.js`. `SPOT` is where he stands, `F.bits` is what he says, and `wood` is the guitar. `on(u, v, w)` is a spot on it: along the neck, across the strings, out the front.
+- his songs are in `SONGS`. `go` is the chords, one a bar, `how` is pick, strum or waltz, and `tune` is the notes on top, `[which eighth, which note]`. the chords are real ones. they're all ours, so nobody else's songs in there.
+- no recordings. `string` works out what a plucked string does and `box` is the hollow part, so there's nothing to download. his hand and the sound go by the same beat.
+- pull up next to him and your radio turns itself down. honk and he says thanks. he goes home at 9:30 and when it rains.
+- `calm: 1` is why he doesn't run every time a car comes around the curve. it's for anybody who stands next to traffic (`work` in oils.js).
+- `FANS.add(name, who)` is how somebody in their own late file gets on the list in fans.js.
+
+`node tools/fanscheck.js picker`, a minute and a half.
+
+![the guitar player](plans/picker.jpg)
 
 ## four people who asked
 
