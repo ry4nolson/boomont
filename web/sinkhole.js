@@ -8,7 +8,7 @@
 "use strict";
 window.SINK = (() => {
   const S = GAME.S, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), speed = v => v.mode === "lane" ? v.v || 0 : Math.hypot(v.vx, v.vy);
-  const WAIT = [150, 330], MOST = 5, SEE = 150, CLEAR = 22, N = 30, TOP = 0.15;      // seconds of driving between two, how many stay open, how far off you can see in one, how fast clears it (m/s, about 50 mph), corners, how high the street gets drawn
+  const WARN = 2.2, WAIT = [150, 330], MOST = 5, SEE = 150, CLEAR = 22, N = 30, TOP = 0.15;      // how long the ground shakes and cracks before one opens (ryan asked), seconds of driving between two, how many stay open, how far off you can see in one, how fast clears it (m/s, about 50 mph), corners, how high the street gets drawn
   const LINES = ["it was a road a second ago.", "i'm good! i'm good. the car's not good.", "i JUST got that aligned.", "do i call the city or a plumber?", "well. there's the water main.", "my gps said go straight.", "i had two payments left.", "somebody get a picture of this.", "i thought that was a shadow."];
   const list = []; let made = false, left = 90, mats = null, ground = null, talk = 0, told = 0, lx = 0, ly = 0, hop = 0; const early = new Set();
 
@@ -57,7 +57,13 @@ window.SINK = (() => {
     { const W = kit(), y = h.wet = B + (r > 1.8 ? 0.42 : 0.18); for (let i = 0; i < N; i++) W.tri([0, y, 0], P(i, 1.05, y), P(i + 1, 1.05, y), [[0.075, 0.12, 0.055], [0.05, 0.075, 0.036], [0.05, 0.075, 0.036]], [0, -99, 0]); add(W.geo(), mats.wet, -0.5); }
     G.position.set(h.x, 0, h.y); R3.scene.add(G);
   }
-  const drop = h => { if (!h.group) return; R3.scene.remove(h.group); for (const m of h.group.children) m.geometry.dispose(); h.group = null; };
+  // where it's about to go. they start in the middle and run out past the edge
+  function crack(h) {
+    if (!mats) makeMats(); let s = h.seed + 7; const R = () => (s = s * 16807 % 2147483647) / 2147483647, K = kit(), at = (q, t) => [Math.cos(t) * q, TOP + 0.012, Math.sin(t) * q], limb = (q, t, long, w) => { for (let i = 0, n = 5; i < n; i++) { const a = t, e = q + long / n, b = t + (R() - 0.5) * 0.55, w0 = w * (1 - i / n), w1 = w * (1 - (i + 1) / n), k0 = w0 / Math.max(0.35, q), k1 = w1 / e; K.quad(at(q, a - k0), at(q, a + k0), at(e, b + k1), at(e, b - k1), LIN.tar); if (i === 2 && w > 0.1) limb(e, b, long * 0.4, w * 0.6); q = e; t = b; } };
+    for (let i = 0; i < 9; i++) limb(0.12, (i + R() * 0.7) / 9 * TAU, h.r * (0.8 + R() * 0.55), 0.15); const m = h.cracks = new THREE.Mesh(K.geo(), mats.in); m.receiveShadow = true; m.position.set(h.x, 0, h.y); R3.scene.add(m);
+  }
+  const heal = h => { if (!h.cracks) return; R3.scene.remove(h.cracks); h.cracks.geometry.dispose(); h.cracks = null; };
+  const drop = h => { heal(h); if (!h.group) return; R3.scene.remove(h.group); for (const m of h.group.children) m.geometry.dispose(); h.group = null; };
   // the big truck that came to get somebody. it faces -z, the boom hangs off the back
   function wrecker() {
     const K = kit(), E = LIN, W = E.white, G = E.green; K.box(0, 0.62, 0, 1, 0.3, 8.2, E.dark);
@@ -124,14 +130,15 @@ window.SINK = (() => {
   }
   function dig(x, y, a, r, o = {}) { const h = { x, y, a, r, k: 1, deep: r > 1.8 ? 2.75 : 0.85, seed: 1 + Math.abs(Math.round(x * 31 + y * 17)) % 99991, jag: [], ...o }; let s = h.seed; const R = () => (s = s * 16807 % 2147483647) / 2147483647, raw = Array.from({ length: N }, () => 0.82 + R() * 0.36); for (let i = 0; i < N; i++) h.jag.push(raw[i] * 0.6 + (raw[(i + 1) % N] + raw[(i + N - 1) % N]) * 0.2); list.push(h); return h; }
   // the one that opens up on you. lane is how far right of the middle
-  function cave(x, y, a, r) { const h = dig(x, y, a, r, { k: 0, live: 1, t: 0 }); SFX.crash(x, y, 6); return h; }
+  function cave(x, y, a, r) { const h = dig(x, y, a, r, { k: 0, live: 1, t: 0 }); SFX.rumble(x, y, WARN); return h; }
   function ahead() {
     const fx = Math.sin(car.a), fy = -Math.cos(car.a), sp = speed(car), t = (x, y) => (x - car.x) * fx + (y - car.y) * fy, l = (x, y) => Math.abs((x - car.x) * -fy + (y - car.y) * fx);
     const spot = (X, Y, A) => { const n = nearestRoad(X, Y, 9, false, 6); if (!n) return null; const s = n.s, R = s.r; if (R.w < 7.5 || R.x === "place" || R.z || R._wk && R._wk.some(z => Math.hypot(z.x - X, z.y - Y) < 220)) return null; let ux = s.bx - s.ax, uy = s.by - s.ay; const L = Math.hypot(ux, uy); ux /= L; uy /= L; const same = ux * Math.sin(A) - uy * Math.cos(A); if (Math.abs(same) < 0.93) return null; if (same < 0) { ux = -ux; uy = -uy; }
       const k = clamp((X - s.ax) * (s.bx - s.ax) / L / L + (Y - s.ay) * (s.by - s.ay) / L / L, 0, 1), mx = lerp(s.ax, s.bx, k), my = lerp(s.ay, s.by, k), off = (X - mx) * -uy + (Y - my) * ux, lane = NPC.lanes(R).reduce((a, b) => Math.abs(b - off) < Math.abs(a - off) ? b : a), r = clamp(R.w * 0.29, 2.4, 3.1); if (R.w / 2 + Math.abs(lane) - r * 1.08 < 2.8) return null;
       /* that's so there's always room to squeeze by */ const x = mx - uy * lane, y = my + ux * lane; return good(x, y, r) && !cars.some(c => !c.driver && c !== car && Math.hypot(c.x - x, c.y - y) < 16) ? [x, y, Math.atan2(ux, -uy), r] : null; };
-    if (Math.random() < 0.6) for (const v of cars) { if (v === car || v.mode !== "lane" || !could(v) || speed(v) < 5) continue; const d = t(v.x, v.y); if (d < 22 || d > 75 || l(v.x, v.y) > 12) continue; const w = Math.sin(v.a) * fx - Math.cos(v.a) * fy, k = speed(v) * 0.75, q = w > 0.5 && spot(v.x + Math.sin(v.a) * k, v.y - Math.cos(v.a) * k, v.a); if (q) return q; }
-    const d = clamp(sp * 2.1, 30, 70); return spot(car.x + fx * d, car.y + fy * d, car.a);
+    if (Math.random() < 0.6) for (const v of cars) { if (v === car || v.mode !== "lane" || !could(v) || speed(v) < 5) continue; const d = t(v.x, v.y); if (d < 22 || d > 75 || l(v.x, v.y) > 12) continue; const w = Math.sin(v.a) * fx - Math.cos(v.a) * fy, k = speed(v) * (WARN + 0.3), q = w > 0.5 && d + k > sp * (WARN + 1.6) && d + k < 130 && spot(v.x + Math.sin(v.a) * k, v.y - Math.cos(v.a) * k, v.a); if (q) return q; }
+    const d = clamp(sp * (WARN + 1.9), 45, 125);      // so it opens with about two seconds left to do something about it
+    for (const e of [0, 9, 18, 27]) { if (d + e > 130) break; const q = spot(car.x + fx * (d + e), car.y + fy * (d + e), car.a); if (q) return q; } return null;
   }
   // the ones that are already there. each one takes over a stretch of a lane that's closed anyway
   function old() {
@@ -157,7 +164,8 @@ window.SINK = (() => {
     if (S.state !== "play") return; if (!made) old(); talk -= dt; const me = car; hop = Math.hypot(camX - lx, camY - ly) > 60 ? 1 : hop - dt; lx = camX; ly = camY;      // you jumped across town, so nobody sees anything show up
     for (const h of list) {
       const d = D(h, me); if (d > 340) { if (h.guest) { const i = cars.indexOf(h.guest); if (i >= 0 && h.guest !== car && D(h.guest, me) > 200) cars.splice(i, 1); h.guest = null; } h.ready = 0; }
-      if (h.live && h.k < 1) { h.t += dt; if (h.t > 0.35) { const was = h.k; h.k = Math.min(1, h.k + dt * 2.1); if (!was) { SFX.boom(h.x, h.y); burst(h, 14); shake = Math.max(shake, 9 * clamp(1 - d / 90, 0, 1)); } if (Math.random() < dt * 40) burst(h, 2); if (h.k >= 1) burst(h, 10); } else if (Math.random() < dt * 60) R3.puff({ x: h.x + rand(-2, 2), y: h.y + rand(-2, 2), z: 0.2, vx: 0, vy: 0, vz: rand(0.6, 1.6), life: 0.7, size: 0.3, grow: 1.2, r: 0.42, g: 0.38, b: 0.32, a: 0.4 }); }
+      if (h.live && h.k < 1) { h.t += dt; if (h.t > WARN) { const was = h.k; h.k = Math.min(1, h.k + dt * 2.1); if (!was) { SFX.boom(h.x, h.y); burst(h, 14); shake = Math.max(shake, 9 * clamp(1 - d / 90, 0, 1)); } if (Math.random() < dt * 40) burst(h, 2); if (h.k >= 1) burst(h, 10); } else { const g = h.t / WARN; shake = Math.max(shake, (1.5 + 5 * g) * clamp(1.15 - d / 150, 0, 1)); if (Math.random() < dt * (15 + 45 * g)) R3.puff({ x: h.x + rand(-2, 2), y: h.y + rand(-2, 2), z: 0.2, vx: 0, vy: 0, vz: rand(1, 2 + 3 * g), life: 0.9, size: 0.45, grow: 1.7, r: 0.3, g: 0.24, b: 0.17, a: 0.35 + 0.3 * g });
+        if (Math.random() < dt * 16 * g) R3.puff({ x: h.x + rand(-1.5, 1.5), y: h.y + rand(-1.5, 1.5), z: 0.2, vx: rand(-1.5, 1.5), vy: rand(-1.5, 1.5), vz: rand(3, 6), life: 0.9, size: 0.13, grow: 0, r: 0.05, g: 0.05, b: 0.05, a: 1, grav: 12 }); } }      // you can tell where from way back
       if (d > 260 || h.k < 0.35) continue;
       // whoever's on it
       const full = taken(h); if (!full) for (const v of cars) { if (Math.abs(v.x - h.x) > 9 || Math.abs(v.y - h.y) > 9 || !could(v)) continue; const [x, y] = front(v); if (!(inside(h, x, y, h.r < 1.8 ? -0.5 : -0.75) || inside(h, v.x, v.y, -0.4))) continue; const sp = speed(v); if (h.r < 1.8) { if (v.bumped === h) continue; v.bumped = h; if (sp > 3) { SFX.crash(v.x, v.y, 5); if (v === car) shake = Math.max(shake, 6); } continue; }      // the little one's just a real bad bump
@@ -178,7 +186,7 @@ window.SINK = (() => {
   hooks.frame.push(() => {
     const flat = new Set(); let tow = null; const eye = { x: camX, y: camY };
     for (const h of list) {
-      const d = D(h, eye), on = d < SEE + (h.group ? 15 : 0) && h.k > 0; if (!on) { if (h.group && d > 300) drop(h); if (h.group) h.group.visible = false; continue; } if (!h.group) raise(h); if (h.cut !== h.k) { h.cut = h.k; if (h.k === 1) WORLD.version++; } h.group.visible = true; h.group.scale.set(h.k, 1, h.k); if (h.tow) tow = h;
+      const d = D(h, eye); if (h.live && !h.k) { if (d < SEE) { if (!h.cracks) crack(h); const g = Math.min(1, h.t / WARN) ** 0.7; h.cracks.scale.set(g, 1, g); } continue; } if (h.k > 0.7) heal(h); const on = d < SEE + (h.group ? 15 : 0) && h.k > 0; if (!on) { if (h.group && d > 300) drop(h); if (h.group) h.group.visible = false; continue; } if (!h.group) raise(h); if (h.cut !== h.k) { h.cut = h.k; if (h.k === 1) WORLD.version++; } h.group.visible = true; h.group.scale.set(h.k, 1, h.k); if (h.tow) tow = h;
       for (const c of WORLD.near(h.x, h.y, 10, 1)) for (const m of c.meshes || []) if (/^(asphalt|concrete|dirt|lawn|lot)(@|$)/.test(m.name)) flat.add(m);
     }
     if (flat.size) { if (!ground) ground = R3.scene.children.filter(m => m.isMesh && (m.material === WORLD.mats.ground || m.material === WORLD.mats.bank)); for (const m of ground) flat.add(m); }
