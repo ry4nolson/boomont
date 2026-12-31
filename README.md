@@ -312,7 +312,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `fans.js` four people who asked to be in the game, the dancing guy, and the guy at the door at tempted'ish: where they stand and what they say
 - `groove.js` how the dancing guy dances, his song, his boombox and the furniture store behind him
 - `skates.js` the roller skater, her skates and how she moves
-- `flop.js` how anybody comes off a motorcycle. loaded after the title
+- `flop.js` how anybody comes off a motorcycle or gets hit by a car. loaded after the title
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
 - `ron.js` the mayor, his truck and his ribbons
@@ -838,9 +838,18 @@ ryan heard some go by outside, so now the town has them. the machines and whoeve
 
 - `spill` in riders.js is how hard a hit it takes, in m/s: 5.5 for them, 9.5 for you, more on a quad. over 17 and they don't get up.
 - while it's going they have `flop` and `limp`, and npc.js leaves them alone. after that it's the getting up from `fists.js`, hands and knees first if they landed on their face. you're down 2 or 3 seconds, they lie there longer.
-- `FLOP.start(person, {...})` works on anybody, not just riders.
 - a friend sees you go down with the regular fall, not this one.
-- `node tools/flopcheck.js` wrecks one of everything, about 15 seconds.
+- `node tools/flopcheck.js` wrecks one of everything and runs over a bunch of people, about 15 seconds.
+
+![before and after](plans/hit-by-cars.jpg)
+
+**getting hit.** same dots. `FLOP.struck(person, car)` stands them up and hits them: whatever's lower than the hood goes with the car, the rest doesn't, so a car takes their legs out and a flat truck throws all of them. the side of a car spins you more than it throws you. after that it's the same falling and bouncing as above.
+
+- anything that runs people over goes through `GAME.ram(person, car, how much it hurts, who did it)` in game.js: cars, trains, excavator arms. use that, not `hurt`, for anything new with wheels.
+- under 9 mph they get shoved, 11 for you. what a hit takes off you didn't change.
+- bands, mission people and the crew hold their spot unless it kills them. a lot of code thinks `down` means dead.
+- it plays at 70% speed when it kills you. every other way to go is still 30%.
+- spade gets the plain fall. he doesn't go flying.
 
 **the rider.** nobody's animated. `pose` works out every joint each frame: hands go to the grips wherever the bars are pointed, feet to the pegs, the back bends till the arms reach. so any person model fits. if somebody's arms are never going to reach, they sit up straight and hope. `lean`, `wh` (the wheelie), `stand` and `tuck` get figured out from how it's moving, so a friend's bike does it too with nothing extra sent. in first person your head and chest shrink to nothing so you can see your hands.
 
@@ -1012,7 +1021,7 @@ somebody really does stand in that median and play for whoever's stuck at the li
 
 ## the ex
 
-somebody on facebook asked for an ex who's nice to you some days and tries to kill you on the others. made up, and no name, only "the ex". the joke's that you never know which one you're getting. it's not about what's wrong with them, so keep words like crazy out of it. all you see of the snow is a beanie, a snow cone truck and some dust coming off the car.
+somebody on facebook asked for an ex who's nice to you some days and tries to kill you on the others. made up, and no name, only "the ex". the joke's that you never know which one you're getting. it's not about what's wrong with them, so keep words like crazy out of it. it's coke, and it doesn't hide it: powder under the nose (`BUILT.powder` in ex.js), a cloud of it off the car, and most of the lines. ryan asked for it that way ("a little more on the nose"). they never say any of it to spade, and spade doesn't see the powder.
 
 - everything's in `web/ex.js`. a couple of seconds into a job they might call, and the orange button says "let the ex help. it's a risk". stop, tap it (or t, or d-pad up) and you find out. leave it alone and they hang up.
 - `NICE` and `MEAN` are the odds. 45 in 100 it's a good day, 40 it's a bad one, and the rest they don't know who you are and nothing happens.
