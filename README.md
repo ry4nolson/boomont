@@ -330,6 +330,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
 - `sinkhole.js` the street caving in, who falls in, and the wrecker. it comes down after the title's up
+- `fireworks.js` new year's eve: the illegal ones all over town, the show downtown at 8, the banner and its button, and effoff's flares. it goes by beaumont's clock and does nothing the rest of the year. `window.SHOW` says how long till it starts. `?fireworks` in the address plays it now. it comes down after the title's up. `node tools/fireworkscheck.js` tests it
 - `ron.js` the mayor, his truck and his ribbons
 - `boards.js` the message boards over the interstate
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
