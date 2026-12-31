@@ -8,6 +8,10 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 - every town has its own crowd now, off the real census numbers for that town. port anger doesn't look like slumbertown.
 - 12 new people to play as, and the line gets shuffled every time so it's not the same ones up front. everybody around town looks more like beaumont now too: the crowds, the drivers, the road crews and the folks in the missions.
+- the awful house on downleaux has its red wood fence now, like the real one. it won't stop a truck.
+- the plane at the fireworks show doesn't make it anymore. pilot's fine. and the countdown waits till your phone's caught up.
+- the police scanner keeps going when you get out of the car. don't want it, switch the station before you get out.
+- monica's on the radio about the 8 o'clock fireworks tonight. she'll tell you when to look up, and she's got opinions about everybody shooting off their own. dad gummit.
 - the fireworks show's one minute now, no filler. it gets dark for it no matter what time it is, there's a clock counting down to it, every pipe at effoff goes off instead of two, and somebody hired a plane.
 - fireworks. they're illegal in city limits, so they're going off all over town, all day and all night. the big show's downtown on the river tonight at 8, boomont time. there's a button that takes you there, and one in the menu to watch it again if you miss it.
 - you get a warning before a sinkhole opens now. the ground rumbles, the screen shakes and the street cracks where it's about to go. swerve.

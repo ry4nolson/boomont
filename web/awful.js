@@ -35,7 +35,7 @@ const AWFUL = (() => {
     F: [R(0, 0, T, 1), R(T, 0.8, 0.95, 1), R(T, 0.42, 0.82, 0.61)], U: [R(0, 0, T, 1), R(1 - T, 0, 1, 1), R(T, 0, 1 - T, 0.2)], L: [R(0.05, 0, 0.29, 1), R(0.29, 0, 0.98, 0.2)], H: [R(0, 0, T, 1), R(1 - T, 0, 1, 1), R(T, 0.4, 1 - T, 0.6)],
     O: [R(0, 0, T, 1), R(1 - T, 0, 1, 1), R(T, 0, 1 - T, 0.2), R(T, 0.8, 1 - T, 1)], S: [R(0, 0, 1, 0.19), R(0, 0.81, 1, 1), R(0, 0.405, 1, 0.595), R(0, 0.595, T, 0.81), R(1 - T, 0.19, 1, 0.405)], E: [R(0, 0, T, 1), R(T, 0, 0.95, 0.2), R(T, 0.8, 0.95, 1), R(T, 0.4, 0.84, 0.6)],
   };
-  const YEL = [3.4, 2.1, 0.06], DIM = [1.05, 0.7, 0.03], BLK = [0.012, 0.011, 0.01], BRICK = [0.98, 0.86, 0.72], WHT = [0.95, 0.94, 0.9], STEEL = [0.62, 0.64, 0.67], RED = [0.62, 0.05, 0.03], WOOD = [0.4, 0.24, 0.13];      // anything over 3 lights up at night
+  const YEL = [3.4, 2.1, 0.06], DIM = [1.05, 0.7, 0.03], BLK = [0.012, 0.011, 0.01], BRICK = [0.98, 0.86, 0.72], WHT = [0.95, 0.94, 0.9], STEEL = [0.62, 0.64, 0.67], RED = [0.62, 0.05, 0.03], WOOD = [0.4, 0.24, 0.13], RUST = [[0.5, 0.17, 0.1], [0.4, 0.13, 0.08], [0.57, 0.22, 0.13]];      // anything over 3 lights up at night
   // a row of yellow squares with a letter on each. to(x, y, up) turns a spot on the row into a corner, up is how far off it
   function tiles(k, word, s, to, nrm) { [...word].forEach((c, i) => { const q = (l, up, col) => k.quad(...l.map(([x, y]) => to(i * s + x, y, up)), nrm, col), g = s * 0.035; q(R(g, g, s - g, s - g), 0, YEL); for (const p of ABC[c]) q(p.map(([x, y]) => [s * (0.19 + x * 0.62), s * (0.16 + y * 0.68)]), 0.025, BLK); }); }
 
@@ -107,6 +107,11 @@ const AWFUL = (() => {
         for (const e of [-2.6, 2.6]) B(u, n + e, 0, 0.42, y, 0.42, BLK); for (const [w, r] of [["AWFUL", 1], ["HOUSE", 0]]) { const o = y + r * (z + 0.12); B(u, n, o - 0.06, 0.44, z + 0.18, z * 5 + 0.24, BLK); for (const e of [1, -1]) tiles(kit, w, z, (x, t, up) => P(u + e * (0.25 + up), o + t, n + e * (x - z * 2.5)), [U[0] * e, 0, U[1] * e]); }
         B(u, n, y - 1.36, 0.3, 1.14, 8.6, BLK); for (const e of [1, -1]) sign(i > 1 ? "third" : "across", u + e * 0.24, n, y - 1.32, 8.4, [0, e]);
       }, { keep: 0.55, hard: 7, legs: [[0, -2.6, 0.21, 0.21], [0, 2.6, 0.21, 0.21]] }); }
+      // the red wood fence down the south side of the one on downleaux. there's one there for real. comes apart a piece at a time, and one's already leaning on its own
+      if (i === 2) for (let k = 0; k < 16; k++) { const u = -21.6, n = 20.5 - k * 3, q = at(u, n), lean = k === 9 ? 0.28 : 0; loose("fence", q.x, q.y, s.turn, 0.08, 1.5, 1.85, () => {
+        for (const y of [0.35, 1.45]) B(u + y * lean, n, y, 0.07, 0.1, 3, RUST[1]); B(u, n - 1.5, 0, 0.12, 1.95, 0.12, RUST[1]);
+        for (let j = 0; j < 14; j++) { if ((k * 14 + j) * 7 % 61 === 5) continue; const v = n - 1.39 + j * 0.214, h = 1.78 + ((k * 5 + j * 3) % 7) * 0.012, c = RUST[(k * 3 + j * 5) % 3]; for (let m = 0; m < (lean ? 3 : 1); m++) { const e = lean ? h / 3 : h; B(u + 0.07 + (m + 0.5) * e * lean, v, 0.04 + m * e, 0.03, e, 0.2, c); } }
+      }, { keep: 0.9, hard: 1, col: RUST[0] }); }
       // by the door
       { const u = 2.6, n = D + 1.5, q = at(u, n); loose("aframe", q.x, q.y, s.turn, 0.75, 0.3, 0.75, () => { B(u, n - 0.16, 0.02, 1.5, 0.72, 0.04, BLK); sign("hire", u, n + 0.1, 0.22, 1.4, [-1, 0], 0.3); for (const e of [-0.72, 0.72]) limb([u + e, 0, n + 0.18], [u + e, 0.72, n - 0.12], 0.025, 0.025, WOOD, 5); }, { keep: 0.95, hard: 0.5, col: YEL.map(v => v / 4) }); }
       for (const [k, u, n, col] of [["bin", -2.2, D + 0.7, [0.25, 0.16, 0.1]], ["news", 7.6, D + 0.6, [0.16, 0.28, 0.55]]]) { const q = at(u, n); loose(k, q.x, q.y, s.turn, 0.28, 0.28, 1, () => { B(u, n, 0, 0.55, 0.95, 0.55, col); B(u, n, 0.95, 0.6, 0.08, 0.6, BLK); }, { keep: 0.9, hard: 0.7, col }); }
