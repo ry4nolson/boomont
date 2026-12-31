@@ -489,7 +489,7 @@ const R3 = (() => {
 
     heights(cx, cy, lerp(top * 1.35 + 20, 200, lo)); renderer.info.reset();
     if (thrift.dark) ln = 0; if (ln || U.uLit.value) { renderer.setRenderTarget(lmT); renderer.setClearColor(0, 1); renderer.clear(); renderer.autoClear = false; renderer.render(lmScene, fsCam); } U.uLit.value = ln ? 1 : 0;      // no lights on, no light map. shaders.js skips it too
-    wetDraw(mirror); if (mirror) { mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)); for (const m of moving) sift(m, false, true); GRASS.hide(true); } COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) { for (const m of moving) sift(m); GRASS.hide(false); }      // the mirrors look the other way, so they get their own pile
+    wetDraw(mirror); if (mirror) { mirE.setFromProjectionMatrix(M4.multiplyMatrices(mirror.projectionMatrix, mirror.matrixWorldInverse)); for (const m of moving) sift(m, false, true); GRASS.hide(true); } COCKPIT.mirrors(renderer, scene, focus, quality.mir || 0); if (mirror) { for (const m of moving) sift(m); GRASS.hide(false); } window.GRANS?.film(peek);      // the mirrors look the other way, so they get their own pile
     // on a rainy night the moon's so dim you can barely find a shadow, so the shadows take turns with the mirrors. a flash of lightning or a jump across town gets fresh ones
     shOdd = !shOdd; const rest = thrift.rest || sun.intensity < 0.15 && Math.hypot(sxx - shX, syy - shY) < 12 && (COCKPIT.on && quality.mir === 2 ? !!mirror : shOdd); if (!rest) { shX = sxx; shY = syy; }
     renderer.shadowMap.autoUpdate = !rest; renderer.autoClear = true; renderer.setRenderTarget(hdr); renderer.render(scene, camera); if (thrift.depth && hdr.samples) toss("COLOR_ATTACHMENT0"); for (let i = 0; i < thrift.again; i++) renderer.render(scene, camera); renderer.shadowMap.autoUpdate = true;      // again and last are only for ?stress=draws
@@ -498,7 +498,12 @@ const R3 = (() => {
     // shafts, when the sun is somewhere ahead. it can be off the screen a little and still reach in
     let ray = 0; if (rayT && !COCKPIT.on && lo > 0.5 && seen.y > 0.02 && night < 0.5) { V.set(camera.position.x + seen.x * 900, camera.position.y + seen.y * 900, camera.position.z + seen.z * 900).applyMatrix4(camera.matrixWorldInverse); if (V.z < -1) { V.applyMatrix4(camera.projectionMatrix); const q = matRay.uniforms, m = Math.max(Math.abs(V.x), Math.abs(V.y)); ray = clamp((2.6 - m) / 1.4, 0, 1) * (1 - over) * clamp(d[2] / 2.5, 0, 1) * lerp(0.5, 0.16, clamp(seen.y * 1.6, 0, 1)); if (ray > 0.004) { q.tD.value = hdr.depthTexture; q.uSunP.value.set(V.x / 2 + 0.5, V.y / 2 + 0.5); q.uAsp.value = camera.aspect; pass(matRay, rayT); } else ray = 0; } }
     const u = matComp.uniforms; u.tA.value = hdr.texture; u.tO.value = occ ? occB.texture : null; u.uOcc.value = occ ? 0.85 : 0; u.tB.value = bloomA[0].texture; u.tR.value = ray ? rayT.texture : null; u.uRay.value.set(...d[1]).multiplyScalar(ray); u.uGrade.value = (1 - night) * (1 - over * 0.7); u.uBloom.value = quality.bloom ? 0.17 : 0; u.uExp.value = d[8] * (1 + 0.6 * gray); u.uT.value = U.uT.value; u.uFlash.value = env.flash * 0.5; u.uHurt.value = env.hurt; u.uGrey.value = env.grey; u.uSat.value = d[10] * (1 - over * 0.25);
-    u.uTint.value.set(...d[9]); u.uLift.value.set(0.0, 0.004, 0.012); u.uAb.value = 0.004 + shake * 0.0022; for (let i = 0; i <= thrift.last; i++) { blooms(); pass(matComp, null); } owe();
+    u.uTint.value.set(...d[9]); u.uLift.value.set(0.0, 0.004, 0.012); u.uAb.value = 0.004 + shake * 0.0022; for (let i = 0; i <= thrift.last; i++) { blooms(); pass(matComp, null); } window.GRANS?.show(renderer, matComp); owe();
+  }
+  // one more look at the town from somewhere else, drawn small into t. the doorbell camera uses it (grandmas.js)
+  function peek(c, t) {
+    mirE.setFromProjectionMatrix(M4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); sharpM = c.projectionMatrix.elements[5] * t.height / 2; for (const m of moving) sift(m, false, true); const au = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false; renderer.autoClear = true; renderer.setRenderTarget(t); const v = sky.visible, r = U.uFadeR.value; sky.visible = true; U.uCam.value.copy(c.position); U.uFadeR.value = 0.01; renderer.render(scene, c); sky.visible = v; U.uCam.value.copy(camera.position); U.uFadeR.value = r; renderer.shadowMap.autoUpdate = au; for (const m of moving) sift(m);
   }
   function blooms() {
     if (!quality.bloom) return;

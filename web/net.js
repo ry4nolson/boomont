@@ -117,7 +117,7 @@ const NET = (() => {
   // ---------------------------------------------------------------- every frame
   let lx = 0, ly = 0, la = 0;
   function frame(dt) {
-    if (!room) { if (wait && S.state === "play" && !DEMO.on) { const c = wait; wait = ""; join(c); if (here) meet = false; } return; } const t = now(); dt = Math.min(dt, 0.1);
+    if (!room) { if (wait && S.state === "play" && !DEMO.on) { const c = wait; wait = ""; join(c); COUNT.friend("open", c); if (here) meet = false; } return; } const t = now(); dt = Math.min(dt, 0.1);
     beat(t); if (!all.size && !up) return;
     for (const f of all.values()) {
       if (f.n && t - f.seen > 8000) { away(f); ui(); } if (!f.n) continue; const e = f.on && f.v || f.body || f.v;
@@ -151,7 +151,7 @@ const NET = (() => {
     const url = link(); try { if (navigator.share && matchMedia("(pointer: coarse)").matches) { await navigator.share({ title: "boomont", text: "come drive around boomont with me", url }); return; } } catch (e) { if (e.name === "AbortError") return; }
     try { await navigator.clipboard.writeText(url); $("b-send").textContent = "copied. paste it to them"; } catch (e) { $("w-say").textContent = "send them this: " + url; $("b-send").textContent = "couldn't copy it. it's right up there"; } setTimeout(() => { $("b-send").textContent = "send them the link"; }, 4000);
   }
-  $("b-with").onclick = () => { join(code(10)); send(); }; $("b-send").onclick = send; $("b-alone").onclick = () => { leave(); HUD.toast("just you now", 2); };
+  $("b-with").onclick = () => { join(code(10)); COUNT.friend("link", room); send(); }; $("b-send").onclick = send; $("b-alone").onclick = () => { leave(); HUD.toast("just you now", 2); };
   { const i = $("o-name"); i.value = SAVE.name || ""; i.onchange = () => { i.value = SAVE.name = clean(i.value); save(); say(hello()); }; i.onkeydown = e => { if (/^Arrow(Up|Down)$/.test(e.code)) return; e.stopPropagation(); if (/^(Enter|Escape)$/.test(e.key)) i.blur(); }; }      // enter and esc get you out of the box, up and down go on to the next thing
   hooks.ready.push(() => { const c = new URLSearchParams(location.search).get("with"); if (!good(c)) return; wait = c; $("tnote").previousElementSibling.textContent = "a friend's waiting on you in boomont. go find them."; });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && room && !ws) { tries = 0; open(); } }); addEventListener("pagehide", () => { if (ws) ws.close(1000); });

@@ -160,6 +160,7 @@ how many people play, how long, what they're on, which missions they take, beat 
 - **who comes back**: the browser keeps its own first day (`gtb-been`) and says `b.0` the first time somebody plays, then `b.3` if the first time they're back is 3 days later. once each, 30 days at most. the page works back to the day they started, so it can say how many of that day's new people came back within a week. a day that hasn't had its week yet is striped and stays out of the total.
 - **how many times they've played**: `t.1`, `t.2`, `t.3`, `t.6`, `t.11`, `t.26`, sent when somebody gets to that many. closing it for half an hour makes it another time, a reload or an update doesn't. anybody who played before 2026-12-31 is marked `old` and stays out of both, there's no telling when they started. safari can clear a site you haven't been to in a week, so some iphones that come back look new.
 - **what they play with**: `c.touch`, `c.keys`, `c.ps`, `c.xbox` or `c.pad` (any other controller), once a game for each after ten seconds of really using it, and `c.any` once for the game, so percents have something to be out of. a phone with a controller is a controller. the controller's name gets looked at in the browser and stays there. plenty of off brand ones say they're an xbox.
+- **playing with friends**: `f.link` is somebody making a link, `f.open` is somebody opening one they got, `f.2` to `f.5` go out once each when a game gets to that many people (5 is five or more), and `f.sec` is the time spent in there with somebody. everybody in the room counts for themselves. the link's code never gets sent.
 - the server only takes what's on its list (`OK`). a new thing to count goes there, in `web/count.js` and on the page. a new mission counts by itself.
 - **the little games** (pool, hoops, golf and so on): `GAMES` in `web/count.js` is the list, and the names on the page come from there. for a new one add a line, then call `COUNT.game("its id", "go")` when a round starts and `"won"`, `"lost"` or `"quit"` when it ends. if you can't win it, `COUNT.game("its id")` is enough. the server and the page don't need anything. a game played inside a mission doesn't count, the mission does.
 - **the characters people made** are on the page too, the ones ryan said yes to. a look is only sixteen letters, so the page opens the game out of sight with `?snap` and `web/snap.js` takes their pictures. the device keeps them a week. that doesn't count as somebody playing.
@@ -324,6 +325,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `tamale.js` the tamale truck and its fifteen flags
 - `trucks.js` the six food trailers and the old green taco van
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
+- `grandmas.js` three grandmas at the wrong house, and the doorbell camera that caught it. loaded after the title
 - `oils.js` the lady who can't believe they're sold out of essential oils. loaded after the title
 - `goth.js` L, out front of the skate plaza
 - `fans.js` four people who asked to be in the game, the dancing guy, and the guy at the door at tempted'ish: where they stand and what they say
@@ -1022,6 +1024,20 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - it's captions only, nobody's recorded it.
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
+
+## the wrong house
+
+`web/grandmas.js`. three grandmas ring a doorbell, walk right in, find out it's not the house they wanted, hurry back out and say sorry to the camera. something like it happened around here and millions of people watched the video. the three of them, the houses and every word are made up, so keep real names and faces out. the joke's the situation, never them.
+
+- they turn up in the daytime when it's dry, at a front door up ahead of you on a regular street. first one's a bit over a minute in, then every six to nine minutes. they wait till you're close to go for it.
+- you see it from the street and on the doorbell, up in the corner. then whoever lives there posts it and the views go up. it's the real scene from a second camera, 10 times a second (`peek` in render3d.js), and only while it's on the screen.
+- `BITS` is what happens in the house, one line each: ring, in, out, sorry, post. `TOP` is the comments, `TALK` is them arguing on the sidewalk after.
+- the door that opens is `b.door`, from `house` in builds.js. anything else that needs a front door can use it.
+- never within 110 meters of a house on the map that belongs to somebody (`KEEPOUT`).
+- come at them with a car and they scatter. they can't get hurt. no show on a job or with cops on you.
+- captions only, nobody's recorded it.
+
+`node tools/grandmacheck.js` watches it all over town and scares them once, about a minute. `--pictures folder` takes five. picture: `plans/grandmas.jpg`.
 
 ## pretty flat skate plaza
 
