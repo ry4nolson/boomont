@@ -37,9 +37,11 @@ const FOLK = (() => {
   // so having a lot of them costs a phone nothing. sub is who stands in till they're here. at says where they'd be right now, or nothing. 1 is right here, don't let go of them
   const LENT = {}; let lendT = 0;
   function lend(n, sub, at) { LENT[n] = { sub, at, on: data && find(n) ? 2 : 0 }; }
+  // clothes that aren't in the first download. somebody's got them on, or is about to, so go get them and hang on to them. a bad signal gets another try in half a minute
+  function want(n) { const l = LENT[n]; if (l) l.want = performance.now(); return !!find(n); }
   function lending(x, y, dt) {
     if ((lendT -= dt) > 0) return; lendT = 0.5;
-    for (const n in LENT) { const l = LENT[n], q = l.at(), d = q === 1 ? 0 : q ? Math.hypot(q.x - x, q.y - y) : 1e9; if (!l.on && d < 170) { l.on = 1; add(n).then(ok => { l.on = ok ? 2 : 0; if (!ok) l.at = () => null; }); } else if (l.on === 2 && d > 260) { l.on = 0; drop(n); } }
+    for (const n in LENT) { const l = LENT[n], q = l.want && performance.now() - l.want < 8000 ? performance.now() > (l.rest || 0) ? 1 : null : l.at(), d = q === 1 ? 0 : q ? Math.hypot(q.x - x, q.y - y) : 1e9; if (!l.on && d < 170) { l.on = 1; add(n).then(ok => { l.on = ok ? 2 : 0; if (!ok) { l.at = () => null; l.rest = performance.now() + 30000; } }); } else if (l.on === 2 && d > 260) { l.on = 0; drop(n); } }
   }
   // the other cops. "cop" is always around, these come down when there's police somewhere near and go away once there isn't, because pictures are what a phone runs out of.
   // a phone holds one of them at a time, a computer holds all three. who a cop is gets picked once and sticks (who), so nobody turns into somebody else. env.police = 1 gets everybody here no matter what, for filming
@@ -186,7 +188,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   const GAIT = { walk: 1.25, stroll: 1.25, jog: 2.9, sprint: 5.2 };
   const setQ = (b, x, y, z, w) => { const l = 1 / Math.hypot(x, y, z, w); T[b * 4] = x * l; T[b * 4 + 1] = y * l; T[b * 4 + 2] = z * l; T[b * 4 + 3] = w * l; };
   function who(p) {
-    if (p.cop) return officer(p); if (p.mk) return p.mk.who; if (p.isPlayer) return SAVE.me && find(SAVE.me) ? SAVE.me : "tee"; if (p.who) return p.who; let r = Math.random() * SUM, i = 0; while ((r -= ODDS[i]) > 0) i++; return p.who = TOWN[i] || "tee";
+    if (p.cop) return officer(p); if (p.mk) { const l = p.mk.real || p.mk; if (LOOKS.BODY[l.body].sub) { const here = want(l.who); if (here === !!p.mk.real) { LOOKS.dress(p, here ? l : LOOKS.standin(l)); p.wear = null; } } return p.mk.who; } if (p.isPlayer) return SAVE.me && find(SAVE.me) ? SAVE.me : "tee"; if (p.who) return p.who; let r = Math.random() * SUM, i = 0; while ((r -= ODDS[i]) > 0) i++; return p.who = TOWN[i] || "tee";
   }
   function pose(p, a, dt, person) {
     const dx = p.x - (a.x ?? p.x), dy = p.y - (a.y ?? p.y), d = Math.hypot(dx, dy); a.x = p.x; a.y = p.y; if (dt > 0 && d < 3) a.v += (d / dt - a.v) * Math.min(1, dt * 9); if (p.amp < 0.05) a.v = Math.min(a.v, 0.2);
@@ -374,5 +376,5 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     }
     for (const m of meshes) done(m); if (BIKES.lids) { done(BIKES.lids); done(BIKES.shells); } HELD.done(done); PURSE.done(done); SKATES.done(done); FANS.done(done); INK.finish(done); SUIT.finish(done); if (coat) coat.finish(done); PARTS.done(done); if (sent) tex.image = { data: buf.subarray(0, Math.max(1, row) * W * 4), width: W, height: Math.max(1, row) }; tex.needsUpdate = true;      // the first time it's all of it, to make room. after that it's only the people who are here
   }
-  return { load, init, draw, sat, coat(s) { late(s); }, find, add, lend, holes, get, like, toss, sharp, pic, coated: (p, img) => coated(p, img), row: W * 4, has: n => !!data && !!find(n), hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
+  return { load, init, draw, sat, coat(s) { late(s); }, find, add, lend, want, holes, get, like, toss, sharp, pic, coated: (p, img) => coated(p, img), row: W * 4, has: n => !!data && !!find(n), hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
 })();
