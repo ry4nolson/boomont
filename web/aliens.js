@@ -62,7 +62,7 @@ roughnessFactor = clamp(.22 + .26 * id + .3 * dirt * streak + .3 * seam, .1, 1.)
   float slot = smoothstep(.05, .03, abs(rr - 3.29)) * step(vP.y, -.5) * smoothstep(.46, .4, abs(fract(an / 6.2831853 * 18.) - .5)); totalEmissiveRadiance += slot * vec3(.5, 1.3, 1.1) * night;
   totalEmissiveRadiance += eye_ * vec3(.75, 1.5, 1.25) * (.12 + 2.2 * uBeam) * (1. - .45 * smoothstep(.2, 1.36, rr)) * (.8 + .2 * sin(rr * 16. - uT * 4.)); if (dome > .5) { float e = 1. - abs(dot(normalize(vViewPosition), normal)); totalEmissiveRadiance += (vec3(.05, .16, .12) * smoothstep(2.3, 1.45, vP.y) + vec3(.06, .1, .1) * e * e) * night; } }`);
     };
-    hull = R3.inst(g, mat, 1, []);
+    hull = R3.inst(g, mat, 5, []);
     // three legs and a plank to walk down
     const box = (w, h, d, x, y, z, rx, ry) => { const b = new THREE.BoxGeometry(w, h, d); b.rotateX(rx); b.translate(x, y, z); b.rotateY(ry); return b; }, l = []; for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5; l.push(box(0.2, 2.1, 0.26, 0, -1.25, 3.95, -0.5, a), box(0.13, 1.5, 0.13, 0, -1.3, 4.35, 0.12, a), box(0.95, 0.12, 0.95, 0, -2.12, 4.45, 0, a)); } l.push(box(1.25, 0.07, 2.6, 0, -1.44, 2.6, 0.55, Math.PI));
     const n = l.reduce((s, b) => s + b.index.count, 0), P = new Float32Array(n * 3), N = new Float32Array(n * 3); let o = 0; for (const b of l) { const q = b.toNonIndexed(); P.set(q.attributes.position.array, o); N.set(q.attributes.normal.array, o); o += q.attributes.position.array.length; } const lg = new THREE.BufferGeometry(); lg.setAttribute("position", new THREE.BufferAttribute(P, 3)); lg.setAttribute("normal", new THREE.BufferAttribute(N, 3));
@@ -79,8 +79,11 @@ roughnessFactor = clamp(.22 + .26 * id + .3 * dirt * streak + .3 * seam, .1, 1.)
     const q = s.legs > 0.5 ? 2.2 : 1; R3.light(s.x, s.y, 17 + q * 3, 0.32 * k * q, 0.75 * k * q, 0.6 * k * q, 0, Math.max(3, s.z - (s.gz || 0)));
     if (b > 0.01) { const gz = s.gz || 0, bx = s.bx ?? s.x, by = s.by ?? s.y, r = s.wide || 3.4; cone.visible = true; cone.position.set(bx, gz + 0.12, by); cone.scale.set(1, s.z - 0.9 - gz, 1); coneM.uniforms.uR.value.set(1.25, r * (0.4 + 0.6 * b)); coneM.uniforms.uK.value = b * (0.1 + 0.2 * night); coneM.uniforms.uH.value = s.z - gz; const e = b * (0.8 + 1.7 * night) * (env.camMode < 2 ? 1.7 : 1); R3.light(bx, by, r * 2.1, 0.75 * e, 1.5 * e, 1.25 * e, 0, 9); }
   }
-  let guest = null; const draw = s => { guest = s; };      // somebody else's saucer, good for one frame
-  hooks.frame.push((dt, night) => { if (!hull) return; hull.count = legs.count = 0; cone.visible = false; const s = guest || ship; guest = null; if (s) show(s, night); R3.done(hull); R3.done(legs); SFX.ufo(s ? 0.34 * (s.loud ?? 1) : 0, s ? s.x : 0, s ? s.y : 0, s ? s.beam || 0 : 0); });
+  let guest = null, more = []; const draw = s => { guest = s; };      // somebody else's saucer, good for one frame
+  // a few of them just hanging around, good for one frame too. k is how big. fireworks.js does this
+  const hang = l => { more = l; };
+  function company(night) { for (const q of more) { if (hull.count > 4) break; R3.place(hull, hull.count++, q.x, q.y, q.z, q.spin || 0, q.tilt || 0, q.roll || 0, q.k || 1); R3.light(q.x, q.y, 40, 0.3 * night, 0.75 * night, 0.6 * night, 0, q.z); } }
+  hooks.frame.push((dt, night) => { if (!hull) return; hull.count = legs.count = 0; cone.visible = false; const s = guest || ship; guest = null; if (s) show(s, night); const m = more[0]; if (m) { if (!s) uShip.uBeam.value = uShip.uOpen.value = 0; company(night); more = []; } R3.done(hull); R3.done(legs); const h = s || m; SFX.ufo(h ? 0.34 * (h.loud ?? 1) : 0, h ? h.x : 0, h ? h.y : 0, h ? h.beam || 0 : 0); });
 
   hooks.ready.push(async () => {
     build(); if (!FOLK.on) return; const img = print();
@@ -233,5 +236,5 @@ roughnessFactor = clamp(.22 + .26 * id + .3 * dirt * streak + .3 * seam, .1, 1.)
     if (!ship && night && findSite() && D(site, car) < 330 && D(site, car) > 120 && !sat) { if (NPC.hiddenSpot(site.x, site.y, 12)) { sat = true; return park(); } }
     if (!ship) { wait -= night ? 1 : came ? 0.12 : 0.05; if (wait <= 0 && (car.z || 0) < 1 && !S.up && !car.sinking) arrive(); }
   });
-  return { call, draw, hurt, show, bend, get ship() { return ship; }, set ship(s) { ship = s; }, get on() { return on && !!hull; }, get site() { return findSite(); }, crew, park, grey, party, local, get wait() { return wait; }, set wait(t) { wait = t; } };
+  return { call, draw, hang, hurt, show, bend, get ship() { return ship; }, set ship(s) { ship = s; }, get on() { return on && !!hull; }, get site() { return findSite(); }, crew, park, grey, party, local, get wait() { return wait; }, set wait(t) { wait = t; } };
 })();

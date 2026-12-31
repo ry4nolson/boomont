@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 31, 2026
 
+- something shows up to watch the fireworks now. then it makes a call.
 - you can watch the fireworks as many times as you want now, from the menu, till midnight on january 1. walk off in the middle and they keep going.
 - every town has its own crowd now, off the real census numbers for that town. port anger doesn't look like slumbertown.
 - 12 new people to play as, and the line gets shuffled every time so it's not the same ones up front. everybody around town looks more like beaumont now too: the crowds, the drivers, the road crews and the folks in the missions.
