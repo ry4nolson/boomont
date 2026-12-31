@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 30, 2026
 
 - if you hit play right away, everybody could freeze up for a bit till the last files loaded. fixed.
+- traffic's way more aggressive. 40% of them are speeding now, some of them doing twice the limit, and they'll cut right in front of you. 20% are slowpokes with the blinker on. hit one or cut one off and they come after you, slowpokes too.
 - you can jump on things now. cars, trucks, benches, dumpsters, whatever. get on a roof and ride it down the road. jumps go forward, they clear fences, and if you come up a little short you pull yourself up. overpass rails too, if you're feeling dumb.
 - blow something up and people go flying. shoot somebody and they drop, instead of thinking about it first. works on you too, and being near an explosion knocks you down even if you live.
 - tempted'ish quit being polite. new signs, and the guy at the door's got 24 new ways to turn you down. well, 23. the shrimp one stayed. roxy, dee and jo are out front on a smoke break and they've got opinions. there's a taco truck in the lot too, so now it's not a lie.
