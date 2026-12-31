@@ -7,6 +7,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 31, 2026
 
 - the awful house on downleaux has its red wood fence now, like the real one. it won't stop a truck.
+- the police scanner keeps going when you get out of the car. don't want it, switch the station before you get out.
+- monica's on the radio about the 8 o'clock fireworks tonight. she'll tell you when to look up, and she's got opinions about everybody shooting off their own. dad gummit.
 - the fireworks show's one minute now, no filler. it gets dark for it no matter what time it is, there's a clock counting down to it, every pipe at effoff goes off instead of two, and somebody hired a plane.
 - fireworks. they're illegal in city limits, so they're going off all over town, all day and all night. the big show's downtown on the river tonight at 8, boomont time. there's a button that takes you there, and one in the menu to watch it again if you miss it.
 - you get a warning before a sinkhole opens now. the ground rumbles, the screen shakes and the street cracks where it's about to go. swerve.
