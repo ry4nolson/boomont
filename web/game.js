@@ -581,6 +581,6 @@ const GAME = (() => {
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
     for (const f of hooks.step) f(dt);
   }
-  return { S, player, on, tick, drive, navigate, lights, roof, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, makeCop, rolls, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+  return { S, player, on, tick, drive, lights, roof, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, makeCop, rolls, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
 })();
 const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };

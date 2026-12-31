@@ -24,7 +24,7 @@ window.EX = (() => {
   const said = {}, line = (k, l) => { let i; do i = Math.floor(Math.random() * l.length); while (l.length > 1 && i === said[k]); said[k] = i; return says(l[i]); };
 
   // job is the one they called about. mood: "" they haven't said, "soon" they're on the way, then "nice", "mean" or "who"
-  let job = null, up = 0, wait = 0, mood = "", asked = 0, on = -1, legT = 0, wave = null, waveT = 0, ride = null, T = 0, off = 0, talk = 0, heat = 0, hits = 0, late = 0, lean = 0;
+  let job = null, up = 0, wait = 0, mood = "", asked = 0, on = -1, legT = 0, wave = null, waveT = 0, ride = null, T = 0, off = 0, talk = 0, heat = 0, hits = 0, late = 0, lean = 0, way = null, wayT = 0;
   const veteran = () => Object.keys(SAVE.done).length > 0, kid = () => CREW.no(), quiet = () => S.state !== "play" || S.dead || S.busted || DEMO.on || STRESS.on, busy = () => S.enter || S.up || S.out || S.swim || BOOTH.on || env.cine;
 
   // ---------------------------------------------------------------- a good day
@@ -56,8 +56,15 @@ window.EX = (() => {
   function hunt() {
     if (ride) return; const s = Math.sin(car.a), c = Math.cos(car.a); let at = null;
     for (const far of [60, 45, 80, 105]) for (const t of [0, 0.7, -0.7, 1.4, -1.4, 2.2, -2.2, 3.1]) { if (at) break; const b = Math.cos(t) * far, o = Math.sin(t) * far;
-      const q = snapToRoad(car.x - s * b + c * o, car.y + c * b + s * o, 40, 6); if (!q.r || D(q, car) < 28) continue; if (Math.sin(q.a) * (car.x - q.x) - Math.cos(q.a) * (car.y - q.y) < 0) q.a += Math.PI; const v = makeVehicle(RIDE, q.x, q.y, q.a, { z: q.z || 0 }); if (!BUMP.hits(v, q.x, q.y, q.a, 0.2) && !NPC.near(q.x, q.y, 5).length) at = v; }
-    if (!at) return false; ride = Object.assign(at, { mode: "ex", ex: 1, keep: 1, driver: 1, lock: 0, color: PAINT, who: me(), hp: 190, armorK: 1, vx: Math.sin(at.a) * 12, vy: -Math.cos(at.a) * 12 }); cars.push(ride); T = rand(36, 50); off = 0; talk = 2.5; heat = 0; hits = 0; lean = 0; SFX.horn(ride, 0.8); return true;
+      const q = snapToRoad(car.x - s * b + c * o, car.y + c * b + s * o, 40, 6); if (!q.r || D(q, car) < 28) continue; if (Math.sin(q.a) * (car.x - q.x) - Math.cos(q.a) * (car.y - q.y) < 0) q.a += Math.PI; const v = makeVehicle(RIDE, q.x, q.y, q.a, { z: q.z || 0 }); if (!BUMP.hits(v, q.x, q.y, q.a, 0.2) && !NPC.near(q.x, q.y, 5).length) { const w = clearLine(q.x, q.y, car.x, car.y) ? null : HUD.findRoute(q.x, q.y, car.x, car.y); if (!w || long(w) < far * 2) at = v; } }
+    if (!at) return false; ride = Object.assign(at, { mode: "ex", ex: 1, keep: 1, driver: 1, lock: 0, color: PAINT, who: me(), hp: 190, armorK: 1, vx: Math.sin(at.a) * 12, vy: -Math.cos(at.a) * 12 }); cars.push(ride); T = rand(36, 50); off = 0; talk = 2.5; heat = 0; hits = 0; lean = 0; way = null; SFX.horn(ride, 0.8); return true;
+  }
+  // round the block, when they can't see you. looks up the way again every second
+  const long = w => { let L = 0; for (let i = 1; i < w.length; i++) L += Math.hypot(w[i][0] - w[i - 1][0], w[i][1] - w[i - 1][1]); return L; };
+  function hunted(v, dt) {
+    if (!way || (wayT -= dt) < 0) { way = HUD.findRoute(v.x, v.y, car.x, car.y); wayT = 1; } if (!way || way.length < 2) return [car.x, car.y];
+    let b = 1e9, at = 0, run = 0; for (let i = 1; i < way.length; i++) { const [ax, ay] = way[i - 1], [bx, by] = way[i], l = Math.hypot(bx - ax, by - ay) || 1, t = clamp(((v.x - ax) * (bx - ax) + (v.y - ay) * (by - ay)) / l / l, 0, 1), d = Math.hypot(ax + (bx - ax) * t - v.x, ay + (by - ay) * t - v.y); if (d < b - 0.1) { b = d; at = run + t * l; } run += l; }
+    const p = along(way, at + 9 + Math.abs(v.speedF || 0) * 0.5); return p ? [p.x, p.y] : [car.x, car.y];
   }
   // done being mad. regular traffic from here
   function calm(why) { const v = ride; if (!v || off) return; off = 3.2; v.vx *= 0.5; v.vy *= 0.5; if (why && D(v, car) < 120) HUD.toast(why, 4); }
@@ -68,7 +75,7 @@ window.EX = (() => {
     if ((T -= dt) < 0) return calm(line("lost", LOST)); if (d > 260) { HUD.chat("you lost the ex. again.", 3.5); return leave(); } if (kid()) return calm("");
     heat -= dt; const ps = speed(car), sp = v.speedF || 0, foot = car === player, see = d < 60 && Math.abs(v.z - car.z) < 3 && clearLine(v.x, v.y, car.x, car.y); let tx, ty, want;
     if (d < (car.len || 1) / 2 + v.len / 2 + 0.7 && (lean += dt) > 0.6) { lean = 0; again(); }      // no leaning on you down the whole street. back up and do it right
-    if (see) { const lead = clamp(d / 32, 0, 1); tx = car.x + car.vx * lead; ty = car.y + car.vy * lead; want = heat > 0 ? Math.max(3, ps - 7) : foot ? 11 : ps + 8 + d * 0.25; v.nav = null; } else { [tx, ty] = GAME.navigate(v); want = Math.min(30, 9 + Math.hypot(tx - v.x, ty - v.y) * 0.75); }
+    if (see) { const lead = clamp(d / 32, 0, 1); tx = car.x + car.vx * lead; ty = car.y + car.vy * lead; want = heat > 0 ? Math.max(3, ps - 7) : foot ? 11 : ps + 8 + d * 0.25; way = null; } else { [tx, ty] = hunted(v, dt); want = Math.min(30, 9 + Math.hypot(tx - v.x, ty - v.y) * 0.75); }
     const da = angDiff(Math.atan2(tx - v.x, v.y - ty), v.a), ad = Math.abs(da); if (ad > 0.5) want = Math.min(want, 13); if (ad > 1.2) want = Math.min(want, 8);
     if (Math.abs(sp) < 1.2 && want > 4) v.stuckT = (v.stuckT || 0) + dt; else v.stuckT = Math.max(0, (v.stuckT || 0) - dt); if (v.stuckT > 1) { v.rev = 1.2; v.stuckT = 0; } let gas = clamp((want - sp) * 0.4, -1, 1), st = clamp(da * 2.3, -1, 1), hb = ad > 0.9 && sp > 13; if (v.rev > 0) { v.rev -= dt; gas = -1; st = -st; hb = false; } GAME.drive(v, gas, st, hb, dt);
     // it comes off the car wherever they go. it's 97 out
