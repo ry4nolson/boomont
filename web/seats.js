@@ -68,7 +68,7 @@ const SEATS = (() => {
   // ---------------------------------------------------------------- the driver
   // who's in there. they stay the same person if you pull them out
   const sat = [];
-  function rider(v) { if (v === window.GAME?.car || v === car) return GAME.player; if (!v.who) { v.who = makePerson(0, 0); if (v.spec.bike) v.who.who = pick(BIKES.DRESS[v.type]); if (v.cop || v.type === "cop" || v.type === "swat") { v.who.cop = 1; v.who.swat = v.type === "swat" ? 1 : 0; } } return v.who; }
+  function rider(v) { if (v === window.GAME?.car || v === car) return GAME.player; if (!v.who) { v.who = makePerson(v.x, v.y); if (v.spec.bike) v.who.who = pick(BIKES.DRESS[v.type]); if (v.cop || v.type === "cop" || v.type === "swat") { v.who.cop = 1; v.who.swat = v.type === "swat" ? 1 : 0; } } return v.who; }
   function ride(v, m, i) { if (sat.length < 30 && (at[v.type] || v.spec.bike)) sat.push({ v, p: rider(v), M: m.instanceMatrix.array.slice(i * 16, i * 16 + 16) }); }
   // fits one person in one car. if their head's in the roof they lean back some, and if that's not enough they get a little smaller.
   // gap says how much room is left over their head (people.js)

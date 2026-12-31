@@ -3,6 +3,7 @@
   "real": [29.944, -93.9205, 29.9495, -93.9148],
   "at": [190, 2650],
   "hooks": [],
+  "mix": { "black": 6, "white": 58, "hispanic": 30, "asian": 3 },
   "zones": [],
   "streets": {"short": "too short", "lincoln": "stinkin'", "hays": "hazy", "grant": "grunt", "winona": "whinin'", "gonzales": "gone fishin'", "groves": "gropes", "hansen": "handsy", "39th": "39 again"},
   "signs": [

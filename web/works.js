@@ -115,12 +115,15 @@ const WORKS = (() => {
   }
 
   // ---------------------------------------------------------------- the crew
+  // one body, all different skin, and always the same guy in the same spot. some of them are the way he came.
+  // the hard hat and buzz cut get made once, a piece at a time, right when you start playing. till then they're all him
+  const TONE = [7, 0, 5, 8, 4, 6, 0, 7, 3, 8], tones = []; let warm = 0; const hand = (z, i) => { const k = TONE[Math.abs(Math.round(z.x * 3 + z.y * 7) + i) % TONE.length]; return k && (warm || i < 0) ? tones[k] || (tones[k] = LOOKS.read(LOOKS.code({ ...LOOKS.read(LOOKS.START), body: LOOKS.BODY.findIndex(b => b.n === "plant"), skin: k, dye: 0, hair: 1, hat: 2, hatc: 7 }))) : null; };
   let lookT = 0, lx = 0, ly = 0; const day = () => env.rain < 0.35;
   hooks.step.push(dt => {
-    if ((lookT -= dt) > 0) return; lookT = 0.4; const jump = Math.hypot(camX - lx, camY - ly) > 80; lx = camX; ly = camY;
+    if ((lookT -= dt) > 0) return; lookT = 0.4; if (!warm && FOLK.on) warm = PARTS.ready(hand({ x: 0, y: 0 }, -10)) ? 1 : 0; const jump = Math.hypot(camX - lx, camY - ly) > 80; lx = camX; ly = camY;
     for (const o of list) for (const z of o.sites) {
       const m = Math.hypot(z.x - camX, z.y - camY); if (m > 260) { z.out = null; continue; } if (m > 190 || !day()) continue; const up = z.out || (z.out = []);
-      z.crew.forEach((q, i) => { if (up[i] || !jump && m < 150 && !NPC.hiddenSpot(q.x, q.y, 3)) return; up[i] = 1; people.push(makePerson(q.x, q.y, { z: q.z, job: "stand", look: q.look, a: q.look, who: "plant", crew: q, dig: q.dig, speed: 1.4 + i * 0.1 })); });
+      z.crew.forEach((q, i) => { if (up[i] || !jump && m < 150 && !NPC.hiddenSpot(q.x, q.y, 3)) return; up[i] = 1; people.push(makePerson(q.x, q.y, { z: q.z, job: "stand", look: q.look, a: q.look, who: "plant", mk: hand(z, i), tall: 1, wide: 1, crew: q, dig: q.dig, speed: 1.4 + i * 0.1 })); });
     }
   });
   hooks.frame.push(() => { const t = performance.now() / 1000; for (const c of WORLD.near(camX, camY, 200)) for (const p of c.props) if (p.blink) p.k = p.k.replace(/2?$/, !p.hit && t % (p.blink * 2) < p.blink ? "" : "2"); });

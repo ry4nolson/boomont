@@ -19,7 +19,7 @@ const BIKES = (() => {
     minibike: { hub: [0, 0.19, -0.43], rear: [0, 0.19, 0.43], grip: [0.29, 0.86, -0.08], peg: [0.22, 0.20, 0.02], sit: [0, 0.555, 0.36], bar: 0.70, top: 0.5, lean: 0.6, wheelie: 0.7, sits: 1 },
   };
   // nobody rides in their church clothes
-  const ROUGH = ["tee", "tee", "gym", "gym", "overall", "stripes", "long", "jeans", "shorts"], DRESS = { dirtbike: ROUGH, quad: ROUGH, minibike: ROUGH, possum: ["dad", "jeans", "jeans", "overall", "tee", "long"], badidea: ["tee", "gym", "long", "track", "jeans"], scooter: ["polo", "plant", "stripes", "sunday", "tank", "shorts", "tee", "suit"] };
+  const ROUGH = ["tee", "gym", "gym", "overall", "polo", "stripes", "long", "jeans", "shorts"], DRESS = { dirtbike: ROUGH, quad: ROUGH, minibike: ROUGH, possum: ["dad", "gym", "jeans", "polo", "stripes", "tank"], badidea: ["tee", "gym", "long", "tank", "polo"], scooter: ["polo", "plant", "stripes", "sunday", "tank", "shorts", "tee", "suit"] };
   const slant = (hub, s, o = 0) => [0, hub[1] + RAKE[0] * s + RAKE[1] * o, hub[2] + RAKE[1] * s - RAKE[0] * o];      // s up that line, o out in front of it
 
   // ---------------------------------------------------------------- shapes

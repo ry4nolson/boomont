@@ -6,6 +6,7 @@
     {"n": "US 69;US 96;US 287", "c": 0, "w": 15, "o": 1, "p": [[1271.8, 2565.2], [1345, 2592], [1410, 2618], [1450, 2655], [1457, 2705], [1440, 2752], ["town", 29.888602, -93.931045]]},
     {"n": "US 69;US 96;US 287", "c": 0, "w": 15, "o": 1, "p": [["town", 29.888485, -93.930878], [1466, 2758], [1490, 2705], [1480, 2640], [1435, 2600], [1365, 2568], [1291.4, 2543.8]]}
   ],
+  "mix": { "black": 38, "white": 16, "hispanic": 38, "asian": 6 },
   "zones": [],
   "streets": {"stilwell": "still mad", "thomas": "doubtin' thomas", "gilham": "go ham", "savannah": "savage hannah", "nashville": "gnashville", "new orleans": "no orleans", "nederland": "noperland", "bluebonnet": "blue in the face", "memphis": "miffed-is", "reverend doctor ransom howard": "7th", "augusta": "disgusta", "richmond": "rich man", "galveston": "gal lost one", "vicksburg": "vexburg", "lake charles": "lake snarls", "5th": "plead the 5th", "13th": "unlucky 13th"},
   "signs": [

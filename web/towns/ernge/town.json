@@ -3,6 +3,7 @@
   "real": [30.088, -93.743, 30.101, -93.7349],
   "at": [2130, -1178],
   "hooks": [],
+  "mix": { "black": 35, "white": 49, "hispanic": 10, "asian": 2 },
   "zones": [],
   "streets": {"front": "back", "fm 1006": "fm static", "john": "porta john", "cherry": "cherry pickin'", "green": "not green", "elm": "elm's fudge", "henderson": "hinder some", "border": "borderline", "division": "long division"},
   "signs": [

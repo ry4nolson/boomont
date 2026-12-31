@@ -26,7 +26,7 @@ const GOTH = (() => {
     if (!met) { met = 1; bag = deal(BITS.slice(1)); return BITS[0]; } if (env.rain > 0.3 && Math.random() < 0.6) return pick(WET); if ((SKY.hour > 20 || SKY.hour < 6) && Math.random() < 0.4) return pick(DARK);
     if (!bag.length) bag = deal(BITS); return bag.pop();
   }
-  hooks.ready.push(() => FOLK.lend(WHO.who, WHO.sub, () => SPOT));      // the body comes down when you get close (people.js)
+  FOLK.lend(WHO.who, WHO.sub, () => SPOT);      // the body comes down when you get close (people.js)
   hooks.step.push(dt => {
     rest -= dt; jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; if (DEMO.on || STRESS.on) return drop();
     if ((t -= dt) < 0 || jump > 0) {

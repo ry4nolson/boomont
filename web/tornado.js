@@ -125,7 +125,7 @@ const TORNADO = (() => {
   }
 
   // ---------------------------------------------------------------- the band and whoever showed up
-  const PLAY = [{ who: "tank", u: 0, n: 1.85, part: "sing" }, { who: "tee", u: -2.6, n: 1.1, part: "axe" }, { who: "long", u: 2.6, n: 1, part: "axe" }, { who: "gym", u: 0, n: -1.62, part: "drums" }], FANS = ["jeans", "tee", "shorts", "track", "plant", "dress", "tank", "long", "skirt", "stripes", "polo", "gym", "dad", "sunday"];
+  const PLAY = [{ who: "tank", u: 0, n: 1.85, part: "sing" }, { who: "tee", u: -2.6, n: 1.1, part: "axe" }, { who: "long", u: 2.6, n: 1, part: "axe" }, { who: "gym", u: 0, n: -1.62, part: "drums" }], FANS = ["jeans", "dress", "tee", "polo", "tank", "skirt", "shorts", "stripes", "dad", "long", "suit", "gym"];
   let crew = [], fans = [], shut = 0, t = 0, talk = 0, wasX = null, wasY = 0, hushed = false, horn = 0, fresh = true;
   let S = null; const late = () => (env.hour >= OPEN || env.hour < CLOSE) && (env.rain || 0) < 0.7, quiet = () => DEMO.on || STRESS.on || S.state !== "play", all = () => [...crew, ...fans], drop = p => { p.gig = null; p.bend = null; p.party = p.pose = 0; }, take = p => { const i = people.indexOf(p); if (i >= 0) people.splice(i, 1); };
   const arms = (p, a, setQ, aim, K) => strum(p, a, K, playing, band.bpm);

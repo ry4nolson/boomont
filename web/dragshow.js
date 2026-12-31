@@ -10,7 +10,7 @@
   // the two that can't sit still. each one goes out of the lot, does its thing in front of everybody, and comes back in a loop to where it was
   const LOUD = [{ t: "muscle", col: "#e8641b", y: -77, stage: -110, in: -88 }, { t: "slab", col: "#0d6b5e", y: -63, stage: -126, in: -55 }];
   // ---------------------------------------------------------------- who's out
-  const FANS = ["jeans", "tee", "dad", "tank", "skirt", "polo", "long", "shorts", "track", "plant", "dress", "stripes", "gym", "sunday"];
+  const FANS = ["jeans", "dress", "tee", "polo", "tank", "skirt", "shorts", "stripes", "dad", "long", "suit", "gym"];
   let S = null, show = [], loud = [], fans = [], shut = 0, told = false, tolled = false, marked = false, wasH = 0, pays = 0, judged = new Set(), run = null, hot = 0, cheer = 0, scuffed = false, hold = 0;
   const late = () => env.hour >= OPEN || env.hour < CLOSE, wet = () => (env.rain || 0) > 0.7, quiet = () => DEMO.on || STRESS.on || S.state !== "play", take = p => { const i = people.indexOf(p); if (i >= 0) people.splice(i, 1); }, lose = p => { p.gig = null; p.bend = null; p.party = p.pose = 0; }, on = () => fans.length > 0;
   const lounge = (p, a, setQ, aim, K) => { if (!p.down) PURSE.lounge(p, a, setQ, aim, K); }, seatUp = (x, y) => !WORLD.near(x, y, 4).some(c => (c.things || []).some(t => t.k === "lawnchair" && t.hit && Math.hypot(t.x - x, t.y - y) < 0.5));

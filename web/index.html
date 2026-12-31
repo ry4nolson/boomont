@@ -515,7 +515,6 @@ const ART = (() => {
 <script src="crew.js"></script>
 <script src="cats.js"></script><script src="dogs.js"></script>
 <script src="perks.js"></script>
-<script src="goth.js"></script>
 <script src="skates.js"></script>
 <script src="groove.js"></script>
 <script src="fans.js"></script>
@@ -526,7 +525,10 @@ const ART = (() => {
 <script src="aliens.js"></script>
 <script src="pick.js"></script>
 <script src="make.js"></script>
-<script src="door.js"></script>
+<script>
+  // ryan's page (door.js). it only gets downloaded with his key on the end, or on a browser that's had it before
+  { let k = /^#door=/.test(location.hash); try { k = k || !!localStorage.getItem("gtb-door"); } catch (e) {} if (k) document.write('<script src="door.js"><\/script>'); else window.DOOR = { on: false }; }
+</script>
 <script src="guests.js"></script>
 <script src="corky.js"></script>
 <script src="ron.js"></script>

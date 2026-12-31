@@ -13,7 +13,7 @@ window.EX = (() => {
   const cold = o => LOOKS.read(LOOKS.code({ ...LOOKS.read(LOOKS.START), race: 1, skin: 1, dye: 5, eyes: 3, hat: 4, hatc: 3, shirt: 13, pants: 0, ...o })), cut = n => LOOKS.HAIR.findIndex(h => h.n === n);
   const HIM = cold({ body: LOOKS.BODY.findIndex(b => b.n === "long"), hair: cut("mullet"), face: 3, build: 5, tall: 3 }), HER = cold({ body: LOOKS.BODY.findIndex(b => b.n === "track"), hair: cut("long"), dye: 7, face: 0 });
   const HERS = new Set(["sara", "jessica", "mary", "monica", "madi"]);      // the crew who are women. the townspeople and the one you made already say
-  const woman = () => { const n = SAVE.me, o = n === "mine" && PICK.own(), b = LOOKS.BODY.find(b => b.n === n); return o ? LOOKS.wearing(o).sex === "f" : b ? b.sex === "f" : HERS.has(n); }, look = () => woman() ? HIM : HER;
+  const woman = () => { const n = SAVE.me, o = PICK.look(n), b = LOOKS.BODY.find(b => b.n === n); return o ? LOOKS.wearing(o).sex === "f" : b ? b.sex === "f" : HERS.has(n); }, look = () => woman() ? HIM : HER;
   const nose = () => CREW.no() ? "" : "powder";      // what's under their nose. not in front of spade
   PARTS.BUILT.powder = s => { for (let i = 0; i < 34; i++) { const a = i * 2.4, k = Math.sqrt(i / 34), x = 0.002 + Math.cos(a) * k * 0.022, y = -0.044 + Math.sin(a) * k * 0.012, r = 0.0052 - k * 0.0034; s.put(new THREE.SphereGeometry(1, 7, 5).scale(r * 1.3, r, 0.0022).rotateY(x * 16).translate(x, y, 0.0285 - x * x * 14 + (y > -0.04 ? 0.003 : 0)), [0.95, 0.96, 1, 0]); } };
   const me = o => makePerson(0, 0, { mk: look(), who: look().who, nose: nose(), cap: 0, hp: 60, ...o }), RIDE = "muscle", PAINT = 0xdfe9ee;

@@ -108,6 +108,7 @@ go to openstreetmap.org, hit export, and "manually select a different area". you
     { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [[-2580, -2900], [-2574, -2945], ["town", 30.2563, -94.1981]] },
     { "n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [["town", 30.2563, -94.1981], [-2608, -2945], [-2608, -2900]] }
   ],
+  "mix": { "black": 0.5, "white": 86.7, "hispanic": 7.2, "asian": 1.2 },
   "zones": [],
   "streets": { "main": "timber" },
   "signs": [["^sonic", "sub sonic boom"], ["^walton", null]],
@@ -121,6 +122,7 @@ go to openstreetmap.org, hit export, and "manually select a different area". you
 - `hooks` are the roads that tie you on. `p` is the points it goes through, in the direction traffic drives. one end has to be a point that's already on the map, to the decimal. `["town", lat, lon]` is the closest corner in your town. `c` is the kind of road (0 freeway, 2 big road, 4 regular road), `w` is how wide in meters, `o` is one way.
 - `streets` are your street jokes. real name on the left, lowercase. leave off the north, south, street and drive on both sides, the game puts them back. anything you skip uses boomont's joke if there is one, or the real name.
 - `signs` are your business jokes. the left side matches the start of the real name. null means no sign. the big chains already have boomont's names.
+- `mix` is who lives there, in percents, off the real census. it's who you see walking and driving. leave it out and it's the same as boomont.
 - `zones` are parts of town, if you want any: `["name", x0, y0, x1, y1]`.
 - `places` are signs you want standing somewhere: name, x, y, how wide, and 1 to put it on a pole.
 - `buildings` are ones you want made by hand. `round` is x, y and how big around, or give it `p`, a list of corners. `h` is how tall. whatever was in the way goes. to give one its own look, put its name in `web/landmarks.js` and stand a sign with that name on it, or give it an `lm`.

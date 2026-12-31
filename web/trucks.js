@@ -136,7 +136,7 @@ const TRUCKS = (() => {
   }
 
   // ---------------------------------------------------------------- whoever's working, and whoever's waiting. one trailer's worth at a time
-  const FANS = ["jeans", "tank", "dress", "shorts", "skirt", "track", "gym", "dad"], LINE = [[-0.75, 2.15, 0], [-0.55, 3.1, 0.15], [1.85, 3.3, 1.9]];      // two in line, one by the table. the last number's how far they've turned
+  const FANS = ["jeans", "tank", "dress", "polo", "skirt", "shorts", "gym", "dad"], LINE = [[-0.75, 2.15, 0], [-0.55, 3.1, 0.15], [1.85, 3.3, 1.9]];      // two in line, one by the table. the last number's how far they've turned
   let crew = null, t = 0, talk = 5, puff = 0, n = Math.floor(Math.random() * 99), wasX = 0, wasY = 0, jump = 0, quiet = 0;
   const isOpen = k => { const h = env.hour; return h >= k.open && h < k.shut || h + 24 < k.shut; }, off = () => DEMO.on || STRESS.on, says = k => `${k.n}. opens at ${k.open}.`;
   const clear = () => { if (crew) for (const p of crew.all) if (!p.down) scrap(people, p); crew = null; };
