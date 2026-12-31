@@ -5,9 +5,12 @@
 const COUNT = (() => {
   const S = GAME.S, q = new URLSearchParams(location.search), get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, put = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const old = !!get("gtb-save"), local = /^(localhost|127\.)/.test(location.hostname), on = (location.hostname === "play.boomont.com" && !navigator.webdriver || local && q.has("count")) && !STRESS.on && !q.has("demo") && !q.has("snap") && !get("gtb-nocount");      // gtb-nocount is the "don't count this one" button on the numbers page
-  const EVERY = 300, IDLE = 180, MARKS = [1, 5, 15, 30, 60]; let bag = {}, sec = 0, sent = 0, played = false, last = 0, still = 0, was = "", pressed = false, from = null; const seen = new Set();
+  const EVERY = 300, IDLE = 180, MARKS = [1, 5, 15, 30, 60]; let bag = {}, sec = 0, sent = 0, played = false, last = 0, still = 0, was = "", pressed = false, from = null, both = 0, told = 0, most = 1; const seen = new Set();
   const add = (k, n = 1) => { if (on) bag[k] = (bag[k] || 0) + n; };
-  function send() { const s = Math.round(sec - sent); if (s > 0) { add("sec", Math.min(900, s)); sent = sec; } if (!Object.keys(bag).length) return; const t = JSON.stringify(bag); bag = {}; try { navigator.sendBeacon("/count", t); } catch (e) {} }
+  function send() {
+    const s = Math.round(sec - sent), w = Math.round(both - told); if (s > 0) { add("sec", Math.min(900, s)); sent = sec; } if (w > 0) { add("f.sec", Math.min(900, w)); told = both; }
+    if (!Object.keys(bag).length) return; const t = JSON.stringify(bag); bag = {}; try { navigator.sendBeacon("/count", t); } catch (e) {}
+  }
   // somebody pressed start. once per load, so the demo stopping or an unpause isn't another one
   function play() {
     if (!on || played) return; played = true; const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, had = get("gtb-day");
@@ -29,6 +32,10 @@ const COUNT = (() => {
     const l = [(finger || fingers.size) && "touch", (typed || keys.up || keys.down || keys.left || keys.right) && "keys", pad.on && padSeen && performance.now() - padSeen < 2100 && brand(pad.name)]; finger = typed = false;
     for (const k of l) if (k && (used[k] = (used[k] || 0) + 1) === WITH) { add("c." + k); if (!used.any) { used.any = 1; add("c.any"); } }
   }
+  // playing with friends. making a link, opening one somebody sent, and then really being in there with them: once when it gets to two people, once at three, four and five or more, and how long.
+  // the link sits in your address bar, so a reload looks like opening it again. the browser remembers the last one so it isn't. the link itself never gets sent
+  function friend(how, room) { if (!on || how === "open" && get("gtb-with") === room) return; put("gtb-with", room); add("f." + how); send(); }
+  function company(dt) { const n = NET.friends.length + 1; if (n < 2) return; both += dt; while (most < Math.min(n, 5)) add("f." + ++most); }
   // the title's play button, or whatever they hit instead. first timers still have to pick somebody after this
   function start() { if (pressed) return; pressed = true; add("start"); send(); }
   // how far somebody brand new gets, once each: in the game, moved, got a call, took the job, got the gator, changed the view
@@ -53,9 +60,9 @@ const COUNT = (() => {
       if (!opened && S.state !== "load") { opened = true; add("open"); waited(); send(); } if (S.state === "play" && !DEMO.on) { play(); if (!document.hidden) been(); if (S.rookie) { mark("play"); from ??= [car.x, car.y]; if (Math.hypot(car.x - from[0], car.y - from[1]) > 8) mark("move"); const m = MISSIONS.cur; if (m && m.d.id === "gator" && m.i > 2) mark("gator"); } }
       const now = performance.now(), dt = Math.min(6, (now - last) / 1000); last = now; if (!played || S.state !== "play" || DEMO.on || document.hidden) { finger = typed = false; return; } hands();
       const at = `${car.x.toFixed(1)} ${car.y.toFixed(1)}`; still = at === was ? still + dt : 0; was = at; if (still > IDLE) return;
-      const a = sec; sec += dt; for (const m of MARKS) if (a < m * 60 && sec >= m * 60) { add("m" + m); if (m === 1) send(); } if (sec - sent >= EVERY) send();
+      const a = sec; sec += dt; company(dt); for (const m of MARKS) if (a < m * 60 && sec >= m * 60) { add("m" + m); if (m === 1) send(); } if (sec - sent >= EVERY) send();
     }, 2000);
     document.addEventListener("visibilitychange", () => { if (document.hidden) send(); }); addEventListener("pagehide", send);
   }
-  return { on, start, mark, job, game, GAMES, send, get sec() { return sec; } };
+  return { on, start, mark, job, game, friend, GAMES, send, get sec() { return sec; } };
 })();
