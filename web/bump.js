@@ -37,7 +37,7 @@ const BUMP = (() => {
       const a = (ix ? ix[t + e] : t + e) * 3, b = (ix ? ix[t + (e + 1) % 3] : t + (e + 1) % 3) * 3, ya = p[a + 1], yb = p[b + 1]; top = Math.max(top, ya); if (Math.max(ya, yb) < LOW || Math.min(ya, yb) > HIGH) continue;
       for (const y of [clamp(ya, LOW, HIGH), clamp(yb, LOW, HIGH)]) { const k = ya === yb ? 0 : clamp((y - ya) / (yb - ya), 0, 1); see(lerp(p[a], p[b], k), lerp(p[a + 2], p[b + 2], k)); }
     }
-    DIM[kind] = x1 < x0 ? null : { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hw: Math.max(0.05, (x1 - x0) / 2), hl: Math.max(0.05, (z1 - z0) / 2), ht: top };
+    DIM[kind] = x1 < x0 ? null : { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hw: Math.max(0.05, (x1 - x0) / 2), hl: Math.max(0.05, (z1 - z0) / 2), ht: top, geo };
   }
   // plants you drive right through. they lie down and that's it
   const SOFT = new Set(["bush", "fern", "bigleaf", "bamboo", "banana", "creeper", "vinewall", "flamingo", "roundbush", "yucca"]);

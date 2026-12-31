@@ -207,11 +207,20 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
       else if (ps > 0.5) sample("push", a.t, T, null, true, ARMS);
       else if (p.push && !p.push.still) shove(p, person);
       else if (p.dog && a.v < 4) { hang(12, -1, 1.4, 0.3); hang(13, -1, 1.45, 1); hang(14, -1, 1.5, 1.15, -0.5); hang(15, -1, 2.3, 1.2, -0.5); }      // one hand on the leash
-      if (p.bend) p.bend(p, a, setQ, aim, { T, P: person, h: hT, dt, two }); else if (!p.gun && SUIT.worn(p) && !(p.isPlayer && GAME.S.carry)) SUIT.wide(T); FISTS.pose(p, a, setQ, aim, { T, P: person, h: hT, dt, two });
+      fly(p, a, dt); if (p.bend) p.bend(p, a, setQ, aim, { T, P: person, h: hT, dt, two }); else if (!p.gun && SUIT.worn(p) && !(p.isPlayer && GAME.S.carry)) SUIT.wide(T); FISTS.pose(p, a, setQ, aim, { T, P: person, h: hT, dt, two });
     }
     if (p.down || a.up_) FISTS.floor(p, a, setQ, { T, P: person, h: hT, dt, two });
     if (a.mix < 1) { const k = a.mix * a.mix * (3 - 2 * a.mix); for (let b = 0; b < B; b++) nl(T, b * 4, a.from, b * 4, T, b * 4, k); for (let e = 0; e < 3; e++) hT[e] = a.fh[e] * (1 - k) + hT[e] * k; }
     a.q.set(T); a.h = [...hT];
+  }
+  // off the ground: one knee up and the other leg behind, arms out. on the way down the legs reach for it
+  const AIR = new Float32Array(B * 4);
+  function fly(p, a, dt) {
+    const h = p.hop || 0, to = h > 0.15 && !p.bend && !p.down && !p.perch ? 1 : 0, v = dt > 0 ? (h - (a.hop0 || 0)) / dt : 0; a.hop0 = h; a.air = (a.air || 0) + (to - (a.air || 0)) * Math.min(1, dt * (to ? 13 : 18)); a.fall = (a.fall || 0) + ((to && v < 0 ? 1 : 0) - (a.fall || 0)) * Math.min(1, dt * 7); if (a.air < 0.02) return;
+    AIR.set(T); const f = a.fall, mix = (l, m) => l.map((q, i) => lerp(q, m[i], f)), arms = !p.gun && !(p.pose > 0.5);
+    aim(16, 1, 0, mix([0.08, -0.5, 0.85], [0.1, -0.85, 0.5])); aim(17, 1, 0, mix([0, -1, -0.3], [0.02, -1, 0.05])); aim(20, -1, 0, mix([0.08, -0.95, -0.35], [0.1, -0.95, 0.1])); aim(21, -1, 0, mix([0, -0.5, -0.85], [0.02, -1, -0.25])); for (const l of [16, 20]) for (const e of [2, 3]) T.copyWithin((l + e) * 4, (l + 1) * 4, (l + 2) * 4);
+    if (arms) for (const [s, k, q] of [[7, 1, -0.25], [12, -1, 0.4]]) { aim(s, k, 1, mix([0.6, -0.6, q], [0.75, -0.42, 0.12])); aim(s + 1, k, 1, mix([0.3, -0.35, q + 0.6], [0.6, -0.05, 0.5])); for (const e of [2, 3]) T.copyWithin((s + e) * 4, (s + 1) * 4, (s + 2) * 4); }
+    for (let b = arms ? 7 : 16; b < B; b++) nl(T, b * 4, AIR, b * 4, T, b * 4, a.air);
   }
   function aim(b, k, from, to) { const l = Math.hypot(...to), x = to[0] / l * k, y = to[1] / l, z = to[2] / l, f = from ? [k, 0, 0] : [0, -1, 0]; setQ(b, f[1] * z - f[2] * y, f[2] * x - f[0] * z, f[0] * y - f[1] * x, 1 + f[0] * x + f[1] * y + f[2] * z); }
   // on a pet's back. it goes by the pet they're on: legs around its ribs, hands on its neck, and the back bends till the hands get there.
@@ -347,7 +356,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   const HV = new THREE.Vector3();
   function draw(list, place, hex, done, cam, low) {
     if (BIKES.lids) BIKES.lids.count = BIKES.shells.count = 0; HELD.clear(); PURSE.clear(); SKATES.clear(); FANS.clear(); INK.clear(); SUIT.clear(); if (coat) coat.clear(); PARTS.clear();
-    tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { p.body.up = PICK.up && !TOWNS.start ? -0.05 : footing(p.x, p.y, p.z || 0, p.walk || p.isPlayer ? 0.075 : 0.055); p.wade = sinksAt(p.x, p.y, p.z || 0) || DIP.swims(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick. the lot everybody lines up in isn't, and you're close enough there to see them float
+    tick++; for (const [i, p] of list.entries()) if (p.body && !p.hidden && (p.isPlayer || (tick + i & 7) === 0)) { p.body.up = PICK.up && !TOWNS.start ? -0.05 : p.stood ?? footing(p.x, p.y, p.z || 0, p.walk || p.isPlayer ? 0.075 : 0.055); p.wade = sinksAt(p.x, p.y, p.z || 0) || DIP.swims(p.x, p.y, p.z || 0) ? 1 : 0; }      // the pavement is a few cm thick. the lot everybody lines up in isn't, and you're close enough there to see them float
     for (const p of env.pets || []) if (!p.hidden && (tick & 7) === 0) p.wade = sinksAt(p.x, p.y, p.z || 0) ? 1 : 0;
     const now = U.uT.value, dt = clamp(now - last, 0, 0.1); last = now; lending(cam.x, cam.z, dt); police(list, dt);
     // how far down in the river they are. people are in it to the shoulders, or laid out along the top when they're swimming, a pet to the top of its back, and whoever's riding one goes down with it
