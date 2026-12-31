@@ -35,7 +35,7 @@ const MISSIONS = (() => {
   const save = (step, fix, say) => Object.assign(step, { save: fix || (() => {}), say });
   const key = s => (touch.on && !pad.on ? "" : pad.on ? "y  " : "e  ") + s;
   // a job's clock. it holds still while a train's got you stopped, and only then, so it never adds any time
-  const tock = (m, dt, v) => { const held = TRAINS.stuck(v, HUD.route); if (!held) m.t -= dt; HUD.timer(m.t, held); };
+  const tock = (m, dt, v) => { const held = TRAINS.stuck(v, HUD.route); if (!held) m.t -= dt; HUD.timer(m.t, !!held); return held; };
   const lose = text => ({ text, target: () => null, done: () => !S.stars });
 
   // ---------------------------------------------------------------- the missions
@@ -47,7 +47,7 @@ const MISSIONS = (() => {
         const angry = dt => { if (car === truck) { if (speed(truck) > 29) m.mad += 5 * dt; if (truck.hbT > 0 && speed(truck) > 8) m.mad += 9 * dt; } m.mad = Math.max(0, m.mad - 2.4 * dt); g.wig = Math.sin(performance.now() / (m.mad > 60 ? 40 : 200)) * (m.mad > 60 ? 0.22 : 0.1); HUD.meter("how mad the gator is", m.mad, true); if (m.mad >= 100) fail("the gator got up in the cab with you. it's animal control's truck now."); };
         m.crash = n => { if (g.on) m.mad += Math.min(26, n * 1.8); }; m.vital = truck;
         return [getIn(truck, "animal control is short a driver. take the truck."), goTo(road(porch), "someone's got a gator on their doormat near the port. go get it.", { r: 13 }), grab(g, "there it is. pick it up. gently."), putIn(truck, "put it in the bed before it thinks about it"),
-          Object.assign(getIn(truck, "get back in"), { tick: angry }), save(goTo(vet, "it's got a fishing hook in its mouth. vet's downtown. drive nice, crashing and speeding make it mad.", { need: truck, enter: () => { m.t = drivetime(truck, vet, 13) + 25; }, tick: dt => { angry(dt); tock(m, dt, truck); if (m.t <= 0) fail("too slow. the hook's fine, you're fired."); }, after: () => HUD.timer(null) }), m => { m.mad = Math.min(m.mad, 25); }, ["the vet run", "gator's already loaded"]),
+          Object.assign(getIn(truck, "get back in"), { tick: angry }), save(goTo(vet, "it's got a fishing hook in its mouth. vet's downtown. drive nice, crashing and speeding make it mad.", { need: truck, enter: () => { m.t = drivetime(truck, vet, 13) + 25; }, tick: dt => { angry(dt); const c = tock(m, dt, truck); if (c && !m.told) { m.told = c; MONICA.say(LINES.TRAIN, true); } else if (m.told && !TRAINS.shut(m.told)) m.told = null; if (m.t <= 0) fail("too slow. the hook's fine, you're fired."); }, after: () => HUD.timer(null) }), m => { m.mad = Math.min(m.mad, 25); }, ["the vet run", "gator's already loaded"]),
           save(goTo(bayou, `hook's out. ${waterName("hillebrandt")}'s too far. turn it loose at the ${waterName("neches")}.`, { need: truck, tick: angry, r: 7, after: () => { m.bonus = Math.max(0, Math.round((60 - m.mad) * 10)); } }), m => { m.mad = Math.min(m.mad, 25); }, ["the river run", "gator's already loaded"])];
       }, end: "gator's home. it didn't say thanks." },
 
