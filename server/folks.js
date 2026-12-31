@@ -3,6 +3,7 @@
 // what's kept: eleven letters for the look, a first name or a handle, up to three lines, and when. no emails, no pictures, no addresses. nobody but ryan sees any of it till he says yes.
 //
 //   GET    /folk/live   everybody ryan said yes to, or eighty of them if there's more. anybody can ask
+//   GET    /folk/all    the same people for boomont.com/folks: all of them, newest first, just the look, the name and the lines. any website can read it
 //   GET    /folk/me     yours, waiting and in. your key goes in x-key
 //   POST   /folk/me     put yours in line: { look, name, lines }. it takes the place of the one you had waiting, and the one that's already in town stays till this one's looked at
 //   DELETE /folk/me     take yours out, all of it
@@ -14,8 +15,8 @@ import { DurableObject } from "cloudflare:workers";
 // a DOOR in the environment beats it, that's how tools/makecheck.js gets in
 const DOOR = "fb4142b237fcf315e455d221f22ac941d12f93c17dd582e719e78b22be661a8a";
 const SIZES = [17, 10, 26, 15, 4, 5, 18, 5, 18, 18, 4, 8, 6, 3, 3, 7];      // how many of everything there is to pick from, in the same order as FIELDS in web/looks.js. add something there, count it here (tools/makecheck.js looks)
-const LINES = 3, LONG = 70, SHOWN = 80, FULL = 1500, BIG = 2000;
-const LIMIT = { live: [120, 600e3], me: [60, 600e3], send: [8, 3600e3], door: [400, 600e3], wrong: [10, 3600e3] };      // how many from one place, and how long till it forgets
+const LINES = 3, LONG = 70, SHOWN = 80, FULL = 1500, BIG = 2000, WALL = 1000;
+const LIMIT = { live: [120, 600e3], all: [120, 600e3], me: [60, 600e3], send: [8, 3600e3], door: [400, 600e3], wrong: [10, 3600e3] };      // how many from one place, and how long till it forgets
 
 export const looks = s => typeof s === "string" && /^[0-9a-z]{10,16}$/.test(s) && [...s].every((c, i) => parseInt(c, 36) < SIZES[i]);
 // one word, letters somewhere in it. no spaces means no last names, and nothing that looks like a website or a phone number
@@ -51,6 +52,9 @@ export class Folks extends DurableObject {
     if (at === "live") {
       if (!get) return no(405); if (this.often(req, "live")) return no(429); const l = this.sql.exec("SELECT id, live FROM folks WHERE live IS NOT NULL").toArray();
       for (let i = l.length - 1; i > 0; i--) { const j = mix(i + 1); [l[i], l[j]] = [l[j], l[i]]; } return say(l.slice(0, SHOWN).map(r => ({ id: r.id, ...JSON.parse(r.live) })), 200, "public, max-age=120");
+    }
+    if (at === "all") {
+      if (!get) return no(405); if (this.often(req, "all")) return no(429); const r = say(this.sql.exec("SELECT live FROM folks WHERE live IS NOT NULL ORDER BY rowid DESC LIMIT ?", WALL).toArray().map(r => { const { look, name, lines } = JSON.parse(r.live); return { look, name, lines }; }), 200, "public, max-age=120"); r.headers.set("access-control-allow-origin", "*"); return r;
     }
     if (at === "me") {
       const k = req.headers.get("x-key") || ""; if (!/^[a-z0-9]{32}$/.test(k)) return no(400); if (this.often(req, req.method === "POST" ? "send" : "me")) return no(429); const key = await hash(k), mine = r => ({ wait: r && r.wait ? JSON.parse(r.wait) : null, live: r && r.live ? JSON.parse(r.live) : null, no: r ? r.no : 0 });

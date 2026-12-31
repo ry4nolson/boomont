@@ -28,6 +28,12 @@
   to = "https://raw.githubusercontent.com/ry4nolson/boomont/map/map.json"
   status = 200
 
+# everybody's picture on /folks. github takes those too and leaves them on the branch called folks (.github/workflows/folks.yml)
+[[redirects]]
+  from = "/folks/pic/*"
+  to = "https://raw.githubusercontent.com/ry4nolson/boomont/folks/:splat"
+  status = 200
+
 [[headers]]
   for = "/fonts/*"
   [headers.values]
