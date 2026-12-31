@@ -27,7 +27,7 @@ const SHOWTALK = window.SHOWTALK = (() => {
   const dark = () => env.hour > 19 || env.hour < 6, once = (k, now) => { if (said.has(k)) return false; said.add(k); gap = 20; MONICA.say(one(T[k]), now); return true; };
   function law() { const ok = k => k !== "forty" || !dark(); if (!deck.some(ok)) deck = Object.keys(LAW).map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(v => v[1]); const i = deck.findIndex(ok); return one(LAW[deck.splice(i, 1)[0]]); }
   // on the scanner, about one call in three is fireworks while they're going off
-  const pick = () => { const s = show(); return s && s.strays && Math.random() < 0.34 ? law() : null; };
+  const pick = () => { const s = show(); return s && s.strays && !MISSIONS.cur && Math.random() < 0.34 ? law() : null; };
   function tick() {
     const s = show(); if (!s) return; gap--; moan--; if (s.on && !was) { began = 0; ended = 0; } if (s.on) began++; if (was && !s.on) ended = 1; else if (ended) ended++; was = s.on;
     if (!clear()) return; const foot = car === player, busy = MONICA.busy || gap > 0; if (!foot) drove++;
