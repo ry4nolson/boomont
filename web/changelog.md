@@ -8,6 +8,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 - the police scanner keeps going when you get out of the car. don't want it, switch the station before you get out.
 - monica's on the radio about the 8 o'clock fireworks tonight. she'll tell you when to look up, and she's got opinions about everybody shooting off their own. dad gummit.
+- the fireworks show's one minute now, no filler. it gets dark for it no matter what time it is, there's a clock counting down to it, every pipe at effoff goes off instead of two, and somebody hired a plane.
 - fireworks. they're illegal in city limits, so they're going off all over town, all day and all night. the big show's downtown on the river tonight at 8, boomont time. there's a button that takes you there, and one in the menu to watch it again if you miss it.
 - you get a warning before a sinkhole opens now. the ground rumbles, the screen shakes and the street cracks where it's about to go. swerve.
 - sinkholes. the street can cave in right in front of you and take your car, or whoever's in front of you. everybody's fine. hold reverse and it climbs out, or get out and walk. go fast enough and you jump it. a few are already around town with cones on them, and one's got a wrecker pulling a truck out. corky's thrilled.
