@@ -31,7 +31,7 @@ pub fn meet(a: &mut Leg, b: &mut Leg) {
 
 /// everything about somebody that changes which way they'd go
 #[derive(Clone, Copy)]
-pub struct Taste { pub wild: bool, pub slow: bool, /// where you are, for the ones who want you to hear them
+pub struct Taste { pub wild: bool, pub slow: bool, pub big: bool, /// where you are, for the ones who want you to hear them
     pub you: [f64; 2], /// somebody with somewhere to be. rescue.js picks for them
     pub way: Option<usize> }
 #[link(wasm_import_module = "g")]
@@ -47,6 +47,7 @@ pub fn choose(l: &Leg, straight: bool, t: Taste) -> Option<Opt> {
     if straight { o.retain(|q| q.dx * l.fx + q.dy * l.fy > 0.83); } if o.is_empty() { return None; }
     if t.wild { if o.iter().any(|q| q.r.c > 1) { o.retain(|q| q.r.c > 1); } for q in &mut o { if q.dx * (t.you[0] - l.x) + q.dy * (t.you[1] - l.y) > 0.0 { q.w *= 4.0; } } } // dirt bikes stay off the interstate, and mostly somewhere you can hear them
     if t.slow { let ok = |q: &Opt| q.r.c > 1 && q.r.c != 5; if o.iter().any(ok) { o.retain(ok); } for q in &mut o { if q.r.c < 4 && l.r.c >= q.r.c + 1 { q.w *= 0.3; } } } // a golf cart's got no business on a ramp
+    if t.big { let ok = |q: &Opt| (q.r.c < 4 || q.r.c == 5) && (q.r.one || !dead_end(&q.r, q.d)); if o.iter().any(ok) { o.retain(ok); } for q in &mut o { q.w *= [4.0, 3.0, 2.0, 0.5, 0.1, 1.5, 0.05][(q.r.c as usize).min(6)]; if q.dx * l.fx + q.dy * l.fy < 0.0 { q.w *= 0.1; } } } // an 18 wheeler sticks to the interstate and the wide ones, and doesn't try the hairpins
     let many = o.len() > 1; for q in &mut o { if !q.r.one && many && dead_end(&q.r, q.d) { q.w *= 0.08; } }
     let mut t = random() * o.iter().fold(0.0, |s, q| s + q.w); let mut k = o.len() - 1; for (i, q) in o.iter().enumerate() { t -= q.w; if t <= 0.0 { k = i; break; } } Some(o.swap_remove(k))
 }

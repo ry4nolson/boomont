@@ -5,7 +5,7 @@
 use crate::drop::Mail;
 use crate::legs::*;
 use crate::math::*;
-use crate::near::{any, body, MOST, OUT, PERSON, GONE};
+use crate::near::{any, body, MOST, OUT, PERSON, GONE, TOWED};
 use crate::path::*;
 use crate::roads::*;
 use crate::stuck::Flip;
@@ -35,9 +35,10 @@ pub struct Ride {
     pub slow: f64, /// where whoever they came for is, how far back to stop, and how far off the road they can be
     pub hx: f64, pub hy: f64, pub hback: f64, pub hr: f64, /// who it's going around, or -1
     pub around: f64, pub flip: f64, pub swing: f64, pub road: f64, /// it's in the middle of a crossing, and which way down the road it's going, and if it's over at the curb for a siren
-    pub inside: f64, pub dir: f64, pub pulled: f64,
+    pub inside: f64, pub dir: f64, pub pulled: f64, /// what it's hooked to, or -1. a trailer has its truck in here and the truck has its trailer
+    pub tow: f64,
 }
-const NOBODY: Ride = Ride { a: 0.0, vx: 0.0, vy: 0.0, v: 0.0, av: 0.0, wheel: 0.0, pitch: 0.0, roll: 0.0, nose: 0.0, sig: 0.0, blink: 0.0, brake: 0.0, stuck: 0.0, jam: 0.0, panic: 0.0, ghost: 0.0, back: 0.0, lane_t: 0.0, temper: 0.0, id: 0.0, nuts: 0.0, gait: 0.0, slow: INF, hx: 0.0, hy: 0.0, hback: 0.0, hr: 0.0, around: -1.0, flip: 0.0, swing: 0.0, road: -1.0, inside: 0.0, dir: 0.0, pulled: 0.0 };
+const NOBODY: Ride = Ride { a: 0.0, vx: 0.0, vy: 0.0, v: 0.0, av: 0.0, wheel: 0.0, pitch: 0.0, roll: 0.0, nose: 0.0, sig: 0.0, blink: 0.0, brake: 0.0, stuck: 0.0, jam: 0.0, panic: 0.0, ghost: 0.0, back: 0.0, lane_t: 0.0, temper: 0.0, id: 0.0, nuts: 0.0, gait: 0.0, slow: INF, hx: 0.0, hy: 0.0, hback: 0.0, hr: 0.0, around: -1.0, flip: 0.0, swing: 0.0, road: -1.0, inside: 0.0, dir: 0.0, pulled: 0.0, tow: -1.0 };
 pub const LATE: f64 = 1.0;
 pub const PHONE: f64 = 2.0;
 pub const LOST: f64 = 3.0;
@@ -50,7 +51,8 @@ pub struct Who { pub n: usize, turn: u32 }
 #[derive(Clone, Copy)]
 pub struct Lead { pub s: f64, pub who: Who, pub vel: f64, pub t: f64 }
 #[derive(Clone, Copy, Default)]
-pub struct Spec { pub mass: f64, pub slow: bool, pub bike: bool, pub two: bool, pub cruise: f64, pub sway: f64, pub badidea: bool, pub possum: bool }
+pub struct Spec { pub mass: f64, pub slow: bool, pub bike: bool, pub two: bool, pub cruise: f64, pub sway: f64, pub badidea: bool, pub possum: bool, /// an 18 wheeler. swings wide, and stays on the big roads
+    pub big: bool }
 
 /// how fast a regular person goes, next to what the road's made for. nobody in this town does the limit
 const NORMAL: f64 = 1.4;
@@ -91,6 +93,12 @@ pub fn car() -> usize { crowd().car }
 pub fn is(n: usize, k: u32) -> bool { body(n).is(k) }
 pub fn len(n: usize) -> f64 { body(n).hl * 2.0 }
 pub fn wid(n: usize) -> f64 { body(n).hw * 2.0 }
+/// the other half of a truck and its trailer
+pub fn mate(n: usize) -> Option<usize> { if n >= MOST { return None; } let t = ride(n).tow; if t >= 0.0 { Some(t as usize) } else { None } }
+/// a trailer isn't anybody. whoever's pulling it is
+pub fn boss(n: usize) -> usize { if is(n, TOWED) { mate(n).unwrap_or(n) } else { n } }
+/// how far the trailer sticks out past the back bumper
+pub fn tail(n: usize) -> f64 { if is(n, TOWED) { return 0.0; } mate(n).map_or(0.0, |t| (hypot(body(t).x - body(n).x, body(t).y - body(n).y) + body(t).hl - body(n).hl).max(0.0)) }
 pub fn facing(n: usize) -> (f64, f64) { let a = ride(n).a; (sin(a), -cos(a)) }
 /// siren's on, or late for work
 pub fn rush(n: usize) -> bool { pushy(n) || is(n, CALL) }
@@ -124,7 +132,7 @@ pub fn blow(n: usize, loud: f64) { unsafe { horn(n, loud) } }
 #[unsafe(no_mangle)] pub extern "C" fn behind(a: usize, b: usize) -> i32 { (drives(a) && drive(a).lead.is_some_and(|l| l.who == who(b))) as i32 }
 #[unsafe(no_mangle)]
 pub extern "C" fn spec(n: usize, mass: f64, cruise: f64, sway: f64, k: u32) {
-    let d = crowd().drive[n].get_or_insert_with(|| Box::new(Drive::new())); d.spec = Spec { mass, cruise, sway, slow: k & 1 != 0, bike: k & 2 != 0, two: k & 4 != 0, badidea: k & 8 != 0, possum: k & 16 != 0 };
+    let d = crowd().drive[n].get_or_insert_with(|| Box::new(Drive::new())); d.spec = Spec { mass, cruise, sway, slow: k & 1 != 0, bike: k & 2 != 0, two: k & 4 != 0, badidea: k & 8 != 0, possum: k & 16 != 0, big: k & 32 != 0 };
 }
 /// where somebody's headed, on the scratch paper, for parking.js and the checks: how far along they are, which leg, then six numbers a leg (road, point, direction, lane, turn, where it starts)
 #[unsafe(no_mangle)]
@@ -134,7 +142,7 @@ pub extern "C" fn route(n: usize) -> usize {
 }
 
 // ---------------------------------------------------------------- the route
-fn taste(a: usize) -> Taste { Taste { wild: is(a, WILD), slow: drive(a).spec.slow, you: crowd().you, way: is(a, WAY).then_some(a) } }
+fn taste(a: usize) -> Taste { Taste { wild: is(a, WILD), slow: drive(a).spec.slow, big: drive(a).spec.big, you: crowd().you, way: is(a, WAY).then_some(a) } }
 /// plan more road. true if there isn't any more. nobody changes a list of legs in place, so whoever kept the old one still has a good one
 pub fn extend(a: usize, legs: Option<Vec<Leg>>) -> bool {
     let d = drive(a); let mut legs = legs.unwrap_or_else(|| d.legs.to_vec()); let drop = d.cur.saturating_sub(5); legs.drain(..drop); d.cur -= drop;
@@ -153,7 +161,7 @@ fn lay(a: usize, drop: usize) {
     let (d, r) = (drive(a), ride(a)); let old = d.path.take(); let (heavy, rush, wild) = (d.spec.mass > 3.0, rush(a), is(a, WILD));
     let pace = if wild { if r.gait != 0.0 { r.gait } else { 1.15 } } else if rush { if d.spec.badidea || r.nuts == GTA { 2.6 } else if is(a, CALL) { 1.7 } else if r.nuts == MAX { 2.2 } else { 2.0 } } else if r.nuts == LOST { 0.75 } else { NORMAL };
     let side = (if heavy { 1.9 } else if d.spec.slow { 1.5 } else { 3.4 }) + r.temper * 1.2 + if wild { 2.0 } else if rush { 3.2 } else { 0.0 };
-    let p = build(&Driver { len: len(a), heavy, rush, pace, side, wet: if crowd().rain { 0.85 } else { 1.0 }, temper: r.temper, cruise: d.spec.cruise }, &d.legs);
+    let p = build(&Driver { len: len(a), heavy, big: d.spec.big, rush, pace, side, wet: if crowd().rain { 0.85 } else { 1.0 }, temper: r.temper, cruise: d.spec.cruise }, &d.legs);
     if let Some(old) = old { let by = p.start[d.cur] - old.start[d.cur + drop]; if let Some(m) = &mut d.mail { m.s += by; } d.s = clamp(d.s - old.start[d.cur + drop] + p.start[d.cur], 0.0, p.len); d.stop = INF; d.lead = None; } d.path = Some(Rc::new(p)); d.pi = 0; d.cf_t = 0.0; d.tk = 0.0;
 }
 /// move over: same route, different lane, and the car eases across
@@ -211,12 +219,12 @@ pub fn leader(a: usize, w: &Swath, sf: f64) -> Option<Lead> {
     let (mut x0, mut x1, mut y0, mut y1) = (INF, -INF, INF, -INF); for k in 0..w.n { x0 = x0.min(w.x[k]); x1 = x1.max(w.x[k]); y0 = y0.min(w.y[k]); y1 = y1.max(w.y[k]); }
     any(a, me.x, me.y, 80f64.min(w.n as f64 * 1.5), |n, o| {
         if o.x < x0 - WIDE || o.x > x1 + WIDE || o.y < y0 - WIDE || o.y > y1 + WIDE { return false; }
-        if o.is(OUT) || (o.z - me.z).abs() > 3.0 || around == Some(who(n)) || skips(a, n) || o.is(PERSON) && over(a, n) { return false; } let (dx, dy) = (o.x - me.x, o.y - me.y); if dx * hx + dy * hy < -al * 0.4 && dx * dx + dy * dy > 200.0 { return false; }
+        if o.is(OUT) || (o.z - me.z).abs() > 3.0 || around == Some(who(boss(n))) || skips(a, boss(n)) || o.is(PERSON) && over(a, n) { return false; } let (dx, dy) = (o.x - me.x, o.y - me.y); if dx * hx + dy * hy < -al * 0.4 && dx * dx + dy * dy > 200.0 { return false; }
         let (mut b, mut k) = (1e9, 0); for i in 0..w.n { let q = sq(w.x[i] - o.x) + sq(w.y[i] - o.y); if q < b { b = q; k = i; } } if b > 60.0 || k == 0 { return false; }
         let (hx, hy, ex, ey) = (w.hx[k], w.hy[k], o.x - w.x[k], o.y - w.y[k]); let (along, lat) = (ex * hx + ey * hy, (-ex * hy + ey * hx).abs()); let (mut hl, mut hw, mut c) = (0.4, 0.4, 1.0); let ped = o.is(PERSON); let r = ride(n);
         if !ped { let (ox, oy) = facing(n); let s = (ox * hy - oy * hx).abs(); c = ox * hx + oy * hy; hl = c.abs() * len(n) / 2.0 + s * wid(n) / 2.0; hw = s * len(n) / 2.0 + c.abs() * wid(n) / 2.0; }
-        let s = w.s0 + k as f64 * 1.5 + along; if s < sf - al * 0.35 || lat > aw / 2.0 + hw + if ped { 0.75 } else if call { 0.05 } else { 0.2 } { return false; } if s - hl < sf - 1.0 && !ped && c > 0.5 && o.is(LANE) && r.id < id && s < sf { return false; }
-        let g = s - hl - sf; if g < gap { gap = g; best = Some((n, if o.is(LANE) { (r.v * c).max(0.0) } else { (r.vx * hx + r.vy * hy).max(0.0) })); } false
+        let s = w.s0 + k as f64 * 1.5 + along; if s < sf - al * 0.35 || lat > aw / 2.0 + hw + if ped { 0.75 } else if call { 0.05 } else { 0.2 } { return false; } if s - hl < sf - 1.0 && !ped && c > 0.5 && is(boss(n), LANE) && r.id < id && s < sf { return false; }
+        let g = s - hl - sf; if g < gap { gap = g; best = Some((boss(n), if is(boss(n), LANE) { (ride(boss(n)).v * c).max(0.0) } else { (r.vx * hx + r.vy * hy).max(0.0) })); } false
     });
     best.map(|(n, vel)| Lead { s: sf + gap, who: who(n), vel, t: clock() })
 }
@@ -232,9 +240,9 @@ fn rank(a: usize) -> f64 {
 fn pull_away(d: f64, v: f64) -> f64 { if d <= 0.0 { 0.0 } else { (-v + (v * v + 4.0 * d).sqrt()) / 2.0 } }
 pub fn conflict(a: usize, sf: f64) -> f64 {
     let p = path(a); let m = drive(a).at.clone().unwrap(); let mut end = m.jn + m.w + 7.0; for q in &p.marks { if q.kind == Kind::In && q.real && q.jn > m.jn && q.jn < end + 18.0 { end = q.jn + q.w + 7.0; } }
-    let (al, aw, av, az) = (len(a), wid(a), ride(a).v, body(a).z); let w = way_ahead(a, end - drive(a).s + al); let i0 = ((sf - w.s0) / 1.5).floor().max(1.0) as usize; let ra = rank(a); let call = is(a, CALL) || ride(a).nuts == GTA; let guts = nerve(a); let ok = 1.0 - guts * 0.7; let (mut hold, mut zip): (f64, Option<(f64, f64)>) = (INF, None);
+    let (al, aw, av, az, back) = (len(a), wid(a), ride(a).v, body(a).z, tail(a)); let w = way_ahead(a, end - drive(a).s + al); let i0 = ((sf - w.s0) / 1.5).floor().max(1.0) as usize; let ra = rank(a); let call = is(a, CALL) || ride(a).nuts == GTA; let guts = nerve(a); let ok = 1.0 - guts * 0.7; let (mut hold, mut zip): (f64, Option<(f64, f64)>) = (INF, None);
     any(a, m.k.0, m.k.1, 50.0, |n, o| {
-        if o.is(PERSON | PARKED | DEAD) || (o.z - az).abs() > 3.0 || skips(a, n) { return false; } let r = ride(n); let ol = len(n); let lane = o.is(LANE) && drives(n) && drive(n).path.is_some();
+        if o.is(PERSON | PARKED | DEAD) || (o.z - az).abs() > 3.0 || skips(a, boss(n)) { return false; } let r = ride(n); let ol = len(n); let lane = o.is(LANE) && drives(n) && drive(n).path.is_some();
         let mut line; let (u, many, of, vo): (&Swath, usize, f64, f64);
         if lane {
             of = front(n); let s = drive(n).stop; let stop = if s > of - 1.0 && (r.v < 0.3 || r.v * r.v / 8.0 < s - of) { s + 0.4 } else { INF }; let far = (ol + 12.0 + r.v * 4.2).min(stop - drive(n).s + ol * (0.5 - REAR));
@@ -249,9 +257,9 @@ pub fn conflict(a: usize, sf: f64) -> f64 {
         'out: for i in i0..w.n { let (x, y) = (w.x[i], w.y[i]); if x < x0 - pad || x > x1 + pad || y < y0 - pad || y > y1 + pad { continue; } for j in 0..many { if sq(x - u.x[j]) + sq(y - u.y[j]) < lim { hit = Some((i, j)); break 'out; } } }
         let Some((i, j)) = hit else { return false }; let c = w.hx[i] * u.hx[j] + w.hy[i] * u.hy[j]; let (da, dd) = (w.s0 + i as f64 * 1.5 - sf, u.s0 + j as f64 * 1.5 - of); if c > 0.9 && (i <= i0 + 1 || dd <= 0.0) { return false; } // one of us is already behind the other
         if guts > 0.25 && vo < 0.8 { return false; } if call && (vo < 1.5 || dd > vo * vo / 9.0) { return false; } // they're stopped, or they've got room to
-        let ro = if lane { rank(n) } else { 20.0 };
+        let ro = if lane { rank(n) } else if o.is(TOWED) && drives(boss(n)) { rank(boss(n)) + 1.0 } else { 20.0 };
         if c > 0.7 && (m.kind == Kind::Merge || drive(a).inside && ro <= ra + 1.0) { if dd < da && zip.is_none_or(|z| da - dd < z.0) { zip = Some(((da - dd - ol).max(0.5), vo)); } return false; } // zipper
-        let (to, out_o, ta, out_a) = (if dd <= 0.0 { 0.0 } else { dd / vo.max(3.0) }, (dd + ol + 3.0) / vo.max(2.5), da / av.max(3.0), pull_away(da + al + 3.0, av)); if da < av * av / 13.0 && av > 2.0 && !(dd <= 0.0) { return false; }
+        let (to, out_o, ta, out_a) = (if dd <= 0.0 { 0.0 } else { dd / vo.max(3.0) }, (dd + ol + 3.0) / vo.max(2.5), da / av.max(3.0), pull_away(da + al + back + 3.0, av)); if da < av * av / 13.0 && av > 2.0 && !(dd <= 0.0) { return false; }
         let go = if dd <= 0.0 { vo > 1.0 && out_o < ta - 0.2 } else if dd < vo * vo / 9.0 && vo > 2.0 { out_a < to - 0.6 * ok || out_o < ta } else if ra > ro { true } else if ra < ro { out_a < to - 0.8 * ok || out_o < ta }
             else { let or = |v: f64| if v != 0.0 { v } else { 1e9 }; let (x, y) = (or(drive(a).arr), or(if drives(n) { drive(n).arr } else { 0.0 })); x < y || x == y && ride(a).id < r.id };
         if !go { hold = hold.min(sf + da); } false
@@ -283,23 +291,23 @@ pub fn rules(a: usize, sf: f64, dt: f64) -> f64 {
 /// q.dumb is how far past the line the rails are, and it only counts at the stupid light. most people there pull up for the second red one and stop right on top of them.
 /// red is where a red light just past the tracks has them stopping, if there is one
 pub fn tracks(a: usize, sf: f64, look: f64, red: f64) -> f64 {
-    let p = path(a); let (l, v) = (len(a), ride(a).v);
-    for q in &p.rail { let fool = q.dumb > 0.0 && ride(a).temper > 0.2; let on = q.line + q.dumb + l * 0.5; let sit = fool && p.marks.iter().any(|m| m.kind == Kind::Sig && m.line > on && m.line < q.end + 45.0 && light(m.sig.unwrap(), m.fx, m.fy) == Light::Red) && sf < on + 2.5 && v * v / 14.0 < on - sf + 1.0; if q.end < sf - l || sf > q.line + 0.8 && !sit { continue; } if q.line > sf + look { break; } let d = q.line - sf; if sf > q.line + 0.8 { return on; } if v * v / 12.0 < d + 1.5 && unsafe { shut(q.c) } != 0 { return q.line; } if sit { return on; } if fool { continue; } if let Some(o) = drive(a).lead && o.vel < 1.2 && o.s > q.line && o.s < q.end + l + 1.5 { return q.line; } if red > q.line && red < q.end + l + 1.0 { return q.line; } }
+    let p = path(a); let (l, v) = (len(a), ride(a).v); let all = l + tail(a);
+    for q in &p.rail { let fool = q.dumb > 0.0 && ride(a).temper > 0.2; let on = q.line + q.dumb + l * 0.5; let sit = fool && p.marks.iter().any(|m| m.kind == Kind::Sig && m.line > on && m.line < q.end + 45.0 && light(m.sig.unwrap(), m.fx, m.fy) == Light::Red) && sf < on + 2.5 && v * v / 14.0 < on - sf + 1.0; if q.end < sf - all || sf > q.line + 0.8 && !sit { continue; } if q.line > sf + look { break; } let d = q.line - sf; if sf > q.line + 0.8 { return on; } if v * v / 12.0 < d + 1.5 && unsafe { shut(q.c) } != 0 { return q.line; } if sit { return on; } if fool { continue; } if let Some(o) = drive(a).lead && o.vel < 1.2 && o.s > q.line && o.s < q.end + all + 1.5 { return q.line; } if red > q.line && red < q.end + all + 1.0 { return q.line; } }
     INF
 }
 
 // ---------------------------------------------------------------- changing lanes
 /// room beside us, sh meters to the right?
 pub fn clear(a: usize, sh: f64) -> bool {
-    let (fx, fy) = facing(a); let (me, l, w, av) = (*body(a), len(a), wid(a), ride(a).v); let (room, t) = if pushy(a) { (0.7, 0.9) } else { (1.5, 2.0) }; // the bad ones cut in and let you worry about it
-    !any(a, me.x, me.y, 45.0, |n, o| { if o.is(PERSON) || (o.z - me.z).abs() > 3.0 { return false; } let r = ride(n); let (dx, dy) = (o.x - me.x, o.y - me.y); let (al, lat, v, reach) = (dx * fx + dy * fy, -dx * fy + dy * fx, r.vx * fx + r.vy * fy - av, (l + len(n)) / 2.0 + room); (lat - sh).abs() < (w + wid(n)) / 2.0 + 0.3 && al > -reach - v.max(0.0) * t && al < reach + (-v).max(0.0) * t })
+    let (fx, fy) = facing(a); let (me, l, w, av) = (*body(a), len(a), wid(a), ride(a).v); let (room, t) = if pushy(a) { (0.7, 0.9) } else { (1.5, 2.0) }; let back = tail(a); // the bad ones cut in and let you worry about it
+    !any(a, me.x, me.y, 45.0, |n, o| { if o.is(PERSON) || (o.z - me.z).abs() > 3.0 { return false; } let r = ride(n); let (dx, dy) = (o.x - me.x, o.y - me.y); let (al, lat, v, reach) = (dx * fx + dy * fy, -dx * fy + dy * fx, r.vx * fx + r.vy * fy - av, (l + len(n)) / 2.0 + room); (lat - sh).abs() < (w + wid(n)) / 2.0 + 0.3 && al > -reach - back - v.max(0.0) * t && al < reach + (-v).max(0.0) * t })
 }
 pub fn lanework(a: usize, sf: f64, dt: f64) {
     let d = drive(a); let legs = d.legs.clone(); let l = &legs[d.cur]; let lanes = l.r.lanes(); let n = lanes.len(); let call = is(a, CALL); if call { d.clear_l = clear(a, lanes[0] - l.off() - d.sh); }
     let r = ride(a); r.lane_t -= dt; if r.lane_t > 0.0 || is(a, INTO) { return; } r.lane_t = 0.25; let (mut want, mut due) = (-1, false); let p = path(a); let late = pushy(a); let lead = d.lead;
     for j in d.cur..legs.len() {
         let room = p.start[j + 1] - sf; if room > 60.0 + r.v * 7.0 { break; } let q = &legs[j]; if q.want < 0 { continue; } due = true; want = if q.r.lanes().len() == n { q.want } else if q.want != 0 { n as i32 - 1 } else { 0 };
-        if q.lane as i32 == q.want { want = -1; } else if room < 26.0 && room > 14.0 && !q.uturn { let o = choose(q, true, Taste { wild: false, slow: d.spec.slow, you: [0.0; 2], way: None }); if let Some(o) = o && !is(a, WAY) { let mut l = legs[..=j].to_vec(); l[j].pick = Some((o.r, o.i, o.d)); extend(a, Some(l)); return; } } break; // missed it. go straight, turn somewhere else
+        if q.lane as i32 == q.want { want = -1; } else if room < 26.0 && room > 14.0 && !q.uturn { let o = choose(q, true, Taste { wild: false, slow: d.spec.slow, big: d.spec.big, you: [0.0; 2], way: None }); if let Some(o) = o && !is(a, WAY) { let mut l = legs[..=j].to_vec(); l[j].pick = Some((o.r, o.i, o.d)); extend(a, Some(l)); return; } } break; // missed it. go straight, turn somewhere else
     }
     if n < 2 || r.v < 2.0 || d.sh.abs() > 0.6 && !call || call && want < 0 { return; }
     if want < 0 && let Some(o) = lead && (is(o.who.n, LANE) || late && o.who.n == car()) && o.vel < p.fast(d.pi, d.s) * if late { 0.95 } else { 0.8 } && o.s - sf < if late { 55.0 } else { 35.0 } { d.slow_t += 0.25; if d.slow_t > if late { 0.0 } else { 0.8 } && !p.marks.iter().any(|m| m.line > sf && m.line < sf + if late { 15.0 } else { 50.0 }) { want = if l.lane > 0 { l.lane as i32 - 1 } else { 1 }; } } else { d.slow_t = 0.0; }

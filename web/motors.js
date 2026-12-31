@@ -9,7 +9,7 @@ const MOTORS = (() => {
     sports: ["exotic", 1, 0.1], getter: ["getter", 1, 0.12], dreamsicle: ["dream", 1, 0.13], heeler: ["heeler", 1, 0.26], suv: ["six", 0.96, 0.32], van: ["six", 0.88, 0.36],
     sedan: ["sedan", 1, 0.3], taxi: ["sedan", 0.94, 0.34], compact: ["hatch", 1, 0.26], tantrum: ["tantrum", 1, 0.3], junebug: ["junebug", 1, 0.38],
     jacked: ["diesel", 0.92, 0.4], f409: ["diesel", 1, 0.4], ambulance: ["diesel", 1.06, 0.36], swat: ["diesel", 0.96, 0.4], stepvan: ["van", 1, 0.38], yourex: ["van", 0.94, 0.38],
-    truck: ["semi", 1.1, 0.5], bus: ["semi", 1.04, 0.5], firetruck: ["semi", 0.94, 0.5], digger: ["semi", 0.98, 0], minidigger: ["van", 0.8, 0],
+    truck: ["semi", 1.1, 0.5], hauler: ["semi", 0.88, 0.5], bus: ["semi", 1.04, 0.5], firetruck: ["semi", 0.94, 0.5], digger: ["semi", 0.98, 0], minidigger: ["van", 0.8, 0],
     sxs: ["twin", 1, 0.2], creek: ["twin", 0.94, 0.22], dirtbike: ["dirt", 1, 0.12], quad: ["quad", 1, 0.15], possum: ["possum", 1, 0.26], badidea: ["badidea", 1, 0.09],
     scooter: ["scooter", 1, 0], minibike: ["mower", 1.08, 0], cart: ["mower", 1, 0], earlybird: ["mower", 0.9, 0],
   };

@@ -6,7 +6,7 @@
 const STUPID = (() => {
   const MOST = 6, PILE = 10, SAY = ["the gate came down. nobody knows why.", "it's a convertible now. kind of.", "half off.", "stupidest light in boomont."];      // MOST is how many halves can be lying in the road, PILE is how many before the oldest one's gone
   const halves = []; let n = 0;
-  const can = v => !v.half && !v.dead && !v.away && !v.gone && !v.spec.bike && !v.spec.rig && !v.sinking && !v.air && (v.z || 0) < 1 && !(typeof MISSIONS !== "undefined" && MISSIONS.cur && (v === car || v.mission || v.keep));
+  const can = v => !v.half && !v.rig && !v.spec.tow && !v.dead && !v.away && !v.gone && !v.spec.bike && !v.spec.rig && !v.sinking && !v.air && (v.z || 0) < 1 && !(typeof MISSIONS !== "undefined" && MISSIONS.cur && (v === car || v.mission || v.keep));
   function chop(v) {
     const fx = Math.sin(v.a), fy = -Math.cos(v.a), mine = v === car, f = v.vx * fx + v.vy * fy, L = v.len / 2;
     if (mine) { GAME.leave(true); HUD.toast(SAY[n++ % SAY.length], 3.5); } else { const p = GAME.eject(v, true); if (p) SFX.scream(p); }

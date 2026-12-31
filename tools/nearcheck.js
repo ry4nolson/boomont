@@ -18,8 +18,8 @@ async function run([x, y, rust, watch]) {
   const count = {}, bad = [], say = (n, no, ok, more) => { const c = count[n] = count[n] || [0, 0]; c[0]++; if (no) c[1]++; if (!ok && bad.length < 8) bad.push(n + " was wrong. " + more); };
   const near = (a, r) => NPC.near(a.x, a.y, r).filter(o => o !== a), flat = (a, o) => Math.abs((a.z || 0) - (o.z || 0)), who = a => (a.isPed ? "somebody" : a.type) + ` at ${a.x.toFixed(1)}, ${a.y.toFixed(1)}`;
   const slow = {
-    company: a => near(a, 11).some(o => !o.isPed && !o.gone && flat(a, o) < 4 && (o.x - a.x) ** 2 + (o.y - a.y) ** 2 < ((a.len + a.wid) / 2 + 2 + (o.len + o.wid) / 2) ** 2),
-    clash: a => near(a, 11).some(o => !o.isPed && !o.gone && flat(a, o) <= 2 && BUMP.over(BUMP.carBox(a, a.x, a.y, a.a, -0.04), BUMP.carBox(o, o.x, o.y, o.a, -0.04))),
+    company: a => near(a, 11).some(o => o !== a.rig && !o.isPed && !o.gone && flat(a, o) < 4 && (o.x - a.x) ** 2 + (o.y - a.y) ** 2 < ((a.len + a.wid) / 2 + 2 + (o.len + o.wid) / 2) ** 2),
+    clash: a => near(a, 11).some(o => o !== a.rig && !o.isPed && !o.gone && flat(a, o) <= 2 && BUMP.over(BUMP.carBox(a, a.x, a.y, a.a, -0.04), BUMP.carBox(o, o.x, o.y, o.a, -0.04))),
     crowded: (p, r) => near(p, 7).some(o => o.isPed ? !o.down && !o.hidden && !o.gone && flat(p, o) < 1 && Math.hypot(p.x - o.x, p.y - o.y) < 0.45 : !o.gone && flat(p, o) < 1.6 && [BUMP.carBox(o), ...(o.spec.poke ? BUMP.pokes(o) : [])].some(b => BUMP.round(p.x, p.y, r, b))),
   };
   const checked = { ...NEAR, start: NEAR.start, stop: NEAR.stop, moved: NEAR.moved, knows: NEAR.knows };

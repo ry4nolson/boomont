@@ -11,12 +11,12 @@ function run() {
   const out = [], say = (what, ok, more = "") => out.push([what, !!ok, more]), W = q => `${q.x.toFixed(2)}, ${q.y.toFixed(2)}, ${q.z.toFixed(2)}`;
   for (const t in VEH) {
     const far = BULBS.learn(t, WRECK.cut(carGeometry(t, false), t)), g = WRECK.cut(carGeometry(t), t), near = BULBS.learn(t, g), p = g.attributes.position.array, part = g.attributes.part.array, bad = [];
-    for (const [k, tag] of [["head", PART.head], ["tail", PART.tail]]) {
+    for (const [k, tag] of [...VEH[t].tow ? [] : [["head", PART.head]], ["tail", PART.tail]]) {
       if (!near[k].length) bad.push("no " + k); if (near[k].length > 1 && k === "tail" && Math.abs(near[k].reduce((s, q) => s + q.x, 0)) > 0.1) bad.push(k + " is lopsided");
       for (const q of near[k]) { let d = 9; for (let i = 0; i < part.length; i++) if (Math.round(part[i]) === tag) d = Math.min(d, Math.hypot(p[i * 3] - q.x, p[i * 3 + 1] - q.y, p[i * 3 + 2] - q.z)); if (d > 0.1 + 0.55 * Math.sqrt(q.a) + ((t === "stepvan" || t === "yourex") ? 0.7 : 0)) bad.push(`${k} glow is ${d.toFixed(2)} m off the lamp at ${W(q)}`); }      // the van's are two strips as tall as the door
       if (!far[k].length) bad.push(`no ${k} from far off`);      // everybody uses the close up one's as soon as it's built
     }
-    if (VEH[t].wid > 1.3 && !VEH[t].bike && !VEH[t].rig) for (const k of ["front", "rear"]) for (const e of [-1, 1]) if (!near[k].some(q => q.x * e > 0.2)) bad.push(`nothing blinks at the ${k} ${e < 0 ? "left" : "right"}`);
+    if (VEH[t].wid > 1.3 && !VEH[t].bike && !VEH[t].rig && !VEH[t].tow) for (const k of ["front", "rear"]) for (const e of [-1, 1]) if (!near[k].some(q => q.x * e > 0.2)) bad.push(`nothing blinks at the ${k} ${e < 0 ? "left" : "right"}`);
     if (t === "cop" || t === "swat") if (!near.red.length || !near.blue.length) bad.push("no red and blue");
     say(t, !bad.length, bad.join(". "));
   }

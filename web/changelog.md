@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 31, 2026
 
+- 18 wheelers. they're on the interstate and by the refinery mostly, hauling freight, gas, pipe or a pile of scrap. pickups pull boats, jet skis and other people's junk. you can steal any of it. good luck backing up.
 - monica knows about the sinkholes, the road rage, the grandmas and whatever that is in the sky. she'd also like you to get down off that truck.
 - jobs don't call you in the middle of the fireworks anymore.
 - body sizes look like real people now when you make somebody. bellies hang, jacked has actual muscles, and boobs and butts are the right shape. everybody already made got the upgrade.

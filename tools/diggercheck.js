@@ -28,7 +28,7 @@ function run(crime) {
   }
   clear(); S.stars = 0;
   // from behind, the road has to come back into view within 15 meters of the front bumper. that's about a car length and a half more than you'd stop in
-  R3.frame = draw; for (const t of Object.keys(VEH)) for (const wide of [0, 1]) { if (VEH[t].bike) continue; clear(); const s = snapToRoad(-1900, 1250), v = makeVehicle(t, s.x, s.y, s.a, { z: s.z || 0, lock: 0 }); cars.push(v); player.x = s.x; player.y = s.y; GAME.enterNow(v); MAIN.setCam(2); const cam = R3.camera; cam.aspect = wide ? 2.2 : 0.49; step(0.5); const c = cam.position, d = Math.hypot(c.x - v.x, c.z - v.y) + v.len / 2, h = c.y - v.z, hid = v.ht * d / (h - v.ht); if (!(hid < 15 && h > v.ht)) say(`${VEH[t].name}, ${wide ? "sideways" : "upright"}: you can see the road`, false, hid.toFixed(0) + " m hidden"); }
+  R3.frame = draw; for (const t of Object.keys(VEH)) for (const wide of [0, 1]) { if (VEH[t].bike || VEH[t].tow) continue; clear(); const s = snapToRoad(-1900, 1250), v = makeVehicle(t, s.x, s.y, s.a, { z: s.z || 0, lock: 0 }); cars.push(v); player.x = s.x; player.y = s.y; GAME.enterNow(v); MAIN.setCam(2); const cam = R3.camera; cam.aspect = wide ? 2.2 : 0.49; step(0.5); const c = cam.position, d = Math.hypot(c.x - v.x, c.z - v.y) + v.len / 2, h = c.y - v.z, hid = v.ht * d / (h - v.ht); if (!(hid < 15 && h > v.ht)) say(`${VEH[t].name}, ${wide ? "sideways" : "upright"}: you can see the road`, false, hid.toFixed(0) + " m hidden"); }
   say("you can see past the front of everything you drive", !out.some(l => /you can see the road/.test(l[0]))); return out;
 }
 (async () => {

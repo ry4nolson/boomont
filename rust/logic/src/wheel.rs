@@ -34,7 +34,7 @@ fn go(a: usize, dt: f64) -> i32 {
         if let Some(m) = &at && !panic && stop > m.line { if d.cf_t <= 0.0 { d.cf_t = 0.12 + random() * 0.06; let c = conflict(a, sf); drive(a).cf = c; } stop = stop.min(drive(a).cf); } else { d.cf = INF; d.zip = None; }
         let d = drive(a); if let Some(m) = &at && m.kind == Kind::Yield && !d.inside && !panic && v > 5.0 { stop = stop.min(m.line + 5.0); }
         let o = leader(a, &way_ahead(a, al + 16.0 + v * 2.6), sf); drive(a).lead = o;
-        if let (Some(o), Some(m)) = (o, &at) && !call && m.kind != Kind::Merge && m.kind != Kind::Bend && !drive(a).inside && is(o.who.n, LANE) && o.vel < 1.5 && o.s > m.line && o.s < m.jn + m.w + al + 3.0 { stop = stop.min(m.line); } // don't block the box
+        if let (Some(o), Some(m)) = (o, &at) && !call && m.kind != Kind::Merge && m.kind != Kind::Bend && !drive(a).inside && is(o.who.n, LANE) && o.vel < 1.5 && o.s > m.line && o.s < m.jn + m.w + al + tail(a) + 3.0 { stop = stop.min(m.line); } // don't block the box
         let mut tracks_t = INF; if !panic { tracks_t = tracks(a, sf, (v * v / 3.4 + 14.0).max(20.0), if at.as_ref().is_some_and(|m| m.kind == Kind::Sig) { stop } else { INF }); stop = stop.min(tracks_t); } drive(a).stop = stop; let q = tracks_t; if q < INF { drive(a).calm = clock(); }
         if is(a, HALT) && !panic { let h = pull_over(a, sf); if h < stop { stop = h; } drive(a).stop = stop; }
         if let Some(m) = &drive(a).mail && !panic && m.s < stop { stop = m.s; drive(a).stop = stop; }
@@ -67,7 +67,7 @@ fn go(a: usize, dt: f64) -> i32 {
         Some(l) if r.v < (if call && l.vel < 4.0 { 6.0 } else { 0.4 }) && gap < (if call { 16.0 } else { 8.0 }) && !(d.stop < sf + gap) => jammed(a, l, gap, dt),
         _ => if r.v > 2.0 { r.stuck = 0.0; r.jam = 0.0; d.honked = false; d.fails = 0.0; } else if lead.is_none() { r.jam = 0.0; }
     }
-    if let Some(w) = d.around { let o = body(w.n); let (dx, dy) = (o.x - b.x, o.y - b.y); let (fx, fy) = facing(a); if !w.here() || dx * fx + dy * fy < -(al + len(w.n)) / 2.0 - 0.5 || hypot(dx, dy) > 24.0 || o.is(GONE) { d.around = None; d.to = 0.0; } }
+    if let Some(w) = d.around { let o = body(w.n); let (dx, dy) = (o.x - b.x, o.y - b.y); let (fx, fy) = facing(a); if !w.here() || dx * fx + dy * fy < -(al + len(w.n)) / 2.0 - 0.5 - tail(a) || hypot(dx, dy) > 24.0 + tail(w.n) + tail(a) || o.is(GONE) { d.around = None; d.to = 0.0; } }
 
     // halfway around somebody and it isn't happening. back off and let them move
     if d.around.is_some() && r.v < 0.3 { d.wedge += dt; if d.wedge > 1.5 || d.around.is_some_and(|w| is(w.n, LANE) && ride(w.n).flip != 0.0) { d.wedge = 0.0; d.fails += 1.0; d.try_t = now + 3.0; d.around = None; d.to = 0.0; if !call { give_room(a); return 1; } } } else { d.wedge = 0.0; }
