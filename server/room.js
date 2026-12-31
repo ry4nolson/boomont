@@ -3,7 +3,7 @@
 //
 // playing with friends. this passes messages between the people on the same link, and that's all it does.
 // it keeps nothing, knows nothing about the game, and doesn't trust anybody: it says who a message is from, and drops anything too big or too often.
-// web/net.js is the other half. the game itself is still plain files, cloudflare only runs this for /room/, /save/, /folk/ and /weather, plus /count and /numbers/ (count.js) and /make, /watch and /friend (cards.js).
+// web/net.js is the other half. the game itself is still plain files, cloudflare only runs this for /room/, /save/, /folk/ and /weather, plus /count and /numbers/ (count.js) and /make, /watch, /friend and /play (cards.js).
 import { DurableObject } from "cloudflare:workers";
 import { Count, count } from "./count.js";
 import { CARDS, card } from "./cards.js";
@@ -15,8 +15,9 @@ const KINDS = new Set(["me", "hit", "honk", "sky", "pool"]);                    
 
 export default {
   async fetch(req, env) {
-    if (Object.hasOwn(CARDS, new URL(req.url).pathname)) return card(req, env);
+    if (Object.hasOwn(CARDS, new URL(req.url).pathname) || new URL(req.url).pathname === "/play") return card(req, env);
     if (new URL(req.url).pathname === "/weather") return weather(req);
+    if (new URL(req.url).pathname === "/numbers/") return new Response(null, { status: 302, headers: { location: "/numbers" } });
     if (/^\/(count$|numbers\/)/.test(new URL(req.url).pathname)) return count(req, env);
     if (new URL(req.url).pathname.startsWith("/save/")) return env.SAVES.getByName("all").fetch(req);
     if (new URL(req.url).pathname.startsWith("/folk/")) return env.FOLKS.getByName("all").fetch(req);

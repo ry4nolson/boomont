@@ -9,8 +9,9 @@ export const CARDS = {
   "/friend": { title: "get in here", say: "somebody wants you in boomont with them. open it and you land right next to their car.", img: "share-friend.jpg", alt: "a black rat rod and an orange muscle car side by side, under the words get in here", own: 1 },
 };
 export async function card(req, env) {
-  const { origin, pathname } = new URL(req.url), c = CARDS[pathname]; if (req.method !== "GET" && req.method !== "HEAD") return new Response("nope", { status: 405 });
+  const { origin, pathname, searchParams } = new URL(req.url), c = pathname === "/play" ? searchParams.has("with") && CARDS["/friend"] : CARDS[pathname]; if (req.method !== "GET" && req.method !== "HEAD") return new Response("nope", { status: 405 });
   const r = await env.ASSETS.fetch(new Request(origin + "/", { method: req.method })), h = new Headers(r.headers); h.delete("etag"); h.set("cache-control", "public, max-age=0, must-revalidate, no-transform");
+  if (!c) return new Response(r.body, { status: r.status, headers: h });      // plain /play is just the game
   const set = v => ({ element(e) { e.setAttribute("content", v); } }), out = new HTMLRewriter().on("title", { element(e) { e.setInnerContent(c.title); } }).on('meta[name="description"]', set(c.say)).on('meta[property="og:title"]', set(c.title)).on('meta[property="og:description"]', set(c.say)).on('meta[property="og:image"]', set(IMG + c.img)).on('meta[property="og:image:alt"]', set(c.alt));
   if (!c.own) out.on('meta[property="og:type"]', { element(e) { e.after(`\n<meta property="og:url" content="https://play.boomont.com${pathname}">`, { html: true }); } });
   return out.transform(new Response(r.body, { status: r.status, headers: h }));
