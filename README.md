@@ -68,6 +68,8 @@ a browser keeps saves apart by address, so a new address would start everybody a
 
 https://boomont.com (boomont.netlify.app still works too). `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the game's address is in `site/play.html`, `make.html`, `watch.html` and `friend.html`, the little pages that send you there. `/watch` is the demo, and `/play?with=code` drops somebody in a friend's town. the friend button makes that code the same way `web/net.js` does, so if the rules for a code change there, change `site/drive.js` too.
 
+the controller with all the labels is `node tools/padpic.js`, and with a file name on the end it makes the picture for facebook. if a button changes, change it there too and run it.
+
 the video at the top is bits of the demo. the calls in `site/sound/` are recordings from `web/voices/` stuck together, so if monica's lines change, redo those.
 
 the front page and the game share one preview picture, `site/img/share-hell.jpg`. the rest have their own, see "link previews".
