@@ -1,4 +1,4 @@
-// monica's radio. what gets said is in web/lines.js, this is when and how. she's on the scanner station all the time, and on
+// monica's radio. what gets said is in web/lines.js, this is when and how. she's on the scanner station all the time, in a car or on foot (you carry one, it's on if that's what your radio's on), and on
 // every radio in town when you're being chased. the voices are recordings in web/voices, made by tools/voices.js.
 "use strict";
 const MONICA = (() => {
@@ -25,12 +25,12 @@ const MONICA = (() => {
   // is that her son? only if you're him or nobody in particular, about one call in five, more in a car she knows, and then she lets it go for a while. if a new call cuts her off first it doesn't count
   const son = k => { const rod = car.type === "ratrod"; if (calm > 0 || SAVE.me && SAVE.me !== "ryan" || Math.random() > (rod ? 0.35 : 0.2)) return []; calm = 300; return any(rod && (k === "fast" || k === "chase") ? SON.car : SON[k]); };
   function step(dt) {
-    const S = GAME.S, on = SFX.scanner && car !== player && !S.dead; cool -= dt; calm -= dt; hit = Math.max(0, hit - dt);
+    const S = GAME.S, foot = car === player, on = SFX.scanner && !S.dead && !env.cine; cool -= dt; calm -= dt; hit = Math.max(0, hit - dt);
     // chases go out to everybody
     if (S.stars !== stars && !S.dead && !S.busted) { const up = S.stars > stars; if (up) say([...any(CHASE[Math.min(5, S.stars)]), ...son(S.stars > 3 ? "hot" : "chase")], true); else if (!S.stars && !S.dead && !S.busted) say([...any(LOST), ...son("lost")], true); stars = S.stars; wait = 14; }
     if (was && !on && !stars && !q.fromChase && !S.dead && !S.busted && cool < 0) hush(); if (on && !was) wait = Math.min(wait, 2.5); was = on;
     if (on && !stars) {
-      const sp = Math.hypot(car.vx, car.vy); fastT = sp > 42 ? fastT + dt : 0; if (cool < 0 && !q.length && gap <= 0) { if (hit) { cool = 75; hit = 0; say([...any(WRECK), ...son("wreck")]); wait = 16; } else if (fastT > 3) { cool = 60; say([...any(FAST), ...son("fast")]); wait = 16; } }
+      const sp = Math.hypot(car.vx, car.vy); fastT = !foot && sp > 42 ? fastT + dt : 0; if (cool < 0 && !q.length && gap <= 0) { if (hit && !foot) { cool = 75; hit = 0; say([...any(WRECK), ...son("wreck")]); wait = 16; } else if (fastT > 3) { cool = 60; say([...any(FAST), ...son("fast")]); wait = 16; } }
       if (!q.length && gap <= 0 && (wait -= dt) < 0) { wait = 9 + Math.random() * 12; say(pick() || (env.rain > 0.5 && Math.random() < 0.35 ? any(RAIN) : (env.hour > 21 || env.hour < 5) && Math.random() < 0.2 ? any(NIGHT) : next())); }
     }
     if (gap > 0) { gap -= dt; if (talking && gap < 0.6) gap = 0.6; if (gap <= 0) HUD.scan(null); }
