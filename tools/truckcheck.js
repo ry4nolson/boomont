@@ -1,4 +1,4 @@
-// do the food trucks work? opens the real game, goes to all five, eats, takes the old van and knocks one over.
+// do the food trucks work? opens the real game, goes to all six, eats, takes the old van and knocks one over.
 // node tools/truckcheck.js
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.join(__dirname, "../web");
@@ -13,7 +13,7 @@ function run(crime) {
   const put = (x, y) => { if (car !== player) GAME.leave(true); S.stars = 0; Object.assign(player, { x, y, z: 0, vx: 0, vy: 0 }); camX = x; camY = y; }, away = () => { put(-1000, 200); step(1); }, food = k => GAME.places.find(p => p.n === k.n), thing = k => WORLD.near(k.x, k.y, 5, 1).flatMap(c => c.things || []).find(t => t.k === "foodtrailer" && Math.hypot(t.x0 - k.x, t.y0 - k.y) < 1);
   for (const k of T.KIND) {
     const bad = []; for (let u = k.van ? -13.5 : -4; u <= 5; u += 0.5) for (let n = -1.8; n <= 5.4; n += 0.6) { const p = k.at(u, n), r = nearestRoad(p.x, p.y, 20, false, 99); if (buildingAt(p.x, p.y)) bad.push("wall"); if (sinksAt(p.x, p.y, 0)) bad.push("water"); if (r && r.d < r.s.r.w / 2) bad.push("street"); }
-    say(`${k.n}: nothing's in its spot`, !bad.length, [...new Set(bad)].join()); const p = food(k); say("you can pull up from the street", (() => { const r = nearestRoad(p.x, p.y, 20, false, 99); return r && Math.hypot(r.s.ax - r.s.bx, 1) && r.d - r.s.r.w / 2 < p.r; })());
+    say(`${k.n}: nothing's in its spot`, !bad.length, [...new Set(bad)].join()); const p = food(k); say("you can pull up from the street", (() => { const r = nearestRoad(p.x, p.y, 20, false, 99); return k.lot || r && Math.hypot(r.s.ax - r.s.bx, 1) && r.d - r.s.r.w / 2 < p.r; })());
     away(); const q = k.at(0, 13); put(q.x, q.y); step(2); const t = thing(k), C = T.crew; say("it's there, and somebody's working", t && !t.hit && C && C.k === k && C.all.length > 1, C && C.all.length); const hit = t ? BUMP.near(k.x, k.y, 7).filter(e => e.o !== t && e !== t && BUMP.over(BUMP.carBox({ x: k.x, y: k.y, a: k.along, len: 2.3, wid: 6.2, z: 0, ht: 3 }), e)) : []; say("nothing's stuck in it", !hit.length, hit.map(e => e.k).join());
     player.hp = 40; S.fed = 0; const was = SAVE.cash; put(p.x, p.y); step(0.4); say("eating works", player.hp === 100 && S.fed > 0 && k.ate.some(a => toast().includes(a)), toast()); say(crime ? "it's $12" : "it's free", was - SAVE.cash === (crime ? 12 : 0), was - SAVE.cash);
     const h = env.hour; S.fed = 0; player.hp = 50; env.hour = 5; p.used = 0; step(0.4); say("shut at 5 in the morning", !(S.fed > 0) && /opens at/.test(GAME.hint), GAME.hint); env.hour = h;
