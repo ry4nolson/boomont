@@ -57,6 +57,7 @@ run these on your own machine before you send it. github's copy is only there to
 | the rat rod's top | `node tools/topcheck.js` | no line says BAD |
 | phone buttons | `node tools/touchcheck.js` | no line says BAD |
 | driving, crashes, getting in and out, net.js, server/ | `node tools/friendcheck.js` | all good (two copies of the game in one room) |
+| the pool table, rack.js, pool.js | `node tools/poolcheck.js`, and `node tools/poolfriends.js` for playing a friend | no line says BAD, and all good |
 | anything you can see | `node tools/budget.js` | under budget (README "staying fast" has the setup) |
 
 the drive and budget ones also run by themselves on your pull request, every time you push. (ryan's own only run once, when it's opened. if that one goes red: fix it, run it at home, push, then flip it to draft and back to ready to run it again.) if it's your first one, they might sit there until ryan clicks ok. a red one means it doesn't go in yet. don't raise a limit in `tools/budget.json` to get past it.
