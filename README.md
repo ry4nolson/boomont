@@ -155,13 +155,15 @@ how many people play, how long, what they're on, which missions they take, beat 
 - only the real game counts. your copy, pull request previews, robots and the demo don't. `?count` on a local copy turns it on, for testing.
 - **who leaves before they play**: `page` goes out from the top of index.html before anything loads, `open` is the title coming up, `start` is hitting play, and `play` is after you've picked somebody. the `w` ones are how long the loading took. until 2026-12-30 anybody who quit waiting never got counted at all.
 - **how far new people get**: `n.` and then play, move, call, job, gator or cam, once each, only for somebody who's never played (`S.rookie`, pick.js).
+- **who comes back**: the browser keeps its own first day (`gtb-been`) and says `b.0` the first time somebody plays, then `b.3` if the first time they're back is 3 days later. once each, 30 days at most. the page works back to the day they started, so it can say how many of that day's new people came back within a week. a day that hasn't had its week yet is striped and stays out of the total.
+- **how many times they've played**: `t.1`, `t.2`, `t.3`, `t.6`, `t.11`, `t.26`, sent when somebody gets to that many. closing it for half an hour makes it another time, a reload or an update doesn't. anybody who played before 2026-12-31 is marked `old` and stays out of both, there's no telling when they started. safari can clear a site you haven't been to in a week, so some iphones that come back look new.
 - the server only takes what's on its list (`OK`). a new thing to count goes there, in `web/count.js` and on the page. a new mission counts by itself.
 - **the little games** (pool, hoops, golf and so on): `GAMES` in `web/count.js` is the list, and the names on the page come from there. for a new one add a line, then call `COUNT.game("its id", "go")` when a round starts and `"won"`, `"lost"` or `"quit"` when it ends. if you can't win it, `COUNT.game("its id")` is enough. the server and the page don't need anything. a game played inside a mission doesn't count, the mission does.
 - **the characters people made** are on the page too, the ones ryan said yes to. a look is only sixteen letters, so the page opens the game out of sight with `?snap` and `web/snap.js` takes their pictures. the device keeps them a week. that doesn't count as somebody playing.
 - **day by day**: everything on the page is a column a day, `by()` in `web/numbers.html`. percents are out of that same day, so a busy day doesn't look like a better one. today's striped because it isn't over, and days before something got counted stay empty instead of zero. when a change ought to move the numbers, add its day to `CHANGED` and it gets a dashed line.
 - the page is `/numbers`, and it needs a key on the end of the link. ryan's got it. the repo only has a scrambled copy (`LOCK`), and changing that shuts off the old link.
 
-`node tools/countcheck.js` plays the game against a local server and checks the math. about two minutes.
+`node tools/countcheck.js` plays the game against a local server and checks the math. about three minutes.
 
 ## when it won't load
 
