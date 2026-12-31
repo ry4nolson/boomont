@@ -5,7 +5,7 @@
 const REFINERY = (() => {
   const CELL = 250, SHAPES = ["box", "pipe", "drum", "tube", "fat", "dome", "cone", "ball", "cap", "deck", "rail", "cage"];
   const STEEL = [0.085, 0.095, 0.105], ZINC = [0.2, 0.21, 0.215], FOIL = [0.38, 0.39, 0.4], WHITE = [0.52, 0.51, 0.47], CREAM = [0.4, 0.34, 0.24], RUST = [0.16, 0.06, 0.03], CRETE = [0.27, 0.25, 0.215], YELLOW = [0.5, 0.33, 0.06], RED = [0.3, 0.05, 0.035], CAN = [0.17, 0.05, 0.035], GREEN = [0.085, 0.135, 0.115], DARK = [0.05, 0.053, 0.058];
-  const cells = new Map(), solids = new Map(), lamps = new Map(), props = new Map(), pads = [], lights = [], fx = [], bad = []; let made = null, seed = 409;
+  const cells = new Map(), solids = new Map(), lamps = new Map(), props = new Map(), pads = [], lights = [], fx = [], tips = [], bad = []; let made = null, seed = 409;
   const R = () => (seed = (seed * 16807) % 2147483647) / 2147483647, rr = (a, b) => a + R() * (b - a), one = l => l[R() * l.length | 0], ck = (x, y) => Math.floor(x / CELL) + "," + Math.floor(y / CELL), into = (m, x, y, v) => { const k = ck(x, y); if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
 
   // ---------------------------------------------------------------- putting pieces down
@@ -34,6 +34,7 @@ const REFINERY = (() => {
   function platform(x, y, z, r, o = {}) { put("deck", x, y, z, r, 1, r, STEEL, { lit: 1.2 }); put("rail", x, y, z, r, 1, r, YELLOW, { fine: 1 }); const a = o.a ?? R() * TAU, n = o.n ?? 2; for (let i = 0; i < n; i++) lamp(x + Math.cos(a + i * TAU / n) * r, y + Math.sin(a + i * TAU / n) * r, z + 2.1, 0.8); }
   // a tall column: skirt, shell, round top, platforms, a ladder and the big pipe that comes off the top and down the side
   function column(x, y, r, H, col, side = R() * TAU) {
+    tips.push([x, y, H, r]);
     const c = Math.cos(side), s = Math.sin(side), sk = 2.6; tube(x, y, 0, r * 1.12, sk, CRETE); tube(x, y, sk, r, H - sk, col); put("dome", x, y, H, r, r * 0.55, r, col);
     if (H > 28 && R() < 0.6) { const h = H * rr(0.35, 0.5); put("cone", x, y, h, r * 1.35, 2.2, r * 1.35, col); put("fat", x, y, sk, r * 1.35, h - sk, r * 1.35, col); }
     for (let z = rr(6, 9); z < H - 2; z += rr(6, 9)) platform(x, y, z, r + (r < 1.2 ? 1 : 1.5), { a: side, n: 2 }); platform(x, y, H - 0.3, r + 1.1, { n: 3 });
@@ -47,7 +48,7 @@ const REFINERY = (() => {
   // a square furnace with a stack on it
   function heater(f, u, v, w, l, H, S2) {
     const q = f(u, v); for (const i of [-1, 1]) for (const j of [-1, 0, 1]) { const p = f(u + i * w * 0.45, v + j * l * 0.45); box(...p, 0, 0.4, 0.4, 2.6, f.a, STEEL); } box(...q, 2.5, w, l, H, f.a, [0.3, 0.29, 0.27]); for (let k = 0; k < 4; k++) box(...q, 2.5 + H * (k + 0.5) / 4, w + 0.3, l + 0.3, 0.22, f.a, STEEL);
-    for (let k = 0; k < 5; k++) for (const e of [-1, 1]) { const p = f(u + e * (w / 2 + 0.12), v + (k - 2) * l / 5); box(...p, 2.5, 0.2, 0.26, H, f.a, STEEL); } box(...q, 2.5 + H, w * 0.62, l * 0.62, 1.7, f.a, ZINC); tube(...q, 4 + H, 1.15, S2 - H - 4, ZINC, { lit: 0.7 }); platform(...q, 2.5 + H + 5, 2.7); platform(...q, S2 - 4, 2.3); beacon(...q, S2 + 0.6); for (let k = 0; k < 4; k++) { const p = f(u, v + (k - 1.5) * l / 4); lights.push([...p, 2, 2.2, 0.75, 0.18, 0.5, 0]); }
+    for (let k = 0; k < 5; k++) for (const e of [-1, 1]) { const p = f(u + e * (w / 2 + 0.12), v + (k - 2) * l / 5); box(...p, 2.5, 0.2, 0.26, H, f.a, STEEL); } box(...q, 2.5 + H, w * 0.62, l * 0.62, 1.7, f.a, ZINC); tube(...q, 4 + H, 1.15, S2 - H - 4, ZINC, { lit: 0.7 }); tips.push([...q, S2, 1.15]); platform(...q, 2.5 + H + 5, 2.7); platform(...q, S2 - 4, 2.3); beacon(...q, S2 + 0.6); for (let k = 0; k < 4; k++) { const p = f(u, v + (k - 1.5) * l / 4); lights.push([...p, 2, 2.2, 0.75, 0.18, 0.5, 0]); }
   }
   // a steel frame with floors. fill puts something inside it
   function tower(f, u, v, w, l, fl, fh, o = {}) {
@@ -68,7 +69,7 @@ const REFINERY = (() => {
   }
   // the big box fans on top of a rack
   function fans(q, z, a, w) { const f = frame(...q, a); box(...q, z, 6, w + 1.4, 1.1, a, ZINC); box(...q, z - 0.6, 5.6, 0.4, 0.6, a, STEEL); for (const e of [-1, 1]) { const p = f(0, e * (w + 1.4) / 4); tube(...p, z + 1.1, Math.min(1.55, w / 4), 0.55, FOIL, { shape: "tube" }); put("tube", ...p, z + 1.12, Math.min(1.4, w / 4 - 0.12), 0.56, Math.min(1.4, w / 4 - 0.12), DARK, { lit: 0 }); } }
-  function stack(x, y, r, H, col, bands, o = {}) { put("cone", x, y, 0, r * 1.5, H * 0.5, r * 1.5, col, { lit: 0.6 }); solid(x, y, r * 1.35, r * 1.35, 0, 0, H * 0.5); tube(x, y, H * 0.499, r * 1.02, H * 0.501, col, { lit: 0.35 }); if (bands) for (const k of [0.8, 0.9]) tube(x, y, H * k, r * 1.05, H * 0.05, RED, { lit: 0.35 }); platform(x, y, H * 0.62, r + 1.6); platform(x, y, H - 2.5, r + 1.5); put("tube", x, y, H - 0.4, r * 0.86, 0.5, r * 0.86, DARK, { lit: 0 }); for (const a of [0, 2.1, 4.2]) for (const k of [0.5, 1]) beacon(x + Math.cos(a) * (r + 0.3), y + Math.sin(a) * (r + 0.3), H * k); if (o.steam) fx.push([x, y, H, o.steam, o.steam * 2.6, 0]); }
+  function stack(x, y, r, H, col, bands, o = {}) { tips.push([x, y, H, r]); put("cone", x, y, 0, r * 1.5, H * 0.5, r * 1.5, col, { lit: 0.6 }); solid(x, y, r * 1.35, r * 1.35, 0, 0, H * 0.5); tube(x, y, H * 0.499, r * 1.02, H * 0.501, col, { lit: 0.35 }); if (bands) for (const k of [0.8, 0.9]) tube(x, y, H * k, r * 1.05, H * 0.05, RED, { lit: 0.35 }); platform(x, y, H * 0.62, r + 1.6); platform(x, y, H - 2.5, r + 1.5); put("tube", x, y, H - 0.4, r * 0.86, 0.5, r * 0.86, DARK, { lit: 0 }); for (const a of [0, 2.1, 4.2]) for (const k of [0.5, 1]) beacon(x + Math.cos(a) * (r + 0.3), y + Math.sin(a) * (r + 0.3), H * k); if (o.steam) fx.push([x, y, H, o.steam, o.steam * 2.6, 0]); }
   function flare(x, y, H, big) { tube(x, y, 0, 0.55, H, ZINC, { lit: 0.4 }); box(x, y, 0, 3, 3, 0.8, 0, CRETE); for (let i = 0; i < 3; i++) { const a = i * TAU / 3 + 0.4; for (const k of [0.45, 0.92]) bar([x + Math.cos(a) * H * 0.4, y + Math.sin(a) * H * 0.4, 0], [x, y, H * k], 0.07, STEEL, { lit: 0 }); } for (const k of [0.3, 0.6]) beacon(x, y, H * k); platform(x, y, H - 5, 1.8); fx.push([x, y, H, big, big * 2.3, 1]); }
   function ball(x, y, r) { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; tube(x + Math.cos(a) * r * 0.94, y + Math.sin(a) * r * 0.94, 0, 0.3, r + 1.8, WHITE); const b = a + TAU / 9; bar([x + Math.cos(a) * r * 0.94, y + Math.sin(a) * r * 0.94, 0.6], [x + Math.cos(b) * r * 0.94, y + Math.sin(b) * r * 0.94, r + 0.8], 0.09, STEEL, { fine: 1 }); } put("ball", x, y, r + 1.8, r, r, r, WHITE); platform(x, y, r * 2 + 1.7, 2.2, { n: 3 }); const a = R() * TAU; for (let i = 0; i < 9; i++) { const t0 = i / 9 * 1.5, t1 = (i + 1) / 9 * 1.5, p = t => [x + Math.cos(a + t * 0.9) * (r + 0.5) * Math.cos(t), y + Math.sin(a + t * 0.9) * (r + 0.5) * Math.cos(t), r + 1.8 + Math.sin(t) * (r + 0.5)]; bar(p(t0), p(t1), 0.8, YELLOW); } bar([x + Math.cos(a) * (r + 6), y + Math.sin(a) * (r + 6), 0], [x + Math.cos(a) * (r + 0.5), y + Math.sin(a) * (r + 0.5), r + 1.8], 0.8, YELLOW); pool(x + r + 3, y, 7, 20, 0); }
   function cooling(x, y, a, n) { const f = frame(x, y, a), W = 13; for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * W, q = f(u, 0); box(...q, 0, W - 0.3, 15, 10, a, [0.33, 0.27, 0.19]); for (let k = 0; k < 6; k++) for (const e of [-1, 1]) box(...f(u, e * 7.7), 0.8 + k * 1.05, W - 0.6, 0.5, 0.14, a, [0.2, 0.16, 0.11]); box(...q, 10, W - 0.2, 15.6, 0.3, a, CREAM); put("cone", ...q, 10.2, 5.2, 4.6, 5.2, CREAM); tube(...q, 14.6, 4, 0.5, CREAM); put("fat", ...q, 14.7, 3.7, 0.45, 3.7, DARK, { lit: 0 }); fx.push([...q, 14.5, 9 + R() * 3, 28 + R() * 12, 0]); lamp(...f(u + W / 2, 7.8), 11); lamp(...f(u + W / 2, -7.8), 11); } pool(...f(0, 14), 8, 22, 0); pool(...f(0, -14), 8, 22, 0); }
@@ -169,7 +170,7 @@ if (uNight > .01 && vLit.x > .01) { float b = vWP.y / 6.6 + vLit.y, h = fract(b)
   // flames and steam: flat cards that turn to face you
   let fxM = null;
   function makeFx() {
-    const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new Float32Array(fx.length * 4), b = new Float32Array(fx.length * 2); fx.forEach((q, i) => { a.set([q[0], q[2], q[1], q[5]], i * 4); b.set([q[3] * (q[5] ? 1 : 2.4), q[4]], i * 2); }); g.setAttribute("iP", new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute("iS", new THREE.InstancedBufferAttribute(b, 2)); g.instanceCount = fx.length;
+    const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const n = fx.length + pipes().length, a = new Float32Array(n * 4), b = new Float32Array(n * 2); pipes().forEach((q, i) => a.set([q[0], q[2], q[1], 1], (fx.length + i) * 4)); fx.forEach((q, i) => { a.set([q[0], q[2], q[1], q[5]], i * 4); b.set([q[3] * (q[5] ? 1 : 2.4), q[4]], i * 2); }); g.setAttribute("iP", new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute("iS", new THREE.InstancedBufferAttribute(b, 2)); g.instanceCount = n;
     const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { uNoise: U.uNoise, uT: U.uT, uNight: U.uNight, uFog: U.uFog, uFogD: U.uFogD, uSunL: U.uSunL, uCam: U.uCam, uLow: uP.uLow },
       vertexShader: "attribute vec4 iP; attribute vec2 iS; uniform vec3 uCam; uniform float uLow; varying vec2 q; varying float k, sd, d; void main() { q = position.xy; k = iP.w; sd = fract(iP.x * .137 + iP.z * .071); vec3 v = iP.xyz - uCam; d = length(v.xz); vec2 r = normalize(vec2(-v.z, v.x) + 1e-4); vec3 p = iP.xyz; float up = q.y * iS.y; p.xz += r * q.x * iS.x; p.y += up * (k > .5 ? .9 : .75); p.x += pow(q.y, 1.4) * iS.y * (k > .5 ? .3 : .7); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); if (uLow < .5 && uCam.y < iP.y + 8.) gl_Position = vec4(2., 2., 2., 1.); }",
       fragmentShader: `uniform sampler2D uNoise; uniform float uT, uNight, uFogD; uniform vec3 uFog, uSunL; varying vec2 q; varying float k, sd, d;
@@ -180,9 +181,12 @@ void main() { float fg = 1. - exp(-pow(d / uFogD, 2.2)), x = q.x * 2., t = uT;
   vec3 c = uFog * .55 + uSunL * .16 + vec3(.075, .052, .03) * uNight * (1. - q.y * .7); gl_FragColor = vec4(mix(c, uFog, fg) * a, a); }` });
     fxM = new THREE.Mesh(g, m); fxM.frustumCulled = false; fxM.layers.enable(4); fxM.renderOrder = 9; R3.scene.add(fxM);
   }
-  // new year's. the flares get taller, 0 is how they always are and 1 is about 260 meters. fireworks.js does this
-  let three = null; const stacks = () => three ||= fx.filter(q => q[5] && q[0] > 1400 && q[0] < 1720 && q[1] > 1700 && q[1] < 2400);
-  function roar(l) { if (!fxM) return; const b = fxM.geometry.attributes.iS; stacks().forEach((q, i) => { const k = l[i] || 0; b.setXY(fx.indexOf(q), q[3] * (1 + k * 14), q[4] + k * (260 - q[4])); }); b.needsUpdate = true; }
+  // new year's. the three flares go to 600 meters, and everything else with a top on it gets a fire too. 0 is how it always is. fireworks.js does this
+  const inside = q => q[0] > 760 && q[0] < 1720 && q[1] > 1700 && q[1] < 2400; let three = null, many = null; const stacks = () => three ||= fx.filter(q => q[5] && q[0] > 1400 && inside(q)), pipes = () => many ||= tips.filter(q => q[2] > 15 && inside(q));
+  function roar(l, k2 = () => 0) {
+    if (!fxM) return; const b = fxM.geometry.attributes.iS; stacks().forEach((q, i) => { const k = l[i] || 0; b.setXY(fx.indexOf(q), q[3] * (1 + k * 27), q[4] + k * (600 - q[4])); });
+    pipes().forEach((q, i) => { const k = k2(q, i); b.setXY(fx.length + i, k * (7 + q[3] * 5), k * (26 + q[2] * 1.1)); }); b.needsUpdate = true;
+  }
   function make() {
     made = []; const geos = {}, cut = {}, mats = [paint(0), paint(0), paint(1)]; for (const k of SHAPES) { geos[k] = geo(k); cut[k] = rough(k) || geos[k]; }
     const size = p => { const l = [0, 4, 8].map(i => Math.hypot(p.m[i], p.m[i + 1], p.m[i + 2])).sort((a, b) => b - a); return l[1]; };
@@ -210,5 +214,5 @@ void main() { float fg = 1. - exp(-pow(d / uFogD, 2.2)), x = q.x * 2., t = uT;
   // world.js asks for these one block at a time
   function walls(c, solid) { ready(); for (const s of solids.get(c.k) || []) solid(...s); }
   function place(c, prop) { ready(); c.trees = c.trees.filter(t => !onPad(t.x, t.y)); for (const p of props.get(c.k) || []) prop(p.k, p.x, p.y, 0, p.a, p.col); c.lamps.push(...lamps.get(c.k) || []); }
-  return { build, walls, place, get stacks() { return stacks(); }, roar, get lights() { ready(); return lights; }, get made() { return made; }, fx };
+  return { build, walls, place, get stacks() { return stacks(); }, get pipes() { return pipes(); }, roar, get lights() { ready(); return lights; }, get made() { return made; }, fx };
 })();
