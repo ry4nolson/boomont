@@ -987,8 +987,9 @@ somebody really does stand in that median and play for whoever's stuck at the li
 
 - he's the work shirt guy (`polo`) with a canvas jacket, a ball cap and a beard. `cd tools/crew && python3 picker.py` builds him (numpy, scipy, pillow). the sleeves and the waist are the old shirt let out, the cap and the waistband are new pieces.
 - everything else is `web/picker.js`. `SPOT` is where he stands, `F.bits` is what he says, and `wood` is the guitar. `on(u, v, w)` is a spot on it: along the neck, across the strings, out the front.
-- his songs are in `SONGS`. `go` is the chords, one a bar, `how` is pick, strum or waltz, and `tune` is the notes on top, `[which eighth, which note]`. the chords are real ones. they're all ours, so nobody else's songs in there.
-- no recordings. `string` works out what a plucked string does and `box` is the hollow part, so there's nothing to download. his hand and the sound go by the same beat.
+- his songs are recordings, `web/sounds/busk-*.mp3`, about half a mb each. the one he's playing comes down when you get close. they're a real steel string guitar, one note at a time, put together by `tools/busker/make.py`. they're all ours, so nobody else's songs in there.
+- what he plays is in `tools/busker/songs.js`, and running it prints the tabs. one person can really play all of it. the chords and the speed are in `SONGS` in picker.js, because his hands need those too. change either one and run `make.py` again.
+- his hands go by where the recording is, so they can't drift apart.
 - pull up next to him and your radio turns itself down. honk and he says thanks. he goes home at 9:30 and when it rains.
 - `calm: 1` is why he doesn't run every time a car comes around the curve. it's for anybody who stands next to traffic (`work` in oils.js).
 - `FANS.add(name, who)` is how somebody in their own late file gets on the list in fans.js.

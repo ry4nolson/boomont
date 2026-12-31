@@ -32,38 +32,26 @@ window.PICKER = (() => {
     for (let i = 0; i + 1 < L.length; i++) { const p = L[i], q = L[i + 1], n = g(p.n), m = g(q.n), col = [0.05, 0.028, 0.018]; pile.quad(g(p.a), g(q.a), g(q.b), g(p.b), n, col, [n, m, m, n]); }
   }
 
-  // ---------------------------------------------------------------- what he plays. all four are ours. the chords are how you'd really hold them, low string first
-  const SHAPE = { C: "x32010", G: "320003", Am: "x02210", F: "xx3211", Em: "022000", D: "xx0232", A: "x02220", Bm: "x24432", E: "022100", Dm: "xx0231", G7: "320001" }, OPEN = [40, 45, 50, 55, 59, 64];
+  // ---------------------------------------------------------------- what he plays. all four are ours. they're recordings, put together by tools/busker out of a real guitar. this is only what his hands need to know
   const SONGS = [
-    { n: "the one about the bridge", bpm: 88, meter: 4, how: "pick", go: "C C Am Am F F G G C Em Am F C G C C", tune: { 0: [[0, 72], [4, 76]], 1: [[0, 74], [4, 72]], 2: [[0, 72], [4, 69]], 3: [[2, 71], [4, 72]], 4: [[0, 69], [4, 72]], 5: [[0, 77], [4, 76]], 6: [[0, 74]], 7: [[4, 71]], 8: [[0, 76], [4, 79]], 9: [[0, 79], [4, 76]], 10: [[0, 76], [4, 72]], 11: [[0, 72], [4, 69]], 12: [[0, 67], [4, 72]], 13: [[0, 74], [4, 71]], 14: [[0, 72]] } },
+    { n: "the one about the bridge", bpm: 88, meter: 4, how: "pick", go: "C C Am Am F F G G C Em Am F C G C C" },
     { n: "the one in G", bpm: 102, meter: 4, how: "strum", go: "G G C G Em Em D D C G D Em C D G G" },
-    { n: "the slow dance", bpm: 112, meter: 3, how: "waltz", go: "D D G D Bm Bm A A D D G Em A A D D", tune: { 0: [[0, 74], [4, 78]], 1: [[0, 81]], 2: [[0, 79], [4, 74]], 3: [[0, 78]], 4: [[0, 78], [4, 74]], 5: [[0, 71]], 6: [[0, 73], [4, 76]], 8: [[0, 78], [4, 81]], 9: [[0, 78]], 10: [[0, 79], [4, 83]], 11: [[0, 79]], 12: [[0, 76], [4, 73]], 14: [[0, 74]] } },
-    { n: "the one for red lights", bpm: 76, meter: 4, how: "pick", go: "Am Am C G Dm Am E E Am G F C Dm E Am Am", tune: { 0: [[0, 76]], 1: [[0, 74], [4, 72]], 2: [[0, 76], [4, 79]], 3: [[0, 74]], 4: [[0, 77], [4, 74]], 5: [[0, 72], [4, 76]], 6: [[0, 71]], 8: [[0, 76], [4, 81]], 9: [[0, 79], [4, 74]], 10: [[0, 72], [4, 77]], 11: [[0, 76]], 12: [[0, 74], [4, 77]], 13: [[0, 76], [4, 68]], 14: [[0, 69]] } },
+    { n: "the slow dance", bpm: 112, meter: 3, how: "waltz", go: "D D G D Bm Bm A A D D G Em A A D D" },
+    { n: "the one for red lights", bpm: 76, meter: 4, how: "pick", go: "Am Am C G Dm Am E E Am G F C Dm E Am Am" },
   ].map(s => ({ ...s, go: s.go.split(" ") }));
   const REST = 6, TWICE = 2, per = s => s.meter * 2, ends = s => s.go.length * per(s) * TWICE;      // counted in eighths. he goes around twice, then he takes a second
-  // which strings at eighth number i: [string, note, how hard, how late in seconds]
-  function notes(s, i) {
-    const k = i % per(s), bar = Math.floor(i / per(s)) % s.go.length, f = SHAPE[s.go[bar]], N = e => OPEN[e] + +f[e], low = [...f].findIndex(c => c !== "x"), alt = low === 2 ? 3 : 2, out = [], hit = (e, h, d = 0) => { if (f[e] !== "x") out.push([e, N(e), h, d]); };
-    if (i >= ends(s) - per(s)) { if (k === 0) for (let e = low; e < 6; e++) hit(e, 0.62, (e - low) * 0.034); return out; }      // the last one, let it ring
-    if (s.how === "pick") { if (k === 0 || k === 4) hit(low, k ? 0.62 : 0.78); if (k === 2 || k === 6) hit(alt, 0.5); if (k === 1 || k === 5) hit(3, 0.4); if (k === 3) hit(4, 0.46); if (k === 7) hit(4, 0.42); if (k === 0 && !s.tune[bar]) hit(5, 0.5); }
-    else if (s.how === "waltz") { if (k === 0) hit(low, 0.8); if (k === 2 || k === 4) for (const e of [3, 4]) hit(e, 0.4, (e - 3) * 0.012); if (k === 5) hit(3, 0.3); }
-    else { if (k === 0) hit(low, 0.8); const down = [2, 4, 6].includes(k), up = [3, 5, 7].includes(k); if (down || k === 0) for (let e = low + (k ? 1 : 2); e < 6; e++) hit(e, k === 2 || k === 6 ? 0.5 : 0.36, (e - low) * 0.008); if (up && k !== 3) for (let e = 5; e > 2; e--) hit(e, 0.27, (5 - e) * 0.007); }
-    if (s.tune) for (const [q, m] of s.tune[bar] || []) if (q === k) out.push([5, m, 0.8, 0.01]); return out;
+  // each file is once around, 3.5 seconds for that to ring out, then the last chord. so twice around is the front of it two times, and the last chord instead of the last bar
+  const TAIL = 3.5; let rec = null, tape = null;
+  function fetchSong(ac, k) { const r = rec = { k, buf: null }; fetch(`sounds/busk-${k}.mp3`, { signal: AbortSignal.timeout(20000) }).then(q => { if (!q.ok) throw new Error(q.status); return q.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).then(b => { r.buf = b; }).catch(() => { r.bad = performance.now() + 15000; }); }      // one at a time. they're about 10 mb unpacked
+  function parts(s) { const bar = per(s) * 30 / s.bpm, R = s.go.length * bar; return [[0, R, 0, TAIL - 0.1], [R, R * 2 - bar, 0, 0], [R * 2 - bar, R * 2 - bar + 7, R + TAIL, 0]]; }      // from, to, where that is in the file, how long it rings past the end
+  function start(ac, to, s, buf, from) {
+    const t = ac.currentTime + 0.04, t0 = t - from, on = []; for (const [a, b, at, ring] of parts(s)) { if (from >= b) continue; const q = ac.createBufferSource(), g = ac.createGain(), go = Math.max(a, from); q.buffer = buf; q.connect(g).connect(to); g.gain.setValueAtTime(go > a ? 0 : 1, t); if (go > a) g.gain.linearRampToValueAtTime(1, t + 0.25); if (b < parts(s)[2][1] && !ring) g.gain.setTargetAtTime(0, t0 + b, 0.03); q.start(t0 + go, at + go - a); q.stop(t0 + b + (ring || 0.3)); on.push([q, g]); }
+    return { t0, s, on };
   }
-  // one string getting plucked, worked out a sample at a time: a scrape of noise going around in a loop the length of the note, getting duller. nothing to download
-  const RATE = 24000, made = {};
-  function string(ac, m) {
-    if (made[m]) return made[m]; const f = 440 * 2 ** ((m - 69) / 12), N = RATE / f, n = Math.floor(RATE * 2.6), b = ac.createBuffer(1, n, RATE), y = b.getChannelData(0), soft = 0.42 - (m - 40) * 0.004, L = Math.floor(N - soft - 0.2), d = N - L - soft, c = (1 - d) / (1 + d), g = 10 ** (-3 * N / (RATE * (5.2 - (m - 40) * 0.06)));
-    const x = new Float32Array(L), at = Math.max(1, Math.round(L * 0.17)); let q = 0, was = 0, last = 0, r = 9 + m; const dice = () => (r = (r * 16807) % 2147483647) / 1073741823.5 - 1; for (let i = 0; i < L; i++) x[i] = q += (dice() - q) * 0.42; { let a = 0; for (const v of x) a += v / L; for (let i = 0; i < L; i++) x[i] -= a; }
-    for (let i = 0; i < n; i++) { let v = i < L ? x[i] - (i >= at ? x[i - at] : 0) * 0.8 : 0; if (i > L) { const p = g * (y[i - L] * (1 - soft) + y[i - L - 1] * soft), o = c * (p - last) + was; was = p; last = o; v += o; } y[i] = v; }
-    let top = 0; for (let i = 0; i < n; i++) { if (i > n * 0.8) y[i] *= (n - i) / (n * 0.2); top = Math.max(top, Math.abs(y[i])); } for (let i = 0; i < n; i++) y[i] = Math.tanh(y[i] / top * 2.2) / 0.976; return made[m] = b;
-  }
-  function box(ac, to) { const f = (type, hz, db, Q) => { const b = ac.createBiquadFilter(); b.type = type; b.frequency.value = hz; if (db) b.gain.value = db; if (Q) b.Q.value = Q; return b; }, l = [f("highpass", 75), f("peaking", 108, 5, 1.6), f("peaking", 215, 4, 1.8), f("peaking", 2600, 3, 0.9), f("lowpass", 7500)]; l.reduce((a, b) => (a.connect(b), b)); l[4].connect(to); return { in: l[0], far: l[4], live: [] }; }      // the hollow part
-  function pluck(ac, B, [e, m, h, d], t) { t += d + Math.random() * 0.006; const s = ac.createBufferSource(), g = ac.createGain(), o = B.live[e]; s.buffer = string(ac, m); g.gain.setValueAtTime(h * (0.9 + Math.random() * 0.2), t); s.connect(g).connect(B.in); s.start(t); if (o) { o.gain.setTargetAtTime(0, t, 0.018); } B.live[e] = g; }      // same string twice, and the first one quits
-  function render(ac, to, s, from, count, t) { const B = box(ac, to), q = 30 / s.bpm; for (let i = 0; i < count; i++) for (const n of notes(s, from + i)) pluck(ac, B, n, t + i * q); }      // a piece of one, for listening to it outside the game
+  function quit(ac) { if (!tape) return; const t = ac.currentTime; for (const [q, g] of tape.on) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.05); q.stop(t + 0.4); } tape = null; }
 
-  // ---------------------------------------------------------------- him playing it. `beat` runs the hands and the sound both, so they agree
-  let nth = 0, beat = 0, gap = 2, nod = 0, bus = null, sent = -1, hushed = false; const now = () => SONGS[nth % SONGS.length], him = () => F.p && people.includes(F.p) ? F.p : null, up = p => p && !p.down && !p.off, SPOTS = { C: 0.47, G: 0.455, Am: 0.475, F: 0.5, Em: 0.465, D: 0.45, A: 0.46, Bm: 0.43, E: 0.48, Dm: 0.485, G7: 0.47 };
+  // ---------------------------------------------------------------- him playing it. `beat` is where he is in the song. when you can hear him the recording says where that is, so his hands can't drift off it
+  let nth = 0, beat = 0, gap = 2, nod = 0, bus = null, hushed = false; const now = () => SONGS[nth % SONGS.length], him = () => F.p && people.includes(F.p) ? F.p : null, up = p => p && !p.down && !p.off, SPOTS = { C: 0.47, G: 0.455, Am: 0.475, F: 0.5, Em: 0.465, D: 0.45, A: 0.46, Bm: 0.43, E: 0.48, Dm: 0.485, G7: 0.47 };
   function hold(p, a, setQ, aim, K) {
     if (!up(p)) return BALLIN.pose(p, a, K, null); const s = now(), i = beat * 2, live = gap <= 0, bar = Math.floor(i / per(s)) % s.go.length, T = U.uT.value, tap = live ? Math.max(0, Math.sin(beat * TAU)) : 0, st = live ? -Math.sin(beat * TAU) : 0, big = s.how === "strum" ? 0.05 : 0.012, u = live ? SPOTS[s.go[bar]] : 0.44;
     const n = on(u, -0.012, -0.0), r = on(live ? 0.02 : -0.03, live ? st * big : -0.03, 0.075), lookD = live ? 0.2 + 0.1 * Math.sin(T * 0.31) : 0.02, hi = nod > 0 ? Math.sin(Math.min(1, nod) * Math.PI) * 0.3 : 0;
@@ -92,7 +80,7 @@ window.PICKER = (() => {
   FANS.add("picker", F);
   const NICE = ["thank you, thank you.", "that's applause around here.", "i'll take it.", "right on the beat, too."];
   let thanks = 0; function honk() { const p = him(); if (!up(p) || car === player || thanks > 0 || Math.hypot(car.x - p.x, car.y - p.y) > 30) return; thanks = 12; nod = 1; if (!S.stars && !MISSIONS.cur && !F.play) HUD.chat(`"${pick(NICE)}"`, 2.2); }
-  hooks.step.push(dt => { thanks -= dt; nod = Math.max(0, nod - dt * 1.1); const p = him(); if (!up(p)) { beat = 0; sent = -1; gap = Math.max(gap, 1.5); return; } if (gap > 0) { gap -= dt; if (gap <= 0) { beat = 0; sent = -1; } return; } beat += dt * now().bpm / 60; if (beat * 2 >= ends(now())) { nth++; gap = REST; nod = 1; } });
+  hooks.step.push(dt => { thanks -= dt; nod = Math.max(0, nod - dt * 1.1); const p = him(); if (!up(p)) { beat = 0; gap = Math.max(gap, 1.5); return; } if (gap > 0) { gap -= dt; if (gap <= 0) beat = 0; return; } beat = tape && SFX.kit ? Math.max(0, (SFX.kit.ac.currentTime - tape.t0) * now().bpm / 60) : beat + dt * now().bpm / 60; if (beat * 2 >= ends(now())) { nth++; gap = REST; nod = 1; tape = null; } });
 
   let wood_ = null, belt_ = null; const mats = () => patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, side: THREE.DoubleSide }), { fade: 1 });
   function draw() {
@@ -104,10 +92,11 @@ window.PICKER = (() => {
   hooks.frame.push(() => {
     draw(); const A = SFX.kit, p = him(), d = Math.hypot(car.x - SPOT.x, car.y - SPOT.y), live = up(p) && S.state === "play" && !DEMO.on && !STRESS.on && d < 110, slow = live && d < 24 && car !== player && Math.hypot(car.vx, car.vy) < 3;
     if (A && slow !== hushed) { hushed = slow; if (slow) SFX.radio(-1); else if (car !== player && !car.spec.bike && SFX.station < SFX.names.length) SFX.radio(SFX.station); }      // stop next to him and your radio turns itself down
-    if (!A || !live && !bus) return; const t = A.now(); if (!bus) { const g = A.ac.createGain(), q = A.ac.createStereoPanner(); g.gain.value = 0; g.connect(q).connect(A.fx); bus = { g, p: q, b: box(A.ac, g) }; }
-    const w = A.at(SPOT.x, SPOT.y, 13); bus.g.gain.setTargetAtTime(live ? w.v * LOUD * clamp((105 - d) / 40, 0, 1) : 0, t, 0.08); bus.b.far.frequency.setTargetAtTime(900 + 7000 / (1 + (d / 32) ** 2), t, 0.1); bus.p.pan.setTargetAtTime(w.p * 0.8, t, 0.1); if (!live || gap > 0) return;
-    const s = now(), q = 30 / s.bpm, i = beat * 2; if (sent < i - 1.5) sent = Math.ceil(i) - 1; while (sent + 1 < Math.min(ends(s), i + 1.2)) { sent++; for (const n of notes(s, sent)) pluck(A.ac, bus.b, n, t + Math.max(0, (sent - i) * q)); }
+    if (!A || !live && !bus) return; const t = A.now(); if (!bus) { const g = A.ac.createGain(), q = A.ac.createStereoPanner(); g.gain.value = 0; g.connect(q).connect(A.fx); const f = A.ac.createBiquadFilter(); f.type = "lowpass"; f.connect(g); bus = { g, p: q, f }; }
+    const w = A.at(SPOT.x, SPOT.y, 13); bus.g.gain.setTargetAtTime(live ? w.v * LOUD * clamp((105 - d) / 40, 0, 1) : 0, t, 0.08); bus.f.frequency.setTargetAtTime(900 + 15000 / (1 + (d / 32) ** 2), t, 0.1); bus.p.pan.setTargetAtTime(w.p * 0.8, t, 0.1);
+    if (tape && (!live || tape.s !== now())) quit(A.ac); if (!live) return; const k = nth % SONGS.length; if (!rec || rec.k !== k || rec.bad < performance.now()) { if (!rec || rec.k === k || rec.buf || rec.bad) fetchSong(A.ac, k); return; }
+    if (rec.buf && !tape && gap <= 0) tape = start(A.ac, bus.f, now(), rec.buf, beat * 60 / now().bpm);
   });
-  const LOUD = 0.32;
-  return { SPOT, SONGS, SHAPE, F, on, honk, notes, render, string, get him() { return him(); }, get now() { return now(); }, get beat() { return beat; }, get resting() { return gap > 0; }, get bus() { return bus; }, skip() { nth++; beat = 0; sent = -1; gap = 0; } };
+  const LOUD = 0.8;
+  return { SPOT, SONGS, SPOTS, F, on, honk, parts, start, get tape() { return tape; }, get rec() { return rec; }, get him() { return him(); }, get now() { return now(); }, get beat() { return beat; }, get resting() { return gap > 0; }, get bus() { return bus; }, skip() { if (SFX.kit) quit(SFX.kit.ac); nth++; beat = 0; gap = 0; } };
 })();

@@ -32,7 +32,9 @@ async function run(who) {
   }
   if (who.includes("picker")) {
     const P = PICKER, s = P.SPOT, p0 = () => A.picker.p; go(s, 30); step(2); go(s, 6); step(1);
-    say("every chord's one a hand can hold, and every note's on it", P.SONGS.every(q => q.go.every(c => P.SHAPE[c]) && q.go.length % 4 === 0 && Array.from({ length: q.go.length * q.meter * 4 }, (_, i) => P.notes(q, i)).flat().every(([e, m, h]) => e >= 0 && e < 6 && m >= 40 && m <= 84 && h > 0 && h < 1))); say("no two songs the same", new Set(P.SONGS.map(q => q.go.join())).size === P.SONGS.length);
+    say("he's got a hand spot for every chord", P.SONGS.every(q => q.go.length === 16 && q.go.every(c => P.SPOTS[c])));
+    { const ac = new OfflineAudioContext(1, 44100, 44100), bad = []; for (const [k, q] of P.SONGS.entries()) { const r = await fetch(`sounds/busk-${k}.mp3`), b = r.ok && await ac.decodeAudioData(await r.arrayBuffer()), want = P.parts(q)[2][2]; if (!b || b.duration < want + 5 || b.duration > want + 8) bad.push(q.n); } say("the recordings are all there and as long as he thinks they are", !bad.length, bad.join(", ")); }
+    say("no two songs the same", new Set(P.SONGS.map(q => q.go.join())).size === P.SONGS.length);
     { const names = new Set(); let rest = 0; for (let i = 0; i < 60 * 90 && names.size < 2; i++) { __k.step(1); names.add(P.now.n); rest |= P.resting; } for (let i = 0; i < 4; i++) { P.skip(); step(1); names.add(P.now.n); } say("he plays all of them, and takes a second in between", names.size === P.SONGS.length && rest, [...names].join(", ")); }
     { const r = [-1, 1].map(k => { const c = nearestRoad(s.x + k * 5, s.y, 40, false, 6); return c.d - c.s.r.w / 2; }); say("there's road on both sides of him, so that's the median", r.every(d => d < 0), r.map(d => d.toFixed(1)).join(", ")); }
     {      // real traffic for three minutes, and nobody makes him run. then a red light, and he has to be out ahead of whoever's stopped
