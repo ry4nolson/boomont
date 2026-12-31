@@ -73,10 +73,12 @@ const LINES = (() => {
   };
   // porch gator, when a train's got you stopped and the clock quits (missions.js)
   const TRAIN = [[M, "well, you're caught by the train. i'll call the vet and tell 'em you're gonna be late."]];
+  // after porch gator pays out. it points at the next job, so it's only said while that one's still waiting (`bye` in missions.js)
+  const GATOR = [[M, "thank you for getting him home, hon. if you're not busy, one of my units left his car running and nobody's in it."]];
   // {road} calls are recorded whole, two streets each, so nothing gets stitched
   const ROADS = ["felon", "colder", "washyursister", "libre", "croakland", "crockpot", "verge of tears", "pearl clutcher", "mangolia", "fat chance", "two grand", "downleaux"];
-  const all = [CALLS, NIGHT, RAIN, FAST, WRECK, ...Object.values(CHASE), LOST, GOT, DOWN, ...Object.values(SON), [TRAIN]].flat(2), roads = new Map(); for (const [, t] of all) if (t.includes("{road}")) { const i = roads.size * 2; roads.set(t, [0, 1].map(k => ROADS[(i + k) % ROADS.length])); }
+  const all = [CALLS, NIGHT, RAIN, FAST, WRECK, ...Object.values(CHASE), LOST, GOT, DOWN, ...Object.values(SON), [TRAIN, GATOR]].flat(2), roads = new Map(); for (const [, t] of all) if (t.includes("{road}")) { const i = roads.size * 2; roads.set(t, [0, 1].map(k => ROADS[(i + k) % ROADS.length])); }
   const MPH = [90, 170], WAYS = ["north", "east", "south", "west"], LOSTST = "the back forty";      // LOSTST is anywhere there's no street
   const a = n => /^(the|somebody) /.test(n) ? n : (/^[aeiou]/.test(n) ? "an " : "a ") + n;
-  return { M, C, CALLS, NIGHT, RAIN, FAST, WRECK, CHASE, LOST, GOT, DOWN, SON, TRAIN, MPH, WAYS, LOSTST, all, roads, a, foot: "somebody on foot" };
+  return { M, C, CALLS, NIGHT, RAIN, FAST, WRECK, CHASE, LOST, GOT, DOWN, SON, TRAIN, GATOR, MPH, WAYS, LOSTST, all, roads, a, foot: "somebody on foot" };
 })();
