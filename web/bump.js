@@ -78,7 +78,7 @@ const BUMP = (() => {
     for (const o of NPC.near(x, y, 10)) if (o !== v && !o.isPed && Math.abs((o.z || 0) - z) < 2 && over(b, carBox(o))) return o;
     for (const [px, py] of [...corners(b), [x, y]]) { const q = house(px, py); if (q) return q; } return null;
   }
-  // same, for somebody going up over the curb. signs and mailboxes and trash cans don't count, they fall over (clip). trees, walls, light poles, parked cars and the bayou do. rust looks out for traffic
+  // same, for going up over the curb. things that fall over (clip) don't count, and rust looks out for traffic
   function wall(v, x, y, a) {
     const b = carBox(v, x, y, a, 0.15), z = v.z || 0; for (const e of near(x, y, v.len / 2 + 1)) if (!e.soft && (e.solid || e.tree || e.hard > 2) && e.z1 > z + 0.2 && e.z0 < z + 1.2 && over(b, e)) return e;
     for (const o of NPC.near(x, y, 10)) if (o !== v && !o.isPed && o.mode !== "lane" && Math.abs((o.z || 0) - z) < 2 && over(b, carBox(o))) return o; for (const [px, py] of [...corners(b), [x, y]]) { const q = house(px, py); if (q) return q; } return sinksAt(x, y, z) || null;
@@ -186,7 +186,7 @@ const BUMP = (() => {
   // is anybody close enough that one step could put them in each other? two meters is way more than a step
   function company(a) { if (NPC.quick.knows(a)) return NPC.quick.company(a); const r = (a.len + a.wid) / 2 + 2; for (const o of NPC.near(a.x, a.y, 11)) if (o !== a && !o.isPed && !o.gone && Math.abs((o.z || 0) - (a.z || 0)) < 4) { const d = r + (o.len + o.wid) / 2, x = o.x - a.x, y = o.y - a.y; if (x * x + y * y < d * d) return true; } return false; }
   function clip(a) { if (a.around && a.v > 0.5) { const z = a.z || 0, b = carBox(a); for (const e of near(a.x, a.y, a.len / 2)) if (!e.solid && !e.tree && e.z1 > z + 0.15 && e.z0 < z + a.ht && over(b, e)) knock(e, a.vx, a.vy); } if ((a.posts = (a.posts || 0) + 1) % 8 === 0) for (const e of near(a.x, a.y, a.len / 2)) if ((e.k === "stick" || e.o && e.o.wk && e.keep > 0.9) && over(carBox(a), e)) knock(e, a.vx, a.vy); }      // cut the corner too close
-  // sirens and gta players don't wait on you to move, they move you. off to whichever side you're already closer to, and up the road some
+  // sirens and gta players move you. off to the side you're closer to, and up the road some
   function heave(a, by, v, T) {
     if (!a.call && a.nuts !== "gta" || by.keep && (by.hush || by.mode !== "free") || by.mission || by.away || by.cop || by.call || by.spec.mass > a.spec.mass * 2 || a.nuts === "gta" && v > 6) return false; const fx = Math.sin(a.a), fy = -Math.cos(a.a), l = (by.x - a.x) * -fy + (by.y - a.y) * fx; if ((by.x - a.x) * fx + (by.y - a.y) * fy < -a.len * 0.4) return false;
     const k = l < 0 ? -1 : 1, s = Math.min(1.3, Math.sqrt((a.spec.mass || 1) / (by.spec.mass || 1))) * 3.2; if (!(by.heaved > NPC.clock)) SFX.crash(by.x, by.y, 4); by.heaved = NPC.clock + 0.4; by.vx = fx * s * 0.8 - fy * k * s; by.vy = fy * s * 0.8 + fx * k * s; by.av = (by.av || 0) + k * 0.25; if (by.parked) by.parked = null;
