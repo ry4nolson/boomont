@@ -79,6 +79,6 @@ const LINES = (() => {
   const ROADS = ["felon", "colder", "washyursister", "libre", "croakland", "crockpot", "verge of tears", "pearl clutcher", "mangolia", "fat chance", "two grand", "downleaux"];
   const all = [CALLS, NIGHT, RAIN, FAST, WRECK, ...Object.values(CHASE), LOST, GOT, DOWN, ...Object.values(SON), [TRAIN, GATOR]].flat(2), roads = new Map(); for (const [, t] of all) if (t.includes("{road}")) { const i = roads.size * 2; roads.set(t, [0, 1].map(k => ROADS[(i + k) % ROADS.length])); }
   const MPH = [90, 170], WAYS = ["north", "east", "south", "west"], LOSTST = "the back forty";      // LOSTST is anywhere there's no street
-  const a = n => /^(the|somebody) /.test(n) ? n : (/^[aeiou]/.test(n) ? "an " : "a ") + n;
+  const a = n => /^(the|somebody) /.test(n) ? n : (/^([aeiou]|f\d)/.test(n) ? "an " : "a ") + n;
   return { M, C, CALLS, NIGHT, RAIN, FAST, WRECK, CHASE, LOST, GOT, DOWN, SON, TRAIN, GATOR, MPH, WAYS, LOSTST, all, roads, a, foot: "somebody on foot" };
 })();

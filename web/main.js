@@ -320,7 +320,7 @@ const MAIN = (() => {
       S.lastSafe = [st.x, st.y, 0]; cars.push(makeVehicle("ratrod", spot.x, spot.y, spot.a, { lock: 0, keep: 1 }));
       camX = player.x; camY = player.y; env.camMode = 0; zoomMul = SAVE.zoom || 1; wire(); setQual(SAVE.quality); setFps(SAVE.fps); setCrime(SAVE.crime); setCam(PICK.fresh() && !SAVE.view ? 2 : VIEWS.includes(SAVE.view) ? SAVE.view : 0); WORLD.stream(...home, 420, 4000); NPC.warm();
       // the first picture is where the graphics card puts all its programs together. windows can take a while at it and the page is frozen till it's done, so say so first
-      say("warming up the graphics card. the first time can take a minute", 1); await new Promise(r => setTimeout(r, 60)); LOAD.done(); S.state = "title"; show("load", false); show("title", true); setTimeout(() => { UPDATE.look(); for (const f of ["rescue.js", "parking.js", "border.js", "drops.js", "picker.js", "ex.js"]) { const e = document.createElement("script"); e.src = f; document.head.append(e); } }, 0); requestAnimationFrame(t => { last = t; try { frame(t); } catch (e) { broke(e); } });
+      say("warming up the graphics card. the first time can take a minute", 1); await new Promise(r => setTimeout(r, 60)); LOAD.done(); S.state = "title"; show("load", false); show("title", true); setTimeout(() => { UPDATE.look(); for (const f of ["rescue.js", "parking.js", "border.js", "drops.js", "picker.js", "holidays.js", "ex.js"]) { const e = document.createElement("script"); e.src = f; document.head.append(e); } }, 0); requestAnimationFrame(t => { last = t; try { frame(t); } catch (e) { broke(e); } });
     } catch (e) { broke(e); }
   }
   addEventListener("DOMContentLoaded", boot);
