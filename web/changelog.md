@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 30, 2026
 
 - the guitar player on downleaux sounds like a guitar now. a real one, same four songs.
+- monica says 51 more car and street names out loud, like the slab, loop 409 and gum on your shoe. those used to be quiet.
 - you can play pool against a friend on their own phone. get in the same town, both walk into 13 break, and tap their name. you see every shot they line up.
 - get stuck at a train with the gator in the back and monica calls the vet for you. get him home and she says thanks, and tells you about something else.
 - you really carry the gator now. it's up against you with your arms under it, whoever you are. it used to float out in front.
