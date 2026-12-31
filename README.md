@@ -274,7 +274,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `suit.js` the green thing, the fuzzy costume with lips you get for bad hair day
 - `wear.js` ryan's shirts and shorts
 - `cats.js` the cats that live at three of the houses
-- `cows.js` the cows in the pen at NotOK
+- `cows.js` the cows in the pen at NotOK. loaded after the title
 - `dogs.js` the dogs people walk
 - `things.js` grills, shopping carts, hydrants, trash cans, sheds. the small stuff
 - `bees.js` the swarm in the mission beeline. loaded after the title
