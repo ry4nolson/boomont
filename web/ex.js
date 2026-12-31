@@ -14,13 +14,15 @@ window.EX = (() => {
   const HIM = cold({ body: LOOKS.BODY.findIndex(b => b.n === "long"), hair: cut("mullet"), face: 3, build: 5, tall: 3 }), HER = cold({ body: LOOKS.BODY.findIndex(b => b.n === "track"), hair: cut("long"), dye: 7, face: 0 });
   const HERS = new Set(["sara", "jessica", "mary", "monica", "madi"]);      // the crew who are women. the townspeople and the one you made already say
   const woman = () => { const n = SAVE.me, o = n === "mine" && PICK.own(), b = LOOKS.BODY.find(b => b.n === n); return o ? LOOKS.wearing(o).sex === "f" : b ? b.sex === "f" : HERS.has(n); }, look = () => woman() ? HIM : HER;
-  const me = o => makePerson(0, 0, { mk: look(), who: look().who, cap: 0, hp: 60, ...o }), RIDE = "muscle", PAINT = 0xdfe9ee;
+  const nose = () => CREW.no() ? "" : "powder";      // what's under their nose. not in front of spade
+  PARTS.BUILT.powder = s => { for (let i = 0; i < 34; i++) { const a = i * 2.4, k = Math.sqrt(i / 34), x = 0.002 + Math.cos(a) * k * 0.022, y = -0.044 + Math.sin(a) * k * 0.012, r = 0.0052 - k * 0.0034; s.put(new THREE.SphereGeometry(1, 7, 5).scale(r * 1.3, r, 0.0022).rotateY(x * 16).translate(x, y, 0.0285 - x * x * 14 + (y > -0.04 ? 0.003 : 0)), [0.95, 0.96, 1, 0]); } };
+  const me = o => makePerson(0, 0, { mk: look(), who: look().who, nose: nose(), cap: 0, hp: 60, ...o }), RIDE = "muscle", PAINT = 0xdfe9ee;
 
-  const HI = ["i'm right by you. want some help?", "i can see you. want help?", "i miss you. you need a hand?", "heard you're working. want help?"];
-  const WHO = ["who is this?", "new phone. who's this?", "you've got the wrong number. i think you called me."];
-  const GOOD = ["it's a good day. scoot over.", "you're in luck. i slept."], BAD = ["i found your hoodie. i was SO nice about it.", "oh, NOW you want help.", "you said \"fine\" in 2019. i've been thinking about it."];
-  const MAD = ["i just want to talk!", "you never let me drive!", "who's KAREN?", "i loved that couch!", "you left ME on read!", "i made you a casserole!", "that's MY exit!", "say something nice!"];
-  const LOST = ["wait. do i know you?", "sorry. thought you were somebody else.", "what was i mad about?"], DROVE = ["you're halfway there. don't ask what i hit.", "halfway. you had your eyes shut.", "i know a shortcut. knew one. it's a lawn."], BYE = ["see? we're good together.", "you owe me a snow cone.", "same time tomorrow? i might be different."];
+  const HI = ["i'm right by you. want some help?", "i've been up since tuesday. want help?", "i miss you. you need a hand?", "i've got SO much energy. want help?"];
+  const WHO = ["who is this?", "new phone. who's this?", "you're not my guy. how'd you get this number?"];
+  const GOOD = ["good day. great day. GREATEST day. scoot over.", "one line and i'm yours. ok, two. scoot over.", "you're in luck. i just re-upped."], BAD = ["i'm out. so now it's about you.", "you flushed it. i KNOW you flushed it.", "i found your hoodie. i was SO nice about it.", "you said \"fine\" in 2019. i've been thinking about it."];
+  const MAD = ["WHERE'S MY BAG?", "are you a COP?", "i just want to talk!", "who's KAREN?", "my heart's going 140! KEEP UP!", "you left ME on read!", "that was my GOOD mirror!", "i'm not even high!", "i loved that couch!", "say something nice!"];
+  const LOST = ["wait. do i know you?", "hang on. my nose is bleeding.", "what was i mad about?", "found it. it was in my sock. we're good."], DROVE = ["you're halfway there. i don't do brakes.", "halfway. i didn't blink once.", "i know a shortcut. knew one. it's a lawn."], BYE = ["see? we're good together.", "you owe me forty bucks. you know what for.", "ok i'm gonna go clean a stranger's house."];
   const said = {}, line = (k, l) => { let i; do i = Math.floor(Math.random() * l.length); while (l.length > 1 && i === said[k]); said[k] = i; return says(l[i]); };
 
   // job is the one they called about. mood: "" they haven't said, "soon" they're on the way, then "nice", "mean" or "who"
@@ -78,13 +80,13 @@ window.EX = (() => {
     if (see) { const lead = clamp(d / 32, 0, 1); tx = car.x + car.vx * lead; ty = car.y + car.vy * lead; want = heat > 0 ? Math.max(3, ps - 7) : foot ? 11 : ps + 8 + d * 0.25; way = null; } else { [tx, ty] = hunted(v, dt); want = Math.min(30, 9 + Math.hypot(tx - v.x, ty - v.y) * 0.75); }
     const da = angDiff(Math.atan2(tx - v.x, v.y - ty), v.a), ad = Math.abs(da); if (ad > 0.5) want = Math.min(want, 13); if (ad > 1.2) want = Math.min(want, 8);
     if (Math.abs(sp) < 1.2 && want > 4) v.stuckT = (v.stuckT || 0) + dt; else v.stuckT = Math.max(0, (v.stuckT || 0) - dt); if (v.stuckT > 1) { v.rev = 1.2; v.stuckT = 0; } let gas = clamp((want - sp) * 0.4, -1, 1), st = clamp(da * 2.3, -1, 1), hb = ad > 0.9 && sp > 13; if (v.rev > 0) { v.rev -= dt; gas = -1; st = -st; hb = false; } GAME.drive(v, gas, st, hb, dt);
-    // it comes off the car wherever they go. it's 97 out
-    if (sp > 6 && (late -= dt) < 0) { late = 0.09; R3.puff({ x: v.x - Math.sin(v.a) * 2.3 + rand(-0.5, 0.5), y: v.y + Math.cos(v.a) * 2.3 + rand(-0.5, 0.5), z: (v.z || 0) + rand(0.6, 1.5), vx: v.vx * 0.3, vy: v.vy * 0.3, vz: 0.4, life: rand(0.5, 1), size: 0.18, grow: 0.7, r: 0.96, g: 0.98, b: 1, a: 0.45 }); }
+    // it's all over the inside of that car. some of it gets out
+    if (sp > 6 && (late -= dt) < 0) { late = 0.05; R3.puff({ x: v.x - Math.sin(v.a) * 2.3 + rand(-0.5, 0.5), y: v.y + Math.cos(v.a) * 2.3 + rand(-0.5, 0.5), z: (v.z || 0) + rand(0.6, 1.5), vx: v.vx * 0.3, vy: v.vy * 0.3, vz: 0.4, life: rand(0.5, 1), size: 0.24, grow: 0.9, r: 0.96, g: 0.98, b: 1, a: 0.6 }); }
     if ((talk -= dt) < 0 && d < 45) { talk = HUD.chat(line("mad", MAD), 2.6) ? rand(6, 9) : 1.5; if (Math.random() < 0.5) SFX.horn(v, 0.7); }
   }
   function again() { heat = 2; if (speed(car) < 8) { ride.rev = 1.4; ride.stuckT = 0; } }
   // a real hit costs you more than a fender bender, and then they back off a second and line up another one
-  function hit(rel) { if (!ride || off || heat > 0 || rel < 3 || D(ride, car) > (car.len || 1) / 2 + ride.len / 2 + 1.5) return; again(); hits++; lean = 0; if (car !== player) GAME.hurtCar(car, clamp(rel * 2.7, 14, 36), null, ride.x, ride.y); }
+  function hit(rel) { if (!ride || off || heat > 0 || rel < 3 || D(ride, car) > (car.len || 1) / 2 + ride.len / 2 + 1.5) return; again(); hits++; for (let i = 0; i < 14; i++) R3.puff({ x: ride.x + rand(-1, 1), y: ride.y + rand(-1, 1), z: (ride.z || 0) + rand(0.8, 1.6), vx: rand(-3, 3), vy: rand(-3, 3), vz: rand(0.5, 2), life: rand(0.6, 1.3), size: 0.3, grow: 1.1, r: 0.96, g: 0.98, b: 1, a: 0.6 }); lean = 0; if (car !== player) GAME.hurtCar(car, clamp(rel * 2.7, 14, 36), null, ride.x, ride.y); }
   GAME.on.crash.push(hit);
 
   // ---------------------------------------------------------------- the call
@@ -105,27 +107,31 @@ window.EX = (() => {
   });
 
   // ---------------------------------------------------------------- when you're not on a job
-  // they're at the snow cone trailer. they're just here for the snow
-  const as = (l = look()) => ({ mk: l, who: "ex", shirt: LOOKS.CLOTH[l.shirt], pants: LOOKS.CLOTH[l.pants], hair: LOOKS.HAIRS[l.dye], calm: 1 }), TRAILER = TRUCKS.KIND.find(k => k.cold), F = {
+  // they're at the snow cone trailer. they're just here for the snow. not that snow
+  const as = (l = look()) => ({ mk: l, who: "ex", shirt: LOOKS.CLOTH[l.shirt], pants: LOOKS.CLOTH[l.pants], hair: LOOKS.HAIRS[l.dye], calm: 1, nose: nose() }), TRAILER = TRUCKS.KIND.find(k => k.cold), F = {
     as: as(), home: 1, name: "the ex", wait: 12, from: 9, to: 23, wait4: () => !SAVE.noex && !ride && !wave, spots: [{ n: "the snow cones", ...TRAILER.at(-5.1, 4), a: TRAILER.out + 0.35 }],
     kid: [["i'm not mad at you, kid.", "i'm not mad at anybody. it's a good day."], ["get a snow cone. get a blue one."]],
     bits: [
       ["oh my god. HI.", "...who are you?"],
-      ["i'm just here for the snow.", "it doesn't snow here. so i come here."],
-      ["i keyed your car.", "it wasn't your car? well. somebody's having a day."],
+      ["i'm just here for the snow.", "he keeps giving me ice. i said the OTHER snow."],
+      ["do i have something on my nose?", "no i don't."],
+      ["it's powdered sugar.", "no. there's no donut."],
+      ["it's allergies.", "i'm allergic to running out."],
+      ["i quit.", "that was at lunch."],
+      ["can you break a hundred?", "never mind. it's already rolled up."],
+      ["i haven't slept since thursday.", "i've got nine business ideas."],
+      ["feel my heart.", "that's the slow part."],
+      ["i cleaned your whole house last night.", "you don't have a blue couch? then whose was it."],
+      ["it's a beanie. i run cold.", "it's 97. i KNOW it's 97. why am i sweating."],
       ["i'm not mad anymore.", "ok, i'm mad again."],
-      ["we had something special.", "remind me what your name is."],
-      ["it's a beanie. i run cold.", "it's 97. i KNOW it's 97."],
-      ["i got you a snow cone.", "then i threw it. somebody looked like you."],
       ["next time you're working, i'll call.", "you don't have to pick up. you should."],
-      ["i forgive you.", "for what you're about to do."],
-      ["you look good.", "i take it back. the sun moved."],
-      ["i've had nine of these.", "i haven't blinked since red."],
+      ["you're talking really slow.", "no, YOU are."],
+      ["you look good.", "i take it back. it's wearing off."],
     ],
   };
   FANS.add("ex", F);
   // you switched who you are, so somebody else is your ex now
-  let who = SAVE.me, how = SAVE.look; hooks.step.push(() => { if (who === SAVE.me && how === SAVE.look) return; who = SAVE.me; how = SAVE.look; if (F.as.mk === look()) return; F.as = as(); if (F.p) gone(people, F.p); F.p = F.s = F.play = null; });
+  let who = SAVE.me, how = SAVE.look; hooks.step.push(() => { if (who === SAVE.me && how === SAVE.look) return; who = SAVE.me; how = SAVE.look; F.as = as(); if (F.p) gone(people, F.p); F.p = F.s = F.play = null; });
   // the switch in the pause menu. block them in the middle of something and they quit right there
   function block(no) { if (no) SAVE.noex = 1; else delete SAVE.noex; save(); word(); if (!no) return; up = 0; if (MISSIONS.cur) MISSIONS.cur.ex = 0; if (mood) mood = "who"; calm(""); if (F.p) F.play = null; }
   const word = () => { $("o-ex").textContent = SAVE.noex ? "blocked" : "can call"; }; $("o-ex").onclick = () => block(!SAVE.noex); word();

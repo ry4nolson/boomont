@@ -300,16 +300,23 @@ const GAME = (() => {
     if (p.hp <= 0) { p.down = 1; p.downT = 0; const l = Math.hypot(dx, dy); if (l > 0.5) p.a = Math.atan2(-dx, dy); p.x += dx * 0.07; p.y += dy * 0.07; R3.splat(p.x, p.y, rand(0.7, 1.2), p.z, 0.13, 0.006, 0.006, 0.8); fire("killed", p, by); if (by === player) { S.stats.hit++; crime(p.cop ? 1 : 0.55); if (Math.random() < 0.45) drop("cash", p.x + rand(-1, 1), p.y + rand(-1, 1), p.z, { n: 5 + Math.random() * 60 | 0 }); if (p.cop && Math.random() < 0.6) drop("gun", p.x + 0.8, p.y, p.z, { gun: "pistol" }); } }
     else if (p.walk || p.job === "shop" || p.job === "mow") { p.flee = 6; const l = Math.hypot(dx, dy) || 1; p.fx = dx / l || 1; p.fy = dy / l; SFX.scream(p); }
   }
+  // something with wheels hits somebody. true if it took them off their feet, and flop.js has them from there. it shows up right after the title does, till then they just fall down.
+  // anybody can get knocked over and get back up except the ones with a job to do: bands, missions, the crew. those hold their spot till it's bad enough to put them down for good. spade never goes flying, he gets the plain fall
+  function ram(p, v, n, by = null) {
+    const { hp, x, y } = p, me = p === player, sp = Math.hypot(v.vx, v.vy); hurt(p, n, v.vx, v.vy, by); SFX.thud(p.x, p.y); if (typeof FLOP === "undefined" || p.hp >= hp || p.perch || p.wade || p.float || me && (S.mount || S.swim)) return false;
+    if (p.hp > 0 && (me ? sp < 5 : sp < 4 || p.mission || p.gig || p.rig || p.crew || p.alien || !(p.walk || p.cop || p.job === "shop" || p.job === "mow"))) return false;
+    if (me && S.dead) S.slow = 0.7; if (me && CREW.no()) return false; p.x = x; p.y = y; FLOP.struck(p, v); return true;      // slow enough to enjoy it, not so slow you never land
+  }
   function carsVsPeople() {
     for (const v of cars) {
       const sp = Math.hypot(v.vx, v.vy); if (sp < 2.2) continue; const [fx, fy] = fwd(v.a);
       const lane = (rolls(v) || v.away || v.trip) && !v.panic, mean = lane && (v.call || v.nuts === "gta"), see = lane && !mean ? sp * 0.45 : 0;
       for (const p of NPC.near(v.x, v.y, 5 + see)) { if (!p.isPed || p.down || p.hidden || p.aboard || p.climb && p.climb.v === v || Math.abs((p.z || 0) - v.z) > 1.8 || (v.cop && p.cop)) continue; const dx = p.x - v.x, dy = p.y - v.y, ahead = dx * fx + dy * fy; if (ahead > v.len / 2 + 0.25 + (p === player ? 0 : see) || ahead < -v.len / 2 - 0.25 || Math.abs(dx * -fy + dy * fx) > v.wid / 2 + 0.2) continue;
         // a siren, or an actual gta player. they don't even slow down. missions and your own people get missed
-        if (mean && p !== player) { if (p.mission || p.gig || p.rig || p.crew) { const k = Math.sign(dx * -fy + dy * fx) || 1; p.spook = 2; p.fx = -fy * k; p.fy = fx * k; continue; } hurt(p, Math.max(40, sp * 5.2), v.vx, v.vy); SFX.thud(p.x, p.y); continue; }
+        if (mean && p !== player) { if (p.mission || p.gig || p.rig || p.crew) { const k = Math.sign(dx * -fy + dy * fx) || 1; p.spook = 2; p.fx = -fy * k; p.fy = fx * k; continue; } ram(p, v, Math.max(40, sp * 5.2)); continue; }
         if (lane && p !== player) { if (p.walk || p.job === "shop") { const k = Math.sign(dx * -fy + dy * fx) || 1; p.flee = 0.5; p.fx = -fy * k; p.fy = fx * k; } continue; }      // regular traffic doesn't run people over. they jump back
         if (v.ex && p !== player) continue;      // the ex only has eyes for you
-        const n = sp < 4 ? 4 : sp * 5.2; if (p === player && (S.ouch || 0) > performance.now()) continue; if (p === player) S.ouch = performance.now() + 500; hurt(p, p === player ? sp * 2.6 : n, v.vx, v.vy, v === car ? player : null); SFX.thud(p.x, p.y); if (v === car) { v.vx *= 0.97; v.vy *= 0.97; fire("crash", 2); } if (!p.down) { p.x += v.vx * 0.09; p.y += v.vy * 0.09; } }
+        const n = sp < 4 ? 4 : sp * 5.2; if (p === player && (S.ouch || 0) > performance.now()) continue; if (p === player) S.ouch = performance.now() + 500; ram(p, v, p === player ? sp * 2.6 : n, v === car ? player : null); if (v === car) { v.vx *= 0.97; v.vy *= 0.97; fire("crash", 2); } if (!p.down) { p.x += v.vx * 0.09; p.y += v.vy * 0.09; } }
     }
   }
   // put the driver out on the street. side is which door, -1 is theirs, 1 is the passenger's. if you don't say, it's whichever one opens
@@ -485,7 +492,7 @@ const GAME = (() => {
   }
   function deploy(v) { v.outT = 0; const [fx, fy] = fwd(v.a); for (let i = 0; i < v.crew; i++) { const k = i ? 1 : -1, p = makeCop(makePerson(v.x - fy * k * (v.wid / 2 + 0.6), v.y + fx * k * (v.wid / 2 + 0.6), { z: v.z, a: v.a }), v.type === "swat"); p.car = v; if (!i && v.who && v.who.cop) p.who = v.who.who; people.push(p); } v.crew = 0; v.driver = 0; SFX.door(v.x, v.y); if (S.stars <= 2) SFX.shout(v); }
   function officer(p, dt) {
-    if (p.down) { p.downT = (p.downT || 0) + dt; return; } const d = dist(p, car), los = d < 40 && clearLine(p.x, p.y, car.x, car.y); p.cool -= dt; let mx = 0, my = 0, sp = 5.1;
+    if (p.down) { p.downT = (p.downT || 0) + dt; return; } if (p.limp) return; const d = dist(p, car), los = d < 40 && clearLine(p.x, p.y, car.x, car.y); p.cool -= dt; let mx = 0, my = 0, sp = 5.1;
     const go = (x, y) => { const l = Math.hypot(x - p.x, y - p.y) || 1; mx = (x - p.x) / l; my = (y - p.y) / l; };
     if (S.busted && d < 14) { p.pose = 1; p.a += angDiff(Math.atan2(car.x - p.x, -(car.y - p.y)), p.a) * Math.min(1, dt * 9); if (car === player && d < 1.3) { go(car.x, car.y); mx = -mx; my = -my; sp = 2; } }      // got you. they hold it there till the screen fades
     else if (!S.stars || S.dead || S.busted) { p.pose = 0; const v = p.car; if (v && !v.dead && v !== car && dist(p, v) < 60 && !v.driver) { go(v.x, v.y); sp = 2.4; if (dist(p, v) < 2.6) { p.gone = 1; v.crew = (v.crew || 0) + 1; v.driver = 1; v.cop = 0; v.mode = "free"; } } }
@@ -582,6 +589,6 @@ const GAME = (() => {
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
     for (const f of hooks.step) f(dt);
   }
-  return { S, player, on, tick, drive, loosen, lights, roof, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, pushOut, makeCop, rolls, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+  return { S, player, on, tick, drive, lights, roof, blink, jump, hurt, ram, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, pushOut, makeCop, rolls, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
 })();
 const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };
