@@ -87,6 +87,15 @@ the picture and words that show up when somebody pastes a link. every page has i
 
 `node tools/cardcheck.js` reads every page the way facebook does, then opens them for real. under a minute.
 
+### the same pages on both addresses
+
+anything you can type after `boomont.com` works after `play.boomont.com` too, and the other way around. it sends you to wherever the page really lives.
+
+- `/make`, `/watch`, `/play` and `/friend` end up in the game. `/map` ends up on the website (`web/map.html` sends you over). `/numbers` ends up on the game's address (a line in `netlify.toml`).
+- a new page needs both. if people will share it, the other side gets a tiny page with the same tags on it, like `web/map.html` or `site/make.html`, not a redirect. see above for why.
+- `web/_redirects` is only for a slash on the end, `/make/` and so on.
+- `node tools/cardcheck.js` complains if one side has a page the other doesn't.
+
 ### the map on the website
 
 https://boomont.com/map/ is the game's big map, and it keeps itself up to date. nobody has to touch it when a street or a store goes in.

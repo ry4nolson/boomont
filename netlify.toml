@@ -15,6 +15,12 @@
   status = 200
   force = true
 
+# the numbers page is on the game's address. the browser hangs on to the key on the end of the link
+[[redirects]]
+  from = "/numbers"
+  to = "https://play.boomont.com/numbers"
+  status = 302
+
 # the map on /map/. github redraws it after every update to the game and leaves it on the branch called map (.github/workflows/map.yml).
 # it's handed out from here, so the site never has to be rebuilt for it. if this doesn't answer, the page uses site/map/map.json
 [[redirects]]

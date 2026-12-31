@@ -24,10 +24,10 @@
 <link rel="apple-touch-icon" href="icons/180.png">
 <link rel="manifest" href="app.webmanifest" id="manifest">
 <script>
-// /make, /watch and /friend are this same page with a different preview for facebook and texts (server/cards.js). from here on they're the plain address with a ? on it
+// /make, /watch and /friend are this same page with a different preview for facebook and texts (server/cards.js), and /play is here because it works on boomont.com. from here on they're the plain address with a ? on it
 "use strict";
 {
-  const to = { "/make": "make=1", "/watch": "demo=1", "/friend": "" }[location.pathname], q = location.search.slice(1);
+  const to = { "/make": "make=1", "/watch": "demo=1", "/friend": "", "/play": "" }[location.pathname], q = location.search.slice(1);
   if (to !== undefined) { const all = [to, q].filter(Boolean).join("&"); history.replaceState(null, "", "/" + (all && "?" + all) + location.hash); }
 }
 </script>
