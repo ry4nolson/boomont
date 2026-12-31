@@ -831,6 +831,8 @@ ryan heard some go by outside, so now the town has them. the machines and whoeve
 
 **riding one.** walk up and take it like a car. floor it from slow and the front end comes up. hit something hard and you come off (`spill`), so do they, and it takes less if a car did the hitting.
 
+![coming off](plans/bike-crash.jpg)
+
 **coming off.** `web/flop.js`. there's no clip for it. the person turns into 13 dots tied together (`BONE` is how far apart, `APART` is no closer than this) and the dots fall, bounce off cars, walls and poles, and drag till they stop. then `pose` points every bone where the dots are. they keep the speed they had, the bike doesn't, so they go over the bars, or backwards if they got hit from behind. so no two are the same.
 
 - `spill` in riders.js is how hard a hit it takes, in m/s: 5.5 for them, 9.5 for you, more on a quad. over 17 and they don't get up.
