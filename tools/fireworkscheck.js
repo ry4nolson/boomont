@@ -1,0 +1,35 @@
+// new year's eve (web/fireworks.js): is it at 8 in beaumont, does everybody get told, does the button work, does it let go of you after, and is it gone the next day. about a minute.
+// node tools/fireworkscheck.js
+// needs: npm install --no-save playwright three@0.158.0
+const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.join(__dirname, "../web");
+const THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js"), TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp" };
+function setup() {      // same dice every time, frames stepped by hand, nothing drawn
+  let seed = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const Q = []; let t = 0; performance.now = () => t; window.requestAnimationFrame = f => Q.push(f); window.__k = { step(n) { for (let i = 0; i < n; i++) { t += 1000 / 60; for (const f of Q.splice(0)) f(t); } } };
+  const P = WebGL2RenderingContext.prototype; for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "clear", "blitFramebuffer", "generateMipmap"]) P[n] = () => {}; localStorage.setItem("gtb-save", JSON.stringify({ crime: false, cash: 500 }));
+}
+function run() {
+  const out = [], S = GAME.S, F = FIREWORKS, say = (what, ok, more = "") => out.push([what, !!ok, String(more)]), step = s => __k.step(Math.round(s * 60)), $ = n => document.getElementById(n), up = () => !$("fwb").hidden, H = 3600e3, now = Date.now, set = d => { Date.now = () => d; };
+  // the clock. 8 pm there, wherever you are
+  const T0 = Date.UTC(2027, 0, 1, 2); say("8 pm in beaumont", new Date(F.start(T0)).toLocaleString("en-US", { timeZone: "America/Chicago" }) === "12/31/2026, 8:00:00 PM"); say("same show the whole day, before and after", [-19, -1, 0, 5, 27].every(h => F.start(T0 + h * H) === T0)); say("and next year has its own", F.start(Date.UTC(2027, 11, 31, 20)) === Date.UTC(2028, 0, 1, 2));
+  R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); for (const g of hooks.frame) g(dt, 1, () => true); }; env.trafficMul = 0; env.forced = "clear"; NUDGE.soon(1e9); set(T0 - 90 * H); MAIN.play(); step(20); say("nothing on some other day", !up() && !F.air.length && !F.ground.length && $("b-fwk").hidden && !SHOW.strays && !SHOW.on);
+  set(T0 - 5 * H); step(8); say("tells you it's tonight when you start playing", up() && /tonight at 8/.test($("fwb").textContent)); step(16); say("then gets out of the way", !up()); let n = 0; for (let i = 0; i < 60; i++) { step(1); n += F.air.length + F.ground.length > 0; } say("people are shooting them off all over town", n > 15 && SHOW.strays, n + " of 60 s");
+  // ten minutes out, d-pad up
+  F.at(-590); step(1); say("a banner ten minutes out with a button", up() && !$("fwb").querySelector("button").hidden); for (const f of press) f("KeyT", { code: "KeyT" }); step(1); const near = () => Math.hypot(car.x - F.BANK.x, car.y - F.BANK.y); say("t or d-pad up drops you on the river", near() < 90 && !F.on, near() | 0); F.at(-15); step(3); say("stay there and you get to sit down for it", F.on && $("hud").hidden && env.cine); step(12); say("it's dark for it", SKY.hour > 21.5, SKY.hour.toFixed(1)); 
+  let most = 0; const g = R3.glow; let c = 0; R3.glow = (...a) => { c++; }; for (const t of [3, 50, 90, 113, 150, 173, 190, 205, 208, 230]) { F.at(t); for (let i = 0; i < 40; i++) { c = 0; __k.step(1); most = Math.max(most, c); } } R3.glow = g; say("never more sparks than there's room for", most > 200 && most <= 1250, most); say("still watching", F.on);
+  F.at(214); step(1); const b = R3.scene.children.find(o => o.geometry?.attributes.iS)?.geometry.attributes.iS; say("effoff has three stacks", REFINERY.stacks.length === 3 && SHOW.finale); if (b) { const tall = () => Math.max(...b.array); const hot = tall(); F.at(262); step(2); say("they go way up and come back down", hot > 120 && tall() < 40, `${hot | 0} then ${tall() | 0}`); } else { F.at(262); step(2); }
+  say("it lets you go when it's over", !F.on && !$("hud").hidden && !env.cine && !S.dead && $("fwk").hidden && !up() && !SHOW.on); const h = env.hour; step(5); say("the clock's running again", env.hour !== h);
+  set(T0 + H); step(0.2); say("a button to watch it again", !$("b-fwk").hidden && /again/.test($("b-fwk").textContent)); $("b-fwk").onclick(); step(15); say("and it does", F.on && F.t > 0 && F.t < 5, F.t.toFixed(1)); for (const f of press) f("Escape", { code: "Escape" }); step(1); say("esc or b gets you out", !F.on && !env.cine); say("then it's an hour later again, not 8", F.t > 3000);
+  set(T0 + 29 * H); step(2); say("all gone the day after", $("b-fwk").hidden && !F.air.length && !F.ground.length && !SHOW.strays); return out;
+}
+// somebody on a job. new page, because it only asks till you've seen it
+function job() {
+  const out = [], F = FIREWORKS, say = (what, ok, more = "") => out.push([what, !!ok, String(more)]), step = s => __k.step(Math.round(s * 60)); R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); for (const g of hooks.frame) g(dt, 1, () => true); }; MAIN.play(); step(1); MISSIONS.take(MISSIONS.list[0]); step(1); const m = MISSIONS.cur, h = env.hour, x = car.x; F.at(-20); step(2);
+  say("on a job you get told, with no button", m && !document.getElementById("fwb").hidden && document.querySelector("#fwb button").hidden); F.watch(); F.go(); step(1); say("and it can't take you off it", MISSIONS.cur === m && !F.on && Math.abs(car.x - x) < 80); say("or mess with its clock", Math.abs(env.hour - h) < 0.3); return out;
+}
+(async () => {
+  const srv = http.createServer((q, r) => fs.readFile(path.join(WEB, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")), (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TYPES[path.extname(q.url.split("?")[0]) || ".html"] || "application/octet-stream" }); r.end(b); })).listen(0);
+  const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), broke = new Set(), p = await browser.newPage(); p.setDefaultTimeout(240000); p.on("pageerror", e => broke.add(e.stack.slice(0, 300)));
+  await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(setup); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden && window.FIREWORKS, null, { polling: 200 });
+  const all = await p.evaluate(run); await p.reload(); await p.waitForFunction(() => !document.getElementById("title").hidden && window.FIREWORKS, null, { polling: 200 }); all.push(...await p.evaluate(job)); await browser.close(); srv.close(); for (const [what, ok, more] of all) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`);
+  for (const e of broke) console.log("error in the game: " + e); process.exit(all.every(r => r[1]) && !broke.size ? 0 : 1);
+})();
