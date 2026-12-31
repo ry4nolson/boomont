@@ -1,5 +1,5 @@
-// are the people somebody asked for in the game, and do they work? that's the four who asked for themselves, the dancing guy, and the guy at the door at tempted'ish. opens the real game, walks up to every spot, listens, runs off with a car at them, and comes back at night.
-// node tools/fanscheck.js [groove] [bouncer]     name somebody to do just them
+// are the people somebody asked for in the game, and do they work? that's the four who asked for themselves, the dancing guy, the guy at the door at tempted'ish, and the guitar player on downleaux. opens the real game, walks up to every spot, listens, runs off with a car at them, and comes back at night.
+// node tools/fanscheck.js [groove] [bouncer] [picker]     name somebody to do just them
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.join(__dirname, "../web");
 const THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js"), TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp" };
@@ -9,7 +9,7 @@ function setup(crime) {      // same dice every time, frames stepped by hand, no
 }
 async function run(who) {
   const out = [], draw = R3.frame, S = GAME.S, A = FANS.ALL, say = (what, ok, more = "") => out.push([what, !!ok, String(more)]), toast = () => { const e = document.getElementById("toast"); return e.classList.contains("on") ? e.textContent : ""; }, step = s => __k.step(Math.round(s * 60));
-  R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; env.trafficMul = 0; env.forced = "clear"; env.rain = 0; MAIN.play(); step(1); for (let i = 0; i < 100 && !GROOVE.dressed; i++) await new Promise(r => setTimeout(r, 50)); env.hour = 14; env.frozen = 1;
+  R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; env.trafficMul = 0; env.forced = "clear"; env.rain = 0; MAIN.play(); step(1); for (let i = 0; i < 200 && !(GROOVE.dressed && window.PICKER); i++) await new Promise(r => setTimeout(r, 50)); env.hour = 14; env.frozen = 1;
   const go = (s, d = 5) => { if (car !== player) GAME.leave(true); Object.assign(player, { x: s.x + Math.sin(s.a) * d, y: s.y - Math.cos(s.a) * d, z: groundAt(s.x, s.y, 0).z, vx: 0, vy: 0 }); camX = player.x; camY = player.y; }, mine = k => people.filter(p => p.oils === A[k].as.who && !p.down);
   const listen = t => { const l = []; for (let k = 0; k < t * 6; k++) { __k.step(10); const w = toast(); if (w !== l[l.length - 1]) l.push(w); } return l; }, heard = (l, b) => b.every(q => l.some(w => w.includes(q)));
   for (const k of who) { const F = A[k]; say(`${k}'s body loads`, F.home || FOLK.has(k) || await FOLK.add(k)); for (const [i, s] of F.spots.entries()) {
@@ -29,6 +29,17 @@ async function run(who) {
     const F = A.bouncer, s = F.spots[0], at = h => { player.x += 700; camX = player.x; step(1); env.hour = h; go(s); step(1); return !!F.p; }; say("he's still at it at 1 am", at(1)); say("and gone by 3", !at(3)); say("he's back for lunch", at(12));
     player.x += 700; camX = player.x; step(1); go(s); const full = F.bits.map(b => b.join(" ")), said = []; F.play = null; F.bag = []; let k = 0; for (let was = 0; k < 400 * 6 && said.length < full.length; k++) { __k.step(10); if (F.play && F.play.l !== was) said.push(was = F.play.l); } say("no no comes back around till he's out of them", said.length > 9 && new Set(said).size === said.length, new Set(said).size + " of " + full.length + ", " + said.length + " said in " + Math.round(k / 6) + " seconds"); say("no two the same", new Set(full).size === full.length);
     const me = SAVE.me; SAVE.me = "spade"; F.shoo = 0; player.x += 700; camX = player.x; step(1); go(s); const kl = listen(14); say("he sends kids home", heard(kl, F.kid[0]) && !kl.some(w => F.bits.flat().some(q => w.includes(`"${q}"`))), kl.join(" / ")); SAVE.me = me;
+  }
+  if (who.includes("picker")) {
+    const P = PICKER, s = P.SPOT, p0 = () => A.picker.p; go(s, 30); step(2); go(s, 6); step(1);
+    say("every chord's one a hand can hold, and every note's on it", P.SONGS.every(q => q.go.every(c => P.SHAPE[c]) && q.go.length % 4 === 0 && Array.from({ length: q.go.length * q.meter * 4 }, (_, i) => P.notes(q, i)).flat().every(([e, m, h]) => e >= 0 && e < 6 && m >= 40 && m <= 84 && h > 0 && h < 1))); say("no two songs the same", new Set(P.SONGS.map(q => q.go.join())).size === P.SONGS.length);
+    { const names = new Set(); let rest = 0; for (let i = 0; i < 60 * 90 && names.size < 2; i++) { __k.step(1); names.add(P.now.n); rest |= P.resting; } for (let i = 0; i < 4; i++) { P.skip(); step(1); names.add(P.now.n); } say("he plays all of them, and takes a second in between", names.size === P.SONGS.length && rest, [...names].join(", ")); }
+    { const r = [-1, 1].map(k => { const c = nearestRoad(s.x + k * 5, s.y, 40, false, 6); return c.d - c.s.r.w / 2; }); say("there's road on both sides of him, so that's the median", r.every(d => d < 0), r.map(d => d.toFixed(1)).join(", ")); }
+    {      // real traffic for three minutes, and nobody makes him run. then a red light, and he has to be out ahead of whoever's stopped
+      env.trafficMul = 1; go(s, 14); let ran = 0, off = 0, lined = 0; const was = R3.frame; for (let i = 0; i < 60 * 180; i++) { if (player.x !== s.x + 9) { player.x = s.x + 14; player.y = s.y - 4; } S.stars = 0; __k.step(1); const p = p0(); if (!p) continue; if (p.spook > 0) { ran += !off; off = 1; } else off = 0; if (i % 30 === 0) lined = Math.max(lined, cars.filter(c => c !== car && Math.hypot(c.vx, c.vy) < 1 && c.y < s.y + 8 && c.y > s.y - 45 && c.x < s.x - 2 && c.x > s.x - 22).length); } R3.frame = was; env.trafficMul = 0;
+      say("regular traffic leaves him alone", ran < 3, ran + " times in three minutes"); say("people do get stuck at the light in front of him", lined > 0, lined + " at once"); }
+    { for (const c of cars.slice()) if (c !== car && Math.hypot(c.x - s.x, c.y - s.y) < 80) cars.splice(cars.indexOf(c), 1); go(s); step(18); const v = makeVehicle("sedan", s.x - 6, s.y - 9, Math.PI, { hp: 500 }); cars.push(v); player.x = v.x; player.y = v.y; GAME.enterNow(v); A.picker.play = null; A.picker.rest = 99; step(0.5); P.honk(); step(0.2); say("honk and he says thanks", /thank you|applause|take it|right on the beat/.test(toast()), toast()); GAME.leave(true); cars.splice(cars.indexOf(v), 1); }
+    env.rain = 1; player.x += 700; camX = player.x; step(1); go(s); step(1); say("he's not out there in the rain", !A.picker.p); env.rain = 0;
   }
   if (who.includes("groove")) {
     const s = GROOVE.SPOT, F = A.groove, g = GROOVE.g, seen = new Set(); go(s, 30); step(2); go(s, 6); step(1); const p = F.p, k = [p.x, p.y]; let turn = 0, was = p.a; for (let i = 0; i < 60 * 55; i++) { __k.step(1); seen.add(g.now.n); const d = Math.abs(angDiff(p.a, was)); was = p.a; turn = Math.max(turn, d); }
@@ -54,7 +65,7 @@ async function run(who) {
     await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(setup, false); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 });
     return p.evaluate(run, who);
   };
-  const all = (await Promise.all((process.argv[2] ? [process.argv.slice(2)] : [["temp"], ["bangs", "shag", "locs"], ["groove"], ["bouncer"]]).map(one))).flat(); await browser.close(); srv.close();
+  const all = (await Promise.all((process.argv[2] ? [process.argv.slice(2)] : [["temp"], ["bangs", "shag", "locs"], ["groove"], ["bouncer"], ["picker"]]).map(one))).flat(); await browser.close(); srv.close();
   for (const [what, ok, more] of all) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`);
   for (const e of broke) console.log("error in the game: " + e); process.exit(all.every(r => r[1]) && !broke.size ? 0 : 1);
 })();
