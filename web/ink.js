@@ -187,10 +187,10 @@ const INK = (() => {
       sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D uInk; varying vec2 vI; varying vec4 vCell; varying vec2 vOn;").replace("#include <map_fragment>", "vec2 q_ = clamp(vI, 0., 1.); vec4 k_ = texture2D(uInk, vec2(vCell.x + q_.x * vCell.z, vCell.y - q_.y * vCell.w)); if (max(abs(vI.x - .5), abs(vI.y - .5)) > .5) k_.a = 0.; vec3 c_ = k_.rgb / max(k_.a, .01) ; c_ = k_.rgb; c_ = mix(c_, max(c_, vec3(.72, .66, .56) * (1. - 2. * max(c_.r, max(c_.g, c_.b)))), vOn.y); float s_ = step(vI.y, vOn.x); diffuseColor = vec4(mix(vec3(.12, .1, .42), c_, s_), k_.a * mix(.12 + .5 * (1. - dot(k_.rgb, vec3(.3, .6, .1))), .88, s_)); if (diffuseColor.a < .02) discard;");      // on dark skin the black goes light. the part that isn't done yet is purple, like the paper they trace it off of
     };
   }
-  function mesh(P, name, k, lod) {
-    const id = name + "|" + k + "|" + lod; if (meshes.has(id)) return meshes.get(id); const c = piece(P, name, k, lod); if (!c) { meshes.set(id, null); return null; } if (!mat) material();
+  function mesh(P, name, k, lod, l) {
+    const id = name + "|" + k + "|" + lod + (l ? "|" + SHAPE.key(l) : ""); if (meshes.has(id)) return meshes.get(id); const c = piece(P, name, k, lod); if (!c) { meshes.set(id, null); return null; } if (!mat) material();
     const g = new THREE.BufferGeometry(), a = (n, v, s, norm) => g.setAttribute(n, new THREE.BufferAttribute(v, s, norm)), n = c.pos.length / 3; a("position", Float32Array.from(c.pos), 3); a("normal", Int8Array.from(c.nor), 4, true); a("at", Float32Array.from(c.at), 2); a("skI", Uint8Array.from(c.si), 4); a("skW", Uint8Array.from(c.sw), 4, true); a("grp", new Uint8Array(n), 1); a("uv", new Float32Array(n * 2), 2); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3);
-    const m = inst(g, mat, 4, [["iRow", 2], ["iCell", 4], ["iFit", 4]], false); m.renderOrder = 2; meshes.set(id, m); m.piece = c; return m;
+    const m = inst(l ? SHAPE.geo(g, P, l) : g, mat, 4, [["iRow", 2], ["iCell", 4], ["iFit", 4]], false); m.renderOrder = 2; meshes.set(id, m); m.piece = c; return m;
   }
   const good = (s, name) => { const o = {}; if (name !== "spade" && s && typeof s === "object") for (const k in SITES) if (Object.hasOwn(s, k) && typeof s[k] === "string" && Object.hasOwn(ART, s[k]) && !(TAKEN[name] || []).includes(k)) o[k] = s[k]; return o; };      // it might come from a friend or an old save
   const key = () => SAVE.me || "nobody", own = () => good(SAVE.ink && SAVE.ink[key()], SAVE.me);
@@ -201,7 +201,7 @@ const INK = (() => {
   function wear(p, P, name, from, n, row, buf, lod) {
     const l = p.isPlayer ? on_() : p.ink; if (!l && !(p.isPlayer && open_)) return; const see = p.isPlayer && open_ ? open_ : null, all = see && see.k ? { ...l, [see.k]: see.d } : l;
     for (const k in all) {
-      const d = all[k]; if (!d) continue; const m = mesh(P, name, k, lod); if (!m || m.count >= m.max) continue; const i = m.count++, c = m.piece, [x, y, w, h] = CELL[d], a = ART[d].w, turn = a > 1 && c.h > c.w * 1.4, long = turn ? Math.min(c.h, c.w * a) : Math.min(c.w, c.h * a), tall = long / a; from.getMatrixAt(n, M_); m.setMatrixAt(i, M_); m.A.iRow.setXY(i, row, 0);
+      const d = all[k]; if (!d) continue; const m = mesh(P, name, k, lod, SHAPE.has(p.mk) ? p.mk : null); if (!m || m.count >= m.max) continue; const i = m.count++, c = m.piece, [x, y, w, h] = CELL[d], a = ART[d].w, turn = a > 1 && c.h > c.w * 1.4, long = turn ? Math.min(c.h, c.w * a) : Math.min(c.w, c.h * a), tall = long / a; from.getMatrixAt(n, M_); m.setMatrixAt(i, M_); m.A.iRow.setXY(i, row, 0);
       m.A.iCell.setXYZW(i, x / 512, 1 - y / 768, w / 512, h / 768); m.A.iFit.setXYZW(i, turn ? -long : long, tall, see && see.k === k ? see.done : 2, p.mk ? clamp((p.mk.skin - 3.5) / 3, 0, 1) : c.dark);
     }
     if (see) { const c = piece(P, name, see.at, lod); if (c) { from.getMatrixAt(n, M_); const o = row * 300 + c.bone * 12; B_.set(...buf.subarray(o, o + 12), 0, 0, 0, 1); M_.multiply(B_); const v = new THREE.Vector3(...c.o).applyMatrix4(M_), w = new THREE.Vector3(...c.mid).transformDirection(M_); shot = { p: [v.x, v.y, v.z], n: [w.x, w.y, w.z], at: see.at }; } }

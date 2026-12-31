@@ -58,7 +58,7 @@ const MAKE = (() => {
   // while you're in here the address says /make, so if you copy it or share it, that's what people get (server/cards.js)
   const sign = (a, b) => { if (location.pathname === a) try { history.replaceState(null, "", b + location.search + location.hash); } catch (e) {} };
   function open() {
-    if (on || PICK.up) return; on = true; t = 0; spin = 0; near = 0; drag = null; was = PICK.empty(); l = { ...(PICK.own() || LOOKS.read(LOOKS.START)) }; p = stand(); wear(p, LOOKS.read(LOOKS.code(l))); tab = "sex"; drew = ""; box.hidden = false; form.hidden = true; $("k-pick").hidden = false; $("k-go").textContent = was.from === "title" ? "play as them" : "be them"; ui(); if (document.activeElement) document.activeElement.blur(); MAIN.pose(true); mine(); sign("/", "/make");
+    if (on || PICK.up) return; on = true; SHAPE.want(); t = 0; spin = 0; near = 0; drag = null; was = PICK.empty(); l = { ...(PICK.own() || LOOKS.read(LOOKS.START)) }; p = stand(); wear(p, LOOKS.read(LOOKS.code(l))); tab = "sex"; drew = ""; box.hidden = false; form.hidden = true; $("k-pick").hidden = false; $("k-go").textContent = was.from === "title" ? "play as them" : "be them"; ui(); if (document.activeElement) document.activeElement.blur(); MAIN.pose(true); mine(); sign("/", "/make");
   }
   function close() { if (!on) return; on = false; sign("/make", "/"); MAIN.pose(false); const me = p; PICK.refill(was, q => q === me); p = null; box.hidden = true; }
   const keep = () => { SAVE.look = LOOKS.code(l); save(); };
