@@ -64,6 +64,7 @@
     <h2>how far new people get</h2><p class="dim">out of everybody who's never played, the first time they get in<span class="since"></span></p><div class="by" id="fresh"></div>
     <h2>what time they start</h2><p class="say" id="h-say"></p><div class="cols" id="h-cols"></div><p class="ends"><span>midnight</span><span>noon</span><span>11 pm</span></p>
     <h2>what they're on</h2><div class="by" id="on"></div>
+    <h2>what they play with</h2><p class="dim">what they really used, not what's plugged in. ten seconds of it counts, so somebody who switched is in two of them<span class="since-c"></span></p><div class="by" id="with"></div><div class="by" id="pads"></div>
     <h2>games in the game</h2><p class="dim" id="g-say"></p><div class="by" id="g-by"></div><div class="wide"><table id="games"></table></div>
     <h2>missions</h2><p class="dim" id="j-none"></p><div class="by" id="j-by"></div><div class="wide"><table id="jobs"></table></div>
     <h2>characters people made</h2><p class="dim" id="f-say" role="status"></p><ul id="folks"></ul>
@@ -107,9 +108,13 @@
   }
   // how many people have played once, twice and so on. everybody counts again each time they get to the next one, so take that one off
   function spread(l) {
-    const T = l.map(([k]) => sum(days, "t." + k)), v = T.map((a, i) => Math.max(0, a - (T[i + 1] || 0))), top = Math.max(1, ...v); if (!T[0]) return $("times").replaceChildren(el("div", null, el("h3", null, "played more than once", el("span", "nobody yet"))));
-    const chart = el("div", null, ...v.map(a => { const c = el("i", n(a)); c.style.setProperty("--h", a ? Math.max(.03, a / top) : 0); return c; })), foot = el("p", null, ...l.map(([, w]) => el("span", w))); chart.className = "day set"; foot.className = "names"; chart.setAttribute("role", "img"); chart.setAttribute("aria-label", l.map(([, w], i) => `${w}: ${n(v[i])}`).join(", "));
-    $("times").replaceChildren(el("div", null, el("h3", null, "played more than once", el("span", null, el("b", pct(T[1] / T[0])), `, ${n(T[1])} of ${n(T[0])}`)), chart, foot));
+    const T = l.map(([k]) => sum(days, "t." + k)), v = T.map((a, i) => Math.max(0, a - (T[i + 1] || 0))); bars("times", "played more than once", l.map(([, w], i) => [w, v[i]]), T[0] ? [el("b", pct(T[1] / T[0])), `, ${n(T[1])} of ${n(T[0])}`] : ["nobody yet"]);
+  }
+  // one chart that isn't by day, a column for each thing
+  function bars(id, w, l, say) {
+    const v = l.map(q => q[1]), top = Math.max(1, ...v), h = el("h3", null, w, el("span", null, ...say)); if (!v.some(Boolean)) return $(id).replaceChildren(el("div", null, h));
+    const chart = el("div", null, ...v.map(a => { const c = el("i", n(a)); c.style.setProperty("--h", a ? Math.max(.03, a / top) : 0); return c; })), foot = el("p", null, ...l.map(([w]) => el("span", w))); chart.className = "day set"; foot.className = "names"; chart.setAttribute("role", "img"); chart.setAttribute("aria-label", l.map(([w, a]) => `${w}: ${n(a)}`).join(", "));
+    $(id).replaceChildren(el("div", null, h, chart, foot));
   }
   // tap a day and all of them show that one, tap it again and it's back to all of them. sliding across works too, but scrolling past doesn't count
   { let x0 = null, slid = false; const day = (c, x) => { const l = days.slice(-back), r = c.getBoundingClientRect(); return l[Math.max(0, Math.min(l.length - 1, Math.floor((x - r.left) / r.width * l.length)))].day; }, set = d => { if (d !== picked) { picked = d; draw(); } };
@@ -138,6 +143,8 @@
     for (const e of document.querySelectorAll(".since")) e.textContent = o.from ? `. counted since ${date(o.from)}.` : ". nothing yet.";
     const first = K("n.play"), f = { from: from(d => d["n.play"]) }; by("fresh", l, [["went somewhere", "n.move"], ["got the first call", "n.call"], ["took a job", "n.job"], ["got the gator", "n.gator"], ["changed the view", "n.cam"]].map(([w, k]) => S(w, K(k), first, f)));
     const any = some("phone", "computer", "tablet"); by("on", l, [["phones", "phone"], ["computers", "computer"], ["tablets", "tablet"]].map(([w, k]) => S(w, K(k), any)));
+    const c0 = from(d => d["c.any"]), pads = some("c.ps", "c.xbox", "c.pad"), one = l.filter(d => !picked || d.day === picked), all = one.reduce((a, d) => a + pads(d), 0); by("with", l, [["touch", K("c.touch")], ["keyboard", K("c.keys")], ["controller", pads]].map(([w, k]) => S(w, k, K("c.any"), { from: c0 })));
+    bars("pads", "which controller", [["playstation", "c.ps"], ["xbox", "c.xbox"], ["something else", "c.pad"]].map(([w, k]) => [w, sum(one, k)]), all ? [picked ? `${full(picked)}: ` : "", el("b", n(all))] : ["nobody yet"]); for (const e of document.querySelectorAll(".since-c")) e.textContent = c0 ? `. counted since ${date(c0)}.` : ". nothing yet.";
     const ends = (p, how) => d => Object.keys(d).reduce((a, k) => a + (k.startsWith(p) && k.endsWith(how) ? d[k] : 0), 0); by("j-by", l, [S("tries", ends("j.", ".go")), S("beat it", ends("j.", ".won"), ends("j.", ".go"))]);
     const ids = [...new Set(l.flatMap(d => Object.keys(d)).map(k => (/^j\.(.+)\.go$/.exec(k) || [])[1]).filter(Boolean))], jobs = ids.map(i => { const [go, won, lost, quit] = ["go", "won", "lost", "quit"].map(w => sum(l, `j.${i}.${w}`)); return [names[i] || i, go, won, lost, quit, Math.max(0, go - won - lost - quit)]; }).sort((a, b) => b[1] - a[1]);
     $("j-none").textContent = jobs.length ? "every try counts, so starting over is another one. \"left\" means they closed the game in the middle of it." : "nobody's taken one yet."; if (jobs.length) table("jobs", ["", "tries", "beat it", "blew it", "quit", "left"], jobs); else $("jobs").replaceChildren();
