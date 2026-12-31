@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- you can play pool against a friend on their own phone. get in the same town, both walk into 13 break, and tap their name. you see every shot they line up.
 - get stuck at a train with the gator in the back and monica calls the vet for you. get him home and she says thanks, and tells you about something else.
 - you really carry the gator now. it's up against you with your arms under it, whoever you are. it used to float out in front.
 - there's a guy playing guitar in the median on downleaux, right at the light at college dropout. he knows four songs and he's got till it's green. honk if you like it.

@@ -7,7 +7,7 @@ const NET = (() => {
   const LIVE = "play.boomont.com", V = 1, S = GAME.S, now = () => performance.now(), local = /^(localhost|127\.|192\.168\.|10\.)/.test(location.hostname);
   const COLS = ["#7fd4ff", "#ff9ad5", "#a6f07a", "#ffd257", "#c9a6ff", "#ff9d6b", "#6ff0d0", "#f3eee0"], TYPES = Object.keys(VEH), MOUNTS = ["", "maloo", "moon"];
   const host = () => new URLSearchParams(location.search).get("server") && local ? new URLSearchParams(location.search).get("server") : local ? location.host : LIVE, all = new Map(), uid = code(16);
-  let room = "", ws = null, me = 0, up = false, heard = 0, pinged = 0, rtt = 0.08, tries = 0, again = 0, sendT = 0, skyT = 0, last = null, trips = [], asked = false, still = 0, meet = false, told = 0, wait = "", here = false;
+  let room = "", ws = null, me = 0, up = false, heard = 0, pinged = 0, rtt = 0.08, tries = 0, again = 0, sendT = 0, skyT = 0, last = null, trips = [], asked = false, still = 0, meet = false, told = 0, wait = "", here = false, hall = 0;
   function code(n) { const a = "abcdefghjkmnpqrstuvwxyz23456789", r = crypto.getRandomValues(new Uint8Array(n)); return [...r].map(v => a[v % a.length]).join(""); }
   const good = c => /^[a-z0-9]{6,16}$/.test(c || ""), clean = s => String(s || "").replace(/[^\p{L}\p{N} '.-]/gu, "").trim().slice(0, 12), num = (v, a, b) => Number.isFinite(v) ? clamp(v, a, b) : 0;
   const link = () => (local ? location.origin + location.pathname : `https://${LIVE}/friend`) + "?with=" + room;
@@ -27,7 +27,7 @@ const NET = (() => {
     again = setTimeout(open, Math.min(20000, 700 * 1.8 ** tries++) * (0.8 + Math.random() * 0.4)); ui();
   }
   const say = o => { if (up && ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
-  const hello = () => ({ t: "me", v: V, u: uid, name: clean(SAVE.name), me: String(SAVE.me || ""), look: SAVE.me === "mine" && PICK.own() ? SAVE.look : "", fit: SAVE.fit, ink: INK.own(), suit: SUIT.on ? 1 : 0 });
+  const hello = () => ({ t: "me", v: V, u: uid, name: clean(SAVE.name), me: String(SAVE.me || ""), look: SAVE.me === "mine" && PICK.own() ? SAVE.look : "", fit: SAVE.fit, ink: INK.own(), suit: SUIT.on ? 1 : 0, ...(hall ? { hall } : {}) });      // hall is 13 break. 1 is standing around, 2 is in the middle of a game
   function words(m) {
     if (m === "pong") { asked = false; trips.push(clamp((now() - pinged) / 1000, 0, 2)); if (trips.length > 8) trips.shift(); rtt = Math.min(...trips); return; }      // the quickest of the last few. a slow one is mostly the phone being busy, not the wire
     const q = JSON.parse(m), f = all.get(q.id);
@@ -42,20 +42,22 @@ const NET = (() => {
     else if (q.t === "honk") { const p = f.pet; if (p) p.k.say(p); else if (f.v && f.on) SFX.horn(f.v, 0.5); }
     else if (q.t === "sky") { if (q.ask) { if (boss() === me && !MISSIONS.cur) { MAIN.sky({ ...MAIN.sky(), hour: num(q.hour, 0, 23.999) }, true); skyT = 0; } } else if (f.id === boss() && !MISSIONS.cur) { MAIN.sky({ hour: num(q.hour, 0, 23.999), storm: q.storm ? 1 : 0, left: num(q.left, 0, 400), real: SKY.clean(q.real) }, true); NPC.clock = num(q.clock, 0, 1e7); } }
     else if (q.t === "hit") ouch(f, q);
+    else if (q.t === "pool") POOL.heard(f, q);
   }
   // somebody's here, or changed their name
   function greet(q, old) {
     let f = all.get(q.id); if (f && f.u !== q.u) { drop(f); f = null; } for (const o of [...all.values()]) if (o.u === q.u && o.id !== q.id) drop(o);
     if (!f) { const id = num(q.id, 1, 8) | 0; f = { id, u: String(q.u).slice(0, 24), col: COLS[id - 1], x: 0, y: 0, n: 0, off: null, v: null, left: null, body: null, pet: null, tag: document.createElement("span") }; f.tag.style.color = f.col; f.tag.hidden = true; $("tags").append(f.tag); all.set(id, f); if (!old) f.fresh = true; }
     if (q.v !== V && !told) { told = 1; if (q.v > V) UPDATE.look(); HUD.toast(q.v > V ? "you've got an old copy of the game. get the update in the menu" : "they've got an old copy of the game. tell them to get the update in the menu", 6); }
-    f.v_ = q.v; f.name = clean(q.name) || (all.size > 1 ? "friend " + f.id : "your friend"); f.me = String(q.me); f.mk = f.me === "mine" ? LOOKS.read(q.look) : null; f.fit = q.fit; f.ink = INK.good(q.ink, f.me); f.suit = q.suit === 1 ? 1 : 0; f.tag.textContent = f.name; if (f.fresh) { f.fresh = false; HUD.toast(f.name + " showed up", 3); } ui();
+    f.v_ = q.v; f.name = clean(q.name) || (all.size > 1 ? "friend " + f.id : "your friend"); f.me = String(q.me); f.mk = f.me === "mine" ? LOOKS.read(q.look) : null; f.fit = q.fit; f.ink = INK.good(q.ink, f.me); f.suit = q.suit === 1 ? 1 : 0; f.tag.textContent = f.name; if (f.fresh) { f.fresh = false; HUD.toast(f.name + " showed up", 3); }
+    const h = q.v === V && (q.hall === 1 || q.hall === 2) ? q.hall : 0; if (h && !f.hall && !POOL.on && !MISSIONS.cur && S.state === "play" && now() - (f.hallT || -1e9) > 60000) { f.hallT = now(); HUD.chat(`${f.name} just walked into ${POOL.NAME}`, 4); } f.hall = h; POOL.seen(f); ui();
   }
   // you skipped ahead in the menu. if it's your clock everybody follows it, and if it isn't, ask whoever's it is
   const skip = () => { if (boss() === me) skyT = 0; else say({ t: "sky", ask: 1, ...MAIN.sky() }); };
   const boss = () => Math.min(me, ...all.keys());      // whoever's been here longest, more or less. their weather and their clock
   function away(f) { for (const k of ["v", "left"]) if (f[k]) { const i = cars.indexOf(f[k]); if (i >= 0) cars.splice(i, 1); f[k] = null; } if (f.body) { const i = people.indexOf(f.body); if (i >= 0) people.splice(i, 1); f.body = null; } unpet(f); f.tag.hidden = true; f.n = 0; f.off = null; }
   function unpet(f) { if (!f.pet) return; const l = CREW.pets, i = l.indexOf(f.pet); if (i >= 0) l.splice(i, 1); f.pet = null; }
-  function drop(f) { away(f); f.tag.remove(); all.delete(f.id); }
+  function drop(f) { away(f); f.tag.remove(); all.delete(f.id); POOL.seen(null); }
 
   // ---------------------------------------------------------------- where everybody is
   // one position, packed small. 1 is the car they're in, 2 is the one they left at the curb, 3 is them on foot
@@ -153,5 +155,5 @@ const NET = (() => {
   { const i = $("o-name"); i.value = SAVE.name || ""; i.onchange = () => { i.value = SAVE.name = clean(i.value); save(); say(hello()); }; i.onkeydown = e => { if (/^Arrow(Up|Down)$/.test(e.code)) return; e.stopPropagation(); if (/^(Enter|Escape)$/.test(e.key)) i.blur(); }; }      // enter and esc get you out of the box, up and down go on to the next thing
   hooks.ready.push(() => { const c = new URLSearchParams(location.search).get("with"); if (!good(c)) return; wait = c; $("tnote").previousElementSibling.textContent = "a friend's waiting on you in boomont. go find them."; });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && room && !ws) { tries = 0; open(); } }); addEventListener("pagehide", () => { if (ws) ws.close(1000); });
-  return { skip, stay() { here = true; }, frame, tags, join, leave, hit, fresh, honk: () => say({ t: "honk" }), is: n => [...all.values()].some(f => f.me === n && n !== SAVE.me), hello: () => say(hello()), get friends() { return [...all.values()].filter(f => f.n > 0); }, get room() { return room; }, get up() { return up; }, get rtt() { return rtt; }, get id() { return me; }, link };
+  return { skip, stay() { here = true; }, frame, tags, join, leave, hit, fresh, honk: () => say({ t: "honk" }), is: n => [...all.values()].some(f => f.me === n && n !== SAVE.me), hello: () => say(hello()), hall(v) { hall = v; say(hello()); }, tell: (id, o) => say({ ...o, to: id }), by: u => [...all.values()].find(f => f.u === u), get all() { return [...all.values()]; }, get friends() { return [...all.values()].filter(f => f.n > 0); }, get room() { return room; }, get up() { return up; }, get rtt() { return rtt; }, get id() { return me; }, link };
 })();

@@ -1,5 +1,5 @@
 // the table at 13 break. eight ball, or knock them around by yourself. pool.js is the building and the door, and this only gets downloaded once you're walking up to it.
-// three parts: how balls move (nothing in there knows about the screen, tools/poolcheck.js runs it by itself), who you're playing and what counts, and the picture.
+// four parts: how balls move (nothing in there knows about the screen, tools/poolcheck.js runs it by itself), who you're playing and what counts, a friend on their own phone, and the picture.
 // the table lies flat on x and y with 0, 0 in the middle. x is the long way, everything's in meters and seconds.
 "use strict";
 window.RACK = (() => {
@@ -20,21 +20,23 @@ window.RACK = (() => {
   }
   // a is which way, v how fast, side and up are where the tip hits the ball, -1 to 1
   function strike(b, a, v, side = 0, up = 0) { const c = Math.cos(a), s = Math.sin(a), k = 2.5 * v / R * 0.5; Object.assign(b, { vx: c * v, vy: s * v, wx: -s * up * k, wy: c * up * k, wz: side * k }); }
+  // plain square roots in here and nothing fancier. two phones have to get the exact same answer, and browsers don't agree on the last digit of hypot
+  const far_ = (x, y) => Math.sqrt(x * x + y * y);
   function tick(B, ev) {
     for (const b of B) {
       if (b.in) continue; if (b.wz) b.wz -= Math.sign(b.wz) * Math.min(Math.abs(b.wz), 18 * DT); if (still(b)) continue;
       // it slides till the spin catches up with it, and then it rolls. that's where draw and follow come from
-      const ux = b.vx - R * b.wy, uy = b.vy + R * b.wx, u = Math.hypot(ux, uy), f = SLIDE * G * DT;
+      const ux = b.vx - R * b.wy, uy = b.vy + R * b.wx, u = far_(ux, uy), f = SLIDE * G * DT;
       if (u > 3.5 * f) { const x = ux / u * f, y = uy / u * f; b.vx -= x; b.vy -= y; b.wx -= y * 2.5 / R; b.wy += x * 2.5 / R; }
-      else { const v = Math.hypot(b.vx, b.vy), k = Math.max(0, 1 - ROLL * G * DT / (v || 1)); if (v < 0.006) b.vx = b.vy = b.wx = b.wy = 0; else { b.vx *= k; b.vy *= k; b.wx = -b.vy / R; b.wy = b.vx / R; } }
+      else { const v = far_(b.vx, b.vy), k = Math.max(0, 1 - ROLL * G * DT / (v || 1)); if (v < 0.006) b.vx = b.vy = b.wx = b.wy = 0; else { b.vx *= k; b.vy *= k; b.wx = -b.vy / R; b.wy = b.vx / R; } }
       b.x += b.vx * DT; b.y += b.vy * DT;
       if (Math.abs(b.x) < L - 0.09 - R && Math.abs(b.y) < W - R) continue;
-      for (const p of POCKETS) if (Math.hypot(b.x - p.x, b.y - p.y) < p.r) { b.in = 1; b.p = p; ev && ev("in", b, Math.hypot(b.vx, b.vy)); break; } if (b.in) { b.vx = b.vy = b.wx = b.wy = b.wz = 0; continue; }
+      for (const p of POCKETS) if (far_(b.x - p.x, b.y - p.y) < p.r) { b.in = 1; b.p = p; ev && ev("in", b, far_(b.vx, b.vy)); break; } if (b.in) { b.vx = b.vy = b.wx = b.wy = b.wz = 0; continue; }
       for (const [ax, ay, bx, by] of RAILS) {
-        const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((b.x - ax) * dx + (b.y - ay) * dy) / (dx * dx + dy * dy))), nx = b.x - ax - dx * t, ny = b.y - ay - dy * t, d = Math.hypot(nx, ny); if (d >= R || !d) continue; const x = nx / d, y = ny / d, vn = b.vx * x + b.vy * y; b.x += x * (R - d); b.y += y * (R - d); if (vn >= 0) continue;
+        const dx = bx - ax, dy = by - ay, t = Math.max(0, Math.min(1, ((b.x - ax) * dx + (b.y - ay) * dy) / (dx * dx + dy * dy))), nx = b.x - ax - dx * t, ny = b.y - ay - dy * t, d = far_(nx, ny); if (d >= R || !d) continue; const x = nx / d, y = ny / d, vn = b.vx * x + b.vy * y; b.x += x * (R - d); b.y += y * (R - d); if (vn >= 0) continue;
         const tx = -y, ty = x, vt = b.vx * tx + b.vy * ty, slip = vt - b.wz * R, g = Math.sign(slip) * Math.min(Math.abs(slip) * 2 / 7, 0.16 * 1.75 * -vn); b.vx += -1.76 * vn * x - g * tx; b.vy += -1.76 * vn * y - g * ty; b.wz += g * 2.5 / R; b.wx *= 0.3; b.wy *= 0.3; ev && ev("rail", b, -vn);
       }
-      if (Math.abs(b.x) > L + 0.12 || Math.abs(b.y) > W + 0.12) { b.in = 1; b.p = POCKETS.reduce((q, p) => Math.hypot(p.x - b.x, p.y - b.y) < Math.hypot(q.x - b.x, q.y - b.y) ? p : q); b.vx = b.vy = b.wx = b.wy = b.wz = 0; ev && ev("in", b, 1); }
+      if (Math.abs(b.x) > L + 0.12 || Math.abs(b.y) > W + 0.12) { b.in = 1; b.p = POCKETS.reduce((q, p) => far_(p.x - b.x, p.y - b.y) < far_(q.x - b.x, q.y - b.y) ? p : q); b.vx = b.vy = b.wx = b.wy = b.wz = 0; ev && ev("in", b, 1); }
     }
     for (let i = 0; i < B.length; i++) { const a = B[i]; if (a.in) continue; for (let j = i + 1; j < B.length; j++) { const b = B[j]; if (b.in) continue; const x = b.x - a.x; if (x > 2 * R || x < -2 * R) continue; const y = b.y - a.y, q = x * x + y * y; if (q >= 4 * R * R || !q || still(a) && still(b)) continue;
       const d = Math.sqrt(q), nx = x / d, ny = y / d, o = (2 * R - d) / 2, k = (a.vx - b.vx) * nx + (a.vy - b.vy) * ny; a.x -= nx * o; a.y -= ny * o; b.x += nx * o; b.y += ny * o; if (k <= 0) continue; const e = k * 0.975; a.vx -= e * nx; a.vy -= e * ny; b.vx += e * nx; b.vy += e * ny; ev && ev("hit", a, k, b); } }
@@ -88,44 +90,101 @@ window.RACK = (() => {
   // ---------------------------------------------------------------- a game
   const $_ = (t, id, txt) => { const e = document.createElement(t); if (id) e.id = id; if (txt !== undefined) e.textContent = txt; return e; };
   let on = false, st = "menu", B = racked(), g = null, foe = 0, a = 0, pow = 0, tip = [0, 0], top = false, eye = null, t = 0, acc = 0, shot = null, brain = null, plan = null, hold = null, armed = false, menuI = 0, stickD = 0, line = "", lineT = 0, shots = 0, paid = {}, was = null, talkT = 0;
-  const cash = n => SAVE.crime ? n : 0, best = () => { const p = SAVE.pool && typeof SAVE.pool === "object" ? SAVE.pool : {}; return { won: Array.isArray(p.won) ? p.won : [], solo: +p.solo || 0 }; }, alone = () => foe === -1, two = () => foe === -2, bot = () => foe >= 0 && g.turn === 1;
-  const name = w => w ? two() ? "player two" : WHO[foe].n : two() ? "player one" : "you", say = (s, k = 3.4) => { line = s; lineT = k; ui.say.textContent = s; ui.say.classList.toggle("on", !!s); };
-  function rack(i) {
-    COUNT.game("pool", "go"); foe = i; B = racked(); g = { turn: 0, mine: [null, null], broke: false, hand: false }; shots = 0; a = 0; tip = [0, 0]; pow = 0; plan = brain = null; for (const b of balls) b.quaternion.setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, 0));
-    ui.menu.hidden = true; turn(true); say(alone() ? "clear the table. nobody's watching." : two() ? "player one breaks. no elbows." : "you break. eight ball, house rules.");
+  const cash = n => SAVE.crime ? n : 0, best = () => { const p = SAVE.pool && typeof SAVE.pool === "object" ? SAVE.pool : {}; return { won: Array.isArray(p.won) ? p.won : [], solo: +p.solo || 0 }; }, alone = () => foe === -1, two = () => foe === -2, net = () => foe === -3, live = () => !!g && st !== "over", theirs = () => net() && g.turn === 1, bot = () => foe >= 0 && g.turn === 1;
+  const name = w => w ? two() ? "player two" : net() ? far.name : WHO[foe].n : two() ? "player one" : "you", say = (s, k = 3.4) => { line = s; lineT = k; ui.say.textContent = s; ui.say.classList.toggle("on", !!s); };
+  // o is for playing a friend: the balls the way one of you racked them, and whose turn it is
+  function rack(i, o) {
+    if (!o) leaveFar(); asked = from = null; COUNT.game("pool", "go"); foe = i; B = o ? o.B : racked(); g = { turn: o ? o.turn : 0, mine: [null, null], broke: false, hand: false }; shots = 0; a = 0; tip = [0, 0]; pow = 0; plan = brain = null; for (const b of balls) b.quaternion.setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, 0));
+    ui.menu.hidden = true; status(2); turn(true); say(net() ? g.turn ? `${far.name} breaks. you racked.` : `you break. ${far.name} racked.` : alone() ? "clear the table. nobody's watching." : two() ? "player one breaks. no elbows." : "you break. eight ball, house rules.");
   }
-  function turn(first) { pow = 0; eye = null; t = 0; armed = false; hold = null; tip = [0, 0]; if (bot()) { st = "think"; brain = think(g, B, WHO[foe]); plan = null; } else if (g.hand) { st = "place"; if (B[0].in || !free(B, B[0].x, B[0].y, B[0])) respot(B, 0); } else { st = "aim"; if (!first) aimNear(); } show(); }
+  function turn(first) { pow = 0; eye = null; t = 0; armed = false; hold = null; tip = [0, 0]; if (bot()) { st = "think"; brain = think(g, B, WHO[foe]); plan = null; } else if (theirs()) { st = "theirs"; far.put = g.hand; if (B[0].in) respot(B, 0); } else if (g.hand) { st = "place"; if (B[0].in || !free(B, B[0].x, B[0].y, B[0])) respot(B, 0); } else { st = "aim"; if (!first) aimNear(); } show(); }
   // starts you out pointed at something you're allowed to hit, so you're not looking at a wall
   function aimNear() { const c = B[0], l = legalNow().map(n => B.find(b => b.n === n)).sort((p, q) => Math.hypot(p.x - c.x, p.y - c.y) - Math.hypot(q.x - c.x, q.y - c.y)), o = l.find(b => !between(B, c.x, c.y, b.x, b.y, [b, c])) || l[0]; if (o) a = Math.atan2(o.y - c.y, o.x - c.x); }
   const legalNow = () => alone() ? B.filter(b => b.n && !b.in).map(b => b.n) : legal(g, B, g.turn);
-  function shoot(v) { shot = { v, was: legalNow(), first: null, fell: [], t: 0 }; st = "swing"; t = 0; hold = null; shots++; show(); }
+  function shoot(v) { shot = { v, was: legalNow(), first: null, fell: [], t: 0 }; st = "swing"; t = 0; hold = null; shots++; if (net()) sendShot(v); show(); }
   const heard = (k, b, v, o) => {
-    if (k === "in") { shot.fell.push(b.n); b.sink = 0.001; click("in", v); buzz(18); } else if (k === "hit") { if (shot.first === null && (!b.n || !o.n)) shot.first = b.n || o.n; click("hit", v); } else click("rail", v);
+    if (k === "in") { shot.fell.push(b.n); b.sink = 0.001; click("in", v); if (!shot.far) buzz(18); } else if (k === "hit") { if (shot.first === null && (!b.n || !o.n)) shot.first = b.n || o.n; click("hit", v); } else click("rail", v);
   };
   function settled() {
     const me = g.turn; if (alone()) {
       const s = shot.fell.includes(0), n = B.filter(b => b.n && !b.in).length; if (s) { respot(B, 0); g.hand = true; shots++; } else g.hand = false; if (!n) { const b = best(), rec = !b.solo || shots < b.solo; if (rec) { SAVE.pool = { ...b, solo: shots }; save(); } return over(shots === 1 ? "1 shot" : `${shots} shots`, rec ? "that's your best. somebody should've seen it." : `your best is ${b.solo}.`, true); }
       say(s ? "scratch. that one costs you a shot." : shot.fell.length > 1 ? `${shot.fell.length} at once. sure, you meant that.` : ""); return turn();
     }
-    const o = judge(g, B, shot.was, shot.first, shot.fell), who = name(me), s = me === 0 && !two(); if (o.won !== null) return finish(o.won, me, o); if (o.eight) respot(B, 8); if (o.scratch) respot(B, 0);
+    if (net() && !me) sendDone(); const o = judge(g, B, shot.was, shot.first, shot.fell), who = name(me), s = me === 0 && !two(); if (o.won !== null) return finish(o.won, me, o); if (o.eight) respot(B, 8); if (o.scratch) respot(B, 0);
     const next = name(g.turn), put = g.turn === 0 && !two() ? "put it anywhere." : `${next} can put it anywhere.`, d = s ? "don't" : "doesn't";
     if (o.scratch) say(`scratch. ${put}`, 4); else if (o.foul === "air") say(`${who} hit nothing. ${put}`, 4); else if (o.foul === "wrong") say(`wrong ball first. ${put}`, 4); else if (o.eight) say("the eight went in on the break. it doesn't count, it comes back up.", 4); else if (o.got !== null) say(`${who} ${s ? "are" : "is"} ${["solids", "stripes"][o.got]}. go again.`, 4);
     else if (o.keep) { const n = left(B, g.mine[me] === null ? 9 : g.mine[me]); say(g.mine[me] !== null && !n ? `${s ? "you're" : who + " is"} on the eight.` : s || two() ? "go again." : pick(["still at it.", `${who} goes again.`])); } else if (shot.fell.length) say(`that one's not ${s ? "yours" : "theirs"}. thanks though.`); else say(g.turn === 0 && !two() ? "your turn." : `${next} is up.`, 2);
     turn();
   }
   function finish(w, me, o) {
+    if (net()) { COUNT.game("pool", w ? "lost" : "won"); return over(w ? `${far.name} wins` : "you win", (me !== w ? `${me ? far.name : "you"} put the eight in ${o.foul === "scratch" ? "and scratched" : "too early"}. ` : "") + pick(w ? ["you're gonna hear about this one.", "the signal was bad. say it was the signal."] : ["go ahead and call them. rub it in.", "screenshot it. they'll say it didn't happen."]), !w); }
     if (two()) return over(`${name(w)} wins`, w === me ? "clean." : "the eight went in early. that's how friendships end.", true); const q = WHO[foe], won = w === 0; let more = ""; COUNT.game("pool", won ? "won" : "lost");
     if (won) { const b = best(), l = [...b.won]; l[foe] = (+l[foe] || 0) + 1; SAVE.pool = { ...b, won: Array.from(l, v => +v || 0) }; if (SAVE.crime) { if (performance.now() - (paid[foe] ?? -1e9) > 300e3) { paid[foe] = performance.now(); GAME.pay(q.pay); SFX.cash(); more = ` here's $${q.pay}.`; } else more = " no money this time. you just took it."; } save(); }
     else if (SAVE.crime && SAVE.cash >= FEE) { GAME.pay(-FEE); more = ` loser pays for the table. $${FEE}.`; }
     over(won ? "you win" : "you lose", (me !== w ? `${me === 0 ? "you" : q.n} put the eight in ${o.foul === "scratch" ? "and scratched" : "too early"}. ` : "") + pick(won ? q.win : q.lose) + more, won);
   }
-  function over(big, small, good) { st = "over"; good ? SFX.win() : SFX.fail(); say(""); ui.menu.hidden = false; ui.h.textContent = big; ui.p.textContent = small; fill([["run it back", () => rack(foe)], ["somebody else", menu], ["leave", close]]); show(); }
-  function menu() {
-    st = "menu"; t = 0; g = null; say(""); const b = best(); ui.menu.hidden = false; ui.h.textContent = "13 break"; ui.p.textContent = SAVE.crime ? "pick somebody. win and they pay you. lose and it's $13 for the table." : "pick somebody. tables are free if you don't touch anything.";
-    fill([...WHO.map((q, i) => [q.n, () => rack(i), q.say + (cash(1) ? ` $${q.pay}.` : "") + (+b.won[i] ? ` you're up ${b.won[i]}.` : "")]), ["just me", () => rack(-1), "no turns, no eight ball rules." + (b.solo ? ` best is ${b.solo} shots.` : "")], ["somebody next to me", () => rack(-2), "pass it back and forth."], ["leave", close]]); show();
+  function over(big, small, good) { st = "over"; good ? SFX.win() : SFX.fail(); say(""); ui.menu.hidden = false; ui.h.textContent = big; ui.p.textContent = small; status(1); fill([["run it back", () => net() ? invite(far.u) : rack(foe)], ["somebody else", menu], ["leave", close]]); show(); }
+  function menu(why) {
+    leaveFar(); drop_(); st = "menu"; t = 0; g = null; say(""); status(1); const b = best(), F = NET.room ? NET.all : [], here = F.filter(f => f.hall), out = F.filter(f => !f.hall); ui.menu.hidden = false; ui.h.textContent = "13 break"; ui.p.textContent = SAVE.crime ? "pick somebody. win and they pay you. lose and it's $13 for the table." : "pick somebody. tables are free if you don't touch anything.";
+    ui.p.textContent = typeof why === "string" ? why : ui.p.textContent + (out.length ? ` ${out.map(f => f.name).join(" and ")} ${out.length > 1 ? "are" : "is"} in town, but not in here yet.` : F.length ? "" : " got a friend? pause menu, play with a friend, and both of you walk in here.");
+    fill([...here.map(f => [`play ${f.name}`, () => invite(f.u), f.hall === 2 ? "in the middle of one right now." : "in here too, on their own phone."]), ...WHO.map((q, i) => [q.n, () => rack(i), q.say + (cash(1) ? ` $${q.pay}.` : "") + (+b.won[i] ? ` you're up ${b.won[i]}.` : "")]), ["just me", () => rack(-1), "no turns, no eight ball rules." + (b.solo ? ` best is ${b.solo} shots.` : "")], ["somebody next to me", () => rack(-2), "pass it back and forth."], ["leave", close]]); show();
   }
   function fill(l) { ui.list.textContent = ""; menuI = 0; for (const [n, f, s] of l) { const b = $_("button", "", ""); b.append($_("b", "", n)); if (s) b.append($_("span", "", s)); b.onclick = e => { e.stopPropagation(); if (t > 0.25) { SFX.tick(); f(); } }; ui.list.append(b); } mark(0); t = 0; }
   const mark = d => { const l = [...ui.list.children]; menuI = (menuI + d + l.length) % l.length; l.forEach((b, i) => b.classList.toggle("on", i === menuI)); if (d) l[menuI].scrollIntoView({ block: "nearest" }); };
+
+  // ---------------------------------------------------------------- a friend on their own phone. net.js carries the messages
+  // the balls only ever get worked out from the same numbers, so both phones roll the same shot by themselves. then whoever took it says where everything stopped, and that's what counts.
+  // to each other you're both player 0. s is which game, n is which shot. no money on these, so nobody loses any because their signal quit.
+  let far = null, asked = null, from = null, hall = 0; const HOLD = 60, r4 = v => Math.round(v * 1e4) / 1e4, r6 = v => Math.round(v * 1e6) / 1e6, fine = (l, n, most) => Array.isArray(l) && l.length === n && l.every(v => Number.isFinite(v) && Math.abs(v) <= most);
+  const GONE = 1e6, pack = () => B.flatMap(b => b.in ? [GONE, GONE] : [Math.round(b.x * 1e5), Math.round(b.y * 1e5)]), good = l => fine(l, 32, GONE) && l.every((v, i) => v === GONE || Math.abs(v) <= (i % 2 ? W : L) * 1e5);
+  function setUp(l) { for (const b of B) { const x = l[b.n * 2], y = l[b.n * 2 + 1], gone = x === GONE || y === GONE; Object.assign(b, { vx: 0, vy: 0, wx: 0, wy: 0, wz: 0 }); if (gone) { if (!b.in) Object.assign(b, { in: 1, sink: 0 }); } else Object.assign(b, { x: x / 1e5, y: y / 1e5, in: 0, sink: 0 }); } }
+  const status = v => { if (hall !== v) NET.hall(hall = v); }, tell = (u, o) => { const f = NET.by(u); if (f) NET.tell(f.id, { t: "pool", ...o }); }, keep = o => { o = { ...o, s: far.s }; far.kept.push(o); tell(far.u, o); };      // kept till we hear they got it. if somebody's phone drops, it all gets sent again
+  function leaveFar() { if (far && live() && net()) tell(far.u, { k: "quit", s: far.s }); far = null; } function drop_() { for (const q of [asked, from]) if (q) tell(q.u, { k: "no", s: q.s }); asked = from = null; }
+  function invite(u) {
+    const f = NET.by(u); if (!f || !f.hall) return menu(`${f ? f.name : "they"} left.`); if (f.hall === 2) return menu(`${f.name}'s in the middle of one. give it a minute.`); leaveFar(); drop_();
+    g = null; st = "menu"; asked = { u, s: Math.random().toString(36).slice(2, 10).padEnd(4, "0"), t: 0 }; ui.menu.hidden = false; ui.h.textContent = `asking ${f.name}`; ui.p.textContent = "it's on their screen. if they say yes they rack and you break."; fill([["never mind", menu]]); show(); tell(u, { k: "ask", s: asked.s });
+  }
+  function begin(f, s, B_, turn_) { far = { u: f.u, name: f.name, s, n: 0, done: 0, q: [], kept: [], aim: null, put: false, told: "", at: 0, gone: 0 }; rack(-3, { B: B_, turn: turn_ }); }
+  function yes(f, s) { B = racked(); setUp(pack()); begin(f, s, B, 1); keep({ k: "go", b: pack() }); }
+  // whatever they send gets checked first. it's somebody else's phone
+  function heardFrom(f, q) {
+    const s = q.s, no = k => k !== "no" && k !== "quit" && NET.tell(f.id, { t: "pool", k: k === "ask" ? "no" : "quit", busy: 1, s }); if (typeof s !== "string" || !/^[a-z0-9]{4,12}$/.test(s)) return; if (!on) return no(q.k);
+    if (q.k === "ask") {
+      if (live() || from) return no("ask"); if (asked) { if (asked.u !== f.u) return no("ask"); if (NET.id < f.id) yes(f, s); return; }      // you both asked at once. that's a yes
+      leaveFar(); from = { u: f.u, s }; g = null; st = "menu"; say(""); ui.menu.hidden = false; ui.h.textContent = `${f.name} wants to play`; ui.p.textContent = "you rack, they break. no money on it."; fill([[`play ${f.name}`, () => { const p = NET.by(f.u); if (p) yes(p, s); else menu("they left."); }], ["not right now", menu]]); t = -0.4; SFX.tick(); return show();
+    }
+    if (q.k === "no") { if (asked && asked.u === f.u && asked.s === s) { asked = null; menu(q.busy ? `${f.name}'s in the middle of something.` : `${f.name} said not right now.`); } else if (from && from.u === f.u && from.s === s) { from = null; menu(`${f.name} changed their mind.`); } return; }
+    if (q.k === "go" && asked && asked.u === f.u && asked.s === s) { if (!good(q.b)) return; B = racked(); setUp(q.b); return begin(f, s, B, 0); }
+    if (!far || far.s !== s || far.u !== f.u || far.dead) return no(q.k); if (!live()) return;
+    if (q.k === "quit") { far.dead = 1; return over(`${f.name} left`, "so that's a win, if you want it to be.", true); }
+    if (q.k === "aim") { if (Number.isFinite(q.a) && Number.isFinite(q.p) && fine(q.i, 2, 1) && fine(q.c, 2, L)) far.aim = q; return; }
+    if (q.k === "shot" ? good(q.b) && fine(q.h, 5, 400) && Number.isFinite(q.a) && Number.isFinite(q.v) && fine(q.i, 2, 1) : q.k === "done" && good(q.b) && (q.first === null || Number.isInteger(q.first) && q.first > 0 && q.first < 16) && Array.isArray(q.fell) && q.fell.length < 17 && q.fell.every(n => Number.isInteger(n) && n >= 0 && n < 16)) if (Number.isInteger(q.n) && far.q.length < 60) { far.kept = []; far.q.push(q); }
+  }
+  // somebody showed up, came back, walked in here or left. f is them, if they're still around
+  function seen(f) {
+    if (!on) return; if (f && far && far.u === f.u && live()) { far.name = f.name; far.told = ""; for (const o of far.kept) tell(f.u, o); tell(f.u, { k: "here", s: far.s }); show(); }
+    for (const q of [asked, from]) if (q) { const p = NET.by(q.u); if (!p || !p.hall) { asked = from = null; return menu("they left."); } return; } if (st === "menu") { const i = menuI; menu(); if (i < ui.list.children.length) mark(i); }
+  }
+  function sendShot(v) {
+    const c = ball(0, 0, 0); setUp(pack()); a = r4(a); tip = tip.map(r4); strike(c, a, v, tip[0], tip[1]); shot.hit = [c.vx, c.vy, c.wx, c.wy, c.wz].map(r6); far.n++; keep({ k: "shot", n: far.n, b: pack(), h: shot.hit, a, v: r4(v), i: tip });
+  }
+  function sendDone() { setUp(pack()); far.done = far.n; keep({ k: "done", n: far.n, b: pack(), first: shot.first, fell: shot.fell }); }
+  // what they did, in order. far.off is how far apart the two phones ended up, and it ought to be nothing. usually one thing at a time. if we fell behind, skip the watching and go to where it ended up
+  function follow() {
+    while (live() && far.q.length) {
+      const m = far.q[0], late = far.q.length > 2; if (m.k === "shot" ? m.n <= far.n : m.n <= far.done) { far.q.shift(); continue; }
+      if (m.k === "shot") { if (st !== "theirs") return; far.q.shift(); if (late) continue; far.n = m.n; const l = legalNow(); setUp(m.b); g.hand = false; a = m.a; tip = [...m.i]; pow = 0; shot = { v: clamp(m.v, 0, FAST), was: l, first: null, fell: [], t: 0, hit: m.h, far: 1 }; st = "swing"; t = 0; shots++; show(); return; }
+      if (st !== "theirs" && st !== "wait" && !(shot && shot.far && far.q.length > 1)) return; far.q.shift(); const l = st === "theirs" ? legalNow() : shot.was; if (st === "wait") far.off = Math.max(0, ...B.map((b, i) => b.in ? m.b[i * 2] === GONE ? 0 : 9 : Math.hypot(b.x - m.b[i * 2] / 1e5, b.y - m.b[i * 2 + 1] / 1e5))); far.n = far.done = m.n; setUp(m.b); g.hand = false; shot = { v: 0, was: l, first: m.first, fell: [...new Set(m.fell)], t: 0, a, far: 1 }; settled();
+    }
+  }
+  function online(dt) {
+    if (asked && (asked.t += dt) > 45) return menu("no answer. they might've put the phone down."); if (!net() || !live()) return;
+    const f = NET.by(far.u), gone = !NET.up || !f || performance.now() - f.seen > 9000;
+    if (gone) { if (!far.gone) say(NET.up ? `lost ${far.name}. holding the table a minute.` : "you lost your signal. trying to get it back.", 999); if ((far.gone += dt) > HOLD) { far.dead = 1; return over(`lost ${far.name}`, "somebody's signal quit. it doesn't count.", true); } } else if (far.gone) { far.gone = 0; say(`${far.name}'s back.`); }
+    follow(); if (!live()) return;
+    if (theirs()) { const m = far.aim; if (st === "theirs" && m && m.n === far.n) { const k = 1 - Math.exp(-dt * 12), c = B[0]; far.put = g.hand && !!m.h; a += angDiff(m.a, a) * k; pow += (clamp(m.p, 0, 1) - pow) * k; tip = [...m.i]; if (g.hand) { c.x += (clamp(m.c[0], R - L, L - R) - c.x) * k; c.y += (clamp(m.c[1], R - W, W - R) - c.y) * k; } } }
+    else if ((st === "aim" || st === "place") && performance.now() - far.at > 100) { const o = { k: "aim", n: far.n, a: r4(a), p: r4(pow), i: tip.map(r4), c: [r4(B[0].x), r4(B[0].y)], h: st === "place" ? 1 : 0 }, q = JSON.stringify(o); if (q !== far.told) { far.told = q; far.at = performance.now(); tell(far.u, { ...o, s: far.s }); } }
+  }
 
   // ---------------------------------------------------------------- what's on top of the picture
   const ui = {}, CSS = `
@@ -166,7 +225,7 @@ window.RACK = (() => {
   // slides along whatever's in the way
   function lay(x, y) { const c = B[0]; x = clamp(x, R - L + 0.001, L - R - 0.001); y = clamp(y, R - W + 0.001, W - R - 0.001); for (let i = 0; i < 6 && !free(B, x, y, c); i++) for (const b of B) { if (b === c || b.in) continue; const d = Math.hypot(x - b.x, y - b.y); if (d < 2 * R + 0.001) { const k = (2 * R + 0.0015) / (d || 1); x = b.x + (x - b.x || 0.001) * k; y = b.y + (y - b.y) * k; } } if (free(B, x, y, c)) { c.x = x; c.y = y; } }
   function show() {
-    const play = !!g && st !== "over", me = play && !bot(); ui.top.hidden = !g; ui.pow.hidden = ui.tip.hidden = ui.fine.hidden = ui.look.hidden = !(me && st === "aim"); ui.look.classList.toggle("on", !!eye); ui.set.hidden = !(me && st === "place"); ui.back.hidden = st === "over" || st === "menu"; ui.view.hidden = !play; ui.back.textContent = "quit"; if (!g) return void (ui.how.textContent = "");
+    const play = !!g && st !== "over", me = play && !bot() && !theirs(); ui.top.hidden = !g; ui.pow.hidden = ui.tip.hidden = ui.fine.hidden = ui.look.hidden = !(me && st === "aim"); ui.look.classList.toggle("on", !!eye); ui.set.hidden = !(me && st === "place"); ui.back.hidden = st === "over" || st === "menu"; ui.view.hidden = !play; ui.back.textContent = "quit"; if (!g) return void (ui.how.textContent = "");
     const p = pad.on; ui.how.textContent = !me ? "" : st === "place" ? p ? "left stick moves it. a sets it down" : "drag it, or arrows. space sets it down" : st !== "aim" ? "" : p ? eye ? "right stick looks around. x puts it back\nleft stick and d-pad still aim" : "left stick aims, d-pad left and right is a hair\nhold rt, let go to shoot. right stick is spin\nx looks around, y is the view, b quits" : eye ? "drag or arrows to look around. c puts it back\ncomma and period still aim" : "drag or arrows to aim. comma and period is a hair\npull the cue back, or hold space and let go\ni j k l is spin. c looks around, v is the view, esc quits";
     ui.b.hidden = alone(); [ui.a, ui.b].forEach((e, w) => { const k = g.mine[w], P = e.lastChild; e.classList.toggle("on", g.turn === w && !alone()); e.firstChild.textContent = alone() ? shots === 1 ? "1 shot" : `${shots} shots` : name(w); P.textContent = ""; const l = alone() ? B.filter(b => b.n).map(b => b.n) : k === null ? [] : B.filter(b => kind(b.n) === k).map(b => b.n).concat(left(B, k) ? [] : [8]); if (!l.length) P.textContent = g.broke ? "nobody's got a side yet" : g.turn === w ? "breaking" : "waiting"; for (const n of l) { const i = $_("i", "", n); i.style.setProperty("--c", hue(n)); if (n > 8) i.classList.add("s"); if (B[n].in) i.classList.add("x"); P.append(i); } });
   }
@@ -224,10 +283,10 @@ window.RACK = (() => {
   // how steep the cue has to be to clear the rail behind it. the camera goes up with it, so it's never between you and the shot
   const rise = a => { const c = B[0], C = Math.cos(a), S = Math.sin(a), d = Math.max(R, Math.min(C ? (Math.sign(C) * c.x + L) / Math.abs(C) : 9, S ? (Math.sign(S) * c.y + W) / Math.abs(S) : 9)); return Math.min(0.65, Math.max(0.085, 0.018 / d, 0.034 / (d + 0.052))); };
   function look(dt) {
-    const e = $("gl"), w = (e.clientWidth || innerWidth) / (e.clientHeight || innerHeight), up_ = w < 1, c = B[0], over_ = top || st === "place", how = over_ ? 1 : eye ? 2 : 0; let P, T, U = [0, 1, 0], f;
+    const e = $("gl"), w = (e.clientWidth || innerWidth) / (e.clientHeight || innerHeight), up_ = w < 1, c = B[0], over_ = top || st === "place" || st === "theirs" && far.put, how = over_ ? 1 : eye ? 2 : 0; let P, T, U = [0, 1, 0], f;
     if (st === "menu") { const q = 0.6 + Math.sin(U_.t * 0.1) * 0.25; P = [Math.cos(q + 2.6) * 2.5, 1.62, Math.sin(q + 2.6) * 1.9]; T = up_ ? [0, 0.35, 0] : [-0.45, 0.72, 0.5]; f = up_ ? 62 : 45; }
     else if (over_) { const S = 1.17, K = 0.68; f = 32; const h = Math.tan(f * Math.PI / 360), room = up_ ? 0.72 : 0.8, d = up_ ? Math.max(S / (h * room), K / (h * w * 0.79)) : Math.max(K / (h * room), S / (h * (w - 0.36))); P = [0, H + d, 0]; T = [0, H, 0]; U = up_ ? [1, 0, 0] : [0, 0, -1]; P[2] = T[2] = up_ ? h * w * d * 0.18 : -0.02 * d; }
-    else if (st === "roll" || st === "over") { const q = shot ? shot.a : a, d = up_ ? 2.5 : 1.75; P = [-Math.cos(q) * d, H + (up_ ? 1.75 : 1.02), -Math.sin(q) * d]; T = [0, H - 0.05, 0]; f = up_ ? 58 : 44; }
+    else if (st === "roll" || st === "wait" || st === "over") { const q = shot ? shot.a : a, d = up_ ? 2.5 : 1.75; P = [-Math.cos(q) * d, H + (up_ ? 1.75 : 1.02), -Math.sin(q) * d]; T = [0, H - 0.05, 0]; f = up_ ? 58 : 44; }
     else { const w_ = eye ? eye.a : a, ahead_ = eye ? 0.25 : 0.55, C = Math.cos(w_), S = Math.sin(w_), k = Math.max(up_ ? 0.57 : 0.475, rise(a) + 0.34), s = eye ? clamp(k + eye.up, 0.16, 2.4) : k, far = up_ ? 1.17 : 0.86, d = far / Math.hypot(1, s); P = [c.x - C * d, H + d * s, c.y - S * d]; T = [c.x + C * ahead_, H - 0.04, c.y + S * ahead_]; f = up_ ? 58 : 44; }
     // when you're lining it up the camera has to stay glued to your thumb. everywhere else it takes its time
     const glued = st === "aim" && !over_ && view && view.st === "aim" && view.over === how && (view.k = Math.min(1, view.k + dt * 1.6)) === 1, k = !view ? 1 : glued ? 1 : 1 - Math.exp(-dt * (st === "aim" ? 5 + (view.st === "aim" ? view.k * 26 : 0) : 4.2)); view = view || { P: [...P], T: [...T], U: [...U], f, k: 0 }; if (view.st !== st || view.over !== how) view.k = 0; view.st = st; view.over = how; for (let i = 0; i < 3; i++) { view.P[i] += (P[i] - view.P[i]) * k; view.T[i] += (T[i] - view.T[i]) * k; view.U[i] += (U[i] - view.U[i]) * k; } view.f += (f - view.f) * k;
@@ -238,9 +297,9 @@ window.RACK = (() => {
     for (const b of B) { const m = balls[b.n]; if (b.in && !b.sink) { m.visible = false; } else { m.visible = true; let y = H + R; if (b.sink) { b.sink += dt; const k = Math.min(1, b.sink * 9); b.x += (b.p.x - b.x) * k * 0.5; b.y += (b.p.y - b.y) * k * 0.5; y -= b.sink * b.sink * 5; if (b.sink > 0.22) b.sink = 0; } m.position.set(b.x, y, b.y); }
       const s = Math.hypot(b.vx, b.vy) || b.wz ? Math.hypot(b.wx, b.wy, b.wz) : 0; if (s > 0.01) { v4.set(b.wx, -b.wz, b.wy).divideScalar(s); q4.setFromAxisAngle(v4, -s * dt); m.quaternion.premultiply(q4); }
       const o = b.in ? 0 : 1; m4.makeScale(o, o, o).setPosition(b.x * 1.012, H + 0.0012, b.y * 1.03); shade.setMatrixAt(b.n, m4); } shade.instanceMatrix.needsUpdate = true;
-    const c = B[0], me = st === "aim", cue = me || st === "swing" || st === "line"; stick.visible = cue; for (const q of guide) q.visible = false; ghost.visible = false; ring.visible = st === "place"; if (st === "place") { ring.position.x = c.x; ring.position.z = c.y; ring.scale.setScalar(1 + Math.sin(U_.t * 5) * 0.09); }
+    const c = B[0], me = st === "aim", put_ = st === "theirs" && far.put, watch = st === "line" || st === "theirs" && !put_, cue = me || st === "swing" || watch; stick.visible = cue; for (const q of guide) q.visible = false; ghost.visible = false; ring.visible = st === "place" || put_; if (ring.visible) { ring.position.x = c.x; ring.position.z = c.y; ring.scale.setScalar(1 + Math.sin(U_.t * 5) * 0.09); }
     if (cue) { const d = R + 0.012 + (st === "swing" ? shot.v / FAST * 0.24 * (1 - Math.min(1, t / 0.09)) - 0.012 : st === "line" ? 0.05 + Math.sin(t * 5) * 0.03 : pow * 0.24), C = Math.cos(a), S = Math.sin(a), e = rise(a), sx = tip[0] * R * 0.5, sy = tip[1] * R * 0.5; stick.position.set(c.x - C * d - S * -sx, H + R + sy + d * e, c.y - S * d + C * -sx); stick.rotation.set(0, 0, 0); stick.lookAt(stick.position.x - C, stick.position.y + e, stick.position.z - S); }
-    if (me || st === "line") {
+    if (me || watch) {
       const h = ahead(B, c.x, c.y, a), put = (i, x, y, ang, len, w) => { const q = guide[i]; q.visible = len > 0.004; q.position.x = x; q.position.z = y; q.rotation.y = -ang; q.scale.set(len, 1, w); }, C = Math.cos(a), S = Math.sin(a), w = top ? 0.0055 : 0.004; put(0, c.x + C * R, c.y + S * R, a, h.t - 2 * R, w); ghost.visible = true; ghost.position.x = h.x; ghost.position.z = h.y; const bad = me && h.b && !legalNow().includes(h.b.n); ghost.material.color.set(bad ? 0xff4a3c : 0xffffff);
       if (h.b) { const n = Math.atan2(h.b.y - h.y, h.b.x - h.x), k = Math.cos(a - n), side = Math.sin(a - n); if (!bad) put(1, h.b.x + Math.cos(n) * R, h.b.y + Math.sin(n) * R, n, 0.08 + 0.3 * k, w * 1.2); if (Math.abs(side) > 0.05) put(2, h.x, h.y, n + (side > 0 ? Q2 : -Q2), 0.05 + 0.18 * Math.abs(side), w); }
     }
@@ -254,7 +313,7 @@ window.RACK = (() => {
   let turnT = 0, spinKeys = {}; const TURN = { Comma: -0.0012, Period: 0.0012, PadLeft: -0.0012, PadRight: 0.0012 }, SPINK = { KeyJ: [-1, 0], KeyL: [1, 0], KeyI: [0, 1], KeyK: [0, -1] }; addEventListener("keyup", e => { delete spinKeys[e.code]; });
   function frame(dt) {
     t += dt; U_.t += dt; if (lineT > 0 && (lineT -= dt) <= 0) ui.say.classList.remove("on"); if ((talkT -= dt) < 0) { talkT = 2.4; SFX.crowd(player.x, player.y, 0.12); } const p = pad.on; if (p !== was.pad) { was.pad = p; show(); }
-    if (S.dead || S.busted) return close();
+    if (S.dead || S.busted) return close(); online(dt);
     if (st === "menu" || st === "over") { const d = Math.abs(pad.y) > 0.5 ? Math.sign(pad.y) : 0; if (d !== stickD) { stickD = d; if (d) mark(d); } }
     else if (st === "place") {
       const r = V3(1, 0, 0).applyQuaternion(cam.quaternion), u = V3(0, 1, 0).applyQuaternion(cam.quaternion), sx = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + (p ? pad.x : 0), sy = (keys.up ? 1 : 0) - (keys.down ? 1 : 0) - (p ? pad.y : 0), k = dt * (keys.run ? 0.12 : 0.55); if (sx || sy) lay(B[0].x + (r.x * sx + u.x * sy) * k, B[0].y + (r.z * sx + u.z * sy) * k); if (!btn()) armed = true; else if (armed && t > 0.3) down();
@@ -266,18 +325,18 @@ window.RACK = (() => {
     } else if (st === "think") {
       const end = performance.now() + 5; while (!plan && performance.now() < end) { const r = brain.next(); if (r.done) plan = r.value; } if (plan && t > 0.7) { if (g.hand && plan.x !== undefined) { B[0].x = plan.x; B[0].y = plan.y; } g.hand = false; st = "line"; t = 0; turn.a = a; }
     } else if (st === "line") { const k = Math.min(1, t / 0.8), e = k * k * (3 - 2 * k); a = turn.a + angDiff(plan.a, turn.a) * e; if (t > 1.25) { a = plan.a; shoot(plan.v); } }
-    else if (st === "swing") { if (t > 0.09) { shot.a = a; click(g && !g.broke ? "rack" : "cue", shot.v); buzz(12); strike(B[0], a, shot.v, tip[0], tip[1]); st = "roll"; acc = 0; t = 0; show(); } }
-    else if (st === "roll") { acc += dt * (t > 6 ? 2.2 : 1); let go = true; while (acc > DT && go) { acc -= DT; go = tick(B, heard); } if (!go && !B.some(b => b.sink)) settled(); }      // long rolls get hurried along
+    else if (st === "swing") { if (t > 0.09) { shot.a = a; click(g && !g.broke ? "rack" : "cue", shot.v); if (!shot.far) buzz(12); if (shot.hit) [B[0].vx, B[0].vy, B[0].wx, B[0].wy, B[0].wz] = shot.hit; else strike(B[0], a, shot.v, tip[0], tip[1]); st = "roll"; acc = 0; t = 0; show(); } }
+    else if (st === "roll") { acc += dt * (t > 6 ? 2.2 : 1); let go = true; while (acc > DT && go) { acc -= DT; go = tick(B, heard); } if (!go && !B.some(b => b.sink)) { if (shot.far) st = "wait"; else settled(); } }      // long rolls get hurried along
     if (!on) return; ui.bar.style.height = pow * 100 + "%"; ui.fine.firstChild.style.backgroundPositionX = `${a / 0.00028 % 14}px`; ui.stick.style.transform = `translateY(${pow * 72}%)`; ui.dot.style.transform = `translate(${tip[0] * 27}px, ${-tip[1] * 27}px)`; look(dt); draw(dt); SFX.update(dt);
   }
   function key(c) {
-    if (st === "menu" || st === "over") { if (/^(ArrowUp|KeyW|ArrowLeft|KeyA|PadUp|PadLeft)$/.test(c)) return mark(-1); if (/^(ArrowDown|KeyS|ArrowRight|KeyD|PadDown|PadRight)$/.test(c)) return mark(1); if (/^(Enter|Space|PadA)$/.test(c)) return ui.list.children[menuI].click(); if (/^(Escape|KeyP|KeyE|PadB|PadMenu)$/.test(c)) return st === "over" ? menu() : close(); return; }
+    if (st === "menu" || st === "over") { if (/^(ArrowUp|KeyW|ArrowLeft|KeyA|PadUp|PadLeft)$/.test(c)) return mark(-1); if (/^(ArrowDown|KeyS|ArrowRight|KeyD|PadDown|PadRight)$/.test(c)) return mark(1); if (/^(Enter|Space|PadA)$/.test(c)) return ui.list.children[menuI].click(); if (/^(Escape|KeyP|KeyE|PadB|PadMenu)$/.test(c)) return st === "over" || asked || from ? menu() : close(); return; }
     if (SPINK[c]) { spinKeys[c] = 1; return; } if (st === "aim" && TURN[c]) return void (a += TURN[c]); if (st === "aim" && (c === "KeyC" || c === "PadX")) return peek(!eye); if (c === "KeyV" || c === "PadY" || c === "PadDown") return flip(); if (/^(Escape|KeyP|PadB|PadMenu)$/.test(c)) { if (st === "aim" && (pow > 0 || hold)) { pow = 0; armed = false; hold = null; return; } if (eye) return peek(false); return menu(); }      // changed your mind
   }
   let S = GAME.S;
   function open() {
     if (on) return; on = true; was = { pad: null, env: env.cine }; if (!scene) { page(); build(); } if (document.activeElement) document.activeElement.blur(); player.vx = player.vy = 0; $("hud").hidden = true; ui.box.hidden = false; $("b-full").style.visibility = "hidden"; view = null; spinKeys = {}; HUD.fade(); B = racked(); menu();
   }
-  function close() { if (!on) return; if (g && st !== "over") COUNT.game("pool", "quit"); on = false; g = null; hold = null; ui.box.hidden = true; $("hud").hidden = false; $("b-full").style.visibility = ""; if (rt) { rt.dispose(); rt = null; } GLIDE.go(); HUD.fade(); HUD.dirty(); }
-  return { open, close, frame, key, rack, menu, racked, tick, run, strike, judge, legal, think, ahead, copy, ball, WHO, L, W, R, POCKETS, FAST, shoot, get on() { return on; }, get st() { return st; }, get B() { return B; }, set B(v) { B = v; }, get g() { return g; }, get a() { return a; }, set a(v) { a = v; }, get pow() { return pow; }, get tip() { return tip; }, get top() { return top; }, get eye() { return eye; }, rise, spot, ui, get cam() { return cam; }, get scene() { return scene; } };
+  function close() { if (!on) return; if (g && st !== "over") COUNT.game("pool", "quit"); leaveFar(); drop_(); status(0); on = false; g = null; hold = null; ui.box.hidden = true; $("hud").hidden = false; $("b-full").style.visibility = ""; if (rt) { rt.dispose(); rt = null; } GLIDE.go(); HUD.fade(); HUD.dirty(); }
+  return { open, close, frame, key, rack, menu, heard: heardFrom, seen, invite, get far() { return far; }, racked, tick, run, strike, judge, legal, think, ahead, copy, ball, WHO, L, W, R, POCKETS, FAST, shoot, get on() { return on; }, get st() { return st; }, get B() { return B; }, set B(v) { B = v; }, get g() { return g; }, get a() { return a; }, set a(v) { a = v; }, get pow() { return pow; }, get tip() { return tip; }, get top() { return top; }, get eye() { return eye; }, rise, spot, ui, get cam() { return cam; }, get scene() { return scene; } };
 })();

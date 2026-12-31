@@ -94,5 +94,7 @@ const POOL = (() => {
     if (got || GAME.S.state !== "play" || DEMO.on || STRESS.on) return; got = 1; const s = document.createElement("script"); s.src = "rack.js"; s.onerror = () => { s.remove(); setTimeout(() => { got = 0; }, 20000); }; document.head.append(s);
   });
   hooks.ready.push(() => { GAME.places.push({ kind: "pool", n: NAME, ...DOOR, z: groundAt(DOOR.x, DOOR.y, 0).z, r: 7, go }); });
-  return { NAME, C, DOOR, at, build, place, raise, shapes, under, frame: dt => R().frame(dt), key: (c, e) => R().key(c, e), get on() { return live(); } };
+  // friends in here with you (net.js). if the table never got downloaded, nobody's home
+  const heard = (f, q) => { if (R()) R().heard(f, q); else if (q.k === "ask") NET.tell(f.id, { t: "pool", k: "no", busy: 1, s: q.s }); }, seen = f => { if (live()) R().seen(f); };
+  return { heard, seen, NAME, C, DOOR, at, build, place, raise, shapes, under, frame: dt => R().frame(dt), key: (c, e) => R().key(c, e), get on() { return live(); } };
 })();

@@ -1049,6 +1049,10 @@ walk up to the door and you're in. eight ball, bar rules: the break doesn't pick
 
 the balls are real enough: they slide till they roll, so low comes back and high follows, and side spin matters off a rail. nobody cheats. the other guy tries every shot in its head with the same table you've got, and then `shake` in `WHO` is how bad its hands are.
 
+you can play somebody on their own phone too. get in the same town (pause menu, play with a friend), both walk in, and tap their name. they get asked, they rack, whoever asked breaks. you see them line it up, and everything they hit. no money on it, so a dead phone doesn't cost anybody. if somebody's signal drops the table waits a minute for them, and they catch up when they're back.
+
+how it works: each phone rolls every shot by itself from the same numbers, so don't put anything in `tick` that browsers don't agree on (`Math.hypot`, sines). then whoever shot says where it all stopped, and that's what counts. it's `follow` and the stuff around it in rack.js, the messages are `t: "pool"`, and the server only passes them along. `node tools/poolfriends.js` plays two phones against each other on a good connection and a slow one, about two minutes.
+
 nothing in the top part of `rack.js` knows about the screen, so `node tools/poolcheck.js` can play games by itself. it does the door, the money, touch, keyboard and controller too. about a minute.
 
 ## ambulances and fire trucks
