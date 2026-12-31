@@ -13,9 +13,9 @@ const MONICA = (() => {
     return t.split("|").filter(p => !clips || !p.includes("{st}") || clips[`${M}: on ${st}.`]).map(p => p.trim().replace(/\{(\w+)\}/g, (_, k) => is[k]));
   }
   // no recording for it, and you still get the captions
-  let clips = null, turn = 0, more = {}, pick = () => null; const load = () => GAME.S.state === "load" ? setTimeout(load, 300) : fetch("voices/list.json").then(r => r.ok ? r.json() : null).then(l => { clips = l && Object.assign(l, more); }, () => {}); load();      // nobody needs it before the title's up
-  // holidays.js shows up later with more recordings, and something to ask before the regular calls
-  const learn = (l, f) => { more = l; pick = f; if (clips) Object.assign(clips, l); };
+  let clips = null, turn = 0, more = {}, asks = []; const load = () => GAME.S.state === "load" ? setTimeout(load, 300) : fetch("voices/list.json").then(r => r.ok ? r.json() : null).then(l => { clips = l && Object.assign(l, more); }, () => {}); load();      // nobody needs it before the title's up
+  // holidays.js and showtalk.js show up later with more recordings, and something to ask before the regular calls
+  const learn = (l, f) => { Object.assign(more, l); asks.push(f); if (clips) Object.assign(clips, l); }, pick = () => { for (const f of asks) { const c = f(); if (c) return c; } return null; };
   function speak(who, parts) {
     const files = clips && SFX.on ? parts.map(p => clips[`${who}: ${p}`]) : [null], me = ++turn; if (!files.every(Boolean)) return; talking = true;
     SFX.speak(files.map(f => "voices/" + f), who === C).then(d => { if (me !== turn) return; talking = false; if (d) { gap = d + (q.length ? 0.4 : 1.4); HUD.scanTime(d); } });
