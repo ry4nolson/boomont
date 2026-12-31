@@ -32,8 +32,9 @@ const SHOWTALK = window.SHOWTALK = (() => {
     const s = show(); if (!s) return; gap--; moan--; if (s.on && !was) { began = 0; ended = 0; } if (s.on) began++; if (was && !s.on) ended = 1; else if (ended) ended++; was = s.on;
     if (!clear()) return; const foot = car === player, busy = MONICA.busy || gap > 0; if (!foot) drove++;
     // these can't wait, they're only true for a bit
-    if (s.on) { if (began < 30 && once("go", true)) return; if (s.finale && once("flares", true)) return; if (began > 75 && !s.finale && !busy) once("noise"); return; }
-    if (ended && ended < 90 && once("over", true)) return; if (s.left > 35 && s.left < 70 && once("minute", true)) return; if (s.left > 480 && s.left < 690 && once("ten", true)) return; if (busy) return;
+    // the show's a minute, so they come quick. `room` is six seconds since the last one, so they don't talk over each other
+    const room = gap <= 14; if (s.on) { if (began < 12 && once("go", true)) return; if (s.finale && room && once("flares", true)) return; if (began > 18 && !s.finale && room) once("noise", true); return; }
+    if (ended && ended < 90 && room && once("over", true)) return; if (s.left > 35 && s.left < 70 && once("minute", true)) return; if (s.left > 480 && s.left < 690 && once("ten", true)) return; if (busy) return;
     if (ended > 150 && ended < 900 && s.strays && once("rest")) return;
     if (foot || s.left > 0 && s.left < 120) return;
     if (s.left > 900 && s.left < 64800) { if (drove > 80 && once("tonight")) return; if (drove > 420 && s.left < 14400 && once("early")) return; }
