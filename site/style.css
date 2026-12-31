@@ -85,6 +85,11 @@ figcaption { padding: 9px 0 0; font-size: 22px; line-height: 1.2; }
 dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 28px 40px; margin: 34px 0; }
 dt { font-size: 32px; line-height: 1.1; margin-bottom: 6px; }
 
+/* the controller, drawn by tools/padpic.js. phones get it bare with a list under it, the words on the big one would be too small */
+.pad { margin-top: 30px; padding-right: var(--pad); } .pad svg { display: block; width: 100%; height: auto; max-width: 1240px; } .padwide { display: none !important; } .padbare { max-width: 460px !important; }
+.padlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); gap: 16px 28px; margin-top: 28px; } .padlist li { line-height: 1.3; } .padlist b { display: block; font: italic 800 27px/1.05 "Barlow Condensed", "Arial Narrow", sans-serif; }
+@media (min-width: 1000px) { .padwide { display: block !important; } .padbare, .padlist { display: none !important; } }
+
 .last { padding-bottom: clamp(72px, 10vw, 140px); }
 .last .go { margin-top: 30px; }
 
