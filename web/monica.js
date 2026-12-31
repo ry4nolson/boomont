@@ -13,7 +13,9 @@ const MONICA = (() => {
     return t.split("|").filter(p => !clips || !p.includes("{st}") || clips[`${M}: on ${st}.`]).map(p => p.trim().replace(/\{(\w+)\}/g, (_, k) => is[k]));
   }
   // no recording for it, and you still get the captions
-  let clips = null, turn = 0; fetch("voices/list.json").then(r => r.ok ? r.json() : null).then(l => { clips = l; }, () => {});
+  let clips = null, turn = 0, more = {}, pick = () => null; const load = () => GAME.S.state === "load" ? setTimeout(load, 300) : fetch("voices/list.json").then(r => r.ok ? r.json() : null).then(l => { clips = l && Object.assign(l, more); }, () => {}); load();      // nobody needs it before the title's up
+  // holidays.js shows up later with more recordings, and something to ask before the regular calls
+  const learn = (l, f) => { more = l; pick = f; if (clips) Object.assign(clips, l); };
   function speak(who, parts) {
     const files = clips && SFX.on ? parts.map(p => clips[`${who}: ${p}`]) : [null], me = ++turn; if (!files.every(Boolean)) return; talking = true;
     SFX.speak(files.map(f => "voices/" + f), who === C).then(d => { if (me !== turn) return; talking = false; if (d) { gap = d + (q.length ? 0.4 : 1.4); HUD.scanTime(d); } });
@@ -29,11 +31,11 @@ const MONICA = (() => {
     if (was && !on && !stars && !q.fromChase && !S.dead && !S.busted && cool < 0) hush(); if (on && !was) wait = Math.min(wait, 2.5); was = on;
     if (on && !stars) {
       const sp = Math.hypot(car.vx, car.vy); fastT = sp > 42 ? fastT + dt : 0; if (cool < 0 && !q.length && gap <= 0) { if (hit) { cool = 75; hit = 0; say([...any(WRECK), ...son("wreck")]); wait = 16; } else if (fastT > 3) { cool = 60; say([...any(FAST), ...son("fast")]); wait = 16; } }
-      if (!q.length && gap <= 0 && (wait -= dt) < 0) { wait = 9 + Math.random() * 12; say(env.rain > 0.5 && Math.random() < 0.35 ? any(RAIN) : (env.hour > 21 || env.hour < 5) && Math.random() < 0.2 ? any(NIGHT) : next()); }
+      if (!q.length && gap <= 0 && (wait -= dt) < 0) { wait = 9 + Math.random() * 12; say(pick() || (env.rain > 0.5 && Math.random() < 0.35 ? any(RAIN) : (env.hour > 21 || env.hour < 5) && Math.random() < 0.2 ? any(NIGHT) : next())); }
     }
     if (gap > 0) { gap -= dt; if (talking && gap < 0.6) gap = 0.6; if (gap <= 0) HUD.scan(null); }
     if (gap <= 0 && q.length) { const [who, raw] = q.shift(), parts = fill(raw), t = parts.join(" "); gap = 1.5 + t.length * 0.055; HUD.scan(who, t, gap - 0.6); SFX.squelch(); speak(who, parts); }
   }
   hooks.step.push(step); GAME.on.crash.push(n => { if (n > 13) hit = 4; }); GAME.on.death.push(how => { cool = 8; stars = 0; say(how === "busted" ? [...any(GOT), ...son("got")] : any(DOWN), true); });
-  return { say, hush, CALLS, son, get queue() { return q; } };
+  return { say, hush, learn, CALLS, son, get queue() { return q; }, get busy() { return q.length > 0 || gap > 0; } };
 })();
