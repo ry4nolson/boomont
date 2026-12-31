@@ -262,7 +262,7 @@ const GAME = (() => {
         const av = a.vx * nx + a.vy * ny, bv = b.vx * nx + b.vy * ny, rel = av - bv; if (rel <= 0.2) continue; if (rolls(b)) { if (rel < 1.2 && a !== car) { a.vx *= 0.8; a.vy *= 0.8; continue; } loosen(b); } if (b.parked) b.parked = null;
         const J = rel * 1.28 / t; a.vx -= nx * J * mb; a.vy -= ny * J * mb; b.vx += nx * J * ma; b.vy += ny * J * ma; const sa = (cx - a.x) * ny - (cy - a.y) * nx, sb = (cx - b.x) * ny - (cy - b.y) * nx; a.av -= clamp(sa * rel * 0.06 * mb / t, -2.4, 2.4); b.av += clamp(sb * rel * 0.09 * ma / t, -3, 3);
         if (b !== car && !(a.cop && b.cop)) { if (a.vx * nx + a.vy * ny > 0 || a === car) bump(a, b, nx, ny, rel, cx, cy); } if (a !== car && b === car) bump(b, a, -nx, -ny, rel, cx, cy);
-        if (a === car || b === car) { const o = a === car ? b : a; if (o.driver) fire("bump", o, rel, (a === car ? av : -bv) > rel * 0.4); }      // rage.js wants to know
+        if (a === car || b === car) { const o = a === car ? b : a; if (o.driver) fire("bump", o, rel, (a === car ? av : -bv) > rel * 0.4); }
         if (rel > 4) a.knock = b.knock = clamp(rel * 0.04, 0.3, 0.6);
         if (rel > 3) {
           sparks(cx, cy, a.z + 0.6, Math.min(16, rel)); SFX.crash(cx, cy, rel); const mine = a === car || b === car, by_ = mine ? player : null; hurtCar(a, dent((rel - 2.5) * 1.9 * mb / t) * (a === car && b.cop ? 0.5 : 1), b === car ? player : null, cx, cy); hurtCar(b, dent((rel - 2.5) * 2.4 * ma / t) * (b === car && a.cop ? 0.5 : 1), by_, cx, cy); if (a.spec.bike) RIDERS.spill(a, rel); if (b.spec.bike) RIDERS.spill(b, a === car && !a.spec.bike ? rel * 1.6 : rel);
@@ -312,7 +312,7 @@ const GAME = (() => {
       const sp = Math.hypot(v.vx, v.vy); if (sp < 2.2) continue; const [fx, fy] = fwd(v.a);
       const lane = (rolls(v) || v.away || v.trip) && !v.panic, mean = lane && (v.call || v.nuts === "gta"), see = lane && !mean ? sp * 0.45 : 0;
       for (const p of NPC.near(v.x, v.y, 5 + see)) { if (!p.isPed || p.down || p.hidden || p.aboard || p.climb && p.climb.v === v || Math.abs((p.z || 0) - v.z) > 1.8 || (v.cop && p.cop)) continue; const dx = p.x - v.x, dy = p.y - v.y, ahead = dx * fx + dy * fy; if (ahead > v.len / 2 + 0.25 + (p === player ? 0 : see) || ahead < -v.len / 2 - 0.25 || Math.abs(dx * -fy + dy * fx) > v.wid / 2 + 0.2) continue;
-        // a siren, or an actual gta player. they don't even slow down. missions and your own people get missed
+        // a siren or a gta player. missions and your own people get missed
         if (mean && p !== player) { if (p.mission || p.gig || p.rig || p.crew) { const k = Math.sign(dx * -fy + dy * fx) || 1; p.spook = 2; p.fx = -fy * k; p.fy = fx * k; continue; } ram(p, v, Math.max(40, sp * 5.2)); continue; }
         if (lane && p !== player) { if (p.walk || p.job === "shop") { const k = Math.sign(dx * -fy + dy * fx) || 1; p.flee = 0.5; p.fx = -fy * k; p.fy = fx * k; } continue; }      // regular traffic doesn't run people over. they jump back
         if (v.ex && p !== player) continue;      // the ex only has eyes for you

@@ -135,7 +135,7 @@ pub fn maneuver(a: usize, dt: f64) {
             f.dud = 0; f.g = m.g; f.w = WHEEL[m.w]; f.go = m.go; f.far = 0.0; r.sig = sign(m.g * f.w); f.wait = 0.12 + (f.w - r.wheel).abs() / 2.4; return; // turn the wheel, then go
         }
     }
-    let (r, b) = (ride(a), body(a)); let left = f.go - f.far; let top = 3.2f64.min((2.0 * 3.0 * left.max(0.02)).sqrt()); r.v = top.min(r.v + 2.6 * dt); let step = left.min(r.v * dt); let p = roll(len(a), [b.x, b.y, r.a], r.wheel, f.g * step);
+    let (r, b) = (ride(a), body(a)); let left = f.go - f.far; let top = 3.2f64.min(len(a) * 1.3).min((2.0 * 3.0 * left.max(0.02)).sqrt()); r.v = top.min(r.v + 2.6 * dt); let step = left.min(r.v * dt); let p = roll(len(a), [b.x, b.y, r.a], r.wheel, f.g * step);
     if left < 0.005 || unsafe { blocked(a, p[0], p[1], p[2]) } != 0 { if f.far < 0.1 { let w = WHEEL.iter().position(|w| *w == f.w).unwrap_or(2); f.no = Some(f.no.unwrap_or(0) | bit(f.g, w)); } let t = 0.2 + (1.0 - r.temper) * 0.3; halt(&mut f, t); return; } // somebody pulled up while we were rolling
     r.vx = (p[0] - b.x) / dt; r.vy = (p[1] - b.y) / dt; r.av = (p[2] - r.a) / dt; b.x = p[0]; b.y = p[1]; r.a = p[2]; b.z += (unsafe { ground(b.x, b.y, b.z) } - b.z) * (dt * 12.0).min(1.0); f.far += step; if f.far > 0.5 { f.no = None; } if f.go - f.far < 0.01 { let t = 0.15 + (1.0 - r.temper) * 0.25; halt(&mut f, t); }
 }
