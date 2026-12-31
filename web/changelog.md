@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- getting hit by a car looks like getting hit by a car. people go up the hood, off the front or down the road, and if it wasn't that bad they get up and run. you too: no more slowly laying down next to the ambulance that killed you.
 - queen mary's is open, a pub at the top of 11th hour, north of i-10. get lunch, mind the moat, and there's a pool cue stuck in a rock out front. pull it out and you're king.
 - motorcycle crashes look like crashes. people flip over the bars, bounce off the car, slide down the road and get back up. you too. they used to jog off in mid air, and their helmet disappeared.
 - your ex wants to help. finish one job, and on the next one with a drive in it they might call. say yes and it's a coin flip: on a good day they get you halfway there, on a bad day they try to run you over. don't pick up if you don't want to, or block them in the menu.

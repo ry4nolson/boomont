@@ -78,7 +78,7 @@ const DIGGER = (() => {
       }
       for (const o of NPC.near(b.x, b.y, R + 6)) {
         if (o === v || o === GAME.player || o.hidden || o.gone || (o.z || 0) > b.z1 || (o.z || 0) + (o.isPed ? 1.7 : o.ht) < b.z0) continue;
-        if (o.isPed) { if (o.down || !(o.whack < now || !o.whack) || !BUMP.round(o.x, o.y, 0.3, b)) continue; const [vx, vy] = speed(v, o.x, o.y), sp = Math.hypot(vx, vy); if (sp < 2.2) continue; o.whack = now + 400; GAME.hurt(o, sp * 5.2, vx, vy, GAME.player); SFX.thud(o.x, o.y); if (!o.down) { o.x += vx * 0.09; o.y += vy * 0.09; } continue; }
+        if (o.isPed) { if (o.down || !(o.whack < now || !o.whack) || !BUMP.round(o.x, o.y, 0.3, b)) continue; const [vx, vy] = speed(v, o.x, o.y), sp = Math.hypot(vx, vy); if (sp < 2.2) continue; o.whack = now + 400; GAME.ram(o, { vx, vy }, sp * 5.2, GAME.player); if (!o.down) { o.x += vx * 0.09; o.y += vy * 0.09; } continue; }
         const h = BUMP.over(b, BUMP.carBox(o)); if (!h) continue; const [nx, ny, pen, cx, cy] = h, [vx, vy] = speed(v, cx, cy), rel = (vx - o.vx) * nx + (vy - o.vy) * ny, K = KIND[v.type].s; if (rel < 0.3 && pen < 0.05) continue;
         if (o.away) { if (rel > 1 && NET.fresh(o, rel)) NET.hit(o, nx * rel * 0.8, ny * rel * 0.8, clamp(((cx - o.x) * ny - (cy - o.y) * nx) * rel * 0.09, -2.4, 2.4), rel, cx - o.x, cy - o.y); continue; }
         // the machine doesn't budge. whatever it is, it goes. a heavy one goes less
