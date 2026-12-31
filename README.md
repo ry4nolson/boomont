@@ -68,6 +68,8 @@ a browser keeps saves apart by address, so a new address would start everybody a
 
 https://boomont.com (boomont.netlify.app still works too). `site/` is the page about the game, plain html and css, no build step. it's separate from the game: the game is `web/` on cloudflare, the site is `site/` on netlify, set up in `netlify.toml`. netlify only rebuilds when something in `site/` changes. the game's address is in `site/play.html`, `make.html`, `watch.html` and `friend.html`, the little pages that send you there. `/watch` is the demo, and `/play?with=code` drops somebody in a friend's town. the friend button makes that code the same way `web/net.js` does, so if the rules for a code change there, change `site/drive.js` too.
 
+the controller with all the labels is `node tools/padpic.js`, and with a file name on the end it makes the picture for facebook. if a button changes, change it there too and run it.
+
 the video at the top is bits of the demo. the calls in `site/sound/` are recordings from `web/voices/` stuck together, so if monica's lines change, redo those.
 
 the front page and the game share one preview picture, `site/img/share-hell.jpg`. the rest have their own, see "link previews".
@@ -158,6 +160,7 @@ how many people play, how long, what they're on, which missions they take, beat 
 - **who comes back**: the browser keeps its own first day (`gtb-been`) and says `b.0` the first time somebody plays, then `b.3` if the first time they're back is 3 days later. once each, 30 days at most. the page works back to the day they started, so it can say how many of that day's new people came back within a week. a day that hasn't had its week yet is striped and stays out of the total.
 - **how many times they've played**: `t.1`, `t.2`, `t.3`, `t.6`, `t.11`, `t.26`, sent when somebody gets to that many. closing it for half an hour makes it another time, a reload or an update doesn't. anybody who played before 2026-12-31 is marked `old` and stays out of both, there's no telling when they started. safari can clear a site you haven't been to in a week, so some iphones that come back look new.
 - **what they play with**: `c.touch`, `c.keys`, `c.ps`, `c.xbox` or `c.pad` (any other controller), once a game for each after ten seconds of really using it, and `c.any` once for the game, so percents have something to be out of. a phone with a controller is a controller. the controller's name gets looked at in the browser and stays there. plenty of off brand ones say they're an xbox.
+- **playing with friends**: `f.link` is somebody making a link, `f.open` is somebody opening one they got, `f.2` to `f.5` go out once each when a game gets to that many people (5 is five or more), and `f.sec` is the time spent in there with somebody. everybody in the room counts for themselves. the link's code never gets sent.
 - the server only takes what's on its list (`OK`). a new thing to count goes there, in `web/count.js` and on the page. a new mission counts by itself.
 - **the little games** (pool, hoops, golf and so on): `GAMES` in `web/count.js` is the list, and the names on the page come from there. for a new one add a line, then call `COUNT.game("its id", "go")` when a round starts and `"won"`, `"lost"` or `"quit"` when it ends. if you can't win it, `COUNT.game("its id")` is enough. the server and the page don't need anything. a game played inside a mission doesn't count, the mission does.
 - **the characters people made** are on the page too, the ones ryan said yes to. a look is only sixteen letters, so the page opens the game out of sight with `?snap` and `web/snap.js` takes their pictures. the device keeps them a week. that doesn't count as somebody playing.
@@ -322,6 +325,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `tamale.js` the tamale truck and its fifteen flags
 - `trucks.js` the six food trailers and the old green taco van
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
+- `grandmas.js` three grandmas at the wrong house, and the doorbell camera that caught it. loaded after the title
 - `oils.js` the lady who can't believe they're sold out of essential oils. loaded after the title
 - `goth.js` L, out front of the skate plaza
 - `fans.js` four people who asked to be in the game, the dancing guy, and the guy at the door at tempted'ish: where they stand and what they say
@@ -938,7 +942,8 @@ guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pi
 
 a look is sixteen letters, one for each thing you pick (it was ten before tank tops, eleven before sizes and fifteen before race, and those still work), so there's nothing to download and nothing to upload. `looks.js` has the lists. they're in people's saves and on the server, so only add to the end, and count it in `SIZES` in `server/folks.js` too.
 
-- **build and height** (`GIRTH` and `EYE` in `looks.js`, `form` in `people.js`) stretch the body somebody's already got. every bone gets fatter or thinner sideways, the arms and legs move out to make room, and the arms hang out farther on somebody huge. so all 16 bodies come in seven builds and five heights with no new models. boobs and butts are a soft bump the shader pushes out before the bones move it, three extra texels at the end of each person's row (`W` in `people.js`, `suit.js` and `ink.js` read the same rows). the first choice in each list is "however they came", which is what an old look gets. picking different clothes keeps the size (`sized`), and `kin` is what they'd wear if you switch male and female.
+- **build** (`shape.js`) is a real body under the clothes: a belly that hangs, love handles, a chest and lats, thighs, thick arms, thin ones. `shapes.json` says how far the skin moves for each build, all the way around the trunk, the neck and every piece of an arm and a leg, plus one flat picture each for boobs and butts. it's makehuman's own weight, muscle, cup and butt shapes, made by `tools/people/shapes.py`, with more belly on top (`FAT`) because makehuman's stop at a little chubby. `geo` looks every corner of whatever they're wearing up on that map and moves it, once, so it works on any outfit, the sewn tops, necks and tattoos, and a new body needs nothing but its `build` in `looks.js`. cloth goes straight across between boobs, skin (the bikini) doesn't. where a corner is decides what it's part of, not its bones, or cut off sleeves come apart from the arm. it's 76 kb and only comes down when somebody needs it. till then, and in costumes, the bones just get wider (`GIRTH` in `looks.js`, `form` in `people.js`) and boobs and butts are a soft bump in the shader, three extra texels at the end of each person's row (`W` in `people.js`, `suit.js` and `ink.js` read the same rows). `form` still moves arms and legs out to make room. to change how a build looks, change `BUILDS` or `FAT` and run `shapes.py` again.
+- **height** (`EYE` in `looks.js`) is five of them, and it stretches the whole body. the first choice in each list is "however they came", which is what an old look gets. picking different clothes keeps the size (`sized`), and `kin` is what they'd wear if you switch male and female.
 - **race** (`faces.js`) puts another head on whatever body you picked. every body came with one face, so clothes used to pick your race for you. there's twelve faces, six kinds, men and women, made from makehuman by `tools/people/faces.py` (it wants the same repos as `bake.py`) and packed by `faces.mjs`. they all share one set of corners in `faces.json` and get a picture each, `p/face-*.webp`. nothing downloads till somebody's got one on, and till it gets here they've got the face they came with. the shader throws away the body's own head from the chin up (`vCut` in `looks.js`), and `fit` builds a neck to go in between. the new heads stop right under the jaw, so a skirt grows down off that edge to the neck that's already there, and a plain wrap lays over both and fades out at each end (`veil`, it drops more and more dots). don't let two necks cross each other, that's a ragged line every time. picking a race sets a skin and hair color too (`RACE` in `looks.js`), and you can change those after. 0 is the face the clothes came with, and `race` on each body says which kind that is. a new body needs one.
 - **skin and hair** are painted into everybody's picture. `looks.js` works out which corners of a body are skin and which are hair the first time somebody needs it, and the shader slides those from the color they were to the color you want. no new pictures. on the six meshy bodies hair gets picked by where it is on the head and how bright it is (`LOCK`), so a new meshy body needs a line there.
 - **parts** (`parts.js`) sit on the head bone, the way the motorcycle helmets do. the ball cap, hard hat and square glasses are cut off of people who've already got one. the rest is built in code. everything's measured from between the eyes, and `head` in `looks.js` says where that is on each body. under a hat the hair lays down flat on that one head, up to where the hat starts (`BRIM`).
@@ -1020,6 +1025,20 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - it's captions only, nobody's recorded it.
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
+
+## the wrong house
+
+`web/grandmas.js`. three grandmas ring a doorbell, walk right in, find out it's not the house they wanted, hurry back out and say sorry to the camera. something like it happened around here and millions of people watched the video. the three of them, the houses and every word are made up, so keep real names and faces out. the joke's the situation, never them.
+
+- they turn up in the daytime when it's dry, at a front door up ahead of you on a regular street. first one's a bit over a minute in, then every six to nine minutes. they wait till you're close to go for it.
+- you see it from the street and on the doorbell, up in the corner. then whoever lives there posts it and the views go up. it's the real scene from a second camera, 10 times a second (`peek` in render3d.js), and only while it's on the screen.
+- `BITS` is what happens in the house, one line each: ring, in, out, sorry, post. `TOP` is the comments, `TALK` is them arguing on the sidewalk after.
+- the door that opens is `b.door`, from `house` in builds.js. anything else that needs a front door can use it.
+- never within 110 meters of a house on the map that belongs to somebody (`KEEPOUT`).
+- come at them with a car and they scatter. they can't get hurt. no show on a job or with cops on you.
+- captions only, nobody's recorded it.
+
+`node tools/grandmacheck.js` watches it all over town and scares them once, about a minute. `--pictures folder` takes five. picture: `plans/grandmas.jpg`.
 
 ## pretty flat skate plaza
 
