@@ -91,11 +91,10 @@ pub fn build(a: &Driver, l: &[Leg]) -> Path {
     let (mut lo, mut hi, mut j) = (0, 0, 0); let s = &p.s; let mut v = vec![0.0; n];
     for i in 0..n {
         while s[lo] < s[i] - 6.0 { lo += 1; } while hi + 1 < n && s[hi + 1] < s[i] + 6.0 { hi += 1; } while j + 1 < many && s[i] > p.start[j + 1] { j += 1; } let c = (head[hi] - head[lo.max(1) - 1]).abs() / 12.0; let r = &l[j].r;
-        let hurry = if r.c < 2 && a.pace > 1.0 { 1.0 + (a.pace - 1.0) * 0.5 } else { a.pace }; // the interstate's already fast
-        v[i] = (SPEED[r.c as usize] * (0.88 + a.temper * 0.24) * a.wet * hurry).min(48.0).min(if a.cruise > 0.0 { a.cruise * (0.88 + a.temper * 0.24) } else { 99.0 }).min((a.side / c.max(1e-4)).sqrt() * a.wet).min(if r.c >= 6 && l[j].uturn { 8.0 } else { 99.0 });
+        v[i] = (SPEED[r.c as usize] * (0.88 + a.temper * 0.24) * a.wet * a.pace).min(if a.cruise > 0.0 { a.cruise * (0.88 + a.temper * 0.24) } else { 99.0 }).min((a.side / c.max(1e-4)).sqrt() * a.wet).min(if r.c >= 6 && l[j].uturn { 8.0 } else { 99.0 });
         for q in &slow { if s[i] > q.a - 1.0 && s[i] < q.b + 1.0 { v[i] = v[i].min(q.z.pace * (0.9 + a.temper * 0.25)); } }
     }
-    let ease = if a.heavy { 1.5 } else if a.rush { 4.5 } else { 3.0 }; for i in (0..n.max(1) - 1).rev() { v[i] = v[i].min((sq(v[i + 1]) + 2.0 * ease * (s[i + 1] - s[i])).sqrt()); } p.v = v;
+    let ease = if a.heavy { 1.5 } else if a.rush { 3.2 } else { 2.1 }; for i in (0..n.max(1) - 1).rev() { v[i] = v[i].min((sq(v[i + 1]) + 2.0 * ease * (s[i + 1] - s[i])).sqrt()); } p.v = v;
     let marks = marks(a.len, l, &p, &cut); p.marks = marks.into_iter().map(Rc::new).collect();
     let n = unsafe { rails(p.x.as_ptr(), p.y.as_ptr(), p.z.as_ptr(), p.s.as_ptr(), n) }; p.rail = pad()[..n * 4].chunks(4).map(|q| Rail { c: q[0] as u32, line: q[1], end: q[2], dumb: q[3] }).collect(); p
 }

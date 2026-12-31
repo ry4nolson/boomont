@@ -250,12 +250,12 @@ plain scripts, loaded in this order, all in `web/`:
 - `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. jobs and big places pick their spots first, the small shops fit in around them. big means it's in `BIG` in places.js: a big place, one a job goes through, or somebody's house. a new shop needs nothing. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
 - `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. it's glowing orange for everything. on the minimap purple is a spot you picked and yellow is a job. if a place is in a parking lot or down a dirt road, the route goes in after it, but only close to the end, so nobody gets sent through a lot as a shortcut. the sign says where it's going (`HUD.going`), and no route means no sign. `node tools/guidecheck.js` checks that in about 15 seconds
 - `bump.js` what's solid, what breaks, and how things fall over
+- `hop.js` jumping: onto things, over them, and standing on top. see "jumping"
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
 - `picker.js` the guitar player in the median on downleaux: his guitar, how he holds it, his songs and what he says. it comes down after the title's up
-- `rage.js` road rage: who gets mad at you and what they do about it. it comes down after the title's up
 - `ex.js` the ex: when they call, what a good day and a bad day do, their car, what they say. it comes down after the title's up
 - `santa.js` the dancing guy's santa suit. it only downloads once you're playing
 - `suit.js` the green thing, the fuzzy costume with lips you get for bad hair day
@@ -264,7 +264,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `cows.js` the cows in the pen at NotOK
 - `dogs.js` the dogs people walk
 - `things.js` grills, shopping carts, hydrants, trash cans, sheds. the small stuff
-- `bees.js` the swarm in the mission beeline
+- `bees.js` the swarm in the mission beeline. loaded after the title
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `awful.js` awful house, the diner that never closes. three of them, two across i-10 from each other and one on downleaux
@@ -308,12 +308,12 @@ plain scripts, loaded in this order, all in `web/`:
 - `tamale.js` the tamale truck and its fifteen flags
 - `trucks.js` the six food trailers and the old green taco van
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
-- `oils.js` the lady who can't believe they're sold out of essential oils
+- `oils.js` the lady who can't believe they're sold out of essential oils. loaded after the title
 - `goth.js` L, out front of the skate plaza
 - `fans.js` four people who asked to be in the game, the dancing guy, and the guy at the door at tempted'ish: where they stand and what they say
 - `groove.js` how the dancing guy dances, his song, his boombox and the furniture store behind him
 - `skates.js` the roller skater, her skates and how she moves
-- `flop.js` how anybody comes off a motorcycle or gets hit by a car. loaded after the title
+- `flop.js` how anybody comes off a motorcycle or gets hit by a car, shot or blown up. loaded after the title
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
 - `ron.js` the mayor, his truck and his ribbons
@@ -600,6 +600,21 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 
 `footing(x, y, z, dirt)` is the one to ask for where somebody's feet go. it takes the highest of the ground, the road, the curb and the porch. people, pets and cats all use it. it's only how they're drawn, `z` stays 0 up there, and cars don't know about porches.
 
+## jumping
+
+`web/hop.js`. `GAME.jump()` starts it and `walk()` in game.js hands over to it whenever you're in the air or up on something. on the ground it's all the same code as before, so walking into a car is still a wall.
+
+- you don't have to list anything. `rise` looks at the model once and writes down how tall it is every 10 cm, so a hood's lower than a roof and a truck bed has a floor. anything with a box in bump.js works by itself. fences and posts are one height.
+- `UP` is how hard you jump (1.2 m). `STEP` is what you walk up without thinking. `GRAB` is how short you can come up and still pull yourself over the edge. three pulls a jump and never past about 2 m, or you'd climb a radio tower.
+- up on something, `player.z` is the top of it and `HOP.ground` is the street underneath. ask for `HOP.ground` if you want to know what road somebody's on.
+- a moving car takes you with it. no hanging on, you don't slide off. jump and you keep its speed.
+- buildings are still walls all the way up, roofs don't count. motorcycles don't either.
+- an overpass rail stops you walking. jump it and you fall, and it doesn't hurt.
+- it loads right after the title comes up, not before, to keep the download small. `high()` in game.js is how the rest of it asks if it's there yet.
+- a game of hoops keeps its own jumping, straight up, and doesn't use any of this.
+
+`node tools/hopcheck.js` jumps at eight cars, everything that breaks and an overpass, then mashes it in a packed lot and downtown. about 40 seconds. run it after touching walk(), bump.js or a car's shape.
+
 ## how traffic drives
 
 it's in rust, in `rust/logic/src`: `roads.rs` is the streets, `legs.rs` picks the way, `path.rs` draws the line, `drive.rs` is who goes first and what they're thinking, `wheel.rs` is the hands and feet, `stuck.rs` gets them out of trouble. `web/traffic.js` is the thin part in between. change any of the rust and you have to run `tools/logic.sh`, or nothing happens. see "the rust part".
@@ -614,14 +629,11 @@ each car plans a few blocks ahead, turns that into one line down real lanes with
 - everybody keeps right. one lane each way, they stay over by the curb. two or more, the left lane is for getting by somebody or turning left (`lanework`).
 - there's always two delivery trucks working the neighborhood you're in, if it's got houses. `another` in drops.js brings them in where you can't see it, danile one time and yourex the next. want more of them, change that, not `w` in models.js. more big trucks everywhere and the road work backs up.
 - `a.siren` with no `a.hush` is somebody coming through loud. everybody up ahead of them pulls over to the curb and creeps (`siren`, `curb`), and moves up if there's no room to get by (`shove`). `a.call` is the one doing the driving: it goes down the middle of a two lane (`middle`), slows down for reds and stop signs instead of stopping, and everybody else waits for it (`rank`). it doesn't stop for people, it runs them over (`over` in drive.rs, `carsVsPeople` in game.js), except mission people and your own. cars that won't move get shoved (`ram`, then `heave` in bump.js).
-- everybody speeds some. `NORMAL` in drive.rs is how much over what the road's made for, and the interstate only gets half of that because it's already fast. the numbers per kind are in `lay`, right below. 48 m/s is the most anybody does, and past that they can't see far enough to stop.
-- it's 20% slowpokes, 40% normal and 40% speeders (ryan's numbers), counting everything on the road. golf carts and scooters are slowpokes already and big trucks don't speed, so `SLOWPOKES` and `SPEEDERS` in drive.rs are off a little to make up for it. `a.nuts` is which one somebody is. how short their fuse is (`temper`) is a separate dice roll, so there's angry slowpokes and speeders who mostly mind their business.
-  - slowpokes, `lost`. slow, brakes for nothing, never turns the blinker off.
-  - normal beaumont. 1 in 10 of those is on the `phone` (wander in the lane, look down for a few seconds, and about 1 look in 5 they don't look up in time, `eyes`).
-  - speeders come three ways. asshole beaumont, `late`: twice too fast, tailgates, honks, cuts in with no room (`clear`), runs the end of the yellow, swings around you on a two lane (`swing`).
+- there's four kinds of drivers, all mixed together (ryan's list). `BAD` in drive.rs is how many aren't normal, about 1 in 4, no buses or big trucks, and the numbers right under it split that up. `a.nuts` is which one.
+  - normal beaumont. most of them. a few of those are on the `phone` (wander in the lane, look down for a few seconds, and about 1 look in 5 they don't look up in time, `eyes`) or `lost` (slow, brakes for nothing, never turns the blinker off).
+  - asshole beaumont, `late`. half again too fast, tailgates, honks, runs the end of the yellow, swings around you on a two lane (`swing`).
   - mad max, `max`. all that, plus a red light's a suggestion, and anybody slow gets gone around, over the curb if that's where the room is (`dive`).
   - actual players from "that game" (ryan's name for them, use it anywhere players see it), `gta`. they don't stop for lights, signs or anybody on foot but you, and they shove cars out of the way. they're in the loud colors (`LOUD` in traffic.js).
-- hit one or cut one off and they come after you, any kind, slowpokes too. that's `web/rage.js`. they leave traffic, ram you, back off, line up another one, and get over it in 10 to 40 seconds or when you lose them. three at once, one on a job. cutting off is you moving into their lane close enough that they'd have to stand on it (`cuts`). them running into you doesn't count, and neither does sitting there. never cops, sirens, bikes, anything a job's using, or when you're playing as spade. `node tools/ragecheck.js`, under a minute.
   - when one of them hits another traffic car at more than 3 m/s it's a real wreck, not the usual step back (`hold` in bump.js). none in the stress test or its movie, so those stay the same every time. they do show up in missions.
 - everybody gets madder the longer they sit. `mad` counts the seconds, `nerve` turns it into 0 to 1, and the bad ones start partway up. more nerve is tighter gaps, more horn, quicker to go, and past 0.4 they'll go up over the curb (`pass`, wide). sitting at a red light or a train doesn't count, and neither does sitting behind somebody who is (`lawful`).
 - going over the curb, signs and trash cans fall over and people jump out of the way. trees, light poles, walls, parked cars and water mean no (`wall` in bump.js). if it isn't working out they back off (`back_off`).
@@ -849,11 +861,15 @@ ryan heard some go by outside, so now the town has them. the machines and whoeve
 
 **getting hit.** same dots. `FLOP.struck(person, car)` stands them up and hits them: whatever's lower than the hood goes with the car, the rest doesn't, so a car takes their legs out and a flat truck throws all of them. the side of a car spins you more than it throws you. after that it's the same falling and bouncing as above.
 
-- anything that runs people over goes through `GAME.ram(person, car, how much it hurts, who did it)` in game.js: cars, trains, excavator arms. use that, not `hurt`, for anything new with wheels.
+- anything that runs people over goes through `GAME.ram(person, car, how much it hurts, who did it)` (it lives in flop.js): cars, trains, excavator arms. use that, not `hurt`, for anything new with wheels.
 - under 9 mph they get shoved, 11 for you. what a hit takes off you didn't change.
 - bands, mission people and the crew hold their spot unless it kills them. a lot of code thinks `down` means dead.
-- it plays at 70% speed when it kills you. every other way to go is still 30%.
+- any way you die plays at 70% speed, so you land before the hospital. getting busted is still 30%.
 - spade gets the plain fall. he doesn't go flying.
+
+![shot and blown up](plans/shot-and-blown-up.jpg)
+
+**shot and blown up.** `GAME.hurt` goes through flop.js, which hands anybody it kills to `dropped`: a push up high and the knees quit. it doesn't matter what did it, so new ways to die get this for free. `thrown` is explosions: up and away, end over end, harder the closer they were, and the ones it doesn't kill get thrown too (same rule about bands and mission people).
 
 **the rider.** nobody's animated. `pose` works out every joint each frame: hands go to the grips wherever the bars are pointed, feet to the pegs, the back bends till the arms reach. so any person model fits. if somebody's arms are never going to reach, they sit up straight and hope. `lean`, `wh` (the wheelie), `stand` and `tuck` get figured out from how it's moving, so a friend's bike does it too with nothing extra sent. in first person your head and chest shrink to nothing so you can see your hands.
 

@@ -48,7 +48,7 @@ fn go(a: usize, dt: f64) -> i32 {
 
     if let Some(o) = lead && (if call { v < 7.0 } else { d.shove > now + 0.5 }) && is(o.who.n, LANE) && gap < 22.0 && drives(o.who.n) && drive(o.who.n).pulled { drive(o.who.n).shove = if call { now + 3.0 } else { d.shove - 0.02 }; } // no room to get by. they move up till there is
     // gas and brakes. ease off toward whatever's ahead, harder the closer it gets
-    let pull = (if heavy { 1.3 } else { 2.8 } + r.temper * 0.8 + guts * 0.5) * if is(a, WILD) || rush { 1.6 } else { 1.0 }; let hard = if rush { 4.0 } else { 2.3 }; let top = p.fast(d.pi, d.s) * if panic { 1.4 } else { 1.0 }; let mut v0 = top;
+    let pull = (if heavy { 1.1 } else { 2.0 } + r.temper * 0.8 + guts * 0.5) * if is(a, WILD) || rush { 1.6 } else { 1.0 }; let hard = if rush { 4.0 } else { 2.3 }; let top = p.fast(d.pi, d.s) * if panic { 1.4 } else { 1.0 }; let mut v0 = top;
     if d.swing != 0.0 && (d.around.is_none() || now > d.swing) { d.swing = 0.0; d.around = None; d.to = 0.0; } if d.around.is_some() && d.swing == 0.0 { let e = d.lead.map_or(0.0, |o| o.vel); v0 = v0.min((4.0 + guts * 6.0).max(if feral(a) { e + 5.0 } else { 0.0 })); if d.tk <= 0.0 { rub(a); } } if r.back != 0.0 { v0 = v0.min(4.0); } if d.tap > now { v0 = v0.min((top * 0.35).max(3.0)); }
     if r.back != 0.0 && d.sh.abs() < 1.0 { r.back = 0.0; } if d.lost > 1.4 { v0 = v0.min(3.0); } if is(a, INTO) { v0 = v0.min(r.slow); }
     let pulled = d.pulled; if pulled { v0 = v0.min(if d.shove > now { 13.0 } else if d.shut { 9.0 } else { 3.0 }); } if call && d.slow_s < INF { let e = d.slow_s - sf; v0 = v0.min(if e > 0.0 { (72.0 + 3.6 * e).sqrt() } else { 8.5 }); }
@@ -56,7 +56,7 @@ fn go(a: usize, dt: f64) -> i32 {
     let ease = |acc: f64, g: f64, vo: f64, s0: f64, hw: f64| { let s = s0 + (v * hw + v * (v - vo) / (2.0 * (pull * hard).sqrt())).max(0.0); acc.min(pull * (1.0 - free - sq(s / g.max(0.1)))) };
     if stop < INF { let g = stop - sf; acc = if g < 0.35 && v < 1.2 { acc.min(-3.0) } else { ease(acc, g + 0.6, 0.0, 0.6, 0.15) }; }
     if let Some(l) = lead { let o = l.who.n; let ped = is(o, PERSON); if !(panic && ped) {
-        let still = !ped && (!is(o, LANE) || posted(o)) && o != car() && l.vel < 0.5; acc = ease(acc, gap, l.vel, if ped { 2.0 } else if still { 5.5 } else if call { 4.0 } else { 1.9 - guts * 0.8 }, if ped { 0.5 } else if rush { 0.25 } else { 0.85 - r.temper * 0.35 - guts * 0.25 }); if gap < 0.6 { acc = acc.min(-6.0); }
+        let still = !ped && (!is(o, LANE) || posted(o)) && o != car() && l.vel < 0.5; acc = ease(acc, gap, l.vel, if ped { 2.0 } else if still { 5.5 } else if call { 4.0 } else { 1.9 - guts * 0.8 }, if ped { 0.5 } else if rush { 0.35 } else { 1.1 - r.temper * 0.4 - guts * 0.3 }); if gap < 0.6 { acc = acc.min(-6.0); }
     } }
     if let Some((g, vo)) = d.zip && !panic { acc = ease(acc, g, vo, 1.5, 0.8); }
     acc = clamp(acc, -8.5, if panic { 5.0 } else { pull }); d.acc += (acc - d.acc) * (dt * if acc < -4.0 { 20.0 } else { 7.0 }).min(1.0); r.v = (v + d.acc * dt).max(0.0); if r.v < 0.04 && d.acc < 0.05 { r.v = 0.0; }

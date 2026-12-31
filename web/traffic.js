@@ -44,7 +44,7 @@ const TRAFFIC = K => {
   function reroute(a) { if (!a.route) return; ready(a); x().reroute(a._n); back(a); }
   function turnBack(a) { if (!a.route) return false; NEAR.moved(a, true); const k = x().turn_back(a._n); back(a); return !!k; }
   function backOff(a) { if (a.route) x().back_off(a._n); }
-  const LOUD = [0xff2fa0, 0x7dff1f, 0x8a2be2, 0xff7a00, 0x19e0d8];      // gta players
+  const LOUD = [0xff2fa0, 0x7dff1f, 0x8a2be2, 0xff7a00, 0x19e0d8];      // actual gta players. you can see them coming
   function oddball(a) { ready(a); x().oddball(a._n); const o = NEAR.quirk(a); if (o.nuts) Object.assign(a, o); if (o.nuts === "gta" && !a.spec.paint) a.color = pick(LOUD); }
   // where it's headed: how far along it is, and every piece of road from a little ways back to a few blocks up. start is where each one starts, in the same meters
   function route(a) { if (!a.route) return null; const n = x().route(a._n); if (!n) return null; const q = paper(2 + n * 6), legs = []; for (let k = 2; k < 2 + n * 6; k += 6) legs.push({ r: roads[q[k]], i: q[k + 1], d: q[k + 2], lane: q[k + 3], turn: q[k + 4], start: q[k + 5] }); return { s: q[0], cur: q[1], legs }; }

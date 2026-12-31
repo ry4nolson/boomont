@@ -13,7 +13,7 @@ const GUNS = {
 
 const GAME = (() => {
   const S = { state: "load", armor: 0, heat: 0, stars: 0, unseen: 0, guns: { fist: Infinity }, gun: "fist", cool: 0, dead: 0, busted: 0, slow: 1, enter: null, bustT: 0, stats: { hit: 0, wrecked: 0 }, lastSafe: [0, 0] };
-  const on = { broke: [], death: [], hurtCar: [], crash: [], bump: [], killed: [], enter: [], exit: [] };
+  const on = { broke: [], death: [], hurtCar: [], crash: [], killed: [], enter: [], exit: [] };
   const fire = (k, ...a) => { for (const f of on[k]) f(...a); };
   const fwd = a => [Math.sin(a), -Math.cos(a)];
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -22,13 +22,14 @@ const GAME = (() => {
   const smoke = (x, y, z, k, dark = 0.3, size = 0.5) => R3.puff({ x, y, z, vx: rand(-0.6, 0.6), vy: rand(-0.6, 0.6), vz: rand(0.8, 2), life: 1 + Math.random(), size, grow: 1.4, r: dark, g: dark, b: dark, a: k, drag: 0.7 });
   function sparks(x, y, z, n) { for (let i = 0; i < n; i++) R3.puff({ x, y, z, vx: rand(-7, 7), vy: rand(-7, 7), vz: rand(1, 6), life: rand(0.2, 0.55), size: 0.09, grow: 0, r: 5, g: 2.6, b: 0.8, a: 1, grav: 14, add: 1 }); }
   function blood(x, y, z, n, vx = 0, vy = 0) { for (let i = 0; i < n; i++) R3.puff({ x, y, z: z + 1, vx: rand(-2, 2) + vx * 0.2, vy: rand(-2, 2) + vy * 0.2, vz: rand(0.5, 3), life: 0.6, size: 0.12, grow: 0.3, r: 0.32, g: 0.01, b: 0.01, a: 0.9, grav: 11 }); }
+  function thrown(p, x, y, n, by) { const q = Math.hypot(p.x - x, p.y - y), a = q > 0.1 ? Math.atan2(p.y - y, p.x - x) : Math.random() * TAU, k = clamp(1 - q / 9, 0, 1); hurt(p, n, Math.cos(a) * (2 + 8 * k), Math.sin(a) * (2 + 8 * k), by, 1.5 + 6.5 * k); }
   function boom(x, y, z = 0, by = null, size = 1) {
     for (let i = 0; i < 34 * size; i++) { const a = Math.random() * TAU, s = rand(1, 11); R3.puff({ x, y, z: z + rand(0.3, 1.6), vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rand(1, 8), life: rand(0.35, 0.9), size: rand(0.7, 1.7), grow: 2.6, r: 5.5, g: rand(1.4, 2.6), b: 0.35, a: 1, drag: 2.6, add: 1 }); }
     for (let i = 0; i < 20 * size; i++) { const a = Math.random() * TAU, s = rand(0.5, 5); R3.puff({ x, y, z: z + 1, vx: Math.cos(a) * s, vy: Math.sin(a) * s, vz: rand(2, 6), life: rand(1.8, 3.6), size: rand(1.1, 2), grow: 1.7, r: 0.05, g: 0.045, b: 0.04, a: 0.75, drag: 1.1 }); }
     sparks(x, y, z + 1, 26); R3.splat(x, y, 4.2, z, 0.008, 0.007, 0.006, 0.85); flashes.push({ x, y, t: 0.5, r: 38, c: [9, 4.6, 1.6] });
     const d = dist(car, { x, y }); shake = Math.max(shake, clamp(26 - d * 0.4, 0, 24)); SFX.boom(x, y);
     for (const c of [...cars]) { const q = Math.hypot(c.x - x, c.y - y); if (q < 9 && q > 0.1 && !c.dead) { if (c.mode === "lane") loosen(c); const k = (9 - q) / 9; c.vx += (c.x - x) / q * k * 13 / c.spec.mass; c.vy += (c.y - y) / q * k * 13 / c.spec.mass; c.av += rand(-2, 2) * k; hurtCar(c, 95 * k, by); } }
-    for (const p of [...people]) { const q = Math.hypot(p.x - x, p.y - y); if (q < 7.5 && !p.down && !p.hidden) hurt(p, 130 * (1 - q / 8), (p.x - x) * 2, (p.y - y) * 2, by); }
+    for (const p of [...people]) { const q = Math.hypot(p.x - x, p.y - y); if (q < 7.5 && !p.down && !p.hidden) thrown(p, x, y, 130 * (1 - q / 8), by); }
     NPC.scare(x, y, 60, 8); if (by === player) crime(0.9);
   }
   const flashes = [], fountains = [];
@@ -262,7 +263,6 @@ const GAME = (() => {
         const av = a.vx * nx + a.vy * ny, bv = b.vx * nx + b.vy * ny, rel = av - bv; if (rel <= 0.2) continue; if (rolls(b)) { if (rel < 1.2 && a !== car) { a.vx *= 0.8; a.vy *= 0.8; continue; } loosen(b); } if (b.parked) b.parked = null;
         const J = rel * 1.28 / t; a.vx -= nx * J * mb; a.vy -= ny * J * mb; b.vx += nx * J * ma; b.vy += ny * J * ma; const sa = (cx - a.x) * ny - (cy - a.y) * nx, sb = (cx - b.x) * ny - (cy - b.y) * nx; a.av -= clamp(sa * rel * 0.06 * mb / t, -2.4, 2.4); b.av += clamp(sb * rel * 0.09 * ma / t, -3, 3);
         if (b !== car && !(a.cop && b.cop)) { if (a.vx * nx + a.vy * ny > 0 || a === car) bump(a, b, nx, ny, rel, cx, cy); } if (a !== car && b === car) bump(b, a, -nx, -ny, rel, cx, cy);
-        if (a === car || b === car) { const o = a === car ? b : a; if (o.driver) fire("bump", o, rel, (a === car ? av : -bv) > rel * 0.4); }
         if (rel > 4) a.knock = b.knock = clamp(rel * 0.04, 0.3, 0.6);
         if (rel > 3) {
           sparks(cx, cy, a.z + 0.6, Math.min(16, rel)); SFX.crash(cx, cy, rel); const mine = a === car || b === car, by_ = mine ? player : null; hurtCar(a, dent((rel - 2.5) * 1.9 * mb / t) * (a === car && b.cop ? 0.5 : 1), b === car ? player : null, cx, cy); hurtCar(b, dent((rel - 2.5) * 2.4 * ma / t) * (b === car && a.cop ? 0.5 : 1), by_, cx, cy); if (a.spec.bike) RIDERS.spill(a, rel); if (b.spec.bike) RIDERS.spill(b, a === car && !a.spec.bike ? rel * 1.6 : rel);
@@ -276,7 +276,7 @@ const GAME = (() => {
     v.hp -= n; if (v === car && !SAVE.crime) v.hp = Math.max(v.hp, v.spec.hp * 0.3); if (v === car) fire("hurtCar", n); if (hx !== null) WRECK.hit(v, n, hx, hy);
     if (v.hp <= 0 && !v.burn) { v.burn = v.driver && v !== car ? 2 + Math.random() * 2 : 4; v.by = by; if (v === car) HUD.toast("it's on fire. get out."); }
   }
-  function wreck(v) { if (v.spec.bike && v.driver && v !== car) RIDERS.spill(v, 19, true); v.dead = 1; v.hp = 0; v.burn = 0; v.siren = 0; v.mode = "free"; v.cop = 0; S.stats.wrecked++; if (v === car) { leave(true); hurt(player, 200, 0, 0, null); } v.driver = 0; WRECK.burst(v); boom(v.x, v.y, v.z, v.by || null); v.vz = 5; v.av += rand(-3, 3); }
+  function wreck(v) { if (v.spec.bike && v.driver && v !== car) RIDERS.spill(v, 19, true); v.dead = 1; v.hp = 0; v.burn = 0; v.siren = 0; v.mode = "free"; v.cop = 0; S.stats.wrecked++; if (v === car) { leave(true); thrown(player, v.x, v.y, 200, null); } v.driver = 0; WRECK.burst(v); boom(v.x, v.y, v.z, v.by || null); v.vz = 5; v.av += rand(-3, 3); }
   function carUpkeep(v, dt) {
     if (v.dead) { if ((v.smolder = (v.smolder ?? 26) - dt) > 0 && Math.random() < dt * 7) smoke(v.x, v.y, v.z + 1, 0.5, 0.04, 0.7); if (v.smolder > 14 && Math.random() < dt * 14) R3.puff({ x: v.x + rand(-0.8, 0.8), y: v.y + rand(-0.8, 0.8), z: v.z + 0.8, vx: 0, vy: 0, vz: 2, life: 0.5, size: 0.5, grow: 0.5, r: 4, g: 1.4, b: 0.2, a: 0.9, add: 1 }); if (v.smolder > 14) R3light.push([v.x, v.y, 13, 2.2, 0.9, 0.2]); return; }
     const k = v.hp / v.spec.hp, [fx, fy] = fwd(v.a); if (k < 0.5 && Math.random() < dt * (k < 0.25 ? 16 : 6)) smoke(v.x + fx * v.len * (v.spec.rear ? -0.36 : 0.36), v.y + fy * v.len * (v.spec.rear ? -0.36 : 0.36), v.z + 1, 0.4, k < 0.25 ? 0.06 : 0.4);
@@ -288,7 +288,10 @@ const GAME = (() => {
   const R3light = []; hooks.frame.push(() => { for (const l of R3light) R3.light(...l); R3light.length = 0; });
 
   // ---------------------------------------------------------------- people getting hurt
-  function hurt(p, n, dx = 0, dy = 0, by = null) {
+  // (dx, dy) is which way it pushed them, `up` is an explosion. flop.js does the falling. it shows up right after the title does, till then they just lie down
+  const flops = () => typeof FLOP !== "undefined";
+  function hurt(p, n, dx = 0, dy = 0, by = null, up = 0) { flops() ? FLOP.hurt(harm, p, n, dx, dy, by, up) : harm(p, n, dx, dy, by); }
+  function harm(p, n, dx, dy, by) {
     if (p.down || p.away || S.dead && p === player) return;
     if (p === player) { if (S.god) return; if (S.fed > 0) n *= 0.6; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
     if (p.alien) return ALIENS.hurt(p, n, dx, dy); if (p.safe) { const l = Math.hypot(dx, dy) || 1; p.spook = 5; p.fx = dx / l || 1; p.fy = dy / l; return SFX.scream(p); }      // some people you can't hurt. they just run
@@ -300,19 +303,14 @@ const GAME = (() => {
     if (p.hp <= 0) { p.down = 1; p.downT = 0; const l = Math.hypot(dx, dy); if (l > 0.5) p.a = Math.atan2(-dx, dy); p.x += dx * 0.07; p.y += dy * 0.07; R3.splat(p.x, p.y, rand(0.7, 1.2), p.z, 0.13, 0.006, 0.006, 0.8); fire("killed", p, by); if (by === player) { S.stats.hit++; crime(p.cop ? 1 : 0.55); if (Math.random() < 0.45) drop("cash", p.x + rand(-1, 1), p.y + rand(-1, 1), p.z, { n: 5 + Math.random() * 60 | 0 }); if (p.cop && Math.random() < 0.6) drop("gun", p.x + 0.8, p.y, p.z, { gun: "pistol" }); } }
     else if (p.walk || p.job === "shop" || p.job === "mow") { p.flee = 6; const l = Math.hypot(dx, dy) || 1; p.fx = dx / l || 1; p.fy = dy / l; SFX.scream(p); }
   }
-  // something with wheels hits somebody. true if it took them off their feet, and flop.js has them from there. it shows up right after the title does, till then they just fall down.
-  // anybody can get knocked over and get back up except the ones with a job to do: bands, missions, the crew. those hold their spot till it's bad enough to put them down for good. spade never goes flying, he gets the plain fall
-  function ram(p, v, n, by = null) {
-    const { hp, x, y } = p, me = p === player, sp = Math.hypot(v.vx, v.vy); hurt(p, n, v.vx, v.vy, by); SFX.thud(p.x, p.y); if (typeof FLOP === "undefined" || p.hp >= hp || p.perch || p.wade || p.float || me && (S.mount || S.swim)) return false;
-    if (p.hp > 0 && (me ? sp < 5 : sp < 4 || p.mission || p.gig || p.rig || p.crew || p.alien || !(p.walk || p.cop || p.job === "shop" || p.job === "mow"))) return false;
-    if (me && S.dead) S.slow = 0.7; if (me && CREW.no()) return false; p.x = x; p.y = y; FLOP.struck(p, v); return true;      // slow enough to enjoy it, not so slow you never land
-  }
+  // something with wheels hits somebody. true if it took them off their feet
+  function ram(p, v, n, by = null) { if (flops()) return FLOP.ram(harm, p, v, n, by); harm(p, n, v.vx, v.vy, by); SFX.thud(p.x, p.y); return false; }
   function carsVsPeople() {
     for (const v of cars) {
       const sp = Math.hypot(v.vx, v.vy); if (sp < 2.2) continue; const [fx, fy] = fwd(v.a);
       const lane = (rolls(v) || v.away || v.trip) && !v.panic, mean = lane && (v.call || v.nuts === "gta"), see = lane && !mean ? sp * 0.45 : 0;
-      for (const p of NPC.near(v.x, v.y, 5 + see)) { if (!p.isPed || p.down || p.hidden || p.aboard || p.climb && p.climb.v === v || Math.abs((p.z || 0) - v.z) > 1.8 || (v.cop && p.cop)) continue; const dx = p.x - v.x, dy = p.y - v.y, ahead = dx * fx + dy * fy; if (ahead > v.len / 2 + 0.25 + (p === player ? 0 : see) || ahead < -v.len / 2 - 0.25 || Math.abs(dx * -fy + dy * fx) > v.wid / 2 + 0.2) continue;
-        // a siren or a gta player. missions and your own people get missed
+      for (const p of NPC.near(v.x, v.y, 5 + see)) { if (!p.isPed || p.down || p.hidden || p.aboard || p.climb && p.climb.v === v || Math.abs((p.z || 0) - v.z) > 1.8 || p === player && p.z + (p.hop || 0) > v.z + v.ht * 0.5 || (v.cop && p.cop)) continue; const dx = p.x - v.x, dy = p.y - v.y, ahead = dx * fx + dy * fy; if (ahead > v.len / 2 + 0.25 + (p === player ? 0 : see) || ahead < -v.len / 2 - 0.25 || Math.abs(dx * -fy + dy * fx) > v.wid / 2 + 0.2) continue;
+        // a siren, or an actual gta player. they don't even slow down. missions and your own people get missed
         if (mean && p !== player) { if (p.mission || p.gig || p.rig || p.crew) { const k = Math.sign(dx * -fy + dy * fx) || 1; p.spook = 2; p.fx = -fy * k; p.fy = fx * k; continue; } ram(p, v, Math.max(40, sp * 5.2)); continue; }
         if (lane && p !== player) { if (p.walk || p.job === "shop") { const k = Math.sign(dx * -fy + dy * fx) || 1; p.flee = 0.5; p.fx = -fy * k; p.fy = fx * k; } continue; }      // regular traffic doesn't run people over. they jump back
         if (v.ex && p !== player) continue;      // the ex only has eyes for you
@@ -346,7 +344,7 @@ const GAME = (() => {
       if (!v) { v = makeVehicle(type, to.x, to.y, at.a, { lock: 0, ...(color ? { color } : {}) }); cars.push(v); } v.keep = 1; v.driver = 0; dryOff(v, to.x, to.y, 0, at.a);
     }
   }
-  function nearestCar() { let b = null, bd = 3.4; for (const v of cars) { if (v.dead || v.away || v.sinking || Math.abs(v.z - player.z) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2, k = v.mission ? d - 2 : d; if (d < 3.4 && k < bd) { bd = k; b = v; } } return b || DIGGER.near(player); }   // the mission's car wins a close call
+  function nearestCar() { let b = null, bd = 3.4; const low = high() ? HOP.ground : player.z; for (const v of cars) { if (v.dead || v.away || v.sinking || Math.abs(v.z - low) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2, k = v.mission ? d - 2 : d; if (d < 3.4 && k < bd) { bd = k; b = v; } } return b || DIGGER.near(player); }   // the mission's car wins a close call
   function useDoor() {
     if (S.dead || S.enter || S.up || S.out || player.climb) return; if (RANGE.on) return RANGE.stop();
     if (car.sinking) return swimOut(car);
@@ -377,7 +375,8 @@ const GAME = (() => {
   // only the rat rod's comes down
   function roof() { if (car === player || S.dead || S.busted) return; if (!RATROD.flip(car) && !car.dead) HUD.toast("this one doesn't have a top that comes down. the rat rod does", 2.5); }
   function blink(k) { if (car === player) return; car.sig = car.sig === k ? 0 : k; S.sigA = car.a; SFX.tick(); }
-  function jump() { if (HOOPS.hop() || RANGE.on || CROWBAR.job || SUIT.job) return; if (car !== player || player.hop || S.hopV || S.enter || S.up || S.out || S.dead || S.busted || S.swim || S.carry) return; S.hopV = S.mount ? 6.4 : 5; }
+  const high = () => typeof HOP === "undefined" ? null : HOP;      // hop.js shows up right after the title does. till then a jump's just up
+  function jump() { if (HOOPS.hop() || RANGE.on || CROWBAR.job || SUIT.job) return; if (car !== player || player.hop || S.hopV || S.enter || S.up || S.out || S.dead || S.busted || S.swim || S.carry) return; if (!high() || HOOPS.on) S.hopV = S.mount ? 6.4 : 5; else HOP.leap(S.ix || 0, S.iy || 0, Math.hypot(S.ix || 0, S.iy || 0), S.pace || 0); }
   function leave(force) {
     const v = car; if (v === player) return; const [fx, fy] = fwd(v.a); let x = v.x, y = v.y, k = 0; for (const [s, f] of [[-1, 0.3], [1, 0.3], [0, -1], [0, 1]]) { const d = s ? v.wid / 2 + 0.6 : v.len / 2 + 0.7; x = v.x + (s ? -fy * s * d : fx * f * d) + (s ? fx * f : 0); y = v.y + (s ? fx * s * d : fy * f * d) + (s ? fy * f : 0); k = s; if (!buildingAt(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1 && !(s && !force && DOORS.can(v) && DOORS.tight(v, s))) break; }
     player.x = x; player.y = y; player.z = v.z; player.a = v.a; player.hidden = 0; player.vx = player.vy = 0; v.driver = 0; v.mode = "free"; v.siren = 0; v.sig = 0; v.lamp = undefined; car = player; SFX.engineOff(); if (!force) { const slow = k && DOORS.can(v) && Math.hypot(v.vx, v.vy) < 3; if (slow) DOORS.out(player, v, k, 0.55); else if (!v.spec.bike) SFX.door(v.x, v.y); fire("exit", v); }
@@ -385,21 +384,22 @@ const GAME = (() => {
 
   // ---------------------------------------------------------------- walking
   function walk(dt) {
+    const H = high(); if (H) H.carry(); if (H && S.enter && (H.on || S.leap)) { H.off(); S.leap = S.hopV = 0; } if (S.enter) player.hop = Math.max(0, (player.hop || 0) - dt * 6);
     let ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x, iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + pad.y + touch.y; ix += touch.x; const m = Math.hypot(ix, iy);
     if (player.climb && !S.enter) { player.vx = player.vy = 0; return; } if (S.enter && S.enter.k) return getIn(dt, m);
     if (S.enter) { S.enter.t -= dt; const v = S.enter.v, dx = v.x - player.x, dy = v.y - player.y; player.a = Math.atan2(dx, -dy); player.vx = player.vy = 0; player.amp *= 0.8; if (m > 0.3 && S.enter.t > 0.35) S.enter = null; else if (S.enter.t <= 0) finishEnter(); return; }
     if (m > 1) { ix /= m; iy /= m; } { const up = env.camMode >= 2 ? camBase : 0, c = Math.cos(up), s = Math.sin(up); [ix, iy] = [ix * c - iy * s, ix * s + iy * c]; }
     S.shiftT = keys.run || Math.hypot(touch.x, touch.y) > 0.97 ? (S.shiftT || 0) + dt : 0;      // shift runs, keep holding it to sprint, same as the left stick click. on a phone it's the stick pushed all the way
-    const pool = DIP.deep(player.x, player.y, player.z), wet = !player.hop && (pool > DIP.OVER || sinksAt(player.x, player.y, player.z)), M = S.mount, run = keys.run || S.run || Math.hypot(touch.x, touch.y) > 0.1 || M && pad.gas > 0.3, sp = wet ? (M ? (run ? 7 : 4.5) : S.run > 1 || S.shiftT > 0.35 ? 5 : run ? 3.8 : 2.3) : (M ? (run ? 20 : 9) : (S.run > 1 || S.shiftT > 0.35 ? 8 : run ? 6.4 : 3.6) * (S.fed > 0 ? 1.45 : 1)) * ((env.flood || 0) > 0.05 || pool > 0.15 ? 0.7 : 1) * (S.carry ? 0.78 : 1) * HOOPS.pace, k = Math.min(1, dt * (M ? (m > 0.1 ? 3.4 : 6) : 11)), pad_ = M ? 0.9 : 0.3;
-    player.vx += (ix * sp - player.vx) * k; player.vy += (iy * sp - player.vy) * k; const v = Math.hypot(player.vx, player.vy); let x = player.x + player.vx * dt, y = player.y + player.vy * dt;
-    if (M && player.z < 3) for (const [ox, oy] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) { const b = buildingAt(x + ox, y + oy); if (b) { const [nx, ny, pen] = pushOut(x + ox, y + oy, b.p); if (pen < 2) { x += nx * pen; y += ny * pen; } } }
-    for (let i = 0; i < 2; i++) { const b = buildingAt(x, y); if (b && player.z < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3); y += ny * (pen + 0.3); } }
-    if (M && v > 6) for (const e of BUMP.near(x, y, 1)) if (!e.solid && v > e.hard + 3 && e.z1 > player.z + 0.2 && BUMP.round(x, y, pad_, e)) { smash(e, player.vx, player.vy); if (!e.soft) { player.vx *= e.keep; player.vy *= e.keep; SFX.crash(x, y, 4); } }      // a dog that size goes through fences
-    { const ox = player.x, oy = player.y; player.x = x; player.y = y; BUMP.around(player, x, y, 0, 0, pad_); x = player.x; y = player.y; player.x = ox; player.y = oy; }
-    const g = { ...groundAt(x, y, player.z) }; if (pool > DIP.OVER) g.z = Math.max(g.z, DIP.top()); if (g.z < player.z - 1.3 || g.z > player.z + 0.7 && pool <= DIP.OVER && DIP.inside(player.x, player.y)) { x = player.x; y = player.y; } else player.z += (g.z - player.z) * Math.min(1, dt * 12); player.x = x; player.y = y;
-    if (v > 0.5) { const da = angDiff(Math.atan2(player.vx, -player.vy), player.a); if (!(S.aimT > 0)) player.a += da * Math.min(1, dt * 12); player.phase += dt * v * (wet ? 1.2 : 2.5); const st = Math.floor(player.phase / Math.PI); if (st !== S.stepN) { S.stepN = st; SFX.step(wet); } } player.amp += ((v > 5 ? 1 : v > 0.5 ? 0.6 : 0) - player.amp) * Math.min(1, dt * 10);
-    if (S.run && (S.runT = Math.hypot(pad.x, pad.y) > 0.2 ? 0 : (S.runT || 0) + dt) > 0.4) S.run = 0; if (player.hop || S.hopV) { S.hopV -= 15 * dt; player.hop = Math.max(0, (player.hop || 0) + S.hopV * dt); if (!player.hop) { S.hopV = 0; SFX.step(wet); } }
-    if (wet) { if (!S.swim) { SFX.splash(player.x, player.y); for (let i = 0; i < 10; i++) spray(0, 3, 4); } S.swim = (S.swim || 0) + dt; if (Math.random() < dt * (3 + v * 5)) spray(M ? 0 : v > 1 ? -0.9 : 0, 1, 2); } else { S.swim = 0; if (g.road) S.lastSafe = [player.x, player.y, player.z]; }
+    const up = S.leap || H && H.on, gz = H ? H.ground : player.z, pool = up ? 0 : DIP.deep(player.x, player.y, gz), wet = !up && !player.hop && (pool > DIP.OVER || sinksAt(player.x, player.y, gz)), M = S.mount, run = keys.run || S.run || Math.hypot(touch.x, touch.y) > 0.1 || M && pad.gas > 0.3, sp = wet ? (M ? (run ? 7 : 4.5) : S.run > 1 || S.shiftT > 0.35 ? 5 : run ? 3.8 : 2.3) : (M ? (run ? 20 : 9) : (S.run > 1 || S.shiftT > 0.35 ? 8 : run ? 6.4 : 3.6) * (S.fed > 0 ? 1.45 : 1)) * ((env.flood || 0) > 0.05 || pool > 0.15 ? 0.7 : 1) * (S.carry ? 0.78 : 1) * HOOPS.pace, k = S.leap ? Math.min(1, dt * (m > 0.1 ? 3 : S.leap > 1 ? 4 : 0)) : Math.min(1, dt * (M ? (m > 0.1 ? 3.4 : 6) : 11)), pad_ = M ? 0.9 : 0.3;
+    S.ix = ix; S.iy = iy; S.pace = sp; player.vx += (ix * sp - player.vx) * k; player.vy += (iy * sp - player.vy) * k; const v = Math.hypot(player.vx, player.vy); let x = player.x + player.vx * dt, y = player.y + player.vy * dt;
+    if (M && gz < 3) for (const [ox, oy] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) { const b = buildingAt(x + ox, y + oy); if (b) { const [nx, ny, pen] = pushOut(x + ox, y + oy, b.p); if (pen < 2) { x += nx * pen; y += ny * pen; } } }
+    for (let i = 0; i < 2; i++) { const b = buildingAt(x, y); if (b && gz < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3); y += ny * (pen + 0.3); } }
+    if (M && v > 6) for (const e of BUMP.near(x, y, 1)) if (!e.solid && v > e.hard + 3 && e.z1 > player.z + (player.hop || 0) + 0.2 && BUMP.round(x, y, pad_, e)) { smash(e, player.vx, player.vy); if (!e.soft) { player.vx *= e.keep; player.vy *= e.keep; SFX.crash(x, y, 4); } }      // a dog that size goes through fences
+    if (up) { const q = HOP.slide(x, y, pad_); if (gz >= 3 || !buildingAt(...q)) [x, y] = q; } else { const ox = player.x, oy = player.y; player.x = x; player.y = y; BUMP.around(player, x, y, 0, 0, pad_); x = player.x; y = player.y; player.x = ox; player.y = oy; }
+    const g = { ...groundAt(x, y, gz) }; if (up) HOP.settle(x, y, g.z, dt, z => sinksAt(x, y, z)); else { if (pool > DIP.OVER) g.z = Math.max(g.z, DIP.top()); if (g.z < player.z - 1.3 || g.z > player.z + 0.7 && pool <= DIP.OVER && DIP.inside(player.x, player.y)) { x = player.x; y = player.y; } else player.z += (g.z - player.z) * Math.min(1, dt * 12); player.x = x; player.y = y; }
+    if (v > 0.5) { const da = angDiff(Math.atan2(player.vx, -player.vy), player.a); if (!(S.aimT > 0)) player.a += da * Math.min(1, dt * 12); player.phase += dt * v * (wet ? 1.2 : 2.5); const st = Math.floor(player.phase / Math.PI); if (st !== S.stepN) { S.stepN = st; if (!S.leap) SFX.step(wet); } } player.amp += ((v > 5 ? 1 : v > 0.5 ? 0.6 : 0) - player.amp) * Math.min(1, dt * 10);
+    if (S.run && (S.runT = Math.hypot(pad.x, pad.y) > 0.2 ? 0 : (S.runT || 0) + dt) > 0.4) S.run = 0; if (!S.leap && (player.hop || S.hopV)) { S.hopV -= 15 * dt; player.hop = Math.max(0, (player.hop || 0) + S.hopV * dt); if (!player.hop) { S.hopV = 0; SFX.step(wet); } }
+    if (wet) { if (!S.swim) { SFX.splash(player.x, player.y); for (let i = 0; i < 10; i++) spray(0, 3, 4); } S.swim = (S.swim || 0) + dt; if (Math.random() < dt * (3 + v * 5)) spray(M ? 0 : v > 1 ? -0.9 : 0, 1, 2); } else { S.swim = 0; if (g.road) S.lastSafe = [player.x, player.y, g.z]; }
   }
 
   // water kicked up, back meters ahead of you (minus is behind, where your feet are)
@@ -420,7 +420,7 @@ const GAME = (() => {
     for (let i = 0; i < (g.pellets || 1); i++) {
       const b = a + (Math.random() - 0.5) * 2 * g.spread * (who.aimK || 1), [d, hit, hx, hy] = ray(x, y, z, b, g.range, who, inCar), n = Math.min(9, Math.ceil(d / 3)); for (let k = 0; k < n; k++) { const t = (k + Math.random()) / n; R3.puff({ x: lerp(x, hx, t), y: lerp(y, hy, t), z: z + 1.3, vx: (hx - x) * 1.5, vy: (hy - y) * 1.5, vz: 0, life: 0.06, size: 0.1, grow: 0, r: 5, g: 3.6, b: 1.6, a: 1, add: 1 }); }
       if (who === player) RANGE.bullet(x, y, b, d); if (!hit) continue; if (hit === "wall") { sparks(hx, hy, z + 1.2, 3); continue; } const dm = g.dmg * dmgK * (0.8 + Math.random() * 0.4), bfx = Math.sin(b), bfy = -Math.cos(b);
-      if (hit.isPed && who.cop && hit !== player) NPC.scare(hx, hy, 8, 4); else if (hit.isPed) hurt(hit, dm, bfx * 7, bfy * 7, who); else { sparks(hx, hy, z + 0.9, 3); SFX.ping(hx, hy); hurtCar(hit, dm * (hit === car ? 0.38 : who.cop ? 0.2 : 0.7), who, null); if (hit === car && who !== player) { if (Math.random() < 0.35) hurt(player, dm * 0.35, 0, 0, who); } else if (who === player) { if (hit.cop) crime(0.2); if (hit.driver && hit !== car && hit.mode === "lane") { hit.panic = 7; if (Math.random() < 0.16) { loosen(hit); eject(hit, true); } } } }
+      if (hit.isPed && who.cop && hit !== player) NPC.scare(hx, hy, 8, 4); else if (hit.isPed) { const k = gun === "shotgun" ? 14 : 7; hurt(hit, dm, bfx * k, bfy * k, who); } else { sparks(hx, hy, z + 0.9, 3); SFX.ping(hx, hy); hurtCar(hit, dm * (hit === car ? 0.38 : who.cop ? 0.2 : 0.7), who, null); if (hit === car && who !== player) { if (Math.random() < 0.35) hurt(player, dm * 0.35, 0, 0, who); } else if (who === player) { if (hit.cop) crime(0.2); if (hit.driver && hit !== car && hit.mode === "lane") { hit.panic = 7; if (Math.random() < 0.16) { loosen(hit); eject(hit, true); } } } }
     }
     if (who === player && RANGE.fine(who, a)) shake = Math.max(shake, 2); else if (who === player) { NPC.scare(x, y, 32, 5); let w = 0; for (const p of people) if (!p.down && p !== player && dist(p, src) < 45) w++; crime(w ? 0.07 : 0.015); shake = Math.max(shake, gun === "shotgun" ? 5 : 2); }
   }
