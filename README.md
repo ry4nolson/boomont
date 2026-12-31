@@ -264,7 +264,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `cows.js` the cows in the pen at NotOK
 - `dogs.js` the dogs people walk
 - `things.js` grills, shopping carts, hydrants, trash cans, sheds. the small stuff
-- `bees.js` the swarm in the mission beeline
+- `bees.js` the swarm in the mission beeline. loaded after the title
 - `aliens.js` the saucer, who's in it, and the ones already living here
 - `perks.js` tacos and car washes
 - `awful.js` awful house, the diner that never closes. three of them, two across i-10 from each other and one on downleaux
@@ -610,7 +610,8 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 - a moving car takes you with it. no hanging on, you don't slide off. jump and you keep its speed.
 - buildings are still walls all the way up, roofs don't count. motorcycles don't either.
 - an overpass rail stops you walking. jump it and you fall, and it doesn't hurt.
-- hoops has its own jumping (`HOOPS.hop`) and doesn't use any of this.
+- it loads right after the title comes up, not before, to keep the download small. `high()` in game.js is how the rest of it asks if it's there yet.
+- a game of hoops keeps its own jumping, straight up, and doesn't use any of this.
 
 `node tools/hopcheck.js` jumps at eight cars, everything that breaks and an overpass, then mashes it in a packed lot and downtown. about 40 seconds. run it after touching walk(), bump.js or a car's shape.
 

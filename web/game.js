@@ -338,7 +338,7 @@ const GAME = (() => {
       if (!v) { v = makeVehicle(type, to.x, to.y, at.a, { lock: 0, ...(color ? { color } : {}) }); cars.push(v); } v.keep = 1; v.driver = 0; dryOff(v, to.x, to.y, 0, at.a);
     }
   }
-  function nearestCar() { let b = null, bd = 3.4; for (const v of cars) { if (v.dead || v.away || v.sinking || Math.abs(v.z - HOP.ground) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2, k = v.mission ? d - 2 : d; if (d < 3.4 && k < bd) { bd = k; b = v; } } return b || DIGGER.near(player); }   // the mission's car wins a close call
+  function nearestCar() { let b = null, bd = 3.4; const low = high() ? HOP.ground : player.z; for (const v of cars) { if (v.dead || v.away || v.sinking || Math.abs(v.z - low) > 2) continue; const [fx, fy] = fwd(v.a), dx = player.x - v.x, dy = player.y - v.y, f = clamp(dx * fx + dy * fy, -v.len / 2, v.len / 2), d = Math.hypot(dx - fx * f, dy - fy * f) - v.wid / 2, k = v.mission ? d - 2 : d; if (d < 3.4 && k < bd) { bd = k; b = v; } } return b || DIGGER.near(player); }   // the mission's car wins a close call
   function useDoor() {
     if (S.dead || S.enter || S.up || S.out || player.climb) return; if (RANGE.on) return RANGE.stop();
     if (car.sinking) return swimOut(car);
@@ -369,7 +369,8 @@ const GAME = (() => {
   // only the rat rod's comes down
   function roof() { if (car === player || S.dead || S.busted) return; if (!RATROD.flip(car) && !car.dead) HUD.toast("this one doesn't have a top that comes down. the rat rod does", 2.5); }
   function blink(k) { if (car === player) return; car.sig = car.sig === k ? 0 : k; S.sigA = car.a; SFX.tick(); }
-  function jump() { if (HOOPS.hop() || RANGE.on || CROWBAR.job || SUIT.job) return; if (car !== player || player.hop || S.hopV || S.enter || S.up || S.out || S.dead || S.busted || S.swim || S.carry) return; HOP.leap(S.ix || 0, S.iy || 0, Math.hypot(S.ix || 0, S.iy || 0), S.pace || 0); }
+  const high = () => typeof HOP === "undefined" ? null : HOP;      // hop.js shows up right after the title does. till then a jump's just up
+  function jump() { if (HOOPS.hop() || RANGE.on || CROWBAR.job || SUIT.job) return; if (car !== player || player.hop || S.hopV || S.enter || S.up || S.out || S.dead || S.busted || S.swim || S.carry) return; if (!high() || HOOPS.on) S.hopV = S.mount ? 6.4 : 5; else HOP.leap(S.ix || 0, S.iy || 0, Math.hypot(S.ix || 0, S.iy || 0), S.pace || 0); }
   function leave(force) {
     const v = car; if (v === player) return; const [fx, fy] = fwd(v.a); let x = v.x, y = v.y, k = 0; for (const [s, f] of [[-1, 0.3], [1, 0.3], [0, -1], [0, 1]]) { const d = s ? v.wid / 2 + 0.6 : v.len / 2 + 0.7; x = v.x + (s ? -fy * s * d : fx * f * d) + (s ? fx * f : 0); y = v.y + (s ? fx * s * d : fy * f * d) + (s ? fy * f : 0); k = s; if (!buildingAt(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1 && !(s && !force && DOORS.can(v) && DOORS.tight(v, s))) break; }
     player.x = x; player.y = y; player.z = v.z; player.a = v.a; player.hidden = 0; player.vx = player.vy = 0; v.driver = 0; v.mode = "free"; v.siren = 0; v.sig = 0; v.lamp = undefined; car = player; SFX.engineOff(); if (!force) { const slow = k && DOORS.can(v) && Math.hypot(v.vx, v.vy) < 3; if (slow) DOORS.out(player, v, k, 0.55); else if (!v.spec.bike) SFX.door(v.x, v.y); fire("exit", v); }
@@ -377,13 +378,13 @@ const GAME = (() => {
 
   // ---------------------------------------------------------------- walking
   function walk(dt) {
-    HOP.carry(); if (S.enter && (HOP.on || S.leap)) { HOP.off(); S.leap = S.hopV = 0; } if (S.enter) player.hop = Math.max(0, (player.hop || 0) - dt * 6);
+    const H = high(); if (H) H.carry(); if (H && S.enter && (H.on || S.leap)) { H.off(); S.leap = S.hopV = 0; } if (S.enter) player.hop = Math.max(0, (player.hop || 0) - dt * 6);
     let ix = (keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x, iy = (keys.down ? 1 : 0) - (keys.up ? 1 : 0) + pad.y + touch.y; ix += touch.x; const m = Math.hypot(ix, iy);
     if (player.climb && !S.enter) { player.vx = player.vy = 0; return; } if (S.enter && S.enter.k) return getIn(dt, m);
     if (S.enter) { S.enter.t -= dt; const v = S.enter.v, dx = v.x - player.x, dy = v.y - player.y; player.a = Math.atan2(dx, -dy); player.vx = player.vy = 0; player.amp *= 0.8; if (m > 0.3 && S.enter.t > 0.35) S.enter = null; else if (S.enter.t <= 0) finishEnter(); return; }
     if (m > 1) { ix /= m; iy /= m; } { const up = env.camMode >= 2 ? camBase : 0, c = Math.cos(up), s = Math.sin(up); [ix, iy] = [ix * c - iy * s, ix * s + iy * c]; }
     S.shiftT = keys.run || Math.hypot(touch.x, touch.y) > 0.97 ? (S.shiftT || 0) + dt : 0;      // shift runs, keep holding it to sprint, same as the left stick click. on a phone it's the stick pushed all the way
-    const up = S.leap || HOP.on, gz = HOP.ground, pool = up ? 0 : DIP.deep(player.x, player.y, gz), wet = !up && !player.hop && (pool > DIP.OVER || sinksAt(player.x, player.y, gz)), M = S.mount, run = keys.run || S.run || Math.hypot(touch.x, touch.y) > 0.1 || M && pad.gas > 0.3, sp = wet ? (M ? (run ? 7 : 4.5) : S.run > 1 || S.shiftT > 0.35 ? 5 : run ? 3.8 : 2.3) : (M ? (run ? 20 : 9) : (S.run > 1 || S.shiftT > 0.35 ? 8 : run ? 6.4 : 3.6) * (S.fed > 0 ? 1.45 : 1)) * ((env.flood || 0) > 0.05 || pool > 0.15 ? 0.7 : 1) * (S.carry ? 0.78 : 1) * HOOPS.pace, k = S.leap ? Math.min(1, dt * (m > 0.1 ? 3 : S.leap > 1 ? 4 : 0)) : Math.min(1, dt * (M ? (m > 0.1 ? 3.4 : 6) : 11)), pad_ = M ? 0.9 : 0.3;
+    const up = S.leap || H && H.on, gz = H ? H.ground : player.z, pool = up ? 0 : DIP.deep(player.x, player.y, gz), wet = !up && !player.hop && (pool > DIP.OVER || sinksAt(player.x, player.y, gz)), M = S.mount, run = keys.run || S.run || Math.hypot(touch.x, touch.y) > 0.1 || M && pad.gas > 0.3, sp = wet ? (M ? (run ? 7 : 4.5) : S.run > 1 || S.shiftT > 0.35 ? 5 : run ? 3.8 : 2.3) : (M ? (run ? 20 : 9) : (S.run > 1 || S.shiftT > 0.35 ? 8 : run ? 6.4 : 3.6) * (S.fed > 0 ? 1.45 : 1)) * ((env.flood || 0) > 0.05 || pool > 0.15 ? 0.7 : 1) * (S.carry ? 0.78 : 1) * HOOPS.pace, k = S.leap ? Math.min(1, dt * (m > 0.1 ? 3 : S.leap > 1 ? 4 : 0)) : Math.min(1, dt * (M ? (m > 0.1 ? 3.4 : 6) : 11)), pad_ = M ? 0.9 : 0.3;
     S.ix = ix; S.iy = iy; S.pace = sp; player.vx += (ix * sp - player.vx) * k; player.vy += (iy * sp - player.vy) * k; const v = Math.hypot(player.vx, player.vy); let x = player.x + player.vx * dt, y = player.y + player.vy * dt;
     if (M && gz < 3) for (const [ox, oy] of [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]]) { const b = buildingAt(x + ox, y + oy); if (b) { const [nx, ny, pen] = pushOut(x + ox, y + oy, b.p); if (pen < 2) { x += nx * pen; y += ny * pen; } } }
     for (let i = 0; i < 2; i++) { const b = buildingAt(x, y); if (b && gz < 3) { const [nx, ny, pen] = pushOut(x, y, b.p); x += nx * (pen + 0.3); y += ny * (pen + 0.3); } }
