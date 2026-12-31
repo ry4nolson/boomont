@@ -275,7 +275,7 @@ const NPC = (() => {
   }
   const ahead = p => p.k === "mower" ? 1.6 : 0.95;      // how far out front whatever they're pushing goes. a mower's got a long handle
   function work(a, n, dt) {
-    if (a.roll) return SKATES.work(a, dt); if (a.crew) return WORKS.work(a, dt, turnToward); if (a.oils) return OILS.work(a, dt, turnToward); if (a.fry) return AWFUL.work(a, dt, turnToward);
+    if (a.roll) return SKATES.work(a, dt); if (a.crew) return WORKS.work(a, dt, turnToward); if (a.oils && typeof OILS !== "undefined") return OILS.work(a, dt, turnToward); if (a.fry) return AWFUL.work(a, dt, turnToward);
     const go = (x, y, sp) => { const dx = x - a.x, dy = y - a.y, d = Math.hypot(dx, dy); if (d < 0.25) return true; const s = Math.min(d, sp * dt); a.x += dx / d * s; a.y += dy / d * s; a.phase += dt * sp * 4.6; a.amp = 0.5; turnToward(a, dx / d, dy / d, Math.min(1, dt * 6)); if (BUMP.around(a, x, y, sp, dt) || a.crowd > 0 && d < 0.8) { a.jam = (a.jam || 0) + dt; if (d < 1.6 || a.jam > 9 && (a.job !== "shop" || !inView(a.x, a.y, 3))) { a.jam = 0; return true; } } if (a.job === "shop" && stuck(a, dt)) giveUp(a); return false; };
     // out of the way first. then back to the buggy, the mower or wherever they were standing. nobody disappears
     if (!(a.flee > 0) && !a.thru) { const was = [a.x, a.y]; if (dodge(a) && !a.left) a.left = was; } if (a.flee > 0) { a.left = a.left || [a.x, a.y]; run(a, dt); if (a.push) loose.push(a.push); return; } a.pose = 0;
