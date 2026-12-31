@@ -30,7 +30,7 @@ const COUNT = (() => {
   // the little games, and what the numbers page calls them. a new one needs a line here, COUNT.game("its id", "go") when a round starts, and "won", "lost" or "quit" when it ends if it's got an end. that's all of it.
   // `who` goes up once a day on each phone, so one guy playing pool all night is one person. in a mission it's the mission that counts, not the game in it
   const GAMES = {
-    pool: "pool", hoops: "hoops", golf: "golf", basketball: "basketball", pickleball: "pickleball", softball: "softball", range: "gun range", fights: "bar fights", burnouts: "burnouts", carshow: "car show", booth: "photo booth", rings: "ring toss", football: "touchdowns",
+    pool: "pool", hoops: "hoops", golf: "golf", basketball: "basketball", pickleball: "pickleball", softball: "softball", range: "gun range", fights: "bar fights", burnouts: "burnouts", carshow: "car show", booth: "photo booth", rings: "ring toss", football: "touchdowns", fireworks: "fireworks (won is they saw it all)",
   };
   function game(id, how = "go") {
     if (!on || !played || !Object.hasOwn(GAMES, id) || MISSIONS.cur || DEMO.on) return; add(`g.${id}.${how}`); if (how !== "go") return;
