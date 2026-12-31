@@ -283,6 +283,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `flicks.js` the two movie theaters, bollywood theatres and twinkletoe flix. the buildings, the signs, what's playing
 - `badisons.js` badisons, the bar on downleaux. the building, the patio and the guy with the guitar
 - `ish.js` tempted'ish, out on college dropout. the outside, the sign and what falls over
+- `queen.js` queen mary's, the pub at the top of 11th hour: the building, the lot, the barn next door and the cue in the rock
 - `pool.js` 13 break, the pool hall on college dropout. the building and the front door
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
@@ -311,7 +312,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `fans.js` four people who asked to be in the game, the dancing guy, and the guy at the door at tempted'ish: where they stand and what they say
 - `groove.js` how the dancing guy dances, his song, his boombox and the furniture store behind him
 - `skates.js` the roller skater, her skates and how she moves
-- `flop.js` how anybody comes off a motorcycle
+- `flop.js` how anybody comes off a motorcycle. loaded after the title
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
 - `ron.js` the mayor, his truck and his ribbons
@@ -1085,6 +1086,18 @@ you can play somebody on their own phone too. get in the same town (pause menu, 
 how it works: each phone rolls every shot by itself from the same numbers, so don't put anything in `tick` that browsers don't agree on (`Math.hypot`, sines). then whoever shot says where it all stopped, and that's what counts. it's `follow` and the stuff around it in rack.js, the messages are `t: "pool"`, and the server only passes them along. `node tools/poolfriends.js` plays two phones against each other on a good connection and a slow one, about two minutes.
 
 nothing in the top part of `rack.js` knows about the screen, so `node tools/poolcheck.js` can play games by itself. it does the door, the money, touch, keyboard and controller too. about a minute.
+
+## queen mary's
+
+the pub at the top of 11th hour, north of i-10, just before fine print. ryan asked for it and picked the name. the building, the lot, the sign on a pole and the red barn next door are laid out like the real ones. the crown, what the signs say, the moat and the cue in the rock are ours. all of it's `web/queen.js`, no map tool to run and no pictures, the letters are shapes.
+
+- `at(u, n)` is meters from the middle of the building. u goes up the street, n goes out toward 11th. move it with `C`.
+- `MOAT` is the holes in the lot. they're flat, you drive right over them.
+- lunch works like the tacos (perks.js), 10 in the morning to 2 at night.
+- `PULL` is the cue in the rock. stand by it on foot and you try every few seconds, one in nine it comes out, $49 with cops on, once each time you play.
+- everything but the two buildings falls over.
+
+`node tools/queencheck.js` checks it, under a minute. `plans/queen-marys.jpg` is what it looks like.
 
 ## ambulances and fire trucks
 
