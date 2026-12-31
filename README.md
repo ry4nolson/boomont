@@ -207,7 +207,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `places.js` olson's garage, olson labs, the far left, sign designs
 - `flags.js` flags, pennants, for sale signs and billboards. `tall.js` water towers, and the interchange they started building
 - `lines.js` everything said on the 911 radio, monica, carolyn, the callers and the units. calm, kind, never cusses. never the butt of the joke
-- `monica.js` when it gets said, on the scanner station and in chases. now and then she thinks it's her son. that's `SON` in lines.js, it goes on the end of a regular call, five minutes apart at least, and only when you're playing as ryan or nobody special. `TRAIN` is the one for when a train stops you on the way to the vet, once a train, said from missions.js
+- `monica.js` when it gets said, on the scanner station and in chases. now and then she thinks it's her son. that's `SON` in lines.js, it goes on the end of a regular call, five minutes apart at least, and only when you're playing as ryan or nobody special. `TRAIN` is the one for when a train stops you on the way to the vet, once a train, said from missions.js. `GATOR` is after porch gator pays out: `bye` on a mission is who says what, and which job it points at. it's skipped if that job's done
 - `voices/` the recordings. made by `tools/voices.js`, which only redoes the lines that changed. how each line is read is in `tools/voices/acting.txt`, who reads it is in `tools/voices/cast.json`
 - `towns.js` loads the towns around boomont when you get close and lets them go when you leave, see "the towns"
 - `core.js` map loading, collision grid, road lookups, input, saves
