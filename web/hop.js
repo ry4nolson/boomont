@@ -35,7 +35,7 @@ const HOP = (() => {
   function off(v = 0) { if (!on) return; const f = foot(); if (on.o.spec) { dx = on.o.vx || 0; dy = on.o.vy || 0; } player.z = on.gz; player.hop = Math.max(0.001, f - on.gz); on = null; player.stood = undefined; S().leap = 1; S().hopV = v; }
   // whatever you're on might be moving. go with it. something else might've picked you up and put you across town too, and then you're not on it
   function carry() {
-    if (!on) return; const o = on.o; if (car !== player || Math.abs(player.z - on.z) > 0.02) { on = null; player.stood = undefined; return; } if (gone(o) || Math.hypot(player.x - on.x, player.y - on.y) > 0.6) return off();
+    if (!on) return; const o = on.o; if (car !== player || player.flop || Math.abs(player.z - on.z) > 0.02) { on = null; player.stood = undefined; return; } if (gone(o) || Math.hypot(player.x - on.x, player.y - on.y) > 0.6) return off();
     if (!o.spec) return; const c = Math.cos(o.a), s = Math.sin(o.a), x = o.x + on.u * c - on.v * s, y = o.y + on.u * s + on.v * c; if (Math.hypot(x - on.x, y - on.y) > 3) return off(); player.x += x - on.x; player.y += y - on.y; player.a += angDiff(o.a, on.a); hold(o, on.z + (o.z || 0) - on.oz, on.gz);
   }
   function leap(sx, sy, m, sp) {
@@ -65,7 +65,7 @@ const HOP = (() => {
 
   // the camera doesn't bounce with every hop, but it comes up with you when you land on something and down with you when you fall
   let DT = 1 / 120; hooks.step.push(dt => {
-    DT = dt; carry(); if (car !== player) { on = null; player.stood = undefined; if (S().leap) { S().leap = 0; S().hopV = 0; } player.eye = undefined; return; }
+    DT = dt; carry(); if (car !== player || player.flop) { on = null; player.stood = undefined; if (S().leap) { S().leap = 0; S().hopV = 0; } player.eye = undefined; return; }
     const f = foot(), to = S().leap ? Math.min(f, last) : last = player.z; if (player.eye === undefined || Math.abs(to - player.eye) > (S().leap ? 9 : 3)) player.eye = to; player.eye += (to - player.eye) * Math.min(1, dt * 10);
   });
   return { rise, top, leap, off, carry, slide, settle, get on() { return on; }, get ground() { return on ? on.gz : player.z; } };
