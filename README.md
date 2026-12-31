@@ -317,6 +317,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `flop.js` how anybody comes off a motorcycle or gets hit by a car, shot or blown up. loaded after the title
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
+- `sinkhole.js` the street caving in, who falls in, and the wrecker. it comes down after the title's up
 - `ron.js` the mayor, his truck and his ribbons
 - `boards.js` the message boards over the interstate
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
@@ -1286,6 +1287,19 @@ the orange message boards over the interstate are `web/boards.js`. `RHYMES` is w
 - every name's made up. the jokes are on the menus, never on who's cooking.
 
 `node tools/truckcheck.js` goes to all five, eats, takes the van and tips one over. about 20 seconds. picture: `plans/food-trucks.jpg`.
+
+## sinkholes
+
+![a car nose down in a sinkhole, and the wrecker pulling a pickup out of one](plans/sinkholes.jpg)
+
+`web/sinkhole.js`. beaumont's had real ones eat real trucks, so here they are. seven big ones and four little ones are already around town, in lanes the road work has closed. the rest open up while you're driving, every few minutes (`WAIT`), up ahead of you or under somebody in front of you. never on mlk, never by the houses somebody built by hand, never on a job, never by a bridge. the last five stay open.
+
+- whoever drives in goes down nose first. it costs the car a little, nobody gets hurt. traffic's drivers climb out and stand there looking at it. one car to a hole, and everybody else goes around it like any other car stuck in the road.
+- you: hold reverse for a couple seconds and it climbs out, or get out and walk. the rat rod comes back by itself like always. over 50 or so (`CLEAR`) you jump it.
+- drawing it: nothing cuts the road. the ground by a hole draws first, `punch` wipes the depth inside the edge, then the walls, pipes and water draw where the road was. `lid` keeps paint from floating over it. four draw calls each, and only close up. it only works on flat ground.
+- `v.pit` is a car that's in one. `drive` in game.js hands it to `SINK.hold` till it's out.
+- friends don't see the same ones you do yet.
+- `node tools/sinkcheck.js`, about two minutes. it drives eight kinds of cars in and gets them back out.
 
 ## the ad (spoilers)
 
