@@ -1,4 +1,4 @@
-// the second plumber's crack supply, on the corner of boobie and mlk. ryan asked for it: the big fenced lot, racks of pipe, and a sign that says we LOVE laying pipe.
+// the second plumber's crack supply, on the corner of boobie and mlk. ryan asked for it: the big fenced lot, racks of pipe, and a sign that says we LOVE layin' pipe.
 // the building was already on the map, a long metal one along crockpot street. this puts the yard back around it, laid out like it looks from the air: a big concrete lot on the mlk side,
 // dirt and more pipe out back. where the gates are and what's on which rack is our guess. mlk itself doesn't get touched, everything's behind the fence.
 // no pictures: the signs are letters made of shapes (LETTERING), except LOVE, that one's plumbed.
@@ -53,7 +53,7 @@ const PIPEYARD = (() => {
       for (const u of [32, 39, 46, 53, 60, 67]) { door(u, 1.9, 0.05, 4.2, K.rollup, [0.92, 0.94, 0.97]); for (const e of [-2.1, 2.1]) B(u + e, D + 0.4, 0, 0.22, 1.1, 0.22, YEL); B(u, D + 0.14, 4.25, 4.1, 0.22, 0.26, BLUE); }
       // the roof: the ridge, the clear panels that let the light in, and both names for whoever's looking straight down
       B(L / 2, D / 2, H + 0.02, L - 1.4, 0.16, 0.7, ST); for (let u = 5; u < L - 3; u += 9.4) for (const v of [4.6, D - 4.6]) k.quad(P(u - 0.5, H + 0.05, v - 3.2), P(u + 0.5, H + 0.05, v - 3.2), P(u + 0.5, H + 0.05, v + 3.2), P(u - 0.5, H + 0.05, v + 3.2), UP, [0.86, 0.92, 0.95]);
-      flat("PLUMBER'S CRACK SUPPLY", L / 2, 12, H + 0.09, 62, BLUE, 0.62); flat("we LOVE laying pipe", L / 2, 23.6, H + 0.09, 56, [0.62, 0.2, 0.05], 0.62);
+      flat("PLUMBER'S CRACK SUPPLY", L / 2, 12, H + 0.09, 62, BLUE, 0.62); flat("we LOVE layin' pipe", L / 2, 23.6, H + 0.09, 56, [0.62, 0.2, 0.05], 0.62);
     } };
   }
   // LOVE, in copper. every line's a pipe and every corner's a fitting. x and y are on the same 4 by 6 grid the other letters use
@@ -84,7 +84,7 @@ const PIPEYARD = (() => {
     // the sign. it's on the corner where both streets see it, one side for each way on mlk
     { const [u, v] = SIGN, w = 9.6, h0 = 12.4, h = 6.6; put("bigsign", u, v, 0, w / 2, 0.4, h0 + h, () => {
       for (const e of [-2.4, 2.4]) { limb([u + e, 0, v], [u + e, h0 + 0.3, v], 0.28, 0.24, ST, 12); limb([u + e, 0, v], [u + e, 0.3, v], 0.45, 0.45, ST, 12); } B(u, v, h0, w, h, 0.5, [0.05, 0.17, 0.58]); B(u, v, h0 - 0.2, w + 0.3, 0.22, 0.7, GOLD); B(u, v, h0 + h, w + 0.3, 0.22, 0.7, GOLD);
-      for (const f of [1, -1]) { stand("we", u, v + f * 0.27, h0 + 5.9, 1.9, f, LIT, 0.55); stand("laying pipe", u, v + f * 0.27, h0 + 1.15, 7.6, f, LIT, 0.55);
+      for (const f of [1, -1]) { stand("we", u, v + f * 0.27, h0 + 5.9, 1.9, f, LIT, 0.55); stand("layin' pipe", u, v + f * 0.27, h0 + 1.15, 7.6, f, LIT, 0.55);
         const s = 0.42, X = (j, x, y) => [u + f * ((SLOT[j] - 1.5) * 5.4 + x - 2) * s, h0 + 2.05 + y * s, v + f * 0.5]; LOVE.forEach((l, j) => l.forEach((p, i) => { const a = X(j, ...p); blob(...a, 0.27, 0.27, 0.27, COPPER.map(k => k * 0.8), 10, 6); if (l[i + 1]) limb(a, X(j, ...l[i + 1]), 0.2, 0.2, COPPER, 10); })); }
     }, { keep: 0.55, hard: 7, col: BLUE, legs: [-2.4, 2.4].map(e => [e, 0, 0.24, 0.24]) }); }
   }
