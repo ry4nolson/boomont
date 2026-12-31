@@ -311,6 +311,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `fans.js` four people who asked to be in the game, the dancing guy, and the guy at the door at tempted'ish: where they stand and what they say
 - `groove.js` how the dancing guy dances, his song, his boombox and the furniture store behind him
 - `skates.js` the roller skater, her skates and how she moves
+- `flop.js` how anybody comes off a motorcycle
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
 - `ron.js` the mayor, his truck and his ribbons
@@ -829,6 +830,16 @@ ryan heard some go by outside, so now the town has them. the machines and whoeve
 **who's riding.** groups of two to five, up to a couple groups at once, more of them late at night. one leads, the rest follow the trail it leaves (`trip = "tail"`). on the street the leader drives like traffic with `wild: 1`: faster, rolls stop signs, runs a red if nobody's coming, stays off the interstate. when there's open grass it leaves the road (`plan`), does loops, stops and revs, then finds a street again. they come and go where you can't see, same rule as traffic (`NPC.hiddenSpot`). they aren't counted as traffic. now and then there's one parked with nobody on it.
 
 **riding one.** walk up and take it like a car. floor it from slow and the front end comes up. hit something hard and you come off (`spill`), so do they, and it takes less if a car did the hitting.
+
+![coming off](plans/bike-crash.jpg)
+
+**coming off.** `web/flop.js`. there's no clip for it. the person turns into 13 dots tied together (`BONE` is how far apart, `APART` is no closer than this) and the dots fall, bounce off cars, walls and poles, and drag till they stop. then `pose` points every bone where the dots are. they keep the speed they had, the bike doesn't, so they go over the bars, or backwards if they got hit from behind. so no two are the same.
+
+- `spill` in riders.js is how hard a hit it takes, in m/s: 5.5 for them, 9.5 for you, more on a quad. over 17 and they don't get up.
+- while it's going they have `flop` and `limp`, and npc.js leaves them alone. after that it's the getting up from `fists.js`, hands and knees first if they landed on their face. you're down 2 or 3 seconds, they lie there longer.
+- `FLOP.start(person, {...})` works on anybody, not just riders.
+- a friend sees you go down with the regular fall, not this one.
+- `node tools/flopcheck.js` wrecks one of everything, about 15 seconds.
 
 **the rider.** nobody's animated. `pose` works out every joint each frame: hands go to the grips wherever the bars are pointed, feet to the pegs, the back bends till the arms reach. so any person model fits. if somebody's arms are never going to reach, they sit up straight and hope. `lean`, `wh` (the wheelie), `stand` and `tuck` get figured out from how it's moving, so a friend's bike does it too with nothing extra sent. in first person your head and chest shrink to nothing so you can see your hands.
 

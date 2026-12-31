@@ -104,10 +104,11 @@ const FISTS = (() => {
     };
     const blend = (Q, H, k) => { for (let b = 0; b < 24; b++) { const i = b * 4; let d = 0; for (let e = 0; e < 4; e++) d += T[i + e] * Q[i + e]; const s = d < 0 ? -1 : 1; setQ(b, ...[0, 1, 2, 3].map(e => mix(Q[i + e] * s, T[i + e], k))); } for (let e = 0; e < 3; e++) h[e] = mix(H[e], h[e], k); };
     const sit = () => key(0.12, -0.3, -0.42, 0.75, [[0.14, 0.32], [0.13, 0.12]], [[0.3, 0.06, -0.62], [0.32, 0.06, -0.58]], [0.4, 0.2, -1]), squat = () => key(0.4, -0.2, 0.95, -0.35, [[0.13, 0.16], [0.13, -0.1]], [[0.16, 0.42, 0.24], [0.3, 0.07, 0.2]], [0.6, 0.3, -0.7]);
-    const A1 = 0.5, B1 = 0.95; if (t < A1) { sit(); all(Y); blend(a.from, a.fh, ease(t / A1)); } else if (t < B1) { sit(); all(Y); const Q = T.slice(), H = [h[0], h[1], h[2]]; squat(); all(Y * 0.5); blend(Q, H, ease((t - A1) / (B1 - A1))); }
+    const sat = a.prone ? () => key(0.44, -0.2, 1.3, -0.75, [[0.13, -0.42], [0.13, -0.5]], [[0.2, 0.05, 0.36], [0.2, 0.05, 0.36]], [0.5, 0.2, -0.7]) : sit;      // face down it's hands and knees first
+    const A1 = 0.5, B1 = 0.95; if (t < A1) { sat(); all(Y); blend(a.from, a.fh, ease(t / A1)); } else if (t < B1) { sat(); all(Y); const Q = T.slice(), H = [h[0], h[1], h[2]]; squat(); all(Y * 0.5); blend(Q, H, ease((t - A1) / (B1 - A1))); }
     else { squat(); all(Y * 0.5); const Q = T.slice(), H = [h[0], h[1], h[2]]; T.set(q0); for (let e = 0; e < 3; e++) h[e] = h1[e]; blend(Q, H, ease((t - B1) / (UP - B1))); }
-    if (a.up_ >= 1) { a.up_ = 0; p.ko = undefined; a.spun = 0; } const low = lowest(T, P, h, k0); if (t < B1 && low < 0) h[1] -= low / k0;
+    if (a.up_ >= 1) { a.up_ = 0; p.ko = undefined; a.spun = 0; a.prone = false; } const low = lowest(T, P, h, k0); if (t < B1 && low < 0) h[1] -= low / k0;
   }
   const CURL = 2.1;
-  return { CURL, LAND, SLOW, UP, BLOWS, FEET, on, pose, floor };
+  return { SIZE, mul, turn, spun, onto, lowest, CURL, LAND, SLOW, UP, BLOWS, FEET, on, pose, floor };
 })();
