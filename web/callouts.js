@@ -39,7 +39,7 @@ window.CALLOUTS = (() => {
     if (gran === "lost" && turn === "maam") call("grans", ["maam"], () => /lost|out|sorry/.test(gran)); if (gran === "sorry" && turn === "ladies") call("grans", ["ladies"], () => /sorry|leave/.test(gran)); if (gran === "after" && was === "leave") call("grans", ["back"]);
   }
   function saucer() {
-    const s = ALIENS.ship, S = GAME.S; if (s && s !== ship && s.mode !== "out") call("ship", env.hour > 19.5 || env.hour < 6 ? ["lights", "hover"] : ["hover"], () => ALIENS.ship === s && s.mode !== "out", 8); ship = s;
+    const s = ALIENS.ship, S = GAME.S; if (s && s !== ship && s.mode !== "out") call("ship", env.hour > 19.5 || env.hour < 6 ? ["lights", "hover"] : ["hover"], () => ALIENS.ship === s && s.mode !== "out", 3); ship = s;
     if (had && !S.up && !S.dead && !player.her) call("back", ["again"], undefined, 6); had = !!S.up;
   }
   function tick(dt) {
