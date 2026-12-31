@@ -3,6 +3,7 @@
   "real": [29.9715, -93.995, 29.977, -93.9888],
   "at": [-1170, 2140],
   "hooks": [],
+  "mix": { "black": 4, "white": 70, "hispanic": 18, "asian": 4 },
   "zones": [],
   "streets": {"boston": "lost in boston", "atlanta": "hotlanta", "detroit": "detour", "chicago": "chica-no", "twin city": "evil twin city", "nederland": "noperland"},
   "signs": [

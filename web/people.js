@@ -4,8 +4,16 @@ const FOLK = (() => {
   let coat = null, late = null;      // the santa suit. it downloads after you start playing (santa.js, groove.js), so it might not be here yet
   const B = 24, MAX = 196, W = B * 3 + 3;      // a row is everybody's bones, then three more for how somebody's built (form)
   let sent = false, make = null, coated = null, depth = null, data = null, meshes = [], tex = null, buf, clips, last = 0, tick = 0;
-  // how often you see each one. it adds up to 100 and it's about who really lives in beaumont (2020 census): 47 black, 28 white, 18 hispanic, 4 asian. this comes to 48, 31, 15 and 6, there's only one hispanic guy to go around. swap a body out and these need to move with it
-  const TOWN = ["tee", "gym", "overall", "dad", "polo", "long", "suit", "stripes", "plant", "jeans", "shorts", "track", "skirt", "dress", "tank", "sunday"], ODDS = [5, 11, 3, 5, 15, 6, 5, 7, 4, 5, 8, 4, 3, 7, 10, 2], SUM = ODDS.reduce((a, b) => a + b);
+  // who's out walking and driving. everybody's in one of these piles, and the number is how often you see them next to the rest of their pile. skin and dye (LOOKS) is somebody whose skin and hair got
+  // painted over, same body and no new files, because there's only so many bodies. how big each pile is comes from the town they're in: `mix` in its town.json, or HOME for boomont. those are the 2020 census
+  const PILE = { black: [["gym", 11], ["shorts", 8], ["stripes", 7], ["dress", 7], ["tank", 10], ["suit", 5]], white: [["tee", 5], ["dad", 5], ["plant", 4], ["jeans", 5], ["track", 4], ["overall", 3], ["sunday", 2], ["skirt", 3]],
+    hispanic: [["polo", 8], ["dad", 4, 4, 0], ["jeans", 5, 3, 1], ["track", 4, 4, 0]], asian: [["long", 5], ["track", 3, 2, 0]] }, HOME = { black: 47, white: 28, hispanic: 18, asian: 4 }, NEARBY = 90;
+  const draw_ = (l, n) => { let r = Math.random() * l.reduce((a, q) => a + n(q), 0); return l.find(q => (r -= n(q)) <= 0) || l[0]; }, looks = new Map();
+  // whose town is this. a little past the edge still counts, and with two of them it's the closer one
+  function mix(x, y) { let m = HOME, best = NEARBY; if (typeof TOWNS !== "undefined") for (const w of TOWNS.all) { const [a, b, c, d] = w.near.box, k = Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d)); if (k < best && w.t.mix) { best = k; m = w.t.mix; } } return m; }
+  const paint = ([who, , skin, dye]) => { const k = who + skin + dye; if (!looks.has(k)) looks.set(k, { ...LOOKS.read(LOOKS.code({ ...LOOKS.read(LOOKS.START), body: LOOKS.BODY.findIndex(b => b.n === who), skin, dye })), crowd: 1 }); return looks.get(k); };
+  // their hair might still be getting made, and till it is it's somebody else from the same pile
+  function cast(p) { const m = mix(p.x, p.y), l = PILE[draw_(Object.keys(PILE), k => m[k] || 0)], q = draw_(l, q => q.length < 3 || PARTS.ready(paint(q)) ? q[1] : 0); if (q.length > 2) p.mk = paint(q); return p.who = q[0]; }
   const LOCKS = { dark: ["#1b1410", "#241a14", "#120e0c"], light: ["#2f2015", "#4a3220", "#6e4e2c", "#a07a48", "#1d1611", "#7a3a1c"], old: ["#9a9690", "#c4c0b8", "#6f6b66"] }, OF = { overall: "old", stripes: "old", skirt: "old", tee: "light", dad: "light", plant: "light", jeans: "light", track: "light", sunday: "light", cop: "light" };
   const HATS = ["#7a2620", "#23395c", "#c9c2ae", "#8a7a52", "#2c2f33", "#b05a20", "#33472f"], HER = ["#7d2f4a", "#2f6b6a", "#c9a23f", "#5a4a86", "#d8d2c6", "#a8433a", "#36557f", "#1f2022"];
   const DENIM = ["tee", "gym", "dad", "long", "stripes", "plant", "jeans", "shorts"];
@@ -189,7 +197,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   const GAIT = { walk: 1.25, stroll: 1.25, jog: 2.9, sprint: 5.2 };
   const setQ = (b, x, y, z, w) => { const l = 1 / Math.hypot(x, y, z, w); T[b * 4] = x * l; T[b * 4 + 1] = y * l; T[b * 4 + 2] = z * l; T[b * 4 + 3] = w * l; };
   function who(p) {
-    if (p.cop) return officer(p); if (p.mk) { const l = p.mk.real || p.mk; if (LOOKS.BODY[l.body].sub) { const here = want(l.who); if (here === !!p.mk.real) { LOOKS.dress(p, here ? l : LOOKS.standin(l)); p.wear = null; } } return p.mk.who; } if (p.isPlayer) return SAVE.me && find(SAVE.me) ? SAVE.me : "tee"; if (p.who) return p.who; let r = Math.random() * SUM, i = 0; while ((r -= ODDS[i]) > 0) i++; return p.who = TOWN[i] || "tee";
+    if (p.cop) return officer(p); if (p.mk) { const l = p.mk.real || p.mk; if (LOOKS.BODY[l.body].sub) { const here = want(l.who); if (here === !!p.mk.real) { LOOKS.dress(p, here ? l : LOOKS.standin(l)); p.wear = null; } } return p.mk.who; } if (p.isPlayer) return SAVE.me && find(SAVE.me) ? SAVE.me : "tee"; if (p.who) return p.who; return cast(p);
   }
   function pose(p, a, dt, person) {
     const dx = p.x - (a.x ?? p.x), dy = p.y - (a.y ?? p.y), d = Math.hypot(dx, dy); a.x = p.x; a.y = p.y; if (dt > 0 && d < 3) a.v += (d / dt - a.v) * Math.min(1, dt * 9); if (p.amp < 0.05) a.v = Math.min(a.v, 0.2);
@@ -320,7 +328,7 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
   // what they're made of besides the picture: hair, hat, and clothes that suit them
   function flesh(p, name, P) {
     let a = p.body; if (!a) { const s = Math.random(), lk = LOCKS[OF[name] || "dark"]; a = p.body = { up: 0.07, lift: 0.07, v: 0, t: 0, mix: 1, seed: s, clip: "", gait: Math.random() < 0.5 ? "walk" : "stroll", q: new Float32Array(B * 4), from: new Float32Array(B * 4), h: [0, 0, 0], fh: [0, 0, 0], hair: pick(lk), hat: pick(HATS) }; if (P.sex === "female" && !p.isPlayer && Math.random() < 0.65) p.shirt = pick(HER); if ((name === "tank" || name === "track") && !p.isPlayer) p.pants = pick(["#17181a", "#1f2230", "#2a2f38"]); if (DENIM.includes(name) && !p.isPlayer && Math.random() < 0.75) p.pants = pick(["#3a4d6e", "#2b3850", "#5a708f", "#465c80", "#23293a"]); }
-    if (p.wear !== name) { p.wear = name; p.her = P.sex === "female"; if (p.cop) a.hair = "#1b1410"; if (p.mk) LOOKS.dress(p, p.mk); else if (p.isPlayer || p.you) PICK.dress(p, name); } return a;
+    if (p.wear !== name) { p.wear = name; p.her = P.sex === "female"; if (p.cop) a.hair = "#1b1410"; if (p.mk) { if (p.mk.crowd) a.hair = LOOKS.HAIRS[p.mk.dye]; else LOOKS.dress(p, p.mk); } else if (p.isPlayer || p.you) PICK.dress(p, name); } return a;
   }
   const tint = (A, n, p, a, hex, P) => { A.iShirt.setXYZ(n, ...hex(p.shirt)); A.iPants.setXYZ(n, ...hex(p.pants)); A.iHair.setXYZ(n, ...hex(a.hair)); A.iHat.setXYZ(n, ...hex(a.hat)); if (A.iRow.itemSize > 3) LOOKS.paint(A, n, p, P); };
   const CM = new THREE.Matrix4(), SM = new THREE.Matrix4(), SV = new THREE.Vector3(), DQ = new Float32Array(B * 4), NONE = [0, 0, 0];
@@ -377,5 +385,5 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     }
     for (const m of meshes) done(m); if (BIKES.lids) { done(BIKES.lids); done(BIKES.shells); } HELD.done(done); PURSE.done(done); SKATES.done(done); FANS.done(done); INK.finish(done); SUIT.finish(done); if (coat) coat.finish(done); PARTS.done(done); if (sent) tex.image = { data: buf.subarray(0, Math.max(1, row) * W * 4), width: W, height: Math.max(1, row) }; tex.needsUpdate = true;      // the first time it's all of it, to make room. after that it's only the people who are here
   }
-  return { load, init, draw, sat, coat(s) { late(s); }, find, add, lend, want, holes, get, like, toss, sharp, pic, coated: (p, img) => coated(p, img), row: W * 4, has: n => !!data && !!find(n), hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
+  return { load, init, draw, sat, coat(s) { late(s); }, find, add, lend, want, holes, get, like, cast, PILE, toss, sharp, pic, coated: (p, img) => coated(p, img), row: W * 4, has: n => !!data && !!find(n), hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
 })();

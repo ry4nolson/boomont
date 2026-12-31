@@ -4,6 +4,7 @@
   "at": [2070, 1080],
   "straight": ["Russell Street"],
   "hooks": [],
+  "mix": { "black": 1, "white": 82, "hispanic": 11, "asian": 3 },
   "zones": [],
   "streets": {"dobbyn": "bobbin'", "bailey": "bail", "box": "boxed in", "russell": "rustle", "roberts": "robber's", "warner": "warned ya", "hillcrest": "what hill", "quincy": "queasy", "laxon": "slackin'", "ferry": "scary ferry", "morris": "less is", "john": "dear john", "hebert": "a-bear", "caldwell": "called it", "acadian garden": "canadian garden", "bryant": "brine it", "brandon": "branded", "jordan": "more done", "kelsey": "not chelsea"},
   "signs": [

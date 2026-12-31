@@ -6,6 +6,7 @@
     {"n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [[-2580, -2900], [-2574, -2945], ["town", 30.2563, -94.1981]], "tar": 2},
     {"n": "Eastex Freeway", "c": 0, "w": 15, "o": 1, "p": [["town", 30.2563, -94.1981], [-2608, -2945], [-2608, -2900]], "tar": 2}
   ],
+  "mix": { "black": 0.5, "white": 86.7, "hispanic": 7.2, "asian": 1.2 },
   "zones": [],
   "streets": {"main": "snooze", "chance": "fat chance", "chance cut off": "no chance cut off", "easy": "not easy", "king oaks": "king size", "kingbrook": "king size bed", "kingsford": "kings can't afford", "kingsrow": "kings snore", "ned": "nod off", "terry": "terry cloth", "pineburr": "pine brrr", "tall timbers": "sawing logs", "royalwood": "royal yawn", "kent": "kan't", "selman": "sell it man", "rustic": "rusted", "horn": "honk", "judy": "judgy", "bamboo": "bamboozled", "dan": "dang it dan", "williams": "will i am not"},
   "signs": [

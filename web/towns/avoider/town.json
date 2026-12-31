@@ -3,6 +3,7 @@
   "real": [30.1322, -94.019, 30.1362, -94.015],
   "at": [1590, -920],
   "hooks": [],
+  "mix": { "black": 0.4, "white": 88.6, "hispanic": 6.9, "asian": 0.5 },
   "zones": [],
   "streets": {"fillmore": "feel more"},
   "signs": [

@@ -3,6 +3,7 @@
   "real": [30.1272, -94.0178, 30.131, -94.0138],
   "at": [1590, -470],
   "hooks": [],
+  "mix": { "black": 0.4, "white": 88.6, "hispanic": 6.9, "asian": 0.5 },
   "zones": [],
   "streets": {"courtland": "courtship"},
   "signs": [
