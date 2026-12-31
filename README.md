@@ -845,7 +845,7 @@ ryan heard some go by outside, so now the town has them. the machines and whoeve
 
 **getting hit.** same dots. `FLOP.struck(person, car)` stands them up and hits them: whatever's lower than the hood goes with the car, the rest doesn't, so a car takes their legs out and a flat truck throws all of them. the side of a car spins you more than it throws you. after that it's the same falling and bouncing as above.
 
-- anything that runs people over goes through `GAME.ram(person, car, how much it hurts, who did it)` in game.js: cars, trains, excavator arms. use that, not `hurt`, for anything new with wheels.
+- anything that runs people over goes through `GAME.ram(person, car, how much it hurts, who did it)` (it lives in flop.js): cars, trains, excavator arms. use that, not `hurt`, for anything new with wheels.
 - under 9 mph they get shoved, 11 for you. what a hit takes off you didn't change.
 - bands, mission people and the crew hold their spot unless it kills them. a lot of code thinks `down` means dead.
 - any way you die plays at 70% speed, so you land before the hospital. getting busted is still 30%.
@@ -853,7 +853,7 @@ ryan heard some go by outside, so now the town has them. the machines and whoeve
 
 ![shot and blown up](plans/shot-and-blown-up.jpg)
 
-**shot and blown up.** `hurt` in game.js hands anybody it kills to `FLOP.dropped`: a push up high and the knees quit. it doesn't matter what did it, so new ways to die get this for free. `thrown` is explosions: up and away, end over end, harder the closer they were, and the ones it doesn't kill get thrown too (same rule about bands and mission people).
+**shot and blown up.** `GAME.hurt` goes through flop.js, which hands anybody it kills to `dropped`: a push up high and the knees quit. it doesn't matter what did it, so new ways to die get this for free. `thrown` is explosions: up and away, end over end, harder the closer they were, and the ones it doesn't kill get thrown too (same rule about bands and mission people).
 
 **the rider.** nobody's animated. `pose` works out every joint each frame: hands go to the grips wherever the bars are pointed, feet to the pegs, the back bends till the arms reach. so any person model fits. if somebody's arms are never going to reach, they sit up straight and hope. `lean`, `wh` (the wheelie), `stand` and `tuck` get figured out from how it's moving, so a friend's bike does it too with nothing extra sent. in first person your head and chest shrink to nothing so you can see your hands.
 

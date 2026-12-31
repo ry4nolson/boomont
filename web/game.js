@@ -288,13 +288,9 @@ const GAME = (() => {
   const R3light = []; hooks.frame.push(() => { for (const l of R3light) R3.light(...l); R3light.length = 0; });
 
   // ---------------------------------------------------------------- people getting hurt
-  // (dx, dy) is which way it pushed them. whatever kills them, flop.js does the falling. `up` is an explosion, that one throws people it didn't kill too.
-  // `ram` below has its own way of hitting them, so it turns this off (`own`)
-  let own = false; const held = p => p.perch || p.wade || p.float || p === player && (S.mount || S.swim), busy = p => p.mission || p.gig || p.rig || p.crew || p.alien || !(p.walk || p.cop || p.job === "shop" || p.job === "mow");
-  function hurt(p, n, dx = 0, dy = 0, by = null, up = 0) {
-    const { hp, x, y, a, down } = p, me = p === player, c = me && car !== player ? car : null, cx = c ? c.vx * 0.6 : 0, cy = c ? c.vy * 0.6 : 0; harm(p, n, dx, dy, by); if (own || down || p.flop || p.hp >= hp || typeof FLOP === "undefined" || held(p) || me && car !== player) return;
-    if (p.hp > 0 && (up < 3 || !me && busy(p))) return; if (me && S.dead) S.slow = 0.7; if (me && CREW.no()) return; if (!me) { p.x = x; p.y = y; } p.a = a; const k = up ? 1 : 0.38; FLOP.dropped(p, { vx: dx * k + cx, vy: dy * k + cy, up });
-  }
+  // (dx, dy) is which way it pushed them, `up` is an explosion. flop.js does the falling. it shows up right after the title does, till then they just lie down
+  const flops = () => typeof FLOP !== "undefined";
+  function hurt(p, n, dx = 0, dy = 0, by = null, up = 0) { flops() ? FLOP.hurt(harm, p, n, dx, dy, by, up) : harm(p, n, dx, dy, by); }
   function harm(p, n, dx, dy, by) {
     if (p.down || p.away || S.dead && p === player) return;
     if (p === player) { if (S.god) return; if (S.fed > 0) n *= 0.6; const a = Math.min(S.armor, n * 0.75); S.armor -= a; p.hp -= n - a; env.hurt = Math.min(0.8, env.hurt + n * 0.012); if (p.hp <= 0) die("wasted"); return; }
@@ -307,13 +303,8 @@ const GAME = (() => {
     if (p.hp <= 0) { p.down = 1; p.downT = 0; const l = Math.hypot(dx, dy); if (l > 0.5) p.a = Math.atan2(-dx, dy); p.x += dx * 0.07; p.y += dy * 0.07; R3.splat(p.x, p.y, rand(0.7, 1.2), p.z, 0.13, 0.006, 0.006, 0.8); fire("killed", p, by); if (by === player) { S.stats.hit++; crime(p.cop ? 1 : 0.55); if (Math.random() < 0.45) drop("cash", p.x + rand(-1, 1), p.y + rand(-1, 1), p.z, { n: 5 + Math.random() * 60 | 0 }); if (p.cop && Math.random() < 0.6) drop("gun", p.x + 0.8, p.y, p.z, { gun: "pistol" }); } }
     else if (p.walk || p.job === "shop" || p.job === "mow") { p.flee = 6; const l = Math.hypot(dx, dy) || 1; p.fx = dx / l || 1; p.fy = dy / l; SFX.scream(p); }
   }
-  // something with wheels hits somebody. true if it took them off their feet, and flop.js has them from there. it shows up right after the title does, till then they just fall down.
-  // anybody can get knocked over and get back up except the ones with a job to do: bands, missions, the crew. those hold their spot till it's bad enough to put them down for good. spade never goes flying, he gets the plain fall
-  function ram(p, v, n, by = null) {
-    const { hp, x, y } = p, me = p === player, sp = Math.hypot(v.vx, v.vy); own = true; hurt(p, n, v.vx, v.vy, by); own = false; SFX.thud(p.x, p.y); if (typeof FLOP === "undefined" || p.hp >= hp || held(p)) return false;
-    if (p.hp > 0 && (me ? sp < 5 : sp < 4 || busy(p))) return false;
-    if (me && S.dead) S.slow = 0.7; if (me && CREW.no()) return false; p.x = x; p.y = y; FLOP.struck(p, v); return true;      // slow enough to enjoy it, not so slow you never land
-  }
+  // something with wheels hits somebody. true if it took them off their feet
+  function ram(p, v, n, by = null) { if (flops()) return FLOP.ram(harm, p, v, n, by); harm(p, n, v.vx, v.vy, by); SFX.thud(p.x, p.y); return false; }
   function carsVsPeople() {
     for (const v of cars) {
       const sp = Math.hypot(v.vx, v.vy); if (sp < 2.2) continue; const [fx, fy] = fwd(v.a);
