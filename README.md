@@ -308,7 +308,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `tamale.js` the tamale truck and its fifteen flags
 - `trucks.js` the six food trailers and the old green taco van
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
-- `oils.js` the lady who can't believe they're sold out of essential oils
+- `oils.js` the lady who can't believe they're sold out of essential oils. loaded after the title
 - `goth.js` L, out front of the skate plaza
 - `fans.js` four people who asked to be in the game, the dancing guy, and the guy at the door at tempted'ish: where they stand and what they say
 - `groove.js` how the dancing guy dances, his song, his boombox and the furniture store behind him
