@@ -21,7 +21,7 @@ async function play(half) {
     ready(); const p = makeVehicle("sedan", player.x + 12, player.y + 6, 0); cars.push(p); SINK.swallow(SINK.list.filter(h => h.live).pop(), p); say("a car in a hole", await wait(50, "hole"));
     ready(); drive("sedan"); const o = makeVehicle("sedan", player.x + 9, player.y - 9, 0, { ai: 1 }); o.driver = true; o.mode = "free"; cars.push(o); const mad = RAGE.snap(o, 1); say("somebody's mad at you", mad && await wait(50, "race"), mad);
     RAGE.calm(); await step(1); ready(); o.driver = true; o.mode = "free"; Object.assign(o, { x: car.x + 9, y: car.y - 9 }); const cut = RAGE.snap(o, 0); say("you cut them off, so wave", cut && await wait(50, "wave"), cut); RAGE.calm();
-    st = "off"; ready(); cave(); await step(30); say("nothing with the scanner off", !Object.keys(T).some(k => got(k))); st = "scanner";
+    st = "off"; ready(); cave(); await step(30); say("nothing with the scanner off", !Object.keys(T).some(k => got(k))); st = "scanner"; ready(); SHOW = { on: true, left: -10 }; cave(); await step(20); say("nothing over the fireworks", !Object.keys(T).some(k => got(k))); SHOW = null;
     ready(); MISSIONS.take(MISSIONS.list.find(d => d.id === "gator")); await step(2); heard.length = 0; cave(); await step(30); say("nothing on a job", !Object.keys(T).some(k => got(k)), heard.length + " lines"); return out;
   }
   // on a roof, going somewhere, down a straight flat street

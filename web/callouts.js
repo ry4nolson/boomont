@@ -16,7 +16,7 @@ window.CALLOUTS = (() => {
   // one thing waiting at a time, the newest. she says it when the radio's free. `still` is whether it's true yet
   let due = null, gap = 0, look = 0, now = 0; const rest = {}, last = {};
   function call(kind, keys, still = () => true, wait = 0) { if (now < (rest[kind] || 0) || !keys.length) return; const k = keys.slice().sort((a, b) => (last[a] || 0) - (last[b] || 0))[0]; due = { kind, k, still, from: now + wait, to: now + wait + LATE }; }
-  const clear = () => { const S = GAME.S; return SFX.scanner && S.state === "play" && !DEMO.on && !STRESS.on && !MISSIONS.cur && !MAIN.busy() && !S.stars && !S.dead && !S.busted && !NUDGE.line && !env.cine; };
+  const clear = () => { const S = GAME.S; return SFX.scanner && S.state === "play" && !DEMO.on && !STRESS.on && !MISSIONS.cur && !MAIN.busy() && !S.stars && !S.dead && !S.busted && !NUDGE.line && !env.cine && !window.SHOW?.on; };      // the fireworks get the radio to themselves
 
   // ---------------------------------------------------------------- what she's watching. each one's only news the moment it happens
   const holes = new WeakSet(), pits = new WeakSet(), mad = new Set(); let fell = 0, up = 0, slow = 0, turn = "", gran = null, ship = null, had = false;
