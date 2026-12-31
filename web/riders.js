@@ -103,9 +103,9 @@ const RIDERS = (() => {
   }
 
   // ---------------------------------------------------------------- coming off
-  // n is how hard it hit, m/s. no seat belts on one of these. the fall itself is flop.js. one that's burning up throws them no matter what
+  // n is how hard it hit, m/s. no seat belts on one of these. the fall itself is flop.js, which shows up right after the title does. till then they hang on. one that's burning up throws them no matter what
   function spill(v, n, any) {
-    if (!v.spec.bike || !v.driver || v.away || !any && n < (v === car ? (v.spec.two ? 9.5 : 13) : v.spec.two ? 5.5 : 9) || GAME.S.dead) return; const mine = v === car, wx = v.ux ?? v.vx, wy = v.uy ?? v.vy, a = rand(-0.25, 0.25), c = Math.cos(a), s = Math.sin(a), k = Math.min(1, 15 / (Math.hypot(wx, wy) || 1)) * 0.8, x = wx * k + v.vx * 0.2, y = wy * k + v.vy * 0.2;      // mostly they keep going how they were going
+    if (typeof FLOP === "undefined" || !v.spec.bike || !v.driver || v.away || !any && n < (v === car ? (v.spec.two ? 9.5 : 13) : v.spec.two ? 5.5 : 9) || GAME.S.dead) return; const mine = v === car, wx = v.ux ?? v.vx, wy = v.uy ?? v.vy, a = rand(-0.25, 0.25), c = Math.cos(a), s = Math.sin(a), k = Math.min(1, 15 / (Math.hypot(wx, wy) || 1)) * 0.8, x = wx * k + v.vx * 0.2, y = wy * k + v.vy * 0.2;      // mostly they keep going how they were going
     const o = { x: v.x, y: v.y, z: v.z || 0, up: BIKES.KIND[v.type].sit[1] + (v.bob || 0), a: v.a, v: [x * c - y * s, x * s + y * c], dv: [v.vx - wx, v.vy - wy], hv: clamp(2.2 + n * 0.2, 3.5, 6.5), n, off: v }; if (v.spec.two) v.fell = Math.random() < 0.5 ? 1 : -1; v.av += rand(-4, 4);
     if (mine) { GAME.leave(true); FLOP.start(player, o); player.down = 0; GAME.hurt(player, Math.min(28, (n - 8) * 2.2)); player.down = 1; SFX.thud(v.x, v.y); return; }
     const p = GAME.eject(v, true); if (!p) return; p.helm = p.lid ? v.type : 0; SFX.scream(p); FLOP.start(p, { ...o, done: land });

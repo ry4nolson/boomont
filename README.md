@@ -312,7 +312,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `fans.js` four people who asked to be in the game, the dancing guy, and the guy at the door at tempted'ish: where they stand and what they say
 - `groove.js` how the dancing guy dances, his song, his boombox and the furniture store behind him
 - `skates.js` the roller skater, her skates and how she moves
-- `flop.js` how anybody comes off a motorcycle
+- `flop.js` how anybody comes off a motorcycle. loaded after the title
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
 - `ron.js` the mayor, his truck and his ribbons
