@@ -11,7 +11,15 @@ const COUNT = (() => {
   // somebody pressed start. once per load, so the demo stopping or an unpause isn't another one
   function play() {
     if (!on || played) return; played = true; const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, had = get("gtb-day");
-    add("play"); add(!matchMedia("(pointer: coarse)").matches ? "computer" : Math.min(screen.width, screen.height) >= 700 ? "tablet" : "phone"); if (had !== day) { add("people"); if (!had && !old) add("new"); put("gtb-day", day); } send();
+    add("play"); add(!matchMedia("(pointer: coarse)").matches ? "computer" : Math.min(screen.width, screen.height) >= 700 ? "tablet" : "phone"); if (had !== day) { add("people"); if (!had && !old) add("new"); put("gtb-day", day); } been(); send();
+  }
+  // who comes back, and how many times somebody's played. this browser keeps its own first day, how many times, when it was last in the game and if it's come back yet. what goes out is "somebody new", "somebody's back 3 days after their first" (only the first time they're back) and "somebody just hit their 6th time"
+  // going away for half an hour makes it another time, so a reload or an update doesn't. anybody who played before this went in is "old" and stays out of it, there's no telling when they started
+  const AWAY = 30 * 60e3, TIMES = [1, 2, 3, 6, 11, 26], bmt = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" });
+  if (on && !get("gtb-been")) put("gtb-been", old || get("gtb-day") ? "old" : "open");
+  function been() {
+    const s = get("gtb-been"), now = Date.now(), today = bmt.format(now); if (!on || !s || s === "old") return; if (s === "open") { add("b.0"); add("t.1"); put("gtb-been", `${today} 1 ${now} 0`); return; }
+    let [first, n, seen, back] = s.split(" "); n = +n; if (now - seen > AWAY) { if (TIMES.includes(++n)) add("t." + n); const d = Math.round((Date.parse(today) - Date.parse(first)) / 864e5); if (d > 0 && back === "0") { back = "1"; if (d <= 30) add("b." + d); } } put("gtb-been", `${first} ${n} ${now} ${back}`);
   }
   // the title's play button, or whatever they hit instead. first timers still have to pick somebody after this
   function start() { if (pressed) return; pressed = true; add("start"); send(); }
@@ -33,7 +41,7 @@ const COUNT = (() => {
   if (on) {
     let opened = false; const poke = () => { still = 0; }; for (const e of ["keydown", "pointerdown", "pointermove"]) addEventListener(e, poke, { passive: true });
     setInterval(() => {
-      if (!opened && S.state !== "load") { opened = true; add("open"); waited(); send(); } if (S.state === "play" && !DEMO.on) { play(); if (S.rookie) { mark("play"); from ??= [car.x, car.y]; if (Math.hypot(car.x - from[0], car.y - from[1]) > 8) mark("move"); const m = MISSIONS.cur; if (m && m.d.id === "gator" && m.i > 2) mark("gator"); } }
+      if (!opened && S.state !== "load") { opened = true; add("open"); waited(); send(); } if (S.state === "play" && !DEMO.on) { play(); if (!document.hidden) been(); if (S.rookie) { mark("play"); from ??= [car.x, car.y]; if (Math.hypot(car.x - from[0], car.y - from[1]) > 8) mark("move"); const m = MISSIONS.cur; if (m && m.d.id === "gator" && m.i > 2) mark("gator"); } }
       const now = performance.now(), dt = Math.min(6, (now - last) / 1000); last = now; if (!played || S.state !== "play" || DEMO.on || document.hidden) return;
       const at = `${car.x.toFixed(1)} ${car.y.toFixed(1)}`; still = at === was ? still + dt : 0; was = at; if (still > IDLE) return;
       const a = sec; sec += dt; for (const m of MARKS) if (a < m * 60 && sec >= m * 60) { add("m" + m); if (m === 1) send(); } if (sec - sent >= EVERY) send();

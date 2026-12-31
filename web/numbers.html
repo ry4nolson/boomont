@@ -39,7 +39,7 @@
   .by { display: grid; gap: 24px; margin-top: 14px; } .by > div { min-width: 0; } .by h3 { display: flex; justify-content: space-between; gap: 10px; font: inherit; margin: 0; white-space: nowrap; } .by h3 span { color: var(--dim); font-size: 17px; } .by h3 span b { color: var(--ink); }
   .day { display: flex; border-bottom: 1px solid #55534d; touch-action: pan-y; cursor: pointer; } .day i { flex: 1 1 0; min-width: 0; height: 78px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; padding: 0 1px; font-style: normal; font-size: 16px; line-height: 20px; } .day i::after { content: ""; width: 100%; max-width: 34px; height: calc(var(--h) * 54px); background: var(--c, var(--bar)); border-radius: 4px 4px 0 0; } .day.thin i::after { border-radius: 2px 2px 0 0; }
   .day i.now::after, .cols i.now::before { background: repeating-linear-gradient(135deg, var(--c, var(--bar)) 0 3px, transparent 3px 6px); box-shadow: inset 0 0 0 1px var(--c, var(--bar)); } .day i.on, .cols i.on { --c: var(--ink); } .day i.new, .cols i.new { border-left: 1px dashed var(--dim); }
-  .names { display: flex; color: var(--dim); font-size: 15px; } .names span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; } .names .on { color: var(--ink); }
+  .day.set { cursor: auto; } .names { display: flex; color: var(--dim); font-size: 15px; } .names span { flex: 1 1 0; min-width: 0; text-align: center; white-space: nowrap; } .names .on { color: var(--ink); }
   .wide { overflow-x: auto; margin-top: 8px; } table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } th, td { text-align: right; padding: 8px 0 8px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; } th { color: var(--dim); font-weight: 600; } th:first-child, td:first-child { text-align: left; padding-left: 0; }
   #folks { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 14px; } #folks li { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; } #folks img, #folks i { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; background: #1a1b1f; margin-bottom: 8px; } #folks b { display: block; font-size: 23px; } #folks p { color: var(--dim); font-size: 17px; margin-top: 4px; }
   #snap { position: fixed; left: 0; top: 0; width: 360px; height: 480px; border: 0; opacity: 0; pointer-events: none; z-index: -1; }
@@ -56,6 +56,8 @@
     <div id="tiles"></div>
     <div id="span" role="group" aria-label="how far back"><button data-n="7">7 days</button><button data-n="30">30 days</button><button data-n="9999">all of it</button></div>
     <h2>people a day</h2><p class="say" id="d-say"></p><div class="cols" id="d-cols"></div><p class="ends" id="d-ends"></p><p class="dim" id="d-new"></p><div class="by" id="more"></div>
+    <h2>who comes back</h2><p class="dim">by the day they first played, and how many of those came back. a striped day still has time left, so it can go up<span class="since-b"></span></p><div class="by" id="again"></div>
+    <h2>how many times they've played</h2><p class="dim">closing it for half an hour makes it another time. it's everybody, not only the days up top<span class="since-b"></span></p><div class="by" id="times"></div>
     <h2>how long they stick around</h2><p class="dim">out of everybody who saw the title that day. tap a day and every chart shows you that one.</p><div class="by" id="stay"></div>
     <h2>who makes it past loading</h2><p class="dim">out of everybody who showed up<span class="since"></span></p><div class="by" id="door"></div>
     <h2>how fast it loads</h2><p class="dim">out of everybody who saw the title. each one's got the ones above it in it<span class="since"></span></p><div class="by" id="wait-t"></div>
@@ -67,7 +69,7 @@
     <h2>characters people made</h2><p class="dim" id="f-say" role="status"></p><ul id="folks"></ul>
     <h2>the website</h2><div class="by" id="site"></div>
     <details><summary>every day, in a table</summary><div class="wide"><table id="days"></table></div></details>
-    <div id="foot"><button id="mine"></button><p class="dim">"people" is phones and computers that played that day. the same person on two of them is two. there's no names on any of the counts and no way to tell who's who. the characters only have what somebody typed in for theirs.</p></div>
+    <div id="foot"><button id="mine"></button><p class="dim">"people" is phones and computers that played that day. the same person on two of them is two, and iphones can forget somebody who stays gone a week, so they look new again. there's no names on any of the counts and no way to tell who's who. the characters only have what somebody typed in for theirs.</p></div>
   </div>
 </main>
 <script>
@@ -89,23 +91,30 @@
     w.onpointermove = w.onpointerdown = e => { const r = w.getBoundingClientRect(); pick(Math.floor((e.clientX - r.left) / r.width * list.length)); }; w.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); pick(at + d); } }; pick(at);
   }
   // one little chart for each number. a stat is what to call it, how many, and out of how many (none means it's just a count). `each` is for an average, that's not a percent.
+  // `left` says a day's still got time to change. those are striped and stay out of the number up top until they're done
   // `from` is the first day it got counted. days before that stay empty, they aren't zeros
   const pct = v => `${v && v < .0995 ? (v * 100).toFixed(1) : Math.round(v * 100)}%`, brief = s => s < 60 ? `${Math.round(s)}s` : s < 5400 ? `${Math.round(s / 60)}m` : `${(s / 3600).toFixed(s < 36e3 ? 1 : 0)}h`, short = d => d === now.day ? "today" : date(d), full = d => d === now.day ? "today" : date(d, { weekday: "short", month: "short", day: "numeric" });
   function by(id, l, stats) {
     const few = l.length <= 8, ends = () => l.length > 1 ? [el("span", short(l[0].day)), el("span", "today")] : [el("span", "today")];
-    $(id).replaceChildren(...stats.map(({ w, k, of, each, clock, from = "" }) => {
+    $(id).replaceChildren(...stats.map(({ w, k, of, each, clock, from = "", left = () => false }) => {
       const mins = s => `${Math.floor(Math.round(s) / 60)}:${String(Math.round(s) % 60).padStart(2, "0")}`, at = d => { const a = k(d), b = of ? of(d) : 1; return d.day < from || !b ? null : a / b; }, on = l.filter(d => d.day >= from), v = l.map(at), top = Math.max(...v, of && !each ? .01 : 1), all = (f, l) => l.reduce((a, d) => a + f(d), 0), say = v => each ? mins(v) : clock ? time(v) : of ? pct(v) : n(v);
-      const read = d => { const l = d ? [d] : on, a = all(k, l), b = of ? all(of, l) : 1; if (d && d.day < from) return ["", `counted since ${date(from)}`]; if (!b) return ["", d ? "nobody that day" : "nobody yet"]; return [say(a / b), of && !each ? `, ${n(a)} of ${n(b)}` : ""]; };
-      const d = l.find(d => d.day === picked), [a, b] = from === null ? ["", "not counted yet"] : read(d), chart = el("div", null, ...l.map((d, i) => { const c = el("i", few && v[i] !== null ? clock && !each ? brief(v[i]) : say(v[i]) : ""); c.style.setProperty("--h", v[i] ? Math.max(.03, v[i] / top) : 0); c.className = [d.day === now.day && "now", d.day === picked && "on", CHANGED[d.day] && i && l[i - 1].day >= from && "new"].filter(Boolean).join(" "); return c; }));
+      const read = d => { const l = d ? [d] : on.filter(d => !left(d)), a = all(k, l), b = of ? all(of, l) : 1; if (d && d.day < from) return ["", `counted since ${date(from)}`]; if (!b) return ["", d ? "nobody that day" : l.length < on.length ? "too soon to tell" : "nobody yet"]; return [say(a / b), of && !each ? `, ${n(a)} of ${n(b)}${d && left(d) ? " so far" : ""}` : ""]; };
+      const d = l.find(d => d.day === picked), [a, b] = from === null ? ["", "not counted yet"] : read(d), chart = el("div", null, ...l.map((d, i) => { const c = el("i", few && v[i] !== null ? clock && !each ? brief(v[i]) : say(v[i]) : ""); c.style.setProperty("--h", v[i] ? Math.max(.03, v[i] / top) : 0); c.className = [(d.day === now.day || v[i] !== null && left(d)) && "now", d.day === picked && "on", CHANGED[d.day] && i && l[i - 1].day >= from && "new"].filter(Boolean).join(" "); return c; }));
       chart.className = "day" + (l.length > 40 ? " thin" : ""); chart.setAttribute("role", "img"); chart.setAttribute("aria-label", `${w}. ` + l.slice(-14).map((d, i) => { const q = at(d); return `${short(d.day)} ${q === null ? "nothing" : say(q)}`; }).join(", "));
       const foot = el("p", null, ...few ? l.map(d => { const e = el("span", short(d.day)); e.className = d.day === picked ? "on" : ""; return e; }) : ends()); foot.className = few ? "names" : "ends";
       return el("div", null, el("h3", null, w, el("span", d ? `${full(d.day)}: ` : "", el("b", a), b)), chart, foot);
     }));
   }
+  // how many people have played once, twice and so on. everybody counts again each time they get to the next one, so take that one off
+  function spread(l) {
+    const T = l.map(([k]) => sum(days, "t." + k)), v = T.map((a, i) => Math.max(0, a - (T[i + 1] || 0))), top = Math.max(1, ...v); if (!T[0]) return $("times").replaceChildren(el("div", null, el("h3", null, "played more than once", el("span", "nobody yet"))));
+    const chart = el("div", null, ...v.map(a => { const c = el("i", n(a)); c.style.setProperty("--h", a ? Math.max(.03, a / top) : 0); return c; })), foot = el("p", null, ...l.map(([, w]) => el("span", w))); chart.className = "day set"; foot.className = "names"; chart.setAttribute("role", "img"); chart.setAttribute("aria-label", l.map(([, w], i) => `${w}: ${n(v[i])}`).join(", "));
+    $("times").replaceChildren(el("div", null, el("h3", null, "played more than once", el("span", null, el("b", pct(T[1] / T[0])), `, ${n(T[1])} of ${n(T[0])}`)), chart, foot));
+  }
   // tap a day and all of them show that one, tap it again and it's back to all of them. sliding across works too, but scrolling past doesn't count
   { let x0 = null, slid = false; const day = (c, x) => { const l = days.slice(-back), r = c.getBoundingClientRect(); return l[Math.max(0, Math.min(l.length - 1, Math.floor((x - r.left) / r.width * l.length)))].day; }, set = d => { if (d !== picked) { picked = d; draw(); } };
-    addEventListener("pointerdown", e => { x0 = e.target.closest?.(".day") ? e.clientX : null; slid = false; }); addEventListener("pointermove", e => { const c = x0 !== null && document.elementFromPoint(e.clientX, e.clientY)?.closest(".day"); if (c && (slid || Math.abs(e.clientX - x0) > 10)) { slid = true; set(day(c, e.clientX)); } }); for (const k of ["pointerup", "pointercancel"]) addEventListener(k, () => { x0 = null; });
-    addEventListener("click", e => { const c = e.target.closest?.(".day"); if (!c || slid) return; const d = day(c, e.clientX); set(d === picked ? "" : d); }); }
+    addEventListener("pointerdown", e => { x0 = e.target.closest?.(".day:not(.set)") ? e.clientX : null; slid = false; }); addEventListener("pointermove", e => { const c = x0 !== null && document.elementFromPoint(e.clientX, e.clientY)?.closest(".day:not(.set)"); if (c && (slid || Math.abs(e.clientX - x0) > 10)) { slid = true; set(day(c, e.clientX)); } }); for (const k of ["pointerup", "pointercancel"]) addEventListener(k, () => { x0 = null; });
+    addEventListener("click", e => { const c = e.target.closest?.(".day:not(.set)"); if (!c || slid) return; const d = day(c, e.clientX); set(d === picked ? "" : d); }); }
   const table = (id, head, body) => $(id).replaceChildren(el("thead", null, el("tr", null, ...head.map(h => el("th", h)))), el("tbody", null, ...body.map(r => el("tr", null, ...r.map(c => el("td", typeof c === "number" ? n(c) : c))))));
 
   function draw() {
@@ -117,7 +126,11 @@
     [...$("d-cols").children].forEach((c, i) => { if (l[i].day === now.day) c.classList.add("now"); if (CHANGED[l[i].day] && i) c.classList.add("new"); });
     const lines = l.filter((d, i) => CHANGED[d.day] && i).map(d => `${date(d.day)}: ${CHANGED[d.day]}`); $("d-new").textContent = `today's striped because it's not over.${lines.length ? ` the dashed line is ${lines.join(". ")}.` : ""}${l[0].day === days[0].day ? ` ${date(days[0].day)} only has the evening, that's when we started counting.` : ""}`;
     const K = k => d => d[k] || 0, some = (...ks) => d => ks.reduce((a, k) => a + (d[k] || 0), 0), from = f => (days.find(f) || { day: null }).day, S = (w, k, of, o) => ({ w, k, of, ...o });
-    by("more", l, [S("never played before", K("new")), S("games started", K("play")), S("time played", K("sec"), null, { clock: 1 })]);
+    // "new" leaves out somebody who opened it, left and played later, so played before goes by b.0. the day that went in only has part of it, so this starts the day after
+    const b0 = from(d => d["b.0"]), at = new Map(days.map((d, i) => [d.day, i])), b1 = (days[at.get(b0) + 1] || { day: null }).day; by("more", l, [S("never played before", K("new")), S("played before", d => Math.max(0, (d.people || 0) - (d["b.0"] || 0)), K("people"), { from: b1 }), S("games started", K("play")), S("time played", K("sec"), null, { clock: 1 })]);
+    // somebody back on day 5 after 2 days belongs to day 3. until that many days have gone by for a day, it's not done
+    const in_ = m => S(m === 1 ? "the next day" : `within ${m === 7 ? "a week" : m === 30 ? "a month" : `${m} days`}`, d => { let a = 0; for (let i = 1; i <= m; i++) a += (days[at.get(d.day) + i] || {})["b." + i] || 0; return a; }, d => d.day === now.day ? 0 : d["b.0"] || 0, { from: b0, left: d => at.get(d.day) + m >= days.length - 1 });
+    by("again", l, [1, 3, 7, ...b0 && days.length - at.get(b0) > 31 ? [30] : []].map(in_)); spread([[1, "once"], [2, "twice"], [3, "3 to 5"], [6, "6 to 10"], [11, "11 to 25"], [26, "26+"]]); for (const e of document.querySelectorAll(".since-b")) e.textContent = b0 ? `. only people who started since ${date(b0)}.` : ". nothing yet.";
     const open = K("open"); by("stay", l, [S("got in the game", K("play"), open), S("played a minute", K("m1"), open), S("5 minutes", K("m5"), open), S("15 minutes", K("m15"), open), S("half an hour", K("m30"), open), S("an hour", K("m60"), open), S("average game", K("sec"), K("play"), { each: 1, clock: 1 })]);
     // the title coming up got counted before showing up did, so on the first day there's more of those. the w ones started together with it, and they add up to the title
     const W = ["w5", "w15", "w30", "w60", "w99"], title = some(...W), page = K("page"), o = { from: from(d => d.page) }; by("door", l, [S("waited for the title", title, page, o), S("hit play", K("start"), page, o)]);
