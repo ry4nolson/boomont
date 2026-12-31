@@ -36,5 +36,5 @@ const FIT = (() => {
   const most = l => phone ? [2.6, 2, 1.3, 0.75, 0.55][l] : Infinity;
   // how many extra looks a picture gets when you see it at a slant, which is all of the street. it's most of what the ground costs an old ipad. noise and stains don't need any, you can't see the difference
   const slant = small ? 2 : 8, plain = phone ? 1 : 8;
-  return { small, apple, odd, power, slant, plain, ios, was: me.level, level, settled, most, lost, tick, keep: [350, 180, 120][small], come: [2000, 1500, 1200][small], go: [2700, 2000, 1600][small] };
+  return { ipad, small, apple, odd, power, slant, plain, ios, was: me.level, level, settled, most, lost, tick, keep: [350, 180, 120][small], come: [2000, 1500, 1200][small], go: [2700, 2000, 1600][small] };
 })();

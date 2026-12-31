@@ -72,9 +72,11 @@ if ("standalone" in navigator) {
 // "somebody showed up", before anything else has to load. the rest of the counting (count.js) can't run till the game does, so whoever quit waiting never got counted. same rules as over there.
 // once a visit: the trip to the old address and back, or a refresh because it's slow, is still the same one
 "use strict";
+// facebook, tiktok and them open links in a little browser of their own. which one, or nothing if it's a regular browser. off the home screen isn't in anything
+const inApp = (ua, home) => /Instagram/i.test(ua) ? "instagram" : /\bFB[\w_]+\/|FBAN|\bFacebook|MessengerForiOS/i.test(ua) ? "facebook" : /musical_ly|Bytedance|TikTok/i.test(ua) ? "tiktok" : /; wv\)|Snapchat|\bGSA\/|Pinterest\/|LinkedInApp|\bTwitter/i.test(ua) || /iPhone|iPad|iPod/.test(ua) && !/Safari\//.test(ua) && !home ? "other" : "";
 {
   const q = new URLSearchParams(location.search), local = /^(localhost|127\.)/.test(location.hostname); try {
-    const live = location.hostname === "play.boomont.com" && !navigator.webdriver || local && q.has("count"); if (live && !["stress", "demo", "snap"].some(k => q.has(k)) && !localStorage.getItem("gtb-nocount") && !(Date.now() - sessionStorage.getItem("gtb-came") < 3e5)) { sessionStorage.setItem("gtb-came", Date.now()); navigator.sendBeacon("/count", '{"page":1}'); }
+    const live = location.hostname === "play.boomont.com" && !navigator.webdriver || local && q.has("count"); if (live && !["stress", "demo", "snap"].some(k => q.has(k)) && !localStorage.getItem("gtb-nocount") && !(Date.now() - sessionStorage.getItem("gtb-came") < 3e5)) { sessionStorage.setItem("gtb-came", Date.now()); navigator.sendBeacon("/count", `{"page":1,"${inApp(navigator.userAgent, navigator.standalone) ? "in" : "out"}.page":1}`); }
   } catch (e) {}
 }
 </script>
