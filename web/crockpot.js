@@ -142,7 +142,7 @@ const CROCKPOT = (() => {
   }
 
   // ---------------------------------------------------------------- who's out
-  const PLAY = [{ who: "long", u: 0, n: 1.2, part: "sing" }, { who: "dad", u: -2.6, n: 0.8, part: "axe" }, { who: "plant", u: 2.6, n: 0.8, part: "axe" }, { who: "tee", u: 0, n: -1.95, part: "drums" }], FANS = ["jeans", "dress", "tee", "skirt", "polo", "tank", "shorts", "stripes", "dad", "long", "track", "plant", "sunday", "gym"], RAIL = [[17.5, 9.45], [22.6, 9.4], [28.4, 9.4], [33.6, 9.4], [38, 9.45]];
+  const PLAY = [{ who: "long", u: 0, n: 1.2, part: "sing" }, { who: "stripes", u: -2.6, n: 0.8, part: "axe" }, { who: "plant", u: 2.6, n: 0.8, part: "axe" }, { who: "gym", u: 0, n: -1.95, part: "drums" }], FANS = ["jeans", "dress", "tee", "polo", "tank", "skirt", "shorts", "stripes", "dad", "long", "suit", "gym"], RAIL = [[17.5, 9.45], [22.6, 9.4], [28.4, 9.4], [33.6, 9.4], [38, 9.45]];
   let crew = [], fans = [], S = null, shut = 0, fresh = true, bandOn = false, seen = new Set(), wasX = null, wasY = 0, hushed = false, beads = 0;
   const late = () => (env.hour >= OPEN || env.hour < CLOSE), wet = () => (env.rain || 0) > 0.7, quiet = () => DEMO.on || STRESS.on || S.state !== "play", all = () => [...crew, ...fans], take = p => { const i = people.indexOf(p); if (i >= 0) people.splice(i, 1); }, lose = p => { p.gig = null; p.bend = null; p.party = p.pose = 0; };
   const arms = (p, a, setQ, aim, K) => { if (p.gig) TORNADO.strum(p, a, K, playing, band.bpm); };

@@ -88,7 +88,7 @@ const BUTTSKIN = (() => {
   }
 
   // ---------------------------------------------------------------- whoever's out there, 11 in the morning till midnight
-  const FANS = ["polo", "jeans", "tank", "dad", "dress", "stripes", "shorts", "overall", "skirt"], SPOTS = [[0, 0.95, 0.2], [0, -0.85, 0.5], [1, 0.9, 0.7], [1, -0.4, -0.95], [2, 0.2, -0.95]]; let S = null, crowd = [], shut = 0, wasX = null, wasY = 0;
+  const FANS = ["polo", "jeans", "tank", "dad", "dress", "stripes", "shorts", "gym", "skirt"], SPOTS = [[0, 0.95, 0.2], [0, -0.85, 0.5], [1, 0.9, 0.7], [1, -0.4, -0.95], [2, 0.2, -0.95]]; let S = null, crowd = [], shut = 0, wasX = null, wasY = 0;
   const open = () => env.hour >= 11, quiet = () => DEMO.on || STRESS.on || S.state !== "play", take = p => { const i = people.indexOf(p); if (i >= 0) people.splice(i, 1); }, far = q => Math.hypot(C.x - q.x, C.y - q.y);
   function gather() { clear(); const o = Math.floor(Math.random() * FANS.length); SPOTS.forEach(([i, dx, dy], k) => { const [bx, by] = BARRELS[i], p = makePerson(bx + dx, by + dy, { who: FANS[(o + k) % FANS.length], hp: 40 }); p.pint = { x: bx + dx, y: by + dy, a: Math.atan2(-dx, dy), fun: rand(0, 5) }; p.z = 0.1; people.push(p); crowd.push(p); }); }
   function clear() { for (const p of crowd) { take(p); p.pint = null; p.party = 0; } crowd = []; }

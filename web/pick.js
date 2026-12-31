@@ -119,5 +119,5 @@ const PICK = (() => {
   // never played at all. a save shows up as soon as the title does, so having one doesn't mean anything. S.rookie is this, once you're in: they start behind the car (main.js), somebody calls sooner (nudge.js) and there's the saucer (aliens.js)
   const fresh = () => !SAVE.picked && !SAVE.cash && !SAVE.crime && !Object.keys(SAVE.done || {}).length;
   // whose files to get first: whoever's about to be on the screen
-  return { be, own, look, wire, spot, empty, refill, get up() { return !!held; }, get soon() { return first() ? START : SAVE.me === "mine" ? "" : SAVE.me; }, open, close, go, key, frame, dress, is, name, first, fresh, step, ui, choose: n => choose(line.find(q => q.n === n)), TOWN, get on() { return on; }, get at() { return at && at.n; }, get line() { return line.map(q => q.n); } };
+  return { be, own, look, wire, spot, empty, refill, get up() { return !!held; }, get soon() { return first() ? START : SAVE.me === "mine" || look(SAVE.me) ? "" : SAVE.me; }, open, close, go, key, frame, dress, is, name, first, fresh, step, ui, choose: n => choose(line.find(q => q.n === n)), TOWN, get on() { return on; }, get at() { return at && at.n; }, get line() { return line.map(q => q.n); } };
 })();

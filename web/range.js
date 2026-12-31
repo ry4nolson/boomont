@@ -148,7 +148,7 @@ const RANGE = (() => {
 
   // ---------------------------------------------------------------- the neighbors. nobody can hurt them, they run and then they come back
   const SPOT = { bday: [[10.6, -2.3], [13.4, -2.4], [12.2, -4.3], [10.9, -4.1]], yoga: [[12, 0.1], [10, -3.2], [12.2, -3.4], [14.4, -3.2]], birds: [[10.2, -1.75], [14.2, -2.15], [12.2, -0.9]] };
-  const WHO = { bday: ["polo", "stripes", "dad", "skirt"], yoga: ["track", "tank", "jeans", "tee"], birds: ["overall", "sunday", "dad"] };
+  const WHO = { bday: ["polo", "stripes", "dad", "skirt"], yoga: ["track", "tank", "shorts", "long"], birds: ["overall", "dress", "stripes"] };
   const SAID = {
     bday: [["we booked this table in march."], ["ok, make a wish.", "ok, make another one."], ["whose idea were the balloons?", "every time one goes i lose a year."], ["the website said picnic area. with activities."], ["she asked for something quiet.", "she's forty point nine, she's earned it."], ["is that part of the song?", "it is now."]],
     yoga: [["breathe in. hold it. hold it.", "he's reloading. breathe out."], ["let the sound pass through you.", "the SOUND. just the sound."], ["find your center.", "that one's his. find a different one."], ["everybody down to the mat.", "no, this is still yoga."], ["the class is free.", "you can see why."]],

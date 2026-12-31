@@ -75,7 +75,7 @@ const CROWBAR = (() => {
   const up = k => WORLD.near(C.x, C.y, 5, 1).some(c => (c.things || []).some(t => t.k === k && !t.hit)), mend = () => { if (!up("king") || !up("scaffold") || !up("clubtent")) WORLD.mend(C.x, C.y); };
 
   // ---------------------------------------------------------------- the picket line
-  const WHO = ["sunday", "tee", "skirt", "overall", "jeans", "polo", "dress", "dad", "track", "plant", "tank", "stripes"], CHANT = ["what do we want? roads! when do we want it? 2030 at the latest!", "hey hey! ho ho! that pothole ate my camaro!", "tell me what a road looks like! not this!", "whose streets? the county's! that's the problem!"], THANKS = ["they love you. you're the whole movement.", "honk! somebody's crying. it's going great.", "they heard that at the courthouse", "that's one honk. they write those down."];
+  const WHO = ["sunday", "gym", "skirt", "shorts", "jeans", "polo", "dress", "dad", "suit", "long", "tank", "stripes"], CHANT = ["what do we want? roads! when do we want it? 2030 at the latest!", "hey hey! ho ho! that pothole ate my camaro!", "tell me what a road looks like! not this!", "whose streets? the county's! that's the problem!"], THANKS = ["they love you. you're the whole movement.", "honk! somebody's crying. it's going great.", "they heard that at the courthouse", "that's one honk. they write those down."];
   let line = [], guests = [], host = null, turn = 0, shut = 0, cheer = 0, chant = 3, wasX = null, wasY = 0, thanked = 0;
   const all = () => [...line, ...guests, ...host ? [host] : []], mission = () => MISSIONS.cur && MISSIONS.cur.d.id === "lever", open = () => env.hour >= OPEN && env.hour < CLOSE && (env.rain || 0) < 0.6;
   const sit = p => { p.bend = arms; p.up = 0; p.upT = 0; return p; };
