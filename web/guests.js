@@ -11,7 +11,7 @@ const GUESTS = (() => {
   // npc.js, for every new person on the sidewalk. about one in six is somebody's, never the same one twice at once, and never more than five
   function cast(p) { if (!list.length || Math.random() > SHARE) return p; const here = new Set(people.filter(q => q.guest).map(q => q.guest.id)), l = list.filter(q => q.ok && !here.has(q.id)); if (!l.length || here.size >= MOST) return p; p.guest = pick(l); p.tall = 1; p.wide = 1; LOOKS.dress(p, p.guest.look); return p; }
   // some of what they've got on gets made on your phone. a little every frame, in the order they came, and nobody walks out half dressed
-  function sew() { const q = list.find(q => !q.ok); const P = q && FOLK.find(q.look.who); if (P && P.m) q.ok = CROP.ready(q.look) && PARTS.ready(q.look); }
+  function sew() { for (const q of list) if (LOOKS.BODY[q.look.body].sub) FOLK.want(q.look.who); const q = list.find(q => !q.ok && FOLK.find(q.look.who)); const P = q && FOLK.find(q.look.who); if (P && P.m) q.ok = CROP.ready(q.look) && PARTS.ready(q.look); }
   const line = f => { const n = said.get(f.id) || 0; said.set(f.id, n + 1); return f.lines[n % f.lines.length]; };
   hooks.step.push(dt => {
     sew();     if ((t -= dt) <= 0) { t = OFTEN; get(); } talk -= dt; if ((quick -= dt) > 0 || talk > 0 || !list.length) return; quick = 0.3; const S = GAME.S; if (S.stars || S.dead || S.busted || MISSIONS.cur || DEMO.on || STRESS.on || Math.hypot(car.vx, car.vy) > 9) return;

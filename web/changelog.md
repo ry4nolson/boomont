@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## december 31, 2026
+
+- you can put yours in a bikini now. it's under clothes in the character maker, for women. any colors you want.
+
 ## december 30, 2026
 
 - if you hit play right away, everybody could freeze up for a bit till the last files loaded. fixed.
