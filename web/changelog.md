@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 30, 2026
 
 - you can jump on things now. cars, trucks, benches, dumpsters, whatever. get on a roof and ride it down the road. jumps go forward, they clear fences, and if you come up a little short you pull yourself up. overpass rails too, if you're feeling dumb.
+- the ex quit hiding it. check their nose. they've got a lot more to say now, and a lot more comes out of the car.
 - queen mary's is open, a pub at the top of 11th hour, north of i-10. get lunch, mind the moat, and there's a pool cue stuck in a rock out front. pull it out and you're king.
 - motorcycle crashes look like crashes. people flip over the bars, bounce off the car, slide down the road and get back up. you too. they used to jog off in mid air, and their helmet disappeared.
 - your ex wants to help. finish one job, and on the next one with a drive in it they might call. say yes and it's a coin flip: on a good day they get you halfway there, on a bad day they try to run you over. don't pick up if you don't want to, or block them in the menu.

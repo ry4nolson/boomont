@@ -25,7 +25,7 @@ function main() {
   // blocked
   $("o-ex").click(); m = T.job("k9"); step(6); say("block them in the menu and they never call", !m.ex && !EX.on && SAVE.noex && $("o-ex").textContent === "blocked", $("o-ex").textContent); $("o-ex").click(); say("and you can take it back", !SAVE.noex && $("o-ex").textContent === "can call");
   // who your ex is
-  const me = SAVE.me, own = PICK.own, ex = n => { SAVE.me = n; step(0.1); return EX.F.as.mk === EX.look() ? EX.look() === EX.HER ? "her" : "him" : "stuck"; }, got = ["ryan", "", "suit", "sara", "madi", "skirt"].map(ex); say("play a guy, she's your ex. play a woman, he is", got.join(" ") === "her her her him him him", got.join(" ")); PICK.own = () => EX.HER; const a = ex("mine"); ex("ryan"); PICK.own = () => EX.HIM; say("same for one you made", a + ex("mine") === "himher", a); PICK.own = own; SAVE.me = me; step(0.1);
+  const me = SAVE.me, own = PICK.own, ex = n => { SAVE.me = n; step(0.1); return EX.F.as.mk === EX.look() ? EX.look() === EX.HER ? "her" : "him" : "stuck"; }, got = ["ryan", "", "suit", "sara", "madi", "skirt"].map(ex); say("play a guy, she's your ex. play a woman, he is", got.join(" ") === "her her her him him him", got.join(" ")); PICK.own = () => EX.HER; const a = ex("mine"); ex("ryan"); PICK.own = () => EX.HIM; say("same for one you made", a + ex("mine") === "himher", a); PICK.own = own; ex("spade"); const clean = !EX.F.as.nose; ex("ryan"); say("nothing on their nose in front of spade", clean && EX.F.as.nose === "powder"); SAVE.me = me; step(0.1);
   // who is this
   T.job("copper"); EX.roll(0.99); step(8); say("sometimes they don't know you, and nothing happens", EX.mood === "who" && !EX.ride && !EX.wave, T.heard[0]);
   // a good day

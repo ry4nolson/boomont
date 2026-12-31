@@ -1027,7 +1027,7 @@ somebody really does stand in that median and play for whoever's stuck at the li
 
 ## the ex
 
-somebody on facebook asked for an ex who's nice to you some days and tries to kill you on the others. made up, and no name, only "the ex". the joke's that you never know which one you're getting. it's not about what's wrong with them, so keep words like crazy out of it. all you see of the snow is a beanie, a snow cone truck and some dust coming off the car.
+somebody on facebook asked for an ex who's nice to you some days and tries to kill you on the others. made up, and no name, only "the ex". the joke's that you never know which one you're getting. it's not about what's wrong with them, so keep words like crazy out of it. it's coke, and it doesn't hide it: powder under the nose (`BUILT.powder` in ex.js), a cloud of it off the car, and most of the lines. ryan asked for it that way ("a little more on the nose"). they never say any of it to spade, and spade doesn't see the powder.
 
 - everything's in `web/ex.js`. a couple of seconds into a job they might call, and the orange button says "let the ex help. it's a risk". stop, tap it (or t, or d-pad up) and you find out. leave it alone and they hang up.
 - `NICE` and `MEAN` are the odds. 45 in 100 it's a good day, 40 it's a bad one, and the rest they don't know who you are and nothing happens.
