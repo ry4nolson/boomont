@@ -335,6 +335,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `fists.js` how anybody fights: the stance, the feet, four punches and getting hit
 - `corky.js` the councilman, his posts, and where he stands
 - `sinkhole.js` the street caving in, who falls in, and the wrecker. it comes down after the title's up
+- `trailers.js` 18 wheelers, everything that gets towed, and the hitch. it comes down after the title's up
 - `fireworks.js` new year's eve: the illegal ones all over town, the show downtown at 8, the banner and its button, and effoff's flares. it goes by beaumont's clock and does nothing the rest of the year. `window.SHOW` says how long till it starts. `?fireworks` in the address plays it now. it comes down after the title's up. `node tools/fireworkscheck.js` tests it
 - `ron.js` the mayor, his truck and his ribbons
 - `boards.js` the message boards over the interstate
@@ -836,6 +837,22 @@ ryan's old white suv, off his photo. type `whale`, parked on the blacktop behind
 sara's, off a photo. type `heeler`, a two door box with a hard top, fat tires and a spare on the gate, parked next to her chair. about 120 mph and it doesn't care if there's a road (`dirt: 1`). no badges, no plate number. picture: plans/blue-heeler.jpg
 
 `solid` in `CABIN` (cockpit.js) is for cars you can't see into the back of. the game hollows out every cabin so you can see the seats, and on a square car that eats the rear corners. `solid` is how many meters at the back it leaves alone.
+
+## 18 wheelers and trailers
+
+![one of each](plans/trailers.jpg)
+
+`web/trailers.js`, after the title's up. the truck is `hauler` and it pulls a box, a tanker, a flatbed with pipe on it or a low boy full of scrap. regular pickups pull a bass boat, two jet skis or somebody's old washers. all the names on them are made up, keep it that way.
+
+- a trailer is its own thing in `cars`, so it gets drawn, hit and driven around like a car. `rig` on the trailer is whatever's pulling it, and `rig` on the truck is the trailer. if one goes away so does the other.
+- the wheels only roll the way they're pointed and the front goes where the hitch goes (`bend`). that one rule is the swing, cutting the corner, and jackknifing when you back up. it straightens out a little by itself in reverse, because the real thing isn't fun.
+- in traffic rust drives the truck and knows how long it is: they leave room for the tail, turn wider, stay on the big roads and don't stop in the middle of an intersection (`tail` and `boss` in drive.rs, `big` in legs.rs and path.rs). if the trailer would end up in somebody, the truck doesn't get to take that step (`lane`).
+- `much` is how many: about 1 in 8 on the interstate, twice that by the refinery and the port, next to none in the neighborhoods. `PULLS` is how often each pickup has something behind it. `env.tows = 0.5` makes it half of traffic, for testing.
+- hit a trailer hard and it comes off. back up to one that's sitting there and it hooks on. a tanker burns for a couple seconds first.
+- the camera backs up so you can see around it. friends see what you're pulling, their phone does the dragging.
+- a new one goes in the list at the end of `models.js` (`pin` is middle to hitch, `axle` is middle to wheels), in `MAKE`, and in `SEMI` or `SMALL`. the order in `KINDS` gets sent to friends, so new ones go on the end.
+
+`node tools/trailercheck.js` drives every kind around, backs it up, wrecks it and hooks it again. `node tools/trailercheck.js traffic` watches a pile of them on the interstate, by the port and downtown. half a minute each.
 
 ## motorcycles, scooters, carts and side by sides in traffic
 

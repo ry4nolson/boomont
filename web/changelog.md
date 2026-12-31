@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 31, 2026
 
+- 18 wheelers. they're on the interstate and by the refinery mostly, hauling freight, gas, pipe or a pile of scrap. pickups pull boats, jet skis and other people's junk. you can steal any of it. good luck backing up.
 - three grandmas keep walking into the wrong house. you can watch it on the doorbell camera.
 - something shows up to watch the fireworks now. then it makes a call.
 - you can watch the fireworks as many times as you want now, from the menu, till midnight on january 1. walk off in the middle and they keep going.
