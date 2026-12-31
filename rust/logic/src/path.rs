@@ -19,7 +19,7 @@ pub struct Path { pub x: Vec<f64>, pub y: Vec<f64>, pub z: Vec<f64>, pub s: Vec<
 #[derive(Clone, Copy)]
 pub struct Spot { pub x: f64, pub y: f64, pub z: f64, pub hx: f64, pub hy: f64, pub i: usize }
 /// what matters about the driver
-pub struct Driver { pub len: f64, pub heavy: bool, pub rush: bool, pub pace: f64, pub side: f64, pub wet: f64, pub temper: f64, pub cruise: f64 }
+pub struct Driver { pub len: f64, pub heavy: bool, pub big: bool, pub rush: bool, pub pace: f64, pub side: f64, pub wet: f64, pub temper: f64, pub cruise: f64 }
 
 #[link(wasm_import_module = "g")]
 unsafe extern "C" { /// where a line of n points crosses the tracks. trains.js puts three numbers each on the scratch paper: which crossing, line, end
@@ -48,12 +48,12 @@ fn share(p: Option<&Leg>, l: &Leg) -> f64 { let (u, w) = (p.map_or(0.0, |p| p.th
 struct Wide { g: usize, ta: f64, tb: f64 }
 
 pub fn build(a: &Driver, l: &[Leg]) -> Path {
-    let mut p = Path { s: vec![0.0], start: vec![0.0], ..Path::default() }; let many = l.len();
+    let mut p = Path { s: vec![0.0], start: vec![0.0], ..Path::default() }; let many = l.len(); let (right, left) = if a.big { (11.0, 15.0) } else { (7.0, 11.0) }; // how tight they turn
     // where a road bends its way into a corner the last few pieces are too short to turn in. then the turn starts further back and ends further on, right over them
     let mut wide: Vec<Option<Wide>> = Vec::new(); wide.resize_with(many, || None); let soft = |e: usize| l[e].turn == 0 && !l[e].uturn && l[e].th.abs() < 0.35 && same(&l[e].r, &l[e + 1].r) && l[e].lane == l[e + 1].lane;
     let (mut j, mut from) = (0, 0);
     while j + 1 < many {
-        let q = &l[j]; if q.turn == 0 || q.uturn { j += 1; continue; } let at = q.th.abs(); let (s, c) = (sin(q.th), cos(q.th)); let (oa, ob) = (q.off(), l[j + 1].off()); let r = 16f64.min((if q.turn > 0 { 7.0 } else { 11.0 }) * tan(at.min(2.2) / 2.0));
+        let q = &l[j]; if q.turn == 0 || q.uturn { j += 1; continue; } let at = q.th.abs(); let (s, c) = (sin(q.th), cos(q.th)); let (oa, ob) = (q.off(), l[j + 1].off()); let r = (if a.big { 20f64 } else { 16.0 }).min((if q.turn > 0 { right } else { left }) * tan(at.min(2.2) / 2.0));
         let need = |v: f64| if s.abs() < 0.3 { 8.0 } else { clamp(v, 2.0, 20.0) }; let (mut ta, mut tb) = (need(r - (oa * c - ob) / s), need(r + (oa - ob * c) / s)); let (mut e, mut g) = (j, j);
         while ta > l[e].len * 0.5 && e > from && soft(e - 1) { ta -= l[e].len; e -= 1; } while tb > l[g + 1].len * 0.5 && g + 2 < many && soft(g + 1) { g += 1; tb -= l[g].len; }
         if e == j && g == j { from = j + 1; j += 1; continue; } wide[e] = Some(Wide { g, ta: clamp(ta, 0.3, l[e].len * if e > from { 0.6 } else { 0.5 }), tb: clamp(tb, 0.3, l[g + 1].len * 0.5) }); j = g + 1; from = g + 1;
@@ -79,7 +79,7 @@ pub fn build(a: &Driver, l: &[Leg]) -> Path {
         }
         let (mut ta, mut tb, mut h, mut g) = (0.0, 0.0, 0.0, 0.0); // how far before and after the junction the curve runs
         if at > 0.12 {
-            let (s, c) = (sin(th), cos(th)); let (ia, ib) = ((oa * c - ob) / s, (oa - ob * c) / s); let r = if q.turn > 0 { 7.0 } else if q.turn < 0 { 11.0 } else { 400.0 }; let tn = tan(at / 2.0); let w = 4.0 / 3.0 * tan(at / 4.0) / tn; let (x, y) = ((r * tn).min(room + ia), (r * tn).min(next - ib));
+            let (s, c) = (sin(th), cos(th)); let (ia, ib) = ((oa * c - ob) / s, (oa - ob * c) / s); let r = if q.turn > 0 { right } else if q.turn < 0 { left } else { 400.0 }; let tn = tan(at / 2.0); let w = 4.0 / 3.0 * tan(at / 4.0) / tn; let (x, y) = ((r * tn).min(room + ia), (r * tn).min(next - ib));
             if x.min(y) > 0.8 { let t = if q.turn != 0 { 0.0 } else { x.min(y) }; let or = |a: f64, b: f64| if a != 0.0 { a } else { b }; ta = or(t, x) - ia; tb = or(t, y) + ib; h = w * or(t, x); g = w * or(t, y); }
         }
         if h == 0.0 { let far = 1f64.max(8.0 * (oa - ob).abs()).max(if q.turn != 0 { 6.0 } else { 3.0 }); ta = room.min(far); tb = next.min(far); }

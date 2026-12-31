@@ -157,7 +157,7 @@ const PARK = window.PARK = (() => {
   // anybody going by who'd fit, and is going to be in that lane at that spot
   function match(w) {
     const g = w.P.goal; for (const v of cars) {
-      if (v.mode !== "lane" || !v.route || v.into || v.cop || v.call || v.wild || v.trip || v.pack || v.halt || v.way || v.away || v.keep || v.mission || ["late", "max", "gta"].includes(v.nuts) || v.panic > 0 || v.spec.bike || v.spec.rig || v.len > 5.4 || v.wid > 2.15 || v.type === "cop" || v.type === "taxi" || v.flip || v.around) continue; const d = Math.hypot(v.x - g.x, v.y - g.y); if (d < 24 || d > 130) continue;
+      if (v.mode !== "lane" || !v.route || v.into || v.cop || v.call || v.wild || v.trip || v.pack || v.halt || v.way || v.away || v.keep || v.rig || v.mission || ["late", "max", "gta"].includes(v.nuts) || v.panic > 0 || v.spec.bike || v.spec.rig || v.len > 5.4 || v.wid > 2.15 || v.type === "cop" || v.type === "taxi" || v.flip || v.around) continue; const d = Math.hypot(v.x - g.x, v.y - g.y); if (d < 24 || d > 130) continue;
       const R = NPC.route(v), L = R.legs; let j = R.cur; while (j < L.length && !(L[j].r === g.r && L[j].i === g.i && L[j].d === g.d)) j++; if (j >= L.length || L[j].lane !== NPC.lanes(g.r).length - 1) continue; const to = L[j].start + g.t - R.s; if (to < 22 + v.v * 2 || to > 140) continue; return v;
     } return null;
   }

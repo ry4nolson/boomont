@@ -26,7 +26,7 @@ function scene(type, how, v = 17) {
   }
   return { hit, far, turned: most * 57.3, offAt, back: hit && back > hit ? back - hit : 0, end: !o.driver ? "driver got out" : o.mode === "lane" ? "driving" : Math.hypot(o.vx, o.vy) < 0.5 ? "stopped" : "still loose", slow, mt: mt * 57.3, hp: o.hp / o.spec.hp, jump };
 }
-let bad = 0; const types = all ? run("Object.keys(VEH)").filter(t => t !== "ratrod") : ["compact", "sedan", "pickup", "cop", "bus"]; console.log(`street is ${road.w.toFixed(1)} m wide, ${road.l.toFixed(0)} m straight`);
+let bad = 0; const types = all ? run("Object.keys(VEH)").filter(t => t !== "ratrod" && !VEH[t].tow) : ["compact", "sedan", "pickup", "cop", "bus"]; console.log(`street is ${road.w.toFixed(1)} m wide, ${road.l.toFixed(0)} m straight`);
 for (const how of ["none", "shove", "pit", "tail"]) for (const t of types) {
   const r = scene(t, how, how === "tail" ? 13 : Math.min(17, run(`VEH.${t}.top`) * 0.55)), big = run(`VEH.${t}.mass`) > 3, no = [];
   if (how === "none") { if (r.turned > 25 || r.offAt || r.end !== "driving") no.push("should've just driven"); } else {

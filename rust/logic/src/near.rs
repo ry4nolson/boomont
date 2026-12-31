@@ -20,6 +20,7 @@ pub const GONE: u32 = 2;
 const POKES: u32 = 4; // wheels that stick out past the car
 pub const OUT: u32 = 8; // somebody on the ground, or out of sight. nobody walks into them
 const MOVING: u32 = 16; // a car doing better than walking speed
+pub const TOWED: u32 = 65536; // a trailer, hooked up to something. `mate` is what
 
 #[derive(Clone, Copy)]
 struct Square { key: i32, from: u32, len: u32 }
@@ -67,12 +68,12 @@ pub extern "C" fn sort(n: usize) {
     for i in 0..n { let q = t.at[i] as usize; t.order[t.squares[q].from as usize + put[q] as usize] = t.list[i] as u16; put[q] += 1; }
 }
 
-/// everybody in the squares this touches but me, in the order npc.js has them. stops when f says true
+/// everybody in the squares this touches but me (and what I'm towing, or what's towing me), in the order npc.js has them. stops when f says true
 pub fn any(me: usize, x: f64, y: f64, rad: f64, mut f: impl FnMut(usize, &Body) -> bool) -> bool {
-    let t = town();
+    let t = town(); let mate = crate::drive::mate(me);
     for i in floor((x - rad) / CELL)..=floor((x + rad) / CELL) { for j in floor((y - rad) / CELL)..=floor((y + rad) / CELL) {
         let q = t.squares[slot(&t.squares, key(i, j))];
-        for &n in &t.order[q.from as usize..(q.from + q.len) as usize] { let n = n as usize; if n != me && f(n, &t.body[n]) { return true; } }
+        for &n in &t.order[q.from as usize..(q.from + q.len) as usize] { let n = n as usize; if n != me && Some(n) != mate && f(n, &t.body[n]) { return true; } }
     } }
     false
 }

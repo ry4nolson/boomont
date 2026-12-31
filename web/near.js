@@ -2,7 +2,7 @@
 // for bump.js and npc.js, rust only answers "is anybody even there", and most of the time the answer's nobody. their real code runs when somebody is.
 "use strict";
 const NEAR = window.NEAR = (() => {
-  const SIZE = 11, RIDE = 34, PERSON = 1, GONE = 2, POKES = 4, OUT = 8, MOVING = 16, LANE = 32, LOT = 64, DEAD = 128, PARKED = 256, WALKS = 512, AWAY = 1024, WILD = 2048, INTO = 4096, WAY = 8192, CALL = 16384, HALT = 32768, NUTS = [0, "late", "phone", "lost", "max", "gta"];
+  const SIZE = 11, RIDE = 35, PERSON = 1, GONE = 2, POKES = 4, OUT = 8, MOVING = 16, LANE = 32, LOT = 64, DEAD = 128, PARKED = 256, WALKS = 512, AWAY = 1024, WILD = 2048, INTO = 4096, WAY = 8192, CALL = 16384, HALT = 32768, TOWED = 65536, NUTS = [0, "late", "phone", "lost", "max", "gta"];
   let x = null, most = 0, body, ride, list, found, things, spot, pad, on = false, step = 0, next = 0;
   const calls = {}, who = [], seen = [], free = [], turn = [], mine = new WeakMap();
   // rust asked for more room, and that throws out everything that was looking at the old room
@@ -24,10 +24,10 @@ const NEAR = window.NEAR = (() => {
   function never(a) { if (who[a._n] === a) release(a._n); }
   // where somebody is now, and what they're up to. npc.js calls it right after it moves them. all: even if they're not driving yet
   function moved(a, all) {
-    if (!x) return; if (!body.length) look(); const n = number(a), o = n * SIZE, r = n * RIDE; body[o] = a.x; body[o + 1] = a.y; body[o + 2] = a.z || 0; ride[r + 1] = a.vx || 0; ride[r + 2] = a.vy || 0;
+    if (!x) return; if (!body.length) look(); const n = number(a), o = n * SIZE, r = n * RIDE; body[o] = a.x; body[o + 1] = a.y; body[o + 2] = a.z || 0; ride[r + 1] = a.vx || 0; ride[r + 2] = a.vy || 0; ride[r + 34] = a.rig ? number(a.rig) : -1;
     ride[r] = a.a; if (a.isPed) { const d = a.dog; body[o + 7] = a.wide || 1; body[o + 8] = d && d.x !== undefined ? d.x : NaN; body[o + 9] = d && d.x !== undefined ? d.y : NaN; body[o + 10] = PERSON | (a.gone ? GONE : 0) | (a.down || a.hidden ? OUT : 0) | (a.walk ? WALKS : 0) | (a.away ? AWAY : 0); return; }
     const lane = a.mode === "lane"; body[o + 3] = Math.cos(a.a); body[o + 4] = Math.sin(a.a); body[o + 5] = a.wid / 2; body[o + 6] = a.len / 2;
-    body[o + 10] = (a.gone ? GONE : 0) | (a.spec.poke ? POKES : 0) | (Math.hypot(a.vx, a.vy) > 1 ? MOVING : 0) | (a.hidden || a.down ? OUT : 0) | (lane ? LANE : a.mode === "lot" ? LOT : 0) | (a.dead ? DEAD : 0) | (a.parked ? PARKED : 0) | (a.away ? AWAY : 0) | (a.wild ? WILD : 0) | (a.into ? INTO : 0) | (a.way ? WAY : 0) | (a.call ? CALL : 0) | (a.halt ? HALT : 0);
+    body[o + 10] = (a.gone ? GONE : 0) | (a.spec.poke ? POKES : 0) | (Math.hypot(a.vx, a.vy) > 1 ? MOVING : 0) | (a.hidden || a.down ? OUT : 0) | (lane ? LANE : a.mode === "lot" ? LOT : 0) | (a.dead ? DEAD : 0) | (a.parked ? PARKED : 0) | (a.away ? AWAY : 0) | (a.wild ? WILD : 0) | (a.into ? INTO : 0) | (a.way ? WAY : 0) | (a.call ? CALL : 0) | (a.halt ? HALT : 0) | (a.rig && a.spec.tow ? TOWED : 0);
     ride[r + 19] = a.id; ride[r + 20] = a.nuts ? NUTS.indexOf(a.nuts) : 0; if (!lane && !all) return;
     ride[r + 3] = a.v || 0; ride[r + 4] = a.av || 0; ride[r + 5] = a.wheel || 0; ride[r + 6] = a.pitch || 0; ride[r + 7] = a.roll || 0; ride[r + 8] = a.nose || 0; ride[r + 9] = a.sig || 0; ride[r + 10] = a.blink || 0; ride[r + 11] = a.brake ? 1 : 0; ride[r + 12] = a.stuck || 0; ride[r + 13] = a.jam || 0; ride[r + 14] = a.panic || 0; ride[r + 15] = a.ghost || 0; ride[r + 16] = a.back || 0; ride[r + 17] = a.laneT || 0; ride[r + 18] = a.temper || 0; ride[r + 21] = a.gait || 0;
     ride[r + 22] = a.into ? PARK.slow(a) : Infinity; const h = a.halt; if (h) { ride[r + 23] = h.x; ride[r + 24] = h.y; ride[r + 25] = h.back; ride[r + 26] = h.r || 28; }

@@ -86,7 +86,7 @@ window.SINK = (() => {
     return { x: cx + fx * off, y: cy + fy * off, z, nose: -Math.asin(s), tip: (h.jag[3] - 1) * 0.6 };
   }
   const taken = h => cars.find(v => v.pit && v.pit.h === h);
-  const could = v => !v.pit && !v.away && !v.gone && !v.half && !v.float && !v.air && !v.sinking && !v.hidden && Math.abs(v.z || 0) < 0.6 && (v === car || !v.mission && !v.ex && !v.ron && !v.call && !v.tow && !v.spec.tracks);
+  const could = v => !v.pit && !v.spec.tow && !v.away && !v.gone && !v.half && !v.float && !v.air && !v.sinking && !v.hidden && Math.abs(v.z || 0) < 0.6 && (v === car || !v.mission && !v.ex && !v.ron && !v.call && !v.tow && !v.spec.tracks);
   function swallow(h, v) {
     if (v !== car) { if (v.mode === "lane" || v.mode === "lot") { GAME.loosen(v, 0); if (v.mode === "lane" || v.mode === "lot") return; } v.mode = "free"; v.siren = 0; }
     v.vx = v.vy = v.av = v.speedF = 0; v.slick = v.jerk = v.idle = 0; v.pit = { h, t: 0, from: { x: v.x, y: v.y, z: v.z || 0, nose: v.nose || 0, tip: v.tip || 0 }, to: pose(h, v), out: 0 };

@@ -25,10 +25,10 @@ pub fn pass(a: usize, o: usize, wide: bool) -> bool {
     let need = hw + wid(a) / 2.0 + if is(a, CALL) { 0.3 } else { 0.7 }; let edge = l.r.w / 2.0 - wid(a) / 2.0 + if !wide { 0.0 } else if rush(a) { 4.6 } else { 2.8 }; let ahead = dx * fx + dy * fy; let at = l.off(); let (left, right) = (lat - need, lat + need); let sh = d.sh;
     let mut opts: Vec<f64> = vec![]; if at + left >= -edge { opts.push(left); } if at + right <= edge + 0.6 { opts.push(right); } opts.sort_by(|p, q| p.abs().total_cmp(&q.abs()));
     for to in opts {
-        if !l.r.one && at + to < wid(a) / 2.0 && any(a, me.x + fx * 25.0, me.y + fy * 25.0, 40.0, |n, q| { if n == o || q.is(PERSON) { return false; } let r = ride(n); let (ox, oy) = facing(n); hypot(r.vx, r.vy) > 1.0 && ox * fx + oy * fy < -0.5 && (q.x - me.x) * fx + (q.y - me.y) * fy > 0.0 }) { continue; }
+        if !l.r.one && at + to < wid(a) / 2.0 && any(a, me.x + fx * 25.0, me.y + fy * 25.0, 40.0, |n, q| { if boss(n) == o || q.is(PERSON) { return false; } let r = ride(n); let (ox, oy) = facing(n); hypot(r.vx, r.vy) > 1.0 && ox * fx + oy * fy < -0.5 && (q.x - me.x) * fx + (q.y - me.y) * fy > 0.0 }) { continue; }
         // anybody already sitting where we'd be going by? people walking by will move. anybody else on foot might not, you included
         if any(a, b.x - fy * (to - lat), b.y + fx * (to - lat), 9.0, |n, q| {
-            if n == o || q.is(OUT | GONE) || q.is(PERSON) && (q.is(WALKS) || !wide) || (q.z - me.z).abs() > 3.0 { return false; } let (ex, ey) = (q.x - me.x, q.y - me.y); let (al, la) = (ex * fx + ey * fy - ahead, -ex * fy + ey * fx + sh);
+            if boss(n) == o || q.is(OUT | GONE) || q.is(PERSON) && (q.is(WALKS) || !wide) || (q.z - me.z).abs() > 3.0 { return false; } let (ex, ey) = (q.x - me.x, q.y - me.y); let (al, la) = (ex * fx + ey * fy - ahead, -ex * fy + ey * fx + sh);
             let (ql, qw) = if q.is(PERSON) { (3.0, 0.5) } else { let s = sin(ride(n).a - ang).abs(); let c = 1.0 - s; (s * wid(n) / 2.0 + c * len(n) / 2.0, s * len(n) / 2.0 + c * wid(n) / 2.0) }; al.abs() < len(a) / 2.0 + ql && (la - to).abs() < wid(a) / 2.0 + qw + 0.2
         }) { continue; }
         if !wide && l.r.lanes().len() > 1 && !clear(a, to - sh) { continue; } // somebody's coming up in the next lane
@@ -49,13 +49,13 @@ impl Flip { pub fn back(&self) -> bool { self.0.borrow().g < 0.0 } }
 /// it's still only steering and rolling, and it never rolls into anything. nobody gets to drive through what's in the way
 #[unsafe(no_mangle)]
 pub extern "C" fn turn_back(a: usize) -> i32 {
-    if !drives(a) || drive(a).path.is_none() { return 0; } let d = drive(a); if d.flip.is_some() { return 1; } if d.rest > 0.0 { return 0; }
+    if !drives(a) || drive(a).path.is_none() { return 0; } let d = drive(a); if d.flip.is_some() { return 1; } if d.rest > 0.0 || mate(a).is_some() { return 0; } // nobody's turning a trailer around in the street
     if path(a).rail.iter().any(|q| q.dumb > 0.0 && q.end > d.s && q.line < d.s + 80.0) { return 0; } // everybody knows the stupid light takes forever. turning around there only plugs it up, and whatever's in the road gets dragged off
     let l = &d.legs[d.cur]; let p = d.cur.checked_sub(1).map(|i| &d.legs[i]); let out = if p.is_some_and(|p| p.uturn) && d.s - path(a).start[d.cur] < 16.0 { 1.0 } else { -1.0 }; // halfway around the end of a dead end, home is the way it was going
     begin(a, l.r.one, 7.0, atan2(l.fx * out, -l.fy * out)); wheel_out(a); 1
 }
 /// the one in front needs to back up and we're on their bumper
-pub fn give_room(a: usize) { let d = drive(a); if d.flip.is_none() && !(d.rest > 0.0) { begin(a, true, 4.0, 0.0); } }
+pub fn give_room(a: usize) { let d = drive(a); if d.flip.is_none() && !(d.rest > 0.0) && mate(a).is_none() { begin(a, true, 4.0, 0.0); } }
 fn begin(a: usize, one: bool, back: f64, to: f64) {
     let (d, r) = (drive(a), ride(a)); d.flip = Some(Flip(Rc::new(RefCell::new(Turn { one, did: false, back, to, wait: 0.2, g: -1.0, w: 0.0, go: 0.0, far: 0.0, t: 0.0, dud: 0, no: None, think: None }))));
     r.v = 0.0; r.blink = 0.0; r.sig = 0.0; r.stuck = 0.0; d.acc = 0.0; d.stop = INF; d.lead = None; d.zip = None; d.at = None; d.inside = false; d.around = None; d.to = 0.0; d.wait_t = 0.0;

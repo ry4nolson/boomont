@@ -109,11 +109,12 @@ const NPC = (() => {
       const cand = query(x0 - 40, y0 - 40, x0 + 40, y0 + 40, "roads").filter(carOK); if (!cand.length) continue;
       let t = Math.random() * cand.reduce((s, r) => s + CLASS_W[r.c], 0), r = cand[0]; for (const c of cand) if ((t -= CLASS_W[c.c]) <= 0) { r = c; break; }
       const n = lastIdx(r); if (n < 1) continue;
-      const i = Math.floor(Math.random() * n), d = r.o || Math.random() < 0.5 ? 1 : -1, a = makeVehicle(type || oddOne(r) || cruiser(r) || pickType(), 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random() }), at = d === 1 ? i : i + 1;
+      const i = Math.floor(Math.random() * n), d = r.o || Math.random() < 0.5 ? 1 : -1, a = makeVehicle(type || oddOne(r) || cruiser(r) || window.TOW?.pick(r) || pickType(), 0, 0, 0, { mode: "lane", driver: 1, temper: Math.random() }), at = d === 1 ? i : i + 1;
       if (!type && !env.frozen) DRIVE.oddball(a); DRIVE.start(a, r, at, d, Math.random() * segDir(r, at, d)[2]); const { x, y } = a;
-      if ((!warm && (env.camMode < 2 ? inView(x, y, 8) : Math.hypot(x - camX, y - camY) < 100)) || Math.hypot(x - camX, y - camY) > most || near(x, y, 13).some(o => !o.isPed) || cars.some(o => Math.hypot(o.x - x, o.y - y) < (o.mode === "lane" ? 13 : 8)) || (warm && Math.hypot(x - car.x, y - car.y) < 14)) { NEAR.never(a); continue; }
+      if ((!warm && (env.camMode < 2 ? inView(x, y, 8) : Math.hypot(x - camX, y - camY) < 100)) || Math.hypot(x - camX, y - camY) > most || near(x, y, 13).some(o => !o.isPed) || cars.some(o => Math.hypot(o.x - x, o.y - y) < (o.mode === "lane" || o.spec.tow ? 13 : 8)) || (warm && Math.hypot(x - car.x, y - car.y) < 14)) { NEAR.never(a); continue; }
       if (!warm && !hiddenSpot(x, y, 8)) { NEAR.never(a); if (--looks) continue; return; }      // looking takes a while, so only a few a turn
-      cars.push(a); return a;
+      const w = type ? null : window.TOW?.fit(a); if (w === false || w && !warm && !hiddenSpot(w.x, w.y, 9) || !w && a.spec.big && !type) { a.rig = null; NEAR.never(a); if (w) NEAR.never(w); if (--looks) continue; return; }
+      cars.push(a); if (w) cars.push(w); return a;
     }
   }
   function spawnPed(warm) {
@@ -298,9 +299,9 @@ const NPC = (() => {
     loose.length = 0;
     const [hw, hh] = viewHalf(), diag = Math.hypot(hw, hh), gone = (a, m) => Math.hypot(a.x - camX, a.y - camY) > diag + m;
     for (let n = cars.length - 1; n >= 0; n--) {
-      const a = cars[n]; if (a === car || a.keep || a.cop) continue;
-      if (gone(a, a.wild || a.call ? 330 : a.parked ? 190 : 160)) { cars.splice(n, 1); continue; }
-      if (a.buggy) loose.push(a.buggy); if (a.mode === "lane") { BUMP.hold(a, () => laneCar(a, n, dt)); if (a.into) PARK.arrive(a); quick.moved(a); } else if (a.mode === "lot") { PARK.drive(a, dt); quick.moved(a); }
+      const a = cars[n]; if (a === car || a.keep || a.cop || a.rig && a.spec.tow) continue;
+      if (gone(a, a.wild || a.call ? 330 : a.parked ? 190 : 160) && !(a.rig && !gone(a.rig, 160))) { cars.splice(n, 1); continue; }
+      if (a.buggy) loose.push(a.buggy); if (a.mode === "lane") { const go = () => laneCar(a, n, dt); if (a.rig) TOW.lane(a, dt, () => BUMP.hold(a, go)); else BUMP.hold(a, go); if (a.into) PARK.arrive(a); quick.moved(a); } else if (a.mode === "lot") { PARK.drive(a, dt); quick.moved(a); }
       else if (a.driver && !(a.sat && a.parked) && !a.dead && !a.trip && !a.float && !a.pit && Math.hypot(a.vx, a.vy) < 0.5) { a.idle = (a.idle || 0) + dt; if (a.idle > 2.2) { a.idle = 0; if (a.hp < a.spec.hp * 0.45 || !rejoin(a)) GAME.eject(a); else if (a.temper > 0.6) SFX.horn(a, 0.8); } }
     }
     for (let n = people.length - 1; n >= 0; n--) { const a = people[n]; if (a.climb || a.limp) { if (a.push) loose.push(a.push); continue; } const far = gone(a, 90) && (gone(a, 170) || !seen(a.x, a.y, 3)); if (a.job && !a.down) { if (far) people.splice(n, 1); else { work(a, n, dt); quick.moved(a); } continue; } if (!a.walk) { if (a.job && far) people.splice(n, 1); else if (a.job && a.push) loose.push(a.push); continue; } if (far) { people.splice(n, 1); continue; } if (a.down) { a.downT = (a.downT || 0) + dt; continue; } walker(a, dt); quick.moved(a); }

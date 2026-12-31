@@ -6,7 +6,7 @@ const MAIN = (() => {
 
   // ---------------------------------------------------------------- camera
   function moveCamera(dt) {
-    const sp = Math.hypot(car.vx, car.vy), foot = car === player, short = Math.min(innerWidth, innerHeight * 1.25), span = foot ? (S.mount ? 52 + Math.min(26, sp * 1.3) : HOOPS.game ? 30 : 44) : 74 + Math.min(58, sp * 1.75), target = short / span * zoomMul * (env.camMode === 1 ? 1.12 : 1);
+    const sp = Math.hypot(car.vx, car.vy), foot = car === player, short = Math.min(innerWidth, innerHeight * 1.25), span = foot ? (S.mount ? 52 + Math.min(26, sp * 1.3) : HOOPS.game ? 30 : 44) : 74 + Math.min(58, sp * 1.75) + (window.TOW ? TOW.behind(car) * 1.4 : 0), target = short / span * zoomMul * (env.camMode === 1 ? 1.12 : 1);
     scale += (target - scale) * Math.min(1, dt * (foot ? 2.2 : 1.5)); let ax = 0, ay = 0; if (foot && mouse.down && env.camMode < 2) { const [mx, my] = R3.ground(mouse.x, mouse.y, player.z); ax = clamp((mx - player.x) * 0.2, -6, 6); ay = clamp((my - player.y) * 0.2, -6, 6); }
     const lead = foot && !S.mount ? 0.3 : 0.62 * Math.min(1, 70 / Math.max(1, sp)), k = Math.min(1, dt * 4.5); camX -= look.px; camY -= look.py; camX += (car.x + car.vx * lead + ax - camX) * k + car.vx * dt * (1 - k) * 0.9; camY += (car.y + car.vy * lead + ay - camY) * k + car.vy * dt * (1 - k) * 0.9;
     if (Math.hypot(camX - car.x, camY - car.y) > 90) { camX = car.x; camY = car.y; }
@@ -320,7 +320,7 @@ const MAIN = (() => {
       S.lastSafe = [st.x, st.y, 0]; cars.push(makeVehicle("ratrod", spot.x, spot.y, spot.a, { lock: 0, keep: 1 }));
       camX = player.x; camY = player.y; env.camMode = 0; zoomMul = SAVE.zoom || 1; wire(); setQual(SAVE.quality); setFps(SAVE.fps); setCrime(SAVE.crime); setCam(PICK.fresh() && !SAVE.view ? 2 : VIEWS.includes(SAVE.view) ? SAVE.view : 0); WORLD.stream(...home, 420, 4000); NPC.warm();
       // the first picture is where the graphics card puts all its programs together. windows can take a while at it and the page is frozen till it's done, so say so first
-      say("warming up the graphics card. the first time can take a minute", 1); await new Promise(r => setTimeout(r, 60)); LOAD.done(); S.state = "title"; show("load", false); show("title", true); setTimeout(() => { UPDATE.look(); for (const f of ["hop.js", "cows.js", "bees.js", "oils.js", "goth.js", "rescue.js", "parking.js", "border.js", "drops.js", "picker.js", "holidays.js", "showtalk.js", "ex.js", "rage.js", "flop.js", "sinkhole.js", "fireworks.js"]) { const e = document.createElement("script"); e.src = f; document.head.append(e); } }, 0); requestAnimationFrame(t => { last = t; try { frame(t); } catch (e) { broke(e); } });
+      say("warming up the graphics card. the first time can take a minute", 1); await new Promise(r => setTimeout(r, 60)); LOAD.done(); S.state = "title"; show("load", false); show("title", true); setTimeout(() => { UPDATE.look(); for (const f of ["hop.js", "cows.js", "bees.js", "oils.js", "goth.js", "rescue.js", "parking.js", "border.js", "drops.js", "picker.js", "holidays.js", "showtalk.js", "ex.js", "rage.js", "flop.js", "sinkhole.js", "fireworks.js", "trailers.js"]) { const e = document.createElement("script"); e.src = f; document.head.append(e); } }, 0); requestAnimationFrame(t => { last = t; try { frame(t); } catch (e) { broke(e); } });
     } catch (e) { broke(e); }
   }
   addEventListener("DOMContentLoaded", boot);
