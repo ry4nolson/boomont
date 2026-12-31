@@ -11,7 +11,7 @@ export { Count };
 export { Folks } from "./folks.js";
 
 const MOST = 8, WORDS = 700, BYTES = 120, RATE = 45, QUIET = 25000;      // people in a room, longest text, longest position, messages a second, and how long till we figure they're gone
-const KINDS = new Set(["me", "hit", "honk", "sky"]);                       // what people can say to each other
+const KINDS = new Set(["me", "hit", "honk", "sky", "pool"]);                       // what people can say to each other
 
 export default {
   async fetch(req, env) {
