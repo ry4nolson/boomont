@@ -1303,7 +1303,7 @@ the orange message boards over the interstate are `web/boards.js`. `RHYMES` is w
 
 ![a car nose down in a sinkhole, and the wrecker pulling a pickup out of one](plans/sinkholes.jpg)
 
-`web/sinkhole.js`. beaumont's had real ones eat real trucks, so here they are. seven big ones and four little ones are already around town, in lanes the road work has closed. the rest open up while you're driving, every few minutes (`WAIT`), up ahead of you or under somebody in front of you. never on mlk, never by the houses somebody built by hand, never on a job, never by a bridge. the last five stay open.
+`web/sinkhole.js`. beaumont's had real ones eat real trucks, so here they are. seven big ones and four little ones are already around town, in lanes the road work has closed. the rest open up while you're driving, every few minutes (`WAIT`), up ahead of you or under somebody in front of you. you get a couple seconds first (`WARN`): it rumbles, the screen shakes, and cracks spread where it's going to go. brake or swerve and it misses you. never on mlk, never by the houses somebody built by hand, never on a job, never by a bridge. the last five stay open.
 
 - whoever drives in goes down nose first. it costs the car a little, nobody gets hurt. traffic's drivers climb out and stand there looking at it. one car to a hole, and everybody else goes around it like any other car stuck in the road.
 - you: hold reverse for a couple seconds and it climbs out, or get out and walk. the rat rod comes back by itself like always. over 50 or so (`CLEAR`) you jump it.
