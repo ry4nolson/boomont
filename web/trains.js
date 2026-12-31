@@ -158,7 +158,7 @@ const TRAINS = (() => {
       for (const e of NPC.near(o.x, o.y, o.c.len / 2 + 4)) {
         if (e.gone || e.hidden || e.aboard || e.away || (e.z || 0) > TOP - 0.6) continue;
         if (e.isPed) {
-          if (e.down) continue; const h = BUMP.round(e.x, e.y, 0.34, B); if (!h) continue; e.x += h[0] * h[2]; e.y += h[1] * h[2]; const n = vx * h[0] + vy * h[1]; if (moving && n > 2) { SFX.thud(e.x, e.y); GAME.hurt(e, 400, vx * 1.2, vy * 1.2, null); if (e === player) say("the train won. it always does."); } continue;
+          if (e.down) continue; const h = BUMP.round(e.x, e.y, 0.34, B); if (!h) continue; e.x += h[0] * h[2]; e.y += h[1] * h[2]; const n = vx * h[0] + vy * h[1]; if (moving && n > 2) { GAME.ram(e, { x: o.x, y: o.y, z: 0, a: Math.atan2(o.hx, -o.hy), vx, vy, len: o.c.len, wid: HALF * 2, ht: TOP }, 400); if (e === player) say("the train won. it always does."); } continue;
         }
         const A = BUMP.carBox(e), h = BUMP.over(B, A); if (!h) continue; const [nx, ny, deep, hx, hy] = h; e.x += nx * deep; e.y += ny * deep; const rx = e.vx - vx, ry = e.vy - vy, vn = rx * nx + ry * ny; if (vn > -0.3) continue;
         if (e.mode === "lane" || e.mode === "lot") { if (e.lot) PARK.drop(e); e.mode = "free"; e.idle = 0; e.stuck = 0; } e.slick = Math.max(e.slick || 0, 1.4); e.vx -= nx * vn * 1.3; e.vy -= ny * vn * 1.3; const tx = -ny, ty = nx, vt = rx * tx + ry * ty, drag = clamp(vt, vn * 0.5, -vn * 0.5); e.vx -= tx * drag; e.vy -= ty * drag; e.av = clamp((e.av || 0) + ((hx - e.x) * ny - (hy - e.y) * nx) * vn * 0.12, -5, 5);
