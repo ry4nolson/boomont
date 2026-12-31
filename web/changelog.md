@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 30, 2026
 
 - you can play pool against a friend on their own phone. get in the same town, both walk into 13 break, and tap their name. you see every shot they line up.
+- there's a guy playing guitar in the median on downleaux, right at the light at college dropout. he knows four songs and he's got till it's green. honk if you like it.
 - there's a hospital now, the lack of medical center. it goes from mlk all the way over marinara to 11th, and you can drive in from either end. the ambulances live there, so you'll see the medics come out, load up and leave. walk in hurt and it's $49. if you die in town, that's where you wake up.
 - a train stops you on a job with a clock, and the clock stops too. it starts again when the arms go up or you turn around.
 - the gator job tells you what to do: walk into the glow, walk back to the truck. the bar says it's how mad he is, and if you blow the drive it says he's already in the truck.
