@@ -1,6 +1,6 @@
-// coming off a motorcycle, or getting hit by a car. there's no clip for either. a person turns into 13 dots tied together (hips, shoulders, head, elbows, hands, knees, feet) and the dots just fall:
+// coming off a motorcycle, getting hit by a car, shot or blown up. there's no clip for any of it. a person turns into 13 dots tied together (hips, shoulders, head, elbows, hands, knees, feet) and the dots just fall:
 // off the ground, off cars, off walls, dragging till they stop. then people.js asks where every bone ought to point. no two are the same, and nobody planned any of them.
-// `flop` on somebody is all of that. `limp` keeps npc.js from walking them around in the middle of it. riders.js says who comes off and how hard, `ram` in game.js says who gets run over.
+// `flop` on somebody is all of that. `limp` keeps npc.js from walking them around in the middle of it. riders.js says who comes off and how hard, `ram` and `hurt` at the bottom say who falls for everything else.
 // dots are [east, up, south] in meters, which is how three.js counts too.
 "use strict";
 const FLOP = (() => {
@@ -30,6 +30,8 @@ const FLOP = (() => {
     if (p.flop) end(p); const f = p.flop = { q, v, s, t: 0, calm: 0, n: o.n, off: o.off, g: o.z, bend: p.bend, done: o.done, flail: rand(5, 9), seed: Math.random() * 9, hit: 0, thud: 0, on: 0 };
     Object.assign(p, { down: 1, downT: 0, limp: 1, daze: 0, hop: 0, pose: 0, amp: 0, ko: undefined, bend: null, z: o.z, a: o.a }); if (!all.includes(p)) all.push(p); put(p, f); return f;
   }
+  // where every dot is on somebody standing up, one leg ahead of the other
+  function stood(s, sin, cos, step, each) { STANDING.forEach(([l, h, f], i) => { if (i >= FL) f += i === FL ? step : -step; else if (i >= KL) f += (i === KL ? step : -step) / 2; each(i, (-cos * l + sin * f) * s, (-sin * l - cos * f) * s, h * s); }); }
   // hit by something. v is what hit them: a car, a train, or only how fast (vx, vy) if it's the arm on an excavator.
   // whatever's lower than the hood goes with the car and the rest of them doesn't, so a car takes their legs out and they go up the hood. something tall and flat hits all of them at once and they fly.
   // that's only the first instant. the car's still coming, and bouncing off it is the same as bouncing off any other one
@@ -41,11 +43,21 @@ const FLOP = (() => {
       else { const e = Math.sign(u) || 1, out = Math.max(1.8, (v.vx * b.c + v.vy * b.s) * e); n = [b.c * e * out, b.s * e * out]; H = 0; }      // the side of it. that spins you around more than it throws you
     }
     const up = H === 0 ? 0.6 + S * 0.05 : H > 1.6 ? 0.8 + S * 0.11 : 0.6 + S * 0.2, tw = off * S * 0.25 + rand(-2, 2);
-    STANDING.forEach(([l, h, f], i) => {
-      if (i >= FL) f += i === FL ? step : -step; else if (i >= KL) f += (i === KL ? step : -step) / 2; const X = (-cos * l + sin * f) * s, Y = (-sin * l - cos * f) * s, k = (H === 0 ? 0.4 : h * s < H ? 1 : Math.max(0.25, 1 - (h * s - H) * 1.3)) * (i >= FL ? 0.75 : 1); q.push([x + X, z + (p.hop || 0) + h * s, y + Y]);
+    stood(s, sin, cos, step, (i, X, Y, h) => {
+      const k = (H === 0 ? 0.4 : h < H ? 1 : Math.max(0.25, 1 - (h - H) * 1.3)) * (i >= FL ? 0.75 : 1); q.push([x + X, z + (p.hop || 0) + h, y + Y]);
       vel.push([d[0] * S * k - tw * Y + (n ? n[0] : 0) + rand(-0.6, 0.6), up + rand(-0.5, 0.5), d[1] * S * k + tw * X + (n ? n[1] : 0) + rand(-0.6, 0.6)]);
     });
     return loose(p, q, vel, s, { z, a: p.a, n: V });
+  }
+  // shot: it hits them up high and their knees quit. (vx, vy) is the push.
+  // blown up (`up` is how fast they leave the ground): everything goes at once and they go end over end
+  function dropped(p, { vx, vy, up = 0 }) {
+    const s = FOLK.hips(p) / 0.923, sin = Math.sin(p.a), cos = Math.cos(p.a), z = p.z || 0, S = Math.hypot(vx, vy) || 0.1, dx = vx / S, dy = vy / S, w = up ? rand(2, 4.5) * (Math.random() < 0.7 ? 1 : -1) : 0, tw = up ? rand(-3, 3) : rand(-1.6, 1.6), q = [], vel = [], hip = 0.92 * s;
+    stood(s, sin, cos, rand(-0.2, 0.2), (i, X, Y, h) => {
+      const k = up ? 1 : clamp(h / s - 0.35, 0.1, 1), bend = !up && i >= KL && i < FL ? 2.2 : 0, over = w * (h - hip), rise = -w * (X * dx + Y * dy), j = up ? 1 : 0.35; q.push([p.x + X, z + (p.hop || 0) + h, p.y + Y]);
+      vel.push([vx * k + dx * over - tw * Y + sin * bend + rand(-j, j), up + rise + (up ? 0 : -0.8) + rand(-j, j), vy * k + dy * over + tw * X - cos * bend + rand(-j, j)]);
+    });
+    const f = loose(p, q, vel, s, { z, a: p.a, n: S }); if (!up) f.flail = 0.6; return f;      // nobody swings their arms around after that
   }
   // the game goes by where their hips are
   function put(p, f) { const h = mid(f.q[HL], f.q[HR]); f.x = p.x = h[0]; f.y = p.y = h[2]; p.z = f.g; p.hop = Math.max(0, h[1] - f.g - 0.3); if (p === player) { p.vx = (f.v[HL][0] + f.v[HR][0]) / 2; p.vy = (f.v[HL][2] + f.v[HR][2]) / 2; } }
@@ -129,5 +141,20 @@ const FLOP = (() => {
     const o = F.spun(R, (J[48] + J[60]) / 2 - J[0], (J[49] + J[61]) / 2 - J[1], (J[50] + J[62]) / 2 - J[2]); for (let e = 0; e < 3; e++) h[e] = (hip[e] / K - o[e] - J[e]) / k0; const low = F.lowest(T, P, h, k0) + (p.hop || 0) / K; if (low < 0) h[1] -= low / k0;
     a.clip = "die"; a.t = 9; a.mix = 1; a.up_ = 0; a.spun = 0; a.v = 0; a.flat = 0; a.prone = !!f.prone; a.q.set(T); a.h = [...h];
   }
-  return { start, struck, end, pose, all };
+  // ---------------------------------------------------------------- who falls
+  // game.js sends everybody who gets hurt through here. `harm` is its half: the damage, the blood, the stars.
+  // anybody can get knocked over and get back up except the ones with a job to do: bands, missions, the crew. those hold their spot till it's bad enough to put them down for good. spade never goes flying, he gets the plain fall
+  const held = p => p.perch || p.wade || p.float || p === player && (GAME.S.mount || GAME.S.swim), busy = p => p.mission || p.gig || p.rig || p.crew || p.alien || !(p.walk || p.cop || p.job === "shop" || p.job === "mow");
+  const slow = me => { if (me && GAME.S.dead) GAME.S.slow = 0.7; return me && CREW.no(); };      // slow enough to enjoy it, not so slow you never land
+  // whatever kills them drops them. `up` is an explosion, that one throws people it didn't kill too
+  function hurt(harm, p, n, dx, dy, by, up) {
+    const { hp, x, y, a, down } = p, me = p === player, c = me && car !== player ? car : null, cx = c ? c.vx * 0.6 : 0, cy = c ? c.vy * 0.6 : 0; harm(p, n, dx, dy, by); if (down || p.flop || p.hp >= hp || held(p) || me && car !== player) return;
+    if (p.hp > 0 && (up < 3 || !me && busy(p)) || slow(me)) return; if (!me) { p.x = x; p.y = y; } p.a = a; const k = up ? 1 : 0.38; dropped(p, { vx: dx * k + cx, vy: dy * k + cy, up });
+  }
+  // something with wheels. true if it took them off their feet
+  function ram(harm, p, v, n, by) {
+    const { hp, x, y } = p, me = p === player, sp = Math.hypot(v.vx, v.vy); harm(p, n, v.vx, v.vy, by); SFX.thud(p.x, p.y); if (p.hp >= hp || held(p)) return false;
+    if (p.hp > 0 && (me ? sp < 5 : sp < 4 || busy(p)) || slow(me)) return false; p.x = x; p.y = y; struck(p, v); return true;
+  }
+  return { start, struck, dropped, hurt, ram, end, pose, all };
 })();
