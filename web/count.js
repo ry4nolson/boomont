@@ -21,6 +21,14 @@ const COUNT = (() => {
     const s = get("gtb-been"), now = Date.now(), today = bmt.format(now); if (!on || !s || s === "old") return; if (s === "open") { add("b.0"); add("t.1"); put("gtb-been", `${today} 1 ${now} 0`); return; }
     let [first, n, seen, back] = s.split(" "); n = +n; if (now - seen > AWAY) { if (TIMES.includes(++n)) add("t." + n); const d = Math.round((Date.parse(today) - Date.parse(first)) / 864e5); if (d > 0 && back === "0") { back = "1"; if (d <= 30) add("b." + d); } } put("gtb-been", `${first} ${n} ${now} ${back}`);
   }
+  // what they're really playing with, not what's plugged in. ten seconds of it and that game counts, once for each. switch in the middle and it's both.
+  // a controller says what it is, and all that goes out is playstation, xbox or something else
+  const WITH = 5, used = {}, fingers = new Set(); let finger = false, typed = false;
+  const brand = id => /054c|dualsense|dualshock|playstation/i.test(id) ? "ps" : /045e|xbox|xinput/i.test(id) ? "xbox" : "pad";
+  function hands() {
+    const l = [(finger || fingers.size) && "touch", (typed || keys.up || keys.down || keys.left || keys.right) && "keys", pad.on && padSeen && performance.now() - padSeen < 2100 && brand(pad.name)]; finger = typed = false;
+    for (const k of l) if (k && (used[k] = (used[k] || 0) + 1) === WITH) { add("c." + k); if (!used.any) { used.any = 1; add("c.any"); } }
+  }
   // the title's play button, or whatever they hit instead. first timers still have to pick somebody after this
   function start() { if (pressed) return; pressed = true; add("start"); send(); }
   // how far somebody brand new gets, once each: in the game, moved, got a call, took the job, got the gator, changed the view
@@ -40,9 +48,10 @@ const COUNT = (() => {
   // time only counts while you're really playing. paused, in another app, or parked for three minutes with nobody touching it doesn't
   if (on) {
     let opened = false; const poke = () => { still = 0; }; for (const e of ["keydown", "pointerdown", "pointermove"]) addEventListener(e, poke, { passive: true });
+    addEventListener("pointerdown", e => { if (e.pointerType === "touch") { fingers.add(e.pointerId); finger = true; } }, true); for (const k of ["pointerup", "pointercancel"]) addEventListener(k, e => { fingers.delete(e.pointerId); }, true); addEventListener("keydown", e => { if (KEYMAP[e.code]) typed = true; }, true);
     setInterval(() => {
       if (!opened && S.state !== "load") { opened = true; add("open"); waited(); send(); } if (S.state === "play" && !DEMO.on) { play(); if (!document.hidden) been(); if (S.rookie) { mark("play"); from ??= [car.x, car.y]; if (Math.hypot(car.x - from[0], car.y - from[1]) > 8) mark("move"); const m = MISSIONS.cur; if (m && m.d.id === "gator" && m.i > 2) mark("gator"); } }
-      const now = performance.now(), dt = Math.min(6, (now - last) / 1000); last = now; if (!played || S.state !== "play" || DEMO.on || document.hidden) return;
+      const now = performance.now(), dt = Math.min(6, (now - last) / 1000); last = now; if (!played || S.state !== "play" || DEMO.on || document.hidden) { finger = typed = false; return; } hands();
       const at = `${car.x.toFixed(1)} ${car.y.toFixed(1)}`; still = at === was ? still + dt : 0; was = at; if (still > IDLE) return;
       const a = sec; sec += dt; for (const m of MARKS) if (a < m * 60 && sec >= m * 60) { add("m" + m); if (m === 1) send(); } if (sec - sent >= EVERY) send();
     }, 2000);
