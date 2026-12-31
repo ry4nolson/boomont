@@ -265,7 +265,7 @@ const GAME = (() => {
         if (rel > 4) a.knock = b.knock = clamp(rel * 0.04, 0.3, 0.6);
         if (rel > 3) {
           sparks(cx, cy, a.z + 0.6, Math.min(16, rel)); SFX.crash(cx, cy, rel); const mine = a === car || b === car, by_ = mine ? player : null; hurtCar(a, dent((rel - 2.5) * 1.9 * mb / t) * (a === car && b.cop ? 0.5 : 1), b === car ? player : null, cx, cy); hurtCar(b, dent((rel - 2.5) * 2.4 * ma / t) * (b === car && a.cop ? 0.5 : 1), by_, cx, cy); if (a.spec.bike) RIDERS.spill(a, rel); if (b.spec.bike) RIDERS.spill(b, a === car && !a.spec.bike ? rel * 1.6 : rel);
-          if (mine) { const o = a === car ? b : a; shake = Math.max(shake, Math.min(16, rel * 0.7)); fire("crash", rel); if (o.driver && rel > 5 && (a === car ? av : -bv) > rel * 0.5) crime(o.cop ? 0.3 : 0.12); if (o.driver && !o.cop && o.temper < 0.25) o.panic = 5; }
+          if (mine) { const o = a === car ? b : a; shake = Math.max(shake, Math.min(16, rel * 0.7)); fire("crash", rel); if (o.driver && !o.ex && rel > 5 && (a === car ? av : -bv) > rel * 0.5) crime(o.cop ? 0.3 : 0.12); if (o.driver && !o.cop && o.temper < 0.25) o.panic = 5; }
         }
       }
     }
@@ -307,6 +307,7 @@ const GAME = (() => {
         // a siren, or an actual gta player. they don't even slow down. missions and your own people get missed
         if (mean && p !== player) { if (p.mission || p.gig || p.rig || p.crew) { const k = Math.sign(dx * -fy + dy * fx) || 1; p.spook = 2; p.fx = -fy * k; p.fy = fx * k; continue; } hurt(p, Math.max(40, sp * 5.2), v.vx, v.vy); SFX.thud(p.x, p.y); continue; }
         if (lane && p !== player) { if (p.walk || p.job === "shop") { const k = Math.sign(dx * -fy + dy * fx) || 1; p.flee = 0.5; p.fx = -fy * k; p.fy = fx * k; } continue; }      // regular traffic doesn't run people over. they jump back
+        if (v.ex && p !== player) continue;      // the ex only has eyes for you
         const n = sp < 4 ? 4 : sp * 5.2; if (p === player && (S.ouch || 0) > performance.now()) continue; if (p === player) S.ouch = performance.now() + 500; hurt(p, p === player ? sp * 2.6 : n, v.vx, v.vy, v === car ? player : null); SFX.thud(p.x, p.y); if (v === car) { v.vx *= 0.97; v.vy *= 0.97; fire("crash", 2); } if (!p.down) { p.x += v.vx * 0.09; p.y += v.vy * 0.09; } }
     }
   }
@@ -359,7 +360,7 @@ const GAME = (() => {
   }
   function finishEnter() {
     const v = S.enter.v, had = S.enter.had || v.driver && (v.cop || v.type === "cop" ? 2 : 1); S.enter = null; if (player.climb) DOORS.finish(player); if (v.dead || dist(v, player) > 7 || v.prop && v.prop.o.hit) return; if (v.prop) DIGGER.wake(v);
-    if (had) { eject(v, true); if (!v.ron) { crime(had > 1 ? 1.3 : 0.4); SFX.scream(v); } } else if (v.type === "cop" && !v.mission) crime(0.8); else if (v.lock && v.parked && !v.mission) { SFX.alarm(v); crime(0.15); }
+    if (had) { eject(v, true); if (!v.ron && !v.ex) { crime(had > 1 ? 1.3 : 0.4); SFX.scream(v); } } else if (v.type === "cop" && !v.mission) crime(0.8); else if (v.lock && v.parked && !v.mission) { SFX.alarm(v); crime(0.15); }
     const cold = !had && !v.driver && v.mode !== "lane" && !v.hush && Math.hypot(v.vx, v.vy) < 2;      // nobody was in it, so you have to start it. somebody else's is already running, and so's one they only hopped out of for a second
     if (v.parked) v.parked = null; loosen(v, 0); v.driver = 1; v.mode = "player"; v.trip = v.way = v.plan = null; v.wild = v.halt = v.nuts = 0; v.idle = 0; v.cop = 0; player.hidden = 1; v.sig = 0; S.run = S.swim = S.hopV = player.hop = 0; car = v; S.last = v; HUD.carName(v.spec.name); SFX.engineOn(v, cold); fire("enter", v);
   }
@@ -580,6 +581,6 @@ const GAME = (() => {
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
     for (const f of hooks.step) f(dt);
   }
-  return { S, player, on, tick, drive, lights, roof, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, makeCop, rolls, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+  return { S, player, on, tick, drive, navigate, lights, roof, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, makeCop, rolls, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
 })();
 const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };

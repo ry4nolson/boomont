@@ -254,6 +254,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
 - `picker.js` the guitar player in the median on downleaux: his guitar, how he holds it, his songs and what he says. it comes down after the title's up
+- `ex.js` the ex: when they call, what a good day and a bad day do, their car, what they say. it comes down after the title's up
 - `santa.js` the dancing guy's santa suit. it only downloads once you're playing
 - `suit.js` the green thing, the fuzzy costume with lips you get for bad hair day
 - `wear.js` ryan's shirts and shorts
@@ -994,6 +995,23 @@ somebody really does stand in that median and play for whoever's stuck at the li
 `node tools/fanscheck.js picker`, a minute and a half.
 
 ![the guitar player](plans/picker.jpg)
+
+## the ex
+
+somebody on facebook asked for an ex who's nice to you some days and tries to kill you on the others. made up, and no name, only "the ex". the joke's that you never know which one you're getting. it's not about what's wrong with them, so keep words like crazy out of it. all you see of the snow is a beanie, a snow cone truck and some dust coming off the car.
+
+- everything's in `web/ex.js`. a couple of seconds into a job they might call, and the orange button says "let the ex help. it's a risk". stop, tap it (or t, or d-pad up) and you find out. leave it alone and they hang up.
+- `NICE` and `MEAN` are the odds. 45 in 100 it's a good day, 40 it's a bad one, and the rest they don't know who you are and nothing happens.
+- good day: every drive over 300 m gets cut in half. you land in your lane, halfway down the line, still rolling. the clock isn't touched.
+- bad day: they come up behind you and ram you till they forget why, 36 to 50 seconds. park and take it and you're about done for. keep driving and you're fine. lose them, wreck them or take their car and it's over. no stars for hitting them back.
+- `JOBS` is which ones they'll help with, the ones with a real drive. the first call's a sure thing once you've finished a job, after that it's half the time. never on your first job.
+- they leave spade alone. `CREW.no()`.
+- it's always up to you. nothing happens unless you say yes, and "the ex" in the pause menu blocks them: no calls, and they're not at the snow cones either. that's `SAVE.noex`.
+- off the job they stand at the snow cone truck and talk. that's all they do there.
+- play as a guy and the ex is a woman (`HER`). play as a woman and it's a guy (`HIM`). `HERS` is which of the crew are women, so add anybody new who is. switch characters and the ex switches too.
+- `BAD`, `GOOD`, `MAD` and the rest are what they say.
+
+`node tools/excheck.js`, about a minute. `--jobs` does a good day on all nine jobs, another minute. `node tools/fanscheck.js ex` checks them standing around.
 
 ## four people who asked
 
