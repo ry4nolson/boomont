@@ -51,6 +51,7 @@ the logo (`web/beard.svg`), the name and the bottle in `web/beard.js` belong to 
 - moves: quaternius universal animation library, cc0 (https://quaternius.com), by way of https://github.com/J-Ponzo/gltf-universal-animation-library.
 - the arms on the wheel (`web/hands.json`, `web/p/hand.webp`): makehuman's base body and skin, bent by `tools/people/hands.py`.
 - the twelve faces you can pick (`web/faces.json`, `web/p/face-*.webp`): makehuman's head, face shapes, skins and eyebrows, from the same places, put together by `tools/people/faces.py`.
+- the body sizes (`web/shapes.json`): makehuman's weight, muscle, chest and butt shapes, put together by `tools/people/shapes.py`. the bellies are ours.
 - hats, the vest stripes, badge, belt and plate carrier are ours.
 
 the voices on the 911 radio (`web/voices/`, and a few calls in `site/sound/`): made with elevenlabs.io on a paid plan, stock and library voices, never a copy of anybody in the game. mit doesn't cover them. if you want your own, `tools/voices.js` records them.

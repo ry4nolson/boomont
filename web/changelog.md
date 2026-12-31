@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 31, 2026
 
+- body sizes look like real people now when you make somebody. bellies hang, jacked has actual muscles, and boobs and butts are the right shape. everybody already made got the upgrade.
 - three grandmas keep walking into the wrong house. you can watch it on the doorbell camera.
 - something shows up to watch the fireworks now. then it makes a call.
 - you can watch the fireworks as many times as you want now, from the menu, till midnight on january 1. walk off in the middle and they keep going.
