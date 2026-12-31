@@ -13,7 +13,7 @@ const GUNS = {
 
 const GAME = (() => {
   const S = { state: "load", armor: 0, heat: 0, stars: 0, unseen: 0, guns: { fist: Infinity }, gun: "fist", cool: 0, dead: 0, busted: 0, slow: 1, enter: null, bustT: 0, stats: { hit: 0, wrecked: 0 }, lastSafe: [0, 0] };
-  const on = { broke: [], death: [], hurtCar: [], crash: [], killed: [], enter: [], exit: [] };
+  const on = { broke: [], death: [], hurtCar: [], crash: [], bump: [], killed: [], enter: [], exit: [] };
   const fire = (k, ...a) => { for (const f of on[k]) f(...a); };
   const fwd = a => [Math.sin(a), -Math.cos(a)];
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -262,6 +262,7 @@ const GAME = (() => {
         const av = a.vx * nx + a.vy * ny, bv = b.vx * nx + b.vy * ny, rel = av - bv; if (rel <= 0.2) continue; if (rolls(b)) { if (rel < 1.2 && a !== car) { a.vx *= 0.8; a.vy *= 0.8; continue; } loosen(b); } if (b.parked) b.parked = null;
         const J = rel * 1.28 / t; a.vx -= nx * J * mb; a.vy -= ny * J * mb; b.vx += nx * J * ma; b.vy += ny * J * ma; const sa = (cx - a.x) * ny - (cy - a.y) * nx, sb = (cx - b.x) * ny - (cy - b.y) * nx; a.av -= clamp(sa * rel * 0.06 * mb / t, -2.4, 2.4); b.av += clamp(sb * rel * 0.09 * ma / t, -3, 3);
         if (b !== car && !(a.cop && b.cop)) { if (a.vx * nx + a.vy * ny > 0 || a === car) bump(a, b, nx, ny, rel, cx, cy); } if (a !== car && b === car) bump(b, a, -nx, -ny, rel, cx, cy);
+        if (a === car || b === car) { const o = a === car ? b : a; if (o.driver) fire("bump", o, rel, (a === car ? av : -bv) > rel * 0.4); }      // rage.js wants to know
         if (rel > 4) a.knock = b.knock = clamp(rel * 0.04, 0.3, 0.6);
         if (rel > 3) {
           sparks(cx, cy, a.z + 0.6, Math.min(16, rel)); SFX.crash(cx, cy, rel); const mine = a === car || b === car, by_ = mine ? player : null; hurtCar(a, dent((rel - 2.5) * 1.9 * mb / t) * (a === car && b.cop ? 0.5 : 1), b === car ? player : null, cx, cy); hurtCar(b, dent((rel - 2.5) * 2.4 * ma / t) * (b === car && a.cop ? 0.5 : 1), by_, cx, cy); if (a.spec.bike) RIDERS.spill(a, rel); if (b.spec.bike) RIDERS.spill(b, a === car && !a.spec.bike ? rel * 1.6 : rel);
@@ -581,6 +582,6 @@ const GAME = (() => {
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
     for (const f of hooks.step) f(dt);
   }
-  return { S, player, on, tick, drive, lights, roof, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, pushOut, makeCop, rolls, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+  return { S, player, on, tick, drive, loosen, lights, roof, blink, jump, hurt, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, pushOut, makeCop, rolls, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
 })();
 const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };
