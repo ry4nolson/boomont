@@ -69,7 +69,7 @@ const FACES = (() => {
   // parts.js, for everybody it dresses. m is the pile their body's in, i is which one, row is their bones. how is 0 up close, 1 across the street, 2 far off
   const M = new THREE.Matrix4();
   function put(p, f, m, i, row, how, tint) {
-    const key = LOOKS.wearing(p.mk).n + how; let q = made.get(key); if (!q) { q = FOLK.like(f, fit(p.mk)[how]); q.face = f; made.set(key, q); } q.tick = tick; if (q.count >= q.max) return; const n = q.count++; m.getMatrixAt(i, M); q.setMatrixAt(n, M); q.A.iRow.setXY(n, row, 0); tint(q.A, n);
+    const thick = SHAPE.has(p.mk), key = LOOKS.wearing(p.mk).n + how + (thick ? "+" + SHAPE.key(p.mk) : ""); let q = made.get(key); if (!q) { const g = fit(p.mk)[how]; q = FOLK.like(f, thick ? SHAPE.geo(g, FOLK.find(p.mk.who), p.mk) : g); q.face = f; made.set(key, q); } q.tick = tick; if (q.count >= q.max) return; const n = q.count++; m.getMatrixAt(i, M); q.setMatrixAt(n, M); q.A.iRow.setXY(n, row, 0); tint(q.A, n);
   }
   // once a frame. faces nobody's had on in a while go away, a phone's got better things to remember
   function clear() {
