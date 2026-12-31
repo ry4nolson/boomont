@@ -14,7 +14,7 @@ const COUNT = (() => {
   // somebody pressed start. once per load, so the demo stopping or an unpause isn't another one
   function play() {
     if (!on || played) return; played = true; const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, had = get("gtb-day");
-    add("play"); add(!matchMedia("(pointer: coarse)").matches ? "computer" : Math.min(screen.width, screen.height) >= 700 ? "tablet" : "phone"); if (had !== day) { add("people"); if (!had && !old) add("new"); put("gtb-day", day); } been(); send();
+    add("play"); side("play"); add(!matchMedia("(pointer: coarse)").matches ? "computer" : Math.min(screen.width, screen.height) >= 700 ? "tablet" : "phone"); if (had !== day) { add("people"); if (!had && !old) add("new"); put("gtb-day", day); } been(); send();
   }
   // who comes back, and how many times somebody's played. this browser keeps its own first day, how many times, when it was last in the game and if it's come back yet. what goes out is "somebody new", "somebody's back 3 days after their first" (only the first time they're back) and "somebody just hit their 6th time"
   // going away for half an hour makes it another time, so a reload or an update doesn't. anybody who played before this went in is "old" and stays out of it, there's no telling when they started
@@ -36,6 +36,15 @@ const COUNT = (() => {
   // the link sits in your address bar, so a reload looks like opening it again. the browser remembers the last one so it isn't. the link itself never gets sent
   function friend(how, room) { if (!on || how === "open" && get("gtb-with") === room) return; put("gtb-with", room); add("f." + how); send(); }
   function company(dt) { const n = NET.friends.length + 1; if (n < 2) return; both += dt; while (most < Math.min(n, 5)) add("f." + ++most); }
+  // what they're on, once a load: what kind of thing, which browser, or which app they opened it inside of. `in.` and `out.` follow the ones inside an app and everybody else from showing up to a minute in
+  const UA = navigator.userAgent, APP = inApp(UA, navigator.standalone), side = k => add((APP ? "in." : "out.") + k);
+  const kindOf = (ua, ipad) => ipad ? "ipad" : /iPhone|iPod/.test(ua) ? "iphone" : /Android/.test(ua) ? "android" : /Windows/.test(ua) ? "windows" : /Macintosh/.test(ua) ? "mac" : "other", KIND = kindOf(UA, FIT.ipad);
+  const browser = ua => /Edg(e|A|iOS)?\//.test(ua) ? "edge" : /SamsungBrowser/.test(ua) ? "samsung" : /OPR\/|OPT\/|OPiOS|DuckDuckGo|YaBrowser|UCBrowser/.test(ua) ? "other" : /Firefox|FxiOS/.test(ua) ? "firefox" : /CriOS|Chrome\//.test(ua) ? "chrome" : /Safari\/|iPhone|iPad/.test(ua) ? "safari" : "other";
+  const what = () => { side("open"); add("o." + KIND); add(APP ? "a." + APP : "u." + browser(UA)); };
+  // how smooth it runs: the first minute of playing, one number a game. somebody who quits before that sends what they've got, if it's ten seconds or more, or the slow ones would never show up. under 25 is slow, the game holds itself to 30 when it can't do 60
+  let frames = 0, ran = 0, told_ = false;
+  function frame(raw) { if (!on || told_ || !played || S.state !== "play" || DEMO.on || document.hidden || raw >= 1) return; frames++; if ((ran += raw) >= 60) smooth(); }
+  function smooth() { if (told_ || ran < 10) return; told_ = true; const f = Math.min(240, Math.max(1, Math.round(frames / ran))); for (const k of APP ? [KIND, "app"] : [KIND]) { add(`v.${k}.n`); add(`v.${k}.fps`, f); if (f < 25) add(`v.${k}.slow`); } }
   // the title's play button, or whatever they hit instead. first timers still have to pick somebody after this
   function start() { if (pressed) return; pressed = true; add("start"); send(); }
   // how far somebody brand new gets, once each: in the game, moved, got a call, took the job, got the gator, changed the view
@@ -57,12 +66,12 @@ const COUNT = (() => {
     let opened = false; const poke = () => { still = 0; }; for (const e of ["keydown", "pointerdown", "pointermove"]) addEventListener(e, poke, { passive: true });
     addEventListener("pointerdown", e => { if (e.pointerType === "touch") { fingers.add(e.pointerId); finger = true; } }, true); for (const k of ["pointerup", "pointercancel"]) addEventListener(k, e => { fingers.delete(e.pointerId); }, true); addEventListener("keydown", e => { if (KEYMAP[e.code]) typed = true; }, true);
     setInterval(() => {
-      if (!opened && S.state !== "load") { opened = true; add("open"); waited(); send(); } if (S.state === "play" && !DEMO.on) { play(); if (!document.hidden) been(); if (S.rookie) { mark("play"); from ??= [car.x, car.y]; if (Math.hypot(car.x - from[0], car.y - from[1]) > 8) mark("move"); const m = MISSIONS.cur; if (m && m.d.id === "gator" && m.i > 2) mark("gator"); } }
+      if (!opened && S.state !== "load") { opened = true; add("open"); what(); waited(); send(); } if (S.state === "play" && !DEMO.on) { play(); if (!document.hidden) been(); if (S.rookie) { mark("play"); from ??= [car.x, car.y]; if (Math.hypot(car.x - from[0], car.y - from[1]) > 8) mark("move"); const m = MISSIONS.cur; if (m && m.d.id === "gator" && m.i > 2) mark("gator"); } }
       const now = performance.now(), dt = Math.min(6, (now - last) / 1000); last = now; if (!played || S.state !== "play" || DEMO.on || document.hidden) { finger = typed = false; return; } hands();
       const at = `${car.x.toFixed(1)} ${car.y.toFixed(1)}`; still = at === was ? still + dt : 0; was = at; if (still > IDLE) return;
-      const a = sec; sec += dt; company(dt); for (const m of MARKS) if (a < m * 60 && sec >= m * 60) { add("m" + m); if (m === 1) send(); } if (sec - sent >= EVERY) send();
+      const a = sec; sec += dt; company(dt); for (const m of MARKS) if (a < m * 60 && sec >= m * 60) { add("m" + m); if (m === 1) { side("m1"); send(); } } if (sec - sent >= EVERY) send();
     }, 2000);
-    document.addEventListener("visibilitychange", () => { if (document.hidden) send(); }); addEventListener("pagehide", send);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) { smooth(); send(); } }); addEventListener("pagehide", () => { smooth(); send(); });
   }
-  return { on, start, mark, job, game, friend, GAMES, send, get sec() { return sec; } };
+  return { on, frame, kindOf, browser, start, mark, job, game, friend, GAMES, send, get sec() { return sec; } };
 })();
