@@ -143,6 +143,7 @@ def solve(J, A, q):          # world rotation and place of every bone
 # ------------------------------------------------------------------ pictures
 AT = 1024
 SLOT = dict(top=(0, 0, 512, 512), bottom=(512, 0, 512, 512), skin=(0, 512, 384, 512), head=(384, 512, 352, 512), hair=(736, 512, 288, 256), shoes=(736, 768, 192, 192), eye=(928, 768, 96, 96), beard=(928, 864, 96, 96), flat=(736, 960, 288, 64))
+CLAD0 = dict(SLOT); BARE = dict(SLOT, top=(0, 0, 512, 512), head=(512, 0, 512, 512), skin=(0, 512, 736, 512))      # that much skin needs the room
 HB = (.63, .17, 1., .86)       # where the head sits on the skin picture
 def tex(folder, item):
     d = f"{WD}/{folder}/{item}/"; pick = lambda k: next(iter(glob.glob(d + f"*{k}*.webp")), None)
@@ -195,7 +196,22 @@ def logo():
     return np.asarray(im.filter(ImageFilter.GaussianBlur(1.2)).resize((256, 256), Image.LANCZOS)).astype(np.float32) / 255
 LOGO = logo()
 
+# a bikini, as a number for every spot on them: over 0 is cloth. in tenths of a meter, y up, z ahead
+def bikini(J, peak):
+    j = lambda b: J[BONES.index(b)]; crotch = j("thighL")[1]; hip = j("hips")[1]; arm = j("upperL"); bx, by = peak; mid = j("spine2")[2]
+    waist = hip + .25
+    def F(p):
+        x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2] - mid; zh = p[:, 2] - j("hips")[2]; front = 1 / (1 + np.exp(-z / .12)); out = abs(arm[0])
+        cup = np.minimum(np.minimum(.92 - np.sqrt((x - bx * .76) ** 2 + ((y - by + .05) * np.where(y > by, 1.12, 1)) ** 2), y - by + .78), z + .05)      # over each side
+        band = np.minimum(.17 - np.abs(y - (by - .62) - (1 - front) * .22), out * 1.15 - x)
+        strap = np.minimum(np.minimum(.13 - np.abs(x - bx * .74 - .16 * np.clip((y - by) / 1.6, 0, 1)), y - by + np.where(z > 0, .1, .45)), y - by + .6)
+        top = np.maximum(np.maximum(cup, band), strap)
+        low = crotch - .75; fb = 1 / (1 + np.exp(-zh / .1)); leg = fb * (low + np.clip(x - .4, 0, 9) * 1.05) + (1 - fb) * (low - .1 + np.clip(x - .7, 0, 9) * .95); bot = np.minimum(waist + .32 * (1 - fb) - .16 * np.clip(1 - x / 1.2, 0, 1) * front - y, np.minimum(y + np.log(np.exp(-leg * 6) + np.exp((.5 - waist) * 6)) / 6, y - low + .6))
+        return np.where((y < arm[1] + .4) | (x > .58) & (y < arm[1] + 1.7), top, -9), bot
+    return F
+
 def build(k, c):
+    SLOT.update(BARE if c.get("swim") else CLAD0)
     num = k; race, sex, age, mu, wt, ht = c["body"]; V = BV.copy(); o = (max(0, age - .5) * 2) if age > .5 else 0      # .25 is a young adult, 1 is old
     mix = lambda x: [(n, w) for n, w in (("min", max(0, -x)), ("average", 1 - abs(x)), ("max", max(0, x))) if w > 0]
     for a, w in (("young", 1 - o), ("old", o)):
@@ -258,6 +274,50 @@ def build(k, c):
         if look == "swat":         # a plate carrier: the shirt's middle again, blown up a little
             keep = (w[f].mean(1)[:, [2, 3]].sum(1) > .8) & (p[f][:, :, 1].mean(1) < che + .35); nr = norms(p, f); flat = np.zeros_like(vt); flat[:] = [.1, .5]; add(p + nr * .38, w, flat, f[keep], ft[keep], "flat", np.zeros(int(keep.sum()), int), 260)
     # shoes
+    if c.get("swim"):
+        # rounded off first, a swimsuit's lined. the middle gets pulled flat like a drum, then the edge of that gets blended in
+        used = np.zeros(len(V), bool); used[BF.ravel()] = True; on_ = np.nonzero(used & (np.abs(V[:, 0]) > .6) & (np.abs(V[:, 0]) < 1.4) & (V[:, 1] > J0[2][1]) & (V[:, 1] < J0[7][1]) & (V[:, 2] > J0[2][2]))[0]; t_ = V[on_][np.argmax(V[on_][:, 2])].copy(); PEAK = np.abs(t_[:2]); t_[0] = np.sign(t_[0]) * min(abs(t_[0]), .95)
+        e = np.concatenate([BF[:, [0, 1]], BF[:, [1, 2]], BF[:, [2, 0]]]); e = np.unique(np.concatenate([e, e[:, ::-1]]), axis=0); deg = np.maximum(np.bincount(e[:, 0], minlength=len(V)), 1)[:, None]; r_ = np.linalg.norm(np.abs(V) * [1, 0, 0] + V * [0, 1, 1] - np.abs(t_), axis=1); arm_ = BW[:, [8, 13]].sum(1) < .2
+        for far_, times in ((.75, 500), (1., 40)):
+            m_ = (used & arm_ & (r_ < far_))[:, None] * .5
+            for _ in range(times): S_ = np.zeros_like(V); np.add.at(S_, e[:, 0], V[e[:, 1]]); V = V + (S_ / deg - V) * m_
+        hp = J0[0]; low_ = J0[BONES.index("thighL")][1] - .9; m_ = (used & (V[:, 2] < hp[2]) & (V[:, 1] > low_) & (V[:, 1] < hp[1] + 1))[:, None] * np.clip(1 - (np.abs(V[:, :1]) - .35) / .4, 0, 1) * .5      # the seat's one piece of cloth
+        for _ in range(30): S_ = np.zeros_like(V); np.add.at(S_, e[:, 0], V[e[:, 1]]); V = V + (S_ / deg - V) * m_
+        F = bikini(J0, PEAK); vp, vw, vu, f, ft = V.copy(), BW.copy(), BT.copy(), BF.copy(), BFT.copy(); vn = norms(vp, f); near_ = np.maximum(*F(vp)) > -1.2; pick_ = near_[f].any(1) & (BW[f].mean(1)[:, [8, 9, 10, 13, 14, 15]].sum(1) < .3); f, ft = f[pick_], ft[pick_]
+        def halve(f, arrs):      # every triangle into four, so the edges come out round
+            e = np.sort(np.concatenate([f[:, [0, 1]], f[:, [1, 2]], f[:, [2, 0]]]), 1); u, inv = np.unique(e, axis=0, return_inverse=True); inv = inv.ravel(); n0 = len(arrs[0]); arrs = [np.concatenate([a, (a[u[:, 0]] + a[u[:, 1]]) / 2]) for a in arrs]; a, b, d = (n0 + inv.reshape(3, -1)); return np.concatenate([np.stack(q, 1) for q in ((f[:, 0], a, d), (a, f[:, 1], b), (d, b, f[:, 2]), (a, b, d))]), arrs
+        for _ in range(2): f, (vp, vw, vn) = halve(f, [vp, vw, vn]); ft, (vu,) = halve(ft, [vu])
+        for g_, field in ((1, 0), (2, 1)):
+            h = F(vp)[field]; P_, W_, N_, T_, H_, tri, new = [], [], [], [], [], [], {}
+            def corner(v, u):
+                if (v, u) not in new: new[v, u] = len(P_); P_.append(vp[v]); W_.append(vw[v]); N_.append(vn[v]); T_.append(vu[u]); H_.append(h[v])
+                return new[v, u]
+            def cross(v, u, v1, u1):      # where the edge of the cloth cuts a side
+                if v > v1: v, u, v1, u1 = v1, u1, v, u
+                if (v, u, v1, u1) not in new:
+                    a_, b_ = 0., 1.; s0 = h[v] > 0
+                    for _ in range(12): m_ = (a_ + b_) / 2; a_, b_ = (m_, b_) if (F((vp[v] + (vp[v1] - vp[v]) * m_)[None])[field][0] > 0) == s0 else (a_, m_)
+                    q = lambda A, i, j: A[i] + (A[j] - A[i]) * a_; new[v, u, v1, u1] = len(P_); P_.append(q(vp, v, v1)); W_.append(q(vw, v, v1)); N_.append(q(vn, v, v1)); T_.append(q(vu, u, u1)); H_.append(0)
+                return new[v, u, v1, u1]
+            for t in np.nonzero((h[f] > 0).any(1))[0]:
+                loop = []
+                for e in range(3):
+                    v, u, v1, u1 = f[t][e], ft[t][e], f[t][(e + 1) % 3], ft[t][(e + 1) % 3]
+                    if h[v] > 0: loop.append(corner(v, u))
+                    if (h[v] > 0) != (h[v1] > 0): loop.append(cross(v, u, v1, u1))
+                tri += [[loop[0], loop[i], loop[i + 1]] for i in range(1, len(loop) - 1)]
+            P_, W_, N_, T_, H_, tri = (np.array(q) for q in (P_, W_, N_, T_, H_, tri)); N_ /= np.linalg.norm(N_, axis=1, keepdims=True)
+            _, one = np.unique(P_.round(5), axis=0, return_inverse=True); one = one.ravel(); n1 = one.max() + 1; first = np.zeros(n1, int); first[one] = np.arange(len(P_)); Q = P_[first] + N_[first] * .055; T1 = one[tri]; e = np.concatenate([T1[:, [0, 1]], T1[:, [1, 2]], T1[:, [2, 0]]]); e = np.unique(np.concatenate([e, e[:, ::-1]]), axis=0); deg = np.bincount(e[:, 0], minlength=n1)[:, None]; free = np.clip(H_[first] / .2, 0, 1)[:, None]
+            for _ in range(200 if g_ == 1 else 60): S_ = np.zeros((n1, 3)); np.add.at(S_, e[:, 0], Q[e[:, 1]]); Q = Q + (S_ / np.maximum(deg, 1) - Q) * .5 * free      # it's cloth, so it goes straight across things
+            # not back through the skin at the edges. there's no body under the rest of it
+            out_ = ((Q - P_[first]) * N_[first]).sum(1, keepdims=True); Q = Q + N_[first] * np.maximum(.045 - out_, 0) * (1 - np.clip((H_[first] - (.28 if g_ == 1 else .4)) / .25, 0, 1))[:, None]; Q = Q[one]
+            # a hem that turns under
+            ed = np.concatenate([tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]); key = {tuple(q) for q in one[ed]}; rim = [q for q in ed if (one[q[1]], one[q[0]]) not in key]; b0 = len(Q); Q2, W2, T2, F2 = [Q], [W_], [T_], [tri]; r = np.array(rim); under = P_ - N_ * .02
+            Q2.append(under); W2.append(W_); T2.append(T_); F2.append(np.concatenate([np.stack([r[:, 0], r[:, 0] + b0, r[:, 1]], 1), np.stack([r[:, 1], r[:, 0] + b0, r[:, 1] + b0], 1)])); Q, W_, T_, tri = map(np.concatenate, (Q2, W2, T2, F2))
+            c.setdefault("_swim", []).append((g_, Q, W_, T_, tri))
+        S = c.pop("_swim"); box = np.concatenate([q[3][q[4]].reshape(-1, 2) for q in S]); box[:, 1] = 1 - box[:, 1]; box = (*(box.min(0) - .004), *(box.max(0) + .004)); a = np.ones((512, 512, 4), np.float32); R_ = np.random.default_rng(9); a[..., :3] = srgb(np.clip(.5 + R_.normal(0, .012, (512, 512)), 0, 1))[..., None]; put("top", a)
+        for g_, p, w, vt, f_ in S: CL.append((p, f_)); add(p, w, vt, f_, f_, "top", np.full(len(f_), g_), 1000, box)
+        low_ = np.stack(F(V), 1).max(1); gone |= {int(i) for i in np.nonzero(low_ > .03)[0]}
     m, _, vt, f, ft = load("shoes", c["shoes"]); p, w = fit(m); a = tex("shoes", c["shoes"]); a[..., 3] = 1
     if c["shoes"] == "toigo_mj_cloth_shoes": a[..., :3] *= .16
     if c["n"] in ("cop", "swat"): a[..., :3] = a[..., :3] * .5 + .02
@@ -287,6 +347,10 @@ def build(k, c):
     bi = f"eyebrow{c['brow']}"; bm, _, bt, bf, bft = load("eyebrows", bi); bw = np.asarray(Image.open(f"{VM}/web/assets/textures/{bi}.webp").convert("RGBA")).astype(np.float32) / 255; bh, bwid = bw.shape[:2]; r = bm["refs"]; ref = (refuv[r[:, :3].astype(int)] * r[:, 3:6, None]).sum(1); ref = ref + 0
     def brow(im, px, q, t): z = bw[np.clip(((1 - q[:, 1]) * bh).astype(int), 0, bh - 1), np.clip((q[:, 0] * bwid).astype(int), 0, bwid - 1)]; k = z[:, 3:] * .9; im[px[0], px[1], :3] = im[px][:, :3] * (1 - k) + z[:, :3] * .7 * k
     raster(s, ref[bf], bt[bft], brow)
+    if c.get("swim"):      # it's the color of cloth under there too, there's nobody undressed in this picture
+        wet_ = (np.maximum(*F(V)) > 0)[BF].any(1)
+        def under_(im, px, q, t): on = (np.maximum(*F(q)) > .04) & wet_[t]; im[px[0][on], px[1][on], :3] = .3
+        raster(s, BT[BFT], V[BF], under_)
     if c.get("tights"):      # painted on, up past the waistband. black, and a little see through where the leg faces you. striped sleeves too
         top_ = J0[BONES.index("hips")][1] + 1.3; vn_ = norms(V, BF); w_ = np.stack([BW[:, [0, 1, *range(16, 24)]].sum(1), BW[:, 7] + BW[:, 8] + BW[:, 12] + BW[:, 13]], 1)
         def tight(im, px, q, t):
@@ -299,7 +363,7 @@ def build(k, c):
     if c.get("paint") == "goth":      # lipstick and eyeliner. she did her face before she came out
         yy, xx = np.mgrid[0:h.shape[0], 0:h.shape[1]]; yy = yy / h.shape[0]; xx = xx / h.shape[1]; red = np.clip((h[..., 0] - h[..., 1] - .27) * 9, 0, 1) * (((xx - .757) / .06) ** 2 + ((yy - .504) / .07) ** 2 < 1); red = np.asarray(Image.fromarray((red * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(2))) / 255; h[..., :3] = h[..., :3] * (1 - red[..., None]) + h[..., :3] * [.2, .12, .22] * red[..., None]
         for y_ in (.446, .564): k = np.exp(-((((xx - .556) / .026) ** 2 + ((yy - y_) / .042) ** 2) ** 2)); h[..., :3] *= (1 - .72 * k)[..., None]
-    h[..., :3] = np.clip((h[..., :3] - .5) * 1.12 + .5, 0, 1); s[..., :3] *= .88; h[..., :3] *= .88; put("skin", s); put("head", h)
+    h[..., :3] = np.clip((h[..., :3] - .5) * 1.12 + .5, 0, 1); s[..., :3] *= .88; h[..., :3] *= .88; put("skin", s[:, :int(hx * .76)] if c.get("swim") else s); put("head", h)
     from scipy.spatial import cKDTree
     pts = np.concatenate([np.concatenate([p_[f_].mean(1), p_[np.unique(f_)], (p_[f_[:, 0]] + p_[f_[:, 1]]) / 2, (p_[f_[:, 1]] + p_[f_[:, 2]]) / 2]) for p_, f_ in CL]); vn = norms(V, BF); hid = np.zeros(len(BV), bool); tree = cKDTree(pts)
     for reach in (.14, .3, .5): dd, ii = tree.query(V + vn * reach); hid |= (dd < .13 + reach * .15) & (((pts[ii] - V) * vn).sum(1) > .0)
@@ -307,7 +371,8 @@ def build(k, c):
     hid &= BW[:, [5, 9, 10, 14, 15]].sum(1) < .5; for_edge = hid[BF].all(1)
     bad = np.zeros(len(BV), bool); bad[list(x for x in gone if x < len(BV))] = True; keep = ~bad[BF].all(1) & ~for_edge; f, ft = BF[keep], BFT[keep]; uvm = BT[ft]; ishead = (uvm[..., 0] > HB[0] + .001).all(1) & (1 - uvm[..., 1] > HB[1]).all(1) & (1 - uvm[..., 1] < HB[3]).all(1)
     ishead &= BW[f].mean(1)[:, 4:6].sum(1) > .3
-    add(V, BW, BT, f[ishead], ft[ishead], "head", np.zeros(int(ishead.sum()), int), 900, HB); add(V, BW, BT, f[~ishead], ft[~ishead], "skin", np.zeros(int((~ishead).sum()), int), 700)
+    if c.get("swim"): k_ = ishead | (uvm[..., 0] < .755).all(1); f, ft, ishead = f[k_], ft[k_], ishead[k_]      # the inside of a mouth nobody's going to look in
+    add(V, BW, BT, f[ishead], ft[ishead], "head", np.zeros(int(ishead.sum()), int), 900, HB); add(V, BW, BT, f[~ishead], ft[~ishead], "skin", np.zeros(int((~ishead).sum()), int), 2600 if c.get("swim") else 700, (0, 0, .76, 1) if c.get("swim") else None)
     # eyes
     ep = f"{MH}/eyes/low-poly/low-poly"; m = mhclo(ep + ".mhclo"); _, vt, f, ft = obj(ep + ".obj"); p, w = fit(m); put("eye", np.asarray(Image.open(f"{VM}/web/assets/textures/eye_{'brown' if race != 'caucasian' or num % 2 else 'blue'}.jpg").convert("RGBA")).astype(np.float32) / 255); w = w * 0; w[:, 5] = 1; add(p, w, vt, f, ft, "eye", np.zeros(len(f), int), 60)
     # hat line: sits on the brow, a little higher in front
@@ -388,6 +453,6 @@ for k, c in enumerate(CAST):
     for q in parts:       # one vertex per place + picture spot + color group
         key = np.stack([q["f"].ravel(), q["ft"].ravel(), np.repeat(q["g"], 3)], 1); u, inv = np.unique(key, axis=0, return_inverse=True); w = q["w"][u[:, 0]]; top = np.argsort(-w, 1)[:, :4]; tw = np.take_along_axis(w, top, 1); tw /= tw.sum(1, keepdims=True)
         meshes.append(dict(pos=q["p"][u[:, 0]].ravel().tolist(), nor=q["n"][u[:, 0]].ravel().tolist(), uv=q["uv"][u[:, 1]].ravel().tolist(), grp=u[:, 2].tolist(), bone=top.ravel().tolist(), wt=tw.round(4).ravel().tolist(), idx=inv.ravel().tolist(), tris=q["tris"]))
-    json.dump(dict(name=c["n"], sex=c["body"][1], meshes=meshes, J=J.ravel().tolist(), A=A.ravel().tolist()), open(f"{TMP}/{c['n']}.json", "w"))
+    json.dump(dict(name=c["n"], many=c.get("many"), sex=c["body"][1], meshes=meshes, J=J.ravel().tolist(), A=A.ravel().tolist()), open(f"{TMP}/{c['n']}.json", "w"))
     rgb = Image.fromarray((atlas * 255).astype(np.uint8)); rgb.save(f"{TMP}/{c['n']}.png"); print(c["n"], "tall", round(max(q["p"][:, 1].max() for q in parts), 2), "tris", [len(q["f"]) for q in parts], flush=True)
 json.dump(dict(par=PAR, hips=HIPS, clips={k: dict(dur=d, n=len(q), q=q.ravel().round(5).tolist(), h=h.ravel().round(4).tolist()) for k, (d, q, h) in MOVES.items()}), open(f"{TMP}/moves.json", "w"))

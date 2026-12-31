@@ -1,6 +1,6 @@
-// food trucks. five trailers parked around town, and the green van the taco one used to be.
-// all five are the same trailer with different paint: `KIND` says whose it is and where, `trailer` builds it, and every sign's on one picture.
-// the taco one's off a photo ryan sent, the new trailer next to the old truck. the name's made up and so are the other four. the jokes are on the menus, never on who's cooking.
+// food trucks. six trailers parked around town, and the green van the taco one used to be.
+// all six are the same trailer with different paint: `KIND` says whose it is and where, `trailer` builds it, and every sign's on one picture.
+// the taco one's off a photo ryan sent, the new trailer next to the old truck. the name's made up and so are the others. the one at tempted'ish is the other brother in law's (ryan: there really is one there). it's got the same signs as the first one, `cell` says whose, because the picture's full. the jokes are on the menus, never on who's cooking.
 // eating works like the tacos do (perks.js). hit one hard enough and it goes over like anything else (`loose` in world.js).
 "use strict";
 const TRUCKS = (() => {
@@ -22,6 +22,8 @@ const TRUCKS = (() => {
     { n: "the wurst idea", x: 355.4, y: 175.3, N: [0.742, -0.67], open: 11, shut: 27, who: "jeans", col: [0.75, 0.09, 0.05], trim: [0.95, 0.68, 0.05], bg: "#c4281a", edge: "#f5b81c", what: "the sausage",
       top: ["THE WURST", "IDEA"], tint: ["#ffd23f", CREAM], sub: "you've had some to drink", menu: ["sausage on a bun", "on a stick", "in your hand", "two of them", "kraut", "onions: bold", "regret (tomorrow)"],
       ate: ["it's two in the morning somewhere. you feel fast.", "you had it in your hand. just a sausage. you feel powerful.", "onions, kraut, all of it. nobody'll come near you."], talk: ["\"everybody's sorry in the morning. come back anyway.\"", "\"mustard's free. ketchup's a conversation.\"", "\"you're not my worst idea tonight.\"", "\"no you can't sleep in here.\""] },
+    { n: "the other cuñado", x: -2101, y: 1216, N: [0, 1], open: 11, shut: 27, who: "polo", cell: 0, lot: 1, col: [0.92, 0.47, 0.03], trim: [0.05, 0.3, 0.09], bg: "#f0a21a", edge: "#12602a", what: "the tacos",
+      ate: ["two tacos in a strip club parking lot. no notes.", "you smell like onions. nobody inside's going to mind.", "best thing you'll put in your mouth out here. you feel fast."], talk: ["\"you came for the tacos. sure. so did everybody.\"", "\"my brother in law's got one too. we don't speak.\"", "\"change in ones? i've got ones. i've only got ones.\"", "\"your wife called. i told her it was just tacos.\""] },
   ];
   for (const k of KIND) { const l = Math.hypot(...k.N); k.N = k.N.map(v => v / l); k.U = [k.N[1], -k.N[0]]; k.out = Math.atan2(k.N[0], -k.N[1]); k.along = Math.atan2(k.U[1], k.U[0]); k.at = (u, n) => ({ x: k.x + k.U[0] * u + k.N[0] * n, y: k.y + k.U[1] * u + k.N[1] * n }); k.stop = k.at(-0.9, 5); }      // u is to your right when you're reading the menu, n is out toward the street
   const TACO = KIND[0], VAN = { ...TACO.at(-9.6, 0.1), a: Math.atan2(TACO.U[0], -TACO.U[1]) };      // nose toward the trailer
@@ -89,11 +91,11 @@ const TRUCKS = (() => {
       for (const u of [-2.9, 2.9]) for (const n of [-0.95, 0.95]) B(u, n, 0, 0.09, FLOOR - 0.1, 0.09, ST);
     }, { keep: 0.35, hard: 8, col: C, low: 0.06 });
   }
-  function raise(c, T) { KIND.forEach((k, i) => { if (mine(c, k)) trailer(k, i, T); }); }
+  function raise(c, T) { KIND.forEach((k, i) => { if (mine(c, k)) trailer(k, k.cell ?? i, T); }); }
 
   // ---------------------------------------------------------------- the ground, the lights, and somewhere to sit
   const TABLE = [3.6, 4.1], BIN = [-3.7, 1.9], reach = k => k.van ? -14.2 : -5.4;
-  function build(map) { for (const k of KIND) { const r = (a, b, n0, n1) => [[a, n0], [b, n0], [b, n1], [a, n1]].flatMap(([u, n]) => { const p = k.at(u, n); return [p.x, p.y]; }), a = reach(k); map.areas.push({ k: "clear", own: 1, p: r(a - 1, 6.4, -3.2, 7) }, { k: "pad", own: 1, p: r(a, 5.6, -2, 7) }); } }
+  function build(map) { for (const k of KIND) { const r = (a, b, n0, n1) => [[a, n0], [b, n0], [b, n1], [a, n1]].flatMap(([u, n]) => { const p = k.at(u, n); return [p.x, p.y]; }), a = reach(k); map.areas.push({ k: "clear", own: 1, p: r(a - 1, 6.4, -3.2, 7) }); if (!k.lot) map.areas.push({ k: "pad", own: 1, p: r(a, 5.6, -2, 7) }); } }
   const bare = s => KIND.some(k => { const x = s.x - k.x, y = s.y - k.y, u = x * k.U[0] + y * k.U[1], n = x * k.N[0] + y * k.N[1]; return u > reach(k) - 2 && u < 7.6 && n > -4 && n < 7.6; });
   function place(c, prop) {
     for (const l of ["autoSpots", "lotSpots", "lotLamps"]) if (c[l]) c[l] = c[l].filter(s => !bare(Array.isArray(s) ? { x: s[0], y: s[1] } : s));
