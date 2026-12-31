@@ -27,7 +27,7 @@ const NET = (() => {
     again = setTimeout(open, Math.min(20000, 700 * 1.8 ** tries++) * (0.8 + Math.random() * 0.4)); ui();
   }
   const say = o => { if (up && ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
-  const hello = () => ({ t: "me", v: V, u: uid, name: clean(SAVE.name), me: String(SAVE.me || ""), look: SAVE.me === "mine" && PICK.own() ? SAVE.look : "", fit: SAVE.fit, ink: INK.own(), suit: SUIT.on ? 1 : 0, ...(hall ? { hall } : {}) });      // hall is 13 break. 1 is standing around, 2 is in the middle of a game
+  const hello = () => ({ t: "me", v: V, u: uid, name: clean(SAVE.name), ...PICK.wire(), fit: SAVE.fit, ink: INK.own(), suit: SUIT.on ? 1 : 0, ...(hall ? { hall } : {}) });      // hall is 13 break. 1 is standing around, 2 is in the middle of a game
   function words(m) {
     if (m === "pong") { asked = false; trips.push(clamp((now() - pinged) / 1000, 0, 2)); if (trips.length > 8) trips.shift(); rtt = Math.min(...trips); return; }      // the quickest of the last few. a slow one is mostly the phone being busy, not the wire
     const q = JSON.parse(m), f = all.get(q.id);
