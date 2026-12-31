@@ -33,7 +33,7 @@ const OILS = (() => {
   function work(p, dt, turn) {
     const dx = p.x - car.x, dy = p.y - car.y, d = Math.hypot(dx, dy) || 1;
     if (!(p.spook > 1)) for (const c of NPC.near(p.x, p.y, 20)) {      // anybody's car, not just yours
-      const v = Math.hypot(c.vx, c.vy), x = p.x - c.x, y = p.y - c.y, l = Math.hypot(x, y) || 1; if (c.isPed || v < 5 || l > 5 + v * 0.7 || x * c.vx + y * c.vy < 0 || Math.abs(x * c.vy - y * c.vx) / v > c.wid / 2 + 1.2) continue;
+      const v = Math.hypot(c.vx, c.vy), x = p.x - c.x, y = p.y - c.y, l = Math.hypot(x, y) || 1; if (c.isPed || v < 5 || l > (p.calm ? 3 + v * 0.4 : 5 + v * 0.7) || x * c.vx + y * c.vy < 0 || Math.abs(x * c.vy - y * c.vx) / v > c.wid / 2 + (p.calm ? 0.4 : 1.2)) continue;      // calm is somebody who stands next to traffic all day
       const k = x * -c.vy + y * c.vx > 0 ? 1 : -1; p.spook = 2.5; p.fx = -c.vy / v * k; p.fy = c.vx / v * k; if (Math.random() < 0.4) SFX.scream(p); break;
     }
     if (p.hp < p.was) { p.was = p.hp; p.spook = 5; p.fx = dx / d; p.fy = dy / d; SFX.scream(p); }
