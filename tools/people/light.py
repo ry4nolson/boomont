@@ -43,7 +43,7 @@ def paint(rgb, at, P, N, g, slot, tris, J, B, o):
     ao = (bl(A * M) / np.maximum(bl(M), .02))[at]; k = np.clip(.40 + .68 * ao, 0, 1.05) * (.95 + .07 * N[:, 1]); c = rgb[at]
     for kind in (1, 2):
         m = (g == kind) & np.isin(slot, ["top", "bottom"])
-        if not m.any(): continue
+        if not m.any() or o.get("loose", 1) == 0: continue      # a bikini doesn't wrinkle
         hem = np.percentile(P[m, 1], .5); lo = o.get("loose", 1); q = P[m]; h0 = cloth(q, J, B, kind, lo, hem); h1 = cloth(q + [0, .006, .002], J, B, kind, lo, hem); f = np.clip(1 + (h0 - h1) * 1.15, .72, 1.3) * (1 - .2 * np.clip(.55 - h0, 0, 1) * soft(0, .35, h0)); k[m] *= f * (1.06 if kind == 1 else 1.04)
     skin = np.isin(slot, ["head", "skin"])
     if skin.any():
