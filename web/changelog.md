@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- tempted'ish quit being polite. new signs, and the guy at the door's got 24 new ways to turn you down. well, 23. the shrimp one stayed. roxy, dee and jo are out front on a smoke break and they've got opinions. there's a taco truck in the lot too, so now it's not a lie.
 - getting hit by a car looks like getting hit by a car. people go up the hood, off the front or down the road, and if it wasn't that bad they get up and run. you too: no more slowly laying down next to the ambulance that killed you.
 - the ex quit hiding it. check their nose. they've got a lot more to say now, and a lot more comes out of the car.
 - queen mary's is open, a pub at the top of 11th hour, north of i-10. get lunch, mind the moat, and there's a pool cue stuck in a rock out front. pull it out and you're king.

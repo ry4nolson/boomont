@@ -16,7 +16,7 @@ for (const n of names) {
     V.forEach(([m, i], v) => { for (let k = 0; k < 3; k++) { a[v * 4 + k] = Math.round(m.pos[i * 3 + k] * 12000); nr[v * 4 + k] = Math.round(m.nor[i * 3 + k] * 127); } a[v * 4 + 3] = m.grp[i]; uv[v * 2] = Math.round(m.uv[i * 2] * 65535); uv[v * 2 + 1] = Math.round(m.uv[i * 2 + 1] * 65535); let s = 0; for (let k = 0; k < 4; k++) { bn[v * 4 + k] = m.bone[i * 4 + k]; s += wt[v * 4 + k] = Math.round(m.wt[i * 4 + k] * 255); } wt[v * 4] += 255 - s; });
     lod.push({ n: nv, t: I.length / 3, pos: b64(a), nor: b64(nr), uv: b64(uv), bone: b64(bn), wt: b64(wt), idx: b64(new Uint16Array(I)) });
   }
-  P.push({ name: n, sex: c.sex, J: c.J.map(x => +x.toFixed(4)), A: c.A.map(x => +x.toFixed(5)), lod }); console.log(n, lod.map(l => l.t + " tris " + l.n + " verts").join(", "));
+  P.push({ name: n, many: c.many || undefined, sex: c.sex, J: c.J.map(x => +x.toFixed(4)), A: c.A.map(x => +x.toFixed(5)), lod }); console.log(n, lod.map(l => l.t + " tris " + l.n + " verts").join(", "));
 }
 const mv = JSON.parse(fs.readFileSync(`${tmp}/moves.json`)), clips = {}; for (const k in mv.clips) { const c = mv.clips[k]; clips[k] = { dur: c.dur, n: c.n, q: b64(Int16Array.from(c.q, x => Math.round(x * 32767))), h: b64(Float32Array.from(c.h)) }; }
 fs.writeFileSync(out, JSON.stringify({ par: mv.par, hips: mv.hips, clips, people: P })); console.log((fs.statSync(out).size / 1e6).toFixed(2), "MB");

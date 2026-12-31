@@ -23,6 +23,8 @@ const FANS = (() => {
     cash: { b: 14, f(m) { const C = [-0.358, 0.818, 0.011], D = [-0.282, -0.941, 0.188], N = [0.959, -0.277, 0.055], Z = [0.000, 0.196, 0.981]; for (let i = 0; i < 11; i++) { const a = (i / 10 - 0.5) * 1.7, up = (i - 5) * 0.0018, c = Math.cos(a), s = Math.sin(a), at = (u, v, h) => C.map((o, e) => o + D[e] * (u * c + v * s) + Z[e] * (v * c - u * s) + N[e] * (up + h)), K = [i & 1 ? RGB(20, 24, 17) : RGB(24, 27, 20), RGB(12, 19, 11), RGB(21, 25, 18), RGB(9, 14, 8)], R = [[0.032, 0.025, 0.181], [0.026, 0.035, 0.171], [0.021, 0.042, 0.164], [0.012, 0.085, 0.121], 0];
       // every color's its own ring with a hole in it. stacked on top of each other they flicker
       for (const e of [-1, 1]) { const q = (u0, u1, v0, v1, k) => m.quad(at(u0, v0, e * 0.0004), at(u1, v0, e * 0.0004), at(u1, v1, e * 0.0004), at(u0, v1, e * 0.0004), k, at(0, 0.1, -e)); for (let r = 0; r < 4; r++) { const [w, a0, a1] = R[r], n = R[r + 1]; if (!n) { q(-w, w, a0, a1, K[r]); break; } q(-w, w, a0, n[1], K[r]); q(-w, w, n[2], a1, K[r]); q(-w, -n[0], n[1], n[2], K[r]); q(n[0], w, n[1], n[2], K[r]); } } } } },      // in his fist, coming out the thumb side, so it goes wherever the hand goes. D is down the fingers, N is out of the palm, Z is the thumb
+    // a cigarette, between two fingers. the end glows. it's measured on the bikini body's hand
+    smoke: { b: 14, f(m) { const C = [-0.487, 0.951, 0.262], D = [-0.433, -0.534, 0.726], N = [0.777, -0.630, 0.000], Z = [0.457, 0.564, 0.688], ring = (d, r) => Array.from({ length: 6 }, (_, i) => { const t = i / 6 * TAU; return C.map((o, e) => o + D[e] * Math.cos(t) * r + Z[e] * Math.sin(t) * r - N[e] * (d - 0.02)); }); m.loft([ring(0, 0.0045), ring(0.022, 0.0045)], RGB(26, 15, 6)); m.loft([ring(0.022, 0.0045), ring(0.074, 0.0045)], CLOTH); m.loft([ring(0.074, 0.0046), ring(0.082, 0.0036)], RGB(31, 9, 2)); } },
   };
   const meshes = {}, M = new THREE.Matrix4(), H = new THREE.Matrix4(), C3 = new THREE.Color();
   function init(inst) { const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide }), { veh: 1, inst: 1, held: 1 }); for (const k in MAKE) { const m = new Mesh3(); MAKE[k].f(m); meshes[k] = inst(m.geometry(0.7), mat, 4, [["iCol", 3], ["iSt", 4]]); } }
@@ -33,11 +35,18 @@ const FANS = (() => {
   const quiet = p => p.off || p.down;
   // phone up high, and sometimes the other hand waves at it
   function selfie(p, a, set, aim, K) { const t = U.uT.value, w = Math.sin(t * 1.7) * 0.5 + 0.5, fix = Math.sin(t * 0.37) > 0.35; BALLIN.pose(p, a, K, quiet(p) ? null : { q: 9, R: { p: [-0.3, 1.58 + Math.sin(t * 0.8) * 0.02, 0.47], n: [1, 0, 0], f: [0.06, 0.25, 1], q: 30, curl: 1.1 }, L: fix ? { p: [0.3 + w * 0.04, 1.53, 0.27], n: [0, 0, 1], f: [w * 0.5 - 0.1, 1, 0.1], q: 10 } : { p: [0.23, 0.97, 0.05], n: [-1, 0, 0], f: [0, -1, 0.2], q: 8 } }); }
+  // the smoke break. up for a drag, back down, and the other arm's holding that one up
+  const drag = p => { const t = (U.uT.value + (p.speed || 0) * 40) % 9; return t < 1 ? t : t < 2.4 ? 1 : t < 3.4 ? 3.4 - t : 0; };
+  function smoking(p, a, set, aim, K) { const k = drag(p), e = k * k * (3 - 2 * k); BALLIN.pose(p, a, K, quiet(p) ? null : { q: 9, R: { p: [-0.2 + 0.13 * e, 1.3 + 0.16 * e, 0.3 - 0.1 * e], n: [0.5, 0, -0.85], f: [0.2 + 0.4 * e, 1, 0.1], q: 9, curl: 0.35, e: [-1, -0.7, 0.1] }, L: { p: [-0.1, 1.12, 0.26], n: [0, -0.2, -1], f: [-1, 0.1, -0.2], q: 9, curl: 0.8, e: [1, -0.5, 0.1] } }); }
+  // arms folded. it's been a long shift
+  function folded(p, a, set, aim, K) { const y = 1.2 + Math.sin(U.uT.value * 1.2) * 0.005; BALLIN.pose(p, a, K, quiet(p) ? null : { q: 9, R: { p: [0.13, y - 0.02, 0.27], n: [0, -0.2, -1], f: [1, 0.1, -0.25], q: 9, curl: 0.9, e: [-1, -0.45, 0.15] }, L: { p: [-0.13, y + 0.03, 0.31], n: [0, -0.2, -1], f: [-1, 0.1, -0.25], q: 9, curl: 0.9, e: [1, -0.45, 0.15] } }); }
   // counting it. one fist holds the fan by the bottom, the other hand picks at the end of it and never goes through
   function count(p, a, set, aim, K) { const w = Math.max(0, Math.sin(U.uT.value * 5)); BALLIN.pose(p, a, K, quiet(p) ? null : { q: 9, R: { p: [-0.13, 1.13, 0.33], n: [0, 0.1, -1], f: [1, 0, -0.1], q: 20, curl: 1.5 }, L: { p: [0.29 + w * 0.04, 1.17 + w * 0.02, 0.27], n: [-0.2, 0, -1], f: [-1, 0.25, 0.25], q: 20, curl: 0.7 } }); }
 
   // ---------------------------------------------------------------- who and where. x, y and which way they're looking. every line has to fit on a phone
   const TEMP = { who: "temp", sub: "gym", hair: "#14100e", tall: 1.01, wide: 1.05 }, BLACK = "#1b1c20";
+  const look = o => LOOKS.read(LOOKS.code({ ...LOOKS.read(LOOKS.START), body: LOOKS.BODY.findIndex(b => b.n === "bikini"), ...o, hair: LOOKS.HAIR.findIndex(h => h.n === o.hair) }));      // somebody made up, the way the make page would write them down
+  const made = F => FOLK.has(F.as.who) && !!FACES.get(F.as.mk);      // the body and the face both have to be here, or they'd show up in somebody else's head
   const ALL = {
     // same guy, same eyes, same cloud on his back, different shirt. he's at whichever one's closest to you
     temp: {
@@ -112,33 +121,91 @@ const FANS = (() => {
         ["bad day? stand right there.", "ok. now move your left foot. see?"],
       ],
     },
-    // the guy at the door at tempted'ish. it's always no, and it's never the same no twice in a row. he's made up. jokes are on the place, never on who works there, and kids get sent home
+    // the guy at the door at tempted'ish. it's always no, and it's never the same no twice in a row. he's made up. it's a strip club, so the jokes are dirty. they're on the place and on you, never on who works there. the kid gets sent home, and those lines stay clean
     bouncer: {
-      as: { who: "polo", shirt: "#17171a", pants: "#1d1e22", hair: "#1d1611", tall: 1.07, wide: 1.2, bend: ISH.bend, gear: ["shades", "#17171a"] }, home: 1, name: "the bouncer", wait: 6, from: 11, to: 26, spots: [{ n: ISH.NAME, ...ISH.DOOR }],
+      as: { who: "polo", shirt: "#17171a", pants: "#1d1e22", hair: "#1d1611", tall: 1.07, wide: 1.2, bend: ISH.bend, gear: ["shades", "#17171a"] }, home: 1, name: "the bouncer", turns: "ish", wait: 6, from: 11, to: 26, spots: [{ n: ISH.NAME, ...ISH.DOOR }],
       kid: [["nope. how old are you? don't answer that.", "go home. drink some water."], ["still no.", "you'll be a no when you're forty nine, too."]],
       bits: [
-        ["can't let you in. dress code.", "you're overdressed."],
-        ["we're full.", "there's nobody in there. that's how full it is."],
-        ["not tonight. the buffet won."],
-        ["i need two forms of id.", "and one for the car."],
-        ["you're not on the list.", "there's no list. you're still not on it."],
-        ["it's a private party.", "it's mine. i'm having it out here."],
-        ["the health inspector's in there.", "he's been in there since thursday."],
-        ["closed for remodeling.", "since 2009."],
-        ["it says tempted. ISH.", "the ish is where you go home."],
+        ["can't let you in. dress code.", "you're wearing way too many clothes."],
+        ["you're here for the taco truck.", "uh huh. with cologne on."],
+        ["no sweatpants.", "you know why. everybody knows why."],
+        ["we're full.", "it's one guy. he bought the whole package."],
+        ["not tonight. the legs and eggs won."],
+        ["i need two forms of id.", "and a note from whoever you're married to."],
+        ["oh, you're on the list.", "the other list. you know what you did."],
+        ["it's a private party.", "it's a divorce. they're both in there."],
+        ["the health inspector's in there.", "he's been in the champagne room since thursday."],
+        ["closed for remodeling.", "the pole fell. took the ceiling with it."],
+        ["it says tempted. ISH.", "the ish is where you go home and finish up."],
         ["shrimp's out.", "not run out. OUT. watch your feet."],
-        ["roof's leaking.", "bring a bucket and we'll talk."],
-        ["cover's $409.", "it was five till you pulled up."],
-        ["it holds ninety.", "i count as forty."],
-        ["wrong door.", "yeah, there's only the one."],
-        ["we don't take cards. or cash.", "or people."],
-        ["tacos? we don't have tacos.", "the map's wrong. the map's always been wrong."],
-        ["you're here for the taco truck.", "everybody is. there's no taco truck."],
-        ["i saw you park.", "no."],
-        ["you smile too much.", "folks'll think we're nice."],
-        ["power's out.", "the sign? the sign's on its own thing."],
-        ["you were here last week.", "no? then who ate all the rolls."],
-        ["come back tomorrow.", "it'll be no then too, but fresh."],
+        ["champagne room's leaking.", "it ain't champagne."],
+        ["cover's $409. in ones.", "go ahead. i'll count it."],
+        ["hands where i can see 'em.", "yeah, you'd last about a minute in there."],
+        ["wrong door.", "you want the shame entrance. it's around back."],
+        ["cards are fine. it comes up as tacos.", "yours got declined. i can just tell."],
+        ["i saw you park.", "so did your mama. she drives by."],
+        ["is that a roll of quarters in your pocket?", "we don't take change."],
+        ["you were here last week.", "you fell in love. it was a whole thing."],
+        ["your ex is in there.", "said to tell you it's bigger. the booth."],
+        ["your boss is in there.", "yeah, they called in sick too."],
+        ["somebody wore out the good chair.", "don't sit on anything. actually, don't come in."],
+        ["come back tomorrow.", "bring ones. it'll still be no."],
+      ],
+    },
+    // out front at tempted'ish on a smoke break, one at a time so they never talk over each other (turns). they're made up and they're grown, forty or close to it. same body, three looks (looks.js), and it's a bikini
+    // like you'd wear to the lake. they stand there and talk, that's all they do. the jokes are theirs, about the customers and their feet. the kid gets told to go home
+    roxy: {
+      as: { who: "bikini", mk: look({ skin: 3, hair: "long", dye: 7, shirt: 5, pants: 5, tall: 3, race: 1 }), bend: smoking, gear: ["smoke", "#e8e4da"] }, home: 1, turns: "ish", wait4: made, from: 12, to: 26, spots: [{ n: ISH.NAME, ...ISH.at(4.0, 18.3), a: 2.5 }],
+      kid: [["nope. go home, baby.", "it's a school night. it's always a school night."]],
+      bits: [
+        ["i'm on break.", "so whatever you're about to say, it's ten dollars."],
+        ["you can look at the truck.", "the truck's free."],
+        ["nineteen years i've been doing this.", "my knees sound like a bag of chips."],
+        ["he said he'd leave his wife for me.", "sir, you left your card at the bar. go home."],
+        ["my stage name's roxanne.", "my real name's also roxanne. i got lazy."],
+        ["a guy tipped me a coupon once.", "it was a good coupon. i used it."],
+        ["i put two kids through college out here.", "they tell people i'm in \"events.\""],
+        ["no i don't want to see it.", "nobody's ever wanted to see it."],
+        ["it's a hundred and two and i'm the only one", "in this town dressed right."],
+        ["he asked if i do private parties.", "i do taxes. in the spring. bring your w-2."],
+        ["if he says he's a producer", "he's got a van and a podcast."],
+        ["i quit smoking.", "this is the last one. it's been the last one since may."],
+      ],
+    },
+    dee: {
+      as: { who: "bikini", mk: look({ skin: 6, hair: "bigafro", dye: 0, shirt: 7, pants: 7, tall: 3, race: 2 }), bend: folded }, home: 1, turns: "ish", wait4: made, from: 12, to: 26, spots: [{ n: ISH.NAME, ...ISH.at(5.4, 18.6), a: 3.4 }],
+      kid: [["nope. go home, baby.", "it's a school night. it's always a school night."]],
+      bits: [
+        ["my eyes are up here.", "they're rolling."],
+        ["i don't fall in love at work.", "i fall in love at the taco truck. every shift."],
+        ["guy cried on me for four songs.", "i charged him for five. therapy's more."],
+        ["the pole's not even the hard part.", "it's acting like he's funny."],
+        ["you want my number?", "it's 409. that's all you get."],
+        ["they play that same song every night.", "i hear it when i close my eyes. i hear it now."],
+        ["somebody proposed to me tonight.", "he used an onion ring. it was my onion ring."],
+        ["i've got a degree.", "it's in hotel management. look around."],
+        ["is he staring or is that just his face?", "oh. it's just his face. bless his heart."],
+        ["you should see what it says on the wall in there.", "i wrote most of it."],
+        ["i smell like vanilla, and fryer, and regret.", "the regret's yours. it rubs off."],
+        ["he said size doesn't matter.", "sir, it's a tip. it matters."],
+      ],
+    },
+    jo: {
+      as: { who: "bikini", mk: look({ skin: 4, hair: "ponytail", dye: 1, shirt: 10, pants: 10, tall: 2, race: 3 }), bend: smoking, gear: ["smoke", "#e8e4da"] }, home: 1, turns: "ish", wait4: made, from: 12, to: 26, spots: [{ n: ISH.NAME, ...ISH.at(4.5, 19.6), a: -0.5 }],
+      kid: [["nope. go home, baby.", "it's a school night. it's always a school night."]],
+      bits: [
+        ["my feet hurt. that's it. that's the whole story."],
+        ["these are house shoes.", "the eight inch ones are inside. so's eight inch steve."],
+        ["wednesdays are slow.", "tuesdays are your dad."],
+        ["i asked for ones. he venmo'd me a thumbs up."],
+        ["the ceiling leaks on the main stage.", "they put it on the sign. \"wet t-shirt night.\""],
+        ["i turned forty in there.", "they gave me a cake and a mop."],
+        ["your buddy's asleep in the bathroom.", "he's fine. he tipped the hand dryer."],
+        ["it's a bikini. people wear them to the lake.", "nobody yells at the lake."],
+        ["there's no champagne in the champagne room.", "there's a couch. nobody should sit on the couch."],
+        ["don't touch the shrimp.", "one guy touched the shrimp."],
+        ["my husband dances too.", "at weddings. it's awful. i pay HIM to stop."],
+        ["boss says smile more.", "boss drives a car with a door that's a tarp."],
       ],
     },
     locs: {
@@ -156,8 +223,9 @@ const FANS = (() => {
   };
 
   // ---------------------------------------------------------------- them being there
-  let lx = 0, ly = 0, jump = 0, lookT = 0; const seen = new Set(), deal = l => l.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]), near = l => l.reduce((a, b) => Math.hypot(b.x - camX, b.y - camY) < Math.hypot(a.x - camX, a.y - camY) ? b : a);
+  let lx = 0, ly = 0, jump = 0, lookT = 0, clock = 0; const seen = new Set(), deal = l => l.map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]), near = l => l.reduce((a, b) => Math.hypot(b.x - camX, b.y - camY) < Math.hypot(a.x - camX, a.y - camY) ? b : a);
   function add(k, F) { ALL[k] = F; F.p = F.s = F.play = null; F.rest = 0; F.bag = []; if (!F.home) { const f = () => FOLK.lend(F.as.who, F.as.sub, () => near(F.spots)); FOLK.on ? f() : hooks.ready.push(f); } }
+  hooks.ready.push(() => FOLK.lend("bikini", "track", () => Object.values(ALL).some(F => F.p && F.as.who === "bikini") ? 1 : ISH.DOOR));      // it stays as long as one of them's out there
   for (const k in ALL) add(k, ALL[k]);      // the body comes down when you get close
   const here = F => F.p && people.includes(F.p) && !F.p.down;
   function drop(F) { const i = F.p ? people.indexOf(F.p) : -1; if (i >= 0 && !F.p.down) people.splice(i, 1); F.p = F.s = F.play = null; }
@@ -170,19 +238,19 @@ const FANS = (() => {
   }
   function run(F, dt, look) {
     F.rest -= dt; if (look) {
-      const s = near(F.spots), d = Math.hypot(camX - s.x, camY - s.y), open = (!F.wait4 || F.wait4()) && (env.hour > F.from && env.hour < F.to || env.hour < F.to - 24) && !(env.flood > 0.15), unseen = q => jump > 0 || NPC.farSpot(q.x, q.y, 3);
+      const s = near(F.spots), d = Math.hypot(camX - s.x, camY - s.y), open = (!F.wait4 || F.wait4(F)) && (env.hour > F.from && env.hour < F.to || env.hour < F.to - 24) && !(env.flood > 0.15), unseen = q => jump > 0 || NPC.farSpot(q.x, q.y, 3);
       if (F.p) { const away = Math.hypot(camX - F.s.x, camY - F.s.y); if (away > 260 || (!here(F) || !open || F.s !== s) && away > (here(F) && !open ? 0 : 60) && unseen(F.p)) drop(F); }
       if (!F.p && open && d < 200 && unseen(s)) stand(F, s);
     }
-    if (!here(F)) { F.play = null; return; } const p = F.p, w = { shirt: F.s.shirt, pants: "#26272c", ...F.as }; p.hush = !F.play || !!p.bend; p.shirt = w.shirt; p.pants = w.pants; if (p.body) { p.body.hair = w.hair; if (F.way) p.body.way = F.way; }
+    if (!here(F)) { F.play = null; return; } const p = F.p, w = { shirt: F.s.shirt, pants: "#26272c", ...F.as }; p.hush = !F.play || !!p.bend; if (F.as.mk) { if (p.mk !== F.as.mk) LOOKS.dress(p, F.as.mk); } else { p.shirt = w.shirt; p.pants = w.pants; } if (p.body && !F.as.mk) { p.body.hair = w.hair; if (F.way) p.body.way = F.way; }
     if (F.each) F.each(p, F.s, dt); if (F.as.prop) p.prop = p.off ? "" : F.as.prop; p.shed = p.off && p.gear && p.gear[0] === "cash" ? p.gear : 0; if (p.off) { F.play = null; F.rest = 4; return; }
     const d = D(p, car), busy = S.stars || S.dead || S.busted || MISSIONS.cur || BOOTH.on || GAME.shop;
-    if (!F.play) { if (d < (car === player ? 7 : 11) && Math.hypot(car.vx, car.vy) < 7 && !busy && F.rest <= 0 && !POPS.few()) F.play = { l: bit(F), i: 0, t: 0 }; return; }
+    if (!F.play) { if (d < (car === player ? 7 : 11) && Math.hypot(car.vx, car.vy) < 7 && !busy && F.rest <= 0 && !POPS.few() && !(F.turns && Object.values(ALL).some(o => o.turns === F.turns && (o.play || o.said > clock - 3)))) F.play = { l: bit(F), i: 0, t: 0 }; return; }
     if (busy || d > 22) { F.play = null; F.rest = 8; return; } if (HUD.cut && F.play.i && F.play.t > 0) { F.play.i--; F.play.t = 0; } if ((F.play.t -= dt) > 0) return;
-    if (F.play.i >= F.play.l.length) { F.play = null; F.rest = F.wait || 14; return; }
+    if (F.play.i >= F.play.l.length) { F.play = null; F.said = clock; F.rest = F.wait || 14; return; }
     const q = F.play.l[F.play.i], long = 1.7 + q.length * 0.045; if (HUD.chat(!F.play.i && F.name ? `${F.name}: "${q}"` : `"${q}"`, long + 0.3)) { F.play.i++; F.play.t = long; }
   }
-  hooks.step.push(dt => { jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; const off = DEMO.on || STRESS.on, look = (lookT -= dt) < 0 || jump > 0; if (look) lookT = 0.5; for (const k in ALL) if (off) drop(ALL[k]); else run(ALL[k], dt, look); });
+  hooks.step.push(dt => { clock += dt; jump = Math.hypot(camX - lx, camY - ly) > 80 ? 0.5 : jump - dt; lx = camX; ly = camY; const off = DEMO.on || STRESS.on, look = (lookT -= dt) < 0 || jump > 0; if (look) lookT = 0.5; for (const k in ALL) if (off) drop(ALL[k]); else run(ALL[k], dt, look); });
   // now() is for somebody whose clothes just got here. they can show up even if you're already looking at their spot
   return { ALL, add, KINDS: Object.keys(MAKE), init, put, seen, now() { jump = 0.5; }, clear() { for (const k in meshes) meshes[k].count = 0; }, done(f) { for (const k in meshes) f(meshes[k]); } };
 })();

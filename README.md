@@ -305,7 +305,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `stupid.js` the light at 11th and washyursister, and cars in two pieces
 - `digger.js` the excavators, what they look like and what the arm does
 - `tamale.js` the tamale truck and its fifteen flags
-- `trucks.js` the five food trailers and the old green taco van
+- `trucks.js` the six food trailers and the old green taco van
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
 - `oils.js` the lady who can't believe they're sold out of essential oils
 - `goth.js` L, out front of the skate plaza
@@ -1069,14 +1069,18 @@ somebody on facebook asked for an ex who's nice to you some days and tries to ki
 
 ## tempted'ish
 
-the last one of those in town, all of it in `web/ish.js`. you only ever see the outside, and that's on purpose. kids play this, so the jokes are the building, the neon, the buffet and the guy at the door. never who works there, and nobody's drawn on it.
+the last one of those in town, all of it in `web/ish.js`. you only ever see the outside, because there's no insides in this game yet. it's a strip club, so the jokes are dirty. they're about the building, the buffet, the guy at the door and whoever's trying to get in. never who works there or who owns the real one, and nobody's drawn on it.
 
 - it's on the north side of college, just east of downleaux, same as the real one. the shape's off a street photo: white metal, a low roof with the point facing the road, block posts, yellow pipe rails, one tall sign. a map online says the real one's a taco truck, so there's that.
 - there's no picture file for it. every sign is letters made of shapes (`LETTERING`), because pictures are out of room. numbers over 3 in a color glow at night. `dead` is which letters burned out.
 - everything but the building falls over. that's `raise`.
-- the guy at the door is `bouncer` in `ALL`, in fans.js. he's there 11 am to 2 am. each pair of lines is one way of saying no. he says the first one first, then mixes them up and doesn't repeat till he's out. `kid` is what he says if you're playing as the kid. keep a line under 56 characters or it won't fit on a phone.
+- the guy at the door is `bouncer` in `ALL`, in fans.js. he's there 11 am to 2 am. each pair of lines is one way of saying no. he says the first one first, then mixes them up and doesn't repeat till he's out. `kid` is what he says if you're playing as the kid, and it stays clean. keep a line under 56 characters or it won't fit on a phone.
 - `to` can go past 24 now, so 26 is 2 am.
-- check: `node tools/fanscheck.js bouncer`. picture: `plans/tempted.jpg`
+- roxy, dee and jo are out front from noon to 2 am on a smoke break, also in `ALL`. they're made up, they're grown, and they're in bikinis like you'd wear to the lake. they stand there and talk trash about customers, rent and their feet. that's all they do. everybody with the same `turns` waits for the last one to finish.
+- they're one body with three faces. it's `bikini` in `looks.js`, so skin, hair, face and both colors work like they do on the make page. `soon` keeps it off that page till ryan says so. to put it on: take `soon` off, count it in `SIZES` in server/folks.js, and lend the body (`FOLK.lend`) to whoever's wearing it.
+- the body comes out of `tools/people/` like L did, with the last line of `cast.py`. `bikini` in `bake.py` says where the cloth goes. it's real cloth: cut out of their own shape, lifted off, smoothed flat, and there's nothing under it in the model or the picture.
+- there's a taco truck in the lot, because the real one's got one. it's in `trucks.js`, "the other cuñado".
+- check: `node tools/fanscheck.js bouncer`, then the same with `roxy dee jo`. picture: `plans/tempted.jpg`
 
 ## 13 break
 
@@ -1247,9 +1251,9 @@ the orange message boards over the interstate are `web/boards.js`. `RHYMES` is w
 
 ## the food trucks
 
-`web/trucks.js`. five trailers parked around town: tacos el cuñado on conked out, boil advisory (gumbo) on foul, meat sweats on washyursister, cold front (snow cones) at raunchy park, on dela-what, and the wurst idea downtown by crockpot street, open till 3 in the morning. pull up and eat, same deal as the tacos (`perks.js`), $12 with cops and missions on.
+`web/trucks.js`. six trailers parked around town: tacos el cuñado on conked out, boil advisory (gumbo) on foul, meat sweats on washyursister, cold front (snow cones) at raunchy park, on dela-what, the wurst idea downtown by crockpot street, open till 3 in the morning, and the other cuñado in the lot at tempted'ish. pull up and eat, same deal as the tacos (`perks.js`), $12 with cops and missions on.
 
-- they're all one trailer with different paint. `KIND` is everything about each one: name, spot, which way the window looks (`N`), hours, colors, menu and what gets said. to add one, copy an entry, then make room for it on the picture. there's six places on it, five trailers and the van. it wants a dry spot about 12 by 9 m next to a street.
+- they're all one trailer with different paint. `KIND` is everything about each one: name, spot, which way the window looks (`N`), hours, colors, menu and what gets said. to add one, copy an entry, then make room for it on the picture. there's six places on it, five trailers and the van, so it's full. `cell` borrows somebody else's, `lot` means it's parked on pavement that's already there. it wants a dry spot about 12 by 9 m next to a street.
 - `trailer` builds it, inside `loose`, so it falls over in one piece if you hit it with something big. after that nobody's selling.
 - one crew at a time, whichever trailer's closest: somebody in the window, two in line, one by the table. shoot, crash or cut the line and they run. they're back in a minute.
 - the green van next to the taco trailer is what they used to work out of. it's a `stepvan` with a mesh bolted over the delivery company's paint, same idea as the tamale truck, so you can take it. the green (`PAINT`) isn't on any other car, and that's how a friend's game knows.

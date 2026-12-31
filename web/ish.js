@@ -1,5 +1,5 @@
 // tempted'ish, the last one of those in town. somebody online asked for it and the name's ryan's. you only ever see the outside, and that's the whole deal.
-// kids play this. so the jokes are the building, the neon, the buffet and the guy at the door. never who works there, and nobody's drawn on it anywhere. keep it that way.
+// it's a strip club, so the jokes are dirty (ryan's call). they're about the place, the buffet and whoever's trying to get in. never who works there or who owns the real one, and nobody's drawn on it anywhere.
 // it's on college just east of downleaux, same as the real one. the shape's off a photo ryan sent: white metal, a low roof with the point facing the road, gray brick posts, yellow pipe rails. the sign isn't a copy.
 // a map online has the real one labeled as a taco truck. that's where the taco jokes come from.
 // no map tool to run and no picture either: every sign is letters made of shapes (LETTERING). the guy at the door is `bouncer` in fans.js.
@@ -50,13 +50,13 @@ const ISH = (() => {
       // the porch across the front, and what's holding it up
       lean(F, -0.6, F.l + 0.6, 0, H + 0.02, 3.1, 2.8, "metal", TIN, TIN); for (const u of [-9.6, -5.7, -2.1, 2.1, 5.7, 9.6]) { bump(F, m + u - 0.35, m + u + 0.35, 0, 2.86, 2.2, 2.9, BRICK, "block"); proud(b, F, m + u - 0.35, m + u + 0.35, 2.9); }
       // rust coming down the panels, a patch that almost matched, and the window. it used to be
-      for (const [u, h, w, t] of [[-9.1, 0, 1.2, 0.5], [3.6, 0, 1.9, 0.35], [9, 0, 1.5, 0.7], [-4, 0, 1, 0.3]]) B(u, D + 0.01, h, w, t, 0.03, [0.5, 0.33, 0.22]); B(7.7, D + 0.1, 1.2, 3, 1.25, 0.1, WT); say("HEALTH SCORE 42", 7.7, D + 0.17, 2.05, 2.7, [0.05, 0.3, 0.12]); say("WE'RE PROUD OF IT", 7.7, D + 0.17, 1.55, 2.6, INK);
-      B(-7.7, D + 0.07, 0.95, 2.9, 1.3, 0.08, PLY); for (const h of [1.12, 1.98]) limb([-9.3, h + 0.08, D + 0.15], [-6.1, h - 0.08, D + 0.15], 0.07, 0.07, PLY.map(v => v * 0.75), 4); say("USED TO BE A WINDOW", -7.7, D + 0.2, 1.57, 2.7, INK);
+      for (const [u, h, w, t] of [[-9.1, 0, 1.2, 0.5], [3.6, 0, 1.9, 0.35], [9, 0, 1.5, 0.7], [-4, 0, 1, 0.3]]) B(u, D + 0.01, h, w, t, 0.03, [0.5, 0.33, 0.22]); B(7.7, D + 0.1, 1.2, 3, 1.25, 0.1, WT); say("HEALTH SCORE 69", 7.7, D + 0.17, 2.05, 2.7, [0.05, 0.3, 0.12]); say("NICE", 7.7, D + 0.17, 1.55, 0.75, INK);
+      B(-7.7, D + 0.07, 0.95, 2.9, 1.3, 0.08, PLY); for (const h of [1.12, 1.98]) limb([-9.3, h + 0.08, D + 0.15], [-6.1, h - 0.08, D + 0.15], 0.07, 0.07, PLY.map(v => v * 0.75), 4); say("PEEKING COSTS EXTRA", -7.7, D + 0.2, 1.57, 2.7, INK);
       // two doors that don't match, and a mat
       B(0, D + 0.05, 0, 2.6, 2.6, 0.12, BK); B(0.6, D + 0.12, 0.06, 1.12, 2.4, 0.08, [0.5, 0.06, 0.09]); B(-0.6, D + 0.12, 0.06, 1.12, 2.4, 0.08, [0.36, 0.38, 0.4]); for (const e of [-1, 1]) { B(e * 0.14, D + 0.2, 0.95, 0.05, 0.5, 0.06, ST); B(e * 0.6, D + 0.165, 0.1, 1, 0.28, 0.02, ST); }
       say("PULL", 0.62, D + 0.18, 1.75, 0.62, WT); say("NO THE OTHER ONE", -0.62, D + 0.18, 1.75, 0.92, WT); B(0, D + 2, 0.06, 2, 0.025, 3.6, [0.42, 0.03, 0.05]);
       // the buffet, and the other thing they're proud of
-      B(3.95, D + 0.1, 1.2, 3.05, 1.25, 0.1, [0.95, 0.72, 0.12]); say("LUNCH BUFFET $4.09", 3.95, D + 0.17, 2.05, 2.8, [0.6, 0.05, 0.03]); say("IT'S BEEN OUT A WHILE", 3.95, D + 0.17, 1.55, 2.7, INK); B(-3.9, D + 0.1, 1.2, 3.1, 1.25, 0.1, INK); say("LAST ONE IN TOWN", -3.9, D + 0.17, 2.05, 2.8, CYAN, { dead: [3, 9] }); say("THERE'S A REASON", -3.9, D + 0.17, 1.55, 2.5, WT);
+      B(3.95, D + 0.1, 1.2, 3.05, 1.25, 0.1, [0.95, 0.72, 0.12]); say("LEGS AND EGGS $4.09", 3.95, D + 0.17, 2.05, 2.8, [0.6, 0.05, 0.03]); say("THE LEGS ARE CHICKEN", 3.95, D + 0.17, 1.55, 2.7, INK); B(-3.9, D + 0.1, 1.2, 3.1, 1.25, 0.1, INK); say("LAST POLE STANDING", -3.9, D + 0.17, 2.05, 2.8, CYAN, { dead: [3, 12] }); say("BARELY", -3.9, D + 0.17, 1.55, 1.1, WT);
       // the name up in the point of the roof. two letters quit, one's hanging on
       say(BIG, 0, D + 0.1, H + 0.86, 10.4, PINK, { dead: [2, 9], tip: 6, w: 0.5 });
       // and again painted on the big roof, for anybody looking straight down. it runs over the hump
@@ -78,12 +78,12 @@ const ISH = (() => {
     [[-1.9, 1.9, WT], [2.6, 1.4, [0.95, 0.5, 0.08]]].forEach(([u, n, col]) => put("bucket", u, D + n, 0.22, 0.22, 0.5, () => { limb([u, 0.05, D + n], [u, 0.45, D + n], 0.16, 0.21, col, 10); limb([u, 0.4, D + n], [u, 0.41, D + n], 0.19, 0.01, [0.15, 0.25, 0.28], 10); }, { keep: 0.98, hard: 0.3, col }));
     // the shrimp cooler. it's in the sun
     put("cooler", 7, D + 4.3, 0.45, 0.28, 0.6, () => { const n = D + 4.3; B(7, n, 0.05, 0.9, 0.42, 0.5, [0.75, 0.1, 0.08]); B(7, n, 0.47, 0.93, 0.03, 0.53, WT); B(7, n - 0.3, 0.45, 0.93, 0.5, 0.06, WT); for (let k = 0; k < 7; k++) blob(6.68 + k * 0.11, 0.52, n + (k * 3 % 5 - 2) * 0.07, 0.08, 0.05, 0.05, k % 2 ? SHR : RIB, 7, 5); }, { keep: 0.95, hard: 0.8, col: WT });
-    put("aframe", -5.7, D + 5.4, 0.75, 0.3, 1.2, () => { const n = D + 5.4; B(-5.7, n - 0.1, 0.06, 1.5, 1.15, 0.08, INK); say("THIS IS NOT", -5.7, n - 0.045, 0.98, 1.2, WT); say("A TACO TRUCK", -5.7, n - 0.045, 0.72, 1.3, [1, 0.8, 0.3]); say("QUIT ASKING", -5.7, n - 0.045, 0.36, 1.2, SHR); }, { keep: 0.95, hard: 0.5, col: INK });
+    put("aframe", -5.7, D + 5.4, 0.75, 0.3, 1.2, () => { const n = D + 5.4; B(-5.7, n - 0.1, 0.06, 1.5, 1.15, 0.08, INK); say("NO TOUCHING", -5.7, n - 0.045, 0.98, 1.2, WT); say("THE SHRIMP", -5.7, n - 0.045, 0.72, 1.2, [1, 0.8, 0.3]); say("OR ANYBODY", -5.7, n - 0.045, 0.36, 1.2, SHR); }, { keep: 0.95, hard: 0.5, col: INK });
     put("stool", -2.9, D + 1.4, 0.2, 0.2, 0.75, () => { for (let k = 0; k < 4; k++) { const a = k * 1.57 + 0.78; limb([-2.9 + Math.cos(a) * 0.2, 0.06, D + 1.4 + Math.sin(a) * 0.2], [-2.9 + Math.cos(a) * 0.13, 0.7, D + 1.4 + Math.sin(a) * 0.13], 0.02, 0.02, ST, 5); } limb([-2.9, 0.7, D + 1.4], [-2.9, 0.77, D + 1.4], 0.2, 0.2, INK, 12); limb([-2.9, 0.77, D + 1.4], [-2.9, 0.775, D + 1.4], 0.2, 0.01, INK, 12); }, { keep: 0.97, hard: 0.5, col: INK });
     // the tall one. one black pole, a white face, and the wind
     { const [u, n] = POLE, q = at(u, n), T = 5.6; put("bigsign", u, n, 0.25, 0.25, T + 3.6, () => {
       limb([u, 0, n], [u, T + 0.4, n], 0.17, 0.15, BK, 10); B(u, n, T, 0.45, 2, 7.4, BK); B(u, n, T + 0.12, 0.5, 1.76, 7.1, [0.93, 0.93, 0.9]); B(u, n, T - 1.95, 0.4, 1.85, 5.6, [0.93, 0.93, 0.9]); B(u, n, T - 0.12, 0.5, 0.12, 7.6, ST); B(u, n, T + 2, 0.5, 0.12, 7.6, ST);
-      for (const e of [1, -1]) { const x = q.x + e * 0.27, f = [e, 0], w = (t, h, wide, col, o) => words(kit, t, x, q.y, h, wide, f, col, o); w(BIG, T + 1.15, 6.6, [5, 0.25, 1], { w: 0.6 }); w(e > 0 ? "NOT A TACO TRUCK" : "NO TACOS HERE", T - 0.5, 4.8, INK, { tall: 0.62 }); w(e > 0 ? "THE MAP LIED" : "NOBODY'S SORRY", T - 1.38, 4.6, [4.6, 0.3, 0.3], { tall: 0.62 }); }
+      for (const e of [1, -1]) { const x = q.x + e * 0.27, f = [e, 0], w = (t, h, wide, col, o) => words(kit, t, x, q.y, h, wide, f, col, o); w(BIG, T + 1.15, 6.6, [5, 0.25, 1], { w: 0.6 }); w(e > 0 ? "MAP SAYS TACO TRUCK" : "PARK AROUND BACK", T - 0.5, 4.8, INK, { tall: 0.62 }); w(e > 0 ? "THERE'S YOUR ALIBI" : "YOUR MAMA DRIVES BY", T - 1.38, 4.6, [4.6, 0.3, 0.3], { tall: 0.62 }); }
       // the arrow. it used to chase
       const A = [[n - 2.8, T + 3.3], [n + 1, T + 3.3], [n + 2.6, T + 2.75]]; for (let i = 0; i < 2; i++) limb([u, A[i][1], A[i][0]], [u, A[i + 1][1], A[i + 1][0]], 0.13, 0.13, [0.75, 0.5, 0.08], 8); for (const z of [-2.4, 0.6]) limb([u, T + 2, n + z], [u, T + 3.3, n + z], 0.05, 0.05, ST, 5); for (let i = 0; i < 7; i++) blob(u, T + 3.3, n - 2.6 + i * 0.58, 0.19, 0.13, 0.13, i % 3 === 1 ? [4.6, 3, 0.9] : [0.35, 0.3, 0.24], 8, 6);
     }, { keep: 0.6, hard: 5, col: RUST }); }
