@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- get stuck at a train with the gator in the back and monica calls the vet for you. get him home and she says thanks, and tells you about something else.
 - you really carry the gator now. it's up against you with your arms under it, whoever you are. it used to float out in front.
 - there's a guy playing guitar in the median on downleaux, right at the light at college dropout. he knows four songs and he's got till it's green. honk if you like it.
 - there's a hospital now, the lack of medical center. it goes from mlk all the way over marinara to 11th, and you can drive in from either end. the ambulances live there, so you'll see the medics come out, load up and leave. walk in hurt and it's $49. if you die in town, that's where you wake up.
