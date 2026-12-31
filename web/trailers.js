@@ -20,11 +20,11 @@ const TOW = window.TOW = (() => {
   const mark = t => { t.qx = t.x; t.qy = t.y; t.qvx = t.vx; t.qvy = t.vy; t.qa = t.av = 0; };
 
   // ---------------------------------------------------------------- the bend
-  // the front goes to the hitch, and the wheels get dragged toward it the only way they roll. back is how far it just went backwards
-  function bend(t, v, back) {
+  // the front goes to the hitch, and the wheels get dragged toward it the only way they roll. back is how far it just went backwards, most is where whoever's driving quits before it folds up
+  function bend(t, v, back, most = 9) {
     const [px, py] = ball(v), n = pole(t); let a = Math.atan2(px - t.ax, -(py - t.ay)), k = angDiff(a, v.a);
     if (back > 0) k *= Math.exp(-back / n * (v === car ? 1.9 : 1.1));      // backing up a trailer is miserable, so it wants to straighten out some on its own
-    k = clamp(k, -limit(v), limit(v)); a = v.a + k; t.a = angDiff(a, 0); t.ax = px - Math.sin(a) * n; t.ay = py + Math.cos(a) * n; t.x = px - Math.sin(a) * t.spec.tow.pin; t.y = py + Math.cos(a) * t.spec.tow.pin;
+    most = Math.min(most, limit(v)); k = clamp(k, -most, most); a = v.a + k; t.a = angDiff(a, 0); t.ax = px - Math.sin(a) * n; t.ay = py + Math.cos(a) * n; t.x = px - Math.sin(a) * t.spec.tow.pin; t.y = py + Math.cos(a) * t.spec.tow.pin;
   }
   // how high it sits: the wheels on whatever's under them, the front on the hitch
   function rest(t, v, dt) {
@@ -37,7 +37,7 @@ const TOW = window.TOW = (() => {
   const olds = new WeakMap();
   function lane(v, dt, run) {
     const t = v.rig; let was = olds.get(v); if (!was) olds.set(v, was = {}); for (const k in v) was[k] = v[k]; const T = [t.x, t.y, t.a, t.ax, t.ay], then = BUMP.carBox(t, t.x, t.y, t.a, -0.05); NPC.quick.keep(v); run();
-    if (!t.rig || v.gone || v.mode !== "lane") return; const f = (v.x - was.x) * Math.sin(v.a) - (v.y - was.y) * Math.cos(v.a); push(t, v, dt); bend(t, v, -f); let by = null; const now = BUMP.carBox(t, t.x, t.y, t.a, -0.05);
+    if (!t.rig || v.gone || v.mode !== "lane") return; const f = (v.x - was.x) * Math.sin(v.a) - (v.y - was.y) * Math.cos(v.a); push(t, v, dt); bend(t, v, -f, f < 0 ? Math.max(0.9, Math.abs(angDiff(T[2], was.a))) : 9); let by = null; const now = BUMP.carBox(t, t.x, t.y, t.a, -0.05);
     if (!(t.ghost > 0)) for (const o of NPC.near(t.x, t.y, 12)) { if (o === t || o === v || o.isPed || o.gone || Math.abs((o.z || 0) - t.z) > 2) continue; const b = BUMP.carBox(o, o.x, o.y, o.a, -0.05), h = BUMP.over(now, b); if (!h) continue; const h0 = BUMP.over(then, b); if (!h0 || h[2] > h0[2] + 0.0005) { by = o; break; } }
     if (by) {
       Object.assign(v, was, { brake: 1 }); NPC.quick.undo(v); [t.x, t.y, t.a, t.ax, t.ay] = T; v.v = v.vx = v.vy = 0; t.held = (t.held || 0) + dt;

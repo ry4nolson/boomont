@@ -24,7 +24,7 @@ const NEAR = window.NEAR = (() => {
   function never(a) { if (who[a._n] === a) release(a._n); }
   // where somebody is now, and what they're up to. npc.js calls it right after it moves them. all: even if they're not driving yet
   function moved(a, all) {
-    if (!x) return; if (!body.length) look(); const n = number(a), o = n * SIZE, r = n * RIDE; body[o] = a.x; body[o + 1] = a.y; body[o + 2] = a.z || 0; ride[r + 1] = a.vx || 0; ride[r + 2] = a.vy || 0; ride[r + 34] = a.rig ? number(a.rig) : -1;
+    if (!x) return; if (!body.length) look(); const n = number(a), o = n * SIZE, r = n * RIDE; body[o] = a.x; body[o + 1] = a.y; body[o + 2] = a.z || 0; ride[r + 1] = a.vx || 0; ride[r + 2] = a.vy || 0; ride[r + 34] = a.rig && !a.isPed ? number(a.rig) : -1;
     ride[r] = a.a; if (a.isPed) { const d = a.dog; body[o + 7] = a.wide || 1; body[o + 8] = d && d.x !== undefined ? d.x : NaN; body[o + 9] = d && d.x !== undefined ? d.y : NaN; body[o + 10] = PERSON | (a.gone ? GONE : 0) | (a.down || a.hidden ? OUT : 0) | (a.walk ? WALKS : 0) | (a.away ? AWAY : 0); return; }
     const lane = a.mode === "lane"; body[o + 3] = Math.cos(a.a); body[o + 4] = Math.sin(a.a); body[o + 5] = a.wid / 2; body[o + 6] = a.len / 2;
     body[o + 10] = (a.gone ? GONE : 0) | (a.spec.poke ? POKES : 0) | (Math.hypot(a.vx, a.vy) > 1 ? MOVING : 0) | (a.hidden || a.down ? OUT : 0) | (lane ? LANE : a.mode === "lot" ? LOT : 0) | (a.dead ? DEAD : 0) | (a.parked ? PARKED : 0) | (a.away ? AWAY : 0) | (a.wild ? WILD : 0) | (a.into ? INTO : 0) | (a.way ? WAY : 0) | (a.call ? CALL : 0) | (a.halt ? HALT : 0) | (a.rig && a.spec.tow ? TOWED : 0);
