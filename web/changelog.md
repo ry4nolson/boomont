@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 30, 2026
 
+- queen mary's is open, a pub at the top of 11th hour, north of i-10. get lunch, mind the moat, and there's a pool cue stuck in a rock out front. pull it out and you're king.
 - the guitar player on downleaux sounds like a guitar now. a real one, same four songs.
 - monica knows what day it is. she'll say something on about 40 holidays, on the real day, starting with new year's eve. a few new lines on the gator job and the scanner too.
 - monica says 52 more car and street names out loud, like the slab, loop 409 and gum on your shoe. those used to be quiet.
