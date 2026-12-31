@@ -24,7 +24,7 @@ const MAKE = (() => {
   const tidy = q => { for (const f of ["hair", "top"]) if (!LOOKS.fits(q, f, q[f])) q[f] = 0; return q; }, last = {}, girl = () => +(body().sex === "f");
   // what's picked, and what there is to pick, in order. somebody nobody's changed yet still has a size, it's whatever their clothes came with
   const spot = i => LOOKS.HAIR[i].n === "smallafro" ? 3.5 : /^(big|huge)afro/.test(LOOKS.HAIR[i].n) ? 4 + i / 99 : i;      // all the afros go together
-  const cur = f => f === "sex" ? girl() : LOOKS.sized(l)[f], order = f => ORDER[f] || LOOKS.LISTS[f].map((v, i) => i).sort((a, b) => f === "hair" ? spot(a) - spot(b) : 0).filter(i => f === "body" ? LOOKS.BODY[i].sex === body().sex : LOOKS.fits(l, f, i));
+  const cur = f => f === "sex" ? girl() : LOOKS.sized(l)[f], order = f => ORDER[f] || LOOKS.LISTS[f].map((v, i) => i).sort((a, b) => f === "hair" ? spot(a) - spot(b) : 0).filter(i => f === "body" ? LOOKS.BODY[i].sex === body().sex && !LOOKS.BODY[i].soon : LOOKS.fits(l, f, i));
   function set(f, v) {
     if (f === "sex") { if (v === girl()) return ui(); last[body().sex] = l.body; f = "body"; v = last[v ? "f" : "m"] ?? body().kin; }
     // new clothes go on the same size person
@@ -51,7 +51,7 @@ const MAKE = (() => {
   function go(f) { if (!fits(f)) return; tab = f; ui(); }
   const show = () => { const b = picked(tab); if (b) b.scrollIntoView({ block: "nearest", inline: "center" }); }, hop = d => { const a = [...ROWS.keys(), ...TABS.slice(1).map(q => q[0])].filter(fits); go(a[(a.indexOf(tab) + d + a.length) % a.length]); SFX.tick(); show(); }, step = d => { const a = order(tab); set(tab, a[(a.indexOf(cur(tab)) + d + a.length) % a.length]); show(); };
   function mix() {
-    const r = n => Math.floor(Math.random() * n), some = (n, k) => Math.random() < k ? 1 + r(n - 1) : 0, L = LOOKS.LISTS, sex = "mf"[r(2)], who = L.body.map((b, i) => i).filter(i => L.body[i].sex === sex);
+    const r = n => Math.floor(Math.random() * n), some = (n, k) => Math.random() < k ? 1 + r(n - 1) : 0, L = LOOKS.LISTS, sex = "mf"[r(2)], who = L.body.map((b, i) => i).filter(i => L.body[i].sex === sex && !L.body[i].soon);
     l = tidy({ body: who[r(who.length)], skin: r(L.skin.length), hair: some(L.hair.length, 0.6), dye: r(Math.random() < 0.8 ? 11 : L.dye.length), eyes: some(L.eyes.length, 0.35), hat: some(L.hat.length, 0.35), hatc: r(L.hatc.length), face: some(L.face.length, 0.25), shirt: r(L.shirt.length), pants: r(L.pants.length), top: some(L.top.length, 0.3), build: Math.random() < 0.65 ? 1 + r(4) : 5 + r(3), tall: Math.random() < 0.75 ? 1 + r(3) : 4 + r(2), bust: r(3), seat: r(3), race: 1 + r(6) }); if (l.race === body().race) l = tidy({ ...l, race: 0 }); if (Math.random() < 0.8) { const c = LOOKS.RACE[cur("race")]; l.skin = clamp(c.skin + r(3) - 1, 0, 9); } tab = "sex"; wear(p, LOOKS.read(LOOKS.code(l))); SFX.tick(); ui();
   }
 

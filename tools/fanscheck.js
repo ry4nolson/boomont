@@ -1,5 +1,5 @@
-// are the people somebody asked for in the game, and do they work? that's the four who asked for themselves, the dancing guy, the guy at the door at tempted'ish, and the guitar player on downleaux. opens the real game, walks up to every spot, listens, runs off with a car at them, and comes back at night.
-// node tools/fanscheck.js [groove] [bouncer] [picker]     name somebody to do just them
+// are the people somebody asked for in the game, and do they work? that's the four who asked for themselves, the dancing guy, the guy at the door at tempted'ish, the three dancers out front of it, and the guitar player on downleaux. opens the real game, walks up to every spot, listens, runs off with a car at them, and comes back at night.
+// node tools/fanscheck.js [groove] [bouncer] [roxy] [dee] [jo] [picker]     name somebody to do just them
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.join(__dirname, "../web");
 const THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js"), TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp" };
@@ -10,9 +10,11 @@ function setup(crime) {      // same dice every time, frames stepped by hand, no
 async function run(who) {
   const out = [], draw = R3.frame, S = GAME.S, A = FANS.ALL, say = (what, ok, more = "") => out.push([what, !!ok, String(more)]), toast = () => { const e = document.getElementById("toast"); return e.classList.contains("on") ? e.textContent : ""; }, step = s => __k.step(Math.round(s * 60));
   R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; env.trafficMul = 0; env.forced = "clear"; env.rain = 0; MAIN.play(); step(1); for (let i = 0; i < 200 && !(GROOVE.dressed && window.PICKER); i++) await new Promise(r => setTimeout(r, 50)); env.hour = 14; env.frozen = 1;
-  const go = (s, d = 5) => { if (car !== player) GAME.leave(true); Object.assign(player, { x: s.x + Math.sin(s.a) * d, y: s.y - Math.cos(s.a) * d, z: groundAt(s.x, s.y, 0).z, vx: 0, vy: 0 }); camX = player.x; camY = player.y; }, mine = k => people.filter(p => p.oils === A[k].as.who && !p.down);
+  const go = (s, d = 5) => { if (car !== player) GAME.leave(true); Object.assign(player, { x: s.x + Math.sin(s.a) * d, y: s.y - Math.cos(s.a) * d, z: groundAt(s.x, s.y, 0).z, vx: 0, vy: 0 }); camX = player.x; camY = player.y; }, mine = k => people.filter(p => p.oils === A[k].as.who && (!A[k].as.mk || p.mk === A[k].as.mk) && !p.down);
   const listen = t => { const l = []; for (let k = 0; k < t * 6; k++) { __k.step(10); const w = toast(); if (w !== l[l.length - 1]) l.push(w); } return l; }, heard = (l, b) => b.every(q => l.some(w => w.includes(q)));
-  for (const k of who) { const F = A[k]; say(`${k}'s body loads`, F.home || FOLK.has(k) || await FOLK.add(k)); for (const [i, s] of F.spots.entries()) {
+  for (const k of who) { const F = A[k]; for (const o of Object.values(A)) if (o.turns) { o.was4 = o.was4 || o.wait4 || (() => true); o.wait4 = o === F ? o.was4 : () => false; }      // the ones who take turns, one at a time
+    if (F.as.mk) { await FOLK.add(F.as.who); for (let i = 0; i < 200 && !FACES.get(F.as.mk); i++) await new Promise(r => setTimeout(r, 50)); say(`${k}'s face loads`, FACES.get(F.as.mk)); }
+    say(`${k}'s body loads`, F.home || FOLK.has(k) || await FOLK.add(k)); for (const [i, s] of F.spots.entries()) {
     go(s, 30); step(4); go(s, 6); step(0.7); const p = F.p, all = mine(k), r = nearestRoad(s.x, s.y, 40, false, 6), gap = r ? r.d - r.s.r.w / 2 : 9, bad = [];
     if (!p || F.s !== s || all.length !== 1) bad.push("not there"); if ([0, 1, 2, 3].some(q => buildingAt(s.x + Math.cos(q * 1.57) * 0.4, s.y + Math.sin(q * 1.57) * 0.4))) bad.push("in a wall"); if (gap < 0.2 && s.n !== "the road work") bad.push("in the road " + gap.toFixed(1)); if (Math.abs(groundAt(s.x, s.y, 0).z) > 0.1) bad.push("under the road"); if (BUMP.near(s.x, s.y, 0.3).some(e => !e.soft && e.o !== p && Math.abs((s.x - e.x) * e.c + (s.y - e.y) * e.s) < e.hw + 0.2 && Math.abs((s.y - e.y) * e.c - (s.x - e.x) * e.s) < e.hl + 0.2)) bad.push("in something");
     say(`${k}, ${s.n}: right where they should be`, !bad.length, bad.join(", ")); if (!p) continue;
@@ -29,6 +31,12 @@ async function run(who) {
     const F = A.bouncer, s = F.spots[0], at = h => { player.x += 700; camX = player.x; step(1); env.hour = h; go(s); step(1); return !!F.p; }; say("he's still at it at 1 am", at(1)); say("and gone by 3", !at(3)); say("he's back for lunch", at(12));
     player.x += 700; camX = player.x; step(1); go(s); const full = F.bits.map(b => b.join(" ")), said = []; F.play = null; F.bag = []; let k = 0; for (let was = 0; k < 400 * 6 && said.length < full.length; k++) { __k.step(10); if (F.play && F.play.l !== was) said.push(was = F.play.l); } say("no no comes back around till he's out of them", said.length > 9 && new Set(said).size === said.length, new Set(said).size + " of " + full.length + ", " + said.length + " said in " + Math.round(k / 6) + " seconds"); say("no two the same", new Set(full).size === full.length);
     const me = SAVE.me; SAVE.me = "spade"; F.shoo = 0; player.x += 700; camX = player.x; step(1); go(s); const kl = listen(14); say("he sends kids home", heard(kl, F.kid[0]) && !kl.some(w => F.bits.flat().some(q => w.includes(`"${q}"`))), kl.join(" / ")); SAVE.me = me;
+  }
+  if (who.includes("roxy")) {      // all of them at once, for three minutes. nobody talks over anybody
+    const L = ["roxy", "dee", "jo", "bouncer"].map(k => A[k]), s = A.roxy.spots[0]; for (const o of L) { o.wait4 = o.was4; for (let i = 0; o.as.mk && i < 200 && !FACES.get(o.as.mk); i++) await new Promise(r => setTimeout(r, 50)); } player.x += 700; camX = player.x; step(1); go(s, 5); step(1); let most = 0; const spoke = new Set(); for (let i = 0; i < 180 * 6; i++) { __k.step(10); const l = L.filter(o => o.play); most = Math.max(most, l.length); l.forEach(o => spoke.add(o)); }
+    say("all three are out there with the guy at the door", L.every(o => o.p)); say("everybody gets a turn and nobody talks over anybody", most === 1 && spoke.size >= 3, `${most} at once, ${spoke.size} of 4 spoke`);
+    const gap = Math.min(...L.flatMap((a, i) => L.slice(i + 1).map(b => Math.hypot(a.p.x - b.p.x, a.p.y - b.p.y)))); say("and they're not standing in each other", gap > 0.9, gap.toFixed(1));
+    const me = SAVE.me; SAVE.me = "spade"; A.roxy.rest = A.dee.rest = A.jo.rest = 0; for (const o of L) o.play = null; const l = listen(30); say("kids get sent home, clean", !l.some(w => L.some(o => o.bits.flat().some(q => w.includes(`"${q}"`)))), l.join(" / ").slice(0, 200)); SAVE.me = me;
   }
   if (who.includes("picker")) {
     const P = PICKER, s = P.SPOT, p0 = () => A.picker.p; go(s, 30); step(2); go(s, 6); step(1);
@@ -67,7 +75,7 @@ async function run(who) {
     await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(setup, false); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 });
     return p.evaluate(run, who);
   };
-  const all = (await Promise.all((process.argv[2] ? [process.argv.slice(2)] : [["temp"], ["bangs", "shag", "locs"], ["groove"], ["bouncer"], ["picker"]]).map(one))).flat(); await browser.close(); srv.close();
+  const all = (await Promise.all((process.argv[2] ? [process.argv.slice(2)] : [["temp"], ["bangs", "shag", "locs"], ["groove"], ["bouncer"], ["roxy"], ["dee", "jo"], ["picker"]]).map(one))).flat(); await browser.close(); srv.close();
   for (const [what, ok, more] of all) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`);
   for (const e of broke) console.log("error in the game: " + e); process.exit(all.every(r => r[1]) && !broke.size ? 0 : 1);
 })();
