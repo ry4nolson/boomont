@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## december 31, 2026
 
+- the awful house on downleaux has its red wood fence now, like the real one. it won't stop a truck.
 - the plane at the fireworks show doesn't make it anymore. pilot's fine. and the countdown waits till your phone's caught up.
 - the police scanner keeps going when you get out of the car. don't want it, switch the station before you get out.
 - monica's on the radio about the 8 o'clock fireworks tonight. she'll tell you when to look up, and she's got opinions about everybody shooting off their own. dad gummit.
