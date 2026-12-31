@@ -250,6 +250,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `tags.js` where every name goes on the big map, so none of them land on each other, a marker, a button or the edge. hud.js hands it the dots and draws what comes back. jobs and big places pick their spots first, the small shops fit in around them. big means it's in `BIG` in places.js: a big place, one a job goes through, or somebody's house. a new shop needs nothing. a name with no room is just its dot till you zoom in, and the dot still taps. `node tools/mapcheck.js` checks all of it at four screen sizes in about a minute, `--shots folder` saves pictures
 - `guide.js` the gps route on the road itself, and the next turn floating over it. hud.js picks the route (`findRoute`), this puts it in the right lane and draws it. it's glowing orange for everything. on the minimap purple is a spot you picked and yellow is a job. if a place is in a parking lot or down a dirt road, the route goes in after it, but only close to the end, so nobody gets sent through a lot as a shortcut. the sign says where it's going (`HUD.going`), and no route means no sign. `node tools/guidecheck.js` checks that in about 15 seconds
 - `bump.js` what's solid, what breaks, and how things fall over
+- `hop.js` jumping: onto things, over them, and standing on top. see "jumping"
 - `wreck.js` car parts coming off
 - `crew.js` the one of a kind people, and maloo and moon
 - `pick.js` who you are, and the screen that asks
@@ -598,6 +599,20 @@ the big roads (class 2 to 4 in the map: major, college dropout, mlk, downtown an
 `floorAt(x, y)` in core.js is how high the porch, step, patio or slab is at that spot, or 0. you don't have to list anything: `box`, `bump` and `flat` add whatever they pour while a block's being built, as long as it's low (8 to 50 cm), wide enough to stand on and not `loose`. something bent by hand has to say so with `floor(corners, 0, height)`, like the gator's jaw at gator dance co.
 
 `footing(x, y, z, dirt)` is the one to ask for where somebody's feet go. it takes the highest of the ground, the road, the curb and the porch. people, pets and cats all use it. it's only how they're drawn, `z` stays 0 up there, and cars don't know about porches.
+
+## jumping
+
+`web/hop.js`. `GAME.jump()` starts it and `walk()` in game.js hands over to it whenever you're in the air or up on something. on the ground it's all the same code as before, so walking into a car is still a wall.
+
+- you don't have to list anything. `rise` looks at the model once and writes down how tall it is every 10 cm, so a hood's lower than a roof and a truck bed has a floor. anything with a box in bump.js works by itself. fences and posts are one height.
+- `UP` is how hard you jump (1.2 m). `STEP` is what you walk up without thinking. `GRAB` is how short you can come up and still pull yourself over the edge. three pulls a jump and never past about 2 m, or you'd climb a radio tower.
+- up on something, `player.z` is the top of it and `HOP.ground` is the street underneath. ask for `HOP.ground` if you want to know what road somebody's on.
+- a moving car takes you with it. no hanging on, you don't slide off. jump and you keep its speed.
+- buildings are still walls all the way up, roofs don't count. motorcycles don't either.
+- an overpass rail stops you walking. jump it and you fall, and it doesn't hurt.
+- hoops has its own jumping (`HOOPS.hop`) and doesn't use any of this.
+
+`node tools/hopcheck.js` jumps at eight cars, everything that breaks and an overpass, then mashes it in a packed lot and downtown. about 40 seconds. run it after touching walk(), bump.js or a car's shape.
 
 ## how traffic drives
 
