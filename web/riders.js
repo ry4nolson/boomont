@@ -9,7 +9,7 @@ const RIDERS = (() => {
     dirt: { of: ["dirtbike", "dirtbike", "dirtbike", "quad", "quad", "minibike"], n: () => 1 + Math.min(4, Math.floor(rand(1, late() ? 4.4 : 3))), most: 4, gap: () => late() ? rand(12, 35) : rand(35, 90), wide: 1, gait: 1.15, pop: 1, wait: 9 },
     club: { of: ["possum"], n: () => 3 + Math.floor(Math.random() * 4), most: 3, gap: () => rand(20, 50), wide: 1, gait: 0.95, road: 1, wait: 3 },
     fast: { of: ["badidea"], n: () => 2 + Math.floor(Math.random() * 2), most: 2, gap: () => rand(20, 50), wide: 0.8, gait: 1.7, road: 1, pop: 1, wait: 14 },
-  }, packs = [], thrown = []; let on = true;
+  }, packs = []; let on = true;
   const fwd = a => [Math.sin(a), -Math.cos(a)], late = () => SKY.hour > 20.8 || SKY.hour < 4, home = GAME.KEPT[0][2];
   const YARD = 42;      // ryan spent all fall on that yard. they go around
 
@@ -88,7 +88,8 @@ const RIDERS = (() => {
   let solo = 4;      // the fast ones in regular traffic show off too
   const gone = v => v.gone || v.dead || !v.driver || v === car || !cars.includes(v);
   function step(dt) {
-    fly(dt); if ((solo -= dt) < 0) { solo = rand(2, 6); const l = cars.filter(v => v.type === "badidea" && v.mode === "lane" && !v.pack && v !== car && v.nuts === "late" && v.v > 7 && v.v < 24 && Math.abs(v.wheel || 0) < 0.03 && !v.brake); if (l.length) pick(l).pop = rand(1, 3); }
+    for (const v of cars) if (v.spec.bike) { v.ux = v.vx; v.uy = v.vy; if (v.fell && !v.driver && Math.hypot(v.vx, v.vy) > 2.5 && Math.random() < dt * 25) GAME.sparks(v.x + rand(-0.4, 0.4), v.y + rand(-0.4, 0.4), (v.z || 0) + 0.1, 2); }      // down on its side and still going
+    if ((solo -= dt) < 0) { solo = rand(2, 6); const l = cars.filter(v => v.type === "badidea" && v.mode === "lane" && !v.pack && v !== car && v.nuts === "late" && v.v > 7 && v.v < 24 && Math.abs(v.wheel || 0) < 0.03 && !v.brake); if (l.length) pick(l).pop = rand(1, 3); }
     if (on && (env.trafficMul ?? 1) > 0 && !(env.rain > 0.5)) for (const k in KIN) { const q = KIN[k]; if ((q.wait -= dt) > 0) continue; q.wait = 1.2; if (packs.reduce((s, p) => s + (p.kin === q ? p.l.length : 0), 0) < q.most && spawn(q)) q.wait = q.gap(); }
     for (let n = packs.length - 1; n >= 0; n--) {
       const p = packs[n]; p.l = p.l.filter(v => { if (!gone(v)) return true; v.pack = null; v.trip = null; v.wild = 0; return false; }); if (!p.l.length) { packs.splice(n, 1); continue; }
@@ -102,19 +103,15 @@ const RIDERS = (() => {
   }
 
   // ---------------------------------------------------------------- coming off
-  // n is how hard it hit, m/s. no seat belts on one of these
-  function spill(v, n) {
-    if (!v.spec.bike || !v.driver || v.away || n < (v.type === "quad" ? 13 : 10.5) || GAME.S.dead) return; const mine = v === car, a = rand(-0.4, 0.4), c = Math.cos(a), s = Math.sin(a), vx = v.vx0 ?? v.vx, vy = v.vy0 ?? v.vy, k = Math.min(1, 13 / (Math.hypot(vx, vy) || 1)) * 0.75, fx = (vx * c - vy * s) * k, fy = (vx * s + vy * c) * k; if (v.spec.two) v.fell = Math.random() < 0.5 ? 1 : -1; v.av += rand(-4, 4);
-    if (mine) { GAME.leave(true); player.x = v.x; player.y = v.y; player.a = Math.atan2(fx, -fy); GAME.S.hopV = 4.6; player.hop = 0.8; GAME.hurt(player, Math.min(28, (n - 8) * 2.2)); player.vx = fx; player.vy = fy; thrown.push({ p: player, vx: fx, vy: fy, t: 0 }); SFX.thud(v.x, v.y); return; }
-    const p = GAME.eject(v, true); if (!p) return; p.x = v.x; p.y = v.y; p.hop = 0.8; thrown.push({ p, vx: fx, vy: fy, hv: 4.2, t: 0, n }); SFX.scream(p);
+  // n is how hard it hit, m/s. no seat belts on one of these. the fall itself is flop.js. one that's burning up throws them no matter what
+  function spill(v, n, any) {
+    if (!v.spec.bike || !v.driver || v.away || !any && n < (v === car ? (v.spec.two ? 9.5 : 13) : v.spec.two ? 5.5 : 9) || GAME.S.dead) return; const mine = v === car, wx = v.ux ?? v.vx, wy = v.uy ?? v.vy, a = rand(-0.25, 0.25), c = Math.cos(a), s = Math.sin(a), k = Math.min(1, 15 / (Math.hypot(wx, wy) || 1)) * 0.8, x = wx * k + v.vx * 0.2, y = wy * k + v.vy * 0.2;      // mostly they keep going how they were going
+    const o = { x: v.x, y: v.y, z: v.z || 0, up: BIKES.KIND[v.type].sit[1] + (v.bob || 0), a: v.a, v: [x * c - y * s, x * s + y * c], dv: [v.vx - wx, v.vy - wy], hv: clamp(2.2 + n * 0.2, 3.5, 6.5), n, off: v }; if (v.spec.two) v.fell = Math.random() < 0.5 ? 1 : -1; v.av += rand(-4, 4);
+    if (mine) { GAME.leave(true); FLOP.start(player, o); player.down = 0; GAME.hurt(player, Math.min(28, (n - 8) * 2.2)); player.down = 1; SFX.thud(v.x, v.y); return; }
+    const p = GAME.eject(v, true); if (!p) return; p.helm = p.lid ? v.type : 0; SFX.scream(p); FLOP.start(p, { ...o, done: land });
   }
-  function fly(dt) {
-    for (let i = thrown.length - 1; i >= 0; i--) {
-      const q = thrown[i], p = q.p; q.t += dt; if (p === player) { if (!player.hop || player.hidden) { thrown.splice(i, 1); continue; } player.vx = q.vx; player.vy = q.vy; continue; }
-      const x = p.x + q.vx * dt, y = p.y + q.vy * dt; if (buildingAt(x, y)) { q.vx *= -0.2; q.vy *= -0.2; } else { p.x = x; p.y = y; } q.hv -= 13 * dt; p.hop = Math.max(0, p.hop + q.hv * dt); p.flee = Math.max(p.flee || 0, 1); p.fx = p.fy = 0; if (p.hop > 0) continue;
-      thrown.splice(i, 1); p.hop = 0; SFX.thud(p.x, p.y); const l = Math.hypot(q.vx, q.vy) || 1; p.flee = 5; p.fx = q.vx / l; p.fy = q.vy / l; if (q.n > 17) GAME.hurt(p, 40, q.vx * 0.3, q.vy * 0.3);
-    }
-  }
+  // first time they touch down. they run off once they're back on their feet, if they get back on their feet
+  function land(p, f) { const [x, , y] = f.v[0], l = Math.hypot(x, y) || 1; if (f.n > 17) GAME.hurt(p, 40, x * 0.3, y * 0.3); p.flee = 5; p.fx = x / l; p.fy = y / l; }
   hooks.step.push(step);
-  return { go, spill, spawn, plan, packs, thrown, get on() { return on; }, set on(v) { on = v; } };
+  return { go, spill, spawn, plan, packs, get on() { return on; }, set on(v) { on = v; } };
 })();
