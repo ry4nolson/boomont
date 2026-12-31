@@ -321,6 +321,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `tamale.js` the tamale truck and its fifteen flags
 - `trucks.js` the six food trailers and the old green taco van
 - `calder.js` everything growing on, leaning over or falling into calder, plus the shops and the tower
+- `grandmas.js` three grandmas at the wrong house, and the doorbell camera that caught it. loaded after the title
 - `oils.js` the lady who can't believe they're sold out of essential oils. loaded after the title
 - `goth.js` L, out front of the skate plaza
 - `fans.js` four people who asked to be in the game, the dancing guy, and the guy at the door at tempted'ish: where they stand and what they say
@@ -1019,6 +1020,20 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - it's captions only, nobody's recorded it.
 
 `node tools/oilcheck.js` goes to all four and listens, about 20 seconds. picture: `plans/oils.jpg`.
+
+## the wrong house
+
+`web/grandmas.js`. three grandmas ring a doorbell, walk right in, find out it's not the house they wanted, hurry back out and say sorry to the camera. something like it happened around here and millions of people watched the video. the three of them, the houses and every word are made up, so keep real names and faces out. the joke's the situation, never them.
+
+- they turn up in the daytime when it's dry, at a front door up ahead of you on a regular street. first one's a bit over a minute in, then every six to nine minutes. they wait till you're close to go for it.
+- you see it from the street and on the doorbell, up in the corner. then whoever lives there posts it and the views go up. it's the real scene from a second camera, 10 times a second (`peek` in render3d.js), and only while it's on the screen.
+- `BITS` is what happens in the house, one line each: ring, in, out, sorry, post. `TOP` is the comments, `TALK` is them arguing on the sidewalk after.
+- the door that opens is `b.door`, from `house` in builds.js. anything else that needs a front door can use it.
+- never within 110 meters of a house on the map that belongs to somebody (`KEEPOUT`).
+- come at them with a car and they scatter. they can't get hurt. no show on a job or with cops on you.
+- captions only, nobody's recorded it.
+
+`node tools/grandmacheck.js` watches it all over town and scares them once, about a minute. `--pictures folder` takes five. picture: `plans/grandmas.jpg`.
 
 ## pretty flat skate plaza
 
