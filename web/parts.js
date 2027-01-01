@@ -52,7 +52,7 @@ const PARTS = (() => {
     const put = (m, tint, k, up = 0, ahead = 0) => { if (!m || m.count >= m.max) return; const n = m.count++; m.setMatrixAt(n, F.makeTranslation(0, b.head[0] + up, b.head[1] + ahead).scale(S.set(...k)).premultiply(M)); m.A.iTint.setXYZ(n, ...hex(tint)); }, one = [1, 1, 1], dye = LOOKS.HAIRS[l.dye];
     // what's grown for one head is already the right size
     if (!lid && style && LOOKS.fits(l, "hair", l.hair) && GROW.has(style)) put(get("hair", style, brim, far, b.n), dye, one);
-    if (l.face) put(get("face", LOOKS.FACE[l.face].n, 0, far, b.n), dye, one);
+    if (l.face || p.chin) put(get("face", p.chin ? "chin" : LOOKS.FACE[l.face].n, 0, far, b.n), dye, one);
     if (hat && !lid) put(get("hat", LOOKS.HAT[l.hat].n, 0, far), LOOKS.CLOTH[l.hatc], k); if (l.eyes) put(get("eyes", LOOKS.EYES[l.eyes].n, 0, far), "#000000", old ? k : one); if (p.nose) put(get("eyes", p.nose, 0, far), "#000000", one);      // the ex says it's sugar
   }
   // guests.js, before somebody comes to town. it makes one thing they're missing and says no, till there's nothing left to make
