@@ -1754,12 +1754,27 @@ there's a five meter chain link fence with razor wire around all of southeast te
 it's all in `web/border.js`. nobody can see it from downtown, so it loads after the title's up and doesn't count against the download. ask for `window.BORDER?.` from anywhere else.
 
 - `EDGE` is the fence, corner to corner. if you add a road, a building or a town and it lands outside, move the corners. the two sides with gates in them stay put.
-- every panel, tower, sign and wall is its own `loose()`, so it all breaks. a slow bump doesn't get you out, a fast one does. with cops on that's a crime.
+- every panel, tower, sign and wall is its own `loose()`, so it all breaks. a slow bump doesn't get you out, a fast one does. with cops on that's a crime. coming back in isn't, and they'll open the gate for you.
 - soldiers only exist when you're close. knock the tower over and he rides it down, he's fine.
 - the words are on the pavement too, because straight down you can't read a sign.
 - it's a dashed red line on both maps.
 
 `node tools/bordercheck.js` makes sure everything's inside the fence and nothing's standing in a road, then drives out through houston and knocks a tower over. about 15 seconds. picture: `plans/quarantine.jpg`.
+
+### you can't leave
+
+ryan: "Beaumont is fuckin fromville". get past the fence and it's woods, and if you keep going you come out of the woods on the other side of town. nobody thinks it's weird and nothing in the game explains it. keep it that way too. `web/roam.js`, border.js loads it. ask for `window.ROAM?.`.
+
+- there's no cut. you and everything within 265 meters slide over by a whole number of 250 meter blocks, same speed, pointed the same way. if you can tell when it happened, that's a bug.
+- i-10 keeps going past both gates and it's one road, in the world twice (`LINK`, `OVER`). go out houston, come in louisiana. it isn't in the map's roads, so nobody else drives on it and directions never use it.
+- anywhere else, `landing()` goes back along the way you're headed, clear through town and out the other side, and slides over if there's water there.
+- it gets built before you're in it (`WORLD.ahead`) and the trees from around you get planted in it. if it isn't ready yet you just keep driving till it is.
+- anything painted on the ground by where it is (dirt, grass, leaves, clouds) has to add `uRoam`, or it jumps. `uWild` is how deep in the woods you are, 0 to 1.
+- something new that remembers a spot near you? if it's in `cars`, `people` or `env.pets` it comes along. if it keeps its own list, move it in `slide()`.
+- a friend's phone says where they really are. `seen()` draws them where you'd see them if it was all one woods.
+- the little map says no signal out there.
+
+`node tools/roamcheck.js` drives out every which way, with a trailer, on a job, on foot, and makes sure you end up back in town. about a minute.
 
 ## the towns
 
