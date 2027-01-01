@@ -354,7 +354,7 @@ const GAME = (() => {
     if (car.sinking) return swimOut(car);
     if (car !== player) { if (car.noExit) return HUD.toast(car.noExit); const v = car, sp = Math.hypot(v.vx, v.vy); leave(); if (sp > 7) { hurt(player, (sp - 5) * 1.6, 0, 0, null); player.vx = v.vx * 0.5; player.vy = v.vy * 0.5; } return; }
     if (S.mount) return CREW.off(); const v = nearestCar(); if (!v) return MISSIONS.reach() || CREW.on(); if (v.noEnter) return HUD.toast(v.noEnter);
-    if (v.driver && Math.hypot(v.vx, v.vy) > 9) return; const k = (player.x - v.x) * Math.cos(v.a) + (player.y - v.y) * Math.sin(v.a) < 0 ? -1 : 1, door = !v.prop && DOORS.can(v) && !DOORS.tight(v, k); S.enter = { v, t: v.driver ? 0.55 : 0.3, k: door ? k : 0, run: 0 }; if (rolls(v)) { loosen(v, 0); v.vx *= 0.3; v.vy *= 0.3; } if (!v.spec.bike && !door) SFX.door(v.x, v.y);
+    if (v.driver && Math.hypot(v.vx, v.vy) > 9) { if (HOP.on) HUD.toast("going too fast to climb in. wait till they slow down.", 3); return; } const k = (player.x - v.x) * Math.cos(v.a) + (player.y - v.y) * Math.sin(v.a) < 0 ? -1 : 1, door = !v.prop && DOORS.can(v) && !DOORS.tight(v, k); S.enter = { v, t: v.driver ? 0.55 : 0.3, k: door ? k : 0, run: 0 }; if (rolls(v)) { loosen(v, 0); v.vx *= 0.3; v.vy *= 0.3; } if (!v.spec.bike && !door) SFX.door(v.x, v.y);
   }
   // the car goes down, you don't. it lets you out by itself, or sooner with the get out button. the rat rod turns up back on the road you left
   function swimOut(v) {
