@@ -1064,7 +1064,8 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 
 `web/grandmas.js`. three grandmas ring a doorbell, walk right in, find out it's not the house they wanted, hurry back out and say sorry to the camera. something like it happened around here and millions of people watched the video. the three of them, the houses and every word are made up, so keep real names and faces out. the joke's the situation, never them.
 
-- they turn up in the daytime when it's dry, at a front door up ahead of you on a regular street. first one's a bit over a minute in, then every six to nine minutes. they wait till you're close to go for it.
+- they turn up in the daytime when it's dry, at a front door up ahead of you on a regular street. first one's a bit over a minute in, then every twelve to eighteen minutes. they wait till you're close to go for it.
+- the doorbell has two buttons. "go see it" (t, d-pad up) parks you out front looking at the house and starts it over, so you never get there late. "no thanks" (n, hold d-pad right) and there's no grandmas for a day, even if you close the game. `visit` and `nope`.
 - you see it from the street and on the doorbell, up in the corner. then whoever lives there posts it and the views go up. it's the real scene from a second camera, 10 times a second (`peek` in render3d.js), and only while it's on the screen.
 - `BITS` is what happens in the house, one line each: ring, in, out, sorry, post. `TOP` is the comments, `TALK` is them arguing on the sidewalk after.
 - the door that opens is `b.door`, from `house` in builds.js. anything else that needs a front door can use it.
@@ -1072,7 +1073,7 @@ it's all `web/suit.js`, built out of numbers and no model file. `sew` makes one 
 - come at them with a car and they scatter. they can't get hurt. no show on a job or with cops on you.
 - captions only, nobody's recorded it.
 
-`node tools/grandmacheck.js` watches it all over town and scares them once, about a minute. `--pictures folder` takes five. picture: `plans/grandmas.jpg`.
+`node tools/grandmacheck.js` watches it all over town and scares them once, about a minute. `--pictures folder` takes eight, from a car and on foot. picture: `plans/grandmas.jpg`.
 
 ## pretty flat skate plaza
 
