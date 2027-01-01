@@ -105,7 +105,7 @@ the picture and words that show up when somebody pastes a link. every page has i
 
 anything you can type after `boomont.com` works after `play.boomont.com` too, and the other way around. it sends you to wherever the page really lives.
 
-- `/make`, `/watch`, `/play` and `/friend` end up in the game. `/map` ends up on the website (`web/map.html` sends you over). `/numbers` ends up on the game's address (a line in `netlify.toml`).
+- `/make`, `/watch`, `/play` and `/friend` end up in the game. `/map` ends up on the website (`web/map.html` sends you over). `/numbers` and `/songs` end up on the game's address (lines in `netlify.toml`).
 - a new page needs both. if people will share it, the other side gets a tiny page with the same tags on it, like `web/map.html` or `site/make.html`, not a redirect. see above for why.
 - `web/_redirects` is only for a slash on the end, `/make/` and so on.
 - `node tools/cardcheck.js` complains if one side has a page the other doesn't.
@@ -1588,7 +1588,7 @@ badisons is the bar and grill on downleaux at foul, all of it in `web/badisons.j
 
 buttskin brewing is in the corner of the strip on felon, between hyena's and lil' woozy's, all of it in `web/buttskin.js`. that's the real one's corner. what it looks like is a guess. `build` cuts the strip into three pieces when the game loads, and `face` on a piece says which wall is the front (builds.js), because without it the cut off end put its doors in the alley. pizza works like the taco places, from 11 to midnight. kids get root beer. there's a deer stuck in the roof, and the barrels, kegs and grain silo all fall over. picture: `plans/buttskin.jpg`. `node tools/buttskincheck.js` tries all of it.
 
-real local songs go on that stage too. `SONGS` is one line each: the file, who it's by and what it's called. with any in there the made up bands stay home. `tools/sounds/song.py` makes the file. same rules as the local bands station: nobody's song or band name goes in till they said yes in writing, and it goes in CREDITS.md.
+real local songs go on that stage too. `SONGS` is one line each: the file, who it's by and what it's called. with any in there the made up bands stay home. use the address of a song that's already on the carport (`/song/play/id.mp3`), so there's still no songs in the repo. ask the band first.
 
 pinch-my-ass road is `tools/pinch.py`, which runs after `gators.py`. it goes from colder over the tracks to washyursister like the real one, with the real buildings slid over to it, and the stub of wall street comes along so there's a corner of pinch-my-ass and balls. the gps is in love with it. `web/detour.js` sits between the gps and `findRoute`: any spot you pick where it's not too far out of the way (`FAR`), it sends you down that road and tells you how much longer it is. skip it three times and it gives up. missions get the real way, because they're timed.
 
@@ -1889,9 +1889,20 @@ the lot is the real map with the cars moved out of the way. `open` puts everybod
 - **loops** have a little extra on both ends and `list.json` says where the real start and end are. without that you hear a click every time an mp3 goes around.
 - **engines** are their own thing, see "engines" right below.
 - **the radio** plays off one audio tag, because a whole song unpacked is 60 mb of memory. a station remembers where it was. if two songs in a row won't load, that station goes back to the music the game makes up.
-- **local bands** get their own station, the carport 88.1. it's not on the dial till there's a song on it. `python3 tools/sounds/song.py song.wav short-name "title" "who it's by"` makes the file and the line for `LOCALS` in audio.js, and the name comes up on the screen when it plays.
-  - everybody who wrote it or played on it has to say yes in writing first, plus the label if there is one. no covers. they're saying yes to it playing in a free game anybody can open, to it being in videos of the game, and to the file sitting in a public repo where people can download it.
-  - the song stays theirs. it's not under this repo's license, and CREDITS.md says so next to the credit, worded how they want it. they can have it taken out any time, but a copy stays in the repo's history unless somebody scrubs it, so tell them that too.
+- **local bands** get their own station, the carport 88.1. see "local bands" right below.
+
+## local bands
+
+the carport 88.1 plays real bands from around here. **no song ever goes in this repo.** they sit in a cloudflare bucket (`boomont-songs`), the game streams them from there, and a new one doesn't need an update.
+
+- **putting one on.** people send ryan a file. he opens `play.boomont.com/songs` (`web/songs.html`), picks it, types the title and who it's by, and it's on. same key as his page for people. taking one off is on there too. there's no way for anybody else to send one in.
+- **what he can pick.** mp3, wav, whatever the browser opens, up to 15 minutes. `web/songs-mp3.js` turns it into a 128k mp3 about as loud as the rest of the radio, and leaves out anything written in the file, like names and emails.
+- **the server** is `server/songs.js`. the list is just what's in the bucket.
+- **in the game.** `locals` in audio.js gets the list after you press start. nobody on it and the station's not on the dial. the name comes up when a song plays.
+- **before one goes on,** everybody who wrote it or played on it says yes in writing, plus the label if there is one. no covers. they're saying yes to it playing in a free game, and being in videos of the game. it's on the internet, so somebody could save a copy.
+- the songs belong to whoever made them, not this repo's license. take one off and it's off the radio in a couple minutes. a browser that already played it can hang on to it for a day.
+
+to try it: `node tools/radiocheck.js`, under a minute. it uses a pretend bucket, so nothing real gets touched.
 
 ## engines
 
