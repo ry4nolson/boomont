@@ -285,6 +285,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `bump.js` what's solid, what breaks, and how things fall over
 - `hop.js` jumping: onto things, over them, and standing on top. see "jumping"
 - `wreck.js` car parts coming off
+- `shop.js` makes the close up cars and the skeleton yard on a spare core
 - `crew.js` the one of a kind people, and maloo and moon
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
@@ -488,6 +489,12 @@ node tools/budget.js
 ```
 
 **only drawing what you can see.** trees, fences, cars, people and signs are each one big pile that covers every direction around you, and the graphics chip used to draw all of it twice, even the stuff behind the camera. now `sift` in `render3d.js` sorts each pile every frame: things that can throw a shadow into view, then things you can only see, and the rest gets skipped. the mirrors look the other way, so on their turn they get their own sort. if you add a new pile, make it with `inst` and finish it with `done` and it gets this for free. don't change `count` after that. if a shader moves something way outside its own shape, set `reach` on the mesh bigger or it'll blink out at the edge of the screen.
+
+**the first ten seconds.** the close up cars are about 3 seconds of math on a good computer and a lot more than that on a phone. it used to get done one car every third frame, and if you hit play right away you were playing at 5 to 10 fps till it was over. so now `web/shop.js` does it on another core, starting while the map's still downloading, and the skeleton yard too. render3d.js puts them out as they show up (`putOut`), the kinds you're looking at first and then one a second. till one shows up you get the plain far off version. if the browser won't let it, or something in there breaks, the game makes that one itself like it used to.
+
+the shop loads the same files the game does, the list is `NEEDS`. if a car or something in the yard starts using another file, add it there, or that one quietly goes back to being slow. `node tools/shopcheck.js` catches that, and checks everything comes out exactly the same both ways. half a minute or so. nothing in the shop can see the page, the map or your save.
+
+the game also doesn't judge your phone for the first 3 seconds (`began` in main.js), and the small background stuff (`some` in things.js) takes smaller bites once you're playing.
 
 **simple from far away.** anything new that shows up more than once around town has to come with simple versions for when it's far off. you don't make them, `lod.js` does. put it in a pile (`inst`, then `done`) and the first time it's needed a worker on the side takes corners out of it one at a time, the ones that matter least first. there's one version that's within 2 cm of the real thing, one within 6, and a third just for its shadow. a version only gets its own trip to the chip if it saves 4000 triangles, or 800 in the driver's seat, where there's the most to draw. each copy picks its own by how big it is on the screen, and it only switches once the difference is under about half a pixel, so nothing pops and up close it's still the real one. they share the big one's corners, so all they cost is a shorter list of triangles. it won't move a door line, slide paint around or bury a light. the props out of `things.js` get two more rules. no color on them loses more than a quarter of what there was, or the slats on an a/c fold into the dark box behind them. and `LOD.bare` marks faces too thin to see from about 60 m (chain, wire, the sides of a fence board), so the 6 cm version goes without those.
 
@@ -782,7 +789,7 @@ every car is made from numbers when the game loads, no model files. `web/cars.js
 
 a body is a skin stretched around the car's outline with the wheel arches cut out. lamps, grilles, bumpers and trim are patches laid on that skin, so they wrap the corners. the cab is a second skin on top. to change a car, edit its numbers in carkinds.js. size and how it drives live in `VEH` in models.js, and the wheels sit where they always did.
 
-there are two of each: about 15,000 triangles up close, about 3,500 far off. render3d.js picks by how big the car is on screen. the up close ones get made one at a time while the title is up.
+there are two of each: about 15,000 triangles up close, about 3,500 far off. render3d.js picks by how big the car is on screen. the up close ones get made in the body shop (`shop.js`, see "the first ten seconds").
 
 the up close ones have glass you can see through (`web/seats.js`). it adds about 500 triangles of seats, dash and wheel to the car's own mesh, pulls the real windows out into a second mesh that gets drawn last, and slices the cabin out of the body (`hollow`), since the body runs right through it. the driver is one of the people, sat down, hands bent to reach that car's wheel. the first time somebody sits in a kind of car it measures the roof over their head (`bend`). if it's tight they lean back, and if that's still not enough they get a little smaller. boots and robes stop at the car's floor, door and front wheel. drag them out and it's the same person. behind the car and in the driver's seat you only get drivers within 30 m. far off cars have plain dark glass.
 
