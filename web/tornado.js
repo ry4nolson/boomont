@@ -1,6 +1,6 @@
 // the tornado. a little music place on 11th hour, north of i-10 and a ways past hamish's, with a stage out in the lot and a band that's too loud for it, 8 at night till 2.
 // you hear it before you see it. pull in and your ears ring for two minutes, and so does your horn: it shoves whatever's in front of you out of the way.
-// nobody in here is real, and neither are the bands. SONGS is where real local music goes, and nothing goes in it till whoever made it said yes.
+// nobody in here is real, and neither are the bands. SONGS is where real local music goes: { file: "/song/play/id.mp3", by, name }, a song that's already on the carport. never a file in the repo, and nothing goes in till whoever made it said yes.
 // to move the place, change C. `build` puts it on the map when the game loads, there's no map tool to run.
 "use strict";
 const TORNADO = (() => {

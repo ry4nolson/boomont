@@ -13,9 +13,9 @@
 //   POST   /folk/door   { id, rev, say } and say is yes, no or pull. a yes can bring its own name and lines, for when he fixed something first. same rules as everybody else's
 import { DurableObject } from "cloudflare:workers";
 
-// his key, scrambled. it's 200 random bits, so this doesn't help anybody. for a new one: put the sha-256 of it here and send him play.boomont.com/#door=thekey
+// his key, scrambled. songs.js uses the same one. it's 200 random bits, so this doesn't help anybody. for a new one: put the sha-256 of it here and send him play.boomont.com/#door=thekey
 // a DOOR in the environment beats it, that's how tools/makecheck.js gets in
-const DOOR = "fb4142b237fcf315e455d221f22ac941d12f93c17dd582e719e78b22be661a8a";
+export const DOOR = "fb4142b237fcf315e455d221f22ac941d12f93c17dd582e719e78b22be661a8a";
 const SIZES = [27, 10, 26, 15, 4, 5, 18, 5, 18, 18, 4, 8, 6, 3, 3, 7];      // how many of everything there is to pick from, in the same order as FIELDS in web/looks.js. add something there, count it here (tools/makecheck.js looks). bodies that say hidden count too, people are still wearing them
 const LINES = 3, LONG = 70, SHOWN = 80, FULL = 1500, BIG = 2000, WALL = 1000, PIC = 300000;
 const LIMIT = { live: [120, 600e3], all: [120, 600e3], pic: [1500, 600e3], me: [60, 600e3], send: [8, 3600e3], door: [400, 600e3], wrong: [10, 3600e3] };      // how many from one place, and how long till it forgets
@@ -34,7 +34,7 @@ export function lined(l) {
   }
   return out;
 }
-const hash = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(v => v.toString(16).padStart(2, "0")).join("");
+export const hash = async s => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map(v => v.toString(16).padStart(2, "0")).join("");
 const mix = n => crypto.getRandomValues(new Uint32Array(1))[0] % n;
 
 export class Folks extends DurableObject {

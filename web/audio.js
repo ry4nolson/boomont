@@ -13,7 +13,7 @@ const SFX = (() => {
     loops = { skid: loop("bandpass", 1500, 3.5, mot).real("skid", 1.1), dirt: loop("lowpass", 380, 0.5, mot).real("gravel", 0.9), wind: loop("bandpass", 500, 0.4).real("wind", 2), rain: loop("highpass", 1700, 0.3).real("rain", 3.4), city: loop("lowpass", 170, 0.6), heli: loop("lowpass", 260, 1.2, fx), fire: loop("bandpass", 700, 0.5, fx).real("fire", 1) };
     const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.type = "square"; lfo.frequency.value = 13; lg.gain.value = 0; lfo.connect(lg).connect(loops.heli.g.gain); lfo.start(); loops.heliL = lg;
     for (let i = 0; i < 2; i++) { const o = ac.createOscillator(), o2 = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner(); o.type = "sawtooth"; o2.type = "square"; f.type = "bandpass"; f.frequency.value = 1100; f.Q.value = 0.8; g.gain.value = 0; o.connect(f); o2.connect(f); f.connect(g).connect(p).connect(fx); o.start(); o2.start(); const q = { o, o2, g, p }; sirens.push(q); when("siren", () => when("yelp", () => { o.stop(); o2.stop(); f.disconnect(); q.far = run("siren", g, 5); q.near = run("yelp", g, 0); })); }
-    bikes(); deck(); fill();
+    bikes(); deck(); fill(); locals();
 // night bugs. band limited noise that swells, because a pure tone up here is just a beep that never stops
     const bugs = [[3600, 5, 0.23], [5200, 4, 0.37]].map(([f, q, r]) => { const l = loop("bandpass", f, q), o = ac.createOscillator(), a = ac.createGain(); o.frequency.value = r; a.gain.value = 0; o.connect(a).connect(l.g.gain); o.start(); return { g: l.g, a }; }); loops.bugs = bugs; when("bugs", () => { for (const q of bugs) q.g.disconnect(); const g = ac.createGain(); g.gain.value = 0; g.connect(bed); run("bugs", g, 1); loops.bugs = [{ g, a: ac.createGain() }]; });
     if (car !== player) engineOn(car);
@@ -137,7 +137,7 @@ const SFX = (() => {
   async function speak(urls, phone) {
     if (!ac) return 0; const me = ++ask; let l; try { l = await Promise.all(urls.map(load)); } catch (e) { return 0; } if (me !== ask) return 0;
     const hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.value = [260, 420, 70][phone | 0]; lp.type = "lowpass"; lp.frequency.value = [4600, 3000, 11500][phone | 0]; g.gain.value = 0.95; hp.connect(lp).connect(g).connect(master);
-    let t = now() + 0.1; const t0 = t; said = l.map(b => { const s = ac.createBufferSource(); s.buffer = b; s.connect(hp); s.start(t); t += b.duration + 0.05; return s; }); for (const [q, v] of [[duck, 0.3], [hush, 0.6]]) { q.gain.cancelScheduledValues(now()); q.gain.setTargetAtTime(v, now(), 0.08); q.gain.setTargetAtTime(1, t, 0.3); } return t - t0 + 0.1;
+    let t = now() + 0.1; const t0 = t; said = l.map(b => { const s = ac.createBufferSource(); s.buffer = b; s.connect(hp); s.start(t); t += b.duration + 0.05; return s; }); for (const [q, v] of [[duck, 0.3], [hush, window.SHOW?.on ? 0.3 : 0.6]]) { q.gain.cancelScheduledValues(now()); q.gain.setTargetAtTime(v, now(), 0.08); q.gain.setTargetAtTime(1, t, 0.3); } return t - t0 + 0.1;
   }
   function quiet() { ask++; if (!said.length) return; for (const s of said) try { s.stop(); } catch (e) {} said = []; for (const q of [duck, hush]) { q.gain.cancelScheduledValues(now()); q.gain.setTargetAtTime(1, now(), 0.2); } }
 
@@ -211,10 +211,6 @@ const SFX = (() => {
   function voice(t, f, dur, type, vol, cut, det = 0, att = 0.01) { const g = ac.createGain(), l = ac.createBiquadFilter(); l.type = "lowpass"; l.frequency.setValueAtTime(cut, t); l.frequency.exponentialRampToValueAtTime(Math.max(120, cut * 0.4), t + dur); l.Q.value = 2; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + att); g.gain.setValueAtTime(vol * 0.8, t + dur * 0.6); g.gain.linearRampToValueAtTime(0.0001, t + dur); l.connect(g).connect(music); for (const d of det ? [-det, det] : [0]) { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.detune.value = d; o.connect(l); o.start(t); o.stop(t + dur + 0.03); } }
   const rs = n => { const x = Math.sin(n * 127.1 + songSeed * 311.7) * 43758.5453; return x - Math.floor(x); };      // repeatable "random" so riffs repeat
   // songs are the real ones, in web/sounds/radio (credits in CREDITS.md). play() is the made up one, for when a song won't load
-  // songs from local bands: { file, title, by }. tools/sounds/song.py makes the file and the line. nobody's on here till everybody on the song said yes in
-  // writing, README has how. while it's empty the station isn't on the dial
-  const LOCALS = [
-  ];
   const STATIONS = [
     { name: "k-gator 94.1  ·  swamp pop", songs: ["river-valley", "whiskey", "bama"], bpm: 148, play(s, t, q) {
       const bar = s >> 4, c = [0, 0, 5, 5, 0, 0, 7, 7, 5, 5, 0, 0, 7, 7, 0, 7][bar % 16], k = s % 16, root = 43 + c; if (k % 8 === 0) kick(t); if (k % 8 === 4) snare(t, 0.7); hat(t, k % 4 === 2 ? 1 : 0.4); if (k % 4 === 3) burst(music, t, 0.05, "bandpass", 4200, 4200, 0.16, 3);
@@ -229,8 +225,7 @@ const SFX = (() => {
       if (bar % 16 > 7 && k % 4 === 0 && rs(s % 128 + 3) < 0.7) voice(t, mt(69 + [0, 3, 5, 7, 10, 12][rs(s % 128) * 6 | 0]), q * 3.6, "sawtooth", 0.08, 2800, 10, 0.03); } },
     { name: "boomont 911 scanner  ·  monica's shift", bpm: 60, scan: 1, play(s, t, q) { if (s % 8 === 0) burst(music, t, q * 8, "bandpass", 1900, 1700, 0.006, 0.7); } },
   ];
-  // saved as 5, because 4's been "radio off" in everybody's save since before this was here
-  const local = LOCALS.length ? STATIONS.push({ name: "the carport 88.1  ·  nobody but locals", songs: LOCALS.map(l => l.file), who: LOCALS, bpm: 60, play() {} }) - 1 : -1; cur = SAVE.radio === 5 && local > 0 ? local : (SAVE.radio ?? 3) > 3 ? STATIONS.length : Math.max(0, SAVE.radio ?? 3);
+  cur = (SAVE.radio ?? 3) > 3 ? STATIONS.length : Math.max(0, SAVE.radio ?? 3);
   // a song streams off one audio tag instead of loading whole, because three minutes of music is 60 mb once it's unpacked. a station keeps your place while
   // you're out of the car or on another one
   let tape = null, tapeG = null, on = -1, told = -1; const spot = STATIONS.map(s => ({ n: s.songs ? Math.random() * s.songs.length | 0 : 0, t: 0, bad: 0 }));
@@ -244,10 +239,18 @@ const SFX = (() => {
     tape.onended = () => { if (on >= 0) { spot[on].n++; spot[on].t = 0; put(); } }; tape.onplaying = () => { if (on < 0) return; const p = spot[on], s = STATIONS[on], l = s.who; p.bad = 0; if (l && told !== p.n && typeof HUD !== "undefined") { told = p.n; const n = `${l[p.n % l.length].title}  ·  ${l[p.n % l.length].by}`; HUD.station(n); if (touch.on) HUD.toast(n, 3); } };
     tape.onerror = () => { if (on < 0) return; const p = spot[on]; p.n++; p.t = 0; if (++p.bad <= 2) put(); };
   }
-  function put() { const p = spot[on], l = STATIONS[on].songs; if (!l) return; tape.src = `sounds/radio/${l[p.n % l.length]}.mp3`; if (p.t) tape.currentTime = p.t; go(); }
+  function put() { const p = spot[on], l = STATIONS[on].songs; if (!l) return; const f = l[p.n % l.length]; tape.src = f[0] === "/" ? f : `sounds/radio/${f}.mp3`; if (p.t) tape.currentTime = p.t; go(); }
   function go() { const q = tape.play(); if (q) q.catch(() => {}); }
   const real = () => play_ >= 0 && STATIONS[play_].songs && spot[play_].bad <= 2;
   function band() { tune(play_); if (play_ < 0 || real()) return; const s = STATIONS[play_], q = 60 / s.bpm / 4; if (nextT < now()) nextT = now() + 0.05; while (nextT < now() + 0.22) { s.play(step, nextT + (step % 2 ? q * 0.08 : 0), q); step++; nextT += q; } }
-  function nextStation() { cur = (cur + 1) % (STATIONS.length + 1); told = -1; SAVE.radio = cur === local ? 5 : cur === STATIONS.length ? 4 : cur; save(); step = 0; songSeed = Math.random() * 90 | 0; const off = cur === STATIONS.length; api.radio(off || !eng || eng.v.spec.bike ? -1 : cur); api.tick(); if (touch.on) HUD.toast(off ? "radio off" : STATIONS[cur].name, 1.8); HUD.station(off ? "radio off" : STATIONS[cur].name); }
+  // the carport, 88.1. real bands from around here. their songs aren't in the repo, they're on the game's server (server/songs.js), and ryan puts them on from his page, songs.html. nobody on it, no server or no internet and it's not on the dial.
+  // it's saved as 5, because 4's been "radio off" in everybody's save since before this was here. so until the list shows up, a 5 is off too
+  async function locals() {
+    let l = []; try { const r = await fetch("/song/live", { signal: AbortSignal.timeout(15000) }); if (r.ok) l = (await r.json()).filter(q => q && /^[0-9a-f]{16}$/.test(q.id) && typeof q.title === "string" && typeof q.by === "string"); } catch (e) {} if (!l.length) return;
+    for (let i = l.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [l[i], l[j]] = [l[j], l[i]]; }      // shuffled, so everybody gets to go first sometimes
+    const off = cur === STATIONS.length; STATIONS.push({ name: "the carport 88.1  ·  nobody but locals", songs: l.map(q => `/song/play/${q.id}.mp3`), who: l, bpm: 60, play() {} }); spot.push({ n: 0, t: 0, bad: 0 }); if (!off) return;
+    if (SAVE.radio !== 5) { cur = STATIONS.length; return; } if (eng && !eng.v.spec.bike && play_ < 0) { api.radio(cur); HUD.station(STATIONS[cur].name); }
+  }
+  function nextStation() { cur = (cur + 1) % (STATIONS.length + 1); told = -1; SAVE.radio = STATIONS[cur]?.who ? 5 : cur === STATIONS.length ? 4 : cur; save(); step = 0; songSeed = Math.random() * 90 | 0; const off = cur === STATIONS.length; api.radio(off || !eng || eng.v.spec.bike ? -1 : cur); api.tick(); if (touch.on) HUD.toast(off ? "radio off" : STATIONS[cur].name, 1.8); HUD.station(off ? "radio off" : STATIONS[cur].name); }
   return api;
 })();

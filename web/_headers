@@ -11,3 +11,8 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
   X-Robots-Tag: noindex
   Referrer-Policy: no-referrer
+
+# ryan's page for songs. same deal
+/songs
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer
