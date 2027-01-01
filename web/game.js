@@ -430,6 +430,7 @@ const GAME = (() => {
   }
   function autoAim(a, range, cone) { let b = null, bs = 1e9; for (const p of people) { if (p === player || p.away || p.down || p.hidden || p.oils === "range") continue; const d = dist(p, car), da = Math.abs(angDiff(Math.atan2(p.x - car.x, -(p.y - car.y)), a)); if (d < range && da < cone) { const s = d * (1 + da * 2) * (p.cop ? 0.5 : 1); if (s < bs) { bs = s; b = p; } } } return b; }
   function attack(dt) {
+    if (LUMBER.on) return LUMBERWAR.shoot(dt);
     if (car === player && S.swim && !S.mount) { S.cool -= dt; S.aimT = 0; S.held = true; player.pose = player.gun = 0; return; }      // hands are busy
     if (car === player && (pad.on && pad.brake > 0.3 || (mouse.on || touch.on && S.gun !== "fist") && look.held && env.camMode >= 2) && !S.enter && !S.carry) { S.aimT = Math.max(S.aimT || 0, 0.15); if (env.camMode >= 2) player.a += angDiff(camYaw, player.a) * Math.min(1, dt * 14); }      // left trigger, the right mouse button or (with a gun out) a finger dragging the view aims where the camera looks
     S.cool -= dt; S.aimT = Math.max(0, (S.aimT || 0) - dt); if (player.pose >= 3) { player.pose += dt * (player.stance ? 2.7 : 3); if (player.pose >= 4) player.pose = 0; } else player.pose = S.aimT > 0 && S.gun !== "fist" ? 1 : S.carry ? 1 : 0; player.gun = S.gun !== "fist" && !S.carry ? S.gun : 0;
@@ -441,7 +442,7 @@ const GAME = (() => {
   }
   function giveGun(g, n) { S.guns[g] = Math.min(400, (S.guns[g] || 0) + (n || GUNS[g].ammo)); S.gun = g; HUD.toast(GUNS[g].name); SFX.pickup(); }
   function holster() { const g = S.gun; S.gun = g !== "fist" ? "fist" : S.guns[S.drawn] ? S.drawn : Object.keys(GUNS).find(k => k !== "fist" && S.guns[k]) || "fist"; if (g !== "fist") S.drawn = g; SFX.tick(); }
-  function cycleGun(d = 1) { const l = Object.keys(GUNS).filter(g => S.guns[g]); S.gun = l[(l.indexOf(S.gun) + d + l.length) % l.length]; SFX.tick(); }
+  function cycleGun(d = 1) { if (LUMBER.on) return LUMBERWAR.swap(d); const l = Object.keys(GUNS).filter(g => S.guns[g]); S.gun = l[(l.indexOf(S.gun) + d + l.length) % l.length]; SFX.tick(); }
 
   // ---------------------------------------------------------------- things to pick up
   const items = env.items = [];
@@ -590,7 +591,7 @@ const GAME = (() => {
     if (S.up || S.out) { S.gas = S.st = 0; } else if (car === player) walk(dt); else { const v = car, turn = clamp((keys.right ? 1 : 0) - (keys.left ? 1 : 0) + pad.x + touch.x, -1, 1), fast = v.rub > 0 ? 0 : clamp((Math.abs(v.speedF || 0) - 11) / 20, 0, 1), st = turn * lerp(1, Math.abs(turn), lerp(0.4, 0.75, fast)), gas = clamp((keys.up ? 1 : 0) - (keys.down ? 1 : 0) + pad.gas - pad.brake + touch.gas, -1, 1), stop = S.dead || S.busted; const to = stop ? 0 : st, was = S.st || 0, rate = dt * (Math.abs(to) < Math.abs(was) || to * was < 0 ? 16 : lerp(13, 4.5, fast)); S.st = was + clamp(to - was, -rate, rate); S.pedal = (S.pedal || 0) + clamp((stop ? 0 : gas) - (S.pedal || 0), -dt * 14, dt * 10); if (S.pedal * gas < 0) S.pedal = 0; v.stomp = !!(keys.down || pad.brake > 0.6 || touch.b); if (v.rub > 0) v.rub -= dt; follow(v, turn, dt); drive(v, S.pedal, S.st, stop || keys.hb || pad.hb || touch.hb, dt); S.gas = gas; if (v.road && !v.sinking) S.lastSafe = [v.x, v.y, v.z]; player.x = v.x; player.y = v.y; player.z = v.z; }
     if (car.sig && Math.abs(angDiff(car.a, S.sigA)) > 1 && Math.abs(S.st) < 0.2) car.sig = 0;      // the blinker shuts off after the turn
     for (const v of cars) if (v.mode === "free" && v !== car && v.pit) SINK.hold(v, 0, dt); else if (v.mode === "free" && v !== car && !v.cop && (v.sinking || v.trip || v.vx || v.vy || v.vz || v.av || v.hv)) { shaken(v, dt); if (v.mode === "lane" || v.trip) continue; if (Math.hypot(v.vx, v.vy) < 0.25 && !v.air) { v.vx = v.vy = 0; v.av *= 0.8; if (Math.abs(v.av) < 0.02) v.av = 0; } }
-    carsCollide(dt); unstick(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && !S.out && !CROWBAR.job && !RANGE.on && !SUIT.job && !NUDGE.on && (SAVE.crime && !HOOPS.on || BRAWL.near)) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
+    carsCollide(dt); unstick(dt); carsVsPeople(); law(dt); if (!S.dead && !S.busted && !S.mount && !S.out && !CROWBAR.job && !RANGE.on && !SUIT.job && !NUDGE.on && (SAVE.crime && !HOOPS.on || BRAWL.near || LUMBER.on)) attack(dt); if (SAVE.crime) stepItems(dt); stepPlaces();
     for (let i = cars.length - 1; i >= 0; i--) { const v = cars[i]; carUpkeep(v, dt); if (v.gone && v !== car) cars.splice(i, 1); }
     keepCars(dt);
     if (S.dead > 0 && (S.dead -= dt / S.slow) <= 0.01) { S.dead = 0.01; restart(); } else if (S.busted > 0 && (S.busted -= dt / S.slow) <= 0.01) { S.busted = 0.01; restart(); }

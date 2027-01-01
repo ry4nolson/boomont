@@ -322,6 +322,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `loiter.js` no loitering, the lot on 11th where everybody people made hangs out: the signs, the couches, who gets which spot and how they sit. it loads after the title
 - `queen.js` queen mary's, the pub at the top of 11th hour: the building, the lot, the barn next door and the cue in the rock
 - `reup.js` where boudin & backroads happens: hella big road and the trap house, the boudin store out on 90, the cut-through, the dirt road and ray's. `boudin.js` is the mission, the people and everything they say
+- `lumber.js` where the two rival lumber yards on college dropout are. `lumberwar.js` is what they look like and the war
 - `pool.js` 13 break, the pool hall on college dropout. the building and the front door
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
@@ -1178,6 +1179,21 @@ somebody on facebook asked for an ex who's nice to you some days and tries to ki
 
 `node tools/fanscheck.js groove` watches him do all of it, and drives past him to make sure you'd see him. under a minute. picture: `plans/dancing-guy.jpg`.
 
+
+## the lumber yards
+
+EMPTY DEEZ on the north side of college dropout, SUFFERLAKES right across from it. ryan's idea and ryan's names. they shoot at each other over the traffic with nail guns, two by fours out of a bazooka, and potato cannons. they're both open 24 hours, out of spite.
+
+- where it all is, `web/lumber.js`. that one's small on purpose, it comes down before you can play. the looks, the signs, the fight and your side of it are `web/lumberwar.js`, after the title.
+- four guys a side behind piles of lumber and concrete. `XS` is where, `SIDE` is who. they duck, pop up, shoot, duck. nobody dies and it's never a crime, they get knocked over (`FLOP`) and walk back. it only runs when you're around.
+- `GUNS_` is how fast everything flies, how hard it falls and how bad their aim is. nails take three to put somebody down, the other two take one. potatoes come down from above, so the lumber doesn't help.
+- stand in the circle behind the lumber to pick a side. works with cops and missions off. first to 9 (`GOAL`). let go of the button behind the lumber and you duck. winning pays $40, plus $10 for each one you got, up to $120. they can't get you under 20 health.
+- your car gets dinged, never under half. anybody walking by can catch a board.
+- a real gunshot shuts everybody up for 8 seconds.
+- what they yell is `BITS`. 0 is EMPTY DEEZ, 1 is SUFFERLAKES.
+- the signs are letters made of shapes, no pictures.
+- friends don't see the same fight yet. everybody's got their own.
+- `node tools/lumbercheck.js` checks all of it, half a minute.
 
 ## tempted'ish
 

@@ -9,7 +9,7 @@ const NUDGE = (() => {
   const left = () => MISSIONS.list.filter(d => !SAVE.done[d.id]), done = () => MISSIONS.list.length - left().length, all = () => MISSIONS.list.length > 0 && !left().length;
   // the first one you haven't done. blow the same one three times and somebody else calls first
   const next = () => { const l = left().filter(d => !MISSIONS.shut(d)); return l.find(d => !(flops[d.id] > 2)) || l[0] || null; };
-  const clear = () => S.state === "play" && !DEMO.on && !STRESS.on && !TOWNS.start && !MISSIONS.cur && !MISSIONS.again() && !MAIN.busy() && !HOOPS.on && !RANGE.on && !BOOTH.on && !POOL.on && !BRAWL.near && !CROWBAR.job && !GAME.shop && !window.FIREWORKS?.on;
+  const clear = () => S.state === "play" && !DEMO.on && !STRESS.on && !TOWNS.start && !MISSIONS.cur && !MISSIONS.again() && !MAIN.busy() && !HOOPS.on && !RANGE.on && !BOOTH.on && !POOL.on && !BRAWL.near && !LUMBER.on && !CROWBAR.job && !GAME.shop && !window.FIREWORKS?.on;
 
   function offer(won) {
     const d = next(); if (!d) return; const one = S.rookie && !rang; rang = true; up = UP; miss = 0; SFX.tick(); COUNT.mark("call"); HUD.toast(`${won ? `${done()} down, ${left().length} to go. ` : ""}${d.call}${one ? ` first of ${left().length} jobs.` : ""}${SAVE.crime ? "" : " cops come with the job."}`, 7);

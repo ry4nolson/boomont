@@ -60,7 +60,7 @@ const CORKY = (() => {
   function post(k, who = "corky") {
     const list = (who === "ron" ? RON.POSTS : POSTS)[k], id = who + k; if (!list || clock - (last[id] ?? -1e9) < SAME || want && (RANK[want.k] || 1) >= (RANK[k] || 1)) return false; const t = line(k, who, list); if (!t) return false; want = { k, t, who }; wait = rand(2.5, 4.5); return true;
   }
-  const quiet = () => S.state !== "play" || S.dead || S.busted || S.enter || S.up || MISSIONS.cur || DEMO.on || STRESS.on || NUDGE.on || BEARD.on || PICK.on || INK.on || POOL.on || HOOPS.on || RANGE.on || BOOTH.on || CROWBAR.job || GAME.shop || HUD.mapOpen || POPS.few(), taken = () => NUDGE.line || el("toast").classList.contains("on");      // monica never stops talking, so he doesn't wait on her. on a phone his post sits where her line goes
+  const quiet = () => S.state !== "play" || S.dead || S.busted || S.enter || S.up || MISSIONS.cur || DEMO.on || STRESS.on || NUDGE.on || BEARD.on || PICK.on || INK.on || POOL.on || HOOPS.on || RANGE.on || LUMBER.on || BOOTH.on || CROWBAR.job || GAME.shop || HUD.mapOpen || POPS.few(), taken = () => NUDGE.line || el("toast").classList.contains("on");      // monica never stops talking, so he doesn't wait on her. on a phone his post sits where her line goes
   function hide() { up = 0; el("post").hidden = true; }
   function skip() { echo = ""; want = null; hide(); }      // tapped. nobody answers it either
   function show() {
