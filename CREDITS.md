@@ -145,6 +145,10 @@ the pictures in web/art/ were made with an ai image generator, from our own desc
 
 they belong to the bands and they aren't in this repo. ryan's page for putting them on makes the mp3 with lame (https://lame.sourceforge.io), lgpl, through wasm-media-encoders 0.7.0 by arseneyr (https://github.com/arseneyr/wasm-media-encoders), mit, license in web/lib/mp3-encoder-LICENSE.txt. both are just how they came, and the source for both is at that second link.
 
+## art from local artists
+
+the art on the billboards, walls and traffic boxes belongs to whoever made it, and it isn't in this repo. their name comes up when you get close to it.
+
 ## the website
 
 the letters are barlow and barlow condensed by the barlow project authors (https://github.com/jpt/barlow), sil open font license 1.1, copy in site/fonts/OFL.txt. the concrete is the gravel_concrete_03 scan from the table up top. the pictures and the video are the game, so everything above covers what's in them.

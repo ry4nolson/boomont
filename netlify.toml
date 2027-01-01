@@ -27,6 +27,12 @@
   to = "https://play.boomont.com/songs"
   status = 302
 
+# and the one where he puts up local art
+[[redirects]]
+  from = "/localart"
+  to = "https://play.boomont.com/localart"
+  status = 302
+
 # the map on /map/. github redraws it after every update to the game and leaves it on the branch called map (.github/workflows/map.yml).
 # it's handed out from here, so the site never has to be rebuilt for it. if this doesn't answer, the page uses site/map/map.json
 [[redirects]]
