@@ -289,17 +289,11 @@ const R3 = (() => {
   }
   hooks.arrive.push(m => arms(m));
   hooks.leave.push(m => { sigArms = sigArms.filter(a => { if (a.town !== m.id) return true; if (a.box) BUMP.take(a.box); return false; }); });
-  // signals: an arm over each approach, on the far side of the junction
+  // signals: an arm over each approach. streets.js says where (poles)
   function arms(m) {
-    for (const [x, y, c] of m.signals) {
-      const q = WORLD.nodes.get(x + "," + y), K = MAP.ctrls[c], dirs = [];
-      for (const s of query(x, y, x, y, "segs")) { if (s.r.c > 6) continue; for (const [ax, ay, bx, by, z] of [[s.ax, s.ay, s.bx, s.by, s.az], [s.bx, s.by, s.ax, s.ay, s.bz]]) if (ax === x && ay === y) { const l = Math.hypot(bx - ax, by - ay) || 1; dirs.push({ x: (bx - ax) / l, y: (by - ay) / l, w: s.r.w, z }); } }
-      for (const d of dirs) {
-        const hx = -d.x, hy = -d.y; if (q && q.n < 3) { const tx = K.x - x, ty = K.y - y; if (Math.hypot(tx, ty) > 2 && tx * hx + ty * hy < 0) continue; }
-        const fwd = q && q.n >= 3 ? q.w / 2 + 2 : 1, off = d.w / 2 + 0.9, px = x + hx * fwd - hy * off, py = y + hy * fwd + hx * off; if (buildingAt(px, py)) continue;
-        const dd = Math.abs(((Math.atan2(hy, hx) - K.a) % Math.PI + Math.PI) % Math.PI);
-        sigArms.push({ k: "signal", pose: WORLD.hang, x0: px, y0: py, col: 0x44474a, x: px, y: py, z: d.z || 0, a: Math.atan2(hy, hx), hx: px + hy * 4.3, hy: py - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1, town: m.id }); const a = sigArms[sigArms.length - 1]; if (a.town) a.box = BUMP.addProp(a); else BUMP.addProp(a);
-      }
+    for (const { x, y, hx, hy, z, c } of WORLD.poles(m)) {
+      const dd = Math.abs(((Math.atan2(hy, hx) - MAP.ctrls[c].a) % Math.PI + Math.PI) % Math.PI), a = { k: "signal", pose: WORLD.hang, x0: x, y0: y, col: 0x44474a, x, y, z, a: Math.atan2(hy, hx), hx: x + hy * 4.3, hy: y - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1, town: m.id };
+      sigArms.push(a); const b = BUMP.addProp(a); if (a.town) a.box = b;
     }
   }
   const hexCache = new Map(); function hex(c) { let v = hexCache.get(c); if (!v) { C.set(c); hexCache.set(c, v = [C.r, C.g, C.b]); } return v; }

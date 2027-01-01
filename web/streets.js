@@ -27,25 +27,38 @@ const STREETS = K => {
     const used = [], names = new Set(), big = m => FAMOUS.some(f => f.every(n => [...m.values()].some(q => q.real.startsWith(n))));
     for (const { x, y, m } of [...at.values()].sort((p, q) => big(q.m) - big(p.m))) { if (m.size < 2) continue; const [a, b] = [...m.values()].sort((p, q) => q.w - p.w); if (Math.abs(a.ux * b.uy - a.uy * b.ux) < 0.4 || used.some(q => Math.hypot(q[0] - x, q[1] - y) < 34)) continue; const spots = [], fame = big(m);
       const t0 = b.uy * a.ux - b.ux * a.uy < 0 ? -1 : 1;      // first pick is the corner with both streets running away from it
-      for (const [s, t] of [[1, t0], [-1, -t0], [1, -t0], [-1, t0]]) { const da = b.w / 2 + 2, db = a.w / 2 + 2, X = x + a.ux * da * s - a.uy * db * t, Y = y + a.uy * da * s + a.ux * db * t; if (clearOfRoads(X, Y, -1.4) && !buildingAt(X, Y) && !inWater(X, Y)) { const f = Math.sign(-b.ux * a.uy + b.uy * a.ux) * t; spots.push([X, Y, [a.ux * s, a.uy * s], [b.ux * f, b.uy * f]]); if (spots.length > (fame ? 1 : 0)) break; } } if (!spots.length) continue;
+      for (const [s, t] of [[1, t0], [-1, -t0], [1, -t0], [-1, t0]]) { const da = b.w / 2 + 2, db = a.w / 2 + 2, X = x + a.ux * da * s - a.uy * db * t, Y = y + a.uy * da * s + a.ux * db * t; if (clearOfRoads(X, Y, -1.4) && !paved(X, Y, 0, 0.2) && !buildingAt(X, Y) && !inWater(X, Y)) { const f = Math.sign(-b.ux * a.uy + b.uy * a.ux) * t; spots.push([X, Y, [a.ux * s, a.uy * s], [b.ux * f, b.uy * f]]); if (spots.length > (fame ? 1 : 0)) break; } } if (!spots.length) continue;
       used.push([x, y]); on.spots.push(...spots); for (const q of [a, b]) names.add(q.nm); const under = query(x - 9, y - 9, x + 9, y + 9, "segs").some(s => Math.max(s.az, s.bz) > 3);
       for (const [i, p] of spots.entries()) { const c = chunkAt(p[0], p[1]); (c.blades = c.blades || []).push({ on, x: p[0], y: p[1], l: [a, b], k: fame ? 1.4 : a.w > 12 ? 1.2 : 1, face: fame ? (i ? a : b) : null, lie: i || under ? null : [p[2], p[3]] }); } }
     arms(m, on, nodes, NK, chunkAt, names); if (!names.size) return; const t = tex(sheet(names, on)); sheets.set(m.id, on);
     t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; const mat = o => new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8, envMapIntensity: 0.45, ...o });
     mats[on.m] = patch(mat({}), { sign: 0.45 }); mats[on.top] = patch(mat({ transparent: true, depthTest: false, depthWrite: false }), { sign: 0.8 }); tw[on.m] = tw[on.top] = [1, 1]; see();
   }
-  // a big one on top of the arm at every light, with the name of the street you're about to cross. render3d.js puts the arms in the same spots
-  function arms(m, on, nodes, NK, chunkAt, names) {
+  // where every stoplight pole stands. one for each way in, past the cross street on your right, arm reaching back over the lanes. render3d.js puts the arms up and arms() under here hangs the names on them.
+  // that spot's only any good when the corner's square. if it's in a road it goes to the closest one that isn't: farther on, farther over, or back on your side of the light if there's nothing over there
+  const stood = new WeakMap(), GAP = 0.5;
+  function poles(m, nodes, NK) {
+    if (stood.has(m)) return stood.get(m); const all = [], bad = [];
+    const ok = (p, x, y) => !paved(x, y, p.z, GAP) && !buildingAt(x, y) && !buildingAt(x + p.hy * 4.3, y - p.hx * 4.3) && !inWater(x, y) && !TRAINS.onLine(x, y, GAP) && !all.some(q => q.x !== undefined && Math.hypot(q.x - x, q.y - y) < 1.5);
     for (const [x, y, c] of m.signals) {
-      const q = nodes.get(NK(x, y)), K = MAP.ctrls[c], dirs = [], cross = [];
+      const q = nodes.get(NK(x, y)), K = MAP.ctrls[c], dirs = [], mid = !!q && q.n >= 3;
       for (const s of query(x, y, x, y, "segs")) { if (s.r.c > 6) continue; for (const [ax, ay, bx, by, z] of [[s.ax, s.ay, s.bx, s.by, s.az], [s.bx, s.by, s.ax, s.ay, s.bz]]) if (ax === x && ay === y) { const l = Math.hypot(bx - ax, by - ay) || 1; dirs.push({ x: (bx - ax) / l, y: (by - ay) / l, w: s.r.w, z: z || 0, n: s.r.n }); } }
-      if (q && q.n >= 3) cross.push(...dirs); else for (const s of query(K.x - 30, K.y - 30, K.x + 30, K.y + 30, "segs")) if (s.r.c >= 2 && s.r.c <= 6 && s.r.c !== 5 && s.r.n !== undefined) { const l = Math.hypot(s.bx - s.ax, s.by - s.ay) || 1; cross.push({ x: (s.bx - s.ax) / l, y: (s.by - s.ay) / l, w: s.r.w, n: s.r.n }); }
       for (const d of dirs) {
-        const hx = -d.x, hy = -d.y; if (d.z > 0.3) continue; if (q && q.n < 3) { const tx = K.x - x, ty = K.y - y; if (Math.hypot(tx, ty) > 2 && tx * hx + ty * hy < 0) continue; }
-        const fwd = q && q.n >= 3 ? q.w / 2 + 2 : 1, off = d.w / 2 + 0.9, px = x + hx * fwd - hy * off, py = y + hy * fwd + hx * off; if (buildingAt(px, py)) continue;
-        const o = cross.filter(e => e.n !== undefined && e.n !== d.n && Math.abs(e.x * d.y - e.y * d.x) > 0.6).sort((a, b) => b.w - a.w)[0]; if (!o) continue; const nm = streetName(MAP.names[o.n], "blade"); if (d.n !== undefined && nm === streetName(MAP.names[d.n], "blade")) continue;
-        names.add(nm); const k = chunkAt(px, py); (k.arms = k.arms || []).push({ on, x: px, y: py, hx, hy, nm });
+        const hx = -d.x, hy = -d.y; if (q && q.n < 3) { const tx = K.x - x, ty = K.y - y; if (Math.hypot(tx, ty) > 2 && tx * hx + ty * hy < 0) continue; }
+        const fwd = mid ? q.w / 2 + 2 : 1, off = d.w / 2 + 0.9, p = { hx, hy, z: d.z, c, d, dirs, mid, at: (f, o) => [x + hx * f - hy * o, y + hy * f + hx * o], fwd, off }, [px, py] = p.at(fwd, off); all.push(p); if (ok(p, px, py)) { p.x = px; p.y = py; } else bad.push(p);
       }
+    }
+    // the good ones have their spots by now, so nobody gets put on top of one
+    for (const p of bad) { let best = null, least = 1e9; const twin = (x, y) => all.some(q => q.x !== undefined && q.hx * p.hx + q.hy * p.hy > 0.9 && Math.hypot(q.x - x, q.y - y) < 4); const go = (f0, f1, o1) => { for (let f = f0; f <= f1; f += 0.5) for (let o = p.off; o <= p.off + o1; o += 0.5) { const k = Math.hypot(f - p.fwd, (o - p.off) * 1.6); if (k >= least) continue; const [x, y] = p.at(f, o); if (ok(p, x, y)) { least = k; best = [x, y]; } } };
+      go(p.fwd, p.fwd + 16, 7); if (!best) go(-p.fwd - 16, p.mid ? -p.fwd : 0, 7); if (!best) go(-34, 34, 12); if (best && twin(...best)) p.extra = 1; else if (best) [p.x, p.y] = best; }      // the last one's for corners with turn lanes all over. it can end up a ways back. right next to one that faces the same way, there's no point
+    const l = all.filter(p => p.x !== undefined); l.none = all.filter(p => p.x === undefined && !p.extra).map(p => p.at(p.fwd, p.off).concat(p.hx, p.hy, p.fwd, p.off).map(v => +v.toFixed(2)).join()); stood.set(m, l); return l;
+  }
+  // a big one on top of the arm at every light, with the name of the street you're about to cross
+  function arms(m, on, nodes, NK, chunkAt, names) {
+    for (const { x, y, hx, hy, c, d, dirs, mid } of poles(m, nodes, NK)) {
+      if (d.z > 0.3) continue; const K = MAP.ctrls[c], cross = mid ? dirs : []; if (!mid) for (const s of query(K.x - 30, K.y - 30, K.x + 30, K.y + 30, "segs")) if (s.r.c >= 2 && s.r.c <= 6 && s.r.c !== 5 && s.r.n !== undefined) { const l = Math.hypot(s.bx - s.ax, s.by - s.ay) || 1; cross.push({ x: (s.bx - s.ax) / l, y: (s.by - s.ay) / l, w: s.r.w, n: s.r.n }); }
+      const o = cross.filter(e => e.n !== undefined && e.n !== d.n && Math.abs(e.x * d.y - e.y * d.x) > 0.6).sort((a, b) => b.w - a.w)[0]; if (!o) continue; const nm = streetName(MAP.names[o.n], "blade"); if (d.n !== undefined && nm === streetName(MAP.names[d.n], "blade")) continue;
+      names.add(nm); const k = chunkAt(x, y); (k.arms = k.arms || []).push({ on, x, y, hx, hy, nm });
     }
   }
   // every name once, as wide as it needs to be, the way the real ones are made: white on green, a thin line around it, and a little st or rd up high
@@ -77,7 +90,7 @@ const STREETS = K => {
     bucket(on.top).quad(P(-1, -1, u0, v0), P(1, -1, u1, v0), P(1, 1, u1, v1), P(-1, 1, u0, v1), [0, 1, 0], [0.7, 0.7, 0.7]);
   }
   function blades(c) {
-    for (const { on, x, y, l, k, face, lie } of c.blades || []) { if (!l.every(q => on.cells.has(q.nm))) continue; const H = 0.56 * k, z0 = 2.7 + 0.25 * k, z1 = z0 + H + 0.07;
+    for (const { on, x, y, l, k, face, lie } of c.blades || []) { if (!l.every(q => on.cells.has(q.nm)) || paved(x, y, 0, 0.1)) continue; const H = 0.56 * k, z0 = 2.7 + 0.25 * k, z1 = z0 + H + 0.07;
       loose("blade", x, y, 0, 0.09, 0.09, z1 + H, () => {
         box(x, 0, y, 0.075, z0 - 0.02, 0.075, 0, "kit", ALU); box(x, z0 - 0.09, y, 0.13, 0.09, 0.13, 0, "kit", ALU); box(x, z0 + H, y, 0.1, 0.07, 0.1, 0, "kit", ALU);
         l.forEach((q, i) => { const d = face || q; plate(on, q.nm, x, y, i ? z0 : z1, d.ux, d.uy, H, [1, -1]); });      // a famous corner turns both names at whoever's coming
@@ -108,5 +121,5 @@ let lowest = 0; function see(low = lowest) { lowest = low; for (const on of shee
     row(60, 20, t => { for (const e of [-1, 1]) { const [x, y] = spot(t, e * (hw + 1.5)); if (!other(x, y, 1)) prop("bench", x, y, 0, e > 0 ? a : a + Math.PI, 0xffffff); } });
     if (r.med) for (const [u, v] of medianRuns(r, s.i)) row(3, 0, (t, k) => { const d = t + d0; if (d < u + 1 || d > v - 1) return; const [x, y] = spot(t, 0); if (k % 6 === 0) tree("palm", x, y, 0.95 + R() * 0.15, [0.25, 0.35, 0.12], 0.2); else tree("bush", x, y, 0.8 + R() * 0.15, k % 6 === 3 ? [0.2, 0.3, 0.09] : PINK[(k % 6) % 3], 0.24); });
   }
-  return { init, away, blades, see, median, walks, plant, MED };
+  return { init, away, poles, blades, see, median, walks, plant, MED };
 };

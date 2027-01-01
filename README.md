@@ -635,6 +635,15 @@ the potholes and cracks don't change how anything drives. the curbs on the big r
 
 where two streets cross, only one gets drawn. two at the same height makes the graphics chip flip between them every frame, and the corner flickers. `beats` in world.js picks who's on top (bigger road first, then the wider street), and `lay` cuts everybody else out around it. bridges are left alone. anything new that's flat and sits at road height should go through `lay` too.
 
+## poles and the road
+
+stoplights, street lights, stop signs, power poles and street name signs get measured off of the street they belong to, and that street doesn't know about the other ones. any corner that isn't square put them in the middle of the road. so ask `paved(x, y, z, pad)` in core.js before you stand something up next to a street. it knows every road, and it doesn't care about one going over or under you.
+
+- a stoplight that's in a road goes to the closest spot that isn't (`poles` in streets.js): farther on, farther over, or your side of the light if there's nothing over there. two facing the same way right next to each other turn into one.
+- a stop sign backs up the smaller street till there's grass next to it (`backUp` in world.js).
+- a town can put a street where boomont already had a pole. those get checked again when the block goes up, and the wires skip it.
+- after moving a road or adding anything on a pole run `node tools/polecheck.js`. it puts up every block in boomont and every town and looks at all of them, a bit over a minute. `plans/out-of-the-road.jpg` is the difference.
+
 ## bends
 
 the map file draws a curve as a few straight pieces. `smooth()` in core.js rounds them off once at load, before heights, curbs, paint, traffic or the big map look at a road, so they all get the same curve. the file itself doesn't change.
@@ -1916,7 +1925,7 @@ ryan drove around town with the camera on and called out what was missing. it's 
 
 the names are in the STREET list at the bottom of web/names.js. real name on the left without the north, south, street or drive, ours on the right. anything not in the list keeps its real name. web/streets.js puts them on the hud, the big map, monica's calls and the green signs on the corners. missions still match roads by their real names, so changing a joke can't break one.
 
-every name is drawn once on one sheet (`sheet()`), as wide as it needs to be, and the console says so if they ever stop fitting. there are three kinds of sign and you never see them all at once. from down low it's a real sized one on a post at the corner (`plate`), and a big one on top of the signal arm with the name of the street you're about to cross (`arms`, same math as the arms in render3d.js, so change both). looking down, an upright sign is just a line, so those hide and a flat one lies along each street instead, always reading left to right (`label`). `see()` swaps them. `plans/street-signs-before-after.jpg` is the difference. a sign over a light has no collision of its own, it falls with the pole (`hang` in world.js). stop and speed limit signs get their words from `letters()` in models.js.
+every name is drawn once on one sheet (`sheet()`), as wide as it needs to be, and the console says so if they ever stop fitting. there are three kinds of sign and you never see them all at once. from down low it's a real sized one on a post at the corner (`plate`), and a big one on top of the signal arm with the name of the street you're about to cross (`arms`. `poles` right above it says where every stoplight stands, and render3d.js puts them up from the same list). looking down, an upright sign is just a line, so those hide and a flat one lies along each street instead, always reading left to right (`label`). `see()` swaps them. `plans/street-signs-before-after.jpg` is the difference. a sign over a light has no collision of its own, it falls with the pole (`hang` in world.js). stop and speed limit signs get their words from `letters()` in models.js.
 
 mlk keeps its real name and gets the good stuff: median with palms and azaleas where it's wide enough, live oaks, globe lamps ("finelamp"), fresh blacktop, brick in the walks, no poles, litter or cones. that's `r.nice` and `r.med` on the road, and the rest of web/streets.js.
 
