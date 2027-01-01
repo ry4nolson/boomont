@@ -290,6 +290,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
 - `picker.js` the guitar player in the median on downleaux: his guitar, how he holds it, his songs and what he says. it comes down after the title's up
+- `namer.js` the guy out front of the hospital who can't quit singing: what he says, his songs and his dancing. it comes down after the title's up
 - `rage.js` road rage: who gets mad at you and what they do about it. it comes down after the title's up
 - `ex.js` the ex: when they call, what a good day and a bad day do, their car, what they say. it comes down after the title's up
 - `santa.js` the dancing guy's santa suit. it only downloads once you're playing
@@ -307,6 +308,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crawdad.js` the crawfish guy and his stand
 - `plaza.js` pretty flat skate plaza, downtown
 - `hydrant.js` hot flash, the giant leopard print fire hydrant downtown
+- `plug.js` the shameless plugs for the real shop: the giant one downtown, two interstate boards, the buttons. loaded after the title
 - `dip.js` where college goes down under mlk: the hole, the walls, the water, and the people who drive into it
 - `range.js` family fun range, the three gun ranges the city put in the parks
 - `shack.js` the shack out by the bayou, the signs, and aaron, who wants you gone
@@ -1178,6 +1180,17 @@ somebody on facebook asked for an ex who's nice to you some days and tries to ki
 
 `node tools/fanscheck.js groove` watches him do all of it, and drives past him to make sure you'd see him. under a minute. picture: `plans/dancing-guy.jpg`.
 
+## the guy who named the hospital
+
+`web/namer.js`. there was a contest to name it, he won, so he stands out front of it, 8 in the morning till 9:30 at night. he asked to bust out in song at random, so he does, every half a minute or so, right in the middle of a sentence if he has to. then he acts like it didn't happen. he said yes to all of it and nobody's name is in here. the jokes are on the place and the bill, never on him, and never on anybody who's hurt.
+
+- `SONGS` is what he sings, two lines each, all ours. write them like a person who can't help it. `TUNES` is the notes, and it's a kazoo kind of sound, not a fake voice. everything goes by `BPM`.
+- `LOOK` is his moves: the step touch, raise the roof, the cabbage patch and finger guns. same numbers as the dancing guy's, but worse on purpose. his arms are late.
+- he quits if the cops are after you, if you're on a job, or if you knock him over.
+- he's nothing new to download. the body, the hair and the clothes are off the make page, the chin's in grow.js and the cap and earring are `flatcap` in fans.js.
+
+`node tools/fanscheck.js namer`, about a minute. picture: `plans/namer.jpg`.
+
 
 ## tempted'ish
 
@@ -1321,6 +1334,18 @@ the tire plant out on i-10 headed to houston, one exit past fraud park. the joke
 - the stacks of tires fall over. the big one doesn't.
 
 ![the badmonth plant](plans/badmonth.jpg)
+
+## shameless plugs
+
+`web/plug.js`. ryan opened a real shop, https://shop.boomont.com, and wanted it in the game. his words: "shameless plugs". so there's a giant orange one, the kind on an extension cord, laying next to a giant outlet on no parkin' street downtown. the spot, the jokes and the lines are ours.
+
+- stop next to it and there's a button that opens the shop in a new tab. it's also on the title and in the menu.
+- two of the message boards over the interstate are ads. `ADS` says which ones and what's on them, 16 letters a line at most. corky doesn't post about those two.
+- get wasted or busted and there's a line about it the first time, then every third time. `LINES`.
+- nothing in the game costs real money, and nobody has to look at any of it to play.
+- no pictures, it's all shapes, and it comes down after the title so nobody waits on it.
+
+`node tools/plugcheck.js` checks the links, the button, the boards and that it all falls over. about 20 seconds. picture: `plans/plug.jpg`.
 
 ## hot flash
 
