@@ -80,7 +80,7 @@ const CROP = (() => {
       for (const [a, b] of edge) { if ([a, b].some(v => v.arm > 0.3 && by(v) > whose(v.p).end - 0.03)) continue; const c = under(a), d = under(b), q = v => ({ ...v, p: v.p.slice(), u: a.u, k: a.k }); shirt.push({ v: [a, b, q(d)], c: 1 }, { v: [a, q(d), q(c)], c: 1 }); }
     }
     if (bare) {
-      const N = 40, man = P.sex === "male" || /gym|dad|polo/.test(P.name), lean = { gym: 1, tee: 0.6, long: 0.5, tank: 0.6, shorts: 0.75, track: 0.15 }[P.name] || 0, bump = (d, w) => Math.exp(-((d / w) ** 2)), pant = v => dye ? !v.k[0] : v.k[0] === 2;
+      const N = 40, man = P.sex === "male" || /gym|dad|polo/.test(P.name), lean = { gym: 1, oldtee: 0.6, oldlong: 0.5, tank: 0.6, oldshorts: 0.75, oldtrack: 0.15 }[P.name] || 0, bump = (d, w) => Math.exp(-((d / w) ** 2)), pant = v => dye ? !v.k[0] : v.k[0] === 2;
       edge = []; const inn = [], out = []; slice(shirt, v => v.arm > 0.45 ? -0.01 : hem - v.p[1], inn, out); shirt = inn; let low = 9; for (const t of out) for (const v of t.v) low = Math.min(low, v.p[1]);
       // a hem: a dark line a finger up from the bottom, and an inside to it, so it isn't a piece of paper
       { const lip = edge, zs = lip.map(q => q[0].p[2]), back = (Math.min(...zs) + Math.max(...zs)) / 2; for (const y of [0.0135, 0.0165]) { const a = [], b = []; edge = []; slice(shirt, v => v.arm > 0.45 ? -0.01 : hem + y - v.p[1], a, b); if (y < 0.014) for (const [p, q] of edge) p.t = q.t = 0.7; shirt = a.concat(b); }
@@ -129,7 +129,7 @@ const CROP = (() => {
       // ---- the top of the pants. the waistband, then down to the legs and a little over them
       { const M = 72, lum = c => c.slice(0, 3).reduce((a, v) => a + (v / 255) ** 2.2, 0), got = legs.map(t => look(...[0, 1].map(e => (t.v[0].u[e] + t.v[1].u[e] + t.v[2].u[e]) / 3))).filter(c => !dye || c[3] > 130 && c[3] < 180), m = got.length ? [0, 1, 2].map(e => got.map(c => c[e]).sort((a, b) => a - b)[Math.floor(got.length * 0.68)]) : [175, 178, 186], box = dye ? null : [0, 1].map(e => [Math.min(...legs.flatMap(t => t.v.map(v => v.u[e]))) - 0.01, Math.max(...legs.flatMap(t => t.v.map(v => v.u[e]))) + 0.01]), G = spot(P, m, dye ? a => a > 135 && a < 172 : (a, u, v) => u > box[0][0] && u < box[0][1] && v > box[1][0] && v < box[1][1]), same = clamp(lum(m) / (lum(look(...G.at)) || 1), 0.4, 1.9), k = dye ? [0, 0, 0, 0] : [2, 0, 0, 0];
         use(legs.map(t => t.v.map(v => v.p))); const L = ring(cutAt - 0.003, M); L.r = L.r.map((v, i) => [-2, -1, 0, 1, 2].map(d => L.r[(i + d + M) % M]).sort((a, b) => a - b)[2]); for (let q = 0; q < 2; q++) L.r = L.r.map((v, i) => Math.max(v, 0.5 * v + 0.25 * (L.r[(i + 1) % M] + L.r[(i + M - 1) % M]))); use(all);
-        const stretch = /gym|track/.test(P.name), band = stretch ? 0.036 : 0.038, end = cutAt - 0.01, hold = (y, a) => { const [r, cz] = tum(Math.max(y, line - 0.012), a), t = ss(line - (line - cutAt < 0.09 ? band * 0.8 : 0.012), Math.min(cutAt + 0.008, line - band - 0.012), y), [x0, z0] = [Math.sin(a) * (r + 0.0045), cz + Math.cos(a) * (r + 0.0045)], b = lerpy(L.r, a) + 0.0022, [x1, z1] = [Math.sin(a) * b, L.cz + Math.cos(a) * b]; return [lerp(x0, x1, t), y, lerp(z0, z1, t)]; };
+        const stretch = /gym|track$/.test(P.name), band = stretch ? 0.036 : 0.038, end = cutAt - 0.01, hold = (y, a) => { const [r, cz] = tum(Math.max(y, line - 0.012), a), t = ss(line - (line - cutAt < 0.09 ? band * 0.8 : 0.012), Math.min(cutAt + 0.008, line - band - 0.012), y), [x0, z0] = [Math.sin(a) * (r + 0.0045), cz + Math.cos(a) * (r + 0.0045)], b = lerpy(L.r, a) + 0.0022, [x1, z1] = [Math.sin(a) * b, L.cz + Math.cos(a) * b]; return [lerp(x0, x1, t), y, lerp(z0, z1, t)]; };
         const at = (y, a, off, t) => { const p = hold(y, a), v = paint({ p: [p[0] + Math.sin(a) * off, p[1], p[2] + Math.cos(a) * off], n: [Math.sin(a), 0, Math.cos(a)], w: {}, arm: 0 }, G, k); v.t = t * same; return v; }, new_ = [];
         const A = Array.from({ length: M }, (_, i) => i / M * TAU), rows = [[line - 0.004, -0.0065, 0.5], [line, -0.002, 0.9], [line - 0.0012, 0.001, 1.08], [line - 0.004, 0.0014, 1], [line - band + 0.004, 0.0014, 0.97], [line - band, 0.0004, 0.62], [line - band - 0.003, 0, 0.9]]; for (let y = line - band - 0.014; y > end + 0.012; y -= 0.014) rows.push([y, 0, 1]); rows.push([end + 0.0045, 0, 1], [end, 0, 0.93]);
         const net = rows.map(([y, o, t]) => { const c = A.map((a, i) => { const pull = stretch && y > line - band - 0.02 ? i & 1 ? 1 : -1 : 0; return at(y, a, o + pull * 0.0009, t * (1 + pull * 0.07)); }); bend(c, 1 - ss(line - 0.05, cutAt, y)); c.push(c[0]); return c; }); sheet(net, new_);
@@ -170,7 +170,7 @@ const CROP = (() => {
 
     yield;
     // where the collar was it's all crumbs, so lay a clean strip of neck over it, all the way around. a wide neck like these two's comes out clean already, and the strip only makes lumps. she needs it in front, though
-    if (tank && P.name !== "shorts") {
+    if (tank && P.name !== "oldshorts") {
       const N = 36, M = 8, cz = J(4)[2], top = Array(N).fill(-9), l = skin.concat(rest).filter(t => t.v.every(v => v.arm < 0.3 && !v.k[0] && v.k[2] < 60 && v.p[1] > nape - 0.24 && v.p[1] < nape + 0.09 && Math.hypot(v.p[0], v.p[2] - cz) < wideS * 1.1)).map(t => t.v.map(v => v.p));
       for (const t of T) if (t.c) for (const v of t.v) { const d = Math.hypot(v.p[0], v.p[2] - cz); if (d < wideS * 0.62 && v.p[1] > nape - 0.2) { const i = Math.floor((Math.atan2(v.p[0], v.p[2] - cz) / TAU + 1) % 1 * N) % N; top[i] = Math.max(top[i], v.p[1]); } }
       let y = top.map((v, i) => { for (let k = 0; v < -1 && k < N / 2; k++) v = Math.max(top[(i + k) % N], top[(i + N - k) % N]); return v; }); for (let k = 0; k < 3; k++) y = y.map((v, i) => 0.5 * v + 0.25 * (y[(i + 1) % N] + y[(i + N - 1) % N]));
@@ -180,7 +180,7 @@ const CROP = (() => {
       const calm = r => r.map((v, i) => [-2, -1, 0, 1, 2].map(d => r[(i + d + N) % N]).sort((a, b) => a - b)[2]); R = R.map(calm); const raw = R;
       for (let k = 0; k < 4; k++) R = R.map((r, j) => j && j < M ? r.map((v, i) => 0.4 * v + 0.15 * (r[(i + 1) % N] + r[(i + N - 1) % N] + R[j - 1][i] + R[j + 1][i])) : r); R = R.map((r, j) => r.map((v, i) => Math.max(v, raw[j][i])));
       yield; const near = V.filter(v => v.arm < 0.1 && !v.k[0] && v.p[1] > nape - 0.2 && v.p[1] < nape + 0.1), g = R.map((r, j) => r.map((v, i) => { const a = i / N * TAU, edge_ = past({ p: [Math.sin(a) * v, y[i] + 0.034 - 0.06 * j / M, cz + Math.cos(a) * v], arm: 0 }), m = v + 0.0025 * Math.sin((0.12 + 0.76 * j / M) * Math.PI) - 0.03 * (1 - ss(-0.012, 0.006, edge_)), p = [Math.sin(a) * m, y[i] + 0.034 - 0.06 * j / M, cz + Math.cos(a) * m]; let d = 9, w = null; for (const q of near) { const e = Math.hypot(q.p[0] - p[0], q.p[1] - p[1], q.p[2] - p[2]); if (e < d) { d = e; w = q.w; } } return paint({ p, n: [Math.sin(a), 0.3, Math.cos(a)], w: w || { 4: 1 }, arm: 0 }); }));
-      for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = g[j][i], b = g[j][(i + 1) % N], c = g[j + 1][i], d = g[j + 1][(i + 1) % N]; if ([a, b, c, d].every(v => past(v) < -0.008) || P.name === "track" && Math.cos((i + 0.5) / N * TAU) < 0.75) continue; skin.push({ v: [a, c, b], soft: 1 }, { v: [b, c, d], soft: 1 }); }
+      for (let j = 0; j < M; j++) for (let i = 0; i < N; i++) { const a = g[j][i], b = g[j][(i + 1) % N], c = g[j + 1][i], d = g[j + 1][(i + 1) % N]; if ([a, b, c, d].every(v => past(v) < -0.008) || P.name === "oldtrack" && Math.cos((i + 0.5) / N * TAU) < 0.75) continue; skin.push({ v: [a, c, b], soft: 1 }, { v: [b, c, d], soft: 1 }); }
     }
 
     yield;
@@ -194,9 +194,11 @@ const CROP = (() => {
     const at = (n, a, s, norm) => g.setAttribute(n, new THREE.BufferAttribute(a, s, norm)); at("position", p, 3); at("grp", G, 1); at("gk", K, 4); at("normal", N, 4, true); at("uv", U, 2, true); at("skI", I, 4); at("skW", W, 4, true); g.setIndex(ix); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); return g;
   }
   // it's a few hundred ms of sewing. for you, that's all at once. for somebody in town it's a piece at a time, a frame each, and they don't show up till it's done (guests.js)
-  const jobs = new Map(), id = l => l.who + l.top; function work(l) { const k = id(l), P = FOLK.find(l.who); let j = jobs.get(k); if (!j) jobs.set(k, j = sew(P, l.top)); const q = j.next(); if (!q.done) return false; made.set(k, FOLK.like(P, q.value)); jobs.delete(k); return true; }
+  const jobs = new Map(), id = l => l.who + l.top; function work(l) { const k = id(l), P = FOLK.find(l.who); let j = jobs.get(k); if (!j) jobs.set(k, j = sew(P, l.top)); const q = j.next(); if (!q.done) return false; const m = FOLK.like(P, q.value); m.cutOf = P; made.set(k, m); jobs.delete(k); return true; }
   const plain = l => !l.top || !LOOKS.fits(l, "top", l.top), ready = l => plain(l) || made.has(id(l)) || work(l);
   // people.js, for which pile somebody goes in. null is the body they came with
   function body(p, P) { const l = p.mk; if (!l || plain(l) || P.name !== l.who) return null; while (!ready(l)); return made.get(id(l)); }
-  return { body, ready };
+  // the body it was cut out of is going away (people.js)
+  function drop(P) { for (const [k, m] of made) if (m.cutOf === P) { made.delete(k); FOLK.toss(m); } for (const k of jobs.keys()) if (k.startsWith(P.name)) jobs.delete(k); }
+  return { body, ready, drop };
 })();

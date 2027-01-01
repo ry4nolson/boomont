@@ -5,12 +5,11 @@
 const PARTS = (() => {
   const Q = 12000, made = new Map(), BRIM = { "ball cap": 0.032, "hard hat": 0.032, "cowboy hat": 0.05, beanie: 0.032 };
   const body = n => LOOKS.named(n), size = b => Array.isArray(b.head[2]) ? b.head[2] : [b.head[2], b.head[2], b.head[2]];
-  // a piece of somebody. ok says which corners come along
-  function cut(n, far, ok) {
-    const P = FOLK.find(n); if (!P) return null; const A = P.m[far].geometry.attributes, X = P.m[far].geometry.index.array, [ey, ez, k] = body(n).head, p = A.position.array, u = A.uv.array, N = A.normal.array, at = new Map(), pos = [], nor = [], uv = [], ix = [];
-    const yes = i => ok(A.grp.array[i], u[i * 2] / 65535, u[i * 2 + 1] / 65535, p[i * 3 + 1] / Q - ey > -0.3);
-    for (let t = 0; t < X.length; t += 3) { if (!yes(X[t]) || !yes(X[t + 1]) || !yes(X[t + 2])) continue; for (let e = 0; e < 3; e++) { const i = X[t + e]; if (!at.has(i)) { at.set(i, at.size); const v = [p[i * 3] / Q / k, (p[i * 3 + 1] / Q - ey) / k, (p[i * 3 + 2] / Q - ez) / k]; pos.push(...v); nor.push(N[i * 4] / 127, N[i * 4 + 1] / 127, N[i * 4 + 2] / 127); uv.push(u[i * 2] / 65535, u[i * 2 + 1] / 65535); } ix.push(at.get(i)); } }
-    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute("normal", new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return [g, P.m[far].material.map];
+  // those three, off the old bodies (they used to be in town all the time, so this cut them off right here). they're in people.json now, hats, close and far. own is the part that isn't the color you picked
+  const EYE = { "ball cap": [1.607, 0.134, 0.97], "hard hat": [1.682, 0.145, 1], square: [1.671, 0.133, 0.96] };
+  function cut(n, far) {
+    const d = FOLK.data && FOLK.data.hats && FOLK.data.hats[n]; if (!d) return null; const l = d[far], un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, p = new Int16Array(un(l.pos)), own = new Uint8Array(un(l.own)), [ey, ez, k] = EYE[n], c = [], at = [0, ey, ez];
+    const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(p, (v, i) => (v / Q - at[i % 3]) / k), 3)); g.setAttribute("normal", new THREE.BufferAttribute(Float32Array.from(new Int8Array(un(l.nor)), v => v / 127), 3)); for (const o of own) c.push(...(n === "square" ? BLACK : n === "ball cap" && o ? [0.78, 0.74, 0.64, 0] : DYE)); g.setAttribute("color", new THREE.Float32BufferAttribute(c, 4)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(un(l.idx)), 1)); return [g];
   }
   // ---------------------------------------------------------------- the built ones. flat colors: [r, g, b, 1] takes your hat's color, 0 keeps its own
   const DYE = [1, 1, 1, 1], BLACK = [0.012, 0.012, 0.014, 0];
@@ -38,8 +37,7 @@ const PARTS = (() => {
   // ---------------------------------------------------------------- one pile for each part, close and far
   function get(kind, n, hat, far, who = "") {
     const hair = GROW.has(n); if (!hair) who = ""; const key = kind + n + who + (hat || "") + far; let m = made.get(key); if (m !== undefined) return m; let q = null; if (hair) q = GROW.grow(who, n, far, hat);
-    else { const own = n === "ball cap" ? ["overall", (g, u, v, up) => g === 4 || up && !g && u > 0.79 && v > 0.94] : n === "hard hat" ? ["plant", (g, u, v, up) => up && !g && u > 0.79 && v > 0.94] : n === "square" ? ["stripes", (g, u, v, up) => up && !g && u > 0.86 && v > 0.94] : null;
-      if (own) { q = cut(own[0], far, own[1]); if (q) { const g = q[0], N = g.attributes.position.count, c = new Float32Array(N * 4), U = g.attributes.uv.array; for (let i = 0; i < N; i++) c.set(n === "square" ? BLACK : n === "ball cap" && U[i * 2] > 0.79 ? [0.78, 0.74, 0.64, 0] : DYE, i * 4); g.setAttribute("color", new THREE.BufferAttribute(c, 4)); } } else { const s = shop(); BUILT[n](s); q = [s.done()]; } }
+    else if (EYE[n]) q = cut(n, far); else { const s = shop(); BUILT[n](s); q = [s.done()]; }
     if (!q || !q[0].attributes.position.count) { if (q) made.set(key, null); return null; }
     const mat = patch(hair ? new THREE.MeshStandardMaterial({ map: q[1], roughness: 0.95, alphaTest: 0.2, alphaToCoverage: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === "eyes" ? 0.3 : 0.85, side: THREE.DoubleSide }), { part: hair ? 1 : 2 }), was = mat.onBeforeCompile;
     mat.onBeforeCompile = (sh, r) => { was(sh, r); if (hair) return LOCKS.shine(sh); sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 iTint; varying vec3 vTn;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvTn = mix(vec3(1.), iTint, color.a);"); sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vTn;").replace("#include <color_fragment>", "diffuseColor.rgb *= vColor.rgb;\ndiffuseColor.rgb *= vTn; diffuseColor.a = 1.;"); };

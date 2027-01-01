@@ -21,7 +21,7 @@ window.GRANS = (() => {
 
   // ---------------------------------------------------------------- the three of them
   const I = (l, n) => l.findIndex(q => q.n === n), old = o => LOOKS.read(LOOKS.code({ ...LOOKS.read(LOOKS.START), body: I(LOOKS.BODY, o.b), skin: o.skin, hair: I(LOOKS.HAIR, o.hair), dye: o.dye, eyes: o.eyes, shirt: o.shirt, pants: o.pants, build: o.build, tall: o.tall }));
-  const WHO = [old({ b: "skirt", skin: 2, hair: "what they came with", dye: 10, eyes: 0, shirt: 10, pants: 11, build: 0, tall: 1 }), old({ b: "sunday", skin: 7, hair: "bun", dye: 9, eyes: 2, shirt: 14, pants: 14, build: 4, tall: 1 }), old({ b: "track", skin: 1, hair: "curls", dye: 10, eyes: 1, shirt: 15, pants: 2, build: 2, tall: 1 })];
+  const WHO = [old({ b: "skirt", skin: 2, hair: "what they came with", dye: 10, eyes: 0, shirt: 10, pants: 11, build: 0, tall: 1 }), old({ b: "oldsunday", skin: 7, hair: "bun", dye: 9, eyes: 2, shirt: 14, pants: 14, build: 4, tall: 1 }), old({ b: "oldtrack", skin: 1, hair: "curls", dye: 10, eyes: 1, shirt: 15, pants: 2, build: 2, tall: 1 })];
   const t0 = () => U.uT.value, hands = (p, a, K, w) => BALLIN.pose(p, a, K, p.off || p.down ? null : w);
   const BEND = {
     ring: (p, a, set, aim, K) => hands(p, a, K, { q: 10, R: { p: [-0.07, 1.26 + Math.max(0, Math.sin(t0() * 9)) * 0.02, 0.5], n: [0, -1, 0], f: [0, 0.05, 1], q: 12, curl: 0.7 } }),

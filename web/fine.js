@@ -29,6 +29,7 @@ const FINE = (() => {
     const o = new THREE.BufferGeometry(); for (const k in src) o.setAttribute(k, new THREE.BufferAttribute(new src[k][1](V[k]), src[k][0], k === "normal" || k === "uv" || k === "skW")); o.setIndex(new THREE.BufferAttribute(n > 65535 ? new Uint32Array(X) : new Uint16Array(X), 1)); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); return o;
   }
   // m is what they'd be wearing otherwise, their own body or one crop.js sewed. it holds on to a couple and lets the oldest one go
-  function body(P, m) { let f = made.get(m); if (f) { made.delete(m); made.set(m, f); return f; } LOOKS.sort(P); const g = cut(m.geometry); if (P.dye) LOOKS.sort(P, { geometry: g }); f = FOLK.like(P, g); made.set(m, f); for (const [k, v] of made) { if (made.size <= KEEP) break; made.delete(k); FOLK.toss(v); } FOLK.sharp(P); return f; }
-  return { body, cut };
+  function body(P, m) { let f = made.get(m); if (f) { made.delete(m); made.set(m, f); return f; } LOOKS.sort(P); const g = cut(m.geometry); if (P.dye) LOOKS.sort(P, { geometry: g }); f = FOLK.like(P, g); f.cutOf = P; made.set(m, f); for (const [k, v] of made) { if (made.size <= KEEP) break; made.delete(k); FOLK.toss(v); } FOLK.sharp(P); return f; }
+  const drop = P => { for (const [k, v] of made) if (v.cutOf === P) { made.delete(k); FOLK.toss(v); } };
+  return { body, cut, drop };
 })();

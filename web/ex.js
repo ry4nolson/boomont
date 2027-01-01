@@ -11,7 +11,7 @@ window.EX = (() => {
   const ASK = 18, LONG = 300, NICE = 0.45, MEAN = 0.4;      // how long they stay on the line, how far a drive has to be before it's worth taking over, and the odds. whatever's left is "who is this?"
   // two of them, and you get the one that goes with who you're playing as: a woman if you're a guy, a guy if you're a woman. dressed for snow either way. change these, or put in any sixteen letters off the character page
   const cold = o => LOOKS.read(LOOKS.code({ ...LOOKS.read(LOOKS.START), race: 1, skin: 1, dye: 5, eyes: 3, hat: 4, hatc: 3, shirt: 13, pants: 0, ...o })), cut = n => LOOKS.HAIR.findIndex(h => h.n === n);
-  const HIM = cold({ body: LOOKS.BODY.findIndex(b => b.n === "long"), hair: cut("mullet"), face: 3, build: 5, tall: 3 }), HER = cold({ body: LOOKS.BODY.findIndex(b => b.n === "track"), hair: cut("long"), dye: 7, face: 0 });
+  const HIM = cold({ body: LOOKS.BODY.findIndex(b => b.n === "oldlong"), hair: cut("mullet"), face: 3, build: 5, tall: 3 }), HER = cold({ body: LOOKS.BODY.findIndex(b => b.n === "oldtrack"), hair: cut("long"), dye: 7, face: 0 });
   const HERS = new Set(["sara", "jessica", "mary", "monica", "madi"]);      // the crew who are women. the townspeople and the one you made already say
   const woman = () => { const n = SAVE.me, o = PICK.look(n), b = LOOKS.BODY.find(b => b.n === n); return o ? LOOKS.wearing(o).sex === "f" : b ? b.sex === "f" : HERS.has(n); }, look = () => woman() ? HIM : HER;
   const nose = () => CREW.no() ? "" : "powder";      // what's under their nose. not in front of spade

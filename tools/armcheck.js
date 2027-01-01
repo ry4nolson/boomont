@@ -20,7 +20,7 @@ async function run() {
     } catch (e) { say(type, false, e.message); }
   }
   // everybody you can be has arms that go with what they've got on
-  for (let i = 0; i < 100 && !CREW.done; i++) { __k.step(1); await new Promise(r => setTimeout(r, 50)); } const who = [...CREW.list.filter(f => !f.town).map(f => f.name), "", "overall", "skirt", "plant", "track", "suit", "shorts", "sunday"], no = who.filter(n => !COCKPIT.ARMS[n]); say("everybody has a line in ARMS", !no.length, no.join(", "));
+  for (let i = 0; i < 100 && !CREW.done; i++) { __k.step(1); await new Promise(r => setTimeout(r, 50)); } const who = [...CREW.list.filter(f => !f.town).map(f => f.name), "", "overall", "stripes", "skirt", "plant", "track", "suit", "shorts", "sunday"], no = who.filter(n => !COCKPIT.ARMS[n]); say("everybody has a line in ARMS", !no.length, no.join(", "));
   return out;
 }
 (async () => {

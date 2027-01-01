@@ -1,5 +1,5 @@
 # spade. python3 spade.py     needs numpy, scipy and pillow
-# he starts out as "tee" from people.json (makehuman, cc0), who's grown. so: smaller, a rounder face, no stubble, a mop of hair, a baggy hoodie with a spade on it,
+# he starts out as the old "tee", crew/oldtee.json (makehuman, cc0), who's grown. so: smaller, a rounder face, no stubble, a mop of hair, a baggy hoodie with a spade on it,
 # basketball shorts and headphones. nobody real, nothing here came from a picture. rebake people.json and this has to run again.
 import base64, json, os, numpy as np
 from PIL import Image
@@ -98,7 +98,7 @@ def paint(T, L0, tris):
 def normals(P, F, w): S = np.zeros((w.max() + 1, 3)); n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); [np.add.at(S, w[F[:, i]], n) for i in range(3)]; return norm(S)[w]
 def weld(P): w = np.unique(np.round(P * 6000).astype(int), axis=0, return_inverse=True)[1]; return w.ravel()
 
-p = next(q for q in json.load(open(f"{WEB}/people.json"))["people"] if q["name"] == "tee"); T = np.asarray(Image.open(f"{WEB}/p/people-tee.webp").convert("RGB")).astype(float); J = np.array(p["J"]).reshape(-1, 3); lods = [unpack(l) for l in p["lod"]]; pic = None
+p = json.load(open(f"{WEB}/crew/oldtee.json")); T = np.asarray(Image.open(f"{WEB}/crew/oldtee.webp").convert("RGB")).astype(float); J = np.array(p["J"]).reshape(-1, 3); lods = [unpack(l) for l in p["lod"]]; pic = None
 for far, (l, m) in enumerate(zip(p["lod"], lods)):
     P, N, was, more, gone = fit(m, J, far); F = m["idx"][~gone]
     if not far: k = dict(m, idx=F, pos=np.c_[np.round(P * 12000), np.where(m["pos"][:, 3] == 5, 5, 0)]); pic = paint(T, k, F)

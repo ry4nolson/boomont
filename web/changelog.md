@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## january 1, 2027
 
 - the grandmas' doorbell has buttons now. go see it puts you right out front from the start, no thanks and they leave you alone till tomorrow.
+- ten of the people walking around town got replaced with better looking ones. real hands, real faces, shoes that look like shoes. anybody you made still looks just how you made them.
 
 ## december 31, 2026
 
