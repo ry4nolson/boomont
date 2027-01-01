@@ -514,7 +514,7 @@ the shop loads the same files the game does, the list is `NEEDS`. if a car or so
 
 the other half of it is shaders. the graphics chip has to put a program together for every kind of material, a phone can freeze for a good while on a big one, and three.js doesn't ask till the first time something's on screen. so the first dog, the first open car door and the first painted sign each used to stop the game, mostly while you were pulling out. `warmUp` in render3d.js asks for everything in the scene while the loading screen's up, and `warm` keeps asking for whatever's new after that, a couple at a time. if you make a material that won't be on anything till later, hand it to `R3.soon(mat, true)` when you make it (dogs.js does). leave off the `true` if it's not a pile.
 
-`?first` on the end of the address records it on a real phone: play like normal for 30 seconds and it lists the longest frames, how much of each was our code, and how many shaders, pictures and shapes showed up in it. copy it and paste it to whoever's fixing it. it's `web/first.js`, and nobody downloads it unless they ask.
+`play.boomont.com/first` records it on a real phone: play like normal for 30 seconds and it lists the longest frames, how much of each was our code, and the name of the code that was running (chrome only, `?first` is the same without the names). copy it and paste it to whoever's fixing it. it's `web/first.js`, and nobody downloads it unless they ask.
 
 the game also doesn't judge your phone for the first 3 seconds (`began` in main.js), and the small background stuff (`some` in things.js) takes smaller bites once you're playing.
 

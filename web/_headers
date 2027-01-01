@@ -21,3 +21,9 @@
 /localart
   X-Robots-Tag: noindex
   Referrer-Policy: no-referrer
+
+# the one that times the first 30 seconds (first.js). this lets it ask the browser what code was running
+/first
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+  Document-Policy: js-profiling
+  X-Robots-Tag: noindex
