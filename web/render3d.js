@@ -14,7 +14,7 @@ const R3 = (() => {
   // what we don't make the chip do (README, "staying fast"). ?stress=chip flips these to see what each one's worth, nothing else touches them
   // depth: three.js copies out how far away every pixel is, every frame. only contact shadows ever look at it. thin: the shadow picture in 16 bits, a dot's still 1 cm deep
   // edges: smooth them out of the finished picture and not with msaa. on for powervr phones, ?edges turns it on anywhere and ?edges=off turns it off
-  const cheap = /[?&]edges=off\b/.test(location.search) ? false : FIT.power || /[?&]edges\b/.test(location.search), thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !cheap, edges: cheap, calm: true, owe: 3, again: 0, last: 0, brakes: FIT.small < 2 };      // brakes: red on the street behind a car in broad daylight. you can barely see it, and it's the only thing that keeps the light map going all day, so old ipads skip it
+  const cheap = /[?&]edges=off\b/.test(location.search) ? false : FIT.power || FIT.tiny || /[?&]edges\b/.test(location.search), thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !cheap, edges: cheap, calm: true, owe: 3, again: 0, last: 0, brakes: FIT.small < 2 };      // brakes: red on the street behind a car in broad daylight. you can barely see it, and it's the only thing that keeps the light map going all day, so old ipads skip it
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day
@@ -395,6 +395,9 @@ const R3 = (() => {
   // three.js takes the big one, then the sharp one next to it, in one go
   function twoUp(sh) {
     const all = sh.updateMatrices, big = sh.camera; let sharp = 0;
+    // three.js thinks the chip can't take a shadow picture over 1024 or 512 when the game's saving room (BIG in fit.js), so it drew them small in the corner of this one and they came out in the wrong place.
+    // it checks the size times this, so this keeps it under
+    sh._frameExtents.set(1 / 64, 1 / 64);
     sh.updateMatrices = (l, vp) => { sharp = vp; sh.camera = big; if (!vp) return all.call(sh, l); nearby(); sunN.shadow.updateMatrices(sunN); sh.camera = sunN.shadow.camera; };
     sh.getFrustum = () => (sharp ? sunN.shadow : sh)._frustum; sh.done = () => { sh.camera = big; }; sh.getViewportCount = () => (U.uNighK.value ? 2 : 1);
   }
