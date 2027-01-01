@@ -208,11 +208,11 @@ one file that never showed up used to leave you on the black screen forever, wit
 
 `node tools/loadcheck.js` breaks it all of those ways, about two minutes.
 
-**the art on it.** seven scenes in `web/art/`, one at a time, drifting in and out with a little tilt. each comes in three shapes: `wide` for a phone on its side, `full` for a computer, `tall` for a phone held up. `ART` in index.html runs it, right after `LOAD`. it asks for one picture at a time and tells the browser everything else goes first. if one takes over 2.5 seconds to get here, or you've got data saver on, that's the last one. so slow internet gets one picture and not seven.
+**the art on it.** seven scenes in `web/art/`, one at a time, drifting in and out with a little tilt. each comes in three shapes: `wide` for a phone on its side, `full` for a computer, `tall` for a phone held up. the pictures were drawn wide, so tools/art.py paints more sky over the tall ones and puts the name up there. `ART` in index.html runs it, right after `LOAD`. it asks for one picture at a time and tells the browser everything else goes first. if one takes over 2.5 seconds to get here, or you've got data saver on, that's the last one. so slow internet gets one picture and not seven.
 
 - swap one: put the new png in a folder with the others under the same name and run `python3 tools/art.py folder`. it cuts all three shapes. the full size ones aren't in the repo.
-- add one: a line in `SCENES` in tools/art.py and its name in `ALL` in `ART`. put it in `LOW` too if it's too wide to fit on a phone held up.
-- `node tools/artcheck.js` looks for bare corners on eight sizes of screen, about half a minute.
+- add one: a line in `SCENES` in tools/art.py and its name in `ALL` in `ART`. if somebody's head is right up against the top, put it in `HEADS` too, and clouds or smoke that run off the top go in `CUT`.
+- `node tools/artcheck.js` looks for bare corners on ten sizes of screen, about half a minute.
 
 **half a screen.** the picture goes by the size of the box it sits in (`#gl`), not by `innerWidth`. turn an iphone, or open the game in an app that slides it up, and the page can say "resize" while the numbers are still the old ones, with nothing after that to fix it. `node tools/turncheck.js` turns a phone with late numbers, about 20 seconds.
 
