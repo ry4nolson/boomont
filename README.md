@@ -147,6 +147,18 @@ the install button is on the title screen (phones only, till you've opened it on
 
 `node tools/installcheck.js` pretends to be all of those phones. about a minute.
 
+## on a handheld
+
+for the powkiddy x55, and maybe other little linux ones with the same chip (rk3566). they don't have a browser, so the game brings its own. it's made for rocknix, and not tried on anything else.
+
+`tools/handheld/pack.sh <out folder>` makes `boomont-handheld.zip`. unzip it, and put `boomont.sh` and the `boomont` folder in `ports` on the games card. the whole game's in there, so it plays with no wifi.
+
+- `main.js` is the program: a window, the game's files, and a log. hold select and start for two seconds to get out.
+- `boomont.sh` starts it. there's a few ways to get to the graphics chip and no telling which one works, so it tries them in order, skips any where the cpu ends up doing the drawing, and remembers the winner.
+- `log.txt` ends up next to the game. it says which chip it found, the frame rate every so often, and how much memory's left.
+- the game gets opened with `?tiny`, which you can also try in any browser. it's `tinyPaint` in shaders.js (sun, one shadow, street lights and that's it), five lower graphics levels, less traffic, and straight down to start.
+- updating it is making the zip again.
+
 ## moving a save to another device
 
 "move your save" in the pause menu, and "already got a save?" on the title when there's nothing saved yet. one device makes a six letter code, you type it on the other. `web/move.js` is the screen, `Saves` in `server/room.js` is the shelf it sits on.
@@ -196,11 +208,11 @@ one file that never showed up used to leave you on the black screen forever, wit
 
 `node tools/loadcheck.js` breaks it all of those ways, about two minutes.
 
-**the art on it.** seven scenes in `web/art/`, one at a time, drifting in and out with a little tilt. each comes in three shapes: `wide` for a phone on its side, `full` for a computer, `tall` for a phone held up. `ART` in index.html runs it, right after `LOAD`. it asks for one picture at a time and tells the browser everything else goes first. if one takes over 2.5 seconds to get here, or you've got data saver on, that's the last one. so slow internet gets one picture and not seven.
+**the art on it.** seven scenes in `web/art/`, one at a time, drifting in and out with a little tilt. each comes in three shapes: `wide` for a phone on its side, `full` for a computer, `tall` for a phone held up. the pictures were drawn wide, so tools/art.py paints more sky over the tall ones and puts the name up there. `ART` in index.html runs it, right after `LOAD`. it asks for one picture at a time and tells the browser everything else goes first. if one takes over 2.5 seconds to get here, or you've got data saver on, that's the last one. so slow internet gets one picture and not seven.
 
 - swap one: put the new png in a folder with the others under the same name and run `python3 tools/art.py folder`. it cuts all three shapes. the full size ones aren't in the repo.
-- add one: a line in `SCENES` in tools/art.py and its name in `ALL` in `ART`. put it in `LOW` too if it's too wide to fit on a phone held up.
-- `node tools/artcheck.js` looks for bare corners on eight sizes of screen, about half a minute.
+- add one: a line in `SCENES` in tools/art.py and its name in `ALL` in `ART`. if somebody's head is right up against the top, put it in `HEADS` too, and clouds or smoke that run off the top go in `CUT`.
+- `node tools/artcheck.js` looks for bare corners on ten sizes of screen, about half a minute.
 
 **half a screen.** the picture goes by the size of the box it sits in (`#gl`), not by `innerWidth`. turn an iphone, or open the game in an app that slides it up, and the page can say "resize" while the numbers are still the old ones, with nothing after that to fix it. `node tools/turncheck.js` turns a phone with late numbers, about 20 seconds.
 
@@ -290,6 +302,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
 - `picker.js` the guitar player in the median on downleaux: his guitar, how he holds it, his songs and what he says. it comes down after the title's up
+- `namer.js` the guy out front of the hospital who can't quit singing: what he says, his songs and his dancing. it comes down after the title's up
 - `rage.js` road rage: who gets mad at you and what they do about it. it comes down after the title's up
 - `ex.js` the ex: when they call, what a good day and a bad day do, their car, what they say. it comes down after the title's up
 - `santa.js` the dancing guy's santa suit. it only downloads once you're playing
@@ -307,6 +320,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crawdad.js` the crawfish guy and his stand
 - `plaza.js` pretty flat skate plaza, downtown
 - `hydrant.js` hot flash, the giant leopard print fire hydrant downtown
+- `plug.js` the shameless plugs for the real shop: the giant one downtown, two interstate boards, the buttons. loaded after the title
 - `dip.js` where college goes down under mlk: the hole, the walls, the water, and the people who drive into it
 - `range.js` family fun range, the three gun ranges the city put in the parks
 - `shack.js` the shack out by the bayou, the signs, and aaron, who wants you gone
@@ -322,6 +336,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `loiter.js` no loitering, the lot on 11th where everybody people made hangs out: the signs, the couches, who gets which spot and how they sit. it loads after the title
 - `queen.js` queen mary's, the pub at the top of 11th hour: the building, the lot, the barn next door and the cue in the rock
 - `reup.js` where boudin & backroads happens: hella big road and the trap house, the boudin store out on 90, the cut-through, the dirt road and ray's. `boudin.js` is the mission, the people and everything they say
+- `lumber.js` where the two rival lumber yards on college dropout are. `lumberwar.js` is what they look like and the war
 - `pool.js` 13 break, the pool hall on college dropout. the building and the front door
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
@@ -1178,6 +1193,32 @@ somebody on facebook asked for an ex who's nice to you some days and tries to ki
 
 `node tools/fanscheck.js groove` watches him do all of it, and drives past him to make sure you'd see him. under a minute. picture: `plans/dancing-guy.jpg`.
 
+## the guy who named the hospital
+
+`web/namer.js`. there was a contest to name it, he won, so he stands out front of it, 8 in the morning till 9:30 at night. he asked to bust out in song at random, so he does, every half a minute or so, right in the middle of a sentence if he has to. then he acts like it didn't happen. he said yes to all of it and nobody's name is in here. the jokes are on the place and the bill, never on him, and never on anybody who's hurt.
+
+- `SONGS` is what he sings, two lines each, all ours. write them like a person who can't help it. `TUNES` is the notes, and it's a kazoo kind of sound, not a fake voice. everything goes by `BPM`.
+- `LOOK` is his moves: the step touch, raise the roof, the cabbage patch and finger guns. same numbers as the dancing guy's, but worse on purpose. his arms are late.
+- he quits if the cops are after you, if you're on a job, or if you knock him over.
+- he's nothing new to download. the body, the hair and the clothes are off the make page, the chin's in grow.js and the cap and earring are `flatcap` in fans.js.
+
+`node tools/fanscheck.js namer`, about a minute. picture: `plans/namer.jpg`.
+
+
+## the lumber yards
+
+EMPTY DEEZ on the north side of college dropout, SUFFERLAKES right across from it. ryan's idea and ryan's names. they shoot at each other over the traffic with nail guns, two by fours out of a bazooka, and potato cannons. they're both open 24 hours, out of spite.
+
+- where it all is, `web/lumber.js`. that one's small on purpose, it comes down before you can play. the looks, the signs, the fight and your side of it are `web/lumberwar.js`, after the title.
+- four guys a side behind piles of lumber and concrete. `XS` is where, `SIDE` is who. they duck, pop up, shoot, duck. nobody dies and it's never a crime, they get knocked over (`FLOP`) and walk back. it only runs when you're around.
+- `GUNS_` is how fast everything flies, how hard it falls and how bad their aim is. nails take three to put somebody down, the other two take one. potatoes come down from above, so the lumber doesn't help.
+- stand in the circle behind the lumber to pick a side. works with cops and missions off. first to 9 (`GOAL`). let go of the button behind the lumber and you duck. winning pays $40, plus $10 for each one you got, up to $120. they can't get you under 20 health.
+- your car gets dinged, never under half. anybody walking by can catch a board.
+- a real gunshot shuts everybody up for 8 seconds.
+- what they yell is `BITS`. 0 is EMPTY DEEZ, 1 is SUFFERLAKES.
+- the signs are letters made of shapes, no pictures.
+- friends don't see the same fight yet. everybody's got their own.
+- `node tools/lumbercheck.js` checks all of it, half a minute.
 
 ## tempted'ish
 
@@ -1321,6 +1362,18 @@ the tire plant out on i-10 headed to houston, one exit past fraud park. the joke
 - the stacks of tires fall over. the big one doesn't.
 
 ![the badmonth plant](plans/badmonth.jpg)
+
+## shameless plugs
+
+`web/plug.js`. ryan opened a real shop, https://shop.boomont.com, and wanted it in the game. his words: "shameless plugs". so there's a giant orange one, the kind on an extension cord, laying next to a giant outlet on no parkin' street downtown. the spot, the jokes and the lines are ours.
+
+- stop next to it and there's a button that opens the shop in a new tab. it's also on the title and in the menu.
+- two of the message boards over the interstate are ads. `ADS` says which ones and what's on them, 16 letters a line at most. corky doesn't post about those two.
+- get wasted or busted and there's a line about it the first time, then every third time. `LINES`.
+- nothing in the game costs real money, and nobody has to look at any of it to play.
+- no pictures, it's all shapes, and it comes down after the title so nobody waits on it.
+
+`node tools/plugcheck.js` checks the links, the button, the boards and that it all falls over. about 20 seconds. picture: `plans/plug.jpg`.
 
 ## hot flash
 

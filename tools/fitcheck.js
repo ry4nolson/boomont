@@ -40,7 +40,9 @@ function speeds() {
     say("high on a phone is one a phone can run", await p.evaluate(() => { MAIN.setQual("high"); const l = MAIN.level; MAIN.setQual("auto"); return l; }) === 1);
     for (const n in r) { const { log, late, level } = r[n], moves = log.filter(l => l[0] > 30).length, quick = log.filter(l => l[0] <= 30).pop()[0]; say(`${n}: under 4% late after a minute`, late < 0.04, (late * 100).toFixed(1) + "%"); say(`${n}: settled in 30 seconds and sits still`, moves <= 12, `done at ${quick} s, then ${moves} small changes in ten minutes. level ${level}`); }
     say("a fast phone doesn't get turned down", r["fast phone"].level <= 1 && r["ryan's phone"].level === 1);
-  }, async () => { const p = await open(4), [m, small] = await mb(p); await shot(p, "small1"); out.one = m; say("a 4 gb phone gets smaller pictures", small === 1, m + " mb"); },
+  }, async () => { const p = await open(4), [m, small] = await mb(p); await shot(p, "small1"); out.one = m; say("a 4 gb phone gets smaller pictures", small === 1, m + " mb");
+    // three.js used to draw the shadows small, off in a corner, because the game tells it the chip can't take a big picture
+    const [drew, room] = await p.evaluate(() => { const P = WebGL2RenderingContext.prototype, v = P.viewport; let most = 0; P.viewport = function (x, y, w, h) { if (w === h) most = Math.max(most, w); return v.call(this, x, y, w, h); }; MAIN.play(); MAIN.setLevel(1); __k(4); P.viewport = v; let s = 0; R3.scene.traverse(o => { if (o.isDirectionalLight && o.castShadow) s = o.shadow.mapSize.y; }); return [most, s]; }); say("and its shadows fill the whole shadow picture", room > 1024 && drew === room, `${drew} of ${room}`); },
   async () => { const p = await open(8, { up: 1, died: 1, level: 3, n: 1 }), [m, small, level] = await mb(p); await shot(p, "small2"); out.two = m; say("one that died twice gets the smallest, and starts where it left off", small === 2 && level === 3, `${m} mb, level ${level}`); },
   async () => {
     const p = await open(0, null, "touch"), [m, small, level] = await mb(p); await shot(p, "ipad"); say("an old ipad starts small", small === 2 && level === 3, `${m} mb, level ${level}`);

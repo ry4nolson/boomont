@@ -230,7 +230,12 @@ const inApp = (ua, home) => /Instagram/i.test(ua) ? "instagram" : /\bFB[\w_]+\/|
   #art img { position: absolute; top: 0; left: 50%; height: auto; max-width: none; width: max(108vw, calc(var(--h) * var(--r) * 1.07)); translate: -50% -5.7%; transform-origin: 50% 5.7%; animation: art-go 9s ease-in-out infinite alternate; will-change: transform; } #art .out img { animation-direction: alternate-reverse; }
   @keyframes art-go { from { transform: rotate(-1deg); } to { transform: rotate(1deg) scale(1.09); } }
   #art i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(12,13,16,.92), rgba(12,13,16,.45) 28%, transparent 52%); } #load > :not(#art) { position: relative; } #load h2 { text-shadow: 0 2px 18px rgba(0,0,0,.55); }
-  @media (max-aspect-ratio: 1/1) { #art i { --h: 72vh; } #art .low { --h: 55vh; } #art i::after { background: linear-gradient(0deg, #0c0d10 calc(102% - var(--h)), transparent calc(100% - var(--h) * .7)); } }
+  /* held up it's a poster: the name's up in the sky, the picture goes all the way down and hangs off the bottom, and the bar's on the dark ground under everybody's feet */
+  @media (max-aspect-ratio: 4/5) {
+    #art img { top: auto; bottom: -2vh; width: max(110vw, calc(var(--h) * var(--r) * 1.02)); translate: -50% 0; transform-origin: 50% 83%; } #art i::after { background: linear-gradient(0deg, #0c0d10 7%, rgba(12,13,16,.55) 17%, transparent 25%); }
+    #load:has(#l-go:not([hidden])) #art { opacity: .3; }      /* something's wrong and there's a lot to read, right on top of the picture */
+    html #load { padding-bottom: calc(5vh + var(--sb)); } #load > h2:not(#art) { position: absolute; left: 0; right: 0; top: calc(6vh + var(--st)); margin: 0; text-align: center; font-size: min(27vw, 14vh); text-shadow: 0 3px 24px rgba(8,10,14,.6); }
+  }
   @media (prefers-reduced-motion: reduce) { #art img { animation: none; } }
   #load { position: fixed; inset: 0; overflow: hidden; background: #0c0d10; display: grid; align-content: end; padding: 0 6vw 12vh; } #load h2 { font-size: clamp(44px, 8vw, 104px); font-weight: 800; font-style: italic; line-height: .85; margin: 0 0 24px; } #load div { height: 5px; background: #26272c; } #bar { display: block; height: 100%; width: 0; background: var(--sodium); transition: width .2s; } #loadt { margin: 12px 0 0; color: var(--dim); min-height: 1.3em; } #loadt { max-width: 34em; text-wrap: balance; } #load #l-go { justify-self: start; margin-top: 18px; min-height: 48px; padding: 6px 20px 9px; border-radius: 4px; background: rgba(255,176,58,.92); color: #17120a; font-size: 22px; font-weight: 800; }
 
@@ -240,7 +245,7 @@ const inApp = (ua, home) => /Instagram/i.test(ua) ? "instagram" : /\bFB[\w_]+\/|
   #tc button { width: 92px; height: 92px; border-radius: 50%; background: rgba(10,10,12,.5); box-shadow: inset 0 0 0 2px rgba(255,255,255,.28); font-weight: 800; font-size: 21px; padding: 0; } #tc button.on { background: rgba(255,176,58,.75); color: #17120a; } #tc #t-brake, #tc #t-gas { width: 112px; height: 112px; font-size: 24px; right: calc(18px + var(--sr)); } #t-brake { bottom: calc(22px + var(--sb)); } #t-gas { bottom: calc(146px + var(--sb)); } #t-hb { right: calc(142px + var(--sr)); bottom: calc(22px + var(--sb)); } #t-fire { right: calc(250px + var(--sr)); bottom: calc(22px + var(--sb)); } #tc #t-door { right: calc(146px + var(--sr)); bottom: calc(126px + var(--sb)); width: 80px; height: 80px; font-size: 18px; }
   #tc :is(#t-map, #t-pause, #t-cam, #t-radio, #t-more) { height: 46px; width: 66px; border-radius: 23px; font-size: 17px; top: calc(78px + var(--st)); } #t-map { right: calc(18px + var(--sr)); } #t-cam { right: calc(92px + var(--sr)); } #t-pause { right: calc(166px + var(--sr)); } #tc :is(#t-in, #t-out) { width: 46px; height: 46px; font-size: 26px; line-height: 1; border-radius: 50%; right: calc(18px + var(--sr)); } #tc #t-in { top: calc(104px + var(--st)); } #tc #t-out { top: calc(160px + var(--st)); } body:not(.calm) #tc #t-in { top: calc(136px + var(--st)); } body:not(.calm) #tc #t-out { top: calc(192px + var(--st)); }
   #tc #t-radio { right: calc(92px + var(--sr)); top: calc(136px + var(--st)); } body.calm #tc #t-radio { top: calc(104px + var(--st)); }
-  body.calm :is(#stars, #cash, #cashd, #gun, #b-quit, #b-again, #done) { display: none !important; } body.calm #tc :is(#t-map, #t-pause, #t-cam) { top: calc(46px + var(--st)); }
+  body.calm:not(.war) #gun, body.calm :is(#stars, #cash, #cashd, #b-quit, #b-again, #done) { display: none !important; } body.calm #tc :is(#t-map, #t-pause, #t-cam) { top: calc(46px + var(--st)); }
   body.touch #pause dl { display: none; } body.touch.pad #pause .padkeys { display: grid; } #pause .touchkeys { display: none; } body.touch:not(.pad) #pause .touchkeys { display: grid; } body.touch:has(#pause:not([hidden])) #tc { visibility: hidden; }
   body.touch #bl { left: calc(14px + var(--sl)); top: calc(14px + var(--st)); bottom: auto; transform: scale(.62); transform-origin: 0 0; } body.touch #speedo { right: 50%; transform: translateX(50%); bottom: calc(14px + var(--sb)); } body.touch #mph { font-size: 38px; } body.touch #cb { margin: 4px auto 0; width: 80px; } body.touch #low { bottom: calc(92px + var(--sb)); width: min(420px, calc(100vw - 400px)); } body.touch #obj { font-size: 18px; } body.touch #street { bottom: auto; top: 100%; left: 0; padding-top: 8px; font-size: 26px; } body.touch #exit { bottom: auto; top: calc(100% + 46px); left: 2px; font-size: 28px; } body.touch :is(#carname, #station) { display: none; } @media (max-height: 560px) and (min-width: 640px) { #pause section { grid-template-columns: minmax(0, .7fr) minmax(0, 1.3fr) !important; } } @media (max-height: 560px) { #pause h2 { font-size: 46px; } #pause button { font-size: 24px; } #pause section { padding-top: 24px; } }
   @media (max-width: 900px) { #low { width: calc(100vw - 48px); bottom: calc(248px + var(--sb)); } #obj { font-size: 21px; } #street { left: 0; bottom: 100%; padding-bottom: 6px; font-size: 19px; } #exit { left: 2px; bottom: calc(100% + 34px); font-size: 20px; } #help { display: none; } #pause section { grid-template-columns: minmax(0, 1fr); } #cash { font-size: 28px; } #stars svg { width: 24px; height: 24px; } body.touch #low { width: calc(100vw - 48px); bottom: calc(290px + var(--sb)); } body.touch #tzone { height: 60%; } #top { top: calc(150px + var(--st)); } }
@@ -387,12 +392,12 @@ const LOAD = (() => {
 })();
 // the pictures while you wait. the game goes first: they come one at a time, behind everything else in line, and if one's slow getting here it's the last one.
 const ART = (() => {
-  const ALL = ["ryan", "gator", "pets", "delivery", "crowbar", "truck", "tower"], LOW = ["pets", "delivery"], EACH = 6500, SLOW = 2500, box = document.getElementById("art"), KEY = "gtb-art";      // LOW is the ones that have to be smaller to fit on a phone held up
+  const ALL = ["ryan", "gator", "pets", "delivery", "crowbar", "truck", "tower"], EACH = 6500, SLOW = 2500, box = document.getElementById("art"), KEY = "gtb-art";
   let n = 0, t = 0, shown = 0, off = false; try { n = +localStorage.getItem(KEY) || 0; } catch (e) { }      // picks up where it left off last time, so it's not the same one every time you load
   async function next() {
-    const name = ALL[n % ALL.length], w = innerWidth / innerHeight, im = new Image(), at = performance.now(); im.alt = ""; im.fetchPriority = "low"; im.src = `art/${name}-${w <= 1 ? "tall" : w < 1.95 ? "full" : "wide"}.webp`;
+    const name = ALL[n % ALL.length], w = innerWidth / innerHeight, im = new Image(), at = performance.now(); im.alt = ""; im.fetchPriority = "low"; im.src = `art/${name}-${w <= 0.8 ? "tall" : w < 1.95 ? "full" : "wide"}.webp`;
     try { await im.decode(); } catch (e) { return; } if (off) return; n = (n + 1) % ALL.length; try { localStorage.setItem(KEY, n); } catch (e) { }
-    const i = document.createElement("i"), old = box.lastChild; i.className = (LOW.includes(name) ? "low " : "") + (shown++ % 2 ? "out" : ""); i.style.setProperty("--r", im.naturalWidth / im.naturalHeight); i.append(im); box.append(i); if (old) setTimeout(() => old.remove(), 1100);
+    const i = document.createElement("i"), old = box.lastChild; i.className = shown++ % 2 ? "out" : ""; i.style.setProperty("--r", im.naturalWidth / im.naturalHeight); i.append(im); box.append(i); if (old) setTimeout(() => old.remove(), 1100);
     if (performance.now() - at < SLOW && !(navigator.connection && navigator.connection.saveData)) t = setTimeout(next, EACH);
   }
   next(); return { off() { off = true; clearTimeout(t); box.remove(); } };
@@ -458,6 +463,7 @@ const ART = (() => {
 <script src="hospital.js"></script>
 <script src="queen.js"></script>
 <script src="reup.js"></script>
+<script src="lumber.js"></script>
 <script src="fraud.js"></script>
 <script src="butch.js"></script>
 <script src="places.js"></script>
