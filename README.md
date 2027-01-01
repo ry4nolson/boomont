@@ -1325,7 +1325,7 @@ the tire plant out on i-10 headed to houston, one exit past fraud park. the joke
 
 ## shameless plugs
 
-`web/plug.js`. ryan opened a real shop, https://shop.boomont.com, and wanted it in the game. his words: "shameless plugs". so there's a giant orange one, the kind on an extension cord, on no parkin' street downtown. the spot, the jokes and the lines are ours.
+`web/plug.js`. ryan opened a real shop, https://shop.boomont.com, and wanted it in the game. his words: "shameless plugs". so there's a giant orange one, the kind on an extension cord, laying next to a giant outlet on no parkin' street downtown. the spot, the jokes and the lines are ours.
 
 - stop next to it and there's a button that opens the shop in a new tab. it's also on the title and in the menu.
 - two of the message boards over the interstate are ads. `ADS` says which ones and what's on them, 16 letters a line at most. corky doesn't post about those two.
