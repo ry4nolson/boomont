@@ -7,6 +7,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## january 1, 2027
 
 - about a fifth of the stoplights in boomont were standing in the middle of the road. so were a bunch of stop signs, and some power poles and parking lot lights. they're all out of it now.
+- knock down a power pole and the street lights go out, and a crew from lights out power & light has to come fix it. they're pissed. knock down enough of them and they quit fixing poles and come after you.
+- the loading screen fills the whole phone when you hold it up. it used to quit a little past halfway and go black.
 - ipads and phones without much memory get their shadows back. they were landing in the wrong place.
 - we've got a shop now. real shirts, hats and stickers, at shop.boomont.com. there's a giant plug downtown on no parkin' street about it. it's shameless.
 - there's a guy out front of the hospital who won the contest to name it. he also busts out singing for no reason. and he dances.
@@ -25,6 +27,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - ten of the people walking around town got replaced with better looking ones. real hands, real faces, shoes that look like shoes. anybody you made still looks just how you made them.
 - drove around breaking stuff so you don't have to. the game tells you what to do now when somebody's mad at you, when you're down in a sinkhole and when your trailer comes off. the ex's yes or no shows up with the question. the mayor posts about the fireworks when there's fireworks.
 - try to get in from the roof of a car that's going too fast and it says so now. it used to just ignore you.
+- two lumber yards on college dropout, EMPTY DEEZ and SUFFERLAKES, right across the street from each other, and they hate each other. nail guns, two by fours out of a bazooka, potato cannons. drive through it or get out, stand behind the lumber and pick a side.
 
 ## december 31, 2026
 

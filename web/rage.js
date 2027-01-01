@@ -13,10 +13,10 @@ window.RAGE = (() => {
   const say = l => { if (talk > 0) return; if (HUD.chat(pick(l), 2.6)) talk = 4; };
   // the ones who'd never: cops, sirens, buses, anything a job or somebody else is using, and bikes. they'd just fall off
   const could = v => v && v.driver && !v.rage && !v.dead && !v.cop && !v.call && !v.ex && !v.keep && !v.mission && !v.away && !v.trip && !v.ron && !v.into && !v.float && !v.spec.two && v.spec.mass < 4 && (v.mode === "lane" || v.mode === "free");
-  function snap(v, hit) {
+  function snap(v, hit, talk_) {      // talk_: their own things to yell, { hit, over }
     const old = mad.find(q => q.v === v); if (old) { old.T = Math.max(old.T, 10); return false; } if (no() || !could(v) || mad.length >= (MISSIONS.cur ? 1 : MOST) || MISSIONS.cur && cool > 0) return false;
     GAME.loosen(v, 0); const sp = v.v || 0; if (!hit && sp > speed(v)) { v.vx = Math.sin(v.a) * sp; v.vy = -Math.cos(v.a) * sp; } Object.assign(v, { mode: "rage", rage: 1, keep: 1, panic: 0, heat: hit ? 1 : 0 });
-    mad.push({ v, T: rand(14, 24) * (0.8 + (v.temper || 0) * 0.8) * (MISSIONS.cur ? 0.5 : 1), way: null, wayT: 0, honk: 0, lean: 0 }); SFX.horn(v, 1); say(hit ? HIT : CUT); return true;
+    mad.push({ v, T: rand(14, 24) * (0.8 + (v.temper || 0) * 0.8) * (MISSIONS.cur ? 0.5 : 1), way: null, wayT: 0, honk: 0, lean: 0, talk: talk_ }); SFX.horn(v, 1); say(talk_ ? talk_.hit : hit ? HIT : CUT); return true;
   }
   // back to regular traffic
   function calm(q) { const i = mad.indexOf(q), v = q.v; if (i >= 0) mad.splice(i, 1); cool = 25; v.rage = 0; v.keep = 0; if (v === car || v.dead || !v.driver || !cars.includes(v)) return; v.mode = "free"; v.idle = 0; NPC.rejoin(v); }
@@ -28,7 +28,7 @@ window.RAGE = (() => {
     let far = at + 9 + Math.abs(v.speedF || 0) * 0.5; for (let i = 0; i < L.length; i++) { if (far <= L[i]) return [lerp(way[i][0], way[i + 1][0], far / L[i]), lerp(way[i][1], way[i + 1][1], far / L[i])]; far -= L[i]; } return [car.x, car.y];
   }
   function chase(q, dt) {
-    const v = q.v; if (!cars.includes(v) || v === car || v.dead || !v.driver || v.mode !== "rage") return calm(q); const d = D(v, car); if (no() || d > LOST) return calm(q); if ((q.T -= dt) < 0) { if (d < 60) say(OVER); return calm(q); }
+    const v = q.v; if (!cars.includes(v) || v === car || v.dead || !v.driver || v.mode !== "rage") return calm(q); const d = D(v, car); if (no() || d > LOST) return calm(q); if ((q.T -= dt) < 0) { if (d < 60) say(q.talk ? q.talk.over : OVER); return calm(q); }
     v.heat -= dt; q.honk -= dt; const foot = car === player, ps = speed(car), sp = v.speedF || 0, see = d < 60 && Math.abs(v.z - car.z) < 3 && clearLine(v.x, v.y, car.x, car.y); let tx, ty, want;
     if (d < (car.len || 1) / 2 + v.len / 2 + 0.7 && (q.lean += dt) > 0.6) again(q);      // no leaning on you down the whole street. back up and do it right
     if (see) { const k = clamp(d / 32, 0, 1); tx = car.x + car.vx * k; ty = car.y + car.vy * k; want = v.heat > 0 ? Math.max(3, ps - 5) : foot ? 11 : ps + 7 + d * 0.25; q.way = null; } else { [tx, ty] = round(q, dt); want = Math.min(32, 10 + Math.hypot(tx - v.x, ty - v.y) * 0.8); }
