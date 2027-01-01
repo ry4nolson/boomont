@@ -7,7 +7,7 @@ const CROP = (() => {
   // a plain spot in the picture, as close as it gets to this color. ok says which part of the picture counts
   function spot(P, want, ok, K = 7) {
     const N = 256, c = document.createElement("canvas"); c.width = c.height = N; const g = c.getContext("2d", { willReadFrequently: true }); g.drawImage(P.m[0].material.map.image, 0, 0, N, N); const d = g.getImageData(0, 0, N, N).data; let best = null, low = 1e9;
-    for (let y = 0; y + K < N; y += 2) for (let x = 0; x + K < N; x += 2) { let e = 0, bad = 0; for (let j = 0; j < K && !bad; j++) for (let i = 0; i < K; i++) { const o = ((y + j) * N + x + i) * 4; if (!ok(d[o + 3], (x + i) / N, (y + j) / N)) { bad = 1; break; } for (let k = 0; k < 3; k++) e += (d[o + k] - want[k]) ** 2; } if (!bad && e < low) { low = e; best = [(x + K / 2) / N, (y + K / 2) / N]; } }
+    for (let y = 0; y + K < N; y += 2) for (let x = 0; x + K < N; x += 2) { let e = 0, bad = 0; for (let j = 0; j < K && !bad && e < low; j++) for (let i = 0; i < K; i++) { const o = ((y + j) * N + x + i) * 4; if (!ok(d[o + 3], (x + i) / N, (y + j) / N)) { bad = 1; break; } for (let k = 0; k < 3; k++) e += (d[o + k] - want[k]) ** 2; } if (!bad && e < low) { low = e; best = [(x + K / 2) / N, (y + K / 2) / N]; } }
     return { at: best || [0.5, 0.5], r: K > 5 ? 1.6 / N : 0.5 / N, pix: (u, v) => { const o = (Math.min(N - 1, v * N | 0) * N + Math.min(N - 1, u * N | 0)) * 4; return [d[o], d[o + 1], d[o + 2], d[o + 3]]; } };
   }
   function* sew(P, kind) {
