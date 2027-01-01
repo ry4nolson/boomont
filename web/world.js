@@ -749,10 +749,10 @@ const WORLD = (() => {
     for (const b of c.blds) { if (b.t > 1 || b.p.length < 6) continue; let w = null, bd = 42; for (const q of polesNear(b.cx, b.cy, 42)) { const d = Math.hypot(q.x - b.cx, q.y - b.cy); if (d < bd) { bd = d; w = q; } } if (!w || w.down) continue; let e = null, ed = 1e9; for (let i = 0; i < b.p.length; i += 2) { const d = Math.hypot(b.p[i] - w.x, b.p[i + 1] - w.y); if (d < ed) { ed = d; e = [b.p[i], b.h + 0.3, b.p[i + 1]]; } } run([w.x, 8, w.y], e, 0.5, 5); }
     if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.LineSegments(g, mats.wire); m.matrixAutoUpdate = false; m.castShadow = true; m.renderOrder = 4; scene.add(m); c.meshes.push(m); c.wire = m; }
   }
-  // a pole came down, and it took its wires with it
-  function snip(x, y) {
-    for (const q of polesNear(x, y, 1)) if (Math.hypot(q.x - x, q.y - y) < 1) q.down = 1;
-    for (const c of near(x, y, 70)) if (c.built && c.wire) { scene.remove(c.wire); c.wire.geometry.dispose(); c.meshes.splice(c.meshes.indexOf(c.wire), 1); c.wire = null; wires(c); }
+  // a pole came down, and it took its wires with it. back: somebody stood it up again (linemen.js)
+  function snip(x, y, back) {
+    for (const q of polesNear(x, y, 1)) if (Math.hypot(q.x - x, q.y - y) < 1) q.down = back ? 0 : 1;
+    for (const c of near(x, y, 70)) if (c.built && (c.wire || back)) { if (c.wire) { scene.remove(c.wire); c.wire.geometry.dispose(); c.meshes.splice(c.meshes.indexOf(c.wire), 1); c.wire = null; } wires(c); }
   }
 
   // ---------------------------------------------------------------- back yards

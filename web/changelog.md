@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- knock down a power pole and the street lights go out, and a crew from lights out power & light has to come fix it. they're pissed. knock down enough of them and they quit fixing poles and come after you.
 - we've got a shop now. real shirts, hats and stickers, at shop.boomont.com. there's a giant plug downtown on no parkin' street about it. it's shameless.
 - there's a guy out front of the hospital who won the contest to name it. he also busts out singing for no reason. and he dances.
 - the first ten seconds aren't a slideshow on phones anymore.
