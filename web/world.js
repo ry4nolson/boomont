@@ -718,8 +718,8 @@ const WORLD = (() => {
   // rows of stalls in the lots the map does know about. tries a few layouts and keeps whichever fits the most cars
   function* layout(a) {
     const p = a.p, n = p.length / 2; let best = [], bl = 0, ang = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(p[2 * j] - p[2 * i], p[2 * j + 1] - p[2 * i + 1]); if (l > bl) { bl = l; ang = Math.atan2(p[2 * j + 1] - p[2 * i + 1], p[2 * j] - p[2 * i]); } }
-    const cx = (a.bb[0] + a.bb[2]) / 2, cy = (a.bb[1] + a.bb[3]) / 2, H = Math.hypot(a.bb[2] - a.bb[0], a.bb[3] - a.bb[1]) / 2, big = H > 160;
-    for (const an of [ang, ang + Math.PI / 2]) { const c = Math.cos(an), s = Math.sin(an); for (let o = 0; o < 18; o += big ? 4.25 : 2.1) { const l = []; for (let g = Math.floor(-H / 18); g * 18 < H; g++) { yield; for (const [dv, f] of [[2.5, 0], [14.5, Math.PI]]) { const v = g * 18 + o + dv; for (let k = Math.floor(-H / 2.75); k * 2.75 < H; k++) { const u = k * 2.75, x = cx + u * c - v * s, y = cy + u * s + v * c, fx = -s * 2, fy = c * 2; if (!inPoly(x + fx, y + fy, p) || !inPoly(x - fx, y - fy, p) || buildingAt(x, y) || !clearOfRoads(x, y, 1.9) || [-3, 0, 3].some(d => inWater(x - s * d, y + c * d))) continue; l.push({ x, y, a: an + f, g: g + "," + f, k, row: dv }); } } } if (l.length > best.length * 1.04) best = l; } }
+    const cx = (a.bb[0] + a.bb[2]) / 2, cy = (a.bb[1] + a.bb[3]) / 2, H = Math.hypot(a.bb[2] - a.bb[0], a.bb[3] - a.bb[1]) / 2, big = H > 160, wet = ["water", "rivers"].some(k => query(a.bb[0] - 5, a.bb[1] - 5, a.bb[2] + 5, a.bb[3] + 5, k).length);      // most lots aren't near any water, so don't ask about every stall
+    for (const an of [ang, ang + Math.PI / 2]) { const c = Math.cos(an), s = Math.sin(an); for (let o = 0; o < 18; o += big ? 4.25 : 2.1) { const l = []; for (let g = Math.floor(-H / 18); g * 18 < H; g++) { yield; for (const [dv, f] of [[2.5, 0], [14.5, Math.PI]]) { const v = g * 18 + o + dv; for (let k = Math.floor(-H / 2.75); k * 2.75 < H; k++) { const u = k * 2.75, x = cx + u * c - v * s, y = cy + u * s + v * c, fx = -s * 2, fy = c * 2; if (!inPoly(x + fx, y + fy, p) || !inPoly(x - fx, y - fy, p) || buildingAt(x, y) || !clearOfRoads(x, y, 1.9) || wet && [-3, 0, 3].some(d => inWater(x - s * d, y + c * d))) continue; l.push({ x, y, a: an + f, g: g + "," + f, k, row: dv }); } } } if (l.length > best.length * 1.04) best = l; } }
     yield; return best.filter(q => !buildingAt(q.x + 1.6, q.y) && !buildingAt(q.x - 1.6, q.y) && !buildingAt(q.x, q.y + 1.6) && !buildingAt(q.x, q.y - 1.6) && clearOfRoads(q.x - Math.sin(q.a) * 2.2, q.y + Math.cos(q.a) * 2.2, 0.2) && clearOfRoads(q.x + Math.sin(q.a) * 2.2, q.y - Math.cos(q.a) * 2.2, 0.2));
   }
   const line2 = (x, y, a, w, l, col, mat = "paint", h = Y.paint - 0.06) => { const c = Math.cos(a), s = Math.sin(a), P = (u, v, tu, tv) => [x + u * c - v * s, h, y + u * s + v * c, tu, tv]; bucket(mat).quad(P(-w / 2, -l / 2, 0, 0), P(w / 2, -l / 2, 1, 0), P(w / 2, l / 2, 1, 1), P(-w / 2, l / 2, 0, 1), UP, col); };
@@ -935,7 +935,7 @@ const WORLD = (() => {
     want.sort((a, b) => a[0] - b[0]); if (lastSweep % 10 === 0) for (const c of up) if (c.fine) { const d = Math.hypot((c.i + 0.5) * CH - x, (c.j + 0.5) * CH - y); c.fine.visible = d < 230; if (d > 330 && c.sent) { c.fine.geometry.dispose(); c.sent = false; } else if (d < 230) c.sent = true; } if (lastSweep % 10 === 0) near3(x, y);      // the sills and rails are hidden from far off, so the graphics chip gets that memory back too. three.js sends them again when you come back
     const t0 = performance.now(); let n = 0;
     const late = () => performance.now() - t0 > budget;
-    for (let i = -1; i < want.length; i++) { if (i >= 0) { if (want[i][1].built) continue; if (late()) break; job = buildChunk(want[i][1]); } else if (!job) continue; while (job) { if (job.next().done) { job = null; n++; version++; } else if (late()) break; } if (job) break; }
+    for (let i = -1; i < want.length; i++) { if (i >= 0) { if (want[i][1].built) continue; if (waitUp || late()) break; job = buildChunk(want[i][1]); } else if (!job) continue; while (job) { if (job.next().done) { job = null; n++; version++; } else if (late()) break; } if (job) break; }
     if (!job) { if (n) near3(x, y); dress(late); }
     if (++lastSweep > 120) { lastSweep = 0; for (const c of up) if (Math.hypot((c.i + 0.5) * CH - x, (c.j + 0.5) * CH - y) > keep(radius)) { dropChunk(c); version++; } }
     return want.length - n;
@@ -983,7 +983,8 @@ const WORLD = (() => {
   // how many ways out of each corner there are
   function arms(r, only) { for (let i = 0; i < r.p.length; i += 2) { const k = NK(r.p[i], r.p[i + 1]); if (only && only !== k) continue; let q = nodes.get(k); if (!q) nodes.set(k, q = { n: 0, w: 0 }); q.n += i === 0 || i === r.p.length - 2 ? 1 : 2; q.w = Math.max(q.w, r.w); } }
   // a block that's half built has everybody's paint. a town waits for it, and if it's taking too long it finishes it
-  function* calm() { for (let n = 0; job && n < 90; n++) yield; done(); }
+  // nobody starts another block while it waits. they used to, so it always took too long, and finishing one all at once is a hitch you can feel
+  let waitUp = false; function* calm() { waitUp = true; for (let n = 0; job && n < 90; n++) yield "wait"; waitUp = false; done(); }
   function done() { if (!job) return; for (const _ of job); job = null; version++; }
   // start a block over with only what's on the map in it, less whatever's in gone
   function renew(k, gone) {

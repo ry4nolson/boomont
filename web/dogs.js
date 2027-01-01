@@ -146,6 +146,7 @@ vec3 coat() {
     const mat = patch(new THREE.MeshStandardMaterial({ roughness: 0.78, side: THREE.DoubleSide }), { folk: 1, dog: 1 }), was = mat.onBeforeCompile, depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide }); depth.onBeforeCompile = depthDress;
     mat.onBeforeCompile = (sh, r) => { was(sh, r); dress(sh); sh.fragmentShader = sh.fragmentShader.replace("varying vec3 vTint;", "varying vec3 vP, vA, vB, vK; varying vec4 vC; varying float vTag;\n" + COAT).replace("diffuseColor.rgb *= vTint;", "diffuseColor.rgb = coat();").replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nif (vTag > .5 && vTag < 1.5) roughnessFactor = .34; else if (vTag > 1.5 && vTag < 2.5 || vP.z < -.607 && vTag < .5) roughnessFactor = .38; else if (vTag > 5.5 && vTag < 6.5) roughnessFactor = .3;"); };
     const wear = g => { const m = R3.inst(g, mat, MAX, [["iR", 1], ["iC", 4], ["iA", 3], ["iB", 3], ["iK", 3], ["iH", 4]]); m.customDepthMaterial = depth; return m; };
+    R3.soon(mat, true); R3.soon(depth, true);
     THINGS.later(function* () { dot = wear(yield* grow([0.048, 0.034], 0.012)); dot.castShadow = false; rough = wear(yield* grow([0.034, 0.02], 0.004)); near = wear(yield* grow([0.023, 0.0115], 0)); });
   }
 

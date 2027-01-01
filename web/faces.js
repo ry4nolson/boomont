@@ -4,7 +4,7 @@
 // everything about a face is in meters from between the eyes: x across, y up, z ahead.
 "use strict";
 const FACES = (() => {
-  const Q = 12000, KEEP = 24, SOME = 6, made = new Map(), pics = new Map(), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, small = matchMedia("(pointer: coarse)").matches, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const Q = 12000, KEEP = 24, SOME = 6, made = new Map(), pics = new Map(), un = s => unpack64(s).buffer, small = matchMedia("(pointer: coarse)").matches, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   let D = null, asked = null, tick = 0;
   async function load() { const d = await (await LOAD.get("faces.json")).json(); D = { n: d.n, flat: d.flat, uv: new Uint16Array(un(d.uv)), head: new Uint8Array(un(d.head)), neck: new Uint8Array(un(d.neck)), eye: new Uint8Array(un(d.eye)), lod: d.lod.map(l => new Uint16Array(un(l))), at: {} }; for (const k in d.at) D.at[k] = new Int16Array(un(d.at[k]));
     // the edge where each one stops, going around. it's way up under the jaw in front and down by the collar in back

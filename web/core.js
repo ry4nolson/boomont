@@ -50,6 +50,8 @@ function query(x0, y0, x1, y1, type) {
   return out;
 }
 
+// numbers that came down as letters. Uint8Array.from does this in one line and takes twenty times as long, and there's megabytes of it
+function unpack64(s) { const t = atob(s), n = t.length, o = new Uint8Array(n); for (let i = 0; i < n; i++) o[i] = t.charCodeAt(i); return o; }
 // ------------------------------------------------------------ geometry helpers
 function segT(px, py, ax, ay, bx, by) {
   const dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;

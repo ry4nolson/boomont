@@ -8,7 +8,7 @@ const PARTS = (() => {
   // those three, off the old bodies (they used to be in town all the time, so this cut them off right here). they're in people.json now, hats, close and far. own is the part that isn't the color you picked
   const EYE = { "ball cap": [1.607, 0.134, 0.97], "hard hat": [1.682, 0.145, 1], square: [1.671, 0.133, 0.96] };
   function cut(n, far) {
-    const d = FOLK.data && FOLK.data.hats && FOLK.data.hats[n]; if (!d) return null; const l = d[far], un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer, p = new Int16Array(un(l.pos)), own = new Uint8Array(un(l.own)), [ey, ez, k] = EYE[n], c = [], at = [0, ey, ez];
+    const d = FOLK.data && FOLK.data.hats && FOLK.data.hats[n]; if (!d) return null; const l = d[far], un = s => unpack64(s).buffer, p = new Int16Array(un(l.pos)), own = new Uint8Array(un(l.own)), [ey, ez, k] = EYE[n], c = [], at = [0, ey, ez];
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(Float32Array.from(p, (v, i) => (v / Q - at[i % 3]) / k), 3)); g.setAttribute("normal", new THREE.BufferAttribute(Float32Array.from(new Int8Array(un(l.nor)), v => v / 127), 3)); for (const o of own) c.push(...(n === "square" ? BLACK : n === "ball cap" && o ? [0.78, 0.74, 0.64, 0] : DYE)); g.setAttribute("color", new THREE.Float32BufferAttribute(c, 4)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(un(l.idx)), 1)); return [g];
   }
   // ---------------------------------------------------------------- the built ones. flat colors: [r, g, b, 1] takes your hat's color, 0 keeps its own

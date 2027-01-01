@@ -299,6 +299,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `hop.js` jumping: onto things, over them, and standing on top. see "jumping"
 - `wreck.js` car parts coming off
 - `shop.js` makes the close up cars and the skeleton yard on a spare core
+- `first.js` is `?first`, it records the first 30 seconds on a real phone
 - `crew.js` the one of a kind people, and maloo and moon
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
@@ -510,6 +511,10 @@ node tools/budget.js
 **the first ten seconds.** the close up cars are about 3 seconds of math on a good computer and a lot more than that on a phone. it used to get done one car every third frame, and if you hit play right away you were playing at 5 to 10 fps till it was over. so now `web/shop.js` does it on another core, starting while the map's still downloading, and the skeleton yard too. render3d.js puts them out as they show up (`putOut`), the kinds you're looking at first and then one a second. till one shows up you get the plain far off version. if the browser won't let it, or something in there breaks, the game makes that one itself like it used to.
 
 the shop loads the same files the game does, the list is `NEEDS`. if a car or something in the yard starts using another file, add it there, or that one quietly goes back to being slow. `node tools/shopcheck.js` catches that, and checks everything comes out exactly the same both ways. half a minute or so. nothing in the shop can see the page, the map or your save.
+
+the other half of it is shaders. the graphics chip has to put a program together for every kind of material, a phone can freeze for a good while on a big one, and three.js doesn't ask till the first time something's on screen. so the first dog, the first open car door and the first painted sign each used to stop the game, mostly while you were pulling out. `warmUp` in render3d.js asks for everything in the scene while the loading screen's up, and `warm` keeps asking for whatever's new after that, a couple at a time. if you make a material that won't be on anything till later, hand it to `R3.soon(mat, true)` when you make it (dogs.js does). leave off the `true` if it's not a pile.
+
+`?first` on the end of the address records it on a real phone: play like normal for 30 seconds and it lists the longest frames, how much of each was our code, and how many shaders, pictures and shapes showed up in it. copy it and paste it to whoever's fixing it. it's `web/first.js`, and nobody downloads it unless they ask.
 
 the game also doesn't judge your phone for the first 3 seconds (`began` in main.js), and the small background stuff (`some` in things.js) takes smaller bites once you're playing.
 

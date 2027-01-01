@@ -17,7 +17,7 @@ const FOLK = (() => {
   const LOCKS = { dark: ["#1b1410", "#241a14", "#120e0c"], light: ["#2f2015", "#4a3220", "#6e4e2c", "#a07a48", "#1d1611", "#7a3a1c"], old: ["#9a9690", "#c4c0b8", "#6f6b66"] }, OF = { overall: "old", stripes: "old", skirt: "old", tee: "light", dad: "light", plant: "light", jeans: "light", track: "light", sunday: "light", cop: "light" };
   const HATS = ["#7a2620", "#23395c", "#c9c2ae", "#8a7a52", "#2c2f33", "#b05a20", "#33472f"], HER = ["#7d2f4a", "#2f6b6a", "#c9a23f", "#5a4a86", "#d8d2c6", "#a8433a", "#36557f", "#1f2022"];
   const DENIM = ["tee", "gym", "dad", "long", "stripes", "overall", "plant", "jeans", "shorts"];
-  const un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
+  const un = s => unpack64(s).buffer;
   const get = LOAD.get;      // a few tries each. one bad download used to turn the whole town blocky
   // a picture, k times its size. it has to come through fetch and not new Image(). if the host sends you somewhere else for the file (the try it
   // links do), the browser won't let a plain image into webgl and everybody goes invisible
