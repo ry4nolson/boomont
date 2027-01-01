@@ -164,6 +164,36 @@ const ROLL = `vec3 roll(vec3 q) { float w = iMo.y > 50. && whl.w > .5 ? 0. : iMo
   return q; }
 `;
 const CUT = {};      // only ?stress=flip touches this. it leaves a piece out of every shader to see what the piece costs
+// the handheld's paint (?tiny, README "on a handheld"). same colors on everything, but all the fancy light is gone: no reflections, no bumps, no rooms behind the windows. it's the sun, one
+// look at the shadow, the sky, and the street lights when it's dark. it keeps the spots other files hook into (roughnessmap_fragment, emissivemap_fragment), so they still work
+function tinyPaint(f, o, mask) {
+  const end = "vec3 outgoingLight = totalDiffuse + totalSpecular + totalEmissiveRadiance;", a = f.indexOf("#include <roughnessmap_fragment>"), b = f.indexOf(end), flat = o.road || o.ground; if (a < 0 || b < 0) { console.warn("three.js moved the light around"); return f; }
+  const mid = `float metalnessFactor = 0.;
+#include <roughnessmap_fragment>
+#include <normal_fragment_begin>
+#include <emissivemap_fragment>
+${o.water ? "diffuseColor.rgb = vec3(.06, .065, .04) + uFog * .12;" : ""}${o.kit ? "bool neon = max(vColor.r, max(vColor.g, vColor.b)) > 3.;" : ""}
+vec3 wn = inverseTransformDirection(normal, viewMatrix); float sun_ = ${o.leaf ? ".25 + .6 * abs(dot(wn, uSunD))" : o.lush ? "abs(dot(wn, uSunD))" : "max(dot(wn, uSunD), 0.)"}, sky_ = .72 + .28 * wn.y;
+#if NUM_DIR_LIGHTS > 0
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+if (receiveShadow && sun_ > 0.) { vec3 q = vDirectionalShadowCoord[0].xyz; vec2 S = directionalLightShadows[0].shadowMapSize; if (min(q.x, q.y) > 0. && max(q.x, q.y) < 1. && q.z < 1.) sun_ *= textureLod(directionalShadowMap[0], ${FIT.odd ? "vec2(q.x * S.y / S.x, q.y), 0.).r < q.z + directionalLightShadows[0].shadowBias ? 0. : 1." : "vec3(q.x * S.y / S.x, q.y, q.z + directionalLightShadows[0].shadowBias), 0.)"}; }
+#endif
+vec3 light_ = directionalLights[0].color * sun_ * RECIPROCAL_PI + uAmb * sky_;
+#else
+vec3 light_ = uAmb * sky_;
+#endif
+if (uLit > .5 && (uNight > .001 || uWet > .01)) { vec2 u = (vWP.xz + wn.xz * .9 - uLMc.xy) / (2. * uLMc.z) + .5; if (min(u.x, u.y) > 0. && max(u.x, u.y) < 1.) light_ += tame(textureLod(uLM, u, 0.).rgb * exp(-max(0., vWP.y - uFocus.y - 1.5) * .25)) * ${flat ? ".85" : ".6"}; }
+${flat ? "light_ *= 1. - .3 * uWet;" : ""}${o.folk ? "light_ += uAmb * .35 + vec3(.05, .06, .08) * uNight;" : ""}${mask ? `
+{ float win = texture2D(uMask, vMapUv).r; if (win > .02) { float on = step(.6, h21(floor(vMapUv) + .37)) * smoothstep(.05, .3, uNight); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.06, .07, .08), win * .75); totalEmissiveRadiance += win * (mix(uFog, vec3(dot(uTopC, vec3(.33))), .6) * .16 * (1. - uNight) + vec3(1., .66, .32) * .6 * on); } }` : ""}${o.kit ? `
+if (neon) totalEmissiveRadiance += vColor.rgb * (.03 + .42 * uNight);` : ""}${o.sign ? `
+totalEmissiveRadiance += diffuseColor.rgb * uNight * (vColor.r > 1.005 ? .1 : ${(o.sign === 1 ? 1.7 : o.sign).toFixed(2)});` : ""}${o.veh ? `
+if (P == 1.) totalEmissiveRadiance += uFog * (1. - uNight * .9) * .12; else if (P == 3.) totalEmissiveRadiance += vec3(5., 4.6, 3.6) * vSt.x; else if (P == 4.) totalEmissiveRadiance += vec3(3., .035, .015) * (vSt.x * .24 + vSt.y * 2.3); else if (P == 17.) totalEmissiveRadiance += vec3(4., 1.3, .05) * vSt.y;
+else if (P == 5.) totalEmissiveRadiance += vec3(9., .1, .1) * step(.5, vSt.z) * step(0., sin(uT * 17.)); else if (P == 6.) totalEmissiveRadiance += vec3(.1, .6, 10.) * step(.5, vSt.z) * step(0., -sin(uT * 17.));${o.car ? "\nif (P == 0. || P == 12.) light_ += uAmb * .3 * max(wn.y, 0.);" : ""}` : ""}${o.lampGlow ? `
+if (P == 3.) totalEmissiveRadiance += vec3(7., 5., 2.6) * uNight; totalEmissiveRadiance += lit * (P > 79999. ? 2.6 * uNight : .06 + 4.2 * uNight);` : ""}
+vec3 outgoingLight = diffuseColor.rgb * light_ + totalEmissiveRadiance;`;
+  f = f.slice(0, a) + mid + f.slice(b + end.length); for (const k of ["iridescence_fragment", "cube_uv_reflection_fragment", "envmap_common_pars_fragment", "envmap_physical_pars_fragment", "lights_physical_pars_fragment", "transmission_pars_fragment", "clearcoat_pars_fragment", "iridescence_pars_fragment"]) f = f.replace(`#include <${k}>`, "");
+  f = f.replace(BOUNCE, "").replace(FLATSKY, ""); return ["ENVMAP", "BUMPMAP", "NORMALMAP", "NORMALMAP_TANGENTSPACE", "ROUGHNESSMAP"].map(k => `#undef USE_${k}\n`).join("") + f;
+}
 function patch(mat, o = {}, own = null) {
   const kind = o.ground || o.road ? "street" : o.veh || o.folk || o.ped ? "things" : o.leaf ? "leaves" : "walls"; mat.holes = !!(o.fade || o.up);
   const what = mat.what = o.car ? "cars" : o.prop || o.veh ? "props" : o.folk || o.ped ? "people" : o.road ? "roads" : o.ground ? "dirt" : kind, gray = () => CUT.plain === kind || CUT.plain === what;
@@ -495,6 +525,7 @@ ${!unsure() ? "" : `  if (${BAD("outgoingLight")}) { vec3 l = uLit > .5 ? spill(
 #include <opaque_fragment>${o.road || o.ground ? "\ngl_FragColor.rgb = min(gl_FragColor.rgb, vec3(uWet > .01 ? 60. : 3.));      // a dry street never gets brighter than this" : ""}`);
     // one piece of the ground's paint gone, so ?stress=draws can time each one on an ipad
     if (CUT.street && kind === "street") { const drop = { color: [col && "#include <color_fragment>" + col, "#include <color_fragment>" + (o.lane ? "\nfloat rut = 0., gut = 0., wat = 0., tarW = 0.;" : o.ground ? "\nfloat vegW = 0.;" : "")], sky: ["#include <lights_fragment_maps>", ""], tall: ["  if (uHtB.w < .5) return 1.; vec2 u", "  return 1.; vec2 u"], shade: ["if (receiveShadow) {", "if (false) {"], bumps: ["#include <normal_fragment_maps>", ""] }[CUT.street]; if (drop && drop[0]) f = f.replace(drop[0], () => drop[1]); }
+    if (FIT.tiny) f = tinyPaint(f, o, mask);
     sh.vertexShader = v; sh.fragmentShader = (unsure() ? "#define KEEP_BAD\n" : "#define CUT_BAD\n") + f;
   };
   return mat;
