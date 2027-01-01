@@ -15,7 +15,8 @@ const TOW = window.TOW = (() => {
   function make(v, kind) { const t = makeVehicle(kind, v.x, v.y, v.a, { mode: "towed", lock: 0 }); link(v, t); line(t, v); return t; }
   function link(v, t) { v.rig = t; t.rig = v; t.mode = "towed"; t.keep = v.keep; t.parked = null; t.vz = t.air = 0; t.away = v.away; }
   // it's on its own now. it rolls to a stop like any car with nobody in it, and somebody has to go around it
-  function loose(v, why) { const t = v.spec.tow ? v : v.rig, c = t && t.rig; if (!c) return; c.rig = t.rig = null; t.mode = "free"; t.keep = 0; t.offT = 4; t.idle = 0; t.hop = undefined; if (why && !t.away) { SFX.crash(t.x, t.y, 8); GAME.sparks(...ball(c), 14); if (c === car) HUD.toast("there goes the trailer"); } }
+  let lost = 0;
+  function loose(v, why) { const t = v.spec.tow ? v : v.rig, c = t && t.rig; if (!c) return; c.rig = t.rig = null; t.mode = "free"; t.keep = 0; t.offT = 4; t.idle = 0; t.hop = undefined; if (why && !t.away) { SFX.crash(t.x, t.y, 8); GAME.sparks(...ball(c), 14); if (c === car) HUD.toast(lost++ ? "there goes the trailer" : "there goes the trailer. back up to it and it hooks back on.", 3.6); } }
   function gone(t) { const i = cars.indexOf(t); if (i >= 0) cars.splice(i, 1); t.gone = 1; if (t.rig) { t.rig.rig = null; t.rig = null; } }
   const mark = t => { t.qx = t.x; t.qy = t.y; t.qvx = t.vx; t.qvy = t.vy; t.qa = t.av = 0; };
 
