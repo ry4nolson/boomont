@@ -14,7 +14,7 @@ const CREW = (() => {
   hooks.ready.push(async () => {
     let l; try { l = await (await FOLK.get("crew/list.json")).json(); } catch (e) { all = true; return PICK.ui(); } list = l.people || []; if (list.some(f => f.town && f.name === SAVE.me)) SAVE.me = "ryan";
     const person = async f => { if (!await FOLK.add(f.name)) return; const q = spot(f); folks.push(Object.assign({ n: f.name, say: f.say, at: f.at, town: f.town, near: 0, back: 0, p: null }, q)); ui(); PICK.ui(); }, me = (l.people || []).find(f => f.name === PICK.soon); if (me) await person(me);      // you first, so you're already standing there when it asks who you are
-    while (document.getElementById("title").hidden && S.state !== "play") await new Promise(r => setTimeout(r, 50));      // on a slow one the rest used to start coming down while the loading screen was still up, and everybody waited on them
+    while (S.state === "load") await new Promise(r => setTimeout(r, 50));      // on a slow one the rest used to start coming down while the loading screen was still up, and everybody waited on them
     for (const n of ["overall", "sunday"]) await FOLK.add(n);      // two of the crowd. they used to come with people.json, but everybody had to wait on them
     for (const n of l.pets || []) if (KIND[n] && await FOLK.add(n)) { const k = KIND[n]; pets.push({ n, k, x: 0, y: 0, z: 0, a: 0, v: 0, ph: Math.random() * 6, big: 0, hidden: 1, rot: new Float32Array(72), wag: 0, side: pets.length ? 1 : -1, seed: Math.random() * 9 }); }
     for (const f of l.people || []) if (f !== me) await person(f);
