@@ -1237,6 +1237,8 @@ ryan wrote it, story and lines both. unc's out, ray won't open the gate without 
 
 - the places are `web/reup.js`, all built from shapes. `T` is the trap house on hella big road (a dead end off conked out that isn't on the real map), `G` is the link in bio store on 90, `W` is ray's. `CUT` is the cut-through the train's sitting on, `BACK` is the dirt road around it. roads with `dirt` on them get no sidewalks and no traffic.
 - the mission's `web/boudin.js`, loaded after the title. `TALK` is every line. `["unc", "what he says"]`, one pair a popup. an empty one just holds the shot.
+- every line's recorded, `web/voices/boudin/`, named for where it is in `TALK` (`porch-4.mp3` is the fifth thing in the porch, counting from 0). yours come twice, `m` and `f`, and you get the one that fits who you're playing. change the words or the order and the file has to change too. no file, no sound, the words still show up.
+- who's who: unc is road dawg, ray is berto jolliffe, the clerk is jamahal, the local dude is austin, you're young jamal or kayla. all elevenlabs library voices, model eleven_v4, stability 0.5, similarity 0.75. `node tools/boudincheck.js` makes sure they're all there and nobody gets cut off.
 - `scene(name, camera, options)` is people standing around talking. the map and the buttons go away, and tap, space or a moves it along.
 - `TRAINS.park(s)` stalls a train with its nose s meters down the line till you call it with 0. a road with `shut` on it drops out of the gps.
 - who chases you is a coin flip, cops or the two dudes in the suv. it remembers which if you go back to a checkpoint.
