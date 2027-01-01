@@ -11,7 +11,7 @@ const BUILDS = K => {
   const TRIM = [trimC, [1.2, 1.15, 1.02], [0.42, 0.36, 0.31], [0.32, 0.34, 0.36], trimC], DOOR = [[0.75, 0.12, 0.09], [0.1, 0.2, 0.34], [0.12, 0.27, 0.18], [0.36, 0.2, 0.11], [0.9, 0.88, 0.82], [0.13, 0.13, 0.14]];
 
   const edges = b => { const p = b.p, n = p.length / 2, l = []; for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = p[2 * j] - p[2 * i], dy = p[2 * j + 1] - p[2 * i + 1], L = Math.hypot(dx, dy); if (L < 0.3) continue; const ux = dx / L, uy = dy / L; l.push({ i, x: p[2 * i], y: p[2 * i + 1], ux, uy, nx: uy, ny: -ux, l: L, a: Math.atan2(dy, dx) }); }
-    for (const E of l) { const t = d => buildingAt(E.x + E.ux * E.l / 2 + E.nx * d, E.y + E.uy * E.l / 2 + E.ny * d); E.blind = E.l > 1.2 && !!t(0.8) && !!t(1.4); E.res = []; } return l; };
+    for (const E of l) { const t = d => buildingAt(E.x + E.ux * E.l / 2 + E.nx * d, E.y + E.uy * E.l / 2 + E.ny * d); E.blind = E.l > 1.2 && !!t(0.8) && !!t(1.4) || ARTSPOTS.wall(E.x + E.ux * E.l / 2, E.y + E.uy * E.l / 2); E.res = []; } return l; };
   const at = (E, u, d) => [E.x + E.ux * u + E.nx * d, E.y + E.uy * u + E.ny * d], pt = (E, u, d, y) => { const q = at(E, u, d); return [q[0], y, q[1]]; };
   // something flat on a wall, cut from the kit
   function kit(E, u0, u1, y0, y1, d, cell, col = W1, r = 0, flip, mat = "kit") { const [a, c, e, f] = uvK(cell, r), l = flip ? e : a, m = flip ? a : e; (mat === "kit3" ? NOTE : bucket(mat)).quad([...pt(E, u0, d, y0), l, c], [...pt(E, u1, d, y0), m, c], [...pt(E, u1, d, y1), m, f], [...pt(E, u0, d, y1), l, f], [E.nx, 0, E.ny], col); }

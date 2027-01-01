@@ -17,13 +17,14 @@
   main { max-width: 720px; margin: 0 auto; padding: calc(22px + env(safe-area-inset-top)) 18px calc(48px + env(safe-area-inset-bottom)); }
   h1, h2 { font-weight: 800; font-style: italic; line-height: 1; margin: 0; } h1 { font-size: 40px; } h2 { font-size: 29px; margin: 38px 0 0; } p { margin: 0; } .dim { color: #b5ad9b; }
   ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 16px; } li { display: grid; gap: 12px; padding: 16px; background: #191a1e; border-radius: 6px; overflow-wrap: anywhere; } li b { font-size: 26px; line-height: 1.1; }
-  label { display: grid; gap: 4px; color: #b5ad9b; } input { width: 100%; min-height: 46px; padding: 6px 12px; border: 1px solid #55534d; border-radius: 4px; background: #0c0d10; color: #f6f0e2; font: inherit; font-size: 22px; } audio { width: 100%; }
+  label { display: grid; gap: 4px; color: #b5ad9b; } input { width: 100%; min-height: 46px; padding: 6px 12px; border: 1px solid #55534d; border-radius: 4px; background: #0c0d10; color: #f6f0e2; font: inherit; font-size: 22px; } audio { width: 100%; } .nav { margin: 0 0 14px; }
   a { color: #ffb03a; } .row { display: flex; flex-wrap: wrap; gap: 10px; } .row :is(button, a) { display: grid; place-items: center; min-height: 46px; padding: 2px 18px 4px; border: 1px solid #55534d; border-radius: 4px; background: none; color: #f6f0e2; font: inherit; text-decoration: none; cursor: pointer; } .row .yes { background: #ffb03a; border-color: #ffb03a; color: #0c0d10; } button:disabled { opacity: .5; } :focus-visible { outline: 3px solid #f6f0e2; outline-offset: 2px; }
   form { display: grid; gap: 14px; margin-top: 20px; } #said { min-height: 27px; margin-top: 10px; }
 </style>
 </head>
 <body>
 <main>
+  <p class="nav"><a href="/localart">art</a></p>
   <h1>the carport 88.1</h1>
   <p id="said" role="status">hang on</p>
   <div id="all" hidden>

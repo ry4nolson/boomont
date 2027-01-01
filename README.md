@@ -105,7 +105,7 @@ the picture and words that show up when somebody pastes a link. every page has i
 
 anything you can type after `boomont.com` works after `play.boomont.com` too, and the other way around. it sends you to wherever the page really lives.
 
-- `/make`, `/watch`, `/play` and `/friend` end up in the game. `/map` ends up on the website (`web/map.html` sends you over). `/numbers` and `/songs` end up on the game's address (lines in `netlify.toml`).
+- `/make`, `/watch`, `/play` and `/friend` end up in the game. `/map` ends up on the website (`web/map.html` sends you over). `/numbers`, `/songs` and `/localart` end up on the game's address (lines in `netlify.toml`).
 - a new page needs both. if people will share it, the other side gets a tiny page with the same tags on it, like `web/map.html` or `site/make.html`, not a redirect. see above for why.
 - `web/_redirects` is only for a slash on the end, `/make/` and so on.
 - `node tools/cardcheck.js` complains if one side has a page the other doesn't.
@@ -236,6 +236,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `lod.js` makes the simple versions of cars, people and props for when they're far off
 - `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
+- `localart.js` local art on billboards, walls and traffic boxes, and the boxes. `artspots.js` where it can go
 - `flags.js` flags, pennants, for sale signs and billboards. `tall.js` water towers, and the interchange they started building
 - `lines.js` everything said on the 911 radio, monica, carolyn, the callers and the units. calm, kind, never cusses. never the butt of the joke
 - `monica.js` when it gets said, on the scanner station, in a car or on foot, and in chases. `node tools/scannercheck.js` tests that. now and then she thinks it's her son. that's `SON` in lines.js, it goes on the end of a regular call, five minutes apart at least, and only when you're playing as ryan or nobody special. `TRAIN` is the one for when a train stops you on the way to the vet, once a train, said from missions.js. `GATOR` is after porch gator pays out: `bye` on a mission is who says what, and which job it points at. it's skipped if that job's done
@@ -1915,6 +1916,20 @@ the carport 88.1 plays real bands from around here. **no song ever goes in this 
 - the songs belong to whoever made them, not this repo's license. take one off and it's off the radio in a couple minutes. a browser that already played it can hang on to it for a day.
 
 to try it: `node tools/radiocheck.js`, under a minute. it uses a pretend bucket, so nothing real gets touched.
+
+## local art
+
+murals, billboards and painted traffic boxes by people from around here, like the real ones. same deal as the songs: **none of it goes in this repo.** it's in its own cloudflare bucket (`boomont-art`), and new art doesn't need an update.
+
+- **putting it up.** people send ryan a picture. he opens `play.boomont.com/localart` (`web/localart.html`, same key as the songs page), picks it, picks where it goes, types what it's called and who made it. it shows him how it'll fit. the browser makes the picture smaller, and anything written in the file, like where it was taken, gets left out. taking it down is on there too.
+- **where it can go** is `web/artspots.js`: six billboards, both sides, 16 walls and 23 boxes. two things on one spot take turns, a day each. a wall on the list stays plain, no windows, doors or lights, even with nothing on it, and no trees grow in front of it. to add a wall: the middle of one side of a store, and which way it faces. never mlk, never a house.
+- **the boxes** run the traffic lights. there's one at just about every light, `layout` in `web/localart.js` finds the corner with room. they fall over like everything else.
+- **what it costs.** with nothing up, one short list. a picture loads when you're close and gets thrown out when you leave, a phone gets a smaller one, and there's never more than a few at once (`FAR`, `MOST`). it's its own piece stuck on over what's there, so the billboards keep their ads underneath. if the thing it's on gets knocked down it goes with it.
+- **the server** is `server/art.js`. the list is just what's in the bucket.
+- **before any of it goes up,** whoever made it says yes in writing, to it being in a free game and in videos of the game. their own work only. no real business names or logos, and no real people who didn't say yes.
+- it belongs to whoever made it, not this repo's license.
+
+to try it: `node tools/localartcheck.js`, about a minute. pretend bucket again.
 
 ## engines
 
