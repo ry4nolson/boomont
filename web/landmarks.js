@@ -17,6 +17,73 @@ const LANDMARKS = T => {
   const bubble = (x, z, y, r, h, col, n = 28, m = 8) => { const b = bucket("kit"), f = (i, j) => { const a = i / n * TAU, t = j / m * Math.PI / 2; return [x + Math.cos(a) * Math.cos(t) * r, y + Math.sin(t) * h, z + Math.sin(a) * Math.cos(t) * r, ...plain]; }; for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = (i + 0.5) / n * TAU, t = (j + 0.5) / m * Math.PI / 2, N = [Math.cos(a) * Math.cos(t), Math.sin(t) * Math.sign(h), Math.sin(a) * Math.cos(t)], c = mul(col, i % 4 ? 1 : 0.93); if (j === m - 1) b.tri(f(i, j), f(i + 1, j), f(i, m), N, c); else b.quad(f(i, j), f(i + 1, j), f(i + 1, j + 1), f(i, j + 1), N, c); } };
 
   return {
+    // the old dance hall. six bays along the street, then a low shed out back
+    "sound check"(b, S) {
+      const F = S.Es.find(e => e.l < 20 && e.ny > 0), street = S.Es[(F.i + 1) % 4], yard = S.Es[(F.i + 3) % 4];
+      const w = F.l, c = w / 2, len = 36.6, h = 9.4, brick = [0.89, 1.24, 1.25], chalk = [1.33, 1.36, 1.42], iron = [0.1, 0.11, 0.12], stone = [0.68, 0.56, 0.42];
+      const hall = [...at(F, 0, 0), ...at(F, w, 0), ...at(F, w, -len), ...at(F, 0, -len)];
+      const shed = [...at(F, 0, -len), ...at(F, w, -len), ...at(F, w, -street.l), ...at(F, 0, -yard.l)];
+      walls(hall, 0, h, "block", chalk, 3.2, 3, false);
+      walls(shed, 0, 3.7, "block", stone, 3.2, 3, false);
+      flat(shed, [], 3.7, "metal", [0.46, 0.27, 0.19]);
+      const Q = rects(hall);
+      roof(Q, Q.R[0], h, 0.3, 0, "metal", [0.54, 0.57, 0.61], "brick", brick, chalk, 0.04, 0);
+      const board = (E, u, y, a, d, color = [0.79, 0.79, 0.73]) => {
+        kit(E, u - a, u + a, y, y + 1.7, d + 0.06, CELL.plain, color);
+        T.nib(E, u - a - 0.14, u + a + 0.14, y - 0.1, y, d, d + 0.15, stone);
+        T.nib(E, u - 0.01, u + 0.01, y, y + 1.7, d, d + 0.075, trimC, "f");
+      };
+      // stepped parapet, vent, four capped piers and boarded windows
+      const [xBack, yBack] = at(F, w, -len);
+      for (const E of [F, { ...S.Es[(F.i + 2) % 4], x: xBack, y: yBack }]) {
+        blk(E, 0, w, E === F ? 5.2 : 3.7, 11.8, -0.25, 0.15, brick, "brick");
+        blk(E, c - 3.8, c + 3.8, 11.8, 13.35, -0.25, 0.15, brick, "brick");
+        for (const u of [0.29, c - 3.65, c + 3.65, w - 0.29]) {
+          const outer = u < 1 || u > w - 1, top = outer ? 11.8 : 13.35;
+          post(E, u, 0.2, outer ? 5.2 : 9, top, 0.54, brick, "brick");
+          post(E, u, 0.2, top, top + 0.12, 0.68, stone);
+          post(E, u, 0.2, top + 0.12, top + 0.72, 0.32, [0.76, 0.49, 0.24]);
+        }
+        kit(E, c - 0.72, c + 0.72, 11.36, 12.86, 0.18, CELL.vent, iron);
+        bump(E, c - 2.2, c + 2.2, 10.6, 11.32, 0.14, 0.2, stone);
+      }
+      bump(F, 0, w, 8.56, 8.8, 0.15, 0.25, brick, "brick");
+      post(F, c, 0.2, 5.2, 8.8, 0.44, brick, "brick");
+      [0.17, 0.35, 0.65, 0.83].forEach((u, i) => board(F, w * u, 6, 0.5, 0.16, i % 2 ? [0.52, 0.32, 0.19] : chalk));
+      bump(F, 0, w, 0, 4.45, 0, 0.12, [0.032, 0.032, 0.035]);
+      bump(F, 0, w, 4.45, 5.2, 0, 0.13, chalk);
+      kit(F, c - 0.55, c + 0.55, 0, 2.34, 0.15, CELL.steel, iron);
+      post(F, 0.3, 0.57, 0, 10.4, 0.14, chalk);
+      bump(street, 0, len, 5.2, h, -0.08, 0.09, brick, "brick");
+      bump(street, 0, len, h - 0.18, h, 0.09, 0.25, chalk);
+      kit(street, len - 2, len - 1, 0, 2.3, 0.1, CELL.steel, stone);
+      kit(street, len + 2, len + 6, 0, 3.3, 0.12, CELL.rollup, stone);
+      for (let i = 0; i < 6; i++) {
+        const u = (i + 0.5) * len / 6;
+        board(street, u, 6.3, 1.13, 0.11);
+        post(street, u - 2.91, 0.24, 0, h, 0.11, chalk);
+        if (i !== 1) for (const y of [2.5, 5.8]) board(yard, yard.l - u, y, 1.13, 0.08);
+      }
+      // iron stairs double back under the top landing
+      const x = yard.l - 9.15;
+      kit(yard, x - 1, x + 1, 5.2, 7.7, 0.12, CELL.steel, iron);
+      for (const [u, y, d] of [[x, 5.2, 1.3], [x - 5.6, 2.6, 2.5]]) {
+        bump(yard, u - 1, u + 1, y - 0.14, y, 0, d, iron);
+        for (const a of [-0.92, 0, 0.92]) post(yard, u + a, d, a ? 0 : y, y + 1, 0.07, iron);
+        bump(yard, u - 1, u + 1, y + 0.96, y + 1, d - 0.04, d + 0.04, iron);
+      }
+      for (const [u, y, s, d] of [[x - 1, 5.2, -1, 1.3], [x - 4.6, 2.6, 1, 2.5]]) {
+        for (const z of [d - 1.12, d]) for (const a of [0, 1]) beam(pt(yard, u, z, y + a), pt(yard, u + s * 3.6, z, y + a - 2.6), a ? 0.05 : 0.12, iron);
+        for (let i = 0; i < 14; i++) {
+          const v = u + s * (i + 0.5) * 3.6 / 14, t = y - (i + 1) * 2.6 / 14;
+          // the treads stay on every phone. only give them thickness up close.
+          const step = (a, z) => [...pt(yard, v + a, z, t), ...plain];
+          for (const up of [1, -1]) bucket("kit").quad(step(-0.13, d), step(0.13, d), step(0.13, d - 1.12), step(-0.13, d - 1.12), [0, up, 0], iron);
+          T.nib(yard, v - 0.13, v + 0.13, t - 0.06, t, d - 1.12, d, iron, "s");
+          if (i % 3 === 0) T.nib(yard, v - 0.02, v + 0.02, t, t + 1.1, d - 0.02, d + 0.02, iron, "fs");
+        }
+      }
+    },
     // slumbertown's. the round white gym by the school, one door, and it's got a night cap on
     "the snoredome"(b, S) {
       const x = b.cx, z = b.cy, r = (b.bb[2] - b.bb[0]) / 2, { E: F } = frontOf(b, S.Es, 3), h = 2.6, bl = [0.16, 0.24, 0.5]; tube(x, z, r, 0, h, WHT, "kit", r, 28, 0); tube(x, z, r + 0.15, h - 0.5, h, bl, "kit", r + 0.15, 28, 0); bubble(x, z, h, r, r * 0.72, WHT);
