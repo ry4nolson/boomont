@@ -355,6 +355,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `sinkhole.js` the street caving in, who falls in, and the wrecker. it comes down after the title's up
 - `trailers.js` 18 wheelers, everything that gets towed, and the hitch. it comes down after the title's up
 - `fireworks.js` new year's eve: the illegal ones all over town, the show downtown at 8, the banner and its button, and effoff's flares. it goes by beaumont's clock and does nothing the rest of the year. `window.SHOW` says how long till it starts. `?fireworks` in the address plays it now. it comes down after the title's up. `node tools/fireworkscheck.js` tests it
+- `posted.js` the cop who parks by the road and tells you fireworks are illegal while they go off behind him. `SPOTS` is where, `BITS` is what he says, `lean` is how he hangs out the window. `DAYS` is when, by beaumont's calendar: new year's eve and new year's day. put `"7/4"` on that list and he's back for the fourth, with his own fireworks. it comes down after the title's up. `node tools/postedcheck.js` tests it, half a minute
 - `ron.js` the mayor, his truck and his ribbons
 - `boards.js` the message boards over the interstate
 - `beard.js` the "itchy?" billboards, and what the whole game turns out to be. spoilers
@@ -1231,7 +1232,8 @@ ryan wrote it, story and lines both. unc's out, ray won't open the gate without 
 - `scene(name, camera, options)` is people standing around talking. the map and the buttons go away, and tap, space or a moves it along.
 - `TRAINS.park(s)` stalls a train with its nose s meters down the line till you call it with 0. a road with `shut` on it drops out of the gps.
 - who chases you is a coin flip, cops or the two dudes in the suv. it remembers which if you go back to a checkpoint.
-- the boudin gets cold by itself and faster if you hit stuff. on hella big, keep the headlights off and stay under about 35 or the neighbors call it in.
+- the boudin gets cold by itself and faster if you hit stuff. on hella big, keep the headlights off and stay under about 40 or the neighbors call it in.
+- it's meant to be easy. the robot gets everywhere with 2 and a half minutes or more left on the clock, and the chase ends by itself in under a minute if you never lose them. ryan played the first version and it was too hard, so keep it loose. nobody gets busted during a `scene`.
 
 `node tools/missioncheck.js boudin --talk` plays it and prints every line. `plans/boudin.jpg` is what it looks like.
 
