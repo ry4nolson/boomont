@@ -209,11 +209,11 @@ one file that never showed up used to leave you on the black screen forever, wit
 
 `node tools/loadcheck.js` breaks it all of those ways, about two minutes.
 
-**the art on it.** seven scenes in `web/art/`, one at a time, drifting in and out with a little tilt. each comes in three shapes: `wide` for a phone on its side, `full` for a computer, `tall` for a phone held up. `ART` in index.html runs it, right after `LOAD`. it asks for one picture at a time and tells the browser everything else goes first. if one takes over 2.5 seconds to get here, or you've got data saver on, that's the last one. so slow internet gets one picture and not seven.
+**the art on it.** seven scenes in `web/art/`, one at a time, drifting in and out with a little tilt. each comes in three shapes: `wide` for a phone on its side, `full` for a computer, `tall` for a phone held up. the pictures were drawn wide, so tools/art.py paints more sky over the tall ones and puts the name up there. `ART` in index.html runs it, right after `LOAD`. it asks for one picture at a time and tells the browser everything else goes first. if one takes over 2.5 seconds to get here, or you've got data saver on, that's the last one. so slow internet gets one picture and not seven.
 
 - swap one: put the new png in a folder with the others under the same name and run `python3 tools/art.py folder`. it cuts all three shapes. the full size ones aren't in the repo.
-- add one: a line in `SCENES` in tools/art.py and its name in `ALL` in `ART`. put it in `LOW` too if it's too wide to fit on a phone held up.
-- `node tools/artcheck.js` looks for bare corners on eight sizes of screen, about half a minute.
+- add one: a line in `SCENES` in tools/art.py and its name in `ALL` in `ART`. if somebody's head is right up against the top, put it in `HEADS` too, and clouds or smoke that run off the top go in `CUT`.
+- `node tools/artcheck.js` looks for bare corners on ten sizes of screen, about half a minute.
 
 **half a screen.** the picture goes by the size of the box it sits in (`#gl`), not by `innerWidth`. turn an iphone, or open the game in an app that slides it up, and the page can say "resize" while the numbers are still the old ones, with nothing after that to fix it. `node tools/turncheck.js` turns a phone with late numbers, about 20 seconds.
 
@@ -337,6 +337,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `loiter.js` no loitering, the lot on 11th where everybody people made hangs out: the signs, the couches, who gets which spot and how they sit. it loads after the title
 - `queen.js` queen mary's, the pub at the top of 11th hour: the building, the lot, the barn next door and the cue in the rock
 - `reup.js` where boudin & backroads happens: hella big road and the trap house, the boudin store out on 90, the cut-through, the dirt road and ray's. `boudin.js` is the mission, the people and everything they say
+- `lumber.js` where the two rival lumber yards on college dropout are. `lumberwar.js` is what they look like and the war
 - `pool.js` 13 break, the pool hall on college dropout. the building and the front door
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
@@ -1204,6 +1205,21 @@ somebody on facebook asked for an ex who's nice to you some days and tries to ki
 
 `node tools/fanscheck.js namer`, about a minute. picture: `plans/namer.jpg`.
 
+
+## the lumber yards
+
+EMPTY DEEZ on the north side of college dropout, SUFFERLAKES right across from it. ryan's idea and ryan's names. they shoot at each other over the traffic with nail guns, two by fours out of a bazooka, and potato cannons. they're both open 24 hours, out of spite.
+
+- where it all is, `web/lumber.js`. that one's small on purpose, it comes down before you can play. the looks, the signs, the fight and your side of it are `web/lumberwar.js`, after the title.
+- four guys a side behind piles of lumber and concrete. `XS` is where, `SIDE` is who. they duck, pop up, shoot, duck. nobody dies and it's never a crime, they get knocked over (`FLOP`) and walk back. it only runs when you're around.
+- `GUNS_` is how fast everything flies, how hard it falls and how bad their aim is. nails take three to put somebody down, the other two take one. potatoes come down from above, so the lumber doesn't help.
+- stand in the circle behind the lumber to pick a side. works with cops and missions off. first to 9 (`GOAL`). let go of the button behind the lumber and you duck. winning pays $40, plus $10 for each one you got, up to $120. they can't get you under 20 health.
+- your car gets dinged, never under half. anybody walking by can catch a board.
+- a real gunshot shuts everybody up for 8 seconds.
+- what they yell is `BITS`. 0 is EMPTY DEEZ, 1 is SUFFERLAKES.
+- the signs are letters made of shapes, no pictures.
+- friends don't see the same fight yet. everybody's got their own.
+- `node tools/lumbercheck.js` checks all of it, half a minute.
 
 ## tempted'ish
 
