@@ -24,6 +24,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - ten of the people walking around town got replaced with better looking ones. real hands, real faces, shoes that look like shoes. anybody you made still looks just how you made them.
 - drove around breaking stuff so you don't have to. the game tells you what to do now when somebody's mad at you, when you're down in a sinkhole and when your trailer comes off. the ex's yes or no shows up with the question. the mayor posts about the fireworks when there's fireworks.
 - try to get in from the roof of a car that's going too fast and it says so now. it used to just ignore you.
+- two lumber yards on college dropout, EMPTY DEEZ and SUFFERLAKES, right across the street from each other, and they hate each other. nail guns, two by fours out of a bazooka, potato cannons. drive through it or get out, stand behind the lumber and pick a side.
 
 ## december 31, 2026
 
