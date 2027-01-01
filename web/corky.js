@@ -119,7 +119,7 @@ const CORKY = (() => {
   GAME.on.broke.push(k => { const w = KIND[k]; if (w) post(w); }); let fastT = 0, airT = 0, seenT = 0;
   function watch(dt) {
     const v = car === player ? 0 : Math.hypot(car.vx, car.vy); fastT = v > 45 ? fastT + dt : 0; if (fastT > 2.5) { fastT = 0; post("fast"); } airT = v > 12 && car.air > 0 ? airT + dt : 0; if (airT > 1.1) { airT = -9; post("jump"); }
-    if ((seenT -= dt) > 0) return; seenT = 1; if (env.flood > 0.12) post("flood"); else if (env.rain > 0.6) post("rain"); if (BOARDS.fresh) { BOARDS.fresh = 0; post("sign"); } if (S.stars >= 3) post("cops"); if (ALIENS.ship && ALIENS.ship.mode === "hunt") post("ship"); if (v > 10 && car.gone_ && Math.random() < 0.04) post("hood");
+    if ((seenT -= dt) > 0) return; seenT = 1; if (env.flood > 0.12) post("flood"); else if (env.rain > 0.6) post("rain"); if (BOARDS.fresh) { BOARDS.fresh = 0; if (!BOARDS.said.includes("shop.")) post("sign"); } if (S.stars >= 3) post("cops"); if (ALIENS.ship && ALIENS.ship.mode === "hunt") post("ship"); if (v > 10 && car.gone_ && Math.random() < 0.04) post("hood");
   }
   hooks.step.push(dt => {
     clock += dt; person(dt); if (up > 0) { if ((up -= POPS.seen("post") ? dt * POPS.rush() : 0) <= 0 || quiet()) { hide(); if (echo && !quiet()) { const t = line(echo, "back", RON.BACK[echo]); if (t) { want = { k: echo, t, who: "ron" }; wait = 1.2; gap = 0; } } echo = ""; } return; }      // the mayor saw it too. he thinks it's going great
