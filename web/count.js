@@ -60,6 +60,11 @@ const COUNT = (() => {
     if (!on || !played || !Object.hasOwn(GAMES, id) || MISSIONS.cur || DEMO.on) return; add(`g.${id}.${how}`); if (how !== "go") return;
     const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, [was, ...ids] = (get("gtb-games") || "").split(" "), l = was === day ? ids : []; if (!l.includes(id)) { add(`g.${id}.who`); put("gtb-games", [day, ...l, id].join(" ")); }
   }
+  // a song from a local band (the carport, audio.js): "go" is a listen, "all" is they heard the whole thing. `who` is once a day on each phone, same as the games. a car left parked with the radio on doesn't count
+  function song(id, how) {
+    if (!on || !played || DEMO.on || still > IDLE) return; add(`s.${id}.${how}`); if (how !== "go") return;
+    const day = bmt.format(Date.now()), [was, ...ids] = (get("gtb-songs") || "").split(" "), l = was === day ? ids : []; if (!l.includes(id)) { add(`s.${id}.who`); put("gtb-songs", [day, ...l, id].join(" ")); }
+  }
   function job(d, how) { if (how === "go") mark("job"); if (!played) return; add(`j.${d.id}.${how}`); }
   // time only counts while you're really playing. paused, in another app, or parked for three minutes with nobody touching it doesn't
   if (on) {
@@ -73,5 +78,5 @@ const COUNT = (() => {
     }, 2000);
     document.addEventListener("visibilitychange", () => { if (document.hidden) { smooth(); send(); } }); addEventListener("pagehide", () => { smooth(); send(); });
   }
-  return { on, frame, kindOf, browser, start, mark, job, game, friend, GAMES, send, get sec() { return sec; } };
+  return { on, frame, kindOf, browser, start, mark, job, game, song, friend, GAMES, send, get sec() { return sec; } };
 })();
