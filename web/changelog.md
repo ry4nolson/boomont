@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- monica's on the radio for the whole fireworks show now, and the booms get out of her way.
 - everybody in boudin & backroads talks now. unc, big ray, the clerk, the nosy one at the store, and you.
 - the character maker has ten new outfits on the good looking people. suit and tie, overalls, work vest, a couple dresses. any haircut, hat, beard or face works on them. whoever you already made stays how they are.
 - the cops calmed down. fewer of them, they quit ramming you over and over, nobody shoots till 3 stars, and they only know where they last saw you. turn a couple corners and they'll lose you. 4 and 5 stars are still a bad idea.
