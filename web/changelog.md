@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## january 1, 2027
 
 - found a big piece of what was freezing up phones for the first 15 seconds. it was one little hill by the plaza. it's fixed.
+- the carport 88.1 is a real station now. listen at boomont.com/carport, no game needed. everybody hears the same song at the same time, and so does your car.
 - the bands at the tornado and on crockpot street play real songs now, from real local bands. same ones that are on the carport. go at night.
 - pulling out for the first time doesn't freeze up your phone anymore, or at least a whole lot less.
 - about a fifth of the stoplights in boomont were standing in the middle of the road. so were a bunch of stop signs, and some power poles and parking lot lights. they're all out of it now.
