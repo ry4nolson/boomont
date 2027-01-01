@@ -377,6 +377,9 @@ const R3 = (() => {
   // three.js takes the big one, then the sharp one next to it, in one go
   function twoUp(sh) {
     const all = sh.updateMatrices, big = sh.camera; let sharp = 0;
+    // three.js thinks the chip can't take a shadow picture over 1024 or 512 when the game's saving room (BIG in fit.js), so it drew them small in the corner of this one and they came out in the wrong place.
+    // it checks the size times this, so this keeps it under
+    sh._frameExtents.set(1 / 64, 1 / 64);
     sh.updateMatrices = (l, vp) => { sharp = vp; sh.camera = big; if (!vp) return all.call(sh, l); nearby(); sunN.shadow.updateMatrices(sunN); sh.camera = sunN.shadow.camera; };
     sh.getFrustum = () => (sharp ? sunN.shadow : sh)._frustum; sh.done = () => { sh.camera = big; }; sh.getViewportCount = () => (U.uNighK.value ? 2 : 1);
   }
