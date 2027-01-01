@@ -2,7 +2,7 @@
 // it plays for 15 seconds and counts. about half a minute, and it wants the machine to itself. only says something about the chrome it runs in.
 // node tools/deoptcheck.js
 // needs: npm install --no-save playwright
-const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.resolve(process.argv[2] || path.join(__dirname, "../web")), MOST = 150;
+const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.resolve(process.argv[2] || path.join(__dirname, "../web")), MOST = 1000;      // up to a couple hundred is chrome learning. a real one is thousands
 const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp", ".wasm": "application/wasm" };
 function setup() { const P = WebGL2RenderingContext.prototype; for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "clear", "blitFramebuffer"]) P[n] = () => {}; const mm = matchMedia.bind(window); window.matchMedia = q => /pointer: coarse/.test(q) ? Object.assign(new EventTarget(), { matches: true, media: q }) : mm(q); localStorage.setItem("gtb-save", JSON.stringify({ crime: true, view: 2, me: "ryan" })); }
 (async () => {
