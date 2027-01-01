@@ -147,6 +147,18 @@ the install button is on the title screen (phones only, till you've opened it on
 
 `node tools/installcheck.js` pretends to be all of those phones. about a minute.
 
+## on a handheld
+
+for the powkiddy x55, and maybe other little linux ones with the same chip (rk3566). they don't have a browser, so the game brings its own. it's made for rocknix, and not tried on anything else.
+
+`tools/handheld/pack.sh <out folder>` makes `boomont-handheld.zip`. unzip it, and put `boomont.sh` and the `boomont` folder in `ports` on the games card. the whole game's in there, so it plays with no wifi.
+
+- `main.js` is the program: a window, the game's files, and a log. hold select and start for two seconds to get out.
+- `boomont.sh` starts it. there's a few ways to get to the graphics chip and no telling which one works, so it tries them in order, skips any where the cpu ends up doing the drawing, and remembers the winner.
+- `log.txt` ends up next to the game. it says which chip it found, the frame rate every so often, and how much memory's left.
+- the game gets opened with `?tiny`, which you can also try in any browser. it's `tinyPaint` in shaders.js (sun, one shadow, street lights and that's it), five lower graphics levels, less traffic, and straight down to start.
+- updating it is making the zip again.
+
 ## moving a save to another device
 
 "move your save" in the pause menu, and "already got a save?" on the title when there's nothing saved yet. one device makes a six letter code, you type it on the other. `web/move.js` is the screen, `Saves` in `server/room.js` is the shelf it sits on.
@@ -324,6 +336,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `loiter.js` no loitering, the lot on 11th where everybody people made hangs out: the signs, the couches, who gets which spot and how they sit. it loads after the title
 - `queen.js` queen mary's, the pub at the top of 11th hour: the building, the lot, the barn next door and the cue in the rock
 - `reup.js` where boudin & backroads happens: hella big road and the trap house, the boudin store out on 90, the cut-through, the dirt road and ray's. `boudin.js` is the mission, the people and everything they say
+- `lumber.js` where the two rival lumber yards on college dropout are. `lumberwar.js` is what they look like and the war
 - `pool.js` 13 break, the pool hall on college dropout. the building and the front door
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
@@ -1191,6 +1204,21 @@ somebody on facebook asked for an ex who's nice to you some days and tries to ki
 
 `node tools/fanscheck.js namer`, about a minute. picture: `plans/namer.jpg`.
 
+
+## the lumber yards
+
+EMPTY DEEZ on the north side of college dropout, SUFFERLAKES right across from it. ryan's idea and ryan's names. they shoot at each other over the traffic with nail guns, two by fours out of a bazooka, and potato cannons. they're both open 24 hours, out of spite.
+
+- where it all is, `web/lumber.js`. that one's small on purpose, it comes down before you can play. the looks, the signs, the fight and your side of it are `web/lumberwar.js`, after the title.
+- four guys a side behind piles of lumber and concrete. `XS` is where, `SIDE` is who. they duck, pop up, shoot, duck. nobody dies and it's never a crime, they get knocked over (`FLOP`) and walk back. it only runs when you're around.
+- `GUNS_` is how fast everything flies, how hard it falls and how bad their aim is. nails take three to put somebody down, the other two take one. potatoes come down from above, so the lumber doesn't help.
+- stand in the circle behind the lumber to pick a side. works with cops and missions off. first to 9 (`GOAL`). let go of the button behind the lumber and you duck. winning pays $40, plus $10 for each one you got, up to $120. they can't get you under 20 health.
+- your car gets dinged, never under half. anybody walking by can catch a board.
+- a real gunshot shuts everybody up for 8 seconds.
+- what they yell is `BITS`. 0 is EMPTY DEEZ, 1 is SUFFERLAKES.
+- the signs are letters made of shapes, no pictures.
+- friends don't see the same fight yet. everybody's got their own.
+- `node tools/lumbercheck.js` checks all of it, half a minute.
 
 ## tempted'ish
 
