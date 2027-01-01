@@ -236,8 +236,14 @@ const SFX = (() => {
   // made when you press start, because an iphone only lets a tag play if it got played once from a tap. so it plays a blip of nothing first
   function deck() {
     tape = new Audio(); tape.crossOrigin = "anonymous"; tapeG = ac.createGain(); tapeG.gain.value = 1.5; ac.createMediaElementSource(tape).connect(tapeG).connect(music); tape.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=="; go();
-    tape.onended = () => { if (on >= 0) { spot[on].n++; spot[on].t = 0; put(); } }; tape.onplaying = () => { if (on < 0) return; const p = spot[on], s = STATIONS[on], l = s.who; p.bad = 0; if (l && told !== p.n && typeof HUD !== "undefined") { told = p.n; const n = `${l[p.n % l.length].title}  ·  ${l[p.n % l.length].by}`; HUD.station(n); if (touch.on) HUD.toast(n, 3); } };
-    tape.onerror = () => { if (on < 0) return; const p = spot[on]; p.n++; p.t = 0; if (++p.bad <= 2) put(); };
+    tape.onended = () => { if (on >= 0) { listened(true); spot[on].n++; spot[on].t = spot[on].got = spot[on].was = 0; put(); } }; tape.ontimeupdate = () => listened(); tape.onplaying = () => { if (on < 0) return; const p = spot[on], s = STATIONS[on], l = s.who; p.bad = 0; if (l && told !== p.n && typeof HUD !== "undefined") { told = p.n; const n = `${l[p.n % l.length].title}  ·  ${l[p.n % l.length].by}`; HUD.station(n); if (touch.on) HUD.toast(n, 3); } };
+    tape.onerror = () => { if (on < 0) return; const p = spot[on]; p.n++; p.t = p.got = p.was = 0; if (++p.bad <= 2) put(); };
+  }
+  // how many listens a local song gets. thirty seconds of really hearing it is one (half of it, if it's a short one), and the whole thing is another number. leaving and coming back to it is still the same listen
+  let mark = 0;
+  function listened(end) {
+    const l = on >= 0 && STATIONS[on].who, c = tape.currentTime, d = c - mark; mark = c; if (!l) return; const p = spot[on], id = l[p.n % l.length].id, long = end ? c : tape.duration || 1e9; if (d > 0 && d < 2 && SAVE.vol > 0 && ac.state === "running") p.got = (p.got || 0) + d; if (typeof COUNT === "undefined") return;      // at the end, where it stopped is how long it was. what the file says about itself can be wrong
+    if (!p.was && p.got >= Math.min(30, long / 2)) { p.was = 1; COUNT.song(id, "go"); } if (end && p.got > long * 0.9) COUNT.song(id, "all");
   }
   function put() { const p = spot[on], l = STATIONS[on].songs; if (!l) return; const f = l[p.n % l.length]; tape.src = f[0] === "/" ? f : `sounds/radio/${f}.mp3`; if (p.t) tape.currentTime = p.t; go(); }
   function go() { const q = tape.play(); if (q) q.catch(() => {}); }
