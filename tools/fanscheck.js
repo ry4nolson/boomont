@@ -1,5 +1,5 @@
-// are the people somebody asked for in the game, and do they work? that's the four who asked for themselves, the dancing guy, the guy at the door at tempted'ish, the three dancers out front of it, and the guitar player on downleaux. opens the real game, walks up to every spot, listens, runs off with a car at them, and comes back at night.
-// node tools/fanscheck.js [groove] [bouncer] [roxy] [dee] [jo] [picker]     name somebody to do just them
+// are the people somebody asked for in the game, and do they work? that's the four who asked for themselves, the dancing guy, the guy at the door at tempted'ish, the three dancers out front of it, the guitar player on downleaux, and the guy who sings out front of the hospital. opens the real game, walks up to every spot, listens, runs off with a car at them, and comes back at night.
+// node tools/fanscheck.js [groove] [bouncer] [roxy] [dee] [jo] [picker] [namer]     name somebody to do just them
 // needs: npm install --no-save playwright three@0.158.0
 const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright"), WEB = path.join(__dirname, "../web");
 const THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js"), TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp" };
@@ -9,7 +9,7 @@ function setup(crime) {      // same dice every time, frames stepped by hand, no
 }
 async function run(who) {
   const out = [], draw = R3.frame, S = GAME.S, A = FANS.ALL, say = (what, ok, more = "") => out.push([what, !!ok, String(more)]), toast = () => { const e = document.getElementById("toast"); return e.classList.contains("on") ? e.textContent : ""; }, step = s => __k.step(Math.round(s * 60));
-  R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; env.trafficMul = 0; env.forced = "clear"; env.rain = 0; MAIN.play(); step(1); for (let i = 0; i < 200 && !(GROOVE.dressed && window.PICKER); i++) await new Promise(r => setTimeout(r, 50)); env.hour = 14; env.frozen = 1;
+  R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; env.trafficMul = 0; env.forced = "clear"; env.rain = 0; MAIN.play(); step(1); for (let i = 0; i < 200 && !(GROOVE.dressed && window.PICKER && typeof NAMER !== "undefined"); i++) await new Promise(r => setTimeout(r, 50)); env.hour = 14; env.frozen = 1;
   const go = (s, d = 5) => { if (car !== player) GAME.leave(true); Object.assign(player, { x: s.x + Math.sin(s.a) * d, y: s.y - Math.cos(s.a) * d, z: groundAt(s.x, s.y, 0).z, vx: 0, vy: 0 }); camX = player.x; camY = player.y; }, mine = k => people.filter(p => p.oils === A[k].as.who && (!A[k].as.mk || p.mk === A[k].as.mk) && !p.down);
   const listen = t => { const l = []; for (let k = 0; k < t * 6; k++) { __k.step(10); const w = toast(); if (w !== l[l.length - 1]) l.push(w); } return l; }, heard = (l, b) => b.every(q => l.some(w => w.includes(q)));
   for (const k of who) { const F = A[k]; for (const o of Object.values(A)) if (o.turns) { o.was4 = o.was4 || o.wait4 || (() => true); o.wait4 = o === F ? o.was4 : () => false; }      // the ones who take turns, one at a time
@@ -51,6 +51,14 @@ async function run(who) {
     { for (const c of cars.slice()) if (c !== car && Math.hypot(c.x - s.x, c.y - s.y) < 80) cars.splice(cars.indexOf(c), 1); go(s); step(18); const v = makeVehicle("sedan", s.x - 6, s.y - 9, Math.PI, { hp: 500 }); cars.push(v); player.x = v.x; player.y = v.y; GAME.enterNow(v); A.picker.play = null; A.picker.rest = 99; step(0.5); P.honk(); step(0.2); say("honk and he says thanks", /thank you|applause|take it|right on the beat/.test(toast()), toast()); GAME.leave(true); cars.splice(cars.indexOf(v), 1); }
     env.rain = 1; player.x += 700; camX = player.x; step(1); go(s); step(1); say("he's not out there in the rain", !A.picker.p); env.rain = 0;
   }
+  if (who.includes("namer")) {
+    const N = NAMER, F = A.namer, s = N.SPOT, sung = () => toast().includes("(singing)"); player.x += 700; camX = player.x; step(2); go(s, 30); step(2); go(s, 6); step(1); const p = F.p, k = [p.x, p.y];
+    say("every move's all real numbers", Object.values(N.LOOK).every(f => Array.from({ length: 80 }, (_, i) => f(i / 10)).every(q => q.length === 30 && q.every(Number.isFinite)))); say("every song fits on a phone and has a tune", N.SONGS.every(q => q.l.length === 2 && q.l.every(l => l.length < 56) && N.TUNES[q.t] && N.TUNES[q.t + 1]) && N.AFTER.every(l => l.length < 56));
+    { const at = [], songs = new Set(), moves = new Set(); let was = null, talk = 0, still = 0, far = 0, prev = null, twice = 0; for (let i = 0; i < 60 * 260; i++) { __k.step(1); const o = N.on; if (o && !was) { at.push(i / 60); songs.add(o.s); twice |= o.s === prev; prev = o.s; } was = o; if (o) { moves.add(N.g.now.n); talk |= !!F.play; } else still |= !p.groove; far = Math.max(far, Math.hypot(p.x - k[0], p.y - k[1])); if (songs.size >= 7 && moves.size === 4) break; } const gap = at.slice(1).map((t, i) => t - at[i]);
+      say("he busts out singing on his own, and not all the time", at.length > 5 && Math.min(...gap) > 20 && Math.max(...gap) < 60, gap.map(t => t.toFixed(0)).join(", ") + " seconds apart"); say("never the same song twice in a row", !twice && songs.size >= 4, songs.size + " of " + at.length); say("he does every move he knows", moves.size === Object.keys(N.LOOK).length, [...moves].join(" ")); say("he quits dancing in between, and doesn't talk over himself", still && !talk); say("he doesn't wander off", far < 0.3, far.toFixed(2)); }
+    { N.stop(); F.play = null; step(4); N.bust(); const o = N.on, l = listen(11); say("both lines show up, then he acts like nothing happened", o.s.l.every(q => l.some(w => w.includes(q))) && N.AFTER.some(q => l.some(w => w.includes(q))) && !N.on, l.join(" / ")); }
+    { N.bust(); step(1); const was = sung(); S.stars = 2; step(0.5); say("the cops cut him off", was && !N.on); S.stars = 0; go(s); step(3); N.bust(); step(1); GAME.hurt(F.p, 99, 1, 0, player); step(0.5); say("knock him over and he quits singing", !N.on); S.stars = 0; }
+  }
   if (who.includes("groove")) {
     const s = GROOVE.SPOT, F = A.groove, g = GROOVE.g, seen = new Set(); go(s, 30); step(2); go(s, 6); step(1); const p = F.p, k = [p.x, p.y]; let turn = 0, was = p.a; for (let i = 0; i < 60 * 55; i++) { __k.step(1); seen.add(g.now.n); const d = Math.abs(angDiff(p.a, was)); was = p.a; turn = Math.max(turn, d); }
     say("he does every move he knows", GROOVE.ROUTINE.every(n => seen.has(n)), [...seen].join(" ")); say("he stays put, and he doesn't jerk around", Math.hypot(p.x - k[0], p.y - k[1]) < 0.3 && turn < 0.25, turn.toFixed(2));
@@ -75,7 +83,7 @@ async function run(who) {
     await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.route(/fonts\.g/, r => r.abort()); await p.addInitScript(setup, false); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200 });
     return p.evaluate(run, who);
   };
-  const all = (await Promise.all((process.argv[2] ? [process.argv.slice(2)] : [["temp"], ["bangs", "shag", "locs"], ["groove"], ["bouncer"], ["roxy"], ["dee", "jo"], ["picker"]]).map(one))).flat(); await browser.close(); srv.close();
+  const all = (await Promise.all((process.argv[2] ? [process.argv.slice(2)] : [["temp"], ["bangs", "shag", "locs"], ["groove"], ["bouncer"], ["roxy"], ["dee", "jo"], ["picker"], ["namer"]]).map(one))).flat(); await browser.close(); srv.close();
   for (const [what, ok, more] of all) console.log(`${ok ? "ok  " : "BAD "}  ${what}${more ? "  (" + more + ")" : ""}`);
   for (const e of broke) console.log("error in the game: " + e); process.exit(all.every(r => r[1]) && !broke.size ? 0 : 1);
 })();
