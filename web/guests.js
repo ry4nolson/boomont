@@ -12,11 +12,11 @@ const GUESTS = (() => {
   function cast(p) { if (!list.length || Math.random() > SHARE) return p; const here = new Set(people.filter(q => q.guest).map(q => q.guest.id)), l = list.filter(q => q.ok && !here.has(q.id)); if (!l.length || here.size >= MOST) return p; p.guest = pick(l); p.tall = 1; p.wide = 1; LOOKS.dress(p, p.guest.look); return p; }
   // some of what they've got on gets made on your phone. a little every frame, in the order they came, and nobody walks out half dressed
   function sew() { for (const q of list) if (LOOKS.BODY[q.look.body].sub) FOLK.want(q.look.who); const q = list.find(q => !q.ok && FOLK.find(q.look.who)); const P = q && FOLK.find(q.look.who); if (P && P.m) q.ok = CROP.ready(q.look) && PARTS.ready(q.look); }
-  const line = f => { const n = said.get(f.id) || 0; said.set(f.id, n + 1); return f.lines[n % f.lines.length]; };
+  const line = (f, k = 1) => { const n = said.get(f.id) || 0; said.set(f.id, n + k); return f.lines[n % f.lines.length]; };
   hooks.step.push(dt => {
     sew();     if ((t -= dt) <= 0) { t = OFTEN; get(); } talk -= dt; if ((quick -= dt) > 0 || talk > 0 || !list.length) return; quick = 0.3; const S = GAME.S; if (S.stars || S.dead || S.busted || MISSIONS.cur || DEMO.on || STRESS.on || Math.hypot(car.vx, car.vy) > 9) return;
-    let f = null, near = car === player ? 5 : 8; for (const p of people) if (p.guest && p.guest.lines.length && !p.down && !p.hidden) { const d = Math.hypot(p.x - car.x, p.y - car.y); if (d < near) { near = d; f = p; } } if (!f) return;
+    let f = null, near = car === player ? 5 : 8; for (const p of people) if (p.guest && p.guest.lines.length && !p.loiter && !p.down && !p.hidden) { const d = Math.hypot(p.x - car.x, p.y - car.y); if (d < near) { near = d; f = p; } } if (!f) return;
     const n = said.get(f.guest.id) || 0, s = line(f.guest); if (HUD.chat(`${f.guest.name}: "${s}"`, 2 + s.length * 0.05)) talk = 14; else { said.set(f.guest.id, n); talk = 1; }
   });
-  return { cast, sew, take, get, get list() { return list; } };
+  return { cast, line, sew, take, get, get list() { return list; } };
 })();
