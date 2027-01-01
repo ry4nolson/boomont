@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- the grass next to the bayou quit being water. if it looks like grass, you can stand on it.
+- a big "kill the lights" button for when you're coasting in to unc's, and it tells you when to slow down and if you missed it.
 - monica's on the radio for the whole fireworks show now, and the booms get out of her way.
 - everybody in boudin & backroads talks now. unc, big ray, the clerk, the nosy one at the store, and you.
 - the character maker has ten new outfits on the good looking people. suit and tie, overalls, work vest, a couple dresses. any haircut, hat, beard or face works on them. whoever you already made stays how they are.

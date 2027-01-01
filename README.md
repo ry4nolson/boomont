@@ -1243,6 +1243,7 @@ ryan wrote it, story and lines both. unc's out, ray won't open the gate without 
 - `TRAINS.park(s)` stalls a train with its nose s meters down the line till you call it with 0. a road with `shut` on it drops out of the gps.
 - who chases you is a coin flip, cops or the two dudes in the suv. it remembers which if you go back to a checkpoint.
 - the boudin gets cold by itself and faster if you hit stuff. on hella big, keep the headlights off and stay under about 40 or the neighbors call it in.
+- the lights get their own big button (`#douse`) on that stretch. ryan missed the hint, drove past the house and ended up in the bayou.
 - it's meant to be easy. the robot gets everywhere with 2 and a half minutes or more left on the clock, and the chase ends by itself in under a minute if you never lose them. ryan played the first version and it was too hard, so keep it loose. nobody gets busted during a `scene`.
 
 `node tools/missioncheck.js boudin --talk` plays it and prints every line. `plans/boudin.jpg` is what it looks like.

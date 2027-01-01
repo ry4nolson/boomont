@@ -510,6 +510,8 @@ function* settle(m) {
   for (const r of m.roads) { r.bb = bbox(r.p); if (r.s === 0 && !r.back && r.c >= 2 && r.c <= 4 && !NO_WALK.test(MAP.names[r.n] || "")) delete r.s; }      // the map says no sidewalk on half of these. ryan wants one on every big road. not calder
   used = m.cells;
   for (const w of m.water) { w.bb = bbox(w.o.flat()); insert(w, "water", w.bb); }
+  // the middle line of a big river runs down water that's already on the map, and the map knows how wide it really is. so a river's only a strip where there isn't any. otherwise you sink in grass
+  { const wet = (x, y) => m.water.some(w => w.k !== "wet" && w.o.some(o => inPoly(x, y, o))); m.rivers = m.rivers.flatMap(r => { const runs = []; let run = null; for (let i = 0; i + 3 < r.p.length; i += 2) { const [x0, y0, x1, y1] = r.p.slice(i, i + 4); if (wet(x0, y0) && wet(x1, y1)) { run = null; continue; } if (!run) runs.push({ ...r, p: run = [x0, y0] }); run.push(x1, y1); } return runs; }); }
   for (const r of m.rivers) { r.bb = bbox(r.p); insert(r, "rivers", [r.bb[0] - r.w, r.bb[1] - r.w, r.bb[2] + r.w, r.bb[3] + r.w]); }
   for (const p of m.rails) insert({ p }, "rails", bbox(p));
   used = null; yield* elevate([...m.roads, ...old]); if (town) { yield; level(m); yield; } used = m.cells;
