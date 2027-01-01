@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- there's a guy out front of the hospital who won the contest to name it. he also busts out singing for no reason. and he dances.
 - the grass next to the bayou quit being water. if it looks like grass, you can stand on it.
 - a big "kill the lights" button for when you're coasting in to unc's, and it tells you when to slow down and if you missed it.
 - monica's on the radio for the whole fireworks show now, and the booms get out of her way.

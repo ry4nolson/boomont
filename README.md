@@ -288,6 +288,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
 - `picker.js` the guitar player in the median on downleaux: his guitar, how he holds it, his songs and what he says. it comes down after the title's up
+- `namer.js` the guy out front of the hospital who can't quit singing: what he says, his songs and his dancing. it comes down after the title's up
 - `rage.js` road rage: who gets mad at you and what they do about it. it comes down after the title's up
 - `ex.js` the ex: when they call, what a good day and a bad day do, their car, what they say. it comes down after the title's up
 - `santa.js` the dancing guy's santa suit. it only downloads once you're playing
@@ -1169,6 +1170,17 @@ somebody on facebook asked for an ex who's nice to you some days and tries to ki
 - where he stands and what he says is `groove` in `ALL`, in fans.js.
 
 `node tools/fanscheck.js groove` watches him do all of it, and drives past him to make sure you'd see him. under a minute. picture: `plans/dancing-guy.jpg`.
+
+## the guy who named the hospital
+
+`web/namer.js`. there was a contest to name it, he won, so he stands out front of it, 8 in the morning till 9:30 at night. he asked to bust out in song at random, so he does, every half a minute or so, right in the middle of a sentence if he has to. then he acts like it didn't happen. he said yes to all of it and nobody's name is in here. the jokes are on the place and the bill, never on him, and never on anybody who's hurt.
+
+- `SONGS` is what he sings, two lines each, all ours. write them like a person who can't help it. `TUNES` is the notes, and it's a kazoo kind of sound, not a fake voice. everything goes by `BPM`.
+- `LOOK` is his moves: the step touch, raise the roof, the cabbage patch and finger guns. same numbers as the dancing guy's, but worse on purpose. his arms are late.
+- he quits if the cops are after you, if you're on a job, or if you knock him over.
+- he's nothing new to download. the body, the hair and the clothes are off the make page, the chin's in grow.js and the cap and earring are `flatcap` in fans.js.
+
+`node tools/fanscheck.js namer`, about a minute. picture: `plans/namer.jpg`.
 
 
 ## tempted'ish
