@@ -300,7 +300,8 @@ const THINGS = (() => {
   }
   const todo = []; let busy = false, now = null;
   const later = f => { todo.push(f); if (!busy) { busy = true; setTimeout(some, 300); } };
-  function some() { const t = performance.now(); while (performance.now() - t < 5) { if (!now && !todo.length) { busy = false; return; } now = now || todo.shift()(); if (now.next().done) now = null; } setTimeout(some, 12); }
+  // once you're playing it takes smaller bites, further apart. nobody needs the dirt in the corners in the first ten seconds
+  function some() { const t = performance.now(), play = typeof GAME !== "undefined" && GAME.S.state === "play", bite = play ? 4 : 5; while (performance.now() - t < bite) { if (!now && !todo.length) { busy = false; return; } now = now || todo.shift()(); if (now.next().done) now = null; } setTimeout(some, play ? 30 : 12); }
   const make = k => { const m = new Thing(); BUILD[k](m); return LOD.bare(pack(m), (x, y, z, w) => k !== "cart" && w < 0.01); };      // wire, chain and rounded off corners, under a centimeter. you can't see them from 60 m. a cart's nothing but wire, so it keeps its
   return { BUILD, Thing, make, pack, hue, later, get busy() { return busy; } };
 })();
