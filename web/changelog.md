@@ -6,10 +6,10 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- sound check, the old practice hall downtown, got its brick front and fire escape back.
 - the first ten seconds aren't a slideshow on phones anymore.
 - a metal box at just about every stoplight, like the real ones. yes you can hit it. the boxes, some walls and the billboards are getting art from people around here.
 - downleaux goes all the way to i-10 now. past college, over washyursister, under the loop, and there's an exit for it off of i-10. somebody asked, and the city sure wasn't gonna do it. the softball fields were in the way so they're across washyursister now.
-- the old dance hall downtown got its brick front and fire escape back.
 - the grass next to the bayou quit being water. if it looks like grass, you can stand on it.
 - a big "kill the lights" button for when you're coasting in to unc's, and it tells you when to slow down and if you missed it.
 - monica's on the radio for the whole fireworks show now, and the booms get out of her way.
