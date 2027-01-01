@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>the carport 88.1</title>
+<meta name="description" content="local bands, all day. it's a real station now, and it's on the radio in boomont too. free, in your browser.">
+<meta property="og:title" content="the carport 88.1">
+<meta property="og:description" content="local bands, all day. it's a real station now, and it's on the radio in boomont too. free, in your browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://play.boomont.com/carport">
+<meta property="og:image" content="https://boomont.com/img/share-carport.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="an old car radio tuned to 88.1, under the words the carport">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#15110d">
+<link rel="icon" href="/icons/192.png">
+<link rel="preload" href="/fonts/barlow-condensed-latin-800-italic.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+  /* the carport, for people who aren't in the car. air.js knows what's on, this just plays it. README "the station" */
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: italic; font-display: swap; src: url(/fonts/barlow-condensed-latin-800-italic.woff2) format("woff2"); }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; background: #15110d; color: #f6f0e2; font: 600 20px/1.35 "Barlow Condensed", "Arial Narrow", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; padding: calc(20px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom)); }
+  nav { display: flex; justify-content: space-between; } a { color: #ffb03a; } nav a { padding: 8px 0; }
+  h1, h2 { font-weight: 800; font-style: italic; line-height: .95; margin: 0; } h1 { font-size: clamp(52px, 16vw, 92px); margin-top: 14px; } h2 { font-size: 27px; margin-top: 34px; } p { margin: 0; } .dim { color: #b9ad98; }
+  /* the radio. the whole face is the button */
+  #set { display: block; width: 100%; margin-top: 22px; padding: 16px 16px 18px; border: 2px solid #4b4238; border-radius: 10px; background: #221c16; color: inherit; font: inherit; text-align: left; cursor: pointer; } #set:focus-visible, a:focus-visible { outline: 3px solid #f6f0e2; outline-offset: 3px; }
+  #glass { position: relative; display: block; height: 84px; border-radius: 5px; background: #0b0907; overflow: hidden; color: #6f6250; transition: color .5s, background .5s; } .on #glass { background: #2b1703; color: #ffb03a; }
+  #glass i { position: absolute; top: 0; bottom: 0; width: 1px; } #glass i::after { content: ""; position: absolute; top: 12px; left: 0; width: 2px; height: 12px; background: currentColor; } #glass i.big::after { height: 22px; } #glass i span { position: absolute; top: 40px; left: 1px; transform: translateX(-50%); font-style: normal; font-size: 22px; line-height: 1; }
+  #needle { position: absolute; top: 0; bottom: 0; left: 62%; width: 3px; background: #a33a24; transition: left 1.1s cubic-bezier(.3, 1.3, .6, 1); } .on #needle { left: var(--at); background: #ff4a2a; }
+  #row { display: flex; align-items: center; gap: 16px; margin-top: 16px; } #knob { flex: none; display: grid; place-items: center; width: 74px; height: 74px; border-radius: 50%; background: #ffb03a; } #knob svg { width: 34px; height: 34px; fill: #15110d; } .on #go, #stop { display: none; } .on #stop { display: block; }
+  #what { min-width: 0; overflow-wrap: anywhere; } #what b { display: block; font-weight: 800; font-style: italic; font-size: 34px; line-height: 1.02; } #what > span { display: block; }
+  #bar { display: block; height: 5px; margin-top: 16px; border-radius: 3px; background: #4b4238; overflow: hidden; } #bar span { display: block; height: 100%; width: 0; background: #ffb03a; }
+  ol { list-style: none; margin: 8px 0 0; padding: 0; } li { padding: 9px 0; border-bottom: 1px solid #3a3229; overflow-wrap: anywhere; } .foot { margin-top: 32px; display: grid; gap: 12px; } #said { min-height: 27px; margin-top: 10px; }
+  @media (prefers-reduced-motion: reduce) { #needle, #glass { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="https://boomont.com/">boomont</a><a href="/">play the game</a></nav>
+  <h1>the carport</h1>
+  <p class="dim">88.1. nobody but locals.</p>
+  <button id="set" type="button" aria-label="listen" disabled>
+    <span id="glass" aria-hidden="true"><span id="needle"></span></span>
+    <span id="row"><span id="knob" aria-hidden="true"><svg id="go" viewBox="0 0 24 24"><path d="M6 3l15 9-15 9z"/></svg><svg id="stop" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/></svg></span><span id="what"><b id="title">hang on</b><span id="by" class="dim"></span></span></span>
+    <span id="bar"><span></span></span>
+  </button>
+  <p id="said" role="status"></p>
+  <section id="later" hidden><h2>coming up</h2><ol id="next"></ol></section>
+  <div class="foot">
+    <p>everybody hears the same song at the same time. it's on the car radio in the game too, same song, same second.</p>
+    <p class="dim">the songs belong to the bands, and they said we could play them. in a band around here? <a href="https://www.facebook.com/boomontdotcom/">holler at us</a>.</p>
+  </div>
+  <noscript><p>this needs javascript.</p></noscript>
+</main>
+<script src="/air.js"></script>
+<script>
+"use strict";
+{
+  const $ = id => document.getElementById(id), A = new Audio(), say = s => { if ($("said").textContent !== s) $("said").textContent = s; }; let on = false, cur = null, shown = "", asked = 0, again = 0, got = 0, was = false, mark = 0, last = 0; A.preload = "none";
+  for (let f = 88; f <= 108; f += 2) { const i = document.createElement("i"), x = f % 4 === 0; i.style.left = spot(f); if (x) { i.className = "big"; const s = document.createElement("span"); s.textContent = f; i.append(s); } $("glass").append(i); } $("set").style.setProperty("--at", spot(88.1));
+  function spot(f) { return 7 + (f - 88) / 20 * 86 + "%"; }
+
+  // listens, counted the same way the game does (audio.js, count.js) and into the same pile: 30 seconds of really hearing it is one, 90% of it is the whole thing. no names, nothing that says who
+  const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, real = (location.hostname === "play.boomont.com" && !navigator.webdriver || /^(localhost|127\.)/.test(location.hostname) && /[?&]count/.test(location.search)) && !get("gtb-nocount");
+  function count(how) {
+    if (!real || !cur) return; const o = { [`s.${cur.id}.${how}`]: 1 };
+    if (how === "go") { const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now()), [d, ...ids] = (get("gtb-songs") || "").split(" "), l = d === day ? ids : []; if (!l.includes(cur.id)) { o[`s.${cur.id}.who`] = 1; try { localStorage.setItem("gtb-songs", [day, ...l, cur.id].join(" ")); } catch (e) {} } }
+    try { navigator.sendBeacon("/count", JSON.stringify(o)); } catch (e) {}
+  }
+  function heard(end) { const c = A.currentTime, d = c - mark; mark = c; if (!cur || !on) return; if (d > 0 && d < 2 && A.volume > 0 && !A.muted) got += d; if (!was && got >= Math.min(30, cur.long / 2)) { was = true; count("go"); } if (end && got > c * 0.9) count("all"); }
+
+  async function tune(after) {
+    const me = ++asked; clearTimeout(again); const e = await AIR.tune(after); if (me !== asked || !on) return; if (!e) return lost();
+    if (after || !cur || cur.id !== e.song.id) { got = 0; was = false; } cur = e.song; A.src = `/song/play/${cur.id}.mp3`; if (e.from) A.currentTime = e.from; mark = e.from; A.play().catch(x => { if (x.name === "NotAllowedError") stop(); }); draw();
+  }
+  function lost() { AIR.forget(); clearTimeout(again); say("lost the signal. trying again."); again = setTimeout(() => { if (on) tune(); }, 6000); }
+  function start() { if (on) return; on = true; say("tuning in"); tune(); draw(); }
+  function stop() { on = false; asked++; clearTimeout(again); A.pause(); say(""); draw(); }
+  A.addEventListener("ended", () => { heard(true); if (on) tune(cur); }); A.addEventListener("error", () => { if (on) lost(); }); A.addEventListener("timeupdate", () => heard()); A.addEventListener("playing", () => say("")); A.addEventListener("waiting", () => { if (on) say("tuning in"); });
+  A.addEventListener("pause", () => { if (on && !A.ended && !A.error) stop(); });      // a phone call, or somebody pulled the headphones out. you can't pause a radio, so it's off
+  $("set").addEventListener("click", () => on ? stop() : start());
+  if (navigator.mediaSession) for (const [k, f] of [["play", start], ["pause", stop], ["stop", stop]]) try { navigator.mediaSession.setActionHandler(k, f); } catch (e) {}
+
+  // what it says is the clock's answer till you're listening, then it's the song you're really hearing
+  function draw() {
+    const e = AIR.now(), s = on && cur || e?.song; document.body.classList.toggle("on", on); $("set").setAttribute("aria-label", s ? `${on ? "turn it off" : "listen"}. ${s.title} by ${s.by}` : "listen"); if (!s) return; $("set").disabled = false;
+    const t = on && cur ? A.currentTime : e.from; $("bar").firstElementChild.style.width = Math.min(100, t / s.long * 100) + "%"; const up = (e ? [e.song, ...e.next] : []).filter((q, i, l) => q.id !== s.id && l.findIndex(z => z.id === q.id) === i), now = s.id + up.map(q => q.id) + on; if (now === shown) return; shown = now;
+    $("title").textContent = s.title; $("by").textContent = s.by; document.title = on ? `${s.title} · the carport 88.1` : "the carport 88.1"; $("next").textContent = ""; for (const q of up.slice(0, 5)) { const li = document.createElement("li"); li.textContent = q.title; const b = document.createElement("span"); b.className = "dim"; b.textContent = "  " + q.by; li.append(b); $("next").append(li); } $("later").hidden = !up.length;
+    if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.by, album: "the carport 88.1", artwork: [{ src: "/icons/512.png", sizes: "512x512", type: "image/png" }] });
+  }
+  async function look() { if (document.hidden && !on) return; if (!AIR.now() && Date.now() - last > 15000) { last = Date.now(); try { const l = await AIR.ask(); if (!l.length) { $("title").textContent = "dead air"; $("by").textContent = "nobody's on right now. try back later."; } } catch (e) { if (!on) { $("title").textContent = "can't get through"; $("by").textContent = "trying again in a bit."; } } } draw(); }
+  look(); setInterval(look, 1000); document.addEventListener("visibilitychange", look);
+}
+</script>
+</body>
+</html>
