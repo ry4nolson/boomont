@@ -316,6 +316,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `flicks.js` the two movie theaters, bollywood theatres and twinkletoe flix. the buildings, the signs, what's playing
 - `badisons.js` badisons, the bar on downleaux. the building, the patio and the guy with the guitar
 - `ish.js` tempted'ish, out on college dropout. the outside, the sign and what falls over
+- `loiter.js` no loitering, the lot on 11th where everybody people made hangs out: the signs, the couches, who gets which spot and how they sit. it loads after the title
 - `queen.js` queen mary's, the pub at the top of 11th hour: the building, the lot, the barn next door and the cue in the rock
 - `pool.js` 13 break, the pool hall on college dropout. the building and the front door
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
@@ -1190,6 +1191,21 @@ you can play somebody on their own phone too. get in the same town (pause menu, 
 how it works: each phone rolls every shot by itself from the same numbers, so don't put anything in `tick` that browsers don't agree on (`Math.hypot`, sines). then whoever shot says where it all stopped, and that's what counts. it's `follow` and the stuff around it in rack.js, the messages are `t: "pool"`, and the server only passes them along. `node tools/poolfriends.js` plays two phones against each other on a good connection and a slow one, about two minutes.
 
 nothing in the top part of `rack.js` knows about the screen, so `node tools/poolcheck.js` can play games by itself. it does the door, the money, touch, keyboard and controller too. about a minute.
+
+## no loitering
+
+an empty lot on the east side of 11th, and everybody people made is in it, loitering. ryan asked for it: "Make an area that has all of the UGC characters just hanging out." the name, the spot, the signs and the furniture are ours.
+
+- it's the same list the sidewalks use (`guests.js`), so one he says yes to shows up in ten minutes or so and one he pulls is gone. nobody has to deploy anything.
+- he also said "Ya, they should still be NPC bystanders too". so they only come over while you're within 120 meters, and when you leave they go back to walking around. it's never two of the same person at once. if yours is out on the sidewalk where you can see them, their spot's empty till you look away.
+- everybody gets a spot and keeps it. `GROUPS` in `web/loiter.js` is all of them in the order they fill up: couches, tables, the dance floor, the wall, the line for the porta potty. there's 89. for more, add to the end of it.
+- get close and they say what they came with, a different one every few seconds. if somebody didn't send any lines they just nod. we don't make up words for real people.
+- hit one, shoot, or drive at them and the ones close by run off down 11th. they're regular people on the sidewalk after that, and somebody's back in the spot in under a minute, once you're not looking.
+- only the closest 4 get the good body on a phone, 12 on a computer. everybody else gets the far away one (`p.rough`). 28 people is about 150,000 triangles behind the car, 84 is about 290,000.
+- the number on the big sign is how many are standing there right now.
+- all of it loads after the title, so it doesn't count against the download. on your own machine put `?guests` on the address or the lot's empty.
+
+`node tools/loitercheck.js` checks it, about a minute. `plans/no-loitering.jpg` is what it looks like.
 
 ## queen mary's
 
