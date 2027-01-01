@@ -14,7 +14,7 @@ const R3 = (() => {
   // what we don't make the chip do (README, "staying fast"). ?stress=chip flips these to see what each one's worth, nothing else touches them
   // depth: three.js copies out how far away every pixel is, every frame. only contact shadows ever look at it. thin: the shadow picture in 16 bits, a dot's still 1 cm deep
   // edges: smooth them out of the finished picture and not with msaa. on for powervr phones, ?edges turns it on anywhere and ?edges=off turns it off
-  const cheap = /[?&]edges=off\b/.test(location.search) ? false : FIT.power || /[?&]edges\b/.test(location.search), thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !cheap, edges: cheap, calm: true, owe: 3, again: 0, last: 0, brakes: FIT.small < 2 };      // brakes: red on the street behind a car in broad daylight. you can barely see it, and it's the only thing that keeps the light map going all day, so old ipads skip it
+  const cheap = /[?&]edges=off\b/.test(location.search) ? false : FIT.power || FIT.tiny || /[?&]edges\b/.test(location.search), thrift = { depth: true, thin: true, small: false, rest: false, dark: false, smooth: !cheap, edges: cheap, calm: true, owe: 3, again: 0, last: 0, brakes: FIT.small < 2 };      // brakes: red on the street behind a car in broad daylight. you can barely see it, and it's the only thing that keeps the light map going all day, so old ipads skip it
   let Wd = 0, Hd = 0, pr = 1, quality = { px: 1, shadow: 2048, bloom: true };
 
   // ---------------------------------------------------------------- time of day

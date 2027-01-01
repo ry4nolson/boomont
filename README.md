@@ -147,6 +147,18 @@ the install button is on the title screen (phones only, till you've opened it on
 
 `node tools/installcheck.js` pretends to be all of those phones. about a minute.
 
+## on a handheld
+
+for the powkiddy x55, and maybe other little linux ones with the same chip (rk3566). they don't have a browser, so the game brings its own. it's made for rocknix, and not tried on anything else.
+
+`tools/handheld/pack.sh <out folder>` makes `boomont-handheld.zip`. unzip it, and put `boomont.sh` and the `boomont` folder in `ports` on the games card. the whole game's in there, so it plays with no wifi.
+
+- `main.js` is the program: a window, the game's files, and a log. hold select and start for two seconds to get out.
+- `boomont.sh` starts it. there's a few ways to get to the graphics chip and no telling which one works, so it tries them in order, skips any where the cpu ends up doing the drawing, and remembers the winner.
+- `log.txt` ends up next to the game. it says which chip it found, the frame rate every so often, and how much memory's left.
+- the game gets opened with `?tiny`, which you can also try in any browser. it's `tinyPaint` in shaders.js (sun, one shadow, street lights and that's it), five lower graphics levels, less traffic, and straight down to start.
+- updating it is making the zip again.
+
 ## moving a save to another device
 
 "move your save" in the pause menu, and "already got a save?" on the title when there's nothing saved yet. one device makes a six letter code, you type it on the other. `web/move.js` is the screen, `Saves` in `server/room.js` is the shelf it sits on.
