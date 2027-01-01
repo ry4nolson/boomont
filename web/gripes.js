@@ -25,6 +25,11 @@ window.GRIPES = (() => {
   const voice = p => { if (p.mk && !p.mk.crowd) return null; return p.mk && PAINTED[p.who + p.mk.skin] || VOICE[p.who] || null; };
   const file = (v, k) => `voices/town/${v}-${k}.mp3`;
 
+  // somebody people made (guests.js, loiter.js) says one of theirs. the file's named for who and what, so if they change a line the old recording quits playing. no recording? the words are on the screen either way
+  const name = (id, t) => { let a = 0xdeadbeef, b = 0x41c6ce57; for (const c of id + "|" + t) { const k = c.codePointAt(0); a = Math.imul(a ^ k, 2654435761); b = Math.imul(b ^ k, 1597334677); } return (a >>> 0).toString(16).padStart(8, "0") + (b >>> 0).toString(16).padStart(8, "0"); };
+  let list = null; const made = async () => list ||= await fetch("voices/folks/list.json", { signal: AbortSignal.timeout(6000) }).then(r => r.ok ? r.json() : []).then(l => new Set(l)).catch(() => null); 
+  async function read(p, t) { if (!SFX.kit || on) return; gap = Math.max(gap, 12); const n = name(p.guest.id, t); if ((await made())?.has(n) && !on) play(p, `voices/folks/${n}.mp3`); }
+
   // ---------------------------------------------------------------- who's talking. one at a time, then the whole street's quiet for a bit. nobody says it twice, and you don't hear the same line again till that voice is out of lines
   const GAP = [22, 45], HITGAP = 9, FOOT = 6, CAR = 10, SLOW = 7, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), rand = (a, b) => a + Math.random() * (b - a), told = new WeakSet(), used = {}, was = new WeakMap(); let gap = 6, sore = 0, look = 0, on = null, n = 0;
   const when = { "": () => true, rain: () => env.rain > 0.35, night: () => env.hour > 21 || env.hour < 4, hot: () => env.rain < 0.1 && env.hour > 10 && env.hour < 19 };
@@ -32,9 +37,10 @@ window.GRIPES = (() => {
   const free = () => { const S = GAME.S; return S.state === "play" && !S.dead && !S.busted && !S.stars && !MISSIONS.cur && !MAIN.busy() && !DEMO.on && !STRESS.on && !env.cine && !MONICA.busy && !window.SPOKEN?.on && !window.BOUDIN?.tell && !window.SHOW?.on; };
   const regular = p => p !== player && p.isPed && (p.walk || p.job) && !p.guest && !p.loiter && !p.cop && !p.crew && !p.safe && !p.alien && !p.down && !p.hidden && !p.away && voice(p);
   const next = (l, v, ok) => { let best = -1, b = 1e9; l.forEach((q, i) => { const u = used[v + i] || 0; if (ok(q) && u < b) { b = u; best = i; } }); return best; };
-  async function talk(p, v, k, t, slot = v + k) {
-    const me = on = { p, v, k, t, s: null }; used[slot] = ++n; told.add(p); let b; try { b = await SFX.spoken(file(v, k)); } catch (e) {} const K = SFX.kit; if (on !== me) return; if (!b || !K) return void (on = null);
-    const s = K.ac.createBufferSource(), g = K.ac.createGain(), pan = K.ac.createStereoPanner(); s.buffer = b; g.gain.value = 0; s.connect(g).connect(pan).connect(K.fx); s.start(); s.onended = () => { if (on === me) on = null; }; Object.assign(me, { s, g, pan, K }); place(0.01); HUD.chat(`"${t}"`, b.duration + 0.6);
+  function talk(p, v, k, t, slot = v + k) { used[slot] = ++n; told.add(p); play(p, file(v, k), t); }
+  async function play(p, url, t) {
+    const me = on = { p, url, t, s: null }; let b; try { b = await SFX.spoken(url); } catch (e) {} const K = SFX.kit; if (on !== me) return; if (!b || !K) return void (on = null);
+    const s = K.ac.createBufferSource(), g = K.ac.createGain(), pan = K.ac.createStereoPanner(); s.buffer = b; g.gain.value = 0; s.connect(g).connect(pan).connect(K.fx); s.start(); s.onended = () => { if (on === me) on = null; }; Object.assign(me, { s, g, pan, K }); place(0.01); if (t) HUD.chat(`"${t}"`, b.duration + 0.6);
   }
   // it comes from them, so it goes where they go. the radio and monica are louder, on purpose
   function place(ease = 0.08) { const { p, g, pan, K } = on, q = K.at(p.x, p.y, 9); g.gain.setTargetAtTime(q.v * (MONICA.busy ? 0.5 : 1.15), K.now(), ease); pan.pan.setTargetAtTime(q.p * 0.8, K.now(), ease); }
@@ -47,5 +53,5 @@ window.GRIPES = (() => {
     const v = voice(p), away = !home(p), i = next(SAY[v], v, q => when[q[0]]() && !(away && q[1].includes("boomont"))); if (i < 0) return; gap = rand(...GAP); talk(p, v, i, SAY[v][i][1]);
   }
   hooks.step.push(dt => { if (on && on.s) place(); if ((look += dt) >= 0.25) { tick(look); look = 0; } });
-  return { SAY, HIT, voice, file, get on() { return on; }, fresh() { stop(); gap = sore = 0; } };      // fresh() is for the check
+  return { SAY, HIT, voice, file, name, read, get on() { return on; }, fresh() { stop(); gap = sore = 0; } };      // fresh() is for the check
 })();
