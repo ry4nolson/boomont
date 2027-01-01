@@ -8,18 +8,16 @@ const fs = require("fs"), http = require("http"), path = require("path"), crypto
 const args = process.argv.slice(2), arg = (n, d) => { const i = args.indexOf("--" + n); return i < 0 ? d : args[i + 1]; }, WEB = path.resolve(arg("web", path.join(__dirname, "../web"))), OUT = path.resolve(arg("out", "folks")), FROM = arg("from", "https://play.boomont.com/folk/all");
 const TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp", ".woff2": "font/woff2" }, W = 600, H = 800;
 // what a person's made of. if any of it changes, everybody gets a new picture
-const PARTS = ["looks", "faces", "grow", "locks", "crop", "fine", "parts", "shape", "people", "suit"].map(n => path.join(WEB, n + ".js")).concat(["people", "faces", "shapes"].map(n => path.join(WEB, n + ".json")), __filename);
+const PARTS = ["looks", "faces", "grow", "locks", "crop", "fine", "parts", "door", "shape", "people", "suit"].map(n => path.join(WEB, n + ".js")).concat(["people", "faces", "shapes"].map(n => path.join(WEB, n + ".json")), __filename);
 // nothing really gets drawn while it's quiet, that's the slow part without a graphics card
-function setup() { let seed = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const Q = []; let t = 0; window.requestAnimationFrame = f => Q.push(f); window.__step = n => { for (let i = 0; i < n; i++) { t += 1000 / 60; for (const f of Q.splice(0)) f(t); } }; window.__quiet = false; const G = WebGL2RenderingContext.prototype; for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"]) { const real = G[n]; G[n] = function (...a) { if (!__quiet) real.apply(this, a); }; } localStorage.setItem("gtb-save", JSON.stringify({ me: "ryan", picked: 2 })); }
-// in the game's own page. it's the same camera in the same spot for everybody and only backs up for the tall ones, so tiny comes out tiny
+function setup() { let seed = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const Q = []; let t = 0; window.requestAnimationFrame = f => Q.push(f); window.__step = n => { for (let i = 0; i < n; i++) { t += 1000 / 60; for (const f of Q.splice(0)) f(t); } }; window.__quiet = false; const G = WebGL2RenderingContext.prototype; for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced"]) { const real = G[n]; G[n] = function (...a) { if (!__quiet) real.apply(this, a); }; } localStorage.setItem("gtb-door", "x"); localStorage.setItem("gtb-save", JSON.stringify({ me: "ryan", picked: 2 })); }
+// in the game's own page. the camera's in web/door.js, because ryan's page takes them too. it only loads for somebody with a key, so this has a made up one
 async function snap(code) {
   const l = LOOKS.read(code), nap = ms => new Promise(r => setTimeout(r, ms)); if (!l) return "";
-  const p = people.find(q => q === __me) || __me, sub = LOOKS.BODY[l.body].sub; MAKE.wear(p, l); __quiet = true;
-  for (let i = 0; i < 400; i++) { __step(1); if ((!l.race || FACES.get(l)) && (!sub || p.mk && FOLK.has(l.who)) && (!LOOKS.girth(l) && !l.bust && !l.seat || SHAPE.has(l))) break; await nap(50); if (i === 399) return "never showed up"; }
+  const p = __me; MAKE.wear(p, l); __quiet = true;
+  for (let i = 0; i < 400; i++) { __step(1); if (DOOR.ready(p, l)) break; await nap(50); if (i === 399) return "never showed up"; }
   __step(6); await nap(150);
-  // they look around while they stand there (stand in people.js). wait till they're looking about this way
-  for (let i = 0; i < 900; i++) { const t = U.uT.value + p.body.seed * 50; if (Math.abs(Math.sin(t * 0.31) * Math.sin(t * 0.83 + 1)) < 0.12) break; __step(1); }
-  __quiet = false; __step(3); return document.querySelector("canvas#c, canvas").toDataURL("image/webp", 0.82);
+  __quiet = false; __step(3); return document.querySelector("#gl canvas").toDataURL("image/webp", 0.82);
 }
 (async () => {
   const SOON = process.env.GITHUB_EVENT_NAME === "schedule", tell = (k, v) => { if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT, `${k}=${v}\n`); };
@@ -36,7 +34,7 @@ async function snap(code) {
     await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => typeof GAME !== "undefined" && GAME.S.state === "title", null, { polling: 200 });
     await p.evaluate(() => {
       __quiet = true;      // not till now, the light off the sky gets drawn while it loads
-      const real = R3.frame; R3.frame = (dt, f) => { if (window.__me) { const o = PICK.spot(), g = groundAt(o.x, o.y).z, l = __me.mk, b = l && LOOKS.BODY[l.body], up = l ? b.head[0] * LOOKS.height(l) * 1.07 + ({ hugeafro: 0.42, bigafro: 0.26, mohawk: 0.2 }[LOOKS.HAIR[l.hair].n] || 0.16) : 1.9, tall = Math.max(2.2, up + 0.22); __me.a = Math.PI + 0.22; Object.assign(env, { cine: { pos: [o.x, g + tall / 2 + 0.2, o.y + 6], look: [o.x, g + tall / 2 - 0.1, o.y], fov: Math.atan(tall / 2 / 6) * 360 / Math.PI } }); } real(dt, f); };
+      const real = R3.frame; R3.frame = (dt, f) => { if (window.__me && __me.mk) { DOOR.face(__me); env.cine = DOOR.cine(__me); } real(dt, f); };
       MAKE.open(); window.__me = people[people.length - 1]; __step(30);
     });
     let bad = 0; for (const s of need) { const u = await p.evaluate(snap, s); if (!u.startsWith("data:image/webp")) { console.error(s + ": " + (u || "not a look")); bad++; continue; } fs.writeFileSync(path.join(OUT, s + ".webp"), Buffer.from(u.slice(23), "base64")); changed++; }
