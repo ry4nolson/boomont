@@ -6,6 +6,7 @@
 const CITY = "boomont";
 // ------------------------------------------------------------ brand names. knockoffs only.
 const BRAND = [
+  [/^link in bio/i, "link in bio"],      // ours already. reup.js
   [/woodrow'?s/i, "lil' woozy's"], [/^buckstin/i, null],      // buttskin.js puts up its own
   [/mcdonald gym|pipeline|masonic/i, null],                                              // not what they look like
   [/^debb'?s/i, "dudd's liquor"], [/^thirsty'?s/i, "parched"], [/^the west( bar|$)/i, "the far left"], [/^elena'?s/i, "hyena's"], [/jason'?s deli/i, "johnson's deli"], [/h-e-b car wash/i, "HELL on wheels"], [/market basket/i, "marked casket"], [/\bh-?e-?b\b/i, "HELL"],
@@ -56,4 +57,5 @@ const STREET = {
   "sweetgum": "gum on your shoe", "hoover": "it really sucks", "toccoa": "tapioca", "ocone": "snow cone", "spindletop": "swindletop", "spindletop square": "swindletop square",      // 11th north of i-10
   "23rd": "23rd and me", "denton": "dent in it", "avalon": "avalanche", "glendale": "glenfail", "san jacinto": "san ja-stinko", "goliad": "goliath",      // off of college
   "4th": "may the 4th", "9th": "9th inning", "10th": "hang 10th", "11th": "11th hour", "14th": "not quite 15th", "15th": "15th and tired", "18th": "18th try",
+  "helbig": "hella big",
 };

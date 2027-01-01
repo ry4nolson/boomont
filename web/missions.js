@@ -359,6 +359,10 @@ const MISSIONS = (() => {
         });
         steps.push({ text: "", target: () => null, enter: () => { m.c = 0; HUD.meter("", null); }, tick: dt => { m.c += dt; tick(dt); HUD.meter("", null); }, done: () => m.c > 3 }); return steps;
       }, end: "the sign said it floods every time. it's a sign." },
+    { id: "boudin", letter: "r", name: "boudin & backroads", call: "unc's dry and it's friday. he's on the porch.", tale: "the house is dry, ray's hungry, and there's a train on the shortcut.", pay: 2500,
+      at: () => { const q = snapToRoad(REUP.T.at(0, 20).x, REUP.T.at(0, 20).y, 40, 6); return { x: q.x, y: q.y, z: q.z, a: q.a }; },
+      // ryan wrote this one, all of it. it's in boudin.js
+      run: m => BOUDIN.start(m, { goTo, grab, getIn, save, item, spawnCar, drivetime, curbSpot, reach, fail: w => fail(w) }), end: "ray's number's in your phone. he answers if you've got food." },
   ];
   // is it pointed away from the way you'd drive to get there?
   function backwards(v, to) { const l = HUD.findRoute(v.x, v.y, to.x, to.y), q = l && l.find(q => Math.hypot(q[0] - v.x, q[1] - v.y) > 12); return !!q && Math.sin(v.a) * (q[0] - v.x) - Math.cos(v.a) * (q[1] - v.y) < 0; }
@@ -373,9 +377,9 @@ const MISSIONS = (() => {
 
   // ---------------------------------------------------------------- running one
   hooks.ready.push(() => { list = DEFS.map(d => { let at = null; try { at = d.at(); } catch (e) { console.error(d.id, e); } return at && Object.assign(d, { at }); }).filter(Boolean); });
-  const shut = d => d.id === "lever" && CREW.no();      // the crowbar club won't hand spade a crowbar
+  const shut = d => (d.id === "lever" || d.id === "boudin") && CREW.no();      // the crowbar club won't hand spade a crowbar, and unc's not sending a kid
   function start(d, from) {
-    if (shut(d)) { fresh = d; return HUD.toast("they won't hand you a crowbar. come back as somebody else.", 4); }
+    if (d.id === "boudin" && !window.BOUDIN) { fresh = d; return HUD.toast("unc's still puttin' his shoes on. give it a second."); } if (shut(d)) { fresh = d; return HUD.toast(d.id === "boudin" ? "unc's not sending you. go home. come back as somebody else." : "they won't hand you a crowbar. come back as somebody else.", 4); }
     last = d; lastT = 0; saved = null; HUD.clearWay(); cur = { d, at: d.at, ents: [], items: [], folks: [], i: -1, bonus: 0, crash: null, spray: null }; GAME.setStars(0); try { cur.steps = d.run(cur); if (from) resume(cur, from); } catch (e) { console.error(e); cleanup(); cur = null; return; } HUD.big(d.name, "#ffb03a", from ? "back to the checkpoint" : d.tale || "true story: " + d.story, from ? 2.5 : 5); SFX.clear(); COUNT.job(d, "go"); if (from) begin(); else next();
   }
   function next() { const m = cur, o = m.steps[m.i]; if (o && o.after) o.after(); if (cur !== m) return; m.i++; begin(); }
@@ -389,7 +393,7 @@ const MISSIONS = (() => {
     const v = m.vital, p = curbSpot(c.at, 0, to); for (let i = cars.length - 1; i >= 0; i--) if (cars[i] !== v && !cars[i].keep && D(cars[i], p) < 9) cars.splice(i, 1); const q = fits(v.type, p); Object.assign(v, { x: q.x, y: q.y, a: q.a, z: q.z || 0, vx: 0, vy: 0, av: 0 });
     c.items.forEach((o, i) => { const it = m.items[i] || item(o.k, v); it.on = o.on ? v : null; if (o.on) it.slot = o.slot; else if (it.k === "crate" || it.k === "jug") it.hide = 1; }); v.load = c.items.filter(o => o.on).length; Object.assign(m, c.nums); m.steps[m.i].save(m); Object.assign(player, { x: v.x, y: v.y, z: v.z }); GAME.enterNow(v); GAME.setStars(c.stars);
   }
-  function cleanup() { if (cur && env.cine && !BOOTH.on) env.cine = null; HOOPS.stop(true); HOOPS.angry(false); CROWBAR.stop(); SUIT.lend(0); buzz("stop"); DIP.stop(); if (car === player) player.hidden = 0; S.lockHeat = S.lockSpray = S.forceHeli = S.cap = 0; S.slip = 1; S.copK = 1; S.carry = null; env.forced = null; env.floodTo = 0; env.poolTo = null; env.trafficMul = 1; HUD.meter("", null); HUD.timer(null); HUD.objective(""); if (cur) { for (const v of cur.ents) { v.keep = 0; v.mission = 0; v.boost = 0; v.armorK = 0; } for (const i of cur.items) { const k = GAME.items.indexOf(i); if (k >= 0) GAME.items.splice(k, 1); } for (const p of cur.folks) { const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); } } HUD.dirty(); }
+  function cleanup() { if (cur && env.cine && !BOOTH.on) env.cine = null; HOOPS.stop(true); HOOPS.angry(false); CROWBAR.stop(); SUIT.lend(0); buzz("stop"); window.BOUDIN?.clean(); DIP.stop(); if (car === player) player.hidden = 0; S.lockHeat = S.lockSpray = S.forceHeli = S.cap = 0; S.slip = 1; S.copK = 1; S.carry = null; env.forced = null; env.floodTo = 0; env.poolTo = null; env.trafficMul = 1; HUD.meter("", null); HUD.timer(null); HUD.objective(""); if (cur) { for (const v of cur.ents) { v.keep = 0; v.mission = 0; v.boost = 0; v.armorK = 0; } for (const i of cur.items) { const k = GAME.items.indexOf(i); if (k >= 0) GAME.items.splice(k, 1); } for (const p of cur.folks) { const k = people.indexOf(p); if (k >= 0) people.splice(k, 1); } } HUD.dirty(); }
   // somebody thanks you after the money and points at the next one. it waits for the banner to go away, and doesn't happen if you're already busy
   let bye = null; hooks.step.push(dt => { if (!bye || (bye.t -= dt) > 0) return; const b = bye; bye = null; if (!cur && !S.stars && !S.dead && !S.busted && !SAVE.done[b.next]) MONICA.say(LINES[b.say], true); });
   function win() { if (cur.d.bye) bye = { ...cur.d.bye, t: 6.5 }; COUNT.job(cur.d, "won"); const d = cur.d, first = !SAVE.done[d.id], pay = Math.round((d.pay + cur.bonus) * (first ? 1 : 0.4)); SAVE.done[d.id] = 1; if (first && d.prize) d.prize(); saved = null; cleanup(); cur = null; wait = 5; fresh = d; GAME.pay(pay); SFX.win(); HUD.big("mission passed", "#8fd672", `$${pay.toLocaleString("en-US")}  ·  ${d.end}`, 5); }
