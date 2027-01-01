@@ -2,6 +2,7 @@
 // the songs are never in the repo. they sit in a cloudflare bucket, boomont-songs, one mp3 each, with the title and who it's by stuck to it.
 //
 //   GET    /song/live         what's on, newest first
+//   GET    /song/now          what the carport's playing this second and what's after it. everybody gets the same answer, so everybody hears the same thing
 //   GET    /song/play/id.mp3  one of those. skipping around in it works
 //   GET    /song/mine         same as live but right this second. his key goes in x-door, the same one as the people page
 //   POST   /song/mine         put one on: the mp3 is the body, and x-song is { title, by }, json with encodeURIComponent on it. his key only
@@ -17,6 +18,17 @@ async function list(env) {
   const l = []; let cursor; do { const r = await env.SONGS.list({ include: ["customMetadata"], cursor }); l.push(...r.objects); cursor = r.truncated ? r.cursor : undefined; } while (cursor);
   last = l.sort((a, b) => b.uploaded - a.uploaded).map(o => ({ id: o.key, title: decodeURIComponent(o.customMetadata.title), by: decodeURIComponent(o.customMetadata.by), size: o.size, at: +o.uploaded })); lastAt = Date.now(); return last;
 }
+const heard = async env => last && Date.now() - lastAt < KEEP ? last : list(env);
+// the station. there's no stream running anywhere, just a clock: the songs go around forever in an order that only depends on what time it is, so anybody who asks gets the same spot in the same song.
+// every lap is shuffled different, and the last song of one is never the first of the next. `in` is how many seconds into it we are, less than zero is how long till it starts
+export const GAP = 0.4, AHEAD = 12, seconds = q => q.size / 16000;      // they're all 128k, songs.html makes them that way
+export function rota(songs, t) {
+  const l = [...songs].sort((a, b) => a.id < b.id ? -1 : 1), lap = l.reduce((s, q) => s + seconds(q) + GAP, 0), out = []; if (!l.length) return out;
+  const mix = n => { const o = [...l]; let x = Math.imul(n + 409, 2654435761) >>> 0; for (let i = o.length - 1; i > 0; i--) { x = Math.imul(x ^ x >>> 15, 2246822519) + 88 >>> 0; x = (x ^ x >>> 13) >>> 0; const j = x % (i + 1); [o[i], o[j]] = [o[j], o[i]]; } return o; };
+  const order = n => { const o = mix(n); if (o.length > 2 && o[0].id === mix(n - 1).at(-1).id) [o[0], o[1]] = [o[1], o[0]]; return o; };
+  for (let n = Math.floor(t / lap), at = n * lap; out.length < AHEAD; n++) for (const q of order(n)) { const long = seconds(q); if (at + long + GAP > t && out.length < AHEAD) out.push({ id: q.id, title: q.title, by: q.by, in: +(t - at).toFixed(2), long: +long.toFixed(2) }); at += long + GAP; }
+  return out;
+}
 async function play(id, req, env) {
   if (req.method !== "GET") return no(405); const ranged = req.headers.has("range"), o = await env.SONGS.get(id, ranged ? { range: req.headers } : {}).catch(() => null); if (!o) return no(404);
   const r = ranged && o.range, from = r ? r.suffix !== undefined ? Math.max(0, o.size - r.suffix) : r.offset || 0 : 0, n = r ? Math.min(r.length ?? r.suffix ?? o.size, o.size - from) : o.size;
@@ -24,7 +36,8 @@ async function play(id, req, env) {
 }
 export async function song(req, env) {
   const at = new URL(req.url).pathname.slice(6), id = (/^(?:play|mine)\/([0-9a-f]{16})(?:\.mp3)?$/.exec(at) || [])[1];
-  if (at === "live") return req.method === "GET" ? say((last && Date.now() - lastAt < KEEP ? last : await list(env)).map(({ id, title, by }) => ({ id, title, by })), 200, "public, max-age=60") : no(405);
+  if (at === "live") return req.method === "GET" ? say((await heard(env)).map(({ id, title, by }) => ({ id, title, by })), 200, "public, max-age=60") : no(405);
+  if (at === "now") return req.method === "GET" ? say(rota(await heard(env), Date.now() / 1000)) : no(405);
   if (id && at.startsWith("play/")) return play(id, req, env);
   if (at !== "mine" && !(id && at.startsWith("mine/"))) return no(404);
   if (await hash(req.headers.get("x-door") || "") !== (env.DOOR || DOOR)) return no(403);
