@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- the bands at the tornado and on crockpot street play real songs now, from real local bands. same ones that are on the carport. go at night.
 - pulling out for the first time doesn't freeze up your phone anymore, or at least a whole lot less.
 - about a fifth of the stoplights in boomont were standing in the middle of the road. so were a bunch of stop signs, and some power poles and parking lot lights. they're all out of it now.
 - knock down a power pole and the street lights go out, and a crew from lights out power & light has to come fix it. they're pissed. knock down enough of them and they quit fixing poles and come after you.
