@@ -1,0 +1,32 @@
+// is anything standing in the road? opens the real game with every town loaded, puts up every block there is, and looks at every stoplight, street light, sign and box on a pole.
+// node tools/polecheck.js [--web folder] [--out file.json] [-v]
+// it also says if a stoplight couldn't find anywhere to stand. a bit over a minute. -v lists everything else that's in a road, construction and all. run it after moving a road or standing anything up next to one.
+// needs: npm install --no-save playwright three@0.158.0
+const fs = require("fs"), http = require("http"), path = require("path"), { chromium } = require("playwright");
+const args = process.argv.slice(2), arg = (n, d) => { const i = args.indexOf("--" + n); return i < 0 ? d : args[i + 1]; }, WEB = path.resolve(arg("web", path.join(__dirname, "../web")));
+const THREE_JS = path.join(path.dirname(require.resolve("three")), "three.min.js"), TYPES = { ".js": "text/javascript", ".html": "text/html", ".json": "application/json", ".webp": "image/webp", ".wasm": "application/wasm" };
+function setup() {
+  let seed = 1; Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647; const Q = []; window.requestAnimationFrame = f => Q.push(f);
+  const P = WebGL2RenderingContext.prototype; for (const n of ["drawElements", "drawArrays", "drawElementsInstanced", "drawArraysInstanced", "clear", "blitFramebuffer", "generateMipmap", "bufferData", "bufferSubData"]) P[n] = () => {}; localStorage.setItem("gtb-save", "{}");
+}
+async function look([me, of]) {
+  await TOWNS.first(TOWNS.all.map(w => { const b = w.near.bounds; return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; }));
+  const maps = [MAP, ...TOWNS.here.values()], out = [], count = {}, CH = 200, seen = new Set(), done = new Set();
+  // how far past the edge of the pavement, toward the middle. a road going over or under it doesn't count
+  const into = (x, y, z) => { let best = null; for (const s of query(x - 1, y - 1, x + 1, y + 1, "segs")) { if (s.r.c > 7) continue; const t = segT(x, y, s.ax, s.ay, s.bx, s.by), d = Math.sqrt(segDist2(x, y, s.ax, s.ay, s.bx, s.by)), e = s.r.w / 2 - d; if (e > 0.05 && Math.abs(lerp(s.az, s.bz, t) - z) < 2.5 && (!best || e > best.e)) best = { e, r: s.r, i: s.i, t }; } return best; };
+  const see = (k, x, y, z, town) => { const id = k + x.toFixed(1) + "," + y.toFixed(1); if (seen.has(id)) return; seen.add(id); count[k] = (count[k] || 0) + 1; const b = into(x, y, z); if (b) out.push({ k, x: +x.toFixed(1), y: +y.toFixed(1), z: +z.toFixed(1), e: +b.e.toFixed(2), on: b.r.n === undefined ? "?" : streetName(MAP.names[b.r.n]) || "?", c: b.r.c, w: b.r.w, med: !!(b.r.onMed && b.r.onMed(b.i, b.t)), town }); };
+  for (const m of maps) for (const r of m.roads) for (let i = 0; i + 3 < r.p.length; i += 2) { const L = Math.hypot(r.p[i + 2] - r.p[i], r.p[i + 3] - r.p[i + 1]); for (let t = 0; t <= L; t += 40) { const x = lerp(r.p[i], r.p[i + 2], t / (L || 1)), y = lerp(r.p[i + 1], r.p[i + 3], t / (L || 1)), k = Math.floor(x / 60) + "," + Math.floor(y / 60); if (done.has(k)) continue; done.add(k); if (((Math.floor(x / 600) + Math.floor(y / 600) * 7) % of + of) % of !== me) continue; for (let g = 0; g < 900 && WORLD.stream(x, y, 60, 400) > 0; g++); for (const c of WORLD.near(x, y, 60)) { for (const p of c.props || []) see(p.k, p.x0 ?? p.x, p.y0 ?? p.y, p.z || 0, m.id || "boomont"); for (const p of c.things || []) see(p.k + "*", p.x0, p.y0, p.z || 0, m.id || "boomont"); } } if (done.size % 50 === 0) await new Promise(r => setTimeout(r)); }
+  const sig = []; if (!me) for (const m of maps) for (const [x, y] of m.signals) for (const e of BUMP.near(x, y, 45)) if (e.k === "signal" && !sig.includes(e.o)) { sig.push(e.o); see("signal", e.o.x, e.o.y, e.o.z, m.id || "boomont"); }
+  return { none: WORLD.poles ? maps.flatMap(m => WORLD.poles(m).none) : [], out, count, arms: sig.map(a => [a.x, a.y, a.z, a.a, a.c]) };
+}
+(async () => {
+  const srv = http.createServer((q, r) => fs.readFile(path.join(WEB, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")), (e, b) => { r.writeHead(e ? 404 : 200, { "content-type": TYPES[path.extname(q.url.split("?")[0]) || ".html"] || "application/octet-stream" }); r.end(b); })).listen(0);
+  const broke = new Set(), N = 3;      // a browser each. pages in one browser all wait on the same pretend graphics chip, and it took forever
+  const all = await Promise.all(Array.from({ length: N }, async (_, i) => { const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] }), p = await b.newPage(); p.setDefaultTimeout(900000); p.on("pageerror", e => broke.add(e.message)); await p.route(/three\.min\.js/, r => r.fulfill({ path: THREE_JS, contentType: "text/javascript" })); await p.addInitScript(setup); await p.goto(`http://localhost:${srv.address().port}/`); await p.waitForFunction(() => !document.getElementById("title").hidden, null, { polling: 200, timeout: 60000 }).catch(() => { throw new Error("the game never started. " + [...broke].join(", ")); }); const o = await p.evaluate(look, [i, N]); await b.close(); return o; })); srv.close();
+  // they overlap a little at the edges
+  const o = { none: all[0].none, arms: all[0].arms, count: {}, out: [...new Map(all.flatMap(a => a.out).map(q => [q.k + q.x + "," + q.y, q])).values()] }; for (const a of all) for (const k in a.count) o.count[k] = (o.count[k] || 0) + a.count[k]; if (arg("out")) fs.writeFileSync(arg("out"), JSON.stringify(o)); const by = {}; for (const q of o.out) (by[q.k] = by[q.k] || []).push(q);
+  // these never get to be in one. the rest is only for looking: barrels and diggers belong there, and a mailbox on the edge of an alley's nobody's problem
+  let bad = broke.size + o.none.length; for (const k of ["signal", "lamp", "lotlamp", "powerpole", "stop", "blade*"]) { const l = by[k] || []; bad += l.length; console.log((l.length ? "BAD  " : "ok   ") + k.replace("*", " (street name)").padEnd(22), l.length, "in a road"); for (const q of l) console.log(`       ${q.x}, ${q.y}  ${q.e} m into ${q.on}`); delete by[k]; }
+  console.log((o.none.length ? "BAD  " : "ok   ") + o.arms.length + " stoplights, " + o.none.length + " that couldn't find anywhere to stand"); for (const q of o.none) console.log("       " + q);
+  if (args.includes("-v")) for (const k in by) console.log("     " + k.padEnd(22), by[k].length, "in a road"); for (const e of broke) console.log("BAD  error in the game: " + e); process.exitCode = bad ? 1 : 0;
+})();

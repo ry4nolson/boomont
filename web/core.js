@@ -103,6 +103,11 @@ function buildingAt(x, y) {
     if (!b.thin && x > b.bb[0] && x < b.bb[2] && y > b.bb[1] && y < b.bb[3] && inPoly(x, y, b.p)) return b;      // thin is a garden wall. those come down, bump.js has them
   return null;
 }
+// is this spot pavement? pad is how far past the edge still counts. a road going over or under it doesn't. ask this before you stand anything up next to a street: the street you measured from isn't the only one there, and it might bend
+function paved(x, y, z = 0, pad = 0) {
+  for (const s of query(x - pad, y - pad, x + pad, y + pad, "segs")) { const w = s.r.w / 2 + pad; if (s.r.c <= 7 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < w * w && Math.abs(lerp(s.az, s.bz, segT(x, y, s.ax, s.ay, s.bx, s.by)) - z) < 2.5) return true; }
+  return false;
+}
 // straight line between two points with no building in the way
 function clearLine(ax, ay, bx, by) {
   const d = Math.hypot(bx - ax, by - ay), n = Math.ceil(d / 4);
