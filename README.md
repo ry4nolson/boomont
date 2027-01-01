@@ -105,7 +105,7 @@ the picture and words that show up when somebody pastes a link. every page has i
 
 anything you can type after `boomont.com` works after `play.boomont.com` too, and the other way around. it sends you to wherever the page really lives.
 
-- `/make`, `/watch`, `/play` and `/friend` end up in the game. `/map` ends up on the website (`web/map.html` sends you over). `/numbers` and `/songs` end up on the game's address (lines in `netlify.toml`).
+- `/make`, `/watch`, `/play` and `/friend` end up in the game. `/map` ends up on the website (`web/map.html` sends you over). `/numbers`, `/songs` and `/localart` end up on the game's address (lines in `netlify.toml`).
 - a new page needs both. if people will share it, the other side gets a tiny page with the same tags on it, like `web/map.html` or `site/make.html`, not a redirect. see above for why.
 - `web/_redirects` is only for a slash on the end, `/make/` and so on.
 - `node tools/cardcheck.js` complains if one side has a page the other doesn't.
@@ -236,6 +236,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `lod.js` makes the simple versions of cars, people and props for when they're far off
 - `far.js` everything past the blocks around you
 - `places.js` olson's garage, olson labs, the far left, sign designs
+- `localart.js` local art on billboards, walls and traffic boxes, and the boxes. `artspots.js` where it can go
 - `flags.js` flags, pennants, for sale signs and billboards. `tall.js` water towers, and the interchange they started building
 - `lines.js` everything said on the 911 radio, monica, carolyn, the callers and the units. calm, kind, never cusses. never the butt of the joke
 - `monica.js` when it gets said, on the scanner station, in a car or on foot, and in chases. `node tools/scannercheck.js` tests that. now and then she thinks it's her son. that's `SON` in lines.js, it goes on the end of a regular call, five minutes apart at least, and only when you're playing as ryan or nobody special. `TRAIN` is the one for when a train stops you on the way to the vet, once a train, said from missions.js. `GATOR` is after porch gator pays out: `bye` on a mission is who says what, and which job it points at. it's skipped if that job's done
@@ -1534,7 +1535,7 @@ plumber's crack supply has two stores. the first one's out on the feeder and it'
 
 the showroom is `web/showroom.js`, and it's only what's out front. the building and its two signs come from the map like any other store. `build` lays concrete and ties a lane from the feeder to the side street, `PARK` is the stalls. in `raise`, `spot` is a place to build one thing, turned and blown up however much you want, `john` is a toilet, and the huge one is the same toilet times `HUGE`. `KIND` is the appliances and `bath` is a bathroom. all of it falls over, and the huge one leaves a fountain behind (`smash` in game.js). what's on display, where it sits and the little signs are our guess. `node tools/showcheck.js` checks it, under a minute. picture: `plans/showroom.jpg`
 
-the sports complex is on the south side of college dropout, between too long road and 23rd and me. three basketball courts, twelve pickleball courts, the last tennis court, three softball fields around a tower, and 409 over golf center. it's laid out after how the real one looks from the air. the names, the signs and the colors are our guess, and it's a little squeezed to fit.
+the sports complex is on the south side of college dropout, between too long road and 23rd and me. three basketball courts, twelve pickleball courts, the last tennis court, three softball fields around a tower, and 409 over golf center. downleaux goes through the middle, so the softball's across washyursister. it's laid out after how the real one looks from the air. the names, the signs and the colors are our guess, and it's a little squeezed to fit.
 
 - `web/sports.js` is everything that stands there. no map tool to run. `at(u, v)` is meters east and south of too long road's corner, and every other number in the file is in those. `build` lays the ground, takes out two old buildings and ties the drives into college and washyursister. `FIELDS` is the softball fields, `PB` is the pickleball, `RINGS` is how far each golf ring is and what it's worth.
 - `web/golf.js` is the golf. stand on a mat, aim, hold to fill it up, let go to swing. twelve balls, the ring that lights up is where it'll land, and the cart's worth 49 if you can hit it. 409 wins, and pays $49 every five minutes with cops and missions on. `RANGE.on` says yes while you're playing, so whatever stays quiet for the gun range stays quiet here.
@@ -1633,11 +1634,11 @@ picture: `plans/college-under-mlk.jpg`.
 
 ### the bridge on downleaux
 
-the tracks go under downleaux. the map had it down as a bridge the whole time, but when the city got squeezed it landed flat, with crossing arms on it. `python3 tools/downleaux.py` fixes that on map.json. it runs after everything else but `tools/spots.py`, then ties.py and squeeze.py.
+the tracks go under downleaux. the map had it down as a bridge the whole time, but when the city got squeezed it landed flat, with crossing arms on it. `python3 tools/downleaux.py` fixes that on map.json. it runs after everything else but `tools/spots.py` and `tools/alltheway.py`, then ties.py and squeeze.py.
 
 `python3 tools/spots.py` goes after that. it moves the school district office, takes out the old far left's gravel and the diner the awful house on downleaux replaced, and names "not that minor drive" up northwest, "kief road" around the west side, and "90 to nothin", which is college west of minor. all three names are ryan's.
 
-- two halves, two lanes each, `HALF` meters off the middle, from up by felon all the way to a light at college. it quits there. it used to turn into washyursister and run on down to 23rd and me, and that piece is gone.
+- two halves, two lanes each, `HALF` meters off the middle, from up by felon all the way to a light at college, and then on to i-10 (next section). it used to turn into washyursister and run on down to 23rd and me, and that piece is gone.
 - it's 13.2 m up and about 250 m long, ramps and all. the level part over the tracks is marked `up`, and all of it's marked `steep`, which is how `elevate()` knows these ramps can climb faster than everybody else's (0.165 where the rest of town gets 0.06). change `HIGH`, `STEEP` or `TOP` in the script and run it again, it only redoes the height. no road crosses the tracks there anymore, so there's no arms either.
 - the storage units on the west side were coming out as a strip mall. they're `t: 3` now, so they get roll up doors, and the skinny one that was right against the ramp is gone (`STORES`).
 - vaseline (marceline on the map) hooked onto the middle of it. now it goes under, next to the tracks, and comes out in the storage lot on the other side.
@@ -1645,6 +1646,18 @@ the tracks go under downleaux. the map had it down as a bridge the whole time, b
 - power lines don't get strung across a bridge (`overBridge` in world.js), here or anywhere else.
 
 ![the bridge on downleaux](plans/downleaux.jpg)
+
+### downleaux all the way to i-10
+
+it used to quit at college. people who live here want the real one to keep going, and the city's not going to do it, so `python3 tools/alltheway.py` does. it runs on map.json after everything else, then ties.py and squeeze.py. running it twice changes nothing.
+
+- same two halves, down through where the softball fields were, a light at washyursister, southeast through the empty country, and under the loop. `LINE` in there is the middle of it.
+- the ramp from i-10 south to the loop comes down to a light on it, right before the loop. so that's the exit for downleaux too, and the sign says so (`UPTO` in gantry.js).
+- past the loop the halves come together (`REST`), and it runs along the west side of i-10 to the street under i-10 by fraud park. that one already had a ramp on every corner, so that's how you get on and off in any direction. a short ramp (`GETON`) gets you on i-10 south without going that far.
+- waldon't used to come out in the middle of that ramp. it comes out on downleaux now.
+- the softball fields are on the south side of washyursister, with their own parking lot. `F` in sports.js is the middle of them.
+
+![downleaux to i-10](plans/alltheway.jpg)
 
 ### roads that just end
 
@@ -1915,6 +1928,20 @@ the carport 88.1 plays real bands from around here. **no song ever goes in this 
 - the songs belong to whoever made them, not this repo's license. take one off and it's off the radio in a couple minutes. a browser that already played it can hang on to it for a day.
 
 to try it: `node tools/radiocheck.js`, under a minute. it uses a pretend bucket, so nothing real gets touched.
+
+## local art
+
+murals, billboards and painted traffic boxes by people from around here, like the real ones. same deal as the songs: **none of it goes in this repo.** it's in its own cloudflare bucket (`boomont-art`), and new art doesn't need an update.
+
+- **putting it up.** people send ryan a picture. he opens `play.boomont.com/localart` (`web/localart.html`, same key as the songs page), picks it, picks where it goes, types what it's called and who made it. it shows him how it'll fit. the browser makes the picture smaller, and anything written in the file, like where it was taken, gets left out. taking it down is on there too.
+- **where it can go** is `web/artspots.js`: six billboards, both sides, 16 walls and 23 boxes. two things on one spot take turns, a day each. a wall on the list stays plain, no windows, doors or lights, even with nothing on it, and no trees grow in front of it. to add a wall: the middle of one side of a store, and which way it faces. never mlk, never a house.
+- **the boxes** run the traffic lights. there's one at just about every light, `layout` in `web/localart.js` finds the corner with room. they fall over like everything else.
+- **what it costs.** with nothing up, one short list. a picture loads when you're close and gets thrown out when you leave, a phone gets a smaller one, and there's never more than a few at once (`FAR`, `MOST`). it's its own piece stuck on over what's there, so the billboards keep their ads underneath. if the thing it's on gets knocked down it goes with it.
+- **the server** is `server/art.js`. the list is just what's in the bucket.
+- **before any of it goes up,** whoever made it says yes in writing, to it being in a free game and in videos of the game. their own work only. no real business names or logos, and no real people who didn't say yes.
+- it belongs to whoever made it, not this repo's license.
+
+to try it: `node tools/localartcheck.js`, about a minute. pretend bucket again.
 
 ## engines
 

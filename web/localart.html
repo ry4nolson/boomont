@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<title>local art</title>
+<meta name="theme-color" content="#0c0d10">
+<link rel="icon" href="/icons/192.png">
+<style>
+  /* ryan's page for putting local art up around town. same key as the songs page and the people page (door.js), and this browser remembers it. the server checks it, server/art.js. nothing here without it. where things can go is artspots.js */
+  @font-face { font-family: "Barlow Condensed"; font-weight: 600; font-display: swap; src: url(/fonts/barlow-condensed-latin-600-normal.woff2) format("woff2"); }
+  @font-face { font-family: "Barlow Condensed"; font-weight: 800; font-style: italic; font-display: swap; src: url(/fonts/barlow-condensed-latin-800-italic.woff2) format("woff2"); }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; background: #0c0d10; color: #f6f0e2; font: 600 20px/1.35 "Barlow Condensed", "Arial Narrow", sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: calc(22px + env(safe-area-inset-top)) 18px calc(48px + env(safe-area-inset-bottom)); }
+  h1, h2 { font-weight: 800; font-style: italic; line-height: 1; margin: 0; } h1 { font-size: 40px; } h2 { font-size: 29px; margin: 38px 0 0; } p { margin: 0; } .dim { color: #b5ad9b; }
+  ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 16px; } li { display: grid; gap: 12px; padding: 16px; background: #191a1e; border-radius: 6px; overflow-wrap: anywhere; } li b { font-size: 26px; line-height: 1.1; }
+  label { display: grid; gap: 4px; color: #b5ad9b; } input { width: 100%; min-height: 46px; padding: 6px 12px; border: 1px solid #55534d; border-radius: 4px; background: #0c0d10; color: #f6f0e2; font: inherit; font-size: 22px; } select { width: 100%; min-height: 46px; padding: 6px 12px; border: 1px solid #55534d; border-radius: 4px; background: #0c0d10; color: #f6f0e2; font: inherit; font-size: 22px; } canvas, li img { display: block; max-width: 100%; max-height: 340px; border-radius: 4px; } .nav { margin: 0 0 14px; }
+  a { color: #ffb03a; } .row { display: flex; flex-wrap: wrap; gap: 10px; } .row :is(button, a) { display: grid; place-items: center; min-height: 46px; padding: 2px 18px 4px; border: 1px solid #55534d; border-radius: 4px; background: none; color: #f6f0e2; font: inherit; text-decoration: none; cursor: pointer; } .row .yes { background: #ffb03a; border-color: #ffb03a; color: #0c0d10; } button:disabled { opacity: .5; } :focus-visible { outline: 3px solid #f6f0e2; outline-offset: 2px; }
+  form { display: grid; gap: 14px; margin-top: 20px; } #said { min-height: 27px; margin-top: 10px; }
+</style>
+</head>
+<body>
+<main>
+  <p class="nav"><a href="/songs">songs</a></p>
+  <h1>local art</h1>
+  <p id="said" role="status">hang on</p>
+  <div id="all" hidden>
+    <form id="add">
+      <label>the picture <input type="file" id="file" accept="image/*" required></label>
+      <label>what's it go on <select id="kind"><option value="mural">a wall</option><option value="board">a billboard</option><option value="box">a traffic box</option></select></label>
+      <label>which one <select id="spot"></select></label>
+      <label id="fits" hidden>how it fits <select id="fit"><option value="whole">show the whole picture</option><option value="fill">fill it up, the edges get cut off</option></select></label>
+      <canvas id="see" width="1" height="1" hidden></canvas>
+      <label>what's it called <input type="text" id="title" maxlength="60" autocomplete="off" required></label>
+      <label>who made it <input type="text" id="by" maxlength="60" autocomplete="off" required></label>
+      <div class="row"><button class="yes">put it up</button></div>
+    </form>
+    <h2 id="n"></h2>
+    <ul id="live"></ul>
+  </div>
+</main>
+<script src="/artspots.js"></script>
+<script>
+"use strict";
+{
+  const KEY = "gtb-door", $ = id => document.getElementById(id), make = (tag, text, to) => { const e = document.createElement(tag); if (text) e.textContent = text; to.append(e); return e; }, tell = s => { $("said").textContent = s; }; let key = "", busy = false, up = [], pic = null;
+  try { const m = /^#door=([a-z0-9]{20,80})$/.exec(location.hash); if (m) { localStorage.setItem(KEY, m[1]); history.replaceState(null, "", location.pathname); } key = localStorage.getItem(KEY) || ""; } catch (e) {}
+  async function ask(at = "", o = {}) { const r = await fetch("/localart/mine" + at, { cache: "no-store", signal: AbortSignal.timeout(120000), ...o, headers: { "x-door": key, ...o.headers } }), q = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error("art " + r.status), { status: r.status, why: q.why }); return q; }
+  const WHY = { open: "this browser can't open that file. try a jpg or a png.", title: "that title won't work. 60 letters, no < or >.", by: "that name won't work. 60 letters, no < or >.", full: "the free storage is full. take some down first." }, NOUN = { mural: "wall", board: "billboard", box: "traffic box" };
+  const where = id => { const s = ARTSPOTS.all.find(s => s[0] === id); return s ? `${NOUN[id.split("-")[0]]}, ${s[3]}` : "nowhere, that spot's gone"; };
+  function spots() {
+    const k = $("kind").value, was = $("spot").value, n = id => up.filter(q => q.spot === id).length, l = ARTSPOTS[k]; $("spot").textContent = ""; for (const [id, , , at] of l) { const o = make("option", at + (n(id) ? ` (${n(id)} there, they take turns by the day)` : ""), $("spot")); o.value = id; }
+    $("spot").value = l.some(s => s[0] === was) ? was : [...l].sort((a, b) => n(a[0]) - n(b[0]))[0][0]; $("fits").hidden = k === "mural";      // starts on the first empty one
+  }
+  // the picture the way it'll look up there. a wall takes any shape, a billboard's 2 to 1, and a box is a little taller than it is wide. drawing it over drops whatever was written in the file, like where it was taken
+  function draw() {
+    if (!pic) return; const k = $("kind").value, W = pic.naturalWidth, H = pic.naturalHeight, c = $("see"), g = c.getContext("2d"); let w, h; if (k === "mural") { const s = Math.min(1, 1280 / Math.max(W, H)); w = Math.round(W * s); h = Math.round(H * s); } else [w, h] = k === "board" ? [1280, 640] : [660, 900];
+    c.width = w; c.height = h; c.hidden = false; g.imageSmoothingQuality = "high"; g.fillStyle = "#fff"; g.fillRect(0, 0, w, h); const put = s => g.drawImage(pic, (w - W * s) / 2, (h - H * s) / 2, W * s, H * s), a = Math.min(w / W, h / H), b = Math.max(w / W, h / H);
+    if (k === "mural" || $("fit").value === "fill") put(b); else { const q = document.createElement("canvas"); q.width = q.height = 8; const t = q.getContext("2d"); t.fillStyle = "#fff"; t.fillRect(0, 0, 8, 8); t.drawImage(pic, 0, 0, 8, 8); const d = t.getImageData(0, 0, 8, 8).data, m = [0, 0, 0]; let n = 0; for (let i = 0; i < 64; i++) if (i % 8 % 7 === 0 || (i >> 3) % 7 === 0) { n++; for (let j = 0; j < 3; j++) m[j] += d[i * 4 + j]; } g.fillStyle = `rgb(${m.map(v => Math.round(v / n))})`; g.fillRect(0, 0, w, h); put(a); }      // what's left over gets the color of the picture's edges
+  }
+  const press = () => new Promise((yes, no) => { const c = $("see"), jpg = () => c.toBlob(b => b ? yes(b) : no(new Error("no picture")), "image/jpeg", 0.88); c.toBlob(b => b && b.type === "image/webp" ? yes(b) : jpg(), "image/webp", 0.86); });      // safari can't make webp
+  $("file").addEventListener("change", async () => { pic = null; $("see").hidden = true; const f = $("file").files[0]; if (!f) return; const i = new Image(), u = URL.createObjectURL(f); i.src = u; try { await i.decode(); if (!i.naturalWidth) throw new Error("no size"); pic = i; tell(""); const r = i.naturalWidth / i.naturalHeight, k = $("kind").value; $("fit").value = Math.abs(Math.log(r / (k === "box" ? 660 / 900 : 2))) < 0.2 ? "fill" : "whole"; draw(); } catch (e) { console.warn(e); tell(WHY.open); } URL.revokeObjectURL(u); });
+  $("kind").addEventListener("change", () => { spots(); draw(); }); $("fit").addEventListener("change", draw);
+  function list(l) {
+    up = l; spots(); $("n").textContent = `up right now (${l.length})`; $("live").textContent = "";
+    for (const q of l) { const li = make("li", "", $("live")), i = make("img", "", li); i.loading = "lazy"; i.alt = q.title; i.src = `/localart/pic/${q.id}`; make("b", q.title, li); make("p", q.by, li); make("p", where(q.spot), li).className = "dim"; const r = make("div", "", li), x = make("button", "take it down", r); r.className = "row"; let sure = false;
+      x.addEventListener("click", async () => { if (!sure) { sure = true; x.textContent = "for sure?"; return; } x.disabled = true; try { list(await ask("/" + q.id, { method: "DELETE" })); tell(`took down "${q.title}".`); } catch (e) { console.warn(e); x.disabled = false; tell("didn't go through. try again."); } }); }
+  }
+  $("add").addEventListener("submit", async e => {
+    e.preventDefault(); if (busy) return; if (!pic) return tell(WHY.open); busy = true; const b = $("add").querySelector("button"), o = { title: $("title").value.trim(), by: $("by").value.trim(), spot: $("spot").value, w: $("see").width, h: $("see").height }; b.disabled = true;
+    try { tell("sending it"); const l = await ask("", { method: "POST", body: await press(), headers: { "x-art": encodeURIComponent(JSON.stringify(o)) } }); $("add").reset(); pic = null; $("see").hidden = true; list(l); tell(`"${o.title}" is up. ${where(o.spot)}. start the game over in a minute and go look.`); } catch (x) { console.warn(x); tell(WHY[x.why] || "didn't go through. try again."); } busy = false; b.disabled = false;
+  });
+  ask().then(l => { list(l); $("all").hidden = false; tell(""); }).catch(e => { console.warn(e); tell(e.status === 403 ? "this page is ryan's. if that's you, open the link with your key in this browser once, then come back." : "can't get through right now. try again in a minute."); });
+}
+</script>
+</body>
+</html>

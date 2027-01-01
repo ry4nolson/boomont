@@ -12,9 +12,9 @@ const GANTRY = (() => {
     [2512, 328, ["ernge", "avoider"], "f"], [2448, 1089, ["grudge city"], "g"], [2435, 1912, ["grudge city"], "g"], [1822, 3043, ["port anger", "gropes", "port nachos"], "h"], [-656, 2653, ["port nachos", "gropes", "port anger"], "j"],
   ];
   // the same for the ramps that go up to the loop from i-10, by where they get on it
-  const UPTO = [[-1950, 2270, ["loop 409", "slumbertown"], "b"], [-1100, 2400, ["69 & loop 409", "port anger"], "c"]];
+  const UPTO = [[-1950, 2270, ["loop 409", "downleaux"], "b"], [-1100, 2400, ["69 & loop 409", "port anger"], "c"]];
   // exits off i-10 with a lane of their own (x is "hook" in map.json), by where they come down. tools/hook.py draws the first one, tools/badmonth.py and tools/fraud.py the rest
-  const HOOKS = [[-1514, 1403, ["washyursister"], "k"], [-2095.8, 2952.6, ["fraud park"], "n"], [-2060.8, 3037.6, ["fraud park"], "n"], [-2855.5, 3226.5, ["badmonth"], "m"], [-2796.9, 3306.7, ["badmonth"], "m"]];
+  const HOOKS = [[-1514, 1403, ["washyursister"], "k"], [-2095.8, 2952.6, ["fraud park"], "n"], [-2060.8, 3037.6, ["downleaux", "fraud park"], "n"], [-2855.5, 3226.5, ["badmonth"], "m"], [-2796.9, 3306.7, ["badmonth"], "m"]];
   const SAYS = { slumbertown: "keep it down", avoider: "now on both sides of i-10", ernge: "nothing rhymes with it", "grudge city": "we remember", "port anger": "what are you looking at", gropes: "come see the nut", "port nachos": "extra cheese", noperland: "nope" };
   const GREEN = [0.004, 0.17, 0.065], YELLOW = [0.85, 0.5, 0.02], STEEL = [0.36, 0.37, 0.38], ALL = "abcdefghijklmnopqrstuvwxyz0123456789HEL.,'&-½¼↗↓";
   let list = [], loop = [], scene = null, mat = null, glyph = null;

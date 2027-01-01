@@ -16,3 +16,8 @@
 /songs
   X-Robots-Tag: noindex
   Referrer-Policy: no-referrer
+
+# and the one for art
+/localart
+  X-Robots-Tag: noindex
+  Referrer-Policy: no-referrer

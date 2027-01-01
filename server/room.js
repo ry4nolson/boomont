@@ -1,15 +1,16 @@
 // three things live here: playing with friends (Room), moving a save to another device (Saves), and what the weather's doing (at the bottom).
-// the people folks make up and send in are next door in folks.js, and the local bands' songs are in songs.js.
+// the people folks make up and send in are next door in folks.js, and the local bands' songs are in songs.js, and the local art's in art.js.
 //
 // playing with friends. this passes messages between the people on the same link, and that's all it does.
 // it keeps nothing, knows nothing about the game, and doesn't trust anybody: it says who a message is from, and drops anything too big or too often.
-// web/net.js is the other half. the game itself is still plain files, cloudflare only runs this for /room/, /save/, /folk/, /song/ and /weather, plus /count and /numbers/ (count.js) and /make, /watch, /friend and /play (cards.js).
+// web/net.js is the other half. the game itself is still plain files, cloudflare only runs this for /room/, /save/, /folk/, /song/, /localart/ and /weather, plus /count and /numbers/ (count.js) and /make, /watch, /friend and /play (cards.js).
 import { DurableObject } from "cloudflare:workers";
 import { Count, count } from "./count.js";
 import { CARDS, card } from "./cards.js";
 export { Count };
 export { Folks } from "./folks.js";
 import { song } from "./songs.js";
+import { art } from "./art.js";
 
 const MOST = 8, WORDS = 700, BYTES = 120, RATE = 45, QUIET = 25000;      // people in a room, longest text, longest position, messages a second, and how long till we figure they're gone
 const KINDS = new Set(["me", "hit", "honk", "sky", "pool"]);                       // what people can say to each other
@@ -23,6 +24,7 @@ export default {
     if (new URL(req.url).pathname.startsWith("/save/")) return env.SAVES.getByName("all").fetch(req);
     if (new URL(req.url).pathname.startsWith("/folk/")) return env.FOLKS.getByName("all").fetch(req);
     if (new URL(req.url).pathname.startsWith("/song/")) return song(req, env);
+    if (new URL(req.url).pathname.startsWith("/localart/")) return art(req, env);
     const m = /^\/room\/([a-z0-9]{6,16})$/.exec(new URL(req.url).pathname);
     if (!m) return new Response("nothing here", { status: 404 });
     if (req.headers.get("Upgrade") !== "websocket") return new Response("this is where the game connects. there's nothing to look at.", { status: 426 });
