@@ -134,6 +134,9 @@ const CROCKPOT = (() => {
   let night = Math.floor(Math.random() * 3), band = BANDS[0], bus = null, playing = false, left = 0, nth = 0, step = 0, nextT = 0;
   const hz = n => 440 * 2 ** ((n - 69) / 12), chance = n => { const x = Math.sin(n * 77.3 + night * 31.7 + nth * 13.1) * 43758.5453; return x - Math.floor(x); };
   function mix(T, on) { if (!bus) { const g = T.ac.createGain(), f = T.ac.createBiquadFilter(), p = T.ac.createStereoPanner(); f.type = "lowpass"; g.gain.value = 0; g.connect(f).connect(p).connect(T.fx); bus = { g, f, p }; } const q = T.at(SHOW.x, SHOW.y, 30), t = T.now(), d = dist(car, SHOW); bus.g.gain.setTargetAtTime(on ? q.v * 0.4 * clamp((170 - d) / 60, 0, 1) : 0, t, 0.12); bus.f.frequency.setTargetAtTime(350 + 11000 / (1 + (d / 34) ** 2.2), t, 0.1); bus.p.pan.setTargetAtTime(q.p * 0.8, t, 0.1); }
+  // same as the tornado: a real song off the carport if there's one (gigs.js), one of these three if not
+  const real = () => GIGS.on(NAME), quit = () => { playing = false; GIGS.stop(NAME); }, now = () => real() ? GIGS.name(real()) : band.n;
+  function song() { playing = true; nth++; step = 0; nextT = 0; const K = SFX.kit; if (K && !bus) mix(K, false); left = K && GIGS.play(NAME, SHOW, bus.g, ok => { nextT = 0; left = ok ? -9 : 44; }) ? 900 : 44; }
   function note(T, s, t, q) {
     const { tone, burst } = T, g = bus.g, k = s % 16, bar = s >> 4, root = band.root + band.go[bar % 8], sc = [0, 2, 4, 7, 9, 12, 14, 16];
     if (k % 8 === 0) { tone(g, t, 0.2, "sine", 130, 44, 0.8); } if (k % 8 === 4) { burst(g, t, 0.13, "bandpass", 2100, 1300, 0.5, 0.7); tone(g, t, 0.07, "triangle", 220, 150, 0.25); } burst(g, t, 0.03, "highpass", 5200, 5200, k % 4 === 2 ? 0.17 : 0.08);      // that's the washboard
@@ -151,9 +154,9 @@ const CROCKPOT = (() => {
     const put = (q, o, i) => { const p = makePerson(q.x, q.y, { who: FANS[(off + i) % FANS.length], hp: 40, a: IN, ...o }); p.gig = { home: [q.x, q.y], z: 0, fun: rand(0, 3), ...o }; p.z = p.gig.z; people.push(p); fans.push(p); };
     for (let i = 0; i < 12; i++) { const row = i >> 2; put(at(STAGE.u + (i % 4 - 1.5) * 1.9 + (row % 2 ? 0.8 : 0) + rand(-0.25, 0.25), STAGE.n + STAGE.d / 2 + 1.7 + row * 1.6 + rand(-0.2, 0.2)), {}, i); } RAIL.forEach(([u, n], i) => put(at(u, n), { z: PORCH, up: 1 }, i + 12));
   }
-  function clear() { for (const p of all()) { take(p); lose(p); } crew = []; fans = []; playing = false; }
+  function clear() { for (const p of all()) { take(p); lose(p); } crew = []; fans = []; quit(); }
   function scatter(why) {
-    if (!crew.length) return; const l = all(); crew = []; fans = []; shut = 70; playing = false; for (const p of l) { const high = p.gig && p.gig.up; lose(p); if (p.down) continue; if (high) { take(p); continue; } p.z = 0; NPC.joinWalk(p); if (!p.walk) { take(p); continue; } const [u, n] = rel(p), off = n < (car === player ? 0 : rel(car)[1]), near = off && n > STAGE.n + STAGE.d / 2 && Math.abs(u - STAGE.u) < 7, e = off ? -1 : 1, k = near ? Math.sign(u - STAGE.u) || 1 : 0, a = Math.atan2(N[1] * e * (near ? 0.35 : 1) + U_[1] * k, N[0] * e * (near ? 0.35 : 1) + U_[0] * k) + rand(-0.25, 0.25); Object.assign(p, { flee: rand(4, 8), fx: Math.cos(a), fy: Math.sin(a) }); if (Math.random() < 0.3) SFX.scream(p); }
+    if (!crew.length) return; const l = all(); crew = []; fans = []; shut = 70; quit(); for (const p of l) { const high = p.gig && p.gig.up; lose(p); if (p.down) continue; if (high) { take(p); continue; } p.z = 0; NPC.joinWalk(p); if (!p.walk) { take(p); continue; } const [u, n] = rel(p), off = n < (car === player ? 0 : rel(car)[1]), near = off && n > STAGE.n + STAGE.d / 2 && Math.abs(u - STAGE.u) < 7, e = off ? -1 : 1, k = near ? Math.sign(u - STAGE.u) || 1 : 0, a = Math.atan2(N[1] * e * (near ? 0.35 : 1) + U_[1] * k, N[0] * e * (near ? 0.35 : 1) + U_[0] * k) + rand(-0.25, 0.25); Object.assign(p, { flee: rand(4, 8), fx: Math.cos(a), fy: Math.sin(a) }); if (Math.random() < 0.3) SFX.scream(p); }
     if (why && dist(MID, car) < 90) HUD.toast(why, 3.2);
   }
   function scare(x, y, rad) { const [u, n] = rel({ x, y }); if (crew.length && u > 5 - rad && u < 105 + rad && Math.abs(n) < 12 + rad) scatter("last call. everybody left out the back."); }
@@ -182,18 +185,18 @@ const CROCKPOT = (() => {
     if (crew.length ? d > 235 || !on && d > 90 : false) clear(); else if (!crew.length && d < 215 && shut <= 0 && on && (jump || d > 75 || NPC.hiddenSpot(SHOW.x, SHOW.y, 5))) { gather(); if (fresh) { fresh = false; night++; band = BANDS[night % BANDS.length]; nth = 0; } left = 1.5; }
     if (beads > 0) { beads -= dt; for (let i = 0; i < 2; i++) { const q = at(rand(16, 88), rand(6, 9)), c = pick([[1, 0.75, 0.1], [0.5, 0.15, 0.9], [0.1, 0.75, 0.3]]); R3.puff({ x: q.x, y: q.y, z: 6, vx: -N[0] * rand(1, 4), vy: -N[1] * rand(1, 4), vz: rand(0, 2), grav: 7, life: 1.3, size: 0.12, grow: 0, r: c[0], g: c[1], b: c[2], a: 1 }); } }
     if (!crew.length) return; crowd(dt); if (!crew.length) return;
-    if ((left -= dt) < 0) { playing = !playing; if (playing) { nth++; step = 0; nextT = 0; left = 44; if (d < 60 && nth === 1 && !S.stars && !MISSIONS.cur) HUD.toast(`tonight on ${NAME}: ${band.n}`, 3.4); } else { left = 6; SFX.cheer(SHOW.x, SHOW.y, 0.9); } }
+    if ((left -= dt) < 0) { if (!playing) { song(); if (d < 60 && (nth === 1 || real()) && !S.stars && !MISSIONS.cur) HUD.toast(`tonight on ${NAME}: ${now()}`, 3.4); } else { quit(); left = 6; SFX.cheer(SHOW.x, SHOW.y, 0.9); } }
     // it's closed to cars. anything quick gets the whole street to itself
     if (car !== player) { const [u, n] = rel(car), sp = Math.hypot(car.vx, car.vy); const w = car.vx * U_[0] + car.vy * U_[1]; if (sp > 5 && Math.abs(n) < EDGE && u > (w > 0 ? -12 : 6) && u < (w < 0 ? 122 : 104)) scatter("it says no cars. they read it, and they left."); }
   });
   hooks.frame.push(dt => {
     if (!S) return; const T = U.uT.value, K = SFX.kit, d = dist(SHOW, car), near = Math.hypot(R3.camera.position.x - MID.x, R3.camera.position.z - MID.y) < 380, live = crew.length && playing && !quiet();
-    if (K && (live || bus)) mix(K, live); if (K && live) { const q = 60 / band.bpm / 4, n = K.now(); if (nextT < n - 0.3) nextT = n + 0.05; while (nextT < n + 0.18) { if (d < 170) note(K, step, nextT + (step % 2 ? q * 0.2 : 0), q); step++; nextT += q; } }
+    if (K && (live || bus)) mix(K, live); if (K && live && left > 0 && !real()) { const q = 60 / band.bpm / 4, n = K.now(); if (nextT < n - 0.3) nextT = n + 0.05; while (nextT < n + 0.18) { if (d < 170) note(K, step, nextT + (step % 2 ? q * 0.2 : 0), q); step++; nextT += q; } }
     const hush = !!(live && d < 40 && car !== player); if (K && hush !== hushed) { hushed = hush; if (hush) SFX.radio(-1); else if (car !== player && !car.spec.bike && SFX.station < SFX.names.length) SFX.radio(SFX.station); }
     if (rig.length && near) { const b = T * band.bpm / 60, hot = Math.exp(-(b % 1) * 3), k = Math.floor(b), COL = [[1, 0.5, 0.1], [1, 0.15, 0.2], [1, 0.8, 0.35]]; for (const s of rig) { const c = COL[(s.k + (k >> 2)) % 3], v = live ? (s.k + k) % 2 ? 0.6 + hot * 1.3 : 0.6 : crew.length ? 0.45 : 0.05; for (let i = 0; i < 3; i++) s.c[i] = c[i] * v; } }
     if (!near) { for (const m of [cab, box_, axe, stix]) if (m && m.count) { m.count = 0; R3.done(m); } return; } if (!cab) make();
     { const z = ROW[2].h + 0.1, s = T * 1.6, q = onTrack(s); cab.count = 1; R3.place(cab, 0, q.x, q.y, z, q.yaw, 0, 0, 1); R3.done(cab); box_.count = 3; for (let i = 0; i < 3; i++) { const o = onTrack(s - 1.75 - i * 1.5); R3.place(box_, i, o.x, o.y, z, o.yaw, 0, 0, 1); } R3.done(box_); }
     let n = 0; for (const p of crew) if (p.gig.part === "axe" && !p.down) R3.place(axe, n++, p.x, p.y, p.z, p.a, 0, 0, FOLK.hips(p) * 1.058); axe.count = n; R3.done(axe); TORNADO.sticks(stix, crew);
   });
-  return { NAME, A, MID, SHOW, STAGE, DOORS, ROW, ENDS, FRONT, HIT, build, place, raise, shapes, sheet, scare, scatter, ring, at, rel, bare, OUT, seen, get crew() { return crew; }, get fans() { return fans; }, get playing() { return playing; }, get now() { return band.n; }, get band() { return bandOn; } };
+  return { NAME, A, MID, SHOW, STAGE, DOORS, ROW, ENDS, FRONT, HIT, build, place, raise, shapes, sheet, scare, scatter, ring, at, rel, bare, OUT, seen, get crew() { return crew; }, get fans() { return fans; }, get playing() { return playing; }, get now() { return now(); }, end() { left = 0; }, get band() { return bandOn; } };
 })();
