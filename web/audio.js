@@ -137,7 +137,7 @@ const SFX = (() => {
   async function speak(urls, phone) {
     if (!ac) return 0; const me = ++ask; let l; try { l = await Promise.all(urls.map(load)); } catch (e) { return 0; } if (me !== ask) return 0;
     const hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.value = [260, 420, 70][phone | 0]; lp.type = "lowpass"; lp.frequency.value = [4600, 3000, 11500][phone | 0]; g.gain.value = 0.95; hp.connect(lp).connect(g).connect(master);
-    let t = now() + 0.1; const t0 = t; said = l.map(b => { const s = ac.createBufferSource(); s.buffer = b; s.connect(hp); s.start(t); t += b.duration + 0.05; return s; }); for (const [q, v] of [[duck, 0.3], [hush, 0.6]]) { q.gain.cancelScheduledValues(now()); q.gain.setTargetAtTime(v, now(), 0.08); q.gain.setTargetAtTime(1, t, 0.3); } return t - t0 + 0.1;
+    let t = now() + 0.1; const t0 = t; said = l.map(b => { const s = ac.createBufferSource(); s.buffer = b; s.connect(hp); s.start(t); t += b.duration + 0.05; return s; }); for (const [q, v] of [[duck, 0.3], [hush, window.SHOW?.on ? 0.3 : 0.6]]) { q.gain.cancelScheduledValues(now()); q.gain.setTargetAtTime(v, now(), 0.08); q.gain.setTargetAtTime(1, t, 0.3); } return t - t0 + 0.1;
   }
   function quiet() { ask++; if (!said.length) return; for (const s of said) try { s.stop(); } catch (e) {} said = []; for (const q of [duck, hush]) { q.gain.cancelScheduledValues(now()); q.gain.setTargetAtTime(1, now(), 0.2); } }
 

@@ -22,18 +22,20 @@ const SHOWTALK = window.SHOWTALK = (() => {
 
   // ---------------------------------------------------------------- when she says it
   // the show's lines go out on any station, once each every time it runs. you can replay it all day. the ones while it's going, on foot too: that's where you'd be standing. never on a job, never with cops on you. the ones that can't wait cut off whatever call's on
-  const said = new Set(); let look = 0, drove = 0, gap = 0, moan = 240, was = false, ended = 0, began = 0, deck = [];
-  const clear = () => GAME.S.state === "play" && !DEMO.on && !STRESS.on && !MISSIONS.cur && !MAIN.busy() && !GAME.S.stars && !GAME.S.dead && !GAME.S.busted && !NUDGE.line;
+  const said = new Set(); let look = 0, drove = 0, gap = 0, moan = 240, was = false, ended = 0, next = 0, hot = false, deck = [];
+  const AIR = [[0, "go"], [9, "any"], [18, "noise"], [27, "any"], [34, "any"], [41.2, "flares"], [50, "any"]];      // seconds in, and which one. any is one of the complaints
+  // get the recordings down ahead of time, a phone's busy enough once it starts
+  const warm = () => { if (hot) return; hot = true; for (const f of Object.values(clips)) fetch("voices/" + f).catch(() => {}); };
+  const clear = () => GAME.S.state === "play" && !DEMO.on && !STRESS.on && !MISSIONS.cur && !MAIN.busy() && !GAME.S.stars && !GAME.S.dead && !GAME.S.busted && (was || !NUDGE.line);      // a job calling waits for the show, she doesn't
   const dark = () => env.hour > 19 || env.hour < 6, once = (k, now) => { if (said.has(k)) return false; said.add(k); gap = 20; MONICA.say(one(T[k]), now); return true; };
   function law() { const ok = k => k !== "forty" || !dark(); if (!deck.some(ok)) deck = Object.keys(LAW).map(k => [Math.random(), k]).sort((a, b) => a[0] - b[0]).map(v => v[1]); const i = deck.findIndex(ok); return one(LAW[deck.splice(i, 1)[0]]); }
   // on the scanner, about one call in three is fireworks while they're going off
   const pick = () => { const s = show(); return s && s.strays && !MISSIONS.cur && Math.random() < 0.34 ? law() : null; };
   function tick() {
-    const s = show(); if (!s) return; gap--; moan--; if (s.on && !was) { for (const k of ["go", "flares", "noise", "over"]) said.delete(k); began = 0; ended = 0; } if (s.on) began++; if (was && !s.on) ended = 1; else if (ended) ended++; was = s.on;
+    const s = show(); if (!s) return; gap--; moan--; if (s.on && !was) { said.delete("over"); next = 0; ended = 0; } if (was && !s.on) ended = 1; else if (ended) ended++; was = s.on;
     if (!clear()) return; const foot = car === player, busy = MONICA.busy || gap > 0; if (!foot) drove++;
-    // these can't wait, they're only true for a bit
-    // the show's a minute, so they come quick. `room` is six seconds since the last one, so they don't talk over each other
-    const room = gap <= 14; if (s.on) { if (began < 12 && once("go", true)) return; if (s.finale && room && once("flares", true)) return; if (began > 18 && !s.finale && room) once("noise", true); return; }
+    // the minute it's going, she's on most of it. it goes by the show's own clock, so a slow phone gets every one. a late one's skipped, and they're far enough apart to not talk over each other
+    const room = gap <= 14; if (!s.on && s.left > 0 && s.left < 70) warm(); if (s.on) { const t = -s.left; let k = ""; while (next < AIR.length && t >= AIR[next][0]) { k = t < AIR[next][0] + 6 ? AIR[next][1] : ""; next++; } if (k === "any") { gap = 20; MONICA.say(law(), true); } else if (k) { said.delete(k); once(k, true); } return; }
     if (ended && ended < 90 && room && once("over", true)) return; if (s.left > 35 && s.left < 70 && once("minute", true)) return; if (s.left > 480 && s.left < 690 && once("ten", true)) return; if (busy) return;
     if (ended > 150 && ended < 900 && s.left < 0 && s.strays && once("rest")) return;
     if (foot || s.left > 0 && s.left < 120) return;
