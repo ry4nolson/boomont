@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## december 31, 2026
 
 - new job: boudin & backroads. unc's out, ray's hungry, and there's a train parked on the shortcut. he's on the porch on hella big road, off conked out. look for the r.
+- "no loitering". it's an empty lot on 11th, and everybody people made is standing around in it. go see if yours is there.
 - everybody people made and got in the game has their picture up now, at boomont.com/folks.
 - 18 wheelers. they're on the interstate and by the refinery mostly, hauling freight, gas, pipe or a pile of scrap. pickups pull boats, jet skis and other people's junk. you can steal any of it. good luck backing up.
 - monica knows about the sinkholes, the road rage, the grandmas and whatever that is in the sky. she'd also like you to get down off that truck.
