@@ -58,8 +58,8 @@ window.FIREWORKS = (() => {
   // somebody's yard, a parking lot, the middle of the street. rockets, a whole box of them, roman candles, fountains, firecrackers and the ones that spin
   const air = [], ground = []; let next = 4; const busyHour = t => t > -3 * HOUR && t < 5 * HOUR;
   function spot() { for (let i = 0; i < 12; i++) { const a = env.camMode >= 2 && R() < 0.75 ? camYaw - TAU / 4 + rr(-0.75, 0.75) : R() * TAU, d = env.camMode >= 2 ? rr(28, 150) : rr(14, 62), x = camX + Math.cos(a) * d, y = camY + Math.sin(a) * d; if (!buildingAt(x, y) && !inWater(x, y) && D(x - car.x, y - car.y) > 11) return [x, y, groundAt(x, y).z]; } return null; }
-  function light(t, kind) {
-    const p = spot(); if (!p) return; const [x, y, z] = p, k = kind || one(["rocket", "rocket", "rocket", "box", "candle", "fountain", "crackers", "crackers", "spinner"]), hue = one(COLS), rocket = (at, c) => shell(at, x + rr(-7, 7), y + rr(-7, 7), z + rr(17, 32), rr(6, 11), c, { x0: x, y0: y, z0: z, up: rr(0.8, 1.2), n: 34, life: rr(1.5, 2.1), k: R() < 0.15 ? "ring" : "ball", crackle: R() < 0.25, loud: 0.5 });
+  function light(t, kind, at) {
+    const p = at || spot(); if (!p) return; const [x, y, z] = p, k = kind || one(["rocket", "rocket", "rocket", "box", "candle", "fountain", "crackers", "crackers", "spinner"]), hue = one(COLS), rocket = (at, c) => shell(at, x + rr(-7, 7), y + rr(-7, 7), z + rr(17, 32), rr(6, 11), c, { x0: x, y0: y, z0: z, up: rr(0.8, 1.2), n: 34, life: rr(1.5, 2.1), k: R() < 0.15 ? "ring" : "ball", crackle: R() < 0.25, loud: 0.5 });
     if (k === "rocket") air.push(rocket(t, hue)); else if (k === "box") { const n = 5 + R() * 5 | 0; for (let i = 0; i < n; i++) air.push(rocket(t + i * rr(0.45, 0.6), one(COLS))); }
     else ground.push({ k, x, y, z, t: 0, c: hue, life: { candle: 6, fountain: 7, crackers: 2.4, spinner: 4.5 }[k], n: 0, a: R() * TAU });
   }
@@ -217,15 +217,20 @@ window.FIREWORKS = (() => {
   }
   hooks.frame.push((dt, night, inLM) => {
     if (prep) settle(); if (off()) { plane(-1e9, dt, inLM); return; } const t = T(), day = night < 0.35; room = small() ? 760 : 1250; if (live(t) || roared) { if (!list) list = script(); if (t > -3) { const up = []; for (const q of list) { if (q.t > t) break; if (t - q.t < q.up + q.life) up.push(q); else q.bits = null; } full = up.length > 9; for (let i = up.length - 1; i >= 0; i--) draw(up[i], t, inLM, false); full = false; } effoff(t, inLM); } plane(t, dt, inLM); visitors(t, dt);
-    if (on_ || !street(real())) { air.length = ground.length = 0; return; }
-    const now = performance.now() / 1000; if ((next -= dt) < 0) { const r = real(), k = Math.abs(r - 4 * HOUR) < 900 ? 0.4 : busyHour(r) || PREVIEW ? 1 : 1.8; next = (day ? rr(5, 13) : rr(1.4, 4.6)) * k; if (air.length < 14) light(now); }
+    const loose = street(real()); if (on_ || !loose && !window.POSTED?.open()) { air.length = ground.length = 0; return; }      // posted.js has some going off till the end of the day
+    const now = performance.now() / 1000; if (loose && (next -= dt) < 0) { const r = real(), k = Math.abs(r - 4 * HOUR) < 900 ? 0.4 : busyHour(r) || PREVIEW ? 1 : 1.8; next = (day ? rr(5, 13) : rr(1.4, 4.6)) * k; if (air.length < 14) light(now); }
     for (let i = ground.length - 1; i >= 0; i--) if (!burn(ground[i], dt, now, inLM)) ground.splice(i, 1); for (let i = air.length - 1; i >= 0; i--) if (!draw(air[i], now, inLM, day)) air.splice(i, 1);
   });
 
   // for monica (showtalk.js), or anybody else who wants to talk about it. left is seconds till it starts and goes under zero after
   window.SHOW = { get left() { return -T(); }, get on() { const t = T(); return t >= 0 && t < END; }, get finale() { const t = T(); return t >= FLARES && t < END; }, get strays() { return !off() && street(real()); } };
   // corky and the mayor have something to say about it
+<<<<<<< HEAD
   if (typeof CORKY !== "undefined" && street(real())) { CORKY.POSTS.any.push("fireworks are a $500 fine in city limits. i counted 61 so far. somebody owes the city a library.", "whoever's shooting off fireworks at noon, i respect it. you can't even see them.", "please don't shoot anything at the water tower. again.", "my dog's in the bathtub. he's got a pillow. i'm in here too."); if (real() < 0) RON.POSTS.any?.push("8 o'clock, downtown, on the river! bring a chair! don't bring your own fireworks! i can already hear you!"); }
   return { watch, leave, light: k => light(performance.now() / 1000, k), key(c) { if (/^(Escape|Enter|Space|KeyE|KeyP|PadA|PadB|PadY|PadMenu)$/.test(c)) leave(); }, at(t) { mine = performance.now() - t * 1000; list = null; }, get t() { return T(); }, get real() { return real(); }, start, script, get on() { return on_; }, get air() { return air; }, get ground() { return ground; }, go, get line() { return !!showing && !bGo.hidden; },
+=======
+  if (typeof CORKY !== "undefined" && street(real())) { CORKY.POSTS.any.push("fireworks are a $500 fine in city limits. i counted 61 so far. somebody owes the city a library.", "whoever's shooting off fireworks at noon, i respect it. you can't even see them.", "please don't shoot anything at the water tower. again.", "my dog's in the bathtub. he's got a pillow. i'm in here too."); RON.POSTS.any?.push("8 o'clock, downtown, on the river! bring a chair! don't bring your own fireworks! i can already hear you!"); }
+  return { watch, leave, light: (k, at) => light(performance.now() / 1000, k, at), key(c) { if (/^(Escape|Enter|Space|KeyE|KeyP|PadA|PadB|PadY|PadMenu)$/.test(c)) leave(); }, at(t) { mine = performance.now() - t * 1000; list = null; }, get t() { return T(); }, get real() { return real(); }, start, script, get on() { return on_; }, get air() { return air; }, get ground() { return ground; }, go, get line() { return !!showing && !bGo.hidden; },
+>>>>>>> origin/main
     BARGE, BANK, SHOTS, END };
 })();
