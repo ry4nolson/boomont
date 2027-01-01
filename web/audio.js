@@ -104,7 +104,7 @@ const SFX = (() => {
     spray() { play(undefined, 0, 0, (o, t) => { burst(o, t, 0.5, "highpass", 4000, 6000, 0.3); burst(o, t + 0.6, 0.5, "highpass", 4000, 6000, 0.3); }); },
     thunder(d) { if (!ac) return; const o = out(); if (hit(o.g, now() + d, "thunder", 0.55, 0.75)) return; burst(o.g, now() + d, 3.2, "lowpass", 420, 40, 0.9); burst(o.g, now() + d, 0.5, "lowpass", 1500, 200, 0.4); },
     engineOn(v, cold) { engineOn(v, cold); }, engineOff() { if (!eng) return; const e = eng; eng = null; e.g.gain.setTargetAtTime(0, now(), 0.12); setTimeout(() => { if (e.y) e.y.stop(); for (const o of e.o) o.stop(); }, 700); api.radio(-1); },
-    speak, quiet, warm(l) { if (ac) for (const u of l) load(u).catch(() => {}); },
+    speak, quiet, spoken: u => load(u), warm(l) { if (ac) for (const u of l) load(u).catch(() => {}); },
     squelch() { if (!ac) return; const t = now(); const o = out().g; burst(o, t, 0.09, "bandpass", 2600, 1800, 0.16, 1.2); tone(o, t + 0.02, 0.05, "square", 1180, 1180, 0.018); },
     // the saucer. a low hum you feel first, and once the beam's on, something like a theremin that can't pick a note
     ufo(k, x, y, beam) {
