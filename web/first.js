@@ -9,8 +9,8 @@ const FIRST = (() => {
   // what was running, looked at every 10 ms
   let prof = null; try { prof = new Profiler({ sampleInterval: 10, maxBufferSize: 30000 }); } catch (e) { why.push("no names: " + e.message); }
   // and anything we ask the chip for that takes over 5 ms to come back, with what was getting drawn
-  // did it stop to take out the trash? chrome only lets go of one of these when it does the big one
-  let junk = new WeakRef({}); const dump = () => { if (junk.deref()) return false; junk = new WeakRef({}); return true; };
+  // did it stop to take out the trash? chrome takes the small stuff out all day long. so these get held for a couple seconds till they count as old, and old stuff only goes in the big one
+  let young = [], old = [], madeT = 0; const dump = () => { const t = performance.now(); if (t - madeT > 250) { madeT = t; const o = { t }; young.push({ t, o, w: new WeakRef(o) }); } while (young.length && t - young[0].t > 2500) { const q = young.shift(); q.o = null; old.push(q.w); } const n = old.length; old = old.filter(w => w.deref()); return old.length < n; };
   const slow = []; { const G = WebGL2RenderingContext.prototype; let on = null; for (const k of Object.getOwnPropertyNames(G)) { const d = Object.getOwnPropertyDescriptor(G, k), g = d.value; if (typeof g !== "function" || k === "constructor") continue; G[k] = function (...a) { const b = performance.now(), v = g.apply(this, a), ms = performance.now() - b; if (ms > 5) slow.push({ at: b, ms, k, on: on && on() }); return v; }; } addEventListener("DOMContentLoaded", () => { THREE.Object3D.prototype.onBeforeRender = function (r, sc, cam, g, m) { if (m && g && g.attributes) on = () => `${this.name || this.type} ${g.attributes.position ? g.attributes.position.count : ""} ${m.type}`; }; }); }
   window.requestAnimationFrame = f => R(t => {
     const a = performance.now(); f(t); const js = performance.now() - a; if (done || typeof GAME === "undefined" || typeof R3 === "undefined" || !R3.renderer) return; if (GAME.S.state === "title") { if (!loaded) loaded = a; was = now(); last = a; return; } if (GAME.S.state !== "play") return;
