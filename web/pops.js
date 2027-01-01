@@ -12,6 +12,7 @@ const POPS = (() => {
   // whatever you just did beats a post, and a post beats the radio. a new instruction gets read before anybody else talks
   function choose() {
     const l = IDS.filter(n => up(n) && full(E[n]) && !(n === "scan" && (few() || shut > 0))); if (!l.length) return []; const miss = E.again.classList.contains("miss"); if (miss && l.includes("again") && l.some(n => /toast|post|hint|obj/.test(n))) l.splice(l.indexOf("again"), 1);      // a missed call waits for everything but the radio
+    if (l.includes("again") && l[0] === "toast" && window.EX && EX.on) return ["toast", "again"];      // they're asking, and that's how you answer. one without the other doesn't make any sense
     if (l.includes("again") && (miss || window.EX && EX.on || MISSIONS.here || NUDGE.line || MISSIONS.again()) && l[0] !== "toast") return ["again"];      // parked on a job or somebody's calling, or you just blew it, so the question beats the radio. it used to sit behind it till the call ran out
    
     if (l.includes("obj") && fresh > 0 && l[0] !== "toast") return ["obj"]; if (MISSIONS.cur && l[0] !== "obj" && l.includes("obj")) return [l[0], "obj"]; return [l[0]];
@@ -25,7 +26,7 @@ const POPS = (() => {
   function walls() {
     const out = [], W = innerWidth, H = innerHeight, box = (e, k) => { const b = e.getBoundingClientRect(); if (b.width && b.height && getComputedStyle(e).visibility !== "hidden") out.push([b.left - 4, b.top - 4, b.right + 4, b.bottom + 4, k]); };
     for (const n of ["radar", "vitals", "street", "exit", "speedo", "timer", "held", "meter", "score", "stars", "cash", "gun", "clock", "fps", "b-full", "stick"]) { const e = $e(n); if (e && full(e) || /radar|vitals|stick|stars|b-full/.test(n)) box(e, 60); } for (const b of $e("tc").querySelectorAll("button")) box(b, 60);
-    if (show[0] === "again" && !E.again.classList.contains("roll")) box($e("tzone"), 60);      // one that's a button stays out from under your steering thumb
+    if (show.includes("again") && !E.again.classList.contains("roll")) box($e("tzone"), 60);      // one that's a button stays out from under your steering thumb
     const S = GAME.S, s = Math.sin(car.a), c = -Math.cos(car.a), z = car.z || 0, L = car.isPed ? 1.2 : car.len / 2, B = (car.isPed ? 1 : car.wid / 2) + 0.2, spot = (f, r, h) => R3.project(car.x + s * f - c * r, car.y + c * f + s * r, z + h);
     const around = (l, k) => { let a = 1e9, b = 1e9, x = -1e9, y = -1e9; for (const q of l) { if (!q[2]) return; a = Math.min(a, q[0]); b = Math.min(b, q[1]); x = Math.max(x, q[0]); y = Math.max(y, q[1]); } if (x > 0 && y > 0 && a < W && b < H) out.push([a, b, x, y, k]); };
     if (env.camMode !== 4 || car === player) { const l = [], [w, t] = S.mount ? [1.3, 2.9] : car.isPed ? [B, 1.9] : [B, 1.3]; for (const f of [-L, L]) for (const r of [-w, w]) for (const h of [0, t]) l.push(spot(f, r, h)); around(l, 40); }
@@ -55,7 +56,7 @@ const POPS = (() => {
     if (!on) { if (touch.on) for (const n of ["toast", "post", "scan"]) E[n].classList.toggle("wait", !show.includes(n) && show.some(q => /toast|post|scan/.test(q))); return; }
     const set = () => { for (const n of IDS) E[n].classList.toggle("wait", !show.includes(n)); }, k = show.map(n => n + E[n].textContent).join("|") + innerWidth; checkT -= dt; if (turn > 0 && (turn -= dt) <= 0) E[show[0] || "toast"].scrollTop = 999; if (!show.length) { turn = 0; if (key) { key = ""; set(); } return; }
     if (k !== key) {      // something new
-      key = k; set(); checkT = 0.25; badT = 0; for (const n of ["toast", "post"]) E[n].classList.remove("part"); const l = walls(); let q = find(l); if (q.n > 6 && show.length > 1) { show.length = 1; if (fresh > 0) show = ["obj"]; set(); q = find(l); }
+      key = k; set(); checkT = 0.25; badT = 0; for (const n of ["toast", "post"]) E[n].classList.remove("part"); const l = walls(); let q = find(l); if (q.n > 6 && show.length > 1) { show = show.includes("again") ? ["again"] : [show[0]]; if (fresh > 0 && show[0] !== "again") show = ["obj"]; set(); q = find(l); }
       // too long for a short screen. three lines, then it slides up to the rest
       const e = E[show[0]]; turn = 0; if (q.n > 2 && (show[0] === "toast" || show[0] === "post")) { e.classList.add("part"); q = find(l); put(q); e.scrollTop = 0; if (e.scrollHeight > e.clientHeight + 6) turn = 2.4; } put(q);
     } else if (checkT < 0) { checkT = 0.25; set(); badT = cost(walls()) > 2 ? badT + 0.25 : 0; if (badT > 0.4) { badT = -1.5; put(find(walls())); } }      // you turned and now it's in the way

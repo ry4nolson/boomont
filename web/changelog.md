@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## january 1, 2027
+
+- drove around breaking stuff so you don't have to. the game tells you what to do now when somebody's mad at you, when you're down in a sinkhole and when your trailer comes off. the ex's yes or no shows up with the question. the mayor posts about the fireworks when there's fireworks.
+
 ## december 31, 2026
 
 - new job: boudin & backroads. unc's out, ray's hungry, and there's a train parked on the shortcut. he's on the porch on hella big road, off conked out. look for the r.
