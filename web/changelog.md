@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## january 1, 2027
+
+- there's a cop parked around town telling everybody fireworks are illegal. look behind him. he's out there till midnight.
+
 ## december 31, 2026
 
 - new job: boudin & backroads. unc's out, ray's hungry, and there's a train parked on the shortcut. he's on the porch on hella big road, off conked out. look for the r.
