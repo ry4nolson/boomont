@@ -15,7 +15,8 @@ way() {
     x2) set -- --ozone-platform=x11 --use-gl=angle --use-angle=gl ;;
     stuck) set -- --ozone-platform="$([ -n "$WAYLAND_DISPLAY" ] && echo wayland || echo x11)" --stuck ;;
   esac
-  echo "--- $*" >> "$LOG"; ./boomont --no-sandbox --disable-gpu-sandbox --disable-dev-shm-usage --password-store=basic "$@" $BOOMONT_MORE >> "$SAVE/noise.txt" 2>&1
+  # chrome shoots the graphics part if it goes quiet for a few seconds. on a chip this slow that's just it loading
+  echo "--- $*" >> "$LOG"; ./boomont --no-sandbox --disable-gpu-sandbox --disable-gpu-watchdog --disable-hang-monitor --disable-dev-shm-usage --password-store=basic "$@" $BOOMONT_MORE >> "$SAVE/noise.txt" 2>&1
 }
 # whatever worked last time goes first. the numbers it ends with are in main.js
 : > "$SAVE/noise.txt"; last="$(cat "$BOOMONT_OK" 2>/dev/null)"; rm -f "$BOOMONT_OK"; code=1
