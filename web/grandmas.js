@@ -4,7 +4,7 @@
 // nothing needs this while the game's loading, so main.js gets it once the title's up. ask for window.GRANS?. from anywhere else.
 "use strict";
 window.GRANS = (() => {
-  const S = GAME.S, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), W = 320, H = 200, FIRST = 80, AGAIN = [330, 540], START = 72, KEEPOUT = 110;      // seconds till the first one and between them, how close you are when they go for it, and how far from anybody's real house
+  const S = GAME.S, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), W = 320, H = 200, FIRST = 80, AGAIN = [720, 1080], SKIP = 864e5, START = 72, KEEPOUT = 110;      // seconds till the first one and between them, how long it's gone for when you say no thanks (a real day), how close you are when they go for it, and how far from anybody's real house
   // ring: on the way in. in: from inside. out: on the way out. sorry: to the camera. post: what whoever lives there wrote. the first one's always first
   const BITS = [
     { ring: "yoo hoo! it's us!", in: "...whose couch is this?", out: "wrong house. WRONG HOUSE.", sorry: ["we are SO sorry.", "you have a lovely home."], post: "whose grandmas are these" },
@@ -60,12 +60,13 @@ window.GRANS = (() => {
   function find() {
     const l = [], v = Math.hypot(car.vx, car.vy), fx = v > 3 ? car.vx / v : 0, fy = v > 3 ? car.vy / v : 0; for (const c of WORLD.near(car.x, car.y, 170)) for (const b of c.blds || []) {
       const o = b.door, d = o && D(o, car); if (!o || d < 34 || d > 170 || off(o) || !NPC.farSpot(o.x, o.y, 4)) continue; const dx = o.x - car.x, dy = o.y - car.y, go = dx * fx + dy * fy, side = Math.abs(dx * fy - dy * fx); if (v > 3 ? go < 30 || side > 55 : (dx * o.nx + dy * o.ny) / d > -0.1) continue; l.push([v > 3 ? side + go * 0.3 : d, o]); }
-    for (const [, o] of l.sort((a, b) => a[0] - b[0]).slice(0, 16)) { const L = curb(o), q = L && at(o, 0, L); if (L && NPC.farSpot(q.x, q.y, 3)) return { o, L }; } return null;
+    for (const [, o] of l.sort((a, b) => a[0] - b[0]).slice(0, 16)) { const L = curb(o), q = L && at(o, 0, L); if (L && NPC.farSpot(q.x, q.y, 3) && nearestRoad(q.x, q.y, 20, false, 9)) return { o, L }; } return null;
   }
 
   // ---------------------------------------------------------------- how it goes
   let g = null, next = FIRST, lookT = 0, bag = [], times = 0, talk = null, rest = 0;
   const quiet = () => S.state !== "play" || S.dead || S.busted || DEMO.on || STRESS.on || env.cine || env.flood > 0.1, busy = () => quiet() || S.stars || MISSIONS.cur || BOOTH.on || PICK.on || INK.on || POOL.on || HOOPS.on || RANGE.on || GAME.shop || HUD.mapOpen;
+  const up = n => { const e = document.getElementById(n); return !!e && e.getBoundingClientRect().width > 0; };      // one thing asking at a time
   const send = (p, l, pace) => { p.way = l; p.home = [l[0].x, l[0].y]; p.pace = pace; p.slip = 1; }, there = p => !p.way.length;
   function put({ o, L }) {
     const spot = [[0, L], [-0.85, L - 0.5], [0.8, L - 0.7]].map(([u, d]) => at(o, u, d)), mid = at(o, 0, L - 0.4); hang(o);
@@ -73,6 +74,16 @@ window.GRANS = (() => {
     if (!bag.length) { bag = BITS.slice(1).map(b => [Math.random(), b]).sort((a, b) => a[0] - b[0]).map(b => b[1]); if (!times) bag.push(BITS[0]); } g = { o, L, ps, spot, bit: bag.pop(), st: "wait", t: 0, door: 0, to: 0, live: 0 }; talk = null; rest = 0; return g;
   }
   function drop() { if (!g) return; for (const p of g.ps) { const i = people.indexOf(p); if (i >= 0) people.splice(i, 1); } R3.scene.remove(group); g = null; close(); }
+  // the two buttons under the doorbell. go puts you out front with the whole thing starting over, so you never get there late. no is no grandmas for a day, and it remembers if you close the game
+  const KEY = "gtb-grans"; let off_ = 0; try { off_ = +localStorage.getItem(KEY) || 0; } catch (e) {}
+  const skip = () => Date.now() - off_ < SKIP && Date.now() >= off_, asking = () => !!g && on && !box.hidden && !g.came && !busy();
+  function visit() {
+    if (!asking()) return false; const { o, ps, spot, L } = g, q = at(o, 0, L + 3), m = at(o, 0, L - 0.4); if (!MAIN.jump(q.x, q.y, 9)) return false; close();
+    ps.forEach((p, i) => { Object.assign(p, { x: spot[i].x, y: spot[i].y, vx: 0, vy: 0, hidden: false, bend: 0, way: [], wait: 0, slip: 0, spook: 0, home: [spot[i].x, spot[i].y], look: face(spot[i], m) }); p.a = p.look; if (!people.includes(p)) people.push(p); });
+    Object.assign(g, { door: 0, to: 0, live: 0, rung: 0, said: 0, n: 0, near: 0, came: 1, hold: 1.2 }); swing(0); talk = null; go("wait"); if (car === player) MAIN.face(face(car, o)); else { MAIN.face(car.a); look.yaw = angDiff(face(car, o), car.a); look.t = 0; }      // like you turned to look. drive off and it swings back behind you
+    HUD.toast("just watch. they think it's the right house.", 5); return true;
+  }
+  function nope() { if (!asking()) return false; close(); off_ = Date.now(); try { localStorage.setItem(KEY, off_); } catch (e) {} HUD.toast("ok. no grandmas till tomorrow.", 3); return true; }
   const go = st => { g.st = st; g.t = 0; }, home = pace => g.ps.forEach((p, i) => { p.bend = 0; send(p, [at(g.o, [0.1, -0.5, 0.5][i], g.o.d + 1), g.spot[i]], pace); });
   function scatter() { for (const p of g.ps) { if (p.hidden) { p.hidden = false; Object.assign(p, at(g.o, 0, 0.6)); } p.slip = 0; p.bend = 0; p.way = []; } g.ps.forEach((p, i) => { p.home = [g.spot[i].x, g.spot[i].y]; }); g.to = 0; close(); go("after"); }      // a car, a gun, whatever it was. they run, then they walk back to the sidewalk
   function play(dt) {
@@ -80,7 +91,7 @@ window.GRANS = (() => {
     if (g.st !== "wait" && g.st !== "after" && ps.some(p => p.spook > 0 || p.down || !people.includes(p))) return scatter();
     for (const p of ps) if (p.way.length && Math.hypot(p.way[0].x - p.x, p.way[0].y - p.y) < 0.4) { p.way.shift(); if (p.way.length) p.home = [p.way[0].x, p.way[0].y]; }
     if (g.st === "wait") { if (D(o, car) < 130) for (const p of ps) if (!people.includes(p)) people.push(p);      // npc.js sends people home when you're far off. these three were only waiting on you
-      if (D(o, car) < START && !busy()) { times++; const y = o.d + 1; send(a, [at(o, 0.1, y), at(o, 0.42, 0.95)], 1.6); send(b, [at(o, -0.1, y + 0.5), at(o, ...LEFT(o))], 1.5); send(c, [at(o, 0.1, y + 1), at(o, ...RIGHT(o))], 1.4); a.look = face(at(o, 0.42, 0.95), bell); b.look = c.look = face(o, at(o, 0, -1)); go("go"); } }
+      if ((g.hold = (g.hold || 0) - dt) < 0 && D(o, car) < START && !busy() && (g.came || !NUDGE.line && !up("fwb"))) { times++; const y = o.d + 1; send(a, [at(o, 0.1, y), at(o, 0.42, 0.95)], 1.6); send(b, [at(o, -0.1, y + 0.5), at(o, ...LEFT(o))], 1.5); send(c, [at(o, 0.1, y + 1), at(o, ...RIGHT(o))], 1.4); a.look = face(at(o, 0.42, 0.95), bell); b.look = c.look = face(o, at(o, 0, -1)); go("go"); } }
     else if (g.st === "go") { if (!g.live && D(a, o) < o.d + 2.4) roll(); if (done) { a.bend = BEND.ring; go("ring"); say(bit.ring); } }
     else if (g.st === "ring") { if (g.t > 0.45 && !g.rung) { g.rung = 1; SFX.chime(o.x, o.y, 76); } if (g.t > 1 && g.rung === 1) { g.rung = 2; SFX.chime(o.x, o.y, 72); } if (g.t > 2.2) { a.bend = 0; g.to = 1; SFX.door(o.x, o.y); go("in"); [a, b, c].forEach((p, i) => { p.wait = 0.35 + i * 0.75; }); } }
     else if (g.st === "in") {
@@ -103,21 +114,27 @@ window.GRANS = (() => {
   }
 
   // ---------------------------------------------------------------- the doorbell's camera. a little window with what it sees, then the post
-  const css = document.createElement("style"); css.textContent = `#dingus { position: absolute; z-index: 6; width: 262px; pointer-events: none; font-size: 14px; line-height: 1.15; color: #fff; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 2px rgba(10,12,18,.9), 0 5px 18px rgba(0,0,0,.5); animation: post .25s; } #dingus[hidden] { display: none; } #dingus > b { display: flex; justify-content: space-between; background: rgba(10,12,18,.92); padding: 4px 9px; font-weight: 700; } #dingus > b i { font-style: normal; color: #ff5a4d; } #dingus.post > b i { color: #8dbaff; } #dingus > div { position: relative; aspect-ratio: ${W} / ${H}; } #dingus p { margin: 0; background: rgba(10,12,18,.92); padding: 5px 9px 6px; min-height: 2.3em; display: flex; align-items: center; text-wrap: balance; } #dingus u { position: absolute; right: 7px; bottom: 5px; text-decoration: none; font-weight: 800; font-size: 19px; text-shadow: 0 1px 4px #000, 0 0 2px #000; } body.touch #dingus { width: min(190px, 44vw); font-size: 12px; } body.touch #dingus u { font-size: 16px; }`; document.head.append(css);
-  const box = document.createElement("div"); box.id = "dingus"; box.hidden = true; box.innerHTML = "<b><span></span><i></i></b><div><u></u></div><p></p>"; document.getElementById("hud").append(box); const [who, tag, hole, num, line] = ["b span", "b i", "div", "u", "p"].map(q => box.querySelector(q));
+  const css = document.createElement("style"); css.textContent = `#dingus { position: absolute; z-index: 6; width: 262px; pointer-events: none; font-size: 14px; line-height: 1.15; color: #fff; border-radius: 9px; overflow: hidden; box-shadow: 0 0 0 2px rgba(10,12,18,.9), 0 5px 18px rgba(0,0,0,.5); animation: post .25s; } #dingus[hidden] { display: none; } #dingus > b { display: flex; justify-content: space-between; background: rgba(10,12,18,.92); padding: 4px 9px; font-weight: 700; } #dingus > b i { font-style: normal; color: #ff5a4d; } #dingus.post > b i { color: #8dbaff; } #dingus > div { position: relative; aspect-ratio: ${W} / ${H}; } #dingus p { margin: 0; background: rgba(10,12,18,.92); padding: 5px 9px 6px; min-height: 2.3em; display: flex; align-items: center; text-wrap: balance; } #dingus u { position: absolute; right: 7px; bottom: 5px; text-decoration: none; font-weight: 800; font-size: 19px; text-shadow: 0 1px 4px #000, 0 0 2px #000; } #dingus s { position: absolute; left: 8px; top: 5px; text-decoration: none; font-size: .86em; opacity: .85; text-shadow: 0 1px 3px #000; } #dingus nav { display: flex; gap: 6px; padding: 2px 7px 7px; background: rgba(10,12,18,.92); } #dingus nav[hidden] { display: none; } #dingus button { flex: 1; pointer-events: auto; touch-action: none; min-height: 34px; padding: 3px 4px; border-radius: 5px; font-size: 15px; font-weight: 800; line-height: 1.05; text-shadow: none; } #dingus button:first-child, #dingus button:first-child:hover { background: rgb(255,176,58); color: #17120a; } #dingus button:last-child, #dingus button:last-child:hover { background: #3a3f4b; color: #fff; } body.touch #dingus { width: min(206px, 54vw); font-size: 13px; } body.touch #dingus.came { width: min(168px, 42vw); } body.touch #dingus button { min-height: 44px; font-size: 16px; } body.touch #dingus u { font-size: 16px; }`; document.head.append(css);
+  const box = document.createElement("div"); box.id = "dingus"; box.hidden = true; box.innerHTML = "<b><span></span><i></i></b><div><s>dingus doorbell</s><u></u></div><p></p><nav><button type=\"button\"></button><button type=\"button\"></button></nav>"; document.getElementById("hud").append(box); const [who, tag, hole, num, line, nav, yes, no] = ["b span", "b i", "div", "u", "p", "nav", "button", "button:last-child"].map(q => box.querySelector(q));
   let cam = null, rt = null, view = null, quad = null, on = false, frozen = 0, shotT = 0, placeT = 0, post = null; const say = t => { line.textContent = t ? `"${t}"` : ""; };
-  function roll() { g.live = 1; if (POPS.few()) return; const o = g.o; on = true; frozen = 0; shotT = 0; placeT = 0; post = null; box.classList.remove("post"); who.textContent = "dingus doorbell"; tag.textContent = "\u25cf live"; num.textContent = ""; line.textContent = "somebody's at the door"; SFX.pickup();
+  function roll() { g.live = 1; if (POPS.few()) return; const o = g.o; on = true; frozen = 0; shotT = 0; placeT = 0; post = null; box.classList.remove("post"); box.classList.toggle("came", !!g.came); who.textContent = "grandmas, wrong house"; tag.textContent = "\u25cf live"; num.textContent = ""; line.textContent = "they think it's their friend's house"; upT = 0; SFX.pickup();
     if (!cam) cam = new THREE.PerspectiveCamera(86, W / H, 0.06, 260); const p = at(o, 0.78, 0.13), q = at(o, 0.3, 3); cam.position.set(p.x, o.z + 1.26, p.y); cam.up.set(0, 1, 0); cam.lookAt(q.x, o.z + 1.08, q.y); cam.updateMatrixWorld(); if (!rt) rt = new THREE.WebGLRenderTarget(W * 1.5, H * 1.5, { type: THREE.HalfFloatType }); }
+  let upT = 0; const key = () => touch.on && !pad.on ? ["", ""] : pad.on ? [NUDGE.line ? "" : "d-pad up  ", "hold right  "] : [NUDGE.line ? "" : "t  ", "n  "];
+  function ask(dt) { upT += dt; nav.hidden = !asking(); const k = key(), l = [k[0] + "go see it", k[1] + "no thanks"]; [yes, no].forEach((b, i) => { if (b.textContent !== l[i]) b.textContent = l[i]; }); }
+  for (const [b, f] of [[yes, visit], [no, nope]]) { b.onpointerdown = e => e.stopPropagation(); b.onpointerup = e => { e.stopPropagation(); if (upT > 0.4) f(); }; }      // not click: with a thumb already on the stick a phone never sends one
+  press.push(c => { if (/^(KeyN|PadRightHold)$/.test(c) && S.state === "play" && !HUD.mapOpen) nope(); });      // go see it is t and d-pad up, main.js asks for that
   function close() { on = false; post = null; box.hidden = true; if (rt) { rt.dispose(); rt = null; } }
-  function viral() { g.live = 0; if (!on) return; frozen = 1; post = { t: 0 }; box.classList.add("post"); who.textContent = "whoever lives there"; tag.textContent = "posted this"; line.textContent = g.bit.post; }
+  function viral() { g.live = 0; if (!on) return; frozen = 1; post = { t: 0 }; box.classList.add("post"); who.textContent = "the homeowner"; tag.textContent = "posted this"; line.textContent = g.bit.post; }
   const views = n => n < 1000 ? n + " views" : n < 1e6 ? (n / 1000).toFixed(n < 1e4 ? 1 : 0) + "k views" : (n / 1e6).toFixed(2) + " million views";
   // wherever it covers the least. same list of things to stay off that the popups use
   function place() {
-    const l = POPS.walls(); for (const n of ["low", "fwb", "fwt"]) { const e = document.getElementById(n), r = e && e.getBoundingClientRect(); if (r && r.width) l.push([r.left, r.top, r.right, r.bottom, 60]); } const w = box.offsetWidth, h = box.offsetHeight, cost = (x, y) => POPS.over([x, y, x + w, y + h], l) + (innerWidth - x - w) / innerWidth * 0.8 + y / innerHeight * 0.4; const old_ = place.at ? cost(...place.at) : 1e9; let best = null;
-    for (let y = 8; y + h < innerHeight - 8; y += 12) for (let x = innerWidth - w - 10; x > 8; x -= 14) { const n = cost(x, y); if (!best || n < best[0]) best = [n, x, y]; } if (best && best[0] < old_ - 1.5) place.at = [best[1], best[2]]; if (place.at) { box.style.left = place.at[0] + "px"; box.style.top = place.at[1] + "px"; }
+    const l = POPS.walls(); for (const n of ["low", "fwb", "fwt"]) { const e = document.getElementById(n), r = e && e.getBoundingClientRect(); if (r && r.width) l.push([r.left, r.top, r.right, r.bottom, 60]); } const o = g.o; if (!nav.hidden) { const r = document.getElementById("tzone").getBoundingClientRect(); if (r.width) l.push([r.left, r.top, r.right, r.bottom, 30]); }      // buttons stay out from under your steering thumb
+    if (g.came) { const c = [[-3, 0], [3, 0], [-3, 2.6], [3, 2.6]].map(([u, z]) => { const q = at(o, u, 1); return R3.project(q.x, q.y, o.z + z); }); if (c.every(q => q[2])) { const x = c.map(q => q[0]), y = c.map(q => q[1]); l.push([Math.min(...x), Math.min(...y), Math.max(...x), Math.max(...y), 60]); } }      // you came to see the door, so it stays off the door
+    const w = box.offsetWidth, h = box.offsetHeight, cost = (x, y) => POPS.over([x, y, x + w, y + h], l) + (innerWidth - x - w) / innerWidth * 0.8 + y / innerHeight * 0.4; const old_ = place.at ? cost(...place.at) : 1e9; let best = null;
+    for (let y = 8; y + h < innerHeight - 8; y += 12) for (let x = innerWidth - w - 10; x > 8; x -= 14) { const n = cost(x, y); if (!best || n < best[0]) best = [n, x, y]; } if (best && best[0] < old_ - 4) place.at = [best[1], best[2]]; if (place.at) { box.style.left = place.at[0] + "px"; box.style.top = place.at[1] + "px"; }
   }
   function screen(dt) {
-    if (!on) return; if (busy()) return close(); if (box.hidden) { box.hidden = false; place.at = null; } if ((placeT -= dt) < 0) { placeT = 0.5; place(); } if (!post) return;
+    if (!on) return; if (busy()) return close(); if (box.hidden) { box.hidden = false; place.at = null; } ask(dt); if ((placeT -= dt) < 0) { placeT = 0.5; place(); } if (!post) return;
     post.t += dt; const k = clamp((post.t - 0.6) / 3.4, 0, 1); num.textContent = views(Math.round(4.09e6 ** k)); if (post.t > 4.6 && !post.top) { post.top = 1; line.textContent = `top comment: "${pick(TOP)}"`; } if (post.t > 8.5) close();
   }
   // render3d.js calls these two. ten pictures a second, like a real one, and five on a phone that's turned down
@@ -134,9 +151,9 @@ window.GRANS = (() => {
   }
 
   hooks.step.push(dt => {
-    if (g && (DEMO.on || STRESS.on)) return drop(); if (DEMO.on || STRESS.on) return; if (g) { play(dt); screen(dt); return; } if (busy()) return; next -= dt;
+    if (g && (DEMO.on || STRESS.on)) return drop(); if (DEMO.on || STRESS.on) return; if (g) { play(dt); screen(dt); return; } if (busy() || skip()) return; next -= dt;
     if (next < 0 && (lookT -= dt) < 0) { lookT = 1.5; if (env.hour > 7.5 && env.hour < 20.5 && !(env.rain > 0.3)) { const q = find(); if (q) put(q); } }
   });
   // soon() is for checks and pictures: the closest front door that works, right now
-  return { film, show, find, put, drop, BITS, TALK, TOP, WHO, get g() { return g; }, get on() { return on; }, get cam() { return cam; }, soon() { next = 0; lookT = 0; } };
+  return { film, show, find, put, drop, BITS, TALK, TOP, WHO, get g() { return g; }, get on() { return on; }, get cam() { return cam; }, visit, nope, get line() { return asking() && !NUDGE.line; }, soon() { next = off_ = 0; lookT = 0; } };
 })();
