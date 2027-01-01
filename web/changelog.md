@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- boudin & backroads is easier. more time before midnight, the boudin stays hot longer, whoever's chasing you is slower and quits sooner, and you can't get busted while somebody's talking.
 - the grandmas' doorbell has buttons now. go see it puts you right out front from the start, no thanks and they leave you alone till tomorrow.
 
 ## december 31, 2026
