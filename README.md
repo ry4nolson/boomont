@@ -306,6 +306,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crawdad.js` the crawfish guy and his stand
 - `plaza.js` pretty flat skate plaza, downtown
 - `hydrant.js` hot flash, the giant leopard print fire hydrant downtown
+- `plug.js` the shameless plugs for the real shop: the giant one downtown, two interstate boards, the buttons. loaded after the title
 - `dip.js` where college goes down under mlk: the hole, the walls, the water, and the people who drive into it
 - `range.js` family fun range, the three gun ranges the city put in the parks
 - `shack.js` the shack out by the bayou, the signs, and aaron, who wants you gone
@@ -1314,6 +1315,18 @@ the tire plant out on i-10 headed to houston, one exit past fraud park. the joke
 - the stacks of tires fall over. the big one doesn't.
 
 ![the badmonth plant](plans/badmonth.jpg)
+
+## shameless plugs
+
+`web/plug.js`. ryan opened a real shop, https://shop.boomont.com, and wanted it in the game. his words: "shameless plugs". so there's a giant orange one, the kind on an extension cord, on no parkin' street downtown. the spot, the jokes and the lines are ours.
+
+- stop next to it and there's a button that opens the shop in a new tab. it's also on the title and in the menu.
+- two of the message boards over the interstate are ads. `ADS` says which ones and what's on them, 16 letters a line at most. corky doesn't post about those two.
+- get wasted or busted and there's a line about it the first time, then every third time. `LINES`.
+- nothing in the game costs real money, and nobody has to look at any of it to play.
+- no pictures, it's all shapes, and it comes down after the title so nobody waits on it.
+
+`node tools/plugcheck.js` checks the links, the button, the boards and that it all falls over. about 20 seconds. picture: `plans/plug.jpg`.
 
 ## hot flash
 
