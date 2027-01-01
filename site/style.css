@@ -113,3 +113,11 @@ footer :focus-visible { outline-color: var(--chalk); }
 @keyframes wear { 0%, 55% { opacity: .62; } to { opacity: 0; } }
 @keyframes puff { from { transform: scale(.35); opacity: .9; } to { transform: translateY(-14px) scale(1.7); opacity: 0; } }
 @media (max-width: 859.98px) and (prefers-reduced-motion: reduce) { .lane { display: none; } }
+
+/* the page with everybody people made (folks.html). no lane on this one */
+.folks { --lane: 0px; } .folks main { padding: clamp(28px, 5vw, 64px) var(--pad) clamp(64px, 9vw, 120px); max-width: 1500px; margin: 0 auto; }
+.top { display: flex; justify-content: space-between; align-items: center; padding: 12px var(--pad); background: var(--tar); color: var(--chalk); } .top .play { font-size: 24px; padding: 10px 20px 13px; } .home { font: italic 800 34px/1 "Barlow Condensed", "Arial Narrow", sans-serif; text-decoration: none; padding: 6px 0 10px; } .top :focus-visible { outline-color: var(--chalk); }
+.folks h1 { font-size: clamp(60px, 11vw, 150px); text-shadow: none; } .folks h1 + p { margin-top: 20px; } .folks .go { margin-top: 24px; } #say { margin-top: 34px; }
+#wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 250px), 1fr)); gap: 34px clamp(14px, 2vw, 28px); margin-top: 18px; }
+#wall h2 { font-size: clamp(30px, 3vw, 42px); margin: 12px 0 6px; overflow-wrap: anywhere; } #wall p { font-size: 17px; line-height: 1.35; overflow-wrap: break-word; } #wall h2 + p { margin-top: 0; } #wall p + p { margin-top: 6px; }
+.pic { display: grid; place-items: center; aspect-ratio: 3 / 4; background: #6b6256; color: var(--chalk); padding: 0; text-align: center; line-height: 1.3; box-shadow: 9px 12px 0 rgb(27 25 23 / .26); } .pic img { display: block; width: 100%; height: 100%; object-fit: cover; }

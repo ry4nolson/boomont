@@ -1,0 +1,52 @@
+# takes the pictures for boomont.com/folks. every so often it asks the game who's in there. somebody new gets their picture taken, somebody who's gone gets theirs thrown out,
+# and when how people look changes, everybody gets a new one. they go on the branch called folks, where the site picks them up. README "the folks page" has the rest.
+name: folks
+on:
+  schedule:
+    - cron: "7,27,47 * * * *"
+  push:
+    branches: [main]
+    paths: ["web/looks.js", "web/faces.*", "web/grow.js", "web/locks.js", "web/crop.js", "web/fine.js", "web/parts.js", "web/shape.js", "web/shapes.json", "web/people.*", "web/suit.js", "tools/portraits.js", ".github/workflows/folks.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: folks      # one at a time
+jobs:
+  folks:
+    name: take pictures
+    if: github.repository == 'ry4nolson/boomont'      # not on everybody's fork
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: get the ones from last time
+        run: |
+          mkdir -p folks
+          if git fetch --depth 1 "https://github.com/$GITHUB_REPOSITORY.git" folks; then git archive FETCH_HEAD | tar -x -C folks; fi
+      - id: count
+        run: node tools/portraits.js --out folks --count
+      - if: steps.count.outputs.need > 0
+        run: npm install --no-save --no-package-lock playwright@1.63.0 three@0.158.0 && npx playwright install --with-deps --only-shell chromium
+      - if: steps.count.outputs.need > 0
+        id: shoot
+        run: node tools/portraits.js --out folks
+      # one commit on top of nothing. it replaces the last one, so the branch never grows and nobody who left is in it
+      - if: steps.count.outputs.changed || steps.shoot.outputs.changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/index"
+          git --git-dir="$PWD/.git" -C folks --work-tree=. add -A .
+          commit=$(git commit-tree "$(git write-tree)" -m "everybody's picture as of ${GITHUB_SHA::7}")
+          git push --force "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" "$commit:refs/heads/folks"

@@ -27,6 +27,7 @@ function look(name, html, url) {
     ok(!not.length, "every page works on both addresses", not.join(", ") || [...new Set([...site, ...game])].join(" ")); }
   { const h = await (await get("/map")).text(), t = look("play.boomont.com/map", h, "https://boomont.com/map/"); ok(t["og:image"] === seen[1]["og:image"] && h.includes('location.replace("https://boomont.com/map/"'), "  says the same as the map, and goes there"); }
   { const t = tags(await (await get("/play?with=abcdef2345")).text()), n = tags(await (await get("/play")).text()); ok(t["og:title"] === seen[4]["og:title"] && n["og:title"] === tags(body)["og:title"], "play.boomont.com/play is the game, with a code it's the friend one"); }
+  { const t = look("boomont.com/folks", file("site/folks.html"), "https://boomont.com/folks"), h = await (await get("/folks")).text(), g = look("play.boomont.com/folks", h, "https://boomont.com/folks"); seen.push(t); ok(["og:title", "og:description", "og:image", "og:image:alt"].every(k => t[k] === g[k]) && h.includes('location.replace("https://boomont.com/folks"'), "  says the same thing, and goes there"); }
   for (const k of ["og:title", "og:description", "og:image"]) ok(new Set(seen.map(t => t[k])).size === seen.length, "no two pages share " + k);
   ok((await fetch(AT + "/make", { method: "HEAD" })).status === 200 && (await fetch(AT + "/make", { method: "POST" })).status === 405 && (await fetch(AT + "/room/nope")).status === 404 && (await fetch(AT + "/numbers/")).url === AT + "/numbers", "the odd ones get the right answer");
 

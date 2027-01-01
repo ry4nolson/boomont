@@ -76,6 +76,17 @@ the front page and the game share one preview picture, `site/img/share-hell.jpg`
 
 to look at it: `cd site && python3 -m http.server 8001`.
 
+## the folks page
+
+`boomont.com/folks` is everybody people made that ryan said yes to, with their picture and what they say. `site/folks.html` and `folks.js`.
+
+- **who's on it** comes straight from the game's server (`/folk/all` in `server/folks.js`) every time somebody opens the page. a yes on ryan's page puts them on it and a pull takes them off, a couple minutes at most, and nothing gets rebuilt. nobody who's waiting or got a no is in there.
+- **the pictures** are the real game. `tools/portraits.js` stands each one in the lot where you make them, same camera for everybody, so a tiny one looks tiny. github does it (`.github/workflows/folks.yml`): it asks who's in every 20 minutes or so, takes the ones it doesn't have, throws out anybody who's gone, and leaves them on the branch called `folks`. netlify hands them out from there (`netlify.toml`). somebody brand new says "still getting their picture taken" till theirs is done.
+- when anything about how people look changes (`PARTS` in `portraits.js`), everybody gets a new picture after the merge.
+- a picture's named after the look, those sixteen letters. no names on github.
+
+to try it: `node tools/portraits.js --from some.json --out /tmp/pics`, and some.json is a list like `[{ "look": "0202000055", "name": "bo", "lines": [] }]`. about 10 seconds a person without a graphics card. it needs playwright and three.
+
 ## link previews
 
 the picture and words that show up when somebody pastes a link. every page has its own.
