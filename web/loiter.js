@@ -85,7 +85,7 @@ window.LOITER = (() => {
     const p = makePerson(s.x, s.y, { a: s.a, look: s.a, hp: 40, job: "loiter", guest: q, tall: 1, wide: 1, cap: null }); LOOKS.dress(p, q.look); p.loiter = s; s.who = p; s.t = 0; p.bend = DO[s.how] || null; if (s.how === "dance") p.party = 1; p.rough = 1; people.push(p); here.push(p);
   }
   function fill(dt) {
-    if ((t -= dt) > 0) return; t = fast > 0 ? 0.03 : 0.12; const live = GUESTS.list, ids = new Set(live.map(q => q.id)); for (const [id] of has) if (!ids.has(id)) has.delete(id);
+    if ((t -= dt) > 0) return; t = fast > 0 ? 0.03 : 0.12; GUESTS.all(); const live = GUESTS.list, ids = new Set(live.map(q => q.id)); for (const [id] of has) if (!ids.has(id)) has.delete(id);
     for (const q of live) {
       let s = has.get(q.id); if (!s) { const used = new Set(has.values()); s = SPOTS_.find(s => !used.has(s)); if (!s) return; has.set(q.id, s); } if (!q.ok || s.who || s.shut > 0) continue; if (fast <= 0 && D(s) < 70 && NPC.seen(s.x, s.y, 1) && ((s.wait = (s.wait || 0) + 0.12) < 3 || s.ran || D(s) < 14)) continue;      // nobody pops in right in front of you. but the first time, some of them are still getting dressed, so they show up when they're ready
       const p = people.find(p => p.guest && p.guest.id === q.id); if (p) { if (p.down || fast <= 0 && NPC.seen(p.x, p.y, 1) && D(p) < 90) continue; take(p); } come(q, s); return;      // they were out walking. once you can't see that one, they're over here

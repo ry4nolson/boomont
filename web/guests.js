@@ -9,14 +9,16 @@ const GUESTS = (() => {
   function take(l) { list = (Array.isArray(l) ? l : []).slice(0, 100).map(good).filter(Boolean); for (const p of people) if (p.guest && !list.some(q => q.id === p.guest.id)) { p.guest = null; p.tall = 1; p.mk = null; p.who = null; p.wear = null; } }      // ryan pulled that one
   async function get() { if (asking || !OURS) return; asking = true; try { const r = await fetch("/folk/live", { signal: AbortSignal.timeout(12000) }); if (r.status === 404) t = Infinity; if (r.ok) take(await r.json()); } catch (e) {} asking = false; }
   // npc.js, for every new person on the sidewalk. about one in six is somebody's, never the same one twice at once, and never more than five
-  function cast(p) { if (!list.length || Math.random() > SHARE) return p; const here = new Set(people.filter(q => q.guest).map(q => q.guest.id)), l = list.filter(q => q.ok && !here.has(q.id)); if (!l.length || here.size >= MOST) return p; p.guest = pick(l); p.tall = 1; p.wide = 1; LOOKS.dress(p, p.guest.look); return p; }
+  function cast(p) { if (!list.length || Math.random() > SHARE) return p; const here = new Set(people.filter(q => q.guest).map(q => q.guest.id)), l = list.filter(q => q.ok && FOLK.find(q.look.who) && !here.has(q.id)); if (!l.length || here.size >= MOST) return p; p.guest = pick(l); p.tall = 1; p.wide = 1; LOOKS.dress(p, p.guest.look); return p; }
   // some of what they've got on gets made on your phone. a little every frame, and nobody walks out half dressed
-  function sew() { for (const q of list) if (LOOKS.BODY[q.look.body].sub) FOLK.want(q.look.who); const q = list.find(q => !q.ok && FOLK.find(q.look.who)); const P = q && FOLK.find(q.look.who); if (P && P.m) q.ok = CROP.ready(q.look) && PARTS.ready(q.look); }
+  // most of them are wearing something that isn't in the first download (looks.js, sub), and all of it at once is a lot of pictures for a phone. so it's two of those at a time, and a different two every couple minutes. whoever's out walking keeps theirs, and the lot with everybody in it (loiter.js) gets all of them
+  let turn = 0, turnT = 0, full = 0; function rack() { const l = [...new Set(list.map(q => q.look).filter(l => LOOKS.BODY[l.body].sub).map(l => l.who))]; if (performance.now() > turnT) { turnT = performance.now() + 150000; turn = turn ? turn + 2 : Math.floor(Math.random() * 99) + 1; } for (let i = 0; i < (performance.now() < full ? l.length : Math.min(2, l.length)); i++) FOLK.want(l[(turn + i) % l.length]); }
+  function sew() { rack(); for (const q of list) if (q.ok && q.ok !== FOLK.find(q.look.who)) q.ok = 0; const q = list.find(q => !q.ok && FOLK.find(q.look.who)); const P = q && FOLK.find(q.look.who); if (P && P.m) q.ok = CROP.ready(q.look) && PARTS.ready(q.look) ? P : 0; }
   const line = (f, k = 1) => { const n = said.get(f.id) || 0; said.set(f.id, n + k); return f.lines[n % f.lines.length]; };
   hooks.step.push(dt => {
     sew();     if ((t -= dt) <= 0) { t = OFTEN; get(); } talk -= dt; if ((quick -= dt) > 0 || talk > 0 || !list.length) return; quick = 0.3; const S = GAME.S; if (S.stars || S.dead || S.busted || MISSIONS.cur || DEMO.on || STRESS.on || Math.hypot(car.vx, car.vy) > 9) return;
     let f = null, near = car === player ? 5 : 8; for (const p of people) if (p.guest && p.guest.lines.length && !p.loiter && !p.down && !p.hidden) { const d = Math.hypot(p.x - car.x, p.y - car.y); if (d < near) { near = d; f = p; } } if (!f) return;
     const n = said.get(f.guest.id) || 0, s = line(f.guest); if (HUD.chat(`${f.guest.name}: "${s}"`, 2 + s.length * 0.05)) talk = 14; else { said.set(f.guest.id, n); talk = 1; }
   });
-  return { cast, line, sew, take, get, get list() { return list; } };
+  return { cast, line, sew, take, get, all() { full = performance.now() + 3000; }, get list() { return list; } };
 })();

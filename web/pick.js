@@ -7,25 +7,25 @@ const PICK = (() => {
   // the regulars. the names are bodies in people.json, "" is whoever you were before you were anybody. shirt, pants, hair and hat are dye, skin is your hands on the wheel
   const TOWN = {
     "": { n: "nobody special", say: "white shirt, blue shorts. no priors, that you know of.", shirt: "#e8e4d8", pants: "#26324a", hair: "#6e4e2c", skin: "#c98f62" },
-    overall: { n: "the overalls", say: "can fix anything. give it a week or nine.", shirt: "#d3611c", pants: "#26324a", hair: "#9a9690", hat: "#2c2f33", skin: "#c98f62" },
+    overall: { n: "the overalls", say: "can fix anything. give it a week or nine.", shirt: "#d3611c", pants: "#26324a", hair: "#9a9690", skin: "#d09070" },
     skirt: { n: "the grandma", say: "bingo's at seven. it's 6:58.", shirt: "#2f6b6a", pants: "#26324a", hair: "#c4c0b8", skin: "#d2a07c" },
-    plant: { n: "the plant guy", say: "off the clock since friday. still has the vest on.", shirt: "#f08a1d", pants: "#3b352c", hair: "#4a3220", hat: "#dba628", skin: "#c98f62" },
-    track: { n: "the leggings", say: "nine pairs. hasn't found the gym yet.", shirt: "#a3231f", pants: "#17181a", hair: "#4a3220", skin: "#cf9a72" },
-    suit: { n: "the suit", say: "says he's a lawyer. there's a billboard with a 409 number and everything.", shirt: "#1c2333", pants: "#1c2333", hair: "#120e0c", skin: "#5b3a29" },
+    plant: { n: "the plant guy", say: "off the clock since friday. still has the vest on.", shirt: "#4a5a78", pants: "#3b352c", hair: "#120e0c", skin: "#99623a" },
+    track: { n: "the sweatpants", say: "nine pairs. hasn't found the gym yet.", shirt: "#a3231f", pants: "#17181a", hair: "#4a3220", skin: "#cf9a72" },
+    suit: { n: "the suit", say: "says he's a lawyer. there's a billboard with a 409 number and everything.", shirt: "#1c2333", pants: "#1c2333", hair: "#120e0c", skin: "#8a5a3c" },
     shorts: { n: "the jogger", say: "five miles a day. four if there's a dog.", shirt: "#7d2f4a", pants: "#2b3850", hair: "#120e0c", skin: "#5b3a29" },
-    sunday: { n: "the sundress", say: "overdressed for the grocery store. doesn't care.", shirt: "#7d2f4a", pants: "#26324a", hair: "#7a3a1c", skin: "#d2a07c" },
+    sunday: { n: "the nice dress", say: "overdressed for the grocery store. doesn't care.", shirt: "#7d2f4a", pants: "#26324a", hair: "#6f6b66", skin: "#b47a4c" },
     gym: { n: "the gym shorts", say: "leg day was tuesday. he'll tell you about it.", shirt: "#e4e0d6", pants: "#17181a", hair: "#120e0c", skin: "#7d4a2b" },
     polo: { n: "the work shirt", say: "knows a shortcut. it's never shorter.", shirt: "#26324a", pants: "#5a4030", hair: "#120e0c", skin: "#b47a4c" },
-    stripes: { n: "the granddad", say: "had this shirt since '84. it's back in style.", shirt: "#e8e4d8", pants: "#26324a", hair: "#9a9690", hat: "#7a2620", skin: "#5b3a29" },
+    stripes: { n: "the granddad", say: "had this shirt since '84. it's back in style.", shirt: "#e8e4d8", pants: "#26324a", hair: "#9a9690", skin: "#6b4530" },
     tank: { n: "the ponytail", say: "she's outside. you're not even dressed yet.", shirt: "#c9a23f", pants: "#17181a", hair: "#120e0c", skin: "#7d4a2b" },
     // these ones are put together the way you'd make one yourself (looks.js), so there's nothing extra to download but a face. the names in here are the ones on the make page
-    sparky: { n: "the electrician", say: "it's the breaker. it's always the breaker.", look: { body: "tee", race: "black", skin: 7, hair: "dreads", dye: 0, face: "goatee", shirt: 9, pants: 1 } },
+    sparky: { n: "the electrician", say: "it's the breaker. it's always the breaker.", look: { body: "oldtee", race: "black", skin: 7, hair: "dreads", dye: 0, face: "goatee", shirt: 9, pants: 1 } },
     nurse: { n: "the nurse", say: "just got off a double. drives like it.", look: { body: "jeans", race: "black", skin: 7, hair: "buns", dye: 0, shirt: 10, pants: 10 } },
     pies: { n: "the pie judge", say: "judges the pie contest. has enemies.", look: { body: "skirt", race: "black", skin: 6, hair: "small afro", dye: 9, eyes: "square", shirt: 14, pants: 0 } },
-    books: { n: "the accountant", say: "it's a write-off if you say it with confidence.", look: { body: "long", race: "hispanic", skin: 4, hair: "slick", dye: 0, face: "beard", shirt: 1, pants: 11 } },
-    prof: { n: "the professor", say: "grading papers at red lights.", look: { body: "track", race: "hispanic", skin: 3, hair: "long", dye: 1, shirt: 5, pants: 0 } },
-    realtor: { n: "the realtor", say: "it's not on the bayou. it's bayou adjacent.", look: { body: "sunday", race: "asian", skin: 2, hair: "bangs", dye: 0, eyes: "round", shirt: 12, pants: 11 } },
-    cones: { n: "the cone guy", say: "puts the cones out. nobody's ever told him where.", look: { body: "overall", race: "asian", skin: 3, hair: "part", dye: 0, shirt: 6, pants: 1 } },
+    books: { n: "the accountant", say: "it's a write-off if you say it with confidence.", look: { body: "oldlong", race: "hispanic", skin: 4, hair: "slick", dye: 0, face: "beard", shirt: 1, pants: 11 } },
+    prof: { n: "the professor", say: "grading papers at red lights.", look: { body: "oldtrack", race: "hispanic", skin: 3, hair: "long", dye: 1, shirt: 5, pants: 0 } },
+    realtor: { n: "the realtor", say: "it's not on the bayou. it's bayou adjacent.", look: { body: "oldsunday", race: "asian", skin: 2, hair: "bangs", dye: 0, eyes: "round", shirt: 12, pants: 11 } },
+    cones: { n: "the cone guy", say: "puts the cones out. nobody's ever told him where.", look: { body: "oldoverall", race: "asian", skin: 3, hair: "part", dye: 0, shirt: 6, pants: 1 } },
     deejay: { n: "the wedding dj", say: "takes requests. ignores them.", look: { body: "polo", race: "south asian", skin: 5, hair: "short", dye: 0, face: "beard", eyes: "square", shirt: 13, pants: 0 } },
   };
   // "mine" is the one you made (make.js). look is what somebody put together that way looks like, and nothing for everybody else
@@ -59,7 +59,7 @@ const PICK = (() => {
   // if you go right to somebody who isn't ready, they get done now
   let sewT = 0; const sewn = new Set();
   function sew(dt) {
-    const l = line.filter(q => q.p.plain && q.p.hidden); if (!l.length) return; for (const q of l) FACES.get(look(q.n)); const q = l.reduce((a, b) => Math.abs(b.slot - at.slot) < Math.abs(a.slot - at.slot) ? b : a); if ((sewT -= dt) > 0 && q !== at || q !== at && Math.abs(x - at.slot * GAP) > 0.05) return; sewT = 0.25;
+    let l = line.filter(q => q.p.plain && q.p.hidden); if (!l.length) return; if (l.some(q => FOLK.find(look(q.n).who))) l = l.filter(q => FOLK.find(look(q.n).who)); for (const q of l) FACES.get(look(q.n)); const q = l.reduce((a, b) => Math.abs(b.slot - at.slot) < Math.abs(a.slot - at.slot) ? b : a); if (!FOLK.find(look(q.n).who)) return; if ((sewT -= dt) > 0 && q !== at || q !== at && Math.abs(x - at.slot * GAP) > 0.05) return; sewT = 0.25;
     const k = look(q.n); if (FACES.get(k) && !sewn.has(q.n)) { sewn.add(q.n); FACES.fit(k); return; } if (PARTS.ready(k)) q.p.hidden = 0;
   }
   // most people playing don't know any of these folks, so it says who's real and who isn't

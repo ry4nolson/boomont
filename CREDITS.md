@@ -41,9 +41,10 @@ the logo (`web/beard.svg`), the name and the bottle in `web/beard.js` belong to 
 
 ## the people
 
-`web/people.json` and `web/p/people-*.webp`, made by `tools/people/`. all of it but the six above is cc0, so no credit is needed, but here it is.
+`web/people.json` and `web/p/people-*.webp`, made by `tools/people/`. all of it but the six above and the next ten is cc0, so no credit is needed, but here it is.
 
 - bodies, faces, skeleton, eyes: makehuman (https://github.com/makehumancommunity/makehuman, LICENSE.ASSETS.md). skins are makehuman's, by way of https://github.com/ffunch/vrm-avatar-maker (ASSETS.md), which also made the short beard, the goatee and the t-shirts with the logo covered up.
+- the ten in tee, long, suit, stripes, overall, plant, shorts, track, dress and sunday: ryan's, made in magica. the makehuman ones they replaced are in `web/crew/old*.json`, still cc0.
 - the bikini body (`web/crew/bikini.json`) is makehuman's, cc0, with toigo's ballet flats, cc0. the bikini's ours.
 - L (`web/crew/goth.json`) is made out of the same stuff, all cc0: toigo's tucked t-shirt, tiered mini skirt and blunt bob with bangs, culturalibre's heroine boots, spamrakuen's glasses. the shirt art, soles and buckles are ours.
 - the four in `web/fans.js` are the young guy, the young woman and the skater, changed by `tools/crew/fans.py`. the hair, clothes, cloud, spider and hats are ours.

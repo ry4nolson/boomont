@@ -6,7 +6,7 @@ const MAKE = (() => {
   const box = $("make"), form = $("k-form"), TABS = [["sex", "body"], ["body", "clothes"], ["skin", "skin"], ["hair", "hair"], ["dye", "hair color"], ["face", "beard"], ["eyes", "glasses"], ["hat", "hat"], ["hatc", "hat color"], ["top", "top"], ["shirt", "shirt color"], ["pants", "pants color"]], CLOSE = ["skin", "hair", "dye", "face", "eyes", "hat", "hatc"];
   // the body page is a few rows, all at once
   const ROWS = new Map([["sex", "body"], ["build", "build"], ["race", "race"], ["tall", "height"], ["bust", "boobs"], ["seat", "butt"]]), ORDER = { sex: [0, 1], race: [1, 2, 3, 4, 5, 6], build: [5, 1, 2, 3, 6, 4, 7], tall: [4, 1, 2, 3, 5], bust: [1, 0, 2], seat: [1, 0, 2] };
-  const PANTS = ["suit", "dress", "sunday"], SHIRT = ["suit", "plant"];      // what's painted on and won't take a color. a dress is all shirt
+  const PANTS = ["oldsuit", "olddress", "oldsunday"], SHIRT = ["oldsuit", "oldplant"];      // what's painted on and won't take a color. a dress is all shirt
   let on = false, p = null, l = null, tab = "sex", was = null, t = 0, spin = 0, drag = null, near = 0, sent = null, busy = false;
   const S = GAME.S, body = () => LOOKS.BODY[l.body], awake = () => on && t > 0.4, asks = () => !form.hidden;
   // a tab that wouldn't do anything on this body isn't there
@@ -24,7 +24,7 @@ const MAKE = (() => {
   const tidy = q => { for (const f of ["hair", "top"]) if (!LOOKS.fits(q, f, q[f])) q[f] = 0; if (!LOOKS.fits(q, "tall", q.tall)) q.tall = 1; return q; }, last = {}, girl = () => +(body().sex === "f");
   // what's picked, and what there is to pick, in order. somebody nobody's changed yet still has a size, it's whatever their clothes came with
   const spot = i => LOOKS.HAIR[i].n === "smallafro" ? 3.5 : /^(big|huge)afro/.test(LOOKS.HAIR[i].n) ? 4 + i / 99 : i;      // all the afros go together
-  const cur = f => f === "sex" ? girl() : LOOKS.sized(l)[f], order = f => ORDER[f] && ORDER[f].filter(i => f !== "tall" || LOOKS.fits(l, f, i)) || LOOKS.LISTS[f].map((v, i) => i).sort((a, b) => f === "hair" ? spot(a) - spot(b) : 0).filter(i => f === "body" ? LOOKS.BODY[i].sex === body().sex : LOOKS.fits(l, f, i));
+  const cur = f => f === "sex" ? girl() : LOOKS.sized(l)[f], order = f => ORDER[f] && ORDER[f].filter(i => f !== "tall" || LOOKS.fits(l, f, i)) || LOOKS.LISTS[f].map((v, i) => i).sort((a, b) => f === "hair" ? spot(a) - spot(b) : 0).filter(i => f === "body" ? LOOKS.BODY[i].sex === body().sex && !LOOKS.BODY[i].hidden : LOOKS.fits(l, f, i));
   function set(f, v) {
     if (f === "sex") { if (v === girl()) return ui(); last[body().sex] = l.body; f = "body"; v = last[v ? "f" : "m"] ?? body().kin; }
     // new clothes go on the same size person
@@ -51,7 +51,7 @@ const MAKE = (() => {
   function go(f) { if (!fits(f)) return; tab = f; ui(); }
   const show = () => { const b = picked(tab); if (b) b.scrollIntoView({ block: "nearest", inline: "center" }); }, hop = d => { const a = [...ROWS.keys(), ...TABS.slice(1).map(q => q[0])].filter(fits); go(a[(a.indexOf(tab) + d + a.length) % a.length]); SFX.tick(); show(); }, step = d => { const a = order(tab); set(tab, a[(a.indexOf(cur(tab)) + d + a.length) % a.length]); show(); };
   function mix() {
-    const r = n => Math.floor(Math.random() * n), some = (n, k) => Math.random() < k ? 1 + r(n - 1) : 0, L = LOOKS.LISTS, sex = "mf"[r(2)], who = L.body.map((b, i) => i).filter(i => L.body[i].sex === sex);
+    const r = n => Math.floor(Math.random() * n), some = (n, k) => Math.random() < k ? 1 + r(n - 1) : 0, L = LOOKS.LISTS, sex = "mf"[r(2)], who = L.body.map((b, i) => i).filter(i => L.body[i].sex === sex && !L.body[i].hidden);
     l = tidy({ body: who[r(who.length)], skin: r(L.skin.length), hair: some(L.hair.length, 0.6), dye: r(Math.random() < 0.8 ? 11 : L.dye.length), eyes: some(L.eyes.length, 0.35), hat: some(L.hat.length, 0.35), hatc: r(L.hatc.length), face: some(L.face.length, 0.25), shirt: r(L.shirt.length), pants: r(L.pants.length), top: some(L.top.length, 0.3), build: Math.random() < 0.65 ? 1 + r(4) : 5 + r(3), tall: Math.random() < 0.75 ? 1 + r(3) : 4 + r(2), bust: r(3), seat: r(3), race: 1 + r(6) }); if (l.race === body().race) l = tidy({ ...l, race: 0 }); if (Math.random() < 0.8) { const c = LOOKS.RACE[cur("race")]; l.skin = clamp(c.skin + r(3) - 1, 0, 9); } tab = "sex"; wear(p, LOOKS.read(LOOKS.code(l))); SFX.tick(); ui();
   }
 

@@ -22,7 +22,7 @@ window.pull = async (url, size) => {
       if (names) { M.elements.fill(0); const J = [], W = []; for (let k = 0; k < 4; k++) { const a = G.attributes.skinIndex.getComponent(i, k), b = G.attributes.skinWeight.getComponent(i, k); J.push(a); W.push(b); if (!b) continue; N.multiplyMatrices(o.skeleton.bones[a].matrixWorld, o.skeleton.boneInverses[a]).multiply(o.bindMatrix); for (let e = 0; e < 16; e++) M.elements[e] += N.elements[e] * b; } bone.push(...J); wt.push(...W); } else M.copy(o.matrixWorld);
       v.applyMatrix4(M); w.transformDirection(M); pos.push(v.x, v.y, v.z); nor.push(w.x, w.y, w.z); uv.push(G.attributes.uv ? G.attributes.uv.getX(i) : 0, G.attributes.uv ? G.attributes.uv.getY(i) : 0);
     }
-    const t = o.material.map; let pic = null; if (t) { pic = t.uuid; if (!pics.has(pic)) pics.set(pic, picture(t, size)); }
+    const t = o.material.map || o.material.emissiveMap; let pic = null; if (t) { pic = t.uuid; if (!pics.has(pic)) pics.set(pic, picture(t, size)); }
     out.meshes.push({ name: o.material.name, pic, color: o.material.color.getHex(), pos, nor, uv, bone, wt, names, idx: Array.from(G.index.array) });
   }
   // one sheet per character: the body's picture, then the next one at half width, then a strip for parts that are just a color

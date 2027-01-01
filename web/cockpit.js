@@ -293,7 +293,7 @@ const COCKPIT = (() => {
   // the colors come off each one's own picture. somebody new without a line gets long sleeves
   const TEE = [0, 0, 1.36, 0.012], ARMS = {
     ryan: [0xc68d6e, 0x17181a, 1.36, 0.013], adam: [0xcf9f8e, 0x2b3340, 1.95, 0.004], madi: [0xd69f8a, 0xdcd3c6, 0.12, 0.011], louis: [0xba8570, 0x4a2f22, 0.62, 0.012], daryl: [0xb48c74, 0x4a3d28, 0.12, 0.008], sara: [0xd0a088, 0xa9c4ad, 0.72, 0.008], jessica: [0xd0a088, 0x6f3441, 0.72, 0.008], mary: [0xd0a088, 0x7c79a8, 0.72, 0.008], monica: [0xc68372, 0x46614f, 0.1, 0.01], hunter: [0xaa8270, 0xa8937f, 1.05, 0.012], aaron: [0x9d7970, 0x615a50, 0.08, 0.014], spade: [0xbb8c72, 0x8f9196, 0.08, 0.012],
-    "": TEE, overall: TEE, track: TEE, shorts: TEE, skirt: [0, 0, 0.12, 0.007], plant: [0, 0x46546f, 0.08, 0.008], suit: [0, 0, 0.05, 0.008], sunday: [0, 0, 1.95, 0.004],
+    "": TEE, overall: TEE, stripes: TEE, shorts: TEE, sunday: TEE, skirt: [0, 0, 0.12, 0.007], track: [0, 0, 0.1, 0.008], plant: [0, 0, 0.08, 0.009], suit: [0, 0, 0.05, 0.008],
   };
   // ---------------------------------------------------------------- tattoos
   // both arms rolled out flat on one picture, left arm on the left. across is around the arm, up is up the arm, LOW to TOP

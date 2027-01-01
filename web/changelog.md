@@ -9,6 +9,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - there's a cop parked around town telling everybody fireworks are illegal. look behind him. he's out there till midnight.
 - boudin & backroads is easier. more time before midnight, the boudin stays hot longer, whoever's chasing you is slower and quits sooner, and you can't get busted while somebody's talking.
 - the grandmas' doorbell has buttons now. go see it puts you right out front from the start, no thanks and they leave you alone till tomorrow.
+- ten of the people walking around town got replaced with better looking ones. real hands, real faces, shoes that look like shoes. anybody you made still looks just how you made them.
 - drove around breaking stuff so you don't have to. the game tells you what to do now when somebody's mad at you, when you're down in a sinkhole and when your trailer comes off. the ex's yes or no shows up with the question. the mayor posts about the fireworks when there's fireworks.
 
 ## december 31, 2026

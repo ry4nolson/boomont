@@ -6,17 +6,17 @@ const FOLK = (() => {
   let sent = false, make = null, coated = null, depth = null, data = null, meshes = [], tex = null, buf, clips, last = 0, tick = 0;
   // who's out walking and driving. everybody's in one of these piles, and the number is how often you see them next to the rest of their pile. skin and dye (LOOKS) is somebody whose skin and hair got
   // painted over, same body and no new files, because there's only so many bodies. how big each pile is comes from the town they're in: `mix` in its town.json, or HOME for boomont. those are the 2020 census
-  const PILE = { black: [["gym", 11], ["shorts", 8], ["stripes", 7], ["dress", 7], ["tank", 10], ["suit", 5]], white: [["tee", 5], ["dad", 5], ["plant", 4], ["jeans", 5], ["track", 4], ["overall", 3], ["sunday", 2], ["skirt", 3]],
-    hispanic: [["polo", 8], ["dad", 4, 4, 0], ["jeans", 5, 3, 1], ["track", 4, 4, 0]], asian: [["long", 5], ["track", 3, 2, 0]] }, HOME = { black: 47, white: 28, hispanic: 18, asian: 4 }, NEARBY = 90;
+  const PILE = { black: [["gym", 11], ["shorts", 8], ["stripes", 7], ["dress", 7], ["tank", 10], ["suit", 5]], white: [["tee", 7], ["dad", 5], ["plant", 3, 1, 3], ["jeans", 5], ["track", 5], ["overall", 3], ["skirt", 3]],
+    hispanic: [["polo", 8], ["dad", 4, 4, 0], ["jeans", 5, 3, 1], ["plant", 4], ["sunday", 4]], asian: [["long", 5], ["sunday", 2, 2, 0]] }, HOME = { black: 47, white: 28, hispanic: 18, asian: 4 }, NEARBY = 90;
   const draw_ = (l, n) => { let r = Math.random() * l.reduce((a, q) => a + n(q), 0); return l.find(q => (r -= n(q)) <= 0) || l[0]; }, looks = new Map();
   // whose town is this. a little past the edge still counts, and with two of them it's the closer one
   function mix(x, y) { let m = HOME, best = NEARBY; if (typeof TOWNS !== "undefined") for (const w of TOWNS.all) { const [a, b, c, d] = w.near.box, k = Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d)); if (k < best && w.t.mix) { best = k; m = w.t.mix; } } return m; }
   const paint = ([who, , skin, dye]) => { const k = who + skin + dye; if (!looks.has(k)) looks.set(k, { ...LOOKS.read(LOOKS.code({ ...LOOKS.read(LOOKS.START), body: LOOKS.BODY.findIndex(b => b.n === who), skin, dye })), crowd: 1 }); return looks.get(k); };
-  // their hair might still be getting made, and till it is it's somebody else from the same pile
-  function cast(p) { const m = mix(p.x, p.y), l = PILE[draw_(Object.keys(PILE), k => m[k] || 0)], q = draw_(l, q => q.length < 3 || PARTS.ready(paint(q)) ? q[1] : 0); if (q.length > 2) p.mk = paint(q); return p.who = q[0]; }
+  // two of them come down after the title (crew.js), and their hair might still be getting made. till then it's somebody else from the same pile
+  function cast(p) { const m = mix(p.x, p.y), l = PILE[draw_(Object.keys(PILE), k => m[k] || 0)], q = draw_(l, q => find(q[0]) && (q.length < 3 || PARTS.ready(paint(q))) ? q[1] : 0); if (q.length > 2) p.mk = paint(q); return p.who = q[0]; }
   const LOCKS = { dark: ["#1b1410", "#241a14", "#120e0c"], light: ["#2f2015", "#4a3220", "#6e4e2c", "#a07a48", "#1d1611", "#7a3a1c"], old: ["#9a9690", "#c4c0b8", "#6f6b66"] }, OF = { overall: "old", stripes: "old", skirt: "old", tee: "light", dad: "light", plant: "light", jeans: "light", track: "light", sunday: "light", cop: "light" };
   const HATS = ["#7a2620", "#23395c", "#c9c2ae", "#8a7a52", "#2c2f33", "#b05a20", "#33472f"], HER = ["#7d2f4a", "#2f6b6a", "#c9a23f", "#5a4a86", "#d8d2c6", "#a8433a", "#36557f", "#1f2022"];
-  const DENIM = ["tee", "gym", "dad", "long", "stripes", "plant", "jeans", "shorts"];
+  const DENIM = ["tee", "gym", "dad", "long", "stripes", "overall", "plant", "jeans", "shorts"];
   const un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)).buffer;
   const get = LOAD.get;      // a few tries each. one bad download used to turn the whole town blocky
   // a picture, k times its size. it has to come through fetch and not new Image(). if the host sends you somewhere else for the file (the try it
@@ -47,10 +47,11 @@ const FOLK = (() => {
   const LENT = {}; let lendT = 0;
   function lend(n, sub, at) { LENT[n] = { sub, at, on: data && find(n) ? 2 : 0 }; }
   // clothes that aren't in the first download. somebody's got them on, or is about to, so go get them and hang on to them. a bad signal gets another try in half a minute
-  function want(n) { const l = LENT[n]; if (l) l.want = performance.now(); return !!find(n); }
+  function want(n) { const l = LENT[n] || (lend(n, LOOKS.named(n).sub, () => null), LENT[n]); l.want = performance.now(); return !!find(n); }
   function lending(x, y, dt) {
-    if ((lendT -= dt) > 0) return; lendT = 0.5;
-    for (const n in LENT) { const l = LENT[n], q = l.want && performance.now() - l.want < 8000 ? performance.now() > (l.rest || 0) ? 1 : null : l.at(), d = q === 1 ? 0 : q ? Math.hypot(q.x - x, q.y - y) : 1e9; if (!l.on && d < 170) { l.on = 1; add(n).then(ok => { l.on = ok ? 2 : 0; if (!ok) { l.at = () => null; l.rest = performance.now() + 30000; } }); } else if (l.on === 2 && d > 260) { l.on = 0; drop(n); } }
+    if ((lendT -= dt) > 0) return; lendT = 0.5; const me = player.mk && LOOKS.named((player.mk.real || player.mk).who).sub ? (player.mk.real || player.mk).who : "";      // yours stay, even when you're in the car looking out and nobody's drawing you
+    for (const p of people) if (p.mk && LOOKS.BODY[(p.mk.real || p.mk).body].sub) want((p.mk.real || p.mk).who);      // behind you counts too
+    for (const n in LENT) { const l = LENT[n], q = me === n ? performance.now() > (l.rest || 0) ? 1 : null : l.want && performance.now() - l.want < 8000 ? performance.now() > (l.rest || 0) ? 1 : null : l.at(), d = q === 1 ? 0 : q ? Math.hypot(q.x - x, q.y - y) : 1e9; if (!l.on && d < 170) { l.on = 1; add(n).then(ok => { l.on = ok ? 2 : 0; if (!ok) { l.at = () => null; l.rest = performance.now() + 30000; } }); } else if (l.on === 2 && d > 260) { l.on = 0; drop(n); } }
   }
   // the other cops. "cop" is always around, these come down when there's police somewhere near and go away once there isn't, because pictures are what a phone runs out of.
   // a phone holds one of them at a time, a computer holds all three. who a cop is gets picked once and sticks (who), so nobody turns into somebody else. env.police = 1 gets everybody here no matter what, for filming
@@ -67,10 +68,10 @@ const FOLK = (() => {
   function toss(m) { const i = meshes.indexOf(m); if (i < 0) return; meshes.splice(i, 1); m.parent.remove(m); m.geometry.dispose(); m.dispose(); }
   // the full size picture for one person at a time. phones load everybody's at half (fine.js)
   let crisp = null; async function sharp(P) {
-    if (crisp && crisp.P === P || P.one || P.many || !matchMedia("(pointer: coarse)").matches) return; const job = crisp, c = crisp = { P, was: P.m[0].material.map.image }, set = (P, img) => { const t = P.m[0].material.map; t.dispose(); t.image = img; t.needsUpdate = true; }; if (job && job.on) set(job.P, job.was);
-    try { const img = await pic(`p/people-${P.name}.webp`, 1); if (crisp !== c) return; set(P, img); c.on = 1; } catch (e) { if (crisp === c) crisp = null; }
+    if (crisp && crisp.P === P || P.one || P.many && !LOOKS.named(P.name) || !matchMedia("(pointer: coarse)").matches) return; const job = crisp, c = crisp = { P, was: P.m[0].material.map.image }, set = (P, img) => { const t = P.m[0].material.map; t.dispose(); t.image = img; t.needsUpdate = true; }; if (job && job.on) set(job.P, job.was);
+    try { const img = await pic(P.many ? `crew/${P.name}.webp` : `p/people-${P.name}.webp`, 1); if (crisp !== c) return; set(P, img); c.on = 1; } catch (e) { if (crisp === c) crisp = null; }
   }
-  function drop(n) { const p = find(n); if (!p) return; SUIT.drop(p); SHAPE.drop(p); data.people.splice(data.people.indexOf(p), 1); for (const m of p.m) { meshes.splice(meshes.indexOf(m), 1); m.parent.remove(m); m.geometry.dispose(); m.dispose(); } const t = p.m[0].material; t.map.dispose(); t.dispose(); }
+  function drop(n) { const p = find(n); if (!p) return; SUIT.drop(p); SHAPE.drop(p); FINE.drop(p); CROP.drop(p); if (crisp && crisp.P === p) crisp = null; data.people.splice(data.people.indexOf(p), 1); for (const m of p.m) { meshes.splice(meshes.indexOf(m), 1); m.parent.remove(m); m.geometry.dispose(); m.dispose(); } const t = p.m[0].material; t.map.dispose(); t.dispose(); }
   // ---------------------------------------------------------------- drawing them
   const VERT = `
 attribute float grp; attribute vec4 skI, skW; attribute vec4 iRow; attribute vec3 iShirt, iPants, iHair, iHat; varying vec3 vTint; uniform sampler2D uBones;
@@ -388,5 +389,5 @@ mat4 skin() { return bone(skI.x) * skW.x + bone(skI.y) * skW.y + bone(skI.z) * s
     }
     for (const m of meshes) done(m); if (BIKES.lids) { done(BIKES.lids); done(BIKES.shells); } HELD.done(done); PURSE.done(done); SKATES.done(done); FANS.done(done); INK.finish(done); SUIT.finish(done); if (coat) coat.finish(done); PARTS.done(done); if (sent) tex.image = { data: buf.subarray(0, Math.max(1, row) * W * 4), width: W, height: Math.max(1, row) }; tex.needsUpdate = true;      // the first time it's all of it, to make room. after that it's only the people who are here
   }
-  return { load, init, draw, sat, coat(s) { late(s); }, find, add, lend, want, holes, get, like, cast, PILE, toss, sharp, pic, coated: (p, img) => coated(p, img), row: W * 4, has: n => !!data && !!find(n), hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
+  return { load, init, draw, sat, coat(s) { late(s); }, find, add, lend, want, lending, holes, get, like, cast, PILE, toss, sharp, pic, coated: (p, img) => coated(p, img), row: W * 4, has: n => !!data && !!find(n), hips: p => { const P = data && look(who(p)); return P ? P.J[1] * 1.08 * (p.tall || 1) : 1; }, get on() { return !!data; }, get data() { return data; } };
 })();
