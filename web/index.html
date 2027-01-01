@@ -230,7 +230,12 @@ const inApp = (ua, home) => /Instagram/i.test(ua) ? "instagram" : /\bFB[\w_]+\/|
   #art img { position: absolute; top: 0; left: 50%; height: auto; max-width: none; width: max(108vw, calc(var(--h) * var(--r) * 1.07)); translate: -50% -5.7%; transform-origin: 50% 5.7%; animation: art-go 9s ease-in-out infinite alternate; will-change: transform; } #art .out img { animation-direction: alternate-reverse; }
   @keyframes art-go { from { transform: rotate(-1deg); } to { transform: rotate(1deg) scale(1.09); } }
   #art i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(12,13,16,.92), rgba(12,13,16,.45) 28%, transparent 52%); } #load > :not(#art) { position: relative; } #load h2 { text-shadow: 0 2px 18px rgba(0,0,0,.55); }
-  @media (max-aspect-ratio: 1/1) { #art i { --h: 72vh; } #art .low { --h: 55vh; } #art i::after { background: linear-gradient(0deg, #0c0d10 calc(102% - var(--h)), transparent calc(100% - var(--h) * .7)); } }
+  /* held up it's a poster: the name's up in the sky, the picture goes all the way down and hangs off the bottom, and the bar's on the dark ground under everybody's feet */
+  @media (max-aspect-ratio: 4/5) {
+    #art img { top: auto; bottom: -2vh; width: max(110vw, calc(var(--h) * var(--r) * 1.02)); translate: -50% 0; transform-origin: 50% 83%; } #art i::after { background: linear-gradient(0deg, #0c0d10 7%, rgba(12,13,16,.55) 17%, transparent 25%); }
+    #load:has(#l-go:not([hidden])) #art { opacity: .3; }      /* something's wrong and there's a lot to read, right on top of the picture */
+    html #load { padding-bottom: calc(5vh + var(--sb)); } #load > h2:not(#art) { position: absolute; left: 0; right: 0; top: calc(6vh + var(--st)); margin: 0; text-align: center; font-size: min(27vw, 14vh); text-shadow: 0 3px 24px rgba(8,10,14,.6); }
+  }
   @media (prefers-reduced-motion: reduce) { #art img { animation: none; } }
   #load { position: fixed; inset: 0; overflow: hidden; background: #0c0d10; display: grid; align-content: end; padding: 0 6vw 12vh; } #load h2 { font-size: clamp(44px, 8vw, 104px); font-weight: 800; font-style: italic; line-height: .85; margin: 0 0 24px; } #load div { height: 5px; background: #26272c; } #bar { display: block; height: 100%; width: 0; background: var(--sodium); transition: width .2s; } #loadt { margin: 12px 0 0; color: var(--dim); min-height: 1.3em; } #loadt { max-width: 34em; text-wrap: balance; } #load #l-go { justify-self: start; margin-top: 18px; min-height: 48px; padding: 6px 20px 9px; border-radius: 4px; background: rgba(255,176,58,.92); color: #17120a; font-size: 22px; font-weight: 800; }
 
@@ -387,12 +392,12 @@ const LOAD = (() => {
 })();
 // the pictures while you wait. the game goes first: they come one at a time, behind everything else in line, and if one's slow getting here it's the last one.
 const ART = (() => {
-  const ALL = ["ryan", "gator", "pets", "delivery", "crowbar", "truck", "tower"], LOW = ["pets", "delivery"], EACH = 6500, SLOW = 2500, box = document.getElementById("art"), KEY = "gtb-art";      // LOW is the ones that have to be smaller to fit on a phone held up
+  const ALL = ["ryan", "gator", "pets", "delivery", "crowbar", "truck", "tower"], EACH = 6500, SLOW = 2500, box = document.getElementById("art"), KEY = "gtb-art";
   let n = 0, t = 0, shown = 0, off = false; try { n = +localStorage.getItem(KEY) || 0; } catch (e) { }      // picks up where it left off last time, so it's not the same one every time you load
   async function next() {
-    const name = ALL[n % ALL.length], w = innerWidth / innerHeight, im = new Image(), at = performance.now(); im.alt = ""; im.fetchPriority = "low"; im.src = `art/${name}-${w <= 1 ? "tall" : w < 1.95 ? "full" : "wide"}.webp`;
+    const name = ALL[n % ALL.length], w = innerWidth / innerHeight, im = new Image(), at = performance.now(); im.alt = ""; im.fetchPriority = "low"; im.src = `art/${name}-${w <= 0.8 ? "tall" : w < 1.95 ? "full" : "wide"}.webp`;
     try { await im.decode(); } catch (e) { return; } if (off) return; n = (n + 1) % ALL.length; try { localStorage.setItem(KEY, n); } catch (e) { }
-    const i = document.createElement("i"), old = box.lastChild; i.className = (LOW.includes(name) ? "low " : "") + (shown++ % 2 ? "out" : ""); i.style.setProperty("--r", im.naturalWidth / im.naturalHeight); i.append(im); box.append(i); if (old) setTimeout(() => old.remove(), 1100);
+    const i = document.createElement("i"), old = box.lastChild; i.className = shown++ % 2 ? "out" : ""; i.style.setProperty("--r", im.naturalWidth / im.naturalHeight); i.append(im); box.append(i); if (old) setTimeout(() => old.remove(), 1100);
     if (performance.now() - at < SLOW && !(navigator.connection && navigator.connection.saveData)) t = setTimeout(next, EACH);
   }
   next(); return { off() { off = true; clearTimeout(t); box.remove(); } };
