@@ -10,7 +10,7 @@ async function run([part, parts]) {
   const out = [], S = GAME.S, X = 430, Y = 390; env.trafficMul = 0; MAIN.play(); env.hour = 14; env.frozen = 1; env.forced = "clear";
   for (let i = 0; i < 400 && !CREW.done; i++) { __k.step(1); await new Promise(r => setTimeout(r, 100)); } GAME.leave(true); S.copK = 0; S.lockHeat = 1;
   // n cops in a ring around the spot. you go around in a circle at v. gives back how many seconds you'd last from full health
-  const last = ({ v = 0, stars = 2, n = 4, SECS = 25, ride, wheels, wall, ring = 12, swat = 0 }) => {
+  const last = ({ v = 0, stars = 3, n = 4, SECS = 25, ride, wheels, wall, ring = 12, swat = 0 }) => {
     if (S.mount) CREW.off(true); if (car !== player) GAME.leave(true); cars.length = 0; people.splice(0, people.length, player); Object.assign(player, { x: X, y: Y, hidden: 0, hop: 0, down: 0, hp: 100 }); S.dead = S.busted = 0;
     if (ride) CREW.on(CREW.pets.find(p => p.n === ride)); if (wheels) { const c = makeVehicle("sedan", X, Y, 0, {}); cars.push(c); GAME.enterNow(c); if (car !== c) throw new Error("couldn't get in"); }
     if (wall) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; cars.push(makeVehicle("sedan", X + Math.sin(a) * 5, Y - Math.cos(a) * 5, a + Math.PI / 2, { mode: "free" })); }
@@ -23,7 +23,7 @@ async function run([part, parts]) {
     }
     return { secs: lost ? 100 / (lost / SECS) : 999, dents: dents / SECS };
   };
-  const R = {}; const T = [["standing, 2 stars", {}], ["running, 2 stars", { v: 8, SECS: 120 }], ["moon, 2 stars", { v: 18, SECS: 120, ride: "moon" }], ["moon, not moving", { ride: "moon" }], ["behind cars, 2 stars", { wall: 1 }], ["moon with cars around", { ride: "moon", wall: 1 }], ["standing, 1 cop", { n: 1 }], ["standing, 8 cops, 3 stars", { n: 8, stars: 3 }], ["running, 8 cops, 3 stars", { n: 8, stars: 3, v: 8 }], ["moon, 8 cops, 3 stars", { n: 8, stars: 3, v: 18, ride: "moon" }], ["running, 4 stars, swat and the helicopter", { n: 6, stars: 4, v: 8, swat: 1 }], ["moon, 4 stars, swat and the helicopter", { n: 6, stars: 4, v: 18, swat: 1, ride: "moon" }], ["car, 3 stars", { n: 6, stars: 3, v: 16, wheels: 1 }]];
+  const R = {}; const T = [["standing, 4 cops", {}], ["running, 4 cops", { v: 8, SECS: 240 }], ["moon, 4 cops", { v: 18, SECS: 240, ride: "moon" }], ["moon, not moving", { ride: "moon" }], ["behind cars, 4 cops", { wall: 1 }], ["moon with cars around", { ride: "moon", wall: 1 }], ["standing, 1 cop", { n: 1 }], ["standing, 2 stars", { stars: 2 }], ["standing, 8 cops, 3 stars", { n: 8, stars: 3 }], ["running, 8 cops, 3 stars", { n: 8, stars: 3, v: 8 }], ["moon, 8 cops, 3 stars", { n: 8, stars: 3, v: 18, ride: "moon" }], ["running, 4 stars, swat and the helicopter", { n: 6, stars: 4, v: 8, swat: 1 }], ["moon, 4 stars, swat and the helicopter", { n: 6, stars: 4, v: 18, swat: 1, ride: "moon" }], ["car, 3 stars", { n: 6, stars: 3, v: 16, wheels: 1 }]];
   for (const [n, o] of T.filter((_, i) => i % parts === part)) { R[n] = last(o); await new Promise(r => setTimeout(r, 5)); } return R;
 }
 (async () => {
@@ -35,7 +35,7 @@ async function run([part, parts]) {
   }));
   await b.close(); srv.close(); for (const [n, r] of Object.entries(R)) console.log(n.padEnd(44), r.secs > 900 ? "never" : r.secs.toFixed(1) + " s to die", r.dents ? `, car loses ${r.dents.toFixed(1)} a second` : "");
   const at = n => R[n].secs, ok = (what, t) => { if (!t) bad++; console.log(t ? "  ok  " : "  BAD ", what); };
-  ok("standing in the open with four of them lasts 5 to 15 seconds", at("standing, 2 stars") > 5 && at("standing, 2 stars") < 15); ok("running beats standing", at("running, 2 stars") > at("standing, 2 stars") * 1.3); ok("riding fast beats running", at("moon, 2 stars") > at("running, 2 stars") * 1.3);
-  ok("sitting still on a pet is about the same as standing", at("moon, not moving") < at("standing, 2 stars") * 1.6); ok("cars stop bullets, on foot and on a pet", at("behind cars, 2 stars") > 900 && at("moon with cars around") > 900); ok("eight of them on foot still isn't instant", at("standing, 8 cops, 3 stars") > 4); ok("and they can still get you", at("moon, 8 cops, 3 stars") < 60);
+  ok("standing in the open with four of them lasts 5 to 15 seconds", at("standing, 4 cops") > 5 && at("standing, 4 cops") < 15); ok("nobody shoots under 3 stars", at("standing, 2 stars") > 900); ok("running beats standing", at("running, 4 cops") > at("standing, 4 cops") * 1.3); ok("riding fast beats running", at("moon, 4 cops") > at("running, 4 cops") * 1.3);
+  ok("sitting still on a pet is about the same as standing", at("moon, not moving") < at("standing, 4 cops") * 1.6); ok("cars stop bullets, on foot and on a pet", at("behind cars, 4 cops") > 900 && at("moon with cars around") > 900); ok("eight of them on foot still isn't instant", at("standing, 8 cops, 3 stars") > 4); ok("and they can still get you", at("moon, 8 cops, 3 stars") < 60);
   process.exit(bad ? 1 : 0);
 })().catch(e => { console.error("the check itself broke:", e.message); process.exit(2); });
