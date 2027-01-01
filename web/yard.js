@@ -214,7 +214,7 @@ const YARD = (() => {
   // two of the same thing: the one you get close to and the one you see from across the neighborhood
   // the giant, his carport and the worm are in colossus.js. until those get made there's a speck standing in for each
   const big = k => COLOSSUS.KINDS.includes(k.replace("~", "")); for (const k of COLOSSUS.KINDS) { KINDS.push(k); FAR[k] = m => m.box(0, 0, 0, 0.05, 0.05, 0.05, W); }
-  let bits = null; const sculpt = k => { if (big(k)) return COLOSSUS.sculpt(k); if (k === "porchbits") return bits; const m = new Sculpt(); BUILD[k](m); if (m.lite) bits = m.lite.geometry(); return m.geometry(); };
+  let bits = null; const sculpt = k => { if (big(k)) return COLOSSUS.sculpt(k); if (k === "porchbits") { if (!bits) sculpt("porch"); return bits; } const m = new Sculpt(); BUILD[k](m); if (m.lite) bits = m.lite.geometry(); return m.geometry(); };
   // ---------------------------------------------------------------- where it all goes. map meters. most things look at the street, which is west
   const AT = { x: -2590, y: 770 }, O = [-2578.2, 768], CP = [-2577.4, 754.9], FACE = -Math.PI / 2;
   // light with no fuzzy ball around it. the bulbs are real now, they do that part
