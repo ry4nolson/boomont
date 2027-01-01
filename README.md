@@ -353,6 +353,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `playball.js` is you playing pickleball and softball there
 - `showroom.js` the one out on the feeder: the toilets, the bathrooms, the appliances and the huge toilet
 - `drops.js` what you see when a delivery truck stops: the driver, the uniform, the boxes and what they say. the thinking's in rust
+- `linemen.js` the power company: the bucket truck, the crew, and the street lights going out when you knock a pole down. it comes down after the title's up
 - `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
 - `trains.js` the freight line, the crossings and what happens if you race it
 - `stupid.js` the light at 11th and washyursister, and cars in two pieces
@@ -1296,6 +1297,19 @@ ryan wrote it, story and lines both. unc's out, ray won't open the gate without 
 - it's meant to be easy. the robot gets everywhere with 2 and a half minutes or more left on the clock, and the chase ends by itself in under a minute if you never lose them. ryan played the first version and it was too hard, so keep it loose. nobody gets busted during a `scene`.
 
 `node tools/missioncheck.js boudin --talk` plays it and prints every line. `plans/boudin.jpg` is what it looks like.
+
+## the power company
+
+somebody'd been running over power poles all morning and figured the crew on call would have something to say about it. `web/linemen.js`. they're lights out power & light, which is ours. no real power company on any of it, and don't add one.
+
+- knock a pole down and every street light within 85 m goes out till it's fixed (`l.off = 2`. 1 is still somebody hitting the light itself). a bucket truck gets sent, the same way the ambulance does (`RESCUE.send`), no siren.
+- two of them get out. one cusses at you and walks the pole back up, the other one rides the bucket up and hooks the wires. then the lights come on and they leave. usually 10 to 40 seconds to get there and about 15 to fix it. drive more than 260 m off and it's just fixed.
+- `heat` is how mad they are. one for every pole, and they forget one about every 75 seconds. at `FED_UP` (4), or if you knock one down right in front of them, they quit on the pole and come after you in the truck. the chasing is rage.js, with their own things to yell.
+- the truck's made in linemen.js too, not models.js, so nobody waits on it. the arm is its own few boxes that get bent every frame: `aim` works out how to get the bucket next to the top of a pole, `bent` is where it is right now.
+- take their truck and that's stealing. shoot near them and they pack up. they don't show up during a mission or when the cops are on you.
+- how many poles, how long they stay mad and everything they say is our guess.
+
+`node tools/linemencheck.js` does all of it, two parts at a time. about a minute and a half. picture: `plans/linemen.jpg`.
 
 ## ambulances and fire trucks
 
