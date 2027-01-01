@@ -95,8 +95,10 @@ window.SINK = (() => {
   function landed(h, v) {
     const [x, y] = front(v, 0.3); SFX.crash(x, y, 14); SFX.splash(x, y); burst(h, 16); for (let i = 0; i < 16; i++) R3.puff({ x: x + rand(-1, 1), y: y + rand(-1, 1), z: 0.1, vx: rand(-2.5, 2.5), vy: rand(-2.5, 2.5), vz: rand(3, 7), life: 0.8, size: 0.22, grow: 0.5, r: 0.36, g: 0.42, b: 0.3, a: 0.6, grav: 12 });
     GAME.hurtCar(v, v.spec.hp * 0.12, null, x, y); const n = D(v, car); if (n < 60) shake = Math.max(shake, v === car ? 11 : 6 * (1 - n / 60));
-    if (v === car) { if (typeof CORKY !== "undefined") CORKY.post("swallowed"); HUD.toast(told++ ? "in the hole again. hold reverse." : "you're in a sinkhole. hold reverse, or get out and walk.", 4); } else if (n < 90) { if (typeof CORKY !== "undefined") CORKY.post("sinkhole"); }
+    if (v === car) { if (typeof CORKY !== "undefined") CORKY.post("swallowed"); HUD.toast(told++ ? `in the hole again. ${how()}.` : `you're in a sinkhole. ${how()}, or get out and walk.`, 4); } else if (n < 90) { if (typeof CORKY !== "undefined") CORKY.post("sinkhole"); }
   }
+  // there's no button that says reverse, so say the one there is
+  const how = () => pad.on ? "hold lt to back out" : touch.on ? "hold brake to back out" : "hold s to back out";
   // game.js drive() hands it over for as long as it's down there
   function hold(v, gas, dt) {
     const p = v.pit, h = p.h, F = p.from, T = p.to; p.t += dt; v.vx = v.vy = v.av = v.speedF = v.air = v.vz = v.climb = 0; v.slide = v.drift = 0; v.stuck = 0; let k = Math.min(1, p.t / 0.55), e = k * k;
@@ -105,6 +107,7 @@ window.SINK = (() => {
     if (p.up) { v.z += Math.sin(k * Math.PI) * 0.5; if (k >= 1) { v.pit = null; v.nose = v.tip = 0; v.z = F.z; const [x, y] = [Math.sin(v.a), -Math.cos(v.a)]; v.vx = -x * 4; v.vy = -y * 4; v.saved = 2; } return; }
     if (p.hit) { v.nose += Math.sin(p.t * 19) * 0.02 * Math.exp(-(p.t - 0.55) * 4); if (v.driver && v !== car && p.t > 1.9) bail(v); }
     if (v !== car || !p.hit) return; v.rpm = gas ? 0.55 : 0.16;
+    p.dig = gas > 0.3 ? (p.dig || 0) + dt : p.dig || 0; if (p.dig > 2.5) { p.dig = -3; HUD.toast(`that way's just more hole. ${how()}.`, 4); }      // flooring it with the words already gone
     if (gas < -0.3) { p.out += dt; v.nose += Math.sin(p.t * 31) * 0.012; v.tip += Math.sin(p.t * 23) * 0.012; v.rpm = 0.9; if (Math.random() < dt * 26) { const [x, y] = front(v, -0.3); GAME.smoke(x, y, 0.4, 0.4, 0.45, 0.5); } if (p.out > 1.8) back(v); } else p.out = Math.max(0, p.out - dt);
   }
   // silly physics. it's a game

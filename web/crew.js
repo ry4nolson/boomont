@@ -48,7 +48,7 @@ const CREW = (() => {
     const s = size(p), [fx, fy] = fwd(p.a), x = p.x - fx * 0.85 * s, y = p.y - fy * 0.85 * s, z = p.z + p.up + 0.75 * s; p.toot = 1; p.gas = rand(25, 75); SFX.fart(p);
     for (let i = 0; i < 9; i++) R3.puff({ x: x + rand(-0.1, 0.1) * s, y: y + rand(-0.1, 0.1) * s, z: z + rand(-0.05, 0.1) * s, vx: Math.sin(p.a) * p.v * 0.7 - fx * rand(0.4, 1.4) + rand(-0.3, 0.3), vy: -Math.cos(p.a) * p.v * 0.7 - fy * rand(0.4, 1.4) + rand(-0.3, 0.3), vz: rand(0.1, 0.5), life: rand(1, 2), size: rand(0.1, 0.2) * s, grow: 0.5 * s, r: 0.36, g: 0.5, b: 0.12, a: 0.34, drag: 1.6 });
     for (const q of NPC.near(x, y, 3 + 3 * s)) if (q.walk && !q.down && !(q.flee > 0)) { const dx = q.x - x, dy = q.y - y, d = Math.hypot(dx, dy) || 1; if (d < 2.5 + 3 * s) { q.flee = rand(1.2, 2.2); q.fx = dx / d; q.fy = dy / d; } }
-    if (!told) { told = 1; HUD.toast("that was maloo", 2.4); }
+    if (!told && !(MISSIONS.cur && MISSIONS.cur.steps[MISSIONS.cur.i]?.talk) && HUD.chat("that was maloo", 2.4)) told = 1;      // not over somebody talking
   }
   function stepPets(dt) {
     const foot = car === player && !player.hidden; if (S.mount && (!foot || S.dead || S.busted || S.enter)) off(true);

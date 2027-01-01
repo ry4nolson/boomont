@@ -8,7 +8,7 @@ window.RAGE = (() => {
   const HIT = ["this is a LEASE!", "oh, we're doing this!", "my mama's in this car!", "that's two payments left on that bumper!", "you know who my cousin is?"];
   const CUT = ["i got nowhere to be!", "it's called a BLINKER!", "i had the whole lane!", "oh, you're in a hurry?", "i'll follow you to HELL and get groceries!"];
   const OVER = ["whatever. you're not worth the gas.", "i'm late for work. this ain't over.", "i'm telling facebook about you."];
-  const mad = [], was = new WeakMap(); let look = 0, talk = 0, cool = 0;
+  const mad = [], was = new WeakMap(); let look = 0, talk = 0, cool = 0, since = 0, told = 0;
   const no = () => S.state !== "play" || S.dead || S.busted || DEMO.on || STRESS.on || CREW.no() || env.cine;
   const say = l => { if (talk > 0) return; if (HUD.chat(pick(l), 2.6)) talk = 4; };
   // the ones who'd never: cops, sirens, buses, anything a job or somebody else is using, and bikes. they'd just fall off
@@ -49,6 +49,8 @@ window.RAGE = (() => {
       if (NPC.clock - w < 1.2 && side > 0.8 && gap > -1 && gap < 3 + v.v * 0.6 && car.vx * fx + car.vy * fy < v.v + 3) { snap(v, 0); }
     }
   }
-  hooks.step.push(dt => { talk -= dt; cool -= dt; for (const q of [...mad]) chase(q, dt); if ((look -= dt) < 0) { look = 0.1; if (!no()) cuts(); } });
+  // a yell doesn't tell you anything. the first time, say what's going on and what to do about it
+  const teach = dt => { if (told) return; since = mad.length ? since + dt : 0; if (since > 2.8 && HUD.chat("they're mad at you. outrun them, or wait it out.", 3.6)) told = 1; };
+  hooks.step.push(dt => { talk -= dt; cool -= dt; teach(dt); for (const q of [...mad]) chase(q, dt); if ((look -= dt) < 0) { look = 0.1; if (!no()) cuts(); } });
   return { snap, calm: () => { for (const q of [...mad]) calm(q); }, get mad() { return mad.map(q => q.v); } };
 })();
