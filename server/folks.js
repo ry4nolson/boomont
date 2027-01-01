@@ -4,6 +4,8 @@
 //
 //   GET    /folk/live   everybody ryan said yes to, or eighty of them if there's more. anybody can ask
 //   GET    /folk/all    the same people for boomont.com/folks: all of them, newest first, just the look, the name and the lines. any website can read it
+//   GET    /folk/pic/look   the picture ryan's page took of somebody when he said yes. only for a look that's in right now, the rest is a 404
+//   PUT    /folk/pic/look   put one up. his key goes in x-door, same as the door
 //   GET    /folk/me     yours, waiting and in. your key goes in x-key
 //   POST   /folk/me     put yours in line: { look, name, lines }. it takes the place of the one you had waiting, and the one that's already in town stays till this one's looked at
 //   DELETE /folk/me     take yours out, all of it
@@ -15,8 +17,8 @@ import { DurableObject } from "cloudflare:workers";
 // a DOOR in the environment beats it, that's how tools/makecheck.js gets in
 const DOOR = "fb4142b237fcf315e455d221f22ac941d12f93c17dd582e719e78b22be661a8a";
 const SIZES = [17, 10, 26, 15, 4, 5, 18, 5, 18, 18, 4, 8, 6, 3, 3, 7];      // how many of everything there is to pick from, in the same order as FIELDS in web/looks.js. add something there, count it here (tools/makecheck.js looks)
-const LINES = 3, LONG = 70, SHOWN = 80, FULL = 1500, BIG = 2000, WALL = 1000;
-const LIMIT = { live: [120, 600e3], all: [120, 600e3], me: [60, 600e3], send: [8, 3600e3], door: [400, 600e3], wrong: [10, 3600e3] };      // how many from one place, and how long till it forgets
+const LINES = 3, LONG = 70, SHOWN = 80, FULL = 1500, BIG = 2000, WALL = 1000, PIC = 300000;
+const LIMIT = { live: [120, 600e3], all: [120, 600e3], pic: [1500, 600e3], me: [60, 600e3], send: [8, 3600e3], door: [400, 600e3], wrong: [10, 3600e3] };      // how many from one place, and how long till it forgets
 
 export const looks = s => typeof s === "string" && /^[0-9a-z]{10,16}$/.test(s) && [...s].every((c, i) => parseInt(c, 36) < SIZES[i]);
 // one word, letters somewhere in it. no spaces means no last names, and nothing that looks like a website or a phone number
@@ -40,11 +42,15 @@ export class Folks extends DurableObject {
     super(ctx, env); this.sql = ctx.storage.sql; this.seen = new Map();
     // one row a person. wait is the one in line, live is the one in town, rev goes up every time they send, no is 1 if ryan passed on the last one
     this.sql.exec("CREATE TABLE IF NOT EXISTS folks (key TEXT PRIMARY KEY, id TEXT UNIQUE NOT NULL, wait TEXT, live TEXT, rev INTEGER NOT NULL, no INTEGER NOT NULL, at INTEGER NOT NULL)");
+    this.sql.exec("CREATE TABLE IF NOT EXISTS pics (look TEXT PRIMARY KEY, pic BLOB NOT NULL)");
   }
   often(req, what) {
     const now = Date.now(), [most, time] = LIMIT[what], k = what + (req.headers.get("CF-Connecting-IP") || ""); if (this.seen.size > 5000) for (const [q, v] of this.seen) if (v.till < now) this.seen.delete(q);
     let r = this.seen.get(k); if (!r || r.till < now) this.seen.set(k, r = { n: 0, till: now + time }); return ++r.n > most;
   }
+  // somebody left, or changed. their picture goes too
+  sweep() { this.sql.exec("DELETE FROM pics WHERE look NOT IN (SELECT json_extract(live, '$.look') FROM folks WHERE live IS NOT NULL)"); }
+  async his(req) { return await hash(req.headers.get("x-door") || "") === (this.env.DOOR || DOOR); }
   row(key) { return this.sql.exec("SELECT * FROM folks WHERE key = ?", key).toArray()[0]; }
   async fetch(req) {
     const say = (o, status = 200, cache = "no-store") => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json", "cache-control": cache, "x-content-type-options": "nosniff" } }), no = (s, why = "") => say(why ? { why } : {}, s), at = new URL(req.url).pathname.slice(6), get = req.method === "GET";
@@ -56,9 +62,16 @@ export class Folks extends DurableObject {
     if (at === "all") {
       if (!get) return no(405); if (this.often(req, "all")) return no(429); const r = say(this.sql.exec("SELECT live FROM folks WHERE live IS NOT NULL ORDER BY rowid DESC LIMIT ?", WALL).toArray().map(r => { const { look, name, lines } = JSON.parse(r.live); return { look, name, lines }; }), 200, "public, max-age=120"); r.headers.set("access-control-allow-origin", "*"); return r;
     }
+    if (at.startsWith("pic/")) {
+      const look = at.slice(4); if (!looks(look)) return no(404); const isin = () => this.sql.exec("SELECT 1 FROM folks WHERE json_extract(live, '$.look') = ? LIMIT 1", look).toArray().length;
+      if (get) { if (this.often(req, "pic")) return no(429); const r = isin() && this.sql.exec("SELECT pic FROM pics WHERE look = ?", look).toArray()[0]; if (!r) return no(404); return new Response(r.pic, { headers: { "content-type": new Uint8Array(r.pic)[0] === 0xff ? "image/jpeg" : "image/webp", "cache-control": "public, max-age=300", "x-content-type-options": "nosniff" } }); }
+      if (req.method !== "PUT") return no(405); if (this.often(req, "door")) return no(429); if (!await this.his(req)) return no(this.often(req, "wrong") ? 429 : 403); if (+req.headers.get("content-length") > PIC) return no(413);
+      const b = await req.arrayBuffer(), u = new Uint8Array(b), word = i => String.fromCharCode(...u.subarray(i, i + 4)); if (b.byteLength > PIC) return no(413); if (!(word(0) === "RIFF" && word(8) === "WEBP" || u[0] === 0xff && u[1] === 0xd8 && u[2] === 0xff)) return no(400, "picture"); if (!isin()) return no(404);
+      this.sql.exec("INSERT OR REPLACE INTO pics VALUES (?, ?)", look, b); return say({});
+    }
     if (at === "me") {
       const k = req.headers.get("x-key") || ""; if (!/^[a-z0-9]{32}$/.test(k)) return no(400); if (this.often(req, req.method === "POST" ? "send" : "me")) return no(429); const key = await hash(k), mine = r => ({ wait: r && r.wait ? JSON.parse(r.wait) : null, live: r && r.live ? JSON.parse(r.live) : null, no: r ? r.no : 0 });
-      if (get) return say(mine(this.row(key))); if (req.method === "DELETE") { this.sql.exec("DELETE FROM folks WHERE key = ?", key); return say({}); } if (req.method !== "POST") return no(405);
+      if (get) return say(mine(this.row(key))); if (req.method === "DELETE") { this.sql.exec("DELETE FROM folks WHERE key = ?", key); this.sweep(); return say({}); } if (req.method !== "POST") return no(405);
       const o = await body(); if (!o) return no(400); if (!looks(o.look)) return no(400, "look"); const name = named(o.name), lines = lined(o.lines); if (!name) return no(400, "name"); if (!lines) return no(400, "lines");
       const r = this.row(key), w = JSON.stringify({ look: o.look, name, lines }), now = Date.now();
       if (r) { if (r.live === w) this.sql.exec("UPDATE folks SET wait = NULL, no = 0, rev = rev + 1 WHERE key = ?", key); else this.sql.exec("UPDATE folks SET wait = ?, no = 0, rev = rev + 1, at = ? WHERE key = ?", w, now, key); }
@@ -66,11 +79,12 @@ export class Folks extends DurableObject {
       return say(mine(this.row(key)));
     }
     if (at === "door") {
-      if (this.often(req, "door")) return no(429); if (await hash(req.headers.get("x-door") || "") !== (this.env.DOOR || DOOR)) return no(this.often(req, "wrong") ? 429 : 403);
+      if (this.often(req, "door")) return no(429); if (!await this.his(req)) return no(this.often(req, "wrong") ? 429 : 403);
       if (!get) {
         if (req.method !== "POST") return no(405); const o = await body(); if (!o || typeof o.id !== "string") return no(400); const r = this.sql.exec("SELECT * FROM folks WHERE id = ?", o.id).toArray()[0]; if (!r) return no(404);
         if (o.say === "pull") this.sql.exec("UPDATE folks SET live = NULL, no = 1 WHERE id = ?", r.id);
         else { if (!r.wait || r.rev !== o.rev) return no(409); if (o.say === "yes") { const w = JSON.parse(r.wait); if (o.name !== undefined && !(w.name = named(o.name))) return no(400, "name"); if (o.lines !== undefined && !(w.lines = lined(o.lines))) return no(400, "lines"); this.sql.exec("UPDATE folks SET live = ?, wait = NULL, no = 0 WHERE id = ?", JSON.stringify(w), r.id); } else if (o.say === "no") this.sql.exec("UPDATE folks SET wait = NULL, no = 1 WHERE id = ?", r.id); else return no(400); }      // they changed it while he was looking at the old one, so he's got to look again
+        this.sweep();
       }
       const l = this.sql.exec("SELECT id, wait, live, rev, at FROM folks WHERE wait IS NOT NULL OR live IS NOT NULL ORDER BY at").toArray(), q = (r, k) => ({ id: r.id, rev: r.rev, at: r.at, ...JSON.parse(r[k]) }); return say({ wait: l.filter(r => r.wait).slice(0, 200).map(r => ({ ...q(r, "wait"), again: r.live ? 1 : 0 })), live: l.filter(r => r.live).map(r => q(r, "live")) });
     }

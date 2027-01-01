@@ -6,7 +6,7 @@ on:
     - cron: "7,27,47 * * * *"
   push:
     branches: [main]
-    paths: ["web/looks.js", "web/faces.*", "web/grow.js", "web/locks.js", "web/crop.js", "web/fine.js", "web/parts.js", "web/shape.js", "web/shapes.json", "web/people.*", "web/suit.js", "tools/portraits.js", ".github/workflows/folks.yml"]
+    paths: ["web/looks.js", "web/faces.*", "web/grow.js", "web/locks.js", "web/crop.js", "web/fine.js", "web/parts.js", "web/door.js", "web/shape.js", "web/shapes.json", "web/people.*", "web/suit.js", "tools/portraits.js", ".github/workflows/folks.yml"]
   workflow_dispatch:
 permissions:
   contents: write

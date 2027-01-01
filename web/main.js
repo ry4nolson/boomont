@@ -101,7 +101,7 @@ const MAIN = (() => {
   let studio = null; function pose(y) { if (y && qLevel > 1) { studio = { n: 0, ms: 0 }; R3.setQuality({ ...Q[1], view: Q[qLevel].view || 620, lean: Q[qLevel].lean || false, most: FIT.most(1) }); } else if (!y && studio) { studio = null; setLevel(qLevel, soft); } }
   function watchPace(ms, now, js = code) {
     if (POOL.on) { win = fresh(); return; }      // the pool table says nothing about how the city runs
-    if (MAKE.on || window.SNAP) { win = fresh(); if (studio && ms < 1500) { studio.n++; studio.ms += ms; if (studio.n > 20) { if (studio.ms / studio.n > 140) pose(false); else studio.n = studio.ms = 0; } } return; }
+    if (MAKE.on || DOOR.on || window.SNAP) { win = fresh(); if (studio && ms < 1500) { studio.n++; studio.ms += ms; if (studio.n > 20) { if (studio.ms / studio.n > 140) pose(false); else studio.n = studio.ms = 0; } } return; }
     // one long gap is a block loading or a notification. a few of them in a row is just how slow it is
     gap = ms > 250 ? gap + 1 : ms > 120 ? gap : 0; if (S.state !== "play" && S.state !== "title" || document.hidden || ms > 2000 || ms > 250 && gap < 3 || STRESS.on && !STRESS.paced) { if (!gap) win = fresh(); return; }
     const p = pace(), locked = p.fps === 30; if (win.cam !== env.camMode) { win = fresh(); badRun = calm = 0; soften(p.soft); }

@@ -12,9 +12,9 @@ const MAKE = (() => {
   // a tab that wouldn't do anything on this body isn't there
   const fits = f => LOOKS.can(l, f) && !(f === "hatc" && !(l.hat && LOOKS.can(l, "hat"))) && !(f === "pants" && PANTS.includes(body().n)) && !(f === "shirt" && SHIRT.includes(body().n));
   // the camera for one person in the lot. close is 0 for all of them, 1 for just their head. the picture's in whatever part of the screen the buttons aren't in
-  function shoot(dt, p, close) {
+  function shoot(dt, p, close, cine) {
     const o = PICK.spot(), wide = innerWidth / innerHeight, side = wide > 1.15, f = side ? 1 : 0.52, g = groundAt(o.x, o.y).z, eye = (p.mk ? LOOKS.BODY[p.mk.body].head[0] * LOOKS.height(p.mk) : 1.6) * 1.08 + 0.07, k = close * close * (3 - 2 * close), all = Math.max(2.25, eye + 0.5), see = Math.max(lerp(all, 0.62, k) / f, lerp(1, 0.55, k) / (side ? wide * 0.55 : wide)), mid = lerp(all / 2 - 0.125, eye - 0.02, k), r = Math.min(5, see / 2 / Math.tan((side ? 26 : 34) * Math.PI / 360)), fov = Math.atan(see / 2 / r) * 360 / Math.PI, h = g + mid - see * (0.5 - f / 2), dx = side ? -see * wide * 0.2 : 0;
-    Object.assign(env, { hour: 16, cloudy: 0, rain: 0, wet: 0, flood: 0, flash: 0, grey: 0, cine: { pos: [o.x + dx, Math.max(g + 0.5, h + see * 0.1), o.y + r], look: [o.x + dx, h, o.y], fov } }); R3.frame(dt, { x: o.x, y: o.y, z: g, vx: 0, vy: 0, len: 4 });
+    Object.assign(env, { hour: 16, cloudy: 0, rain: 0, wet: 0, flood: 0, flash: 0, grey: 0, cine: cine || { pos: [o.x + dx, Math.max(g + 0.5, h + see * 0.1), o.y + r], look: [o.x + dx, h, o.y], fov } }); R3.frame(dt, { x: o.x, y: o.y, z: g, vx: 0, vy: 0, len: 4 });
   }
   function stand() { const o = PICK.spot(), q = makePerson(o.x, o.y, { z: groundAt(o.x, o.y).z, a: Math.PI, who: "tee", tall: 1, wide: 1, crew: 1 }); people.push(q); return q; }
   const wear = (q, look) => { LOOKS.dress(q, look); q.wear = null; };
