@@ -104,7 +104,7 @@ const SFX = (() => {
     spray() { play(undefined, 0, 0, (o, t) => { burst(o, t, 0.5, "highpass", 4000, 6000, 0.3); burst(o, t + 0.6, 0.5, "highpass", 4000, 6000, 0.3); }); },
     thunder(d) { if (!ac) return; const o = out(); if (hit(o.g, now() + d, "thunder", 0.55, 0.75)) return; burst(o.g, now() + d, 3.2, "lowpass", 420, 40, 0.9); burst(o.g, now() + d, 0.5, "lowpass", 1500, 200, 0.4); },
     engineOn(v, cold) { engineOn(v, cold); }, engineOff() { if (!eng) return; const e = eng; eng = null; e.g.gain.setTargetAtTime(0, now(), 0.12); setTimeout(() => { if (e.y) e.y.stop(); for (const o of e.o) o.stop(); }, 700); api.radio(-1); },
-    speak, quiet,
+    speak, quiet, warm(l) { if (ac) for (const u of l) load(u).catch(() => {}); },
     squelch() { if (!ac) return; const t = now(); const o = out().g; burst(o, t, 0.09, "bandpass", 2600, 1800, 0.16, 1.2); tone(o, t + 0.02, 0.05, "square", 1180, 1180, 0.018); },
     // the saucer. a low hum you feel first, and once the beam's on, something like a theremin that can't pick a note
     ufo(k, x, y, beam) {
@@ -131,12 +131,12 @@ const SFX = (() => {
 
   for (const k in LEVEL) { const f = api[k]; api[k] = (...a) => { who = k; heft = 1; try { return f(...a); } finally { who = null; } }; }
 
-  // recorded voices, one or more pieces back to back, through a cheap radio (or a phone line). gives back how long it runs, 0 if it couldn't
+  // recorded voices, one or more pieces back to back, through a cheap radio (1 for a phone line, 2 for somebody standing right there). gives back how long it runs, 0 if it couldn't
   const heard = new Map(); let said = [], ask = 0;
   const load = u => { let p = heard.get(u); if (!p) { p = fetch(u, { signal: AbortSignal.timeout(6000) }).then(r => { if (!r.ok) throw new Error(u); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)); p.catch(() => heard.delete(u)); heard.set(u, p); if (heard.size > 60) heard.delete(heard.keys().next().value); } return p; };
   async function speak(urls, phone) {
     if (!ac) return 0; const me = ++ask; let l; try { l = await Promise.all(urls.map(load)); } catch (e) { return 0; } if (me !== ask) return 0;
-    const hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.value = phone ? 420 : 260; lp.type = "lowpass"; lp.frequency.value = phone ? 3000 : 4600; g.gain.value = 0.95; hp.connect(lp).connect(g).connect(master);
+    const hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), g = ac.createGain(); hp.type = "highpass"; hp.frequency.value = [260, 420, 70][phone | 0]; lp.type = "lowpass"; lp.frequency.value = [4600, 3000, 11500][phone | 0]; g.gain.value = 0.95; hp.connect(lp).connect(g).connect(master);
     let t = now() + 0.1; const t0 = t; said = l.map(b => { const s = ac.createBufferSource(); s.buffer = b; s.connect(hp); s.start(t); t += b.duration + 0.05; return s; }); for (const [q, v] of [[duck, 0.3], [hush, 0.6]]) { q.gain.cancelScheduledValues(now()); q.gain.setTargetAtTime(v, now(), 0.08); q.gain.setTargetAtTime(1, t, 0.3); } return t - t0 + 0.1;
   }
   function quiet() { ask++; if (!said.length) return; for (const s of said) try { s.stop(); } catch (e) {} said = []; for (const q of [duck, hush]) { q.gain.cancelScheduledValues(now()); q.gain.setTargetAtTime(1, now(), 0.2); } }
