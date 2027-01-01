@@ -5,7 +5,7 @@
 const PHOTO = (() => {
   const T = 384, N = 4, PX = 512, PK = 4;        // meters per tile, tiles across the texture, pixels per tile, tiles per file side
   let rd = null, tex = null, real = null, busy = 0, want = null, rect = null; const slots = new Array(N * N).fill(""), queue = [], blobs = new Map(), blank = new Uint8Array(PX * PX * 4); let blankT = null, bits = null;
-  const inflate = async b64 => { const raw = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); };
+  const inflate = async b64 => { const raw = unpack64(b64); return new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer()); };
   async function load() {                        // the small stuff, once, at boot
     try {
       const j = await (await LOAD.get("real.json")).json(); j.packs = new Set(j.packs); bits = await inflate(j.pave.d); j.treeB = await inflate(j.trees.d);

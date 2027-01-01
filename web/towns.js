@@ -35,7 +35,8 @@ const TOWNS = (() => {
     if (here.has(w.id)) return Promise.resolve(); if (w.busy) return w.busy;
     return w.busy = line = line.catch(() => {}).then(() => w.first || get(w.id + "/map.json")).then(m => { w.first = null; return new Promise((ok, no) => { job = { w, g: arrive(w, m), ok, no }; }); }).then(() => { w.busy = null; }, e => { w.busy = null; w.wait = performance.now() + 15000; console.warn("couldn't load " + w.id, e); });
   }
-  function work(ms) { const t = performance.now(); while (job) { const j = job; try { if (j.g.next().done) { job = null; j.ok(); } } catch (e) { job = null; j.no(e); } if (performance.now() - t > ms) break; } }
+  // wait means come back next frame. asking again right away used up all its patience in one go
+  function work(ms) { const t = performance.now(); while (job) { const j = job; try { const r = j.g.next(); if (r.done) { job = null; j.ok(); } else if (r.value === "wait" && !hurry) break; } catch (e) { job = null; j.no(e); } if (performance.now() - t > ms) break; } }
   hooks.frame.push(() => {      // a few milliseconds a frame, more if you're about to run out of road
     if (job) return work(hurry ? 200 : far(job.w, car.x, car.y) < 900 ? 12 : 3); const now = performance.now(); if (now < lookT) return; lookT = now + 500;
     for (const w of all) { const d = Math.min(far(w, car.x, car.y), far(w, camX, camY)); if (d < FIT.come) { if (!here.has(w.id) && !w.busy && now > w.wait) load1(w); } else if (d > FIT.go && here.has(w.id) && !hurry) leave(w); }
