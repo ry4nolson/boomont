@@ -225,12 +225,7 @@ window.FIREWORKS = (() => {
   // for monica (showtalk.js), or anybody else who wants to talk about it. left is seconds till it starts and goes under zero after
   window.SHOW = { get left() { return -T(); }, get on() { const t = T(); return t >= 0 && t < END; }, get finale() { const t = T(); return t >= FLARES && t < END; }, get strays() { return !off() && street(real()); } };
   // corky and the mayor have something to say about it
-<<<<<<< HEAD
   if (typeof CORKY !== "undefined" && street(real())) { CORKY.POSTS.any.push("fireworks are a $500 fine in city limits. i counted 61 so far. somebody owes the city a library.", "whoever's shooting off fireworks at noon, i respect it. you can't even see them.", "please don't shoot anything at the water tower. again.", "my dog's in the bathtub. he's got a pillow. i'm in here too."); if (real() < 0) RON.POSTS.any?.push("8 o'clock, downtown, on the river! bring a chair! don't bring your own fireworks! i can already hear you!"); }
-  return { watch, leave, light: k => light(performance.now() / 1000, k), key(c) { if (/^(Escape|Enter|Space|KeyE|KeyP|PadA|PadB|PadY|PadMenu)$/.test(c)) leave(); }, at(t) { mine = performance.now() - t * 1000; list = null; }, get t() { return T(); }, get real() { return real(); }, start, script, get on() { return on_; }, get air() { return air; }, get ground() { return ground; }, go, get line() { return !!showing && !bGo.hidden; },
-=======
-  if (typeof CORKY !== "undefined" && street(real())) { CORKY.POSTS.any.push("fireworks are a $500 fine in city limits. i counted 61 so far. somebody owes the city a library.", "whoever's shooting off fireworks at noon, i respect it. you can't even see them.", "please don't shoot anything at the water tower. again.", "my dog's in the bathtub. he's got a pillow. i'm in here too."); RON.POSTS.any?.push("8 o'clock, downtown, on the river! bring a chair! don't bring your own fireworks! i can already hear you!"); }
   return { watch, leave, light: (k, at) => light(performance.now() / 1000, k, at), key(c) { if (/^(Escape|Enter|Space|KeyE|KeyP|PadA|PadB|PadY|PadMenu)$/.test(c)) leave(); }, at(t) { mine = performance.now() - t * 1000; list = null; }, get t() { return T(); }, get real() { return real(); }, start, script, get on() { return on_; }, get air() { return air; }, get ground() { return ground; }, go, get line() { return !!showing && !bGo.hidden; },
->>>>>>> origin/main
     BARGE, BANK, SHOTS, END };
 })();
