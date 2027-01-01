@@ -141,6 +141,10 @@ the 3d: three.js r158 by the three.js authors, mit, license in web/lib/three-LIC
 
 the pictures in web/art/ were made with an ai image generator, from our own descriptions and shots of the game. ryan had them made. nobody in them is a real person except the big guy with the beard, that's ryan.
 
+## songs from local bands
+
+they belong to the bands and they aren't in this repo. ryan's page for putting them on makes the mp3 with lame (https://lame.sourceforge.io), lgpl, through wasm-media-encoders 0.7.0 by arseneyr (https://github.com/arseneyr/wasm-media-encoders), mit, license in web/lib/mp3-encoder-LICENSE.txt. both are just how they came, and the source for both is at that second link.
+
 ## the website
 
 the letters are barlow and barlow condensed by the barlow project authors (https://github.com/jpt/barlow), sil open font license 1.1, copy in site/fonts/OFL.txt. the concrete is the gravel_concrete_03 scan from the table up top. the pictures and the video are the game, so everything above covers what's in them.
