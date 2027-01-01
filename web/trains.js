@@ -96,10 +96,13 @@ const TRAINS = (() => {
   const called = new Set();                      // breaks that got called off. nobody loses a job because a train parked in the way
   // how far the front of train T has gone at time t
   function head(T, t) {
+    if (T.parked) return T.parked;
     const u = t - T.t0, q = T.stop; if (!q || called.has(T.n)) return SPEED * u; const d = SPEED * EASE / 2, t0 = (q.s - d) / SPEED; if (u <= t0) return SPEED * u;
     const a = u - t0; if (a < EASE) return q.s - d + SPEED * a - SPEED * a * a / (2 * EASE); if (a < EASE + q.wait) return q.s; const b = a - EASE - q.wait; return b < EASE ? q.s + SPEED * b * b / (2 * EASE) : q.s + d + SPEED * (b - EASE);
   }
-  const now = () => NPC.clock + START, running = t => { const out = [], n1 = Math.floor(t / EVERY); for (let n = n1; n > n1 - 7; n--) for (const sp of [0, 1]) { const T = train(n, sp), h = head(T, t); if (h - T.len < whole(T) - DOOR && h > DOOR - 5) out.push([T, h]); } return out; };
+  // the one a job leaves stalled on a crossing (boudin.js). it's the only train there is till it's gone. s is how far down the line the front of it is
+  let PK = null; const park = s => { PK = s ? { ...train(7), stop: null, parked: s } : null; shutAt = -1; };
+  const now = () => NPC.clock + START, running = t => { if (PK) return [[PK, PK.parked]]; const out = [], n1 = Math.floor(t / EVERY); for (let n = n1; n > n1 - 7; n--) for (const sp of [0, 1]) { const T = train(n, sp), h = head(T, t); if (h - T.len < whole(T) - DOOR && h > DOOR - 5) out.push([T, h]); } return out; };
   // is that crossing closed? from a little before the front gets there till the caboose is by
   // the two at the stupid light come down whenever they feel like it, train or no train. that part goes by the clock like everything else, so friends get the same lies at the same time.
   // snap is stupid.js, when it sees somebody under one and can't help itself
@@ -107,7 +110,7 @@ const TRAINS = (() => {
   let soon = false, shutAt = -1;      // soon: about half a minute before a train gets to the stupid light, till it's gone
   const shutNow = new Set();
   function shut(c) {
-    const t = now(); if (t !== shutAt) { shutAt = t; shutNow.clear(); soon = false; const l = crossings(), n1 = Math.floor((t + WARN) / EVERY); for (let n = n1; n > n1 - 7; n--) for (const sp of [0, 1]) { const T = train(n, sp), a = head(T, t + WARN) + 5, b = head(T, t) - T.len - 4; if (a < DOOR || b > whole(T)) continue; for (const c of l) { const d = along(T, c.s); if (d >= 0 && d < a && d > b) shutNow.add(c); if (c.dumb && d >= 0 && d > b && d < a + SPEED * 20) soon = true; } } for (const c of l) if (c.dumb && (c.snap > t || lies(c, t))) shutNow.add(c); }
+    const t = now(); if (t !== shutAt) { shutAt = t; shutNow.clear(); soon = false; const l = crossings(); if (PK) { for (const c of l) if (c.s < PK.parked + 5 && c.s > PK.parked - PK.len - 4) shutNow.add(c); return shutNow.has(c); } const n1 = Math.floor((t + WARN) / EVERY); for (let n = n1; n > n1 - 7; n--) for (const sp of [0, 1]) { const T = train(n, sp), a = head(T, t + WARN) + 5, b = head(T, t) - T.len - 4; if (a < DOOR || b > whole(T)) continue; for (const c of l) { const d = along(T, c.s); if (d >= 0 && d < a && d > b) shutNow.add(c); if (c.dumb && d >= 0 && d > b && d < a + SPEED * 20) soon = true; } } for (const c of l) if (c.dumb && (c.snap > t || lies(c, t))) shutNow.add(c); }
     return shutNow.has(c);
   }
   // every car close enough to matter, as a spot and a heading. the ends of a car follow the rails and the middle cuts the corner, like a real one
@@ -314,5 +317,5 @@ const TRAINS = (() => {
   function clean(c) { const off = q => (q.z || 0) < TOP && over(q.x, q.y, 3); for (const q of c.props) if (off(q) && q.k !== "powerpole") { q.off = 1; if (/lamp/.test(q.k)) c.lamps = c.lamps.filter(l => Math.hypot(l.x - q.x, l.y - q.y) > 2.6); } c.props = c.props.filter(q => !q.off); c.trees = c.trees.filter(q => !over(q.x, q.y, 4)); }
   // for the maps: every train as a line
   function lines() { const t = now(); return running(t).map(([T, h]) => { const p = []; for (let s = Math.min(h, whole(T)); s > Math.max(0, h - T.len); s -= 24) { const q = at(spot(T, s)); p.push(q.x, q.y); } const q = at(spot(T, Math.max(0, h - T.len))); p.push(q.x, q.y); return p; }).filter(p => p.length > 3); }
-  return { get soon() { if (list) shut(list[0]); return soon; }, KINDS: Object.keys(BUILD), build, crossings, shut, stuck, marks, waits, over, beside, clean, step, show, place, raise, onLine, lines, around, at, train, head, along, spot, whole, arm, slams, running, now, nearby, get len() { return LEN; }, get spur() { return [S0, LS, SJ]; }, SPEED, EVERY };
+  return { get soon() { if (list) shut(list[0]); return soon; }, KINDS: Object.keys(BUILD), build, crossings, shut, park, stuck, marks, waits, over, beside, clean, step, show, place, raise, onLine, lines, around, at, train, head, along, spot, whole, arm, slams, running, now, nearby, get len() { return LEN; }, get spur() { return [S0, LS, SJ]; }, SPEED, EVERY };
 })();

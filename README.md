@@ -222,7 +222,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - paint shops clear your stars. pawn shops sell guns, four of them, the blue dots with a pistol on the map. both sit where osm says those businesses are. the pawn shops are on the map with cops off too, and tell you to turn on "cops and missions" if you stop at one. `node tools/guncheck.js` tests that.
 - raised overpasses, from the osm bridge tags. you can drive over and under.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
-- fourteen missions. ten come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage, beeline, it ain't that deep. action shots, past due, clean getaway and bad hair day are made up. how they work is under "the missions".
+- fifteen missions. ten come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage, beeline, it ain't that deep. action shots, past due, clean getaway and bad hair day are made up. boudin & backroads is ryan's, he wrote the whole script. how they work is under "the missions".
 - three radio stations with real songs, and real recordings of engines, tires, sirens, crashes and rain.
 
 ## the code
@@ -318,6 +318,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `ish.js` tempted'ish, out on college dropout. the outside, the sign and what falls over
 - `loiter.js` no loitering, the lot on 11th where everybody people made hangs out: the signs, the couches, who gets which spot and how they sit. it loads after the title
 - `queen.js` queen mary's, the pub at the top of 11th hour: the building, the lot, the barn next door and the cue in the rock
+- `reup.js` where boudin & backroads happens: hella big road and the trap house, the boudin store out on 90, the cut-through, the dirt road and ray's. `boudin.js` is the mission, the people and everything they say
 - `pool.js` 13 break, the pool hall on college dropout. the building and the front door
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
 - `badmonth.js` the badmonth tire plant, out on i-10 headed to houston
@@ -1218,6 +1219,19 @@ the pub at the top of 11th hour, north of i-10, just before fine print. ryan ask
 - everything but the two buildings falls over.
 
 `node tools/queencheck.js` checks it, under a minute. `plans/queen-marys.jpg` is what it looks like.
+
+## boudin & backroads
+
+ryan wrote it, story and lines both. unc's out, ray won't open the gate without hot boudin, and there's a train on the shortcut. names, pay and everything else that isn't dialogue is ours.
+
+- the places are `web/reup.js`, all built from shapes. `T` is the trap house on hella big road (a dead end off conked out that isn't on the real map), `G` is the link in bio store on 90, `W` is ray's. `CUT` is the cut-through the train's sitting on, `BACK` is the dirt road around it. roads with `dirt` on them get no sidewalks and no traffic.
+- the mission's `web/boudin.js`, loaded after the title. `TALK` is every line. `["unc", "what he says"]`, one pair a popup. an empty one just holds the shot.
+- `scene(name, camera, options)` is people standing around talking. the map and the buttons go away, and tap, space or a moves it along.
+- `TRAINS.park(s)` stalls a train with its nose s meters down the line till you call it with 0. a road with `shut` on it drops out of the gps.
+- who chases you is a coin flip, cops or the two dudes in the suv. it remembers which if you go back to a checkpoint.
+- the boudin gets cold by itself and faster if you hit stuff. on hella big, keep the headlights off and stay under about 35 or the neighbors call it in.
+
+`node tools/missioncheck.js boudin --talk` plays it and prints every line. `plans/boudin.jpg` is what it looks like.
 
 ## ambulances and fire trucks
 

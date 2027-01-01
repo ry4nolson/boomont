@@ -32,7 +32,7 @@ const NPC = (() => {
   const junction = new Map(), control = new Map(), minClass = new Map();   // all keyed "x,y"
   const key = (x, y) => x + "," + y;
   const px = (r, i) => r.p[2 * i], py = (r, i) => r.p[2 * i + 1], lastIdx = r => r.p.length / 2 - 1;
-  const carOK = r => r.c <= 6, pedOK = r => r.c >= 2 && r.c <= 9 && r.c !== 5 && r.c !== 8 && !r.z;
+  const carOK = r => r.c <= 6 && !r.dirt, pedOK = r => !r.dirt && r.c >= 2 && r.c <= 9 && r.c !== 5 && r.c !== 8 && !r.z;
   let clock = 0, ctrls = [];
   function learn(m) {      // m is boomont, or a town that just showed up
     for (const r of m.roads) { if (r.c > 9) continue; for (let i = 0; i < r.p.length; i += 2) { const k = key(r.p[i], r.p[i + 1]); let a = junction.get(k); if (!a) junction.set(k, a = []); a.push({ r, i: i / 2 }); if (r.c <= 6) minClass.set(k, Math.min(minClass.get(k) ?? 9, r.c)); } DRIVE.connect(r); }
