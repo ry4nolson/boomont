@@ -7,6 +7,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## january 1, 2027
 
 - pulling out for the first time doesn't freeze up your phone anymore, or at least a whole lot less.
+- about a fifth of the stoplights in boomont were standing in the middle of the road. so were a bunch of stop signs, and some power poles and parking lot lights. they're all out of it now.
+- knock down a power pole and the street lights go out, and a crew from lights out power & light has to come fix it. they're pissed. knock down enough of them and they quit fixing poles and come after you.
 - the loading screen fills the whole phone when you hold it up. it used to quit a little past halfway and go black.
 - ipads and phones without much memory get their shadows back. they were landing in the wrong place.
 - we've got a shop now. real shirts, hats and stickers, at shop.boomont.com. there's a giant plug downtown on no parkin' street about it. it's shameless.

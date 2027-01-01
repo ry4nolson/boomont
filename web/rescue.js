@@ -44,14 +44,14 @@ window.RESCUE = (() => {
 
   // ---------------------------------------------------------------- sending one out
   // somewhere you can't see, already on its way. to is a route() from above
-  function send(kind, to, near = 80, most = 230, soon = 0) {
+  function send(kind, to, near = 80, most = 230, soon = 0, own = null) {      // own: it's somebody else's truck (linemen.js). what's different about it, and it doesn't go in with ours
     const at = [], b = most; for (const r of query(car.x - b, car.y - b, car.x + b, car.y + b, "roads")) if (r.c > 1 && r.c < 7 && r.c !== 5 && !r.z) for (let i = 0; i + 3 < r.p.length; i += 2) {
       const x = (r.p[i] + r.p[i + 2]) / 2, y = (r.p[i + 1] + r.p[i + 3]) / 2, L = Math.hypot(r.p[i + 2] - r.p[i], r.p[i + 3] - r.p[i + 1]), far = Math.hypot(x - car.x, y - car.y); if (far < near || far > most || L < 9) continue; const u = to.from(r, i / 2, 1), v = r.o ? 1e9 : to.from(r, i / 2 + 1, -1), left = Math.min(u, v) - L / 2; if (left > 60 && left < 480) at.push({ left, r, i: u <= v ? i / 2 : i / 2 + 1, d: u <= v ? 1 : -1, x, y, L });
     }
     if (kind === "ambulance" && !soon && at.length > 6 && !to.home) { at.sort((a, b) => D(a, ER) - D(b, ER)); at.length = Math.ceil(at.length / 3); }      // they're coming from the hospital
     if (soon) at.sort((a, b) => a.left - b.left); for (let t = 0; t < 30 && at.length; t++) {
       const [q] = at.splice(Math.floor(Math.random() * (soon ? Math.min(4, at.length) : at.length)), 1); if (!NPC.hiddenSpot(q.x, q.y, 10) || NPC.near(q.x, q.y, 14).some(o => !o.isPed && o.mode === "lane")) continue;
-      const a = makeVehicle(kind, 0, 0, 0, { mode: "lane", driver: 1, temper: 0.6, siren: 1, call: 1, lock: 0, way: to.way, who: plain(kind) }); NPC.send(a, q.r, q.i, q.d, q.L / 2); if (NPC.near(a.x, a.y, 14).some(o => !o.isPed && (o.mode === "lane" ? D(o, a) < 12 : BUMP.gap ? BUMP.gap(a, o) < 0.3 : D(o, a) < 5))) continue; cars.push(a); const g = { v: a, kind, state: "roll", to, t: 0 }; rigs.push(g); return g;
+      const a = makeVehicle(kind, 0, 0, 0, { mode: "lane", driver: 1, temper: 0.6, siren: 1, call: 1, lock: 0, way: to.way, who: plain(kind), ...own }); NPC.send(a, q.r, q.i, q.d, q.L / 2); if (NPC.near(a.x, a.y, 14).some(o => !o.isPed && (o.mode === "lane" ? D(o, a) < 12 : BUMP.gap ? BUMP.gap(a, o) < 0.3 : D(o, a) < 5))) continue; cars.push(a); const g = { v: a, kind, state: "roll", to, t: 0 }; if (!own) rigs.push(g); return g;
     }
     return null;
   }
@@ -173,5 +173,5 @@ window.RESCUE = (() => {
     if (v.type === "ambulance" && !v.used && player.hp < 100) { v.used = 1; player.hp = Math.min(100, player.hp + 40); HUD.toast("there's stuff in the back. you feel better.", 3); }
     else if (hint < 2 && !quiet()) { hint++; HUD.chat(`${touch.on ? "the horn button" : pad.on ? "the horn" : "h"} runs the siren. people move.`, 4); }
   });
-  return { KINDS, HOME, load, dock, hub, place, route, send, scare, look, rigs, answer, get wait() { return wait; }, set wait(t) { wait = t; } };
+  return { KINDS, HOME, by, go, face, load, dock, hub, place, route, send, scare, look, rigs, answer, get wait() { return wait; }, set wait(t) { wait = t; } };
 })();

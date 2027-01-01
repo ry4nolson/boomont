@@ -258,7 +258,7 @@ const R3 = (() => {
     const va = [["iCol", 3], ["iSt", 4], ["iMo", 4], ["iRide", 4]], split = (t, g) => { if (!g.attributes.zone) WRECK.cut(g, t); BULBS.learn(t, g); if (!vehLoose[t]) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(WRECK.only(g)); vehLoose[t] = inst(q, cm(t, { side: THREE.DoubleSide }), 24, va, false); } return g; }; const add = t => { veh[t] = bendy(t, inst(split(t, carGeometry(t, false)), vm(t), 60, va)); slim(veh[t].geometry, vehLoose[t].geometry); veh[t].grate = veh[t].geometry.attributes.part.array.includes(15); vehRuff[t] = rough(t, veh[t]); if (!VEH[t].tow) vehTodo.push(Object.assign(() => vehNear[t] = full(t, SHOP.car(t, veh[t].geometry.userData.cab), 24), { t })); }; for (const t in VEH) if (!VEH[t].late) add(t);
     // the close up ones come out one at a time, so get their paint going now
     for (const t of ["ratrod", "sedan"]) { soon(cm(t, { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }, { open: 1, calm: 1 }), true); soon(cm(t, { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }, { open: 1 }), true); soon(cm(t, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, { clear: 1 }), true); }
-    lateCars = () => { for (const t in VEH) if (!veh[t]) add(t); };      // the ones trailers.js makes
+    lateCars = only => { for (const t in VEH) if (!veh[t] && (only ? t === only : t !== "bucket")) add(t); };      // the ones trailers.js makes, or just the one linemen.js does
     BIKES.lids = inst(BIKES.helmet(), vm("dirtbike"), 30, va); BIKES.shells = inst(BIKES.helmet(true), vm("dirtbike"), 30, va);
     folk = FOLK.init(inst); if (!folk) peds = inst(pedGeometry(), patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { ped: 1 }), 160, [["iA", 4], ["iShirt", 3], ["iPants", 3], ["iSkin", 3], ["iHair", 3]]); if (peds) peds.customDepthMaterial = pedDepth();
     // the canvas leaves the clear parts black, which would put a dark edge on every leaf once it's shrunk. so they get a middle gray
@@ -291,17 +291,11 @@ const R3 = (() => {
   }
   hooks.arrive.push(m => arms(m));
   hooks.leave.push(m => { sigArms = sigArms.filter(a => { if (a.town !== m.id) return true; if (a.box) BUMP.take(a.box); return false; }); });
-  // signals: an arm over each approach, on the far side of the junction
+  // signals: an arm over each approach. streets.js says where (poles)
   function arms(m) {
-    for (const [x, y, c] of m.signals) {
-      const q = WORLD.nodes.get(x + "," + y), K = MAP.ctrls[c], dirs = [];
-      for (const s of query(x, y, x, y, "segs")) { if (s.r.c > 6) continue; for (const [ax, ay, bx, by, z] of [[s.ax, s.ay, s.bx, s.by, s.az], [s.bx, s.by, s.ax, s.ay, s.bz]]) if (ax === x && ay === y) { const l = Math.hypot(bx - ax, by - ay) || 1; dirs.push({ x: (bx - ax) / l, y: (by - ay) / l, w: s.r.w, z }); } }
-      for (const d of dirs) {
-        const hx = -d.x, hy = -d.y; if (q && q.n < 3) { const tx = K.x - x, ty = K.y - y; if (Math.hypot(tx, ty) > 2 && tx * hx + ty * hy < 0) continue; }
-        const fwd = q && q.n >= 3 ? q.w / 2 + 2 : 1, off = d.w / 2 + 0.9, px = x + hx * fwd - hy * off, py = y + hy * fwd + hx * off; if (buildingAt(px, py)) continue;
-        const dd = Math.abs(((Math.atan2(hy, hx) - K.a) % Math.PI + Math.PI) % Math.PI);
-        sigArms.push({ k: "signal", pose: WORLD.hang, x0: px, y0: py, col: 0x44474a, x: px, y: py, z: d.z || 0, a: Math.atan2(hy, hx), hx: px + hy * 4.3, hy: py - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1, town: m.id }); const a = sigArms[sigArms.length - 1]; if (a.town) a.box = BUMP.addProp(a); else BUMP.addProp(a);
-      }
+    for (const { x, y, hx, hy, z, c } of WORLD.poles(m)) {
+      const dd = Math.abs(((Math.atan2(hy, hx) - MAP.ctrls[c].a) % Math.PI + Math.PI) % Math.PI), a = { k: "signal", pose: WORLD.hang, x0: x, y0: y, col: 0x44474a, x, y, z, a: Math.atan2(hy, hx), hx: x + hy * 4.3, hy: y - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1, town: m.id };
+      sigArms.push(a); const b = BUMP.addProp(a); if (a.town) a.box = b;
     }
   }
   const hexCache = new Map(); function hex(c) { let v = hexCache.get(c); if (!v) { C.set(c); hexCache.set(c, v = [C.r, C.g, C.b]); } return v; }
@@ -585,7 +579,7 @@ const R3 = (() => {
   }
   let frameDt = 0.016;
   let tickV = 0;
-  const WHEEL = { digger: 0.4, minidigger: 0.25, compact: 0.315, tantrum: 0.305, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, stepvan: 0.39, yourex: 0.39, truck: 0.46, hauler: 0.5, tbox: 0.5, ttank: 0.5, tpipe: 0.5, tscrap: 0.5, tboat: 0.31, tjet: 0.28, tjunk: 0.32, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32, sxs: 0.33, cart: 0.35, dirtbike: 0.34, quad: 0.275, possum: 0.33, badidea: 0.305, scooter: 0.215, minibike: 0.19, earlybird: 0.27, creek: 0.33, getter: 0.375, dreamsicle: 0.345, whale: 0.392, heeler: 0.435, slab: 0.345, junebug: 0.33, ambulance: 0.4, firetruck: 0.52, jacked: 0.66, f409: 0.43 };      // how big around the tires are
+  const WHEEL = { digger: 0.4, minidigger: 0.25, compact: 0.315, tantrum: 0.305, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, stepvan: 0.39, yourex: 0.39, truck: 0.46, hauler: 0.5, tbox: 0.5, ttank: 0.5, tpipe: 0.5, tscrap: 0.5, tboat: 0.31, tjet: 0.28, tjunk: 0.32, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32, sxs: 0.33, cart: 0.35, dirtbike: 0.34, quad: 0.275, possum: 0.33, badidea: 0.305, scooter: 0.215, minibike: 0.19, earlybird: 0.27, creek: 0.33, getter: 0.375, dreamsicle: 0.345, whale: 0.392, heeler: 0.435, slab: 0.345, junebug: 0.33, ambulance: 0.4, firetruck: 0.52, bucket: 0.46, jacked: 0.66, f409: 0.43 };      // how big around the tires are
   const NOB = [0, 0, 0];
   // the close up cars, one at a time as they come out of the shop. putting one out still costs a phone most of a frame, so once you're playing it's the kinds you're looking at and the rest get one a second
   const wanted = new Set(); function putOut() {
@@ -654,6 +648,6 @@ const R3 = (() => {
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
   // paint for a car that only half made it (stupid.js). the same kind the loose parts have, so there's nothing new to get ready
   const halfCar = (t, g) => inst(g, cutPaint(t), 4, [["iCol", 3], ["iSt", 4], ["iMo", 4], ["iRide", 4]]), halfShade = (x, y, z, a, w, l) => { if (under.count >= under.max) return; Eu.set(0, -a, 0); Q.setFromEuler(Eu); M4.compose(V.set(x, z + 0.15, y), Q, S.set(w * 1.5, 1, l * 1.3)); under.setMatrixAt(under.count++, M4); };
-  const R3api = { secs, warmUp, soon, inst, halfCar, halfShade, hex, place, done, carShape: t => veh[t] && veh[t].geometry, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t] || veh.truck).geometry; }, lateCars: () => lateCars(), allCars() { while (vehTodo.length) vehTodo.shift()(); }, names() { for (const [w, l] of [["far car", veh], ["car", vehNear], ["glass", vehGlass], ["parts", vehLoose], ["far rough car", vehRuff], ["rough car", nearRuff], ["prop", props], ["tree", trees]]) for (const t in l) if (l[t]) l[t].name = w + " " + t; }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, behind, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, thrift, resize, reshade() { shadowRoom(sun); U.uNighK.value = 0; }, get hdr() { return hdr; }, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { secs, warmUp, soon, inst, halfCar, halfShade, hex, place, done, carShape: t => veh[t] && veh[t].geometry, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t] || veh.truck).geometry; }, lateCars: only => lateCars(only), allCars() { while (vehTodo.length) vehTodo.shift()(); }, names() { for (const [w, l] of [["far car", veh], ["car", vehNear], ["glass", vehGlass], ["parts", vehLoose], ["far rough car", vehRuff], ["rough car", nearRuff], ["prop", props], ["tree", trees]]) for (const t in l) if (l[t]) l[t].name = w + " " + t; }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, behind, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, thrift, resize, reshade() { shadowRoom(sun); U.uNighK.value = 0; }, get hdr() { return hdr; }, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();
