@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<meta charset="utf-8"><meta name="robots" content="noindex"><title>boomont</title>
+<script>
+// the game, on a page that's allowed to see what code is running (_headers). that slows things down a hair, so the regular one doesn't get it. first.js does the rest
+fetch("/", { cache: "no-cache" }).then(r => r.text()).then(t => { document.open(); document.write(t); document.close(); }).catch(() => location.replace("/?first"));
+</script>
