@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## january 1, 2027
 
 - there's a cop parked around town telling everybody fireworks are illegal. look behind him. he's out there till midnight.
+- the grandmas' doorbell has buttons now. go see it puts you right out front from the start, no thanks and they leave you alone till tomorrow.
 
 ## december 31, 2026
 
