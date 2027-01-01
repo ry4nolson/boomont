@@ -65,7 +65,7 @@ window.GRANS = (() => {
 
   // ---------------------------------------------------------------- how it goes
   let g = null, next = FIRST, lookT = 0, bag = [], times = 0, talk = null, rest = 0;
-  const quiet = () => S.state !== "play" || S.dead || S.busted || DEMO.on || STRESS.on || env.cine || env.flood > 0.1, busy = () => quiet() || S.stars || MISSIONS.cur || BOOTH.on || PICK.on || INK.on || POOL.on || HOOPS.on || RANGE.on || GAME.shop || HUD.mapOpen;
+  const quiet = () => S.state !== "play" || S.dead || S.busted || DEMO.on || STRESS.on || env.cine || env.flood > 0.1, busy = () => quiet() || S.stars || MISSIONS.cur || BOOTH.on || PICK.on || INK.on || POOL.on || HOOPS.on || RANGE.on || LUMBER.on || GAME.shop || HUD.mapOpen;
   const up = n => { const e = document.getElementById(n); return !!e && e.getBoundingClientRect().width > 0; };      // one thing asking at a time
   const send = (p, l, pace) => { p.way = l; p.home = [l[0].x, l[0].y]; p.pace = pace; p.slip = 1; }, there = p => !p.way.length;
   function put({ o, L }) {
