@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## january 1, 2027
 
 - drove around breaking stuff so you don't have to. the game tells you what to do now when somebody's mad at you, when you're down in a sinkhole and when your trailer comes off. the ex's yes or no shows up with the question. the mayor posts about the fireworks when there's fireworks.
+- boudin & backroads is easier. more time before midnight, the boudin stays hot longer, whoever's chasing you is slower and quits sooner, and you can't get busted while somebody's talking.
 - the grandmas' doorbell has buttons now. go see it puts you right out front from the start, no thanks and they leave you alone till tomorrow.
 
 ## december 31, 2026
