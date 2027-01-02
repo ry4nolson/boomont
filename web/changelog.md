@@ -4,6 +4,10 @@ everything that's changed in the game, newest on top. the game reads this file: 
 
 adding to it: one line that starts with a dash, at the top of today's list. no list for today yet, start one. say it the way you'd tell somebody who plays, and skip it if they'd never notice. don't take old lines out, the number of lines is the version number.
 
+## january 2, 2027
+
+- way more trees. there's twice as many now, in yards, down the streets and all through the woods, because that's how it really looks around here.
+
 ## january 1, 2027
 
 - you can swipe the fireworks banner away, and it stays gone.
