@@ -664,14 +664,39 @@ const WORLD = (() => {
     });
     const q = c.getContext("2d").getImageData(0, 0, wide, high).data; for (let j = 0; j < high; j++) for (let i = 0; i < wide; i++) { const k = (j + v0) * n + i + u0; d[k] = Math.max(d[k], q[(j * wide + i) * 4]); }      // it's gray, so one number a spot
   }
+  const taken = (x, y) => DUDDS.under(x, y) || RANGE.under(x, y) || ISH.under(x, y) || YOUREX.under(x, y) || PIPEYARD.under(x, y) || GROOVE.under(x, y) || POOL.under(x, y) || SPORTS.under(x, y) || HOSPITAL.under(x, y) || QUEEN.under(x, y) || REUP.under(x, y) || LUMBER.under(x, y);
+  // beaumont's completely full of trees, and the laser scan only saw some of them. it counted one for a whole clump and skipped most of the woods. so: one in every
+  // square that's leaves from the air (PHOTO.leafy), a couple in everybody's yard, and some that came up by themselves along the road. they've got their own dice, so
+  // turning any of this up or down doesn't move anything else in the block. LEAVES is the knob: how many yards get one, how much of the leftover grass does, how much of a street's shaded
+  const LEAVES = { yard: 0.85, grass: 0.5, field: 0.1, brush: 0.75, street: 0.65 };
+  function fill(c, out, kindAt, wild, byPost, brush) {
+    if (!c.segs.length && !c.blds.length && !PHOTO.has((c.i + 0.5) * CH, (c.j + 0.5) * CH)) return;      // out past the last road it's all woods already
+    const R = rng(c.i * 4409 + c.j * 613 + 9), x0 = c.i * CH, y0 = c.j * CH, grid = new Map(), photo = PHOTO.has(x0 + CH / 2, y0 + CH / 2), put = t => { const k = Math.floor((t.x - x0) / 10) * 99 + Math.floor((t.y - y0) / 10); grid.has(k) ? grid.get(k).push(t) : grid.set(k, [t]); };
+    for (const t of out) put(t);
+    const spots = landmarks.filter(q => q.x > x0 - 30 && q.x < x0 + CH + 30 && q.y > y0 - 30 && q.y < y0 + CH + 30), Y = YARD.AT, homes = [Y.x > x0 - 40 && Y.x < x0 + CH + 40 && Y.y > y0 - 40 && Y.y < y0 + CH + 40 && [Y.x + 8, Y.y - 18]].filter(Boolean);
+    const near = (x, y, d) => { const i = Math.floor((x - x0) / 10), j = Math.floor((y - y0) / 10), n = Math.ceil(d / 10); for (let a = i - n; a <= i + n; a++) for (let b = j - n; b <= j + n; b++) for (const t of grid.get(a * 99 + b) || []) if ((t.x - x) ** 2 + (t.y - y) ** 2 < d * d) return true; return false; };
+    // most blocks are missing at least one of these, and not asking is most of the time this takes
+    const some = t => query(x0 - 9, y0 - 9, x0 + CH + 9, y0 + CH + 9, t).length > 0, roads = some("segs") || some("rails"), wet = some("water") || some("rivers"), walls = some("buildings");
+    const walled = (x, y, w) => { if (walls) for (const b of query(x - w, y - w, x + w, y + w, "buildings")) if (!b.thin && x + w > b.bb[0] && x - w < b.bb[2] && y + w > b.bb[1] && y - w < b.bb[3] && (inPoly(x, y, b.p) || inPoly(x + w, y, b.p) || inPoly(x - w, y, b.p) || inPoly(x, y + w, b.p) || inPoly(x, y - w, b.p))) return true; return false; };
+    // gap is how far from the next trunk, wall is how far from a house
+    const ok = (x, y, gap, wall, hard) => { if (x < x0 || y < y0 || x >= x0 + CH || y >= y0 + CH || near(x, y, gap) || !hard && photo && urbanAt(x, y) > 0.5) return false; const k = kindAt(x, y); return k !== "lot" && k !== "pitch" && k !== "farm" && k !== "pines" && k !== "ind" && !walled(x, y, wall) && (!roads || clearOfRoads(x, y, 2.4)) && !(wet && inWater(x, y)) && !byPost(x, y) && !taken(x, y) && !spots.some(q => Math.hypot(q.x - x, q.y - y) < 24) && !homes.some(q => Math.hypot(q[0] - x, q[1] - y) < 40); };
+    const grow = (x, y, pine, lo, hi) => { const k = R() < pine ? "pine" : "oak", t = { k, x, y, a: R() * TAU, s: lo + R() * (hi - lo), col: GREENS[k][R() * GREENS[k].length | 0], fill: 1 }; out.push(t); put(t); };
+    for (const [x, y, n] of PHOTO.leafy(c.i, c.j, CH)) for (let k = 0; k < 4; k++) { const X = x + (R() - 0.5) * 11, Y = y + (R() - 0.5) * 11; if (!ok(X, Y, 6, 2)) continue; if (n > 6) { grow(X, Y, 0.45, 1.15, 1.9); if (brush) { const a = R() * TAU, u = X + Math.cos(a) * 3.5, v = Y + Math.sin(a) * 3.5; if (R() < LEAVES.brush && u > x0 && v > y0 && u < x0 + CH && v < y0 + CH && clearOfRoads(u, v, 1.5) && !buildingAt(u, v) && !inWater(u, v)) out.push({ k: "bush", x: u, y: v, a, s: 1.3 + R() * 1.5, col: GREENS.bush[R() * 2 | 0], fill: 1 }); } } else grow(X, Y, 0.22, 0.95, 1.65); break; }
+    // everybody's got two or three if there's room. not in the driveway
+    for (const b of c.blds) if (b.t === 0) for (let k = 0, n = 0; k < 14 && n < 3; k++) { const e = R() * (b.p.length / 2) | 0, a = R() * TAU, d = 4 + R() * 7, x = b.p[2 * e] + Math.cos(a) * d, y = b.p[2 * e + 1] + Math.sin(a) * d; if (R() > LEAVES.yard || b.drive && Math.hypot(b.drive.x - x, b.drive.y - y) < 6 || !ok(x, y, 7.5, 2.8, R() < 0.5)) continue; grow(x, y, 0.2, 0.75, 1.35); n++; }
+    // and the ones along the street, just past the walk. around here they come up through a parking lot and nobody says anything
+    for (const s of c.segs) { const r = s.r; if (r.c < 2 || r.c > 6 || r.c === 5 || r.nice || r.dirt || r.z) continue; const L = Math.hypot(s.bx - s.ax, s.by - s.ay) || 1, ux = (s.bx - s.ax) / L, uy = (s.by - s.ay) / L; for (let d = R() * 17; d < L; d += 13 + R() * 9) for (const e of [-1, 1]) { const o = e * (r.w / 2 + (walkW(r) ? 1.4 : 0) + 2.7 + R() * 2), x = s.ax + ux * d - uy * o, y = s.ay + uy * d + ux * o; if (R() < LEAVES.street && ok(x, y, 8.5, 3, true)) grow(x, y, 0.15, 0.8, 1.45); } }
+    // and whatever came up on its own. thick where there's woods on the map, here and there in an open field
+    const G = photo || wild ? 17 : 14; for (let i = 0; i < CH / G; i++) for (let j = 0; j < CH / G; j++) { const x = x0 + (i + R()) * G, y = y0 + (j + R()) * G, t = R(), k = kindAt(x, y), p = k === "wood" ? 0.95 : photo ? (wild ? LEAVES.field : LEAVES.grass) : wild ? 0.6 : LEAVES.grass; if (t < p && ok(x, y, wild ? 6 : 8, 2.5)) grow(x, y, wild || k === "wood" ? 0.5 : 0.25, 0.8, 1.6); }
+  }
   // which trees grow in a block. far.js asks for the whole town's at once, so this can't need the block to be built
-  function treesIn(c, R, byPost) {
+  function treesIn(c, R, byPost, brush) {
     const x0 = c.i * CH, y0 = c.j * CH, out = [];
     const areas = query(x0, y0, x0 + CH, y0 + CH, "areas").filter(a => a.k === "wood" || a.k === "park" || a.k === "pitch" || a.k === "lot" || a.k === "farm" || a.k === "ind" || a.k === "pines");
     const kindAt = (x, y) => { let k = ""; for (const a of areas) if (x > a.bb[0] && x < a.bb[2] && y > a.bb[1] && y < a.bb[3] && inPoly(x, y, a.p)) { k = a.k; if (k === "lot" || k === "pitch") return k; } return k; };
     const wild = c.blds.length < 3;
     // the real ones, each where the laser scan saw it and as tall as it was
-    if (PHOTO.has(x0 + CH / 2, y0 + CH / 2)) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1) || byPost(x, y) || DUDDS.under(x, y) || RANGE.under(x, y) || ISH.under(x, y) || YOUREX.under(x, y) || PIPEYARD.under(x, y) || GROOVE.under(x, y) || POOL.under(x, y) || SPORTS.under(x, y) || HOSPITAL.under(x, y) || QUEEN.under(x, y) || REUP.under(x, y) || LUMBER.under(x, y)) continue; out.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
+    if (PHOTO.has(x0 + CH / 2, y0 + CH / 2)) for (const [kind, x, y, h] of PHOTO.trees(c.i, c.j, CH)) { if (buildingAt(x, y) || !clearOfRoads(x, y, 0.1) || byPost(x, y) || taken(x, y)) continue; out.push({ k: kind, x, y, a: R() * TAU, s: h / (kind === "pine" ? 12.2 : 7.4), col: GREENS[kind][R() * GREENS[kind].length | 0] }); }
     else for (let i = 0, n = wild ? 230 : 150; i < n; i++) {
       const x = x0 + R() * CH, y = y0 + R() * CH, t = R(), k = kindAt(x, y), ur = urbanAt(x, y);
       if (k === "lot" || k === "pitch" || k === "farm" || k === "pines" || (c.auto && c.auto.some(q => Math.abs(q[0] - x) < 13 && Math.abs(q[1] - y) < 13))) continue;
@@ -685,14 +710,15 @@ const WORLD = (() => {
       const x = x0 + (i + R() * 0.9) * 9, y = y0 + (j + R() * 0.9) * 9; if (x >= x0 + CH || y >= y0 + CH || !inPoly(x, y, a.p) || !clearOfRoads(x, y, 3.5) || buildingAt(x, y) || buildingAt(x + 2.5, y) || buildingAt(x - 2.5, y) || inWater(x, y)) continue;
       out.push({ k: "pine", x, y, a: R() * TAU, s: 1 + R() * 0.6, col: GREENS.pine[R() * 3 | 0] });
     }
+    fill(c, out, kindAt, wild, byPost, brush);
     const add = CALDER.trees(c); if (add.length) out.push(...add.filter(t => !byPost(t.x, t.y)));
     return out;
   }
-  const treesAt = (i, j) => { const c = chunks.get(i + "," + j) || { i, j, blds: [] }; return treesIn(c, rng(i * 7349 + j * 1931 + 5), () => false); };
+  const treesAt = (i, j) => { const c = chunks.get(i + "," + j) || { i, j, blds: [], segs: [] }; return treesIn(c, rng(i * 7349 + j * 1931 + 5), () => false); };
   function* scatter(c) {
     const R = rng(c.i * 7349 + c.j * 1931 + 5), x0 = c.i * CH, y0 = c.j * CH; c.trees = []; c.props = []; c.lamps = []; c.fences = [];
     const byPost = (x, y) => near(x, y, 50, 1).some(q => q.posts.some(p => Math.abs((p.x - x) * p.ux + (p.y - y) * p.uy) < (p.w > 9 ? 48 : 9) && Math.abs((p.x - x) * p.uy - (p.y - y) * p.ux) < p.w * 0.6 + 2));      // nobody plants a tree in front of their own sign
-    c.trees = treesIn(c, R, byPost); yield;
+    c.trees = treesIn(c, R, byPost, true); yield;
     for (const b of c.blds) if (b.t === 0) for (let i = 0; i < 4; i++) { const n = b.p.length / 2, e = R() * n | 0, f = (e + 1) % n, t = R(), dx = b.p[2 * f] - b.p[2 * e], dy = b.p[2 * f + 1] - b.p[2 * e + 1], l = Math.hypot(dx, dy) || 1, x = lerp(b.p[2 * e], b.p[2 * f], t) + dy / l * 1.1, y = lerp(b.p[2 * e + 1], b.p[2 * f + 1], t) - dx / l * 1.1; if (clearOfRoads(x, y, 0.8) && !buildingAt(x, y)) c.trees.push({ k: "bush", x, y, a: R() * TAU, s: 0.7 + R() * 0.6, col: GREENS.bush[R() * 10 < 8 ? R() * 2 | 0 : 2] }); }
     yield;
     const prop = (k, x, y, z, a, col) => { const f = z ? 0 : kerbAt(x, y); c.props.push({ k, x, y, z: f ? f * (Y.road + CURB) - 0.01 : z, a, col, hit: 0 }); };      // whatever's on the walk stands on top of it
@@ -733,6 +759,9 @@ const WORLD = (() => {
     for (const b of c.blds) if (b.drive && R() < 0.62) c.spots.push(b.drive);
     c.spots.push(...c.lotSpots || []); SLAB.park(c, CH);
     for (const s of c.spots) s.used = false;
+    yield;
+    { const busy = new Set(), cell = (x, y) => Math.floor(x / 2) * 8192 + Math.floor(y / 2), mark = (x, y, r) => { for (let i = -r; i <= r; i += 2) for (let j = -r; j <= r; j += 2) busy.add(cell(x + i, y + j)); };      // the filled in ones get out of the way of everything that got put down since
+      for (const p of c.props) if ((p.z || 0) < 2) mark(p.x, p.y, /^(shed|tramp|pool|boat|trailer|xtree)$/.test(p.k) ? 4 : 1); for (const p of c.fences) mark(p.x, p.y, 1); for (const p of c.spots) mark(p.x, p.y, 3); c.trees = c.trees.filter(t => !t.fill || !busy.has(cell(t.x, t.y))); }
   }
   // the map puts a lot of stop signs right on the corner, and beside that spot is the middle of the other street. so back up the smaller street till there's grass next to you
   function backUp([X, Y]) {
@@ -801,10 +830,10 @@ const WORLD = (() => {
     const reach = (u, v, du, dv, max) => { let d = 0; while (d < max) { const [x, y] = at(u + du * (d + 0.6), v + dv * (d + 0.6)); if (!clearOfRoads(x, y, 0.8) || inWater(x, y)) return d; const o = buildingAt(x, y); if (o && o !== b) return Math.max(0, d / 2 - 0.1); d += 0.6; } return max; };
     const mid = (v0 + v1) / 2, L = u0 - Math.min(reach(u0, mid, -1, 0, 9), 5.5), RR = u1 + Math.min(reach(u1, mid, 1, 0, 9), 5.5), D = v1 + Math.min(reach((u0 + u1) / 2, v1, 0, 1, 26), 13), vf = mid + 0.8; if (D - v1 < 3.5) return; if (D - v1 > 6 && RR - L > 9) (c.yards = c.yards || []).push({ at, L: L + 1.2, R: RR - 1.2, v0: v1 + 1.2, v1: D - 1.2, ang });
     const paved = PHOTO.on ? [at(L + 1, D - 1), at(RR - 1, D - 1), at((L + RR) / 2, D - 2)].filter(q => PHOTO.paved(...q)).length : 0; if (paved > 1) return;
-    const col = [0x6f5a45, 0x7d7468, 0x8a6a48, 0x5d5148, 0x94897a][R() * 5 | 0], clear = (x, y) => !c.trees.some(t => t.k !== "bush" && Math.abs(t.x - x) < 0.5 && Math.abs(t.y - y) < 0.5);
+    const col = [0x6f5a45, 0x7d7468, 0x8a6a48, 0x5d5148, 0x94897a][R() * 5 | 0], clear = (x, y) => !c.trees.some(t => t.k !== "bush" && !t.fill && Math.abs(t.x - x) < 0.5 && Math.abs(t.y - y) < 0.5);
     if (R() < 0.68) { const wall = (a, d) => { const len = Math.hypot(d[0] - a[0], d[1] - a[1]), n = Math.round(len / 2.4); for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, x = lerp(a[0], d[0], t), y = lerp(a[1], d[1], t); if (R() < 0.03 || !open(x, y) || !clear(x, y) || (c.fences.length && c.fences.some(f => Math.abs(f.x - x) < 1.1 && Math.abs(f.y - y) < 1.1))) continue; c.fences.push({ k: "fence", x, y, z: 0, a: Math.atan2(d[1] - a[1], d[0] - a[0]), col, hit: 0, pr: (R() - 0.5) * 0.05, s: 1 }); } };
       wall(at(L, vf), at(L, D)); wall(at(L, D), at(RR, D)); wall(at(RR, D), at(RR, vf)); wall(at(L, vf), at(u0, vf)); wall(at(u1, vf), at(RR, vf)); }
-    const put = (k, u, v, a, col, r) => { const [x, y] = at(u, v); if (u - r < L + 0.3 || u + r > RR - 0.3 || v + r > D - 0.3 || v - r < v1 + 0.5) return false; for (const [i, j] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (!open(x + i, y + j)) return false; if (c.trees.some(t => t.k !== "bush" && Math.hypot(t.x - x, t.y - y) < r + 0.4) || c.props.some(q => Math.hypot(q.x - x, q.y - y) < r + 1.6)) return false; prop(k, x, y, 0, a, col); return true; };
+    const put = (k, u, v, a, col, r) => { const [x, y] = at(u, v); if (u - r < L + 0.3 || u + r > RR - 0.3 || v + r > D - 0.3 || v - r < v1 + 0.5) return false; for (const [i, j] of [[r, 0], [-r, 0], [0, r], [0, -r]]) if (!open(x + i, y + j)) return false; if (c.trees.some(t => t.k !== "bush" && !t.fill && Math.hypot(t.x - x, t.y - y) < r + 0.4) || c.props.some(q => Math.hypot(q.x - x, q.y - y) < r + 1.6)) return false; prop(k, x, y, 0, a, col); return true; };
     const rv = r => v1 + 0.6 + r + R() * Math.max(0, D - v1 - 1 - 2 * r), ru = r => L + 0.4 + r + R() * Math.max(0, RR - L - 0.8 - 2 * r);
     if (R() < 0.42) { const k = R() < 0.5 ? L + 2.4 : RR - 2.4; put("shed", k, D - 2.6, ang, [0x8c8576, 0x6d3b30, 0x4f5f58, 0xa49a86][R() * 4 | 0], 2); }
     if (R() < 0.24) put("tramp", ru(2.3), rv(2.3), 0, 0x1d4f9e, 2.3); else if (R() < 0.18) put("pool", ru(2.8), rv(2.8), 0, 0x2f9fb8, 2.8);

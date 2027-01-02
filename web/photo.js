@@ -9,6 +9,8 @@ const PHOTO = (() => {
   async function load() {                        // the small stuff, once, at boot
     try {
       const j = await (await LOAD.get("real.json")).json(); j.packs = new Set(j.packs); bits = await inflate(j.pave.d); j.treeB = await inflate(j.trees.d);
+      if (j.trees.p) { const a = j.treeB, N = a.length / 3, b = j.treeB = new Uint8Array(a.length); let o = 0; for (const [, n] of j.trees.i) for (let k = 0, x = 0; k < n; k++, o++) { b[o * 3] = x += a[o]; b[o * 3 + 1] = a[N + o]; b[o * 3 + 2] = a[2 * N + o]; } }      // tools/canopy.py packs it this way, it's smaller
+      if (j.canopy) { const { w, h } = j.canopy, a = await inflate(j.canopy.d), b = j.leaf = new Uint8Array((w + 2) * (h + 2)), W = w + 2; for (let y = 0, k = 0; y < h; y++) for (let x = 0, q = W + 1 + y * W; x < w; x++, k++, q++) b[q] = a[k >> 3] >> 7 - (k & 7) & 1 ^ (b[q - 1] + b[q - W] + b[q - W - 1] >= 2); }
       const off = new Map(); let o = 0; for (const [k, n] of j.trees.i) { off.set(k, [o, n]); o += n * 3; } j.treeI = off; real = j;
     } catch (e) { console.warn("no aerial photo", e); real = null; }
   }
@@ -45,5 +47,11 @@ const PHOTO = (() => {
   function paved(x, y) { const p = real.pave, c = (x - p.x) / p.c | 0, r = (y - p.y) / p.c | 0; if (c < 0 || r < 0 || c >= p.w || r >= p.h) return 0; const i = r * p.w + c; return bits[i >> 3] >> (7 - (i & 7)) & 1; }
   // every tree in a block: [kind, x, y, height]. kinds are oak, pine
   function trees(i, j, CH) { const e = real.treeI.get(i + "," + j), l = []; if (!e) return l; for (let k = 0, o = e[0]; k < e[1]; k++, o += 3) { const h = real.treeB[o + 2]; l.push([h & 1 ? "pine" : "oak", (i + (real.treeB[o] + 0.5) / 256) * CH, (j + (real.treeB[o + 1] + 0.5) / 256) * CH, 2.5 + (h >> 1) * 0.3]); } return l; }
-  return { load, init, update, paved, trees, has, get on() { return !!real; }, get idle() { return !busy && !queue.length; } };
+  // every square that's mostly leaves from the air, with its middle in this block: [x, y, how many of the 8 around it are too]. tools/canopy.py finds them
+  function leafy(i, j, CH) {
+    const l = []; if (!real || !real.leaf) return l; const { c, w, h } = real.canopy, W = w + 2, b = real.leaf, at = (v, o) => Math.ceil((v - o) / c - 0.5);
+    for (let y = Math.max(0, at(j * CH, real.y)); y < Math.min(h, at(j * CH + CH, real.y)); y++) for (let x = Math.max(0, at(i * CH, real.x)); x < Math.min(w, at(i * CH + CH, real.x)); x++) { const q = W + 1 + y * W + x; if (b[q]) l.push([real.x + (x + 0.5) * c, real.y + (y + 0.5) * c, b[q - 1] + b[q + 1] + b[q - W] + b[q + W] + b[q - W - 1] + b[q - W + 1] + b[q + W - 1] + b[q + W + 1]]); }
+    return l;
+  }
+  return { load, init, update, paved, trees, leafy, has, get on() { return !!real; }, get idle() { return !busy && !queue.length; } };
 })();

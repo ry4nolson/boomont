@@ -579,6 +579,13 @@ the ground and the blades have to be the same color or you can see where the bla
 
 if you add a new kind of flat ground that grass should grow on, put its material name in `HARD` and `SOFT` at the bottom of that file. mlk's grass is kept short and even, everybody else's isn't.
 
+**where they stand.** the laser scan found about 35,000 of them, and the real city's about a third leaves from the air, so that wasn't close. `web/real.json` still has the scanned ones, and `fill` in world.js plants the rest when a block goes up: two or three in a yard, a row along neighborhood streets, and the woods filled all the way in. `python3 tools/canopy.py` looks at the aerial photo and marks every 13 m square that's mostly leaves (`canopy` in real.json), and those get trees first.
+
+- `LEAVES` above `fill` is the knob. yards, grass, fields, brush and streets, 0 to 1. more trees is more triangles, and the driver's seat is right at the limit.
+- `taken(x, y)` says where one can't go: streets, lots, buildings, water, ball fields, landmarks. if you build a place by hand and trees land on it, that's where to keep them out.
+- planted ones have `fill` on them and use their own dice, so nothing that was already in the game moved.
+- real trees quit at 180 to 270 m depending on the graphics level, and the flat ones in far.js start right there. both read it from `PLANTS.R`.
+
 `python3 tools/plants/sheet.py <folder>` makes the leaf, bark and grass pictures out of poly haven scans.
 
 ## the buildings
@@ -640,7 +647,7 @@ blocks get built in small bites now (`buildChunk` is a generator), so driving in
 
 ## the far view
 
-the city gets built in 250 m blocks and only the ones within 620 m are standing. past that it's `web/far.js`: a cheap copy of every building with painted on windows, a flat picture of every tree, one dot for every light, and a treeline that stays 2 km off no matter how far you drive. a cheap building hides itself when the real one goes up. cheap trees take over at 330 m, right where `drawTrees` quits. it's all cut in 1000 m squares, one draw each for the buildings and one for the trees.
+the city gets built in 250 m blocks and only the ones within 620 m are standing. past that it's `web/far.js`: a cheap copy of every building with painted on windows, a flat picture of every tree, one dot for every light, and a treeline that stays 2 km off no matter how far you drive. a cheap building hides itself when the real one goes up. cheap trees take over right where `drawTrees` quits (`PLANTS.R`), and they thin out the farther off they are. it's all cut in 1000 m squares, one draw each for the buildings and one for the trees.
 
 the tree pictures get taken of the real trees when the game starts, so if you change the trees the far ones change too. the haze is `uFogD` in render3d.js. friends' towns show up in it without doing anything.
 
@@ -1760,6 +1767,7 @@ mlk used to be the one that ducked. `python3 tools/dip.py` flips it like the rea
 - nobody does road work on that piece.
 - the slopes are the end of the bridge. past them it's a solid wall of dirt under mlk (`FILL`), north till mlk's low, south till the train goes under.
 - `python3 tools/squeeze.py` packs map.json and real.json tighter without changing what's in them. run it last after any map script. `pip install zopfli` first.
+- `python3 tools/canopy.py` goes after that if the photo or the trees changed. the scanned trees are packed in real.json, so if a script has to read them, run `python3 tools/canopy.py open` first and plain `canopy.py` when it's done.
 
 picture: `plans/college-under-mlk.jpg`.
 
