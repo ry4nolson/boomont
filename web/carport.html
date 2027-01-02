@@ -52,7 +52,8 @@
   <p id="said" role="status"></p>
   <section id="later" hidden><h2>coming up</h2><ol id="next"></ol></section>
   <div class="foot">
-    <p>everybody hears the same song at the same time. it's on the car radio in the game too, same song, same spot.</p>
+    <p>everybody hears the same song at the same time. it's what the car radio in the game plays, too.</p>
+    <p>got a radio app? give it this: <a href="https://radio.boomont.com/carport.mp3">radio.boomont.com/carport.mp3</a></p>
     <p class="dim">the songs belong to the bands, and they said we could play them. in a band around here? <a href="https://www.facebook.com/boomontdotcom/">holler at us</a>.</p>
   </div>
   <noscript><p>this needs javascript.</p></noscript>
@@ -61,35 +62,30 @@
 <script>
 "use strict";
 {
-  const $ = id => document.getElementById(id), A = new Audio(), say = s => { if ($("said").textContent !== s) $("said").textContent = s; }; let on = false, cur = null, shown = "", asked = 0, again = 0, got = 0, was = false, mark = 0, last = 0; A.preload = "none";
+  const $ = id => document.getElementById(id), A = new Audio(), say = s => { if ($("said").textContent !== s) $("said").textContent = s; }; let on = false, shown = "", last = 0; A.preload = "none"; A.crossOrigin = "anonymous";
   for (let f = 88; f <= 108; f += 2) { const i = document.createElement("i"), x = f % 4 === 0; i.style.left = spot(f); if (x) { i.className = "big"; const s = document.createElement("span"); s.textContent = f; i.append(s); } $("glass").append(i); } $("set").style.setProperty("--at", spot(88.1));
   function spot(f) { return 7 + (f - 88) / 20 * 86 + "%"; }
 
-  // listens, counted the same way the game does (audio.js, count.js) and into the same pile: 30 seconds of really hearing it is one, 90% of it is the whole thing. no names, nothing that says who
+  // listens, counted the same way the game does (air.js, count.js) and into the same pile: 30 seconds of really hearing it is one, 90% of it is the whole thing. no names, nothing that says who
   const get = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, real = (location.hostname === "play.boomont.com" && !navigator.webdriver || /^(localhost|127\.)/.test(location.hostname) && /[?&]count/.test(location.search)) && !get("gtb-nocount");
-  function count(how) {
-    if (!real || !cur) return; const o = { [`s.${cur.id}.${how}`]: 1 };
-    if (how === "go") { const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now()), [d, ...ids] = (get("gtb-songs") || "").split(" "), l = d === day ? ids : []; if (!l.includes(cur.id)) { o[`s.${cur.id}.who`] = 1; try { localStorage.setItem("gtb-songs", [day, ...l, cur.id].join(" ")); } catch (e) {} } }
+  function count(id, how) {
+    if (!real) return; const o = { [`s.${id}.${how}`]: 1 };
+    if (how === "go") { const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago", year: "numeric", month: "2-digit", day: "2-digit" }).format(Date.now()), [d, ...ids] = (get("gtb-songs") || "").split(" "), l = d === day ? ids : []; if (!l.includes(id)) { o[`s.${id}.who`] = 1; try { localStorage.setItem("gtb-songs", [day, ...l, id].join(" ")); } catch (e) {} } }
     try { navigator.sendBeacon("/count", JSON.stringify(o)); } catch (e) {}
   }
-  function heard(end) { const c = A.currentTime, d = c - mark; mark = c; if (!cur || !on) return; if (d > 0 && d < 2 && A.volume > 0 && !A.muted) got += d; if (!was && got >= Math.min(30, cur.long / 2)) { was = true; count("go"); } if (end && got > c * 0.9) count("all"); }
 
-  async function tune(after) {
-    const me = ++asked; clearTimeout(again); const e = await AIR.tune(after); if (me !== asked || !on) return; if (!e) return lost();
-    if (after || !cur || cur.id !== e.song.id) { got = 0; was = false; } cur = e.song; A.src = `/song/play/${cur.id}.mp3`; if (e.from) A.currentTime = e.from; mark = e.from; A.play().catch(x => { if (x.name === "NotAllowedError") stop(); }); draw();
-  }
-  function lost() { AIR.forget(); clearTimeout(again); say("lost the signal. trying again."); again = setTimeout(() => { if (on) tune(); }, 6000); }
-  function start() { if (on) return; on = true; say("tuning in"); tune(); draw(); }
-  function stop() { on = false; asked++; clearTimeout(again); A.pause(); say(""); draw(); }
-  A.addEventListener("ended", () => { heard(true); if (on) tune(cur); }); A.addEventListener("error", () => { if (on) lost(); }); A.addEventListener("timeupdate", () => heard()); A.addEventListener("playing", () => say("")); A.addEventListener("waiting", () => { if (on) say("tuning in"); });
-  A.addEventListener("pause", () => { if (on && !A.ended && !A.error) stop(); });      // a phone call, or somebody pulled the headphones out. you can't pause a radio, so it's off
+  const R = AIR.radio(A, { song: () => draw(), lost: () => say("lost the signal. trying again."), count, loud: () => A.volume > 0 && !A.muted });
+  function start() { if (on) return; on = true; say("tuning in"); R.on(); draw(); }
+  function stop() { on = false; R.off(); say(""); draw(); }
+  A.addEventListener("playing", () => say("")); A.addEventListener("waiting", () => { if (on) say("tuning in"); });
+  A.addEventListener("pause", () => { if (on && A.paused && !A.ended && !A.error) stop(); });      // a phone call, or somebody pulled the headphones out. you can't pause a radio, so it's off
   $("set").addEventListener("click", () => on ? stop() : start());
   if (navigator.mediaSession) for (const [k, f] of [["play", start], ["pause", stop], ["stop", stop]]) try { navigator.mediaSession.setActionHandler(k, f); } catch (e) {}
 
   // what it says is the clock's answer till you're listening, then it's the song you're really hearing
   function draw() {
-    const e = AIR.now(), s = on && cur || e?.song; document.body.classList.toggle("on", on); $("set").setAttribute("aria-label", s ? `${on ? "turn it off" : "listen"}. ${s.title} by ${s.by}` : "listen"); if (!s) return; $("set").disabled = false;
-    const t = on && cur ? A.currentTime : e.from; $("bar").firstElementChild.style.width = Math.min(100, t / s.long * 100) + "%"; const up = (e ? [e.song, ...e.next] : []).filter((q, i, l) => q.id !== s.id && l.findIndex(z => z.id === q.id) === i), now = s.id + up.map(q => q.id) + on; if (now === shown) return; shown = now;
+    const e = AIR.now(), s = on && R.song || e?.song; document.body.classList.toggle("on", on); $("set").setAttribute("aria-label", s ? `${on ? "turn it off" : "listen"}. ${s.title} by ${s.by}` : "listen"); if (!s) return; $("set").disabled = false;
+    const t = on && R.song ? R.spot : e.from; $("bar").firstElementChild.style.width = Math.min(100, t / s.long * 100) + "%"; const up = (e ? [e.song, ...e.next] : []).filter((q, i, l) => q.id !== s.id && l.findIndex(z => z.id === q.id) === i), now = s.id + up.map(q => q.id) + on; if (now === shown) return; shown = now;
     $("title").textContent = s.title; $("by").textContent = s.by; document.title = on ? `${s.title} · the carport 88.1` : "the carport 88.1"; $("next").textContent = ""; for (const q of up.slice(0, 5)) { const li = document.createElement("li"); li.textContent = q.title; const b = document.createElement("span"); b.className = "dim"; b.textContent = "  " + q.by; li.append(b); $("next").append(li); } $("later").hidden = !up.length;
     if (navigator.mediaSession && window.MediaMetadata) navigator.mediaSession.metadata = new MediaMetadata({ title: s.title, artist: s.by, album: "the carport 88.1", artwork: [{ src: "/icons/512.png", sizes: "512x512", type: "image/png" }] });
   }

@@ -70,5 +70,6 @@ const LIFE = (() => {
     if (night > 0.3 && env.rain < 0.2) { let n = 0; for (const c of chunks) for (const l of c.lamps) { if (l.off || l.sign || l.z < 6 || !near(l.x, l.y, 48) || n++ > 14) continue; for (let i = 0; i < 5; i++) { const s = i * 2.1 + l.x, a = clock * (2.2 + i % 3) + s, r = 0.35 + 0.75 * Math.abs(Math.sin(clock * 1.3 + s * 3)); R3.glow(l.x + Math.cos(a) * r, l.y + Math.sin(a * 1.13) * r, l.z - 0.3 + Math.sin(a * 0.7) * 0.7, 0.1, 1.6 * night, 1.35 * night, 0.8 * night); } } }
   }
   hooks.frame.push(step);
-  return { birds, KIND, get sprinklers() { return spr; } };
+  const slide = (dx, dy) => { lastX += dx; lastY += dy; for (const b of birds) { b.x += dx; b.y += dy; } };      // roam.js
+  return { slide, birds, KIND, get sprinklers() { return spr; } };
 })();
