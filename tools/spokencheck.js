@@ -10,7 +10,7 @@ async function lengths() { const ac = new OfflineAudioContext(1, 1, 24000), long
 // the robot goes a lot faster than real time, so the speaker's a stand in that runs on the game's clock
 async function play([id, long]) {
   const log = [], show = []; R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; HUD.update = () => {}; MAIN.play(); MAIN.setCam(2);
-  Object.defineProperty(SFX, "on", { get: () => true }); Object.defineProperty(SFX, "kit", { get: () => ({ ac: { get currentTime() { return __k.t; } } }) }); SFX.warm = SFX.quiet = () => {}; for (const k of ["toast", "objective"]) { const f = HUD[k]; HUD[k] = (t, s) => { const l = SPOKEN.find(t); if (l) show.push({ t, at: __k.t, f: SPOKEN.file(l) }); f(t, s); }; }
+  Object.defineProperty(SFX, "on", { get: () => true }); Object.defineProperty(SFX, "kit", { get: () => ({ ac: { get currentTime() { return __k.t; } } }) }); SFX.warm = SFX.quiet = () => {}; for (const k of ["toast", "objective"]) { const f = HUD[k]; HUD[k] = (t, s) => { const l = SPOKEN.find(t); if (l) show.push({ k, t, at: __k.t, f: SPOKEN.file(l) }); f(t, s); }; }
   // has to answer right now, a real promise wouldn't get a turn till the robot's done
   SFX.speak = (u, p) => { const v = u[0].includes("jobs/"), d = v ? long[u[0]] || 2 : 0; if (v) log.push({ f: u[0], at: __k.t, d }); return { then(g) { g(d); return this; }, catch() { return this; } }; };
   __k.step(5); const r = await BOT.play(id, { how: "behind" }); return { won: r.won, log, show };
@@ -23,8 +23,9 @@ async function play([id, long]) {
   const ids = process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2].split(",") : said.map(s => s[0]), runs = arg("seeds", "1").split(",").flatMap(seed => ids.map(id => ({ id, seed: +seed }))), seen = {};
   await Promise.all(Array.from({ length: +arg("jobs", 4) }, async () => { for (let j; (j = runs.shift());) {
     const p = await open(j.seed), r = await p.evaluate(play, [j.id, long]); await p.context().close(); const s = seen[j.id] = seen[j.id] || new Set(); for (const q of r.log) s.add(q.f.replace(/-(\d+)[mf]\./, "-$1."));
-    const late = r.show.map(q => { const l = r.log.find(o => o.f === q.f && o.at >= q.at - 0.01); return l ? { ...q, w: l.at - q.at } : { ...q, w: 99 }; }).filter((q, i, a) => q.w > 1.5 && a.findIndex(o => o.t === q.t) === i), over = r.log.filter((q, i) => r.log[i + 1] && r.log[i + 1].at < q.at + q.d - 0.05);
-    say(`${j.id} seed ${j.seed}: one at a time, and right away`, !late.length && !over.length, [...late.map(q => `"${q.t}" ${q.w > 50 ? "never got said" : `waited ${q.w.toFixed(1)} s`}`), ...over.map(q => q.f + " got talked over")].join(", ")); if (list) for (const q of r.log) console.log(`        ${q.at.toFixed(1)} s  ${q.d.toFixed(1)} s long  ${q.f}`);
+    // told to do something you already did is fine to skip
+    const late = r.show.map(q => { const l = r.log.find(o => o.f === q.f && o.at >= q.at - 0.01); return l ? { ...q, w: l.at - Math.max(q.at, ...r.log.filter(o => o.at < l.at && o.at + o.d > q.at).map(o => o.at + o.d)), all: l.at - q.at } : { ...q, w: 99 }; }).filter((q, i, a) => (q.w > 0.5 || q.all > 9) && !(q.k === "objective" && q.w === 99 && r.show.some(o => o.k === q.k && o.t !== q.t && o.at >= q.at && o.at < q.at + 9)) && a.findIndex(o => o.t === q.t) === i), over = r.log.filter((q, i) => r.log[i + 1] && r.log[i + 1].at < q.at + q.d - 0.05);
+    say(`${j.id} seed ${j.seed}: one at a time, and right away`, !late.length && !over.length, [...late.map(q => `"${q.t}" ${q.w > 50 ? "never got said" : `waited ${q.all.toFixed(1)} s`}`), ...over.map(q => q.f + " got talked over")].join(", ")); if (list) for (const q of r.log) console.log(`        ${q.at.toFixed(1)} s  ${q.d.toFixed(1)} s long  ${q.f}`);
   } }));
   for (const [job, l] of said) if (seen[job]) { const n = l.length - seen[job].size; if (n) console.log(`note  ${job}: the robot didn't get to ${n} of ${l.length}`); } await browser.close(); srv.close(); for (const e of broke) console.log("error in the game: " + e); process.exit(bad || broke.size ? 1 : 0);
 })();

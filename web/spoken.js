@@ -69,24 +69,24 @@ window.SPOKEN = (() => {
   for (const job in SAID) { const b = BOOK[job] = new Map(); for (const who in SAID[job]) SAID[job][who].forEach((t, i) => b.set(t, { f: `${job}-${who}-${i}`, who })); }
   const file = (l, her = player.her) => `voices/jobs/${l.f}${l.who === "you" ? (her ? "f" : "m") : ""}.mp3`, files = (job, her) => [...BOOK[job].values()].map(l => file(l, her));
 
-  let run = null, q = [], end = 0, going = 0, turn = 0, told = new Set(); const now = () => SFX.kit ? SFX.kit.ac.currentTime : 0, on = () => going > 0 || end > now();
+  let run = null, q = [], end = 0, going = 0, turn = 0, told = new Set(); const now = () => SFX.kit ? SFX.kit.ac.currentTime : 0, step = () => { const m = MISSIONS.cur; return m && m.steps && m.steps[m.i]; }, on = () => going > 0 || end > now();
   // the hoa plays whether you're on the job or not, and when they block you it's whoever you're playing
   function find(t) { const m = MISSIONS.cur, g = HOOPS.game, b = m ? BOOK[m.d.id] : g && g.on ? BOOK.dues : null; return b && (b.get(t) || g && g.k && b.get(`${g.k.n}: ${t}`)) || null; }
   // a job just started or just ended. a new one gets its recordings down and forgets what you've heard
   function fresh() { const m = MISSIONS.cur; if (m === run) return; run = m; q = []; told.clear(); if (m && BOOK[m.d.id]) SFX.warm(files(m.d.id)); }
   const toast = HUD.toast, objective = HUD.objective;
-  // one at a time. if somebody's still talking it waits, and if it waits too long nobody needs to hear it
-  function hear(t, s) { fresh(); const l = SFX.on && find(t); if (l) { q.push({ l, t, s, at: now() }); pump(); } }
+  // one at a time. if somebody's still talking it waits, and if it waits too long nobody needs to hear it. what to do next waits as long as it's still what to do next
+  function hear(t, s) { fresh(); const l = SFX.on && find(t); if (l) { q.push({ l, t, s, at: now(), step: step() }); pump(); } }
   function pump() {
     while (q.length && !on()) {
-      const o = q.shift(); if (now() - o.at > 5) continue; const me = ++turn; going++; if (MONICA.talking) MONICA.hush();
+      const o = q.shift(); if (o.s ? now() - o.at > 5 : o.step !== step()) continue; if (!o.s) told.add(o.t); const me = ++turn; going++; if (MONICA.talking) MONICA.hush();
       SFX.speak([file(o.l)], PHONE[o.l.who] ? 1 : 2).then(d => { if (me !== turn) return; going = 0; end = d ? now() + d : 0; if (d && o.s) toast(o.t, Math.max(o.s, d + 0.3)); });      // the words stay up till they're done saying it
     }
   }
   function stop() { const was = on(); q = []; turn++; going = end = 0; if (was) SFX.quiet(); }
   HUD.toast = (t, s) => { toast(t, s); hear(t, s || 2.6); };
   // what to do next. it comes up again every time you get out and back in, you only hear it once
-  HUD.objective = t => { objective(t); fresh(); if (t && MISSIONS.cur && !told.has(t) && find(t)) { told.add(t); hear(t, 0); } };
+  HUD.objective = t => { objective(t); fresh(); if (t && MISSIONS.cur && !told.has(t) && !q.some(o => o.t === t)) hear(t, 0); };
   hooks.step.push(() => { fresh(); pump(); });
   return { SAID, BOOK, file, files, stop, find, get on() { return on(); }, get queue() { return q; } };
 })();
