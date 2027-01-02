@@ -2,6 +2,8 @@
 
 fork it, change something, send a pull request. ryan looks at it, and if it goes in, it's live a couple minutes later.
 
+from one of the towns around boomont? we want you in here the most. go to [make a town better](#make-a-town-better). there's a way to help that doesn't take any code.
+
 ## run it
 
 ```
@@ -101,15 +103,63 @@ two run by themselves on your pull request, every time you push: budget if you c
 - **no addresses, license plates or private photos.** not in the game, the code, a screenshot or the pull request. don't point out whose house is whose.
 - **only use stuff you're allowed to use.** your own work, or a license that's ok in a public game (cc0 is easiest). every outside model, texture or sound gets a line in CREDITS.md with a link and the license.
 - **murals, billboards, traffic box art and songs don't go in here.** they go up on their own, without an update, and they stay yours. they aren't mit like the code. leave a blank wall for it, and open an issue so ryan can tell you where to send the file. he needs a yes in writing from whoever made it. README "local art" and "local bands" have the rest.
-- jokes are about places and brands, not somebody's faith or some regular person.
+- jokes are about places and brands, not somebody's faith or some regular person. same with the towns. the joke's on our version, never on the people who live there.
 - **there can be more than one player.** anything with `away: 1` is a friend's car, or a friend. leave it alone, their phone runs it (README "playing with friends").
 - write like the rest of it. lowercase, short, plain.
 
 code you send goes in under the mit license, same as the rest.
 
+# make a town better
+
+the towns around boomont are in the game, and they're thin. real streets, mostly plain buildings, a few signs, one or two things somebody made by hand. we did them fast, and we're not from there. if you are, you know what's missing. each one ought to be worth the drive.
+
+| in the game | the real one | folder in `web/towns/` | buildings | what's been made for it |
+| --- | --- | --- | --- | --- |
+| noperland | nederland | `noperland` | 115 | the nope mill. most of its streets still have plain names |
+| port nachos | port neches | `portnachos` | 290 | the big nacho |
+| gropes | groves | `gropes` | 158 | the big nut |
+| port anger | port arthur | `portanger` | 598 | nothing by hand yet, and it's the biggest one |
+| grudge city | bridge city | `grudgecity` | 282 | the grudge bridge |
+| ernge | orange | `ernge` | 425 | the big ernge. most of its streets still have plain names |
+| avoider | vidor | `avoider`, `avoider-south` | 91 | the tamale truck |
+| slumbertown | lumberton | `lumberton` | 384 | the snoredome, the water tower |
+| hilsbilee | silsbee | `hilsbilee` | 457 | mount hilsbilee, the ice house, the boxcars |
+
+(that's january 2027.) go look at yours: open [the game](https://play.boomont.com), hit m for the map, tap the town and jump there.
+
+## you don't code
+
+**tell us what your town's missing and we'll try to get it in.** [fill this out](https://github.com/ry4nolson/boomont/issues/new?template=my-town.yml), or message [boomont on facebook](https://www.facebook.com/boomontdotcom) if you don't have github.
+
+the good stuff is what only somebody from there would know. the place everybody ate after the game. the light that never changes. what people call a street when they're mad at it. and a fake name for any of it, if you've got one.
+
+## you can edit a text file
+
+everything about a town that isn't streets and houses is in its `town.json`. change it, save it, reload `http://localhost:8000/?town=noperland`. nothing to rebuild for these:
+
+- `streets`, the street jokes. an easy first one, a lot of them don't have one yet.
+- `signs`, fake names for the real businesses.
+- `places`, signs you want standing somewhere.
+
+what goes in each one is under [write town.json](#2-write-townjson).
+
+## you can build something
+
+a landmark, a water tower, pines, a street paved different, more of the real town. `buildings`, `areas`, `tar` and `hooks` in `town.json` need the town built again:
+
+```
+python3 tools/town.py noperland
+```
+
+it gets the streets from openstreetmap again, and keeps the houses the town's already got. if you move or grow the box (`real` or `at`) it can't keep them, so get [the houses](#the-houses) first. then [check it](#4-check-it).
+
+to give a building its own look, write it in `web/landmarks.js`. "the nope mill" and "the big nacho" are in there to copy from.
+
+you don't have to ask before you start, and it doesn't have to be big. one good building is a good pull request.
+
 # add a town
 
-each town is its own folder in `web/towns/`. you never touch boomont's map, so nobody steps on anybody. ten folders are in the game already, README "the towns" says which is which.
+each town is its own folder in `web/towns/`. you never touch boomont's map, so nobody steps on anybody. is yours in there already? then you want [make a town better](#make-a-town-better).
 
 | file | who writes it |
 | --- | --- |
