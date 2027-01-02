@@ -1782,6 +1782,7 @@ ryan: "Beaumont is fuckin fromville". get past the fence and it's woods, and if 
 
 - there's no cut. you and everything within 265 meters slide over by a whole number of 250 meter blocks, same speed, pointed the same way. if you can tell when it happened, that's a bug.
 - i-10 keeps going past both gates and it's one road, in the world twice (`LINK`, `OVER`). go out houston, come in louisiana. it isn't in the map's roads, so nobody else drives on it and directions never use it.
+- there's a tree down across it right in the middle (`LOG`), ryan's idea. it's in both copies, and if you roll one the other's rolled too. nothing grows in `gap()`, so there's always room around the ends. it's back once you've been to town.
 - anywhere else, `landing()` goes back along the way you're headed, clear through town and out the other side, and slides over if there's water there.
 - it gets built before you're in it (`WORLD.ahead`) and the trees from around you get planted in it. if it isn't ready yet you just keep driving till it is.
 - anything painted on the ground by where it is (dirt, grass, leaves, clouds) has to add `uRoam`, or it jumps. `uWild` is how deep in the woods you are, 0 to 1.
