@@ -11,6 +11,11 @@ const LOCALART = (() => {
   // ---------------------------------------------------------------- the boxes. there's one for every set of lights, on whatever corner's got room, with its back to nobody
   let boxes = null; function layout() {
     boxes = []; for (const c of MAP.ctrls) {
+      // colder and pearl clutcher. the box sits beside the street signs on the northwest corner.
+      if (Math.hypot(c.x - 58.6, c.y + 13.9) < 1) {
+        boxes.push({ x: 46.8, y: -25.1, nx: Math.sin(0.022), ny: Math.cos(0.022) });
+        continue;
+      }
       let best = null; for (let r = 8; r < 30; r += 1.5) for (let i = 0; i < 24; i++) { const a = i / 24 * TAU + 0.13, x = c.x + Math.cos(a) * r, y = c.y + Math.sin(a) * r, g = FLAGS.gap(x, y, 30); if (g < 2.9 || g > 7 || best && r + g > best[0]) continue; if (!FLAGS.free(x, y, 1.3, 2.9) || groundAt(x, y, 0).z > 0.3 || query(x - 30, y - 30, x + 30, y + 30, "segs").some(s => Math.max(s.az, s.bz) > 2 && Math.sqrt(segDist2(x, y, s.ax, s.ay, s.bx, s.by)) < s.r.w / 2 + 2) || WORLD.posts.some(p => Math.hypot(p.x - x, p.y - y) < 2.2) || WORLD.blades.some(p => Math.hypot(p.x - x, p.y - y) < 1.6) || boxes.some(p => Math.hypot(p.x - x, p.y - y) < 25) || query(x - 2, y - 2, x + 2, y + 2, "areas").some(q => q.k === "lot" && inPoly(x, y, q.p))) continue; best = [r + g, x, y]; }
       if (!best) continue; const [, x, y] = best, s = nearestRoad(x, y, 30, false, 6).s, t = segT(x, y, s.ax, s.ay, s.bx, s.by), dx = lerp(s.ax, s.bx, t) - x, dy = lerp(s.ay, s.by, t) - y, l = Math.hypot(dx, dy) || 1; boxes.push({ x, y, nx: dx / l, ny: dy / l });
     } return boxes;
