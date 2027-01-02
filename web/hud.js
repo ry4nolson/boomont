@@ -87,7 +87,7 @@ const HUD = (() => {
     TAGS.spread(marks); walls = []; for (const n of WALLS) { const b = id(n).getBoundingClientRect(); if (b.width) walls.push([b.left, b.top, b.width, b.height]); }
     const S = getComputedStyle(document.documentElement), [sl, sr, st, sb] = ["--sl", "--sr", "--st", "--sb"].map(n => parseFloat(S.getPropertyValue(n)) || 0); walls.push([0, 0, sl, H], [W - sr, 0, sr, H], [0, 0, W, st], [0, H - sb, W, sb]);      // the camera hole and the home bar
     { const b = walls[0], r = clamp(H * 0.055, 34, 46); corner = [b[0] + b[2] - r, b[1] + b[3] + 12 + r, r]; walls.push([corner[0] - r, corner[1] - r, 2 * r, 2 * r]); }      // the compass, under the close button, clear of the notch
-    names = marks.filter(m => m.name).map(m => { const [w, h, f] = sizeOf(m.name); return { id: m.name.n + Math.round(m.q.x), at: m, w, h, f, l: m.name, rank: m.job ? 2 : m.name.big ? 1 : 0 }; }); TAGS.lay(names, marks, walls, W, H, slots, quick);
+    names = marks.filter(m => m.name).map(m => { const [w, h, f] = sizeOf(m.name); return { id: m.name.n + Math.round(m.q.x), at: m, w, h, f, l: m.name, rank: m.job ? 2 : +m.name.big || 0 }; }); TAGS.lay(names, marks, walls, W, H, slots, quick);
   }
   function drawMarks(g, d) {
     const line = (a, b, c, e) => { g.beginPath(); g.moveTo(a * d, b * d); g.lineTo(c * d, e * d); g.stroke(); }; g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1.5 * d;
