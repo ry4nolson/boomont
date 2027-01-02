@@ -383,7 +383,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `corky.js` the councilman, his posts, and where he stands
 - `sinkhole.js` the street caving in, who falls in, and the wrecker. it comes down after the title's up
 - `trailers.js` 18 wheelers, everything that gets towed, and the hitch. it comes down after the title's up
-- `fireworks.js` new year's eve: the illegal ones all over town, the show downtown at 8, the banner and its button, and effoff's flares. it goes by beaumont's clock and does nothing the rest of the year. `window.SHOW` says how long till it starts. `?fireworks` in the address plays it now. it comes down after the title's up. `node tools/fireworkscheck.js` tests it
+- `fireworks.js` new year's eve: the illegal ones all over town, the show downtown at 8, the banner and its button, and effoff's flares. it goes by beaumont's clock and does nothing the rest of the year. `window.SHOW` says how long till it starts. `?fireworks` in the address plays it now. it comes down after the title's up. `node tools/fireworkscheck.js` tests it swipe the banner away and it stays gone till next year (`SAVE.fwk`).
 - `posted.js` the cop who parks by the road and tells you fireworks are illegal while they go off behind him. `SPOTS` is where, `BITS` is what he says, `lean` is how he hangs out the window. `DAYS` is when, by beaumont's calendar: new year's eve and new year's day. put `"7/4"` on that list and he's back for the fourth, with his own fireworks. it comes down after the title's up. `node tools/postedcheck.js` tests it, half a minute
 - `ron.js` the mayor, his truck and his ribbons
 - `boards.js` the message boards over the interstate
