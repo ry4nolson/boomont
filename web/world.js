@@ -412,11 +412,14 @@ const WORLD = (() => {
   }
   // is there a road down there? don't stand a bridge leg in it
   function inRoad(x, y, top) { for (const s of query(x, y, x, y, "segs")) if (s.r.c <= 7 && Math.min(s.az, s.bz) < top - 1 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 1.4) ** 2) return true; return false; }
-  function box(x, y, z, w, h, l, a, mat, col = WHITE, top = mat) {
+  function box(x, y, z, w, h, l, a, mat, col = WHITE, top = mat, bottom = false) {
     const c = Math.cos(a), s = Math.sin(a), [tx, ty] = tw[mat], pt = (u, v) => [x + u * c - v * s, z + u * s + v * c], kit = mat === "kit", U = kit ? () => 0.125 : v => v, V = kit ? () => 0.875 : v => v;      // the kit's first square is plain paint
     const q = [pt(-w / 2, -l / 2), pt(w / 2, -l / 2), pt(w / 2, l / 2), pt(-w / 2, l / 2)], b = bucket(mat);
     for (let i = 0; i < 4; i++) { const A = q[i], B = q[(i + 1) % 4], n = [(A[0] + B[0]) / 2 - x, 0, (A[1] + B[1]) / 2 - z], len = Math.hypot(B[0] - A[0], B[1] - A[1]) / tx, d = Math.hypot(n[0], n[2]) || 1; n[0] /= d; n[2] /= d; b.quad([A[0], y, A[1], U(0), V(0)], [B[0], y, B[1], U(len), V(0)], [B[0], y + h, B[1], U(len), V(h / ty)], [A[0], y + h, A[1], U(0), V(h / ty)], n, col); }
-    solid(x, z, w / 2, l / 2, a, y, y + h); floor(q.flat(), y, y + h); const [ux, uy] = tw[top], T = q.map(v => [v[0], y + h, v[1], U(v[0] / ux), V(-v[1] / uy)]); bucket(top).quad(T[0], T[1], T[2], T[3], UP, col);
+    if (bottom) b.quad(...q.map(([x, z]) => [x, y, z, U(x / tx), V(-z / ty)]), [0, -1, 0], col);
+    solid(x, z, w / 2, l / 2, a, y, y + h); floor(q.flat(), y, y + h);
+    if (top === null) return;
+    const [ux, uy] = tw[top], T = q.map(v => [v[0], y + h, v[1], U(v[0] / ux), V(-v[1] / uy)]); bucket(top).quad(T[0], T[1], T[2], T[3], UP, col);
   }
   function disc(x, z, r, y, h, mat, col = WHITE, gx = 0, gz = 0) {
     const [w, t] = tw[mat], b = bucket(mat), N = 20;
