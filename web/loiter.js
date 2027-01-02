@@ -138,7 +138,7 @@ window.LOITER = (() => {
 
   { const q = snapToRoad(C.x, C.y, 220, 8); WORLD.landmarks.push({ n: NAME, x: C.x, y: C.y, gx: q.x, gy: q.y, k: 8, look: ["#b3140f", "#ffffff", "#16181c"], big: 1.5 }); }      // big, so the name's there when the map opens, and it gets its pick before the other big ones. ryan couldn't find it
   for (const c of WORLD.near(C.x, C.y, 1)) if (c.trees) { place(c); WORLD.mend(C.x, C.y); }      // that block was already up before this file got here
-  // a phone on its side can't fit one more name. these two are just dots there till you zoom in, those two made the most room, even on a slow phone that gives up early
-  for (const l of WORLD.landmarks) if (l.n === "marked casket" || l.n === "went broke high af school") Object.defineProperty(l, "late", { get: () => innerHeight < 500 ? 1 : 0 });
+  // a phone on its side can't fit one more name. these are just dots there till you zoom in. they made the most room, even on a slow phone that gives up early. the next big place that goes in has to bump something too
+  { const DOTS = ["marked casket", "went broke high af school", "johnson's deli"]; for (const l of WORLD.landmarks) if (DOTS.includes(l.n)) Object.defineProperty(l, "late", { get: () => innerHeight < 500 ? 1 : 0 }); }
   return { NAME, C, SLAB, SPOTS: SPOTS_, SIGN, at, place, raise, scare, inside, get here() { return here; } };
 })();
