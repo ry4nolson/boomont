@@ -1309,7 +1309,7 @@ an empty lot on the east side of 11th, and everybody people made is in it, loite
 - hit one, shoot, or drive at them and the ones close by run off down 11th. they're regular people on the sidewalk after that, and somebody's back in the spot in under a minute, once you're not looking.
 - only the closest 4 get the good body on a phone, 12 on a computer. everybody else gets the far away one (`p.rough`). 28 people is about 150,000 triangles behind the car, 84 is about 290,000.
 - anybody sitting gets measured against the seat the first time they sit (`measure`), because every body's a different size: butt and thighs on top, shins out in front, feet on the ground if they reach. a new seat only needs how high it is and where its front and back are.
-- the name's on the big map without zooming in. on a phone held sideways that took room from marked casket, went broke high af school and johnson's deli, so those three are just dots there till you zoom in. bottom of `loiter.js`.
+- the name's on the big map without zooming in. on a phone held sideways that took room from marked casket, went broke high af school, johnson's deli and butch llamas football center, so those four are just dots there till you zoom in. bottom of `loiter.js`.
 - the number on the big sign is how many are standing there right now.
 - all of it loads after the title, so it doesn't count against the download. on your own machine put `?guests` on the address or the lot's empty.
 
