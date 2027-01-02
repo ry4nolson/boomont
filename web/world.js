@@ -309,7 +309,7 @@ const WORLD = (() => {
     if (r.c >= 9) return rib(1, -1, Y.walk - 0.004, "concrete", WHITE);
     const ww = walkW(r), dirt = r.c === 8 || r.dirt;
     const real = ww && curbed(r) && flatSeg(s); if (real) walkway(s); else if (ww) rib(half + ww, -half - ww, Y.walk, "concrete", r.nice ? [1.16, 1.14, 1.08] : WHITE); if (r.nice && ww && !up) { if (!real) streets.walks(s, P, half); if (r.med) streets.median(s); }
-    if (r.back || r.dirt) rib(half + 0.3, -half - 0.3, Y.curb, "dirt", [0.62, 0.62, 0.5]); else if (r.c <= 7) rib(half + 0.26, -half - 0.26, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66]);
+    if (r.back || r.dirt) rib(half + 0.3, -half - 0.3, Y.curb, "dirt", [0.62, 0.62, 0.5]); else if (r.c <= 7) { const lip = half + (!ww && Math.max(za, zb) > BANK ? 0 : 0.26); rib(lip, -lip, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66]); }      // up high it stops at the wall, or it sticks out the other side
     const lanes = Math.max(1, Math.round((r.o ? r.w : r.w / 2) / 3.5)), lane = r.five ? r.w / 5 : r.o ? r.w / lanes : half / lanes, info = [half, made(r)]; if (r.c >= 2 && r.c <= 6 && r.c !== 5 && (real || !r.nice && !up)) kerb(s, Y.road + lift);
     const line_ = outline(r, i); if (!line_) return; const T = line_.T, mat = dirt ? "dirt" : "asphalt";
     { const [w, h] = tw[mat], q = (e, a) => { const g = k => [...P(k, a, Y.road + lift, w, h), a, r._d[i + k], ...info], u = T ? T[a > 0 ? 0 : 1][e] : e; if (u === e) return g(e); const A = g(0), B = g(1); return A.map((v, n) => lerp(v, B[n], u)); }, v = [q(0, half), q(0, -half), q(1, -half), q(1, half)];
@@ -375,6 +375,7 @@ const WORLD = (() => {
         b.quad(w(t0, hw - RAIL, up(t0)), w(t1, hw - RAIL, up(t1)), w(t1, hw - RAIL, 0.1), w(t0, hw - RAIL, 0.1), n.map(v => -v), C);
       }
     }
+    plug(s, hw, za, zb, P, b, C, hi);
     if (hi) {
       const q = (e, off) => { const v = P(e, off, -1.1, 3, 3); return v; };
       b.quad(q(0, hw), q(0, -hw), q(1, -hw), q(1, hw), [0, -1, 0], [0.5, 0.5, 0.5]);
@@ -383,6 +384,31 @@ const WORLD = (() => {
         for (const k of hw > 5 ? [-0.6, 0.6] : [0]) { const px = mx - dz / L * hw * k, pz = mz + dx / L * hw * k; if (!inRoad(px, pz, top) && !TRAINS.onLine(px, pz, 1)) box(px, 0, pz, 1.1, top, 1.1, Math.atan2(dx, -dz), "concrete", [0.8, 0.79, 0.76]); }
       }
     }
+  }
+  // the low part of a ramp is walls all the way down with nothing inside, and a bridge is a lid, a bottom and two sides. so wherever one of those stops, or there's no rail because somebody else's lanes are supposed to be there,
+  // it needs something across the hole or you can see right in from underneath. most of it ends up buried, and that's fine. tools/bellycheck.js looks for the ones this misses
+  function plug(s, hw, za, zb, P, b, C, hi) {
+    const { r, i } = s, dx = s.bx - s.ax, dz = s.by - s.ay, L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, low = y => hi ? y - 1.1 : -0.05;
+    // is it a ramp that's solid all the way down right there, at that height?
+    const ramp = (x, y, z) => query(x, y, x, y, "segs").some(q => !(q.r === r && q.i === i) && q.r.c <= 7 && Math.min(q.az, q.bz) <= 4.6 && segDist2(x, y, q.ax, q.ay, q.bx, q.by) < (q.r.w / 2 + walkW(q.r)) ** 2 && Math.abs(lerp(q.az, q.bz, segT(x, y, q.ax, q.ay, q.bx, q.by)) - z) < 1.5);
+    const wall = (p, q, n) => { const v = (a, y, u) => [a[0], y, a[2], u / 3, y / 3], l = Math.hypot(q[0] - p[0], q[2] - p[2]); b.quad(v(p, p[1], 0), v(q, q[1], l), v(q, low(q[1]), l), v(p, low(p[1]), 0), n, C); };
+    for (const e of [0, 1]) {
+      const z = e ? zb : za, d = e ? 1 : -1, last = e ? i === r.z.length - 2 : i === 0; if (z <= BANK) continue;      // two roads that meet at an angle leave a crack, so the end of a road always gets one
+      if (last || !hi && [-0.9, -0.45, 0, 0.45, 0.9].some(k => { const p = P(e, hw * k, 0, 1, 1); return !ramp(p[0] + ux * d * 0.6, p[2] + uz * d * 0.6, z); })) wall(P(e, hw, 0, 1, 1), P(e, -hw, 0, 1, 1), [ux * d, 0, uz * d]);
+    }
+    for (const k of [1, -1]) {
+      const A = P(0, hw * k, 0, 1, 1), B = P(1, hw * k, 0, 1, 1), at = t => A.map((v, m) => lerp(v, B[m], t)), n = [-uz * k, 0, ux * k]; let from = 0;
+      for (const [t0, t1] of [...railsOf(r, i, k), [1, 1]]) { if (t0 - from > 0.001) wall(at(from), at(t0), n); from = t1; }
+    }
+  }
+  // and a round end up in the air needs a bottom and an edge wherever it sticks out past the bridge it's on
+  function belly(x, z, rad, h, gx, gz) {
+    const segs = query(x - rad, z - rad, x + rad, z + rad, "segs").filter(s => s.r.c <= 7 && Math.abs(lerp(s.az, s.bz, segT(x, z, s.ax, s.ay, s.bx, s.by)) - h) < 1.5), N = 20, C = [0.86, 0.85, 0.82];
+    const on = (px, py) => segs.some(s => { const dx = s.bx - s.ax, dy = s.by - s.ay, L = Math.hypot(dx, dy) || 1, u = ((px - s.ax) * dx + (py - s.ay) * dy) / L; return u > -0.1 && u < L + 0.1 && Math.abs((px - s.ax) * dy - (py - s.ay) * dx) / L < s.r.w / 2 + walkW(s.r); });
+    high = h > 3; const b = bucket("concrete"), V = (t, q, y) => { const a = Math.cos(t) * q, c = Math.sin(t) * q; return [x + a, (y === null ? -0.05 : h + a * gx + c * gz + y), z + c, (x + a) / 3, -(z + c) / 3]; }, open = h > 4.6;
+    for (let i = 0; i < N; i++) { const a = i / N * TAU, c = (i + 1) / N * TAU, m = (a + c) / 2; if ([a, m, c].every(t => on(x + Math.cos(t) * rad, z + Math.sin(t) * rad))) continue;
+      const e = [V(a, rad, 0), V(c, rad, 0), V(c, rad, open ? -1.1 : null), V(a, rad, open ? -1.1 : null)].map((v, k) => [v[0], v[1], v[2], (k === 1 || k === 2 ? c : a) * rad / 3, v[1] / 3]); b.quad(...e, [Math.cos(m), 0, Math.sin(m)], C); if (open) b.tri(V(0, 0, -1.1), V(a, rad, -1.1), V(c, rad, -1.1), [0, -1, 0], [0.5, 0.5, 0.5]); }
+    high = false;
   }
   // is there a road down there? don't stand a bridge leg in it
   function inRoad(x, y, top) { for (const s of query(x, y, x, y, "segs")) if (s.r.c <= 7 && Math.min(s.az, s.bz) < top - 1 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 1.4) ** 2) return true; return false; }
@@ -893,6 +919,7 @@ const WORLD = (() => {
       const { x, z, h, ww, q, wide, rad, gx, gz, drawn } = roundEnd(r, k), lift = LIFT(r);
       const e_ = k ? k - 1 : 1, ex = r.p[2 * e_] - x, ez = r.p[2 * e_ + 1] - z, el = Math.hypot(ex, ez) || 1;
       if (h < 0.05 || !q || q.n < 2) { if (ww) disc(x, z, rad + ww, h, Y.walk, "concrete", WHITE, gx, gz); disc(x, z, rad + 0.26, h, Y.curb, "concrete", ww ? [1.25, 1.24, 1.2] : [0.72, 0.7, 0.66], gx, gz); }
+      if (h > BANK && r.c <= 7) belly(x, z, rad, h, gx, gz);
       if (!drawn) continue;
       { const mat = r.c === 8 || r.dirt ? "dirt" : "asphalt", [w, t] = tw[mat], ux = ex / el, uz = ez / el, rim = Array.from({ length: 20 }, (_, i) => { const a = Math.cos(i / 20 * TAU) * rad, c = Math.sin(i / 20 * TAU) * rad; return [x + a, Y.road + lift - 0.0012 + h + a * gx + c * gz, z + c, (x + a) / w, -(z + c) / t, c * ux - a * uz, a * ux + c * uz, 1000 + rad, made(r)]; });
         lay(r, null, k, [rim], mat, r.k ? toned(r.k, mat, r.c === 8 ? 1 : 0.8) : r.c <= 1 ? [1.28, 1.26, 1.22] : r.c === 7 ? [1.1, 1.08, 1.04] : WHITE); }
