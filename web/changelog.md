@@ -45,6 +45,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - two lumber yards on college dropout, EMPTY DEEZ and SUFFERLAKES, right across the street from each other, and they hate each other. nail guns, two by fours out of a bazooka, potato cannons. drive through it or get out, stand behind the lumber and pick a side.
 - you can get past the fence now and keep going. it doesn't help. go try it.
 - overpasses aren't hollow anymore. stand under a ramp and it's concrete, not sky.
+- seven overpasses had a gap in the rail you could drive right off of. there's a rail there now.
 - found the rest of what was freezing phones at the start. everybody's custom people were getting their hair done one at a time while you were trying to drive. they've got a salon for that now.
 - there's a big tree down across i-10 once you get past the fence. nobody's coming to move it.
 - houston's closed too, so's austin. everybody that moved there is stuck on the other side of that tree trying to come back.
