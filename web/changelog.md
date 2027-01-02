@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 2, 2027
 
+- the electrical box at colder and pearl clutcher moved to the northwest corner by the street signs.
 - way more trees. there's twice as many now, in yards, down the streets and all through the woods, because that's how it really looks around here.
 - clean getaway puts you in the car after you talk to the boss, like it was supposed to. and a mission can't get stuck waiting on somebody to finish talking anymore.
 
