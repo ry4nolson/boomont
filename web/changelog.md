@@ -51,6 +51,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - found the rest of what was freezing phones at the start. everybody's custom people were getting their hair done one at a time while you were trying to drive. they've got a salon for that now.
 - there's a big tree down across i-10 once you get past the fence. nobody's coming to move it.
 - houston's closed too, so's austin. everybody that moved there is stuck on the other side of that tree trying to come back.
+- the song on the radio stays on the screen now, name and band, the whole time it's playing. under the street name on a phone, over your speed on a computer.
 
 ## december 31, 2026
 
