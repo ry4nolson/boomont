@@ -35,8 +35,10 @@ const PARTS = (() => {
   };
 
   // ---------------------------------------------------------------- one pile for each part, close and far
-  function get(kind, n, hat, far, who = "") {
-    const hair = GROW.has(n); if (!hair) who = ""; const key = kind + n + who + (hat || "") + far; let m = made.get(key); if (m !== undefined) return m; let q = null; if (hair) q = GROW.grow(who, n, far, hat);
+  const id = (kind, n, hat, far, who = "") => kind + n + (GROW.has(n) ? who : "") + (hat || "") + far;
+  // q is one that's already grown, out of the salon (salon.js)
+  function get(kind, n, hat, far, who = "", q = null) {
+    const hair = GROW.has(n); const key = id(kind, n, hat, far, who); let m = made.get(key); if (m !== undefined) return m; if (q); else if (hair) q = GROW.grow(who, n, far, hat);
     else if (EYE[n]) q = cut(n, far); else { const s = shop(); BUILT[n](s); q = [s.done()]; }
     if (!q || !q[0].attributes.position.count) { if (q) made.set(key, null); return null; }
     const mat = patch(hair ? new THREE.MeshStandardMaterial({ map: q[1], roughness: 0.95, alphaTest: 0.2, alphaToCoverage: true, side: THREE.DoubleSide }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: kind === "eyes" ? 0.3 : 0.85, side: THREE.DoubleSide }), { part: hair ? 1 : 2 }), was = mat.onBeforeCompile;
@@ -55,7 +57,9 @@ const PARTS = (() => {
     if (l.face || p.chin) put(get("face", p.chin ? "chin" : LOOKS.FACE[l.face].n, 0, far, b.n), dye, one);
     if (hat && !lid) put(get("hat", LOOKS.HAT[l.hat].n, 0, far), LOOKS.CLOTH[l.hatc], k); if (l.eyes) put(get("eyes", LOOKS.EYES[l.eyes].n, 0, far), "#000000", old ? k : one); if (p.nose) put(get("eyes", p.nose, 0, far), "#000000", one);      // the ex says it's sugar
   }
-  // guests.js, before somebody comes to town. it makes one thing they're missing and says no, till there's nothing left to make
-  function ready(l) { if (l.race && !FACES.get(l)) { if (!FACES.lost(l)) return false; l = plain(l); } const b = LOOKS.wearing(l), n = made.size, far = [0, 1]; if (!FOLK.find(b.who || b.n)) return false; const s = l.hair && LOOKS.fits(l, "hair", l.hair) ? LOOKS.HAIR[l.hair].n : !l.hair && GROW.has(b.cut) ? b.cut : "", hat = LOOKS.can(l, "hat") && l.hat ? BRIM[LOOKS.HAT[l.hat].n] : 0; for (const f of far) { if (GROW.has(s)) get("hair", s, hat, f, b.n); if (made.size !== n) return false; if (l.face) get("face", LOOKS.FACE[l.face].n, 0, f, b.n); if (made.size !== n) return false; } return true; }
-  return { BUILT, wear, ready, clear, done: f => { for (const m of made.values()) if (m) f(m); }, get made() { return made; } };
+  // what somebody's missing, or nothing if their face isn't here yet. look is what they'll really have on, if it's never coming
+  function need(l) { if (l.race && !FACES.get(l)) { if (!FACES.lost(l)) return null; l = plain(l); } const b = LOOKS.wearing(l), q = []; if (!FOLK.find(b.who || b.n)) return null; const s = l.hair && LOOKS.fits(l, "hair", l.hair) ? LOOKS.HAIR[l.hair].n : !l.hair && GROW.has(b.cut) ? b.cut : "", hat = LOOKS.can(l, "hat") && l.hat ? BRIM[LOOKS.HAT[l.hat].n] : 0; for (const f of [0, 1]) { if (GROW.has(s)) q.push(["hair", s, hat, f, b.n]); if (l.face) q.push(["face", LOOKS.FACE[l.face].n, 0, f, b.n]); } return Object.assign(q.filter(a => !made.has(id(...a))), { look: l }); }
+  // it makes one thing they're missing and says no, till there's nothing left to make. the salon's the better way to ask (salon.js)
+  function ready(l) { const q = need(l); if (q && q.length) get(...q[0]); return !!q && !q.length; }
+  return { BUILT, wear, ready, need, get, clear, done: f => { for (const m of made.values()) if (m) f(m); }, get made() { return made; } };
 })();

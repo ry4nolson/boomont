@@ -205,6 +205,10 @@ const CROP = (() => {
   // people.js, for which pile somebody goes in. null is the body they came with
   function body(p, P) { const l = p.mk; if (!l || plain(l) || P.name !== l.who) return null; while (!ready(l)); return made.get(id(l)); }
   // the body it was cut out of is going away (people.js)
+  const need = l => plain(l) || made.has(id(l)) ? "" : id(l);
+  // one the salon made (salon.js), and the whole thing at once, for when you are the salon
+  function take(l, g) { const P = FOLK.find(l.who); if (!P || !P.m || made.has(id(l))) return; const m = FOLK.like(P, g); m.cutOf = P; made.set(id(l), m); jobs.delete(id(l)); }
+  function cut(P, top) { const j = sew(P, top); let q; while (!(q = j.next()).done); return q.value; }
   function drop(P) { for (const [k, m] of made) if (m.cutOf === P) { made.delete(k); FOLK.toss(m); } for (const k of jobs.keys()) if (k.startsWith(P.name)) jobs.delete(k); }
-  return { body, ready, drop };
+  return { body, ready, need, take, cut, drop };
 })();

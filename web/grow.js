@@ -7,8 +7,28 @@ const GROW = (() => {
   // mouth and chin, how far under the eyes. the rest are the same face at different sizes
   const FACE = { gym: [-0.066, -0.121], dad: [-0.064, -0.13], polo: [-0.066, -0.127], tank: [-0.069, -0.115], jeans: [-0.064, -0.117], skirt: [-0.071, -0.12] };
   // ---------------------------------------------------------------- the head it goes on
-  // the farthest thing out from o along d, in a pile of triangles. or the first one
-  function probe(T) { for (const t of T) t.push(Math.min(t[1], t[4], t[7]) - 1e-4, Math.max(t[1], t[4], t[7]) + 1e-4); return (o, d, first = 0) => { let far = first ? 9 : 0; const flat = d[1] === 0; for (const t of T) { if (flat && (o[1] < t[9] || o[1] > t[10])) continue; const e1 = [t[3] - t[0], t[4] - t[1], t[5] - t[2]], e2 = [t[6] - t[0], t[7] - t[1], t[8] - t[2]], px = d[1] * e2[2] - d[2] * e2[1], py = d[2] * e2[0] - d[0] * e2[2], pz = d[0] * e2[1] - d[1] * e2[0], D = e1[0] * px + e1[1] * py + e1[2] * pz; if (Math.abs(D) < 1e-10) continue; const a = o[0] - t[0], b = o[1] - t[1], c = o[2] - t[2], v = (a * px + b * py + c * pz) / D; if (v < -1e-3 || v > 1.001) continue; const qx = b * e1[2] - c * e1[1], qy = c * e1[0] - a * e1[2], qz = a * e1[1] - b * e1[0], w = (d[0] * qx + d[1] * qy + d[2] * qz) / D; if (w < -1e-3 || v + w > 1.001) continue; const at = (e2[0] * qx + e2[1] * qy + e2[2] * qz) / D; far = first ? at > 0.01 ? Math.min(far, at) : far : Math.max(far, at); } return far; }; }
+  // the farthest thing out from o along d, in a pile of triangles. or the first one.
+  // a head of hair asks this thousands of times and it used to go through every triangle every time. that was most of the freezing on phones while the people folks made got ready.
+  // so the triangles get boxed up, half and half till there's eight or less in a box, and it only opens the boxes the line goes through
+  function probe(T) {
+    const n = T.length, K = new Float64Array(n * 11), ids = Array.from(T, (_, i) => i), box = [], kids = [], LOW = (i, e) => Math.min(K[i * 11 + e], K[i * 11 + 3 + e], K[i * 11 + 6 + e]), TOP = (i, e) => Math.max(K[i * 11 + e], K[i * 11 + 3 + e], K[i * 11 + 6 + e]);
+    for (let i = 0; i < n; i++) { const t = T[i]; for (let e = 0; e < 9; e++) K[i * 11 + e] = t[e]; K[i * 11 + 9] = Math.min(t[1], t[4], t[7]) - 1e-4; K[i * 11 + 10] = Math.max(t[1], t[4], t[7]) + 1e-4; }
+    const order = [], pack = l => {
+      const me = kids.length, b = [9, 9, 9, -9, -9, -9]; kids.push(0, 0); for (const i of l) for (let e = 0; e < 3; e++) { b[e] = Math.min(b[e], LOW(i, e)); b[e + 3] = Math.max(b[e + 3], TOP(i, e)); } const w = [0, 1, 2].map(e => b[e + 3] - b[e]); for (let e = 0; e < 3; e++) box.push(b[e] - w[e] * 0.01 - 1e-4); for (let e = 0; e < 3; e++) box.push(b[e + 3] + w[e] * 0.01 + 1e-4);      // a little big, because the test below lets you miss by a hair
+      if (l.length <= 8) { kids[me] = -1 - order.length; kids[me + 1] = l.length; order.push(...l); return me / 2; } const e = w.indexOf(Math.max(...w)); l.sort((a, c) => LOW(a, e) + TOP(a, e) - LOW(c, e) - TOP(c, e)); const h = l.length >> 1, a = pack(l.slice(0, h)), c = pack(l.slice(h)); kids[me] = a; kids[me + 1] = c; return me / 2;
+    }; if (n) pack(ids); const B = Float64Array.from(box), N = Int32Array.from(kids), L = Int32Array.from(order), todo = new Int32Array(64);
+    return (o, d, first = 0) => {
+      let far = first ? 9 : 0, top = 0; if (!n) return far; const ox = o[0], oy = o[1], oz = o[2], dx = d[0], dy = d[1], dz = d[2], flat = dy === 0, O = [ox, oy, oz], D_ = [dx, dy, dz]; todo[top++] = 0;
+      while (top) {
+        const q = todo[--top]; let a0 = -1e-3, a1 = 1e9; for (let e = 0; e < 3; e++) { const lo = B[q * 6 + e] - O[e], hi = B[q * 6 + 3 + e] - O[e], k = D_[e]; if (Math.abs(k) < 1e-12) { if (lo > 0 || hi < 0) { a1 = -1; break; } } else { const u = lo / k, v = hi / k; a0 = Math.max(a0, Math.min(u, v)); a1 = Math.min(a1, Math.max(u, v)); } }
+        if (a1 < a0 || (first ? a0 > far : a1 < far)) continue; if (N[q * 2] >= 0) { todo[top++] = N[q * 2]; todo[top++] = N[q * 2 + 1]; continue; }
+        for (let i = -1 - N[q * 2], end = i + N[q * 2 + 1]; i < end; i++) {
+          const t = L[i] * 11; if (flat && (oy < K[t + 9] || oy > K[t + 10])) continue; const e1x = K[t + 3] - K[t], e1y = K[t + 4] - K[t + 1], e1z = K[t + 5] - K[t + 2], e2x = K[t + 6] - K[t], e2y = K[t + 7] - K[t + 1], e2z = K[t + 8] - K[t + 2], px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x, D = e1x * px + e1y * py + e1z * pz; if (Math.abs(D) < 1e-10) continue;
+          const a = ox - K[t], b = oy - K[t + 1], c = oz - K[t + 2], v = (a * px + b * py + c * pz) / D; if (v < -1e-3 || v > 1.001) continue; const qx = b * e1z - c * e1y, qy = c * e1x - a * e1z, qz = a * e1y - b * e1x, w = (dx * qx + dy * qy + dz * qz) / D; if (w < -1e-3 || v + w > 1.001) continue; const at = (e2x * qx + e2y * qy + e2z * qz) / D; far = first ? at > 0.01 ? Math.min(far, at) : far : Math.max(far, at);
+        }
+      } return far;
+    };
+  }
   function feel(n) {
     let h = heads.get(n); if (h) return h; const b = LOOKS.named(n), other = !!b.who, P = FOLK.find(b.who || n); LOOKS.sort(P); const A = P.m[0].geometry.attributes, X = P.m[0].geometry.index.array, p = A.position.array, u = A.uv.array, G = A.grp.array, I = A.skI.array, W = A.skW.array, [ey, ez, k] = b.head, own = !!P.dye && !other, s = own ? 1 : Array.isArray(k) ? k[1] : k, T = [];
     const arm = i => { let w = 0; for (let e = 0; e < 4; e++) if (I[i * 4 + e] > 6 && I[i * 4 + e] !== 11 && I[i * 4 + e] < 16) w += W[i * 4 + e]; return w > 90; }, ok = i => G[i] < 3 && p[i * 3 + 1] / Q > ey - 0.5 && !arm(i) && (own || other || G[i] || u[i * 2] < 0.719 * 65535 || u[i * 2 + 1] < 0.5 * 65535);
