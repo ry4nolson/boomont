@@ -19,16 +19,34 @@ window.LOITER = (() => {
     ring(25.4, 40.6, 0.95, 4, 0.2), ring(25.6, 27, 0.85, 3, 0.1), dance([-2.3, -1.9], [2.4, 0.2], [0.6, 2.4], [-0.5, 0.1]), lean(28, 31.7, 51.8), ring(15.2, 47.5, 0.9, 4, 0.3), [bag(0, 0.6), bag(1, -0.6)], ring(25.9, 49.6, 0.8, 3, 1.2), line(6, 9), ring(20.6, 38.4, 0.85, 4, 0.5), ring(17.4, 27.2, 0.8, 3, 0.9), ring(11.4, 34.8, 0.75, 3, 1.9),
   ], SPOTS_ = GROUPS.flatMap((g, k) => g.map(([u, v, a, how]) => ({ ...at(u, v), a, how, g: k, shut: 0 }))).slice(0, 100);
 
-  // ---------------------------------------------------------------- how they sit, and how they lean. H is how high the seat is
-  function sit(H, slouch, arms) {
-    return (p, a, setQ, aim, { P, h }) => {
-      const t = U.uT.value + a.seed * 40, k0 = P.J[1] / FOLK.data.hips, br = Math.sin(t * 1.4) * 0.01, look = p.eye ?? Math.sin(t * 0.23) * Math.sin(t * 0.61 + 1) * 0.6, e = a.seed; p.gaze = (p.gaze || 0) + (look - (p.gaze || 0)) * 0.06; h[0] = 0; h[1] = (H / 1.08 / (p.tall || 1) + 0.09 - P.J[1]) / k0; h[2] = -slouch * 0.5 / k0;
+  // ---------------------------------------------------------------- how they sit, and how they lean
+  // everybody's built different, so nobody gets a set height. their own legs and butt get measured against the seat, once: on top of it, shins out in front of it, feet on the ground if they reach.
+  // top is how high the seat is, front is how far out it goes, back is where the backrest starts. bones: 0 is hips, 16 and 20 are thighs, then shin, foot, toes
+  const LEGS = [0, 16, 17, 18, 19, 20, 21, 22, 23], SINK = 0.02;
+  function corners(m) {      // every other corner that's legs or butt, and what it hangs on
+    const g = m.geometry.attributes, p = g.position.array, I = g.skI.array, K = g.skW.array, l = []; for (let i = 0; i < p.length / 3; i += 2) { let k = 0; for (let e = 1; e < 4; e++) if (K[i * 4 + e] > K[i * 4 + k]) k = e; if (LEGS.includes(I[i * 4 + k])) l.push([p[i * 3] / 12000, p[i * 3 + 1] / 12000, p[i * 3 + 2] / 12000, I[i * 4 + k], ...[0, 1, 2, 3].flatMap(e => K[i * 4 + e] && LEGS.includes(I[i * 4 + e]) ? [I[i * 4 + e], K[i * 4 + e]] : [])]); } return l;
+  }
+  function measure(p, P, T, s, legs) {
+    const own = m => SHAPE.has(p.mk) ? SHAPE.body(P, m, p.mk) : m, all = [CROP.body(p, P) || P.m[0], P.m[1]].flatMap(m => corners(own(m))), K = p.fit || 1.08 * (p.tall || 1), J = P.J, par = FOLK.data.par, R = {}, f = { y: 0, z: 0, up: [0, 0] };
+    for (let n = 0; n < 8; n++) {
+      legs(f.up); for (const b of LEGS) { const i = b * 4, o = P.A, x = T[i], y = T[i + 1], z = T[i + 2], w = T[i + 3], X = o[i], Y = o[i + 1], Z = o[i + 2], V = o[i + 3], q = new THREE.Quaternion(x, y, z, w).multiply(new THREE.Quaternion(X, Y, Z, V)), e = new THREE.Matrix4().makeRotationFromQuaternion(q).elements, c = b ? R[par[b]](J[b * 3], J[b * 3 + 1], J[b * 3 + 2]) : [0, 0, 0]; R[b] = (u, v, d) => { u -= J[b * 3]; v -= J[b * 3 + 1]; d -= J[b * 3 + 2]; return [c[0] + e[0] * u + e[4] * v + e[8] * d, c[1] + e[1] * u + e[5] * v + e[9] * d, c[2] + e[2] * u + e[6] * v + e[10] * d]; }; }
+      const at_ = all.map(c => { let y = 0, z = 0, t = 0; for (let e = 4; e < c.length; e += 2) { const q = R[c[e]](c[0], c[1], c[2]), w = c[e + 1]; y += q[1] * w; z += q[2] * w; t += w; } return [y / t * K, z / t * K, c[3]]; });
+      for (let k = 0; k < 4; k++) { let y = 9, z = 9; for (const q of at_) if ((q[2] === 0 || q[2] === 16 || q[2] === 20) && q[1] + f.z < s.front && q[1] + f.z > -s.back) y = Math.min(y, q[0]); f.y = s.top - SINK - y; for (const q of at_) if (q[2] && q[0] + f.y < s.top - SINK - 0.01) z = Math.min(z, q[1]); f.z = Math.max(0, s.front + 0.01 - z); }
+      let off = 0; [16, 20].forEach((b, i) => { let y = 9; for (const q of at_) if (q[2] > b && q[2] < b + 4) y = Math.min(y, q[0]); y += f.y; f["foot" + i] = y; const was = f.up[i]; f.up[i] = clamp(was - y / 0.45, -0.3, 0.45); off = Math.max(off, Math.abs(was - f.up[i])); }); if (off < 0.02) break;
+    }
+    return f;
+  }
+  let sized = -1;
+  function sit(s, slouch, arms) {
+    return (p, a, setQ, aim, { T, P, h }) => {
+      const t = U.uT.value + a.seed * 40, k0 = P.J[1] / FOLK.data.hips, K = p.fit || 1.08 * (p.tall || 1), br = Math.sin(t * 1.4) * 0.01, look = p.eye ?? Math.sin(t * 0.23) * Math.sin(t * 0.61 + 1) * 0.6, e = a.seed; p.gaze = (p.gaze || 0) + (look - (p.gaze || 0)) * 0.06;
       for (const [b, x] of [[0, -slouch * 0.8], [1, -slouch], [2, -slouch + br], [3, -slouch * 0.5 + br], [4, 0.02], [5, slouch * 0.7]]) setQ(b, x, b === 5 ? Math.tan(-p.gaze / 2) : b === 4 ? Math.tan(-p.gaze / 5) : 0, 0, 1);
-      for (const [s, l, k] of [[6, 16, 1], [11, 20, -1]]) {
+      for (const [s, k] of [[6, 1], [11, -1]]) {
         const up = k * (e - 0.5) > 0; if (arms === 2) { aim(s + 1, k, 1, [0.25, -0.72, 0.62]); aim(s + 2, k, 1, [up ? -0.35 : -0.15, up ? 0.75 : 0.08, 1]); for (const q of [3, 4]) aim(s + q, k, 1, [-0.45, up ? 0.5 : -0.1, 0.9]); }
         else if (up && arms) { aim(s + 1, k, 1, [1, -0.3, -0.25]); aim(s + 2, k, 1, [1, 0.1, -0.1]); for (const q of [3, 4]) aim(s + q, k, 1, [0.9, -0.35, 0.1]); } else { aim(s + 1, k, 1, [0.38, -0.88, 0.1]); aim(s + 2, k, 1, [-0.12, -0.25, 1]); for (const q of [3, 4]) aim(s + q, k, 1, [-0.1, -0.5, 0.9]); }
-        const far = arms === 2 ? 0 : up ? 0.5 : 0.12; aim(l, k, 0, [0.14 + e * 0.1, far > 0.3 ? -0.05 : 0.03, 1]); aim(l + 1, k, 0, [0.03, -1, far]); for (const q of [2, 3]) setQ(l + q, far > 0.3 ? -0.2 : 0, k * 0.12, 0, 1);
       }
+      const legs = rise => [[16, 1], [20, -1]].forEach(([l, k], i) => { const far = arms === 2 ? 0 : k * (e - 0.5) > 0 ? 0.5 : 0.12; aim(l, k, 0, [0.14 + e * 0.1, rise[i], 1]); aim(l + 1, k, 0, [0.03, -1, far]); for (const q of [2, 3]) setQ(l + q, far > 0.3 ? -0.2 : 0, k * 0.12, 0, 1); });
+      let f = p.sits; if (!f || f.P !== P) { if (sized === U.uT.value) f = { y: s.top + 0.1, z: 0.05, up: [0, 0] }; else { sized = U.uT.value; f = p.sits = Object.assign(measure(p, P, T, s, legs), { P }); } } legs(f.up);      // one a frame, it's a few ms. they're far off when they show up, so a guess does till it's their turn h[0] = 0; h[1] = (f.y / K - P.J[1]) / k0; h[2] = (f.z / K - P.J[2]) / k0;
     };
   }
   // back on the wall, one foot up on it
@@ -36,7 +54,7 @@ window.LOITER = (() => {
     const t = U.uT.value + a.seed * 40, br = Math.sin(t * 1.4) * 0.01, up = a.seed > 0.5 ? 1 : -1; p.gaze = (p.gaze || 0) + ((p.eye ?? Math.sin(t * 0.2) * Math.sin(t * 0.5 + 1) * 0.7) - (p.gaze || 0)) * 0.06; h[0] = 0; h[1] = -0.022; h[2] = -0.02; for (const [b, x] of [[0, -0.05], [1, -0.03], [2, br], [3, 0.03 + br], [4, 0.05], [5, 0.08]]) setQ(b, x, b === 5 ? Math.tan(-p.gaze / 2) : b === 4 ? Math.tan(-p.gaze / 5) : 0, 0, 1);
     for (const [s, l, k] of [[6, 16, 1], [11, 20, -1]]) { aim(s + 1, k, 1, [0.3, -0.95, -0.12]); aim(s + 2, k, 1, [-0.12, -0.95, 0.42]); for (const q of [3, 4]) aim(s + q, k, 1, [-0.25, -0.95, 0.2]); if (k === up) { aim(l, k, 0, [0.06, -0.86, 0.52]); aim(l + 1, k, 0, [0, -0.62, -0.78]); for (const q of [2, 3]) setQ(l + q, 0.5, 0, 0, 1); } else { aim(l, k, 0, [0.03, -1, 0.17]); aim(l + 1, k, 0, [0, -1, 0.13]); for (const q of [2, 3]) setQ(l + q, 0, k * 0.1, 0, 1); } }
   }
-  const DO = { couch: sit(0.42, 0.13, 1), slump: sit(0.4, 0.24, 0), table: sit(0.46, -0.1, 2), lean: prop };
+  const SOFA = { top: 0.44, front: 0.42, back: 0.3 }, DO = { couch: sit(SOFA, 0.13, 1), slump: sit(SOFA, 0.24, 0), table: sit({ top: 0.465, front: 0.13, back: 0.16 }, -0.1, 2), lean: prop };
 
   // ---------------------------------------------------------------- the stuff. it all falls over
   const WT = [0.93, 0.92, 0.88], RED = [0.7, 0.04, 0.03], INK_ = [0.05, 0.05, 0.06], WOOD = [0.5, 0.35, 0.2], ST = [0.5, 0.52, 0.54], CMU = [0.6, 0.58, 0.54], BLUE = [0.07, 0.2, 0.5], dim = (c, k) => c.map(v => v * k);
@@ -118,6 +136,9 @@ window.LOITER = (() => {
     if ((puff -= dt) < 0) { puff = 0.35; if (up("grill")) R3.puff({ x: g.x - 0.3, y: g.y - 0.16, z: 1.4, vx: 0.3, vy: -0.2, vz: 0.8, life: 3, size: 0.2, grow: 0.5, r: 0.66, g: 0.66, b: 0.68, a: 0.15 }); }
   });
 
-  { const q = snapToRoad(C.x, C.y, 220, 8); WORLD.landmarks.push({ n: NAME, x: C.x, y: C.y, gx: q.x, gy: q.y, k: 8, look: ["#b3140f", "#ffffff", "#16181c"], late: 2 }); } for (const c of WORLD.near(C.x, C.y, 1)) if (c.trees) { place(c); WORLD.mend(C.x, C.y); }      // that block was already up before this file got here
+  { const q = snapToRoad(C.x, C.y, 220, 8); WORLD.landmarks.push({ n: NAME, x: C.x, y: C.y, gx: q.x, gy: q.y, k: 8, look: ["#b3140f", "#ffffff", "#16181c"], big: 1.5 }); }      // big, so the name's there when the map opens, and it gets its pick before the other big ones. ryan couldn't find it
+  for (const c of WORLD.near(C.x, C.y, 1)) if (c.trees) { place(c); WORLD.mend(C.x, C.y); }      // that block was already up before this file got here
+  // a phone on its side can't fit one more name. these are just dots there till you zoom in. they made the most room, even on a slow phone that gives up early. the next big place that goes in has to bump something too
+  { const DOTS = ["marked casket", "went broke high af school", "johnson's deli", "butch llamas football center"]; for (const l of WORLD.landmarks) if (DOTS.includes(l.n)) Object.defineProperty(l, "late", { get: () => innerHeight < 500 ? 1 : 0 }); }
   return { NAME, C, SLAB, SPOTS: SPOTS_, SIGN, at, place, raise, scare, inside, get here() { return here; } };
 })();
