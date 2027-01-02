@@ -17,7 +17,7 @@
   main { max-width: 720px; margin: 0 auto; padding: calc(22px + env(safe-area-inset-top)) 18px calc(48px + env(safe-area-inset-bottom)); }
   h1, h2 { font-weight: 800; font-style: italic; line-height: 1; margin: 0; } h1 { font-size: 40px; } h2 { font-size: 29px; margin: 38px 0 0; } p { margin: 0; } .dim { color: #b5ad9b; }
   ul { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 16px; } li { display: grid; gap: 12px; padding: 16px; background: #191a1e; border-radius: 6px; overflow-wrap: anywhere; } li b { font-size: 26px; line-height: 1.1; }
-  label { display: grid; gap: 4px; color: #b5ad9b; } :is(input, textarea) { width: 100%; min-height: 46px; padding: 6px 12px; border: 1px solid #55534d; border-radius: 4px; background: #0c0d10; color: #f6f0e2; font: inherit; font-size: 22px; } textarea { min-height: 120px; resize: vertical; } audio { width: 100%; } .nav { margin: 0 0 14px; }
+  label { display: grid; gap: 4px; color: #b5ad9b; } input { width: 100%; min-height: 46px; padding: 6px 12px; border: 1px solid #55534d; border-radius: 4px; background: #0c0d10; color: #f6f0e2; font: inherit; font-size: 22px; } audio { width: 100%; } .nav { margin: 0 0 14px; }
   a { color: #ffb03a; } .row { display: flex; flex-wrap: wrap; gap: 10px; } .row :is(button, a) { display: grid; place-items: center; min-height: 46px; padding: 2px 18px 4px; border: 1px solid #55534d; border-radius: 4px; background: none; color: #f6f0e2; font: inherit; text-decoration: none; cursor: pointer; } .row .yes { background: #ffb03a; border-color: #ffb03a; color: #0c0d10; } button:disabled { opacity: .5; } :focus-visible { outline: 3px solid #f6f0e2; outline-offset: 2px; }
   form { display: grid; gap: 14px; margin-top: 20px; } #said { min-height: 27px; margin-top: 10px; }
 </style>
@@ -45,25 +45,22 @@
   const KEY = "gtb-door", $ = id => document.getElementById(id), make = (tag, text, to) => { const e = document.createElement(tag); if (text) e.textContent = text; to.append(e); return e; }, tell = s => { $("said").textContent = s; }; let key = "", busy = false;
   try { const m = /^#door=([a-z0-9]{20,80})$/.exec(location.hash); if (m) { localStorage.setItem(KEY, m[1]); history.replaceState(null, "", location.pathname); } key = localStorage.getItem(KEY) || ""; } catch (e) {}
   async function ask(at = "", o = {}, to = "/song/mine") { const r = await fetch(to + at, { cache: "no-store", signal: AbortSignal.timeout(300000), ...o, headers: { "x-door": key, ...o.headers } }), q = await r.json().catch(() => ({})); if (!r.ok) throw Object.assign(new Error("songs " + r.status), { status: r.status, why: q.why }); return q; }
-  const WHY = { read: "can't read that file off of here. if it's in google drive or something, download it first, then pick it.", open: "this browser can't open that file. try an mp3 or a wav.", long: "that's over 15 minutes. got a shorter one?", say: "she can't say that. 400 letters, no < or >.", voice: "her voice isn't working right now. it might've run out for the day, it starts over at 6.", title: "that title won't work. 60 letters, no < or >.", by: "that band name won't work. 60 letters, no < or >.", full: "the free storage is full. take some off first." };
+  const WHY = { read: "can't read that file off of here. if it's in google drive or something, download it first, then pick it.", open: "this browser can't open that file. try an mp3 or a wav.", long: "that's over 15 minutes. got a shorter one?", title: "that title won't work. 60 letters, no < or >.", by: "that band name won't work. 60 letters, no < or >.", full: "the free storage is full. take some off first." };
   function draw(l) {
     $("n").textContent = `on the air (${l.length})`; $("live").textContent = "";
     for (const q of l) { const li = make("li", "", $("live")); make("b", q.title, li); make("p", q.by, li); const a = make("audio", "", li); a.controls = true; a.preload = "none"; a.src = `/song/play/${q.id}.mp3`; const r = make("div", "", li), x = make("button", "take it off", r); r.className = "row"; let sure = false;
-      talk(q, li);
+      talk(q, li).catch(e => console.warn(e));
       x.addEventListener("click", async () => { if (!sure) { sure = true; x.textContent = "for sure?"; return; } x.disabled = true; try { draw(await ask("/" + q.id, { method: "DELETE" })); tell(`took off "${q.title}".`); } catch (e) { console.warn(e); x.disabled = false; tell("didn't go through. try again."); } }); }
   }
-  // what darlene says before it. the stream's server makes the recording (radio/radio.js), and nobody hears it till he puts it on
-  const VOICE = new URLSearchParams(location.search).get("voice") || "", SAY = (/^(localhost|127\.)/.test(location.hostname) ? "http://127.0.0.1:8798" : "https://radio.boomont.com") + "/say?voice=" + encodeURIComponent(VOICE);
-  const plain = q => `88.1, the carport. this is ${q.title}, from ${q.by}.`, air = (q, b, say) => ask("/" + q.id, { method: "POST", body: b, headers: { "x-song": encodeURIComponent(JSON.stringify({ say })) } }, "/song/talk");
-  async function read(s) { const v = await fetch(SAY, { method: "POST", body: s, headers: { "x-door": key }, signal: AbortSignal.timeout(60000) }); if (!v.ok) throw Object.assign(new Error("say"), { status: v.status, why: (await v.json().catch(() => ({}))).why }); return press(await v.blob()); }
-  function talk(q, li) {
-    const l = make("label", "what darlene says first", li), t = make("textarea", "", l), a = make("audio", "", li), r = make("div", "", li), mk = make("button", "hear it", r), up = make("button", "put her on", r), off = make("button", "take her off", r); let b = null, did = "";
-    t.maxLength = 400; t.value = q.say || plain(q); a.controls = true; a.preload = "none"; a.hidden = !q.talk; if (q.talk) a.src = `/song/talk/${q.id}.mp3?${q.talk}`; r.className = "row"; up.className = "yes"; up.hidden = true; off.hidden = !q.talk;
-    const go = (b, f) => b.addEventListener("click", async () => { if (busy) return; busy = b.disabled = true; try { await f(); } catch (x) { console.warn(x); tell(WHY[x.why] || `didn't go through. try again. (${x.status || x.message || "no reason"})`); } busy = b.disabled = false; });
-    t.addEventListener("input", () => { up.hidden = !b || t.value.trim() !== did; });
-    go(mk, async () => { const s = t.value.trim(); tell("she's reading it"); b = await read(s); did = s; a.src = URL.createObjectURL(b); a.hidden = false; up.hidden = t.value.trim() !== did; tell("give it a listen. if it's good, put her on."); a.play().catch(() => {}); });
-    go(up, async () => { draw(await air(q, b, did)); tell(`she's on before "${q.title}". give it a minute.`); });
-    go(off, async () => { const l = await ask("/" + q.id, { method: "DELETE" }, "/song/talk"); draw(l); tell(`she won't say anything before "${q.title}".`); });
+  // what darlene says before it. her recordings come with the game (voices/darlene, README "the station"), and one goes next to the song in the bucket when she's put on. "new" is for any song she hasn't got one for
+  const LINES = fetch("/voices/darlene/lines.json", { cache: "no-cache" }).then(r => r.json()), hers = (q, L) => ({ say: L[q.id] || L.new, src: `/voices/darlene/${L[q.id] ? q.id : "new"}.mp3` });
+  async function air(q) { const h = hers(q, await LINES), r = await fetch(h.src, { cache: "no-cache" }); if (!r.ok) throw new Error("recording " + r.status); return ask("/" + q.id, { method: "POST", body: await r.blob(), headers: { "x-song": encodeURIComponent(JSON.stringify({ say: h.say })) } }, "/song/talk"); }
+  async function talk(q, li) {
+    const t = make("p", "", li), a = make("audio", "", li), r = make("div", "", li), up = make("button", "put her on", r), off = make("button", "take her off", r), h = hers(q, await LINES), on = q.say === h.say;
+    t.textContent = q.talk && !on ? `darlene says: "${q.say}" there's a new one: "${h.say}"` : `darlene ${q.talk ? "says" : "could say"}: "${h.say}"`; a.controls = true; a.preload = "none"; a.src = q.talk && on ? `/song/talk/${q.id}.mp3?${q.talk}` : h.src; r.className = "row"; up.className = "yes"; up.hidden = q.talk && on; off.hidden = !q.talk;
+    const go = (b, f) => b.addEventListener("click", async () => { if (busy) return; busy = b.disabled = true; try { await f(); } catch (x) { console.warn(x); tell(`didn't go through. try again. (${x.status || x.message || "no reason"})`); } busy = b.disabled = false; });
+    go(up, async () => { draw(await air(q)); tell(`she's on before "${q.title}". give it a minute.`); });
+    go(off, async () => { draw(await ask("/" + q.id, { method: "DELETE" }, "/song/talk")); tell(`she won't say anything before "${q.title}".`); });
   }
   // a whole song unpacked is 100 mb or so, so one at a time
   async function press(file) {
@@ -75,7 +72,7 @@
     e.preventDefault(); if (busy) return; busy = true; const b = $("add").querySelector("button"), o = { title: $("title").value.trim(), by: $("by").value.trim() }; b.disabled = true;
     try { tell("opening it"); const m = await press($("file").files[0]); tell("sending it"); const l = await ask("", { method: "POST", body: m, headers: { "x-song": encodeURIComponent(JSON.stringify(o)) } }), q = l[0]; draw(l); $("add").reset(); let she = "";
       // every new one gets a plain hello from darlene, so he doesn't have to remember. if that doesn't work the song's on anyway
-      try { tell("it's on. getting darlene to say hello"); const s = plain(q); draw(await air(q, await read(s), s)); } catch (x) { console.warn(x); she = " darlene couldn't do her part, try \"hear it\" under it later."; }
+      try { draw(await air(q)); } catch (x) { console.warn(x); she = " darlene couldn't do her part, hit \"put her on\" under it."; }
       tell(`"${o.title}" is on the radio. it can take a minute to show up in the game.${she}`); } catch (x) { console.warn(x); tell(WHY[x.why] || `didn't go through. try again. (${x.status || x.message || "no reason"})`); } busy = false; b.disabled = false;
   });
   ask().then(l => { draw(l); $("all").hidden = false; tell(""); }).catch(e => { console.warn(e); tell(e.status === 403 ? "this page is ryan's. if that's you, open the link with your key in this browser once, then come back." : "can't get through right now. try again in a minute."); });
