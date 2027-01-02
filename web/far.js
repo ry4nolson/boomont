@@ -8,8 +8,8 @@ const FAR = (() => {
   const uF = { uBuilt: { value: null }, uGrid: { value: new THREE.Vector4() }, uSky: { value: new THREE.Color() }, uGnd: { value: new THREE.Color() }, uEye: { value: new THREE.Vector2() }, uLeaf: { value: null }, uPxH: { value: 500 }, uSeeL: { value: 1 } };
   let made = null, scene = null, grid = null, ver = -1, ring = null, townM = null, treesM = null, lampsM = null, size = null; const lamps = [];
   // the same haze as everything in patch(), but it never closes all the way, so a tower on the horizon stays a faint shape
-  const HAZE = "vec3 haze(vec3 c, vec3 w) { float d = length(w.xz - uCam.xz), fg = min(1. - exp(-pow(d / uFogD, 2.2)), .93); vec3 vd = normalize(w - uCam); return mix(c, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg); }";
-  const LIT = "vec3 shade(vec3 a, vec3 n) { return a * .318 * (uSunL * max(0., dot(n, uSunD)) + mix(uGnd, uSky, n.y * .5 + .5)); }", HEAD = "precision highp float; uniform vec3 uCam, uFog, uSunL, uSunD, uSky, uGnd; uniform float uFogD, uNight, uT; uniform sampler2D uNoise;\n" + HAZE + LIT;
+  const HAZE = "vec3 haze(vec3 c, vec3 w) { float d = length(w.xz - uCam.xz), fg = min(1. - exp(-pow(d / uFogD, 2.2)), .93 + .07 * uWild); vec3 vd = normalize(w - uCam); return mix(c, uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1, fg); }";
+  const LIT = "vec3 shade(vec3 a, vec3 n) { return a * .318 * (uSunL * max(0., dot(n, uSunD)) + mix(uGnd, uSky, n.y * .5 + .5)); }", HEAD = "precision highp float; uniform vec3 uCam, uFog, uSunL, uSunD, uSky, uGnd; uniform float uFogD, uNight, uT, uWild; uniform sampler2D uNoise;\n" + HAZE + LIT;
   const mat = (vs, fs, o = {}) => new THREE.ShaderMaterial(Object.assign({ vertexShader: vs, fragmentShader: fs, uniforms: { ...U, ...uF } }, o));
   const tile = (tiles, x, y) => { const k = Math.floor(x / BIG) + "," + Math.floor(y / BIG); let t = tiles.get(k); if (!t) tiles.set(k, t = { p: [], n: [], c: [], h: [], ix: [], x: Math.floor(x / BIG) * BIG, y: Math.floor(y / BIG) * BIG }); return t; };
   const rnd = s => { const v = Math.sin(s * 12.9898) * 43758.5453; return v - Math.floor(v); };
@@ -85,7 +85,7 @@ void main() { vec4 t = texture2D(uLeaf, q); float b = fract(52.9829189 * fract(d
     ring = new THREE.Mesh(g, mat("attribute float row; uniform vec3 uCam; varying vec2 q; varying float k; varying vec3 vW; void main() { k = row; q = vec2(atan(position.z, position.x), position.y); vec3 p = vec3(uCam.x + position.x * 2250., position.y * 44. - 1., uCam.z + position.z * 2250.); vW = p; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }", `${HEAD}
 varying vec2 q; varying float k; varying vec3 vW;
 void main() { vec2 a = normalize(vW.xz - uCam.xz) * (3.1 + k * 1.7); float big = texture2D(uNoise, a * .11 + k * .3).r, mid = texture2D(uNoise, a * .9 + k * .7).g, s = texture2D(uNoise, a * 4.7).r; float h = .2 + .5 * big + .26 * mid + .22 * (s - .5), y = q.y / (k > .5 ? .8 : 1.); if (y > h) discard;
-  vec3 c = shade(vec3(.05, .075, .032) * (.7 + .6 * s), normalize(vec3(-a.x, 1.2, -a.y))); gl_FragColor = vec4(mix(c, uFog, mix((k > .5 ? .5 : .68) + .16 * (1. - y / h), .97, smoothstep(14., 40., uCam.y))), 1.); }`, { side: THREE.DoubleSide })); ring.frustumCulled = false; ring.matrixAutoUpdate = false; scene.add(ring); made.push(ring);
+  vec3 c = shade(vec3(.05, .075, .032) * (.7 + .6 * s), normalize(vec3(-a.x, 1.2, -a.y))); gl_FragColor = vec4(mix(c, uFog, mix(mix((k > .5 ? .5 : .68) + .16 * (1. - y / h), .97, smoothstep(14., 40., uCam.y)), 1., uWild)), 1.); }`, { side: THREE.DoubleSide })); ring.frustumCulled = false; ring.matrixAutoUpdate = false; scene.add(ring); made.push(ring);
   }
 
   // ---------------------------------------------------------------- lights
@@ -96,9 +96,9 @@ void main() { vec2 a = normalize(vW.xz - uCam.xz) * (3.1 + k * 1.7); float big =
     if (!map.id) for (const l of REFINERY.lights) add(...l, 0);
     for (const b of map.buildings) if (b.h > 38 && !b.unit) add(b.cx, b.cy, b.h + 16, 1.5, 0.06, 0.03, 0.6, 1 + rnd(b.cx), 0);
     const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3)); g.setAttribute("c", new THREE.Float32BufferAttribute(c, 3)); g.setAttribute("s", new THREE.Float32BufferAttribute(s, 3));
-    lampsM ||= mat(`attribute vec3 c, s; uniform vec2 uEye; uniform vec3 uCam; uniform float uPxH, uT, uNight, uFogD; varying vec3 vC;
+    lampsM ||= mat(`attribute vec3 c, s; uniform vec2 uEye; uniform vec3 uCam; uniform float uPxH, uT, uNight, uFogD, uWild; varying vec3 vC;
 void main() { vec4 v = viewMatrix * vec4(position, 1.); float d = max(1., length(v.xyz)), px = s.x * 1.1 * uPxH / d, m = 2.4 * uPxH / 540.; gl_Position = projectionMatrix * v; gl_PointSize = clamp(px, m, 90.); float on = s.y > .5 ? smoothstep(.2, .7, sin(uT * 2.6 + s.y * 40.)) : 1.;
-  vC = c * uNight * on * (px < m ? max(.3, pow(px / m, .55)) : 1.) * mix(1., .25, 1. - exp(-pow(d / (uFogD * 2.2), 2.))) * (s.z > .5 ? smoothstep(${LAMP}., ${LAMP + 40}., length(position.xz - uEye)) : 1.); if (max(vC.r, vC.g) < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
+  vC = c * uNight * on * (1. - uWild) * (px < m ? max(.3, pow(px / m, .55)) : 1.) * mix(1., .25, 1. - exp(-pow(d / (uFogD * 2.2), 2.))) * (s.z > .5 ? smoothstep(${LAMP}., ${LAMP + 40}., length(position.xz - uEye)) : 1.); if (max(vC.r, vC.g) < .01) gl_Position = vec4(2., 2., 2., 1.); }`,
       "varying vec3 vC; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; float a = 1. - d; gl_FragColor = vec4(vC * (2.3 * smoothstep(.45, .1, d) + .2 * a * a), 1.); }", { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }); const q = new THREE.Points(g, lampsM); q.frustumCulled = false; q.layers.enable(4); q.renderOrder = 8; q.matrixAutoUpdate = false; q.visible = false; scene.add(q); lamps.push(q); own.push(q);
   }
 
