@@ -35,14 +35,15 @@ const LOCALART = (() => {
       if (k === "box") { const b = all().map(b => [Math.hypot(b.x - x, b.y - y), b]).sort((a, b) => a[0] - b[0])[0]; if (!b || b[0] > 45) return; Object.assign(s, { on: "signalbox", x: b[1].x, y: b[1].y, nx: b[1].nx, ny: b[1].ny, tall: 1 }); }
       if (k === "mural") { const w = side(x, y); if (!w) return console.warn("no wall for " + id); Object.assign(s, w, { tall: w.h / 2 }); } spots.push(s); });
   }
-  // the rear wall at sound check belongs to the low shed
-  function side(x, y) { for (const b of query(x - 2, y - 2, x + 2, y + 2, "buildings")) { const p = b.p, n = p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = p[2 * j] - p[2 * i], dy = p[2 * j + 1] - p[2 * i + 1], L = Math.hypot(dx, dy); if (Math.hypot(p[2 * i] + dx / 2 - x, p[2 * i + 1] + dy / 2 - y) < 0.7) return { nx: dy / L, ny: -dx / L, l: L, h: b.lm === "sound check" && dx > 0 && L < 20 ? 3.7 : b.h }; } } return null; }
+  // the jelly rooms has two. the shed out back is low. the front's only the black part under the white stripe, and the picture fills it, door and all
+  const JELLY = { front: { h: 4.45, out: 0.17, edge: 0.1 }, back: { h: 3.7 } };
+  function side(x, y) { for (const b of query(x - 2, y - 2, x + 2, y + 2, "buildings")) { const p = b.p, n = p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = p[2 * j] - p[2 * i], dy = p[2 * j + 1] - p[2 * i + 1], L = Math.hypot(dx, dy); if (Math.hypot(p[2 * i] + dx / 2 - x, p[2 * i + 1] + dy / 2 - y) < 0.7) return { nx: dy / L, ny: -dx / L, l: L, h: b.h, ...(b.lm === "boomont jelly rooms" && L < 20 ? JELLY[dx > 0 ? "back" : "front"] : 0) }; } } return null; }
 
   // ---------------------------------------------------------------- one picture, stuck to one thing
   function shape(s) {
     const P = [], N = [], T = [], z = s.on === "signalbox" ? groundAt(s.x, s.y, 0).z : 0, flat = (nx, ny, d, w, y0, h, u0 = 0, u1 = 1) => { const V = (e, v, u) => [nx * d + ny * e * w / 2, y0 + v * h, ny * d - nx * e * w / 2, u, v]; for (const q of [V(-1, 0, u0), V(1, 0, u1), V(1, 1, u1), V(-1, 0, u0), V(1, 1, u1), V(-1, 1, u0)]) { P.push(q[0], q[1], q[2]); T.push(q[3], q[4]); N.push(nx, 0, ny); } };
     if (s.k === "board") flat(s.nx, s.ny, 0.335, 12, 8.5, 6);
-    if (s.k === "mural") { const r = Math.max(0.3, Math.min(4, s.q.w / s.q.h)), h = Math.min(s.h - 1.5, (s.l - 1.4) / r); flat(s.nx, s.ny, 0.045, h * r, 0.9 + (s.h - 1.5 - h) / 2, h); }
+    if (s.k === "mural") { const r = Math.max(0.3, Math.min(4, s.q.w / s.q.h)), e = s.edge || 0.75, h = Math.min(s.h - e * 2, (s.l - 1.4) / r); flat(s.nx, s.ny, s.out || 0.045, h * r, (s.edge || 0.9) + (s.h - e * 2 - h) / 2, h); }
     if (s.k === "box") { const y = z + PAD + 0.085, m = D * 0.9 / BW / 2; for (const e of [1, -1]) { flat(s.nx * e, s.ny * e, D / 2 + 0.012, BW, y, BT - 0.035); flat(-s.ny * e, s.nx * e, W / 2 + 0.012, D * 0.94, y, BT - 0.035, 0.5 - m, 0.5 + m); } }      // all the way around. the skinny sides get the middle of it
     const g = new THREE.BufferGeometry(), put = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); put("position", P, 3); put("normal", N, 3); put("uv", T, 2); put("color", P.map(() => 1), 3); g.computeBoundingSphere(); return g;
   }

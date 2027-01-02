@@ -6,8 +6,9 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- everybody in the missions talks out loud now. the boss, the hoa, the thing in the green costume, all of them. you too.
 - the carport's real internet radio now. any radio app can play it, radio.boomont.com/carport.mp3, and the one in your car is that same stream.
-- sound check, the old practice hall downtown, got its brick front and fire escape back.
+- boomont jelly rooms, the old practice hall downtown, got its brick front and fire escape back.
 - found a big piece of what was freezing up phones for the first 15 seconds. it was one little hill by the plaza. it's fixed.
 - the carport 88.1 is a real station now. listen at boomont.com/carport, no game needed. everybody hears the same song at the same time, and so does your car.
 - the bands at the tornado and on crockpot street play real songs now, from real local bands. same ones that are on the carport. go at night.
@@ -34,6 +35,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - drove around breaking stuff so you don't have to. the game tells you what to do now when somebody's mad at you, when you're down in a sinkhole and when your trailer comes off. the ex's yes or no shows up with the question. the mayor posts about the fireworks when there's fireworks.
 - try to get in from the roof of a car that's going too fast and it says so now. it used to just ignore you.
 - two lumber yards on college dropout, EMPTY DEEZ and SUFFERLAKES, right across the street from each other, and they hate each other. nail guns, two by fours out of a bazooka, potato cannons. drive through it or get out, stand behind the lumber and pick a side.
+- you can get past the fence now and keep going. it doesn't help. go try it.
 
 ## december 31, 2026
 

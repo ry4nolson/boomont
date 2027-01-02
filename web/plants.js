@@ -61,14 +61,14 @@ const PLANTS = (() => {
   // ---------------------------------------------------------------- drawing it
   // leaves stack up, so a pixel here has to be cheap. it gets one picture and one look at the shadows. clouds, haze, street lights and
   // what the sun does on the way through all get worked out at the corners
-  const VERT = `uniform vec3 uCam, uFocus, uSunD, uSunL, uFog, uLMc; uniform float uT, uWind, uFadeR, uNear, uDet, uFogD, uCloud, uPhOn; uniform sampler2D uFar, uLM, uNoise; uniform vec4 uFarB;
+  const VERT = `uniform vec2 uRoam; uniform vec3 uCam, uFocus, uSunD, uSunL, uFog, uLMc; uniform float uT, uWind, uFadeR, uNear, uDet, uFogD, uCloud, uPhOn; uniform sampler2D uFar, uLM, uNoise; uniform vec4 uFarB;
 varying vec3 vTone, vGlow, vHaze; varying vec2 vUv2; varying vec2 vAir; varying float vKind, vGone;
 // clears a path between the camera and the car. on a raised road the trees start down in the ditch, so anything behind you goes from bumper height up. also anything about to be all over the lens when you're down behind the car
 float inway(vec3 p) { float n = uNear > 0. ? smoothstep(uNear * .45, uNear, length(p - uCam)) : 1.; vec3 D = uFocus - uCam; float t = clamp(dot(p - uCam, D) / dot(D, D), 0., 1.); if (p.y < uFocus.y + (t < .95 ? .6 : 2.3)) return n; float r = uFadeR * (.35 + .65 * t); return n * smoothstep(r * .45, r, length(p - uCam - D * t)); }
 // everything the light does that doesn't need a pixel. w is where, n is which way it faces
 void lightUp(vec3 w, vec3 n, float thin) {
   vec3 vd = w - uCam; float d = length(vd.xz); vd = normalize(vd); vAir.x = 1. - exp(-pow(d / uFogD, 2.2)); vHaze = uFog + uSunL * vec3(1., .86, .66) * pow(max(dot(vd, uSunD), 0.), 7.) * .1;
-  vAir.y = 1. - uCloud * smoothstep(.44, .62, textureLod(uNoise, w.xz / 900. + uT * vec2(.0035, .0016), 0.).r);
+  vAir.y = 1. - uCloud * smoothstep(.44, .62, textureLod(uNoise, (w.xz + uRoam) / 900. + uT * vec2(.0035, .0016), 0.).r);
   vGlow = vec3(0.); vec2 q = (w.xz + n.xz * .9 - uLMc.xy) / (2. * uLMc.z) + .5; if (min(q.x, q.y) > 0. && max(q.x, q.y) < 1.) { vec3 L = textureLod(uLM, q, 0.).rgb * exp(-max(0., w.y - uFocus.y - 1.5) * .4); vGlow = L * vLamp.x / (1. + max(L.r, max(L.g, L.b)) * vLamp.y); }
   vGlow += thin * uSunL * vec3(1.05, 1.15, .55) * (.02 + .24 * pow(max(dot(vd, uSunD), 0.), 3.) + .02 * max(0., dot(n, uSunD)));      // leaves light up when the sun's behind them
 }`;
@@ -86,9 +86,9 @@ void lightUp(vec3 w, vec3 n, float thin) {
   }
   function material() {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }); m.alphaToCoverage = true; m.customProgramCacheKey = () => "plants";
-    return dress(m, { uPic: { value: pics.leaves }, uBark: { value: pics.bark } }, "attribute float leaf; attribute vec4 cnr; attribute vec3 tip, iCol;", `
-mat3 im = mat3(instanceMatrix); float sc = length(im[0]); vec3 at = instanceMatrix[3].xyz; float rnd = fract(at.x * .137 + at.z * .211), gone = 1.; vKind = leaf; vUv2 = uv;
-{ vec2 gp = at.xz; float gust = uWind * (.35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.)), ph = uT * .9 + gp.x * .3 + gp.y * .2, k = min(transformed.y * transformed.y, 40.) * .001 * gust;      // a gust only changes how far things move. put it in the speed and the leaves buzz, worse the longer the game's open
+    return dress(m, { uPic: { value: pics.leaves }, uBark: { value: pics.bark } }, "uniform float uWild; attribute float leaf; attribute vec4 cnr; attribute vec3 tip, iCol;", `
+mat3 im = mat3(instanceMatrix); float sc = length(im[0]); vec3 at = instanceMatrix[3].xyz; vec2 gp = at.xz + uRoam; float rnd = fract(gp.x * .137 + gp.y * .211), gone = 1.; vKind = leaf; vUv2 = uv;
+{ float gust = uWind * (.35 + 2.6 * pow(max(0., .5 + .5 * sin(gp.x * .031 + gp.y * .017 - uT * .55) * sin(gp.y * .023 - gp.x * .011 - uT * .31)), 2.)), ph = uT * .9 + gp.x * .3 + gp.y * .2, k = min(transformed.y * transformed.y, 40.) * .001 * gust;      // a gust only changes how far things move. put it in the speed and the leaves buzz, worse the longer the game's open
   transformed.xz += vec2(k * .5 + sin(ph) * k, cos(ph * .8) * k);
   if (leaf > 1.5) transformed += sin(uT * 1.9 + position.zxy * 3. + ph) * (.008 + .012 * gust); }
 vec3 w = (instanceMatrix * vec4(transformed, 1.)).xyz, wn = normalize(im * normal);
@@ -98,7 +98,7 @@ if (cnr.w > .5) {                                // a bunch of leaves. turn it t
   transformed += (R * cnr.x + Up * cnr.y) * im / sc * s; w += (R * cnr.x + Up * cnr.y) * s * sc; vSkip = 1.1 * sc; }
 else if (leaf < 1.5) gone = inway(w); else vSkip = .5;
 vGone = gone; float ao = fract(leaf); vec3 tint = iCol;
-vec2 fq = (at.xz - uFarB.xy) / uFarB.zw; if (uPhOn > .5 && min(fq.x, fq.y) > 0. && max(fq.x, fq.y) < 1.) tint = mix(tint, vec3(.2, .27, .1) * clamp(textureLod(uFar, fq, 0.).rgb / vec3(.1, .13, .07), .45, 1.9), .55);
+vec2 fq = (at.xz - uFarB.xy) / uFarB.zw; if (uPhOn > .5 && min(fq.x, fq.y) > 0. && max(fq.x, fq.y) < 1.) tint = mix(tint, vec3(.2, .27, .1) * clamp(textureLod(uFar, fq, 0.).rgb / vec3(.1, .13, .07), .45, 1.9), .55 * (1. - uWild));
 if (leaf > 1.5) { tint = mix(tint, tint * vec3(1.5, 1.05, .6), step(.86, rnd) * .5 * fract(rnd * 7.3 + ao * 3.1)); vTone = tint * (.14 + .54 * ao * ao) * mix(vec3(.9, .95, .85), vec3(1.12, 1.04, .95), fract(rnd * 5.1 + ao * 7.7)); }
 else vTone = mix(vec3(.3, .25, .2), vec3(.36, .33, .29), rnd) * leaf;
 lightUp(w, wn, leaf > 1.5 ? ao : 0.); if (leaf < 1.5) vGlow *= .5;`, `

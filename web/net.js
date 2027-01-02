@@ -70,7 +70,7 @@ const NET = (() => {
   }
   // this is somebody else's phone talking, so nothing in it gets believed until it's been checked
   function where(d) {
-    const f = all.get(d.getUint8(0)); if (!f || f.v_ !== V) return; const o = 1, kind = d.getUint8(o), t = now(), sent = d.getUint32(o + 2) / 1000, x = d.getFloat32(o + 6), y = d.getFloat32(o + 10), z = d.getFloat32(o + 14), a = d.getFloat32(o + 18); if (![x, y, z, a].every(Number.isFinite) || Math.abs(x) > 5e4 || Math.abs(y) > 5e4 || Math.abs(z) > 200) return;
+    const f = all.get(d.getUint8(0)); if (!f || f.v_ !== V) return; const o = 1, kind = d.getUint8(o), t = now(), sent = d.getUint32(o + 2) / 1000, [x, y] = window.ROAM ? ROAM.seen(f, d.getFloat32(o + 6), d.getFloat32(o + 10)) : [d.getFloat32(o + 6), d.getFloat32(o + 10)], z = d.getFloat32(o + 14), a = d.getFloat32(o + 18); if (![x, y, z, a].every(Number.isFinite) || Math.abs(x) > 5e4 || Math.abs(y) > 5e4 || Math.abs(z) > 200) return;
     // their clock isn't ours. the fastest message we've seen says how far apart they are, and anything slower than that was just late
     const gap = t / 1000 - sent; f.off = f.off === null || gap < f.off || gap > f.off + 3 ? gap : f.off + 0.0004; f.seen = t; const trip = Math.min(0.4, d.getUint8(o + 1) / 1000 + rtt / 2), s = { at: sent + f.off - trip, x, y, z, a, vx: d.getInt16(o + 22) / 200, vy: d.getInt16(o + 24) / 200, av: 0, vz: 0 };
     let e; if (kind === 3) {

@@ -57,13 +57,13 @@ window.BORDER = (() => {
   }
 
   // ---------------------------------------------------------------- the end of i-10
-  function board(f, n, w, y0, h, rows, B, k) {      // rows are [words, how tall, ink, what's behind it]. it's thick, and there's nothing on the back
+  function board(f, n, w, y0, h, rows, B, k) {      // rows are [words, how tall, ink, what's behind it]. it's thick
     B(0, n, y0, w, h, 0.3, WHITE); B(0, n - 0.02, y0 - 0.15, w + 0.3, h + 0.3, 0.24, INK); const all = rows.reduce((s, r) => s + r[1], 0); let y = y0 + h; for (const [t, tall, ink, back] of rows) { const H = h * tall / all; if (back) B(0, n + 0.02, y - H, w - 0.3, H, 0.3, back); word(k, f, t, 0, y - H / 2, n + (back ? 0.2 : 0.18), w * 0.92, H * 0.68, ink, 0.55); y -= H; }
   }
   function gate({ g }, { loose, box, bucket }) {
     const f = g.f, B = blocks(f, box), k = bucket("kit"), { limb } = CROWBAR.shaper(k, f.at, f.u, f.n), A = Math.atan2(f.u[1], f.u[0]), P = (u, h, n, s = 0.125, t = 0.875) => { const q = f.at(u, n); return [q.x, h, q.y, s, t]; }, N = [f.n[0], 0, f.n[1]], fall = (kind, u, n, hw, hl, ht, draw, o) => { const q = f.at(u, n); loose(kind, q.x, q.y, A, hw, hl, ht, draw, o); };
     // the road keeps going for a ways. you don't
-    { const b = bucket("concrete"), E = HALF - 1; for (let n = 24; n > -120; n -= 8) { const c = TAR.map(v => v * (0.94 + (n * 7 & 7) * 0.015)); b.quad(P(-E, 0.05, n, -E / 11, n / 11), P(E, 0.05, n, E / 11, n / 11), P(E, 0.05, n - 7.9, E / 11, (n - 7.9) / 11), P(-E, 0.05, n - 7.9, -E / 11, (n - 7.9) / 11), UP, c); }
+    { const b = bucket("concrete"), E = HALF - 1; for (let n = 24; n > -112; n -= 8) { const c = TAR.map(v => v * (0.94 + (n * 7 & 7) * 0.015)); b.quad(P(-E, 0.05, n, -E / 11, n / 11), P(E, 0.05, n, E / 11, n / 11), P(E, 0.05, n - 7.9, E / 11, (n - 7.9) / 11), P(-E, 0.05, n - 7.9, -E / 11, (n - 7.9) / 11), UP, c); }
       // painted on the ground for anybody looking straight down
       const s = 22 / LETTERING.wide(g.who), q = Math.sign(f.u[1] * f.n[0] - f.u[0] * f.n[1]), lay = (t, n, s) => LETTERING.write(k, t, (x, y) => { const p = f.at(-x * s * q, n - y * s); return [p.x, 0.09, p.y]; }, UP, WHITE, 0.6); lay(g.who, -14, s); lay("CLOSED", -14 - s * 3 - 7, 22 / LETTERING.wide("CLOSED")); }
     // two big gates, chained, and a bar across for good luck
@@ -75,7 +75,8 @@ window.BORDER = (() => {
     }, { keep: 0.7, hard: 8, col: POST, away: (x, y) => { broke(f); return [x, y]; } });
     // the sign, up over all of it
     fall("qsign", 0, -5, HALF + 1, 0.5, 17.5, () => { for (const u of [-HALF - 0.5, HALF + 0.5]) for (const n of [-5.9, -5.1]) limb([u, 0, n], [u, 16.4, n], 0.22, 0.2, TIN, 7); for (const u of [-HALF - 0.5, HALF + 0.5]) for (let h = 0.6; h < 15; h += 1.6) limb([u, h, -5.9], [u, h + 1.6, -5.1], 0.07, 0.07, TIN, 4); for (const u of [-10, 0, 10]) for (const h of [6.8, 17]) limb([u, h, -5], [u, h, -2.4], 0.05, 0.05, TIN, 4); for (const h of [7.6, 15.6]) limb([-HALF - 0.5, h, -5.5], [HALF + 0.5, h, -5.5], 0.16, 0.16, TIN, 6);
-      board(f, -4.7, 30, 7, 9.8, [[g.who + " IS", 2.4, INK], ["CLOSED", 3.7, WHITE, RED], ["DUE TO ACTIVE QUARANTINE", 1.7, INK], [g.more, 1.1, INK, YELLOW]], B, k); }, { keep: 0.3, hard: 12, col: WHITE, legs: [-1, 1].map(e => [e * (HALF + 0.5), 0, 0.3, 0.6]) });
+      board(f, -4.7, 30, 7, 9.8, [[g.who + " IS", 2.4, INK], ["CLOSED", 3.7, WHITE, RED], ["DUE TO ACTIVE QUARANTINE", 1.7, INK], [g.more, 1.1, INK, YELLOW]], B, k);
+      const back = frame(f.x, f.y, f.u.map(v => -v), f.n.map(v => -v)); for (const [t, y, tall, ink] of [["BOOMONT IS", 14.6, 1.9, INK], ["OPEN", 11.7, 3.1, [0.03, 0.3, 0.1]], ["SORRY", 8.4, 1.2, INK]]) word(k, back, t, 0, y, 4.9, 27, tall, ink, 0.55); }, { keep: 0.3, hard: 12, col: WHITE, legs: [-1, 1].map(e => [e * (HALF + 0.5), 0, 0.3, 0.6]) });
     // concrete walls in front of it, not lined up very good
     for (let i = 0; i < 7; i++) { const u = (i - 3) * 3.9, n = 7.5 + (i * 5 % 3) * 0.35, w = 1.75; fall("qwall", u, n, w, 0.32, 1, () => { B(u, n, 0, w * 2, 0.28, 0.64, CRETE); B(u, n, 0.28, w * 2, 0.72, 0.3, CRETE); for (let j = 0; j < 4; j++) B(u - 1.3 + j * 0.87, n, 0.42, 0.42, 0.4, 0.33, j % 2 ? WHITE : RED); }, { keep: 0.55, hard: 7, col: CRETE }); }
     // where the paperwork gets done
@@ -89,7 +90,7 @@ window.BORDER = (() => {
     loose("bigsign", f.x, f.y, Math.atan2(f.u[1], f.u[0]), 3.6, 0.15, 6.6, () => { const B = blocks(f, box), k = bucket("kit"); for (const u of [-2.4, 2.4]) B(u, -0.25, 0, 0.25, 6.4, 0.25, TIN); B(0, 0, 2.6, 8, 3.9, 0.12, YELLOW); B(0, -0.02, 2.45, 8.25, 4.2, 0.1, INK); word(k, f, g.who, 0, 5.6, 0.09, 7.2, 1.05, INK, 0.55); word(k, f, "CLOSED AHEAD", 0, 4.4, 0.09, 7.2, 0.85, RED, 0.6); word(k, f, back > 400 ? "YOU CAN STILL TURN AROUND" : "TOLD YOU", 0, 3.3, 0.09, 7.2, 0.62, INK); }, { keep: 0.65, hard: 4, col: YELLOW, legs: [[-2.4, 0, 0.15, 0.15], [2.4, 0, 0.15, 0.15]] });
   }
   const DRAW = { panel, tower, gate, ahead };
-  function raise(c, tools) { for (const o of by.get(c.i + "," + c.j) || []) DRAW[o.k](o, tools); }
+  function raise(c, tools) { for (const o of by.get(c.i + "," + c.j) || []) DRAW[o.k](o, tools); window.ROAM?.raise(c, tools); }
 
   // ---------------------------------------------------------------- what grows there. nobody lets trees get close to a fence like that, and the end of the road's all cleared off
   const off = (x, y, r = 9) => { for (let i = 0; i < EDGE.length; i++) { const [a, b] = EDGE[i], [d, e] = EDGE[(i + 1) % EDGE.length]; if (segDist2(x, y, a, b, d, e) < r * r) return true; } for (const g of GATES) { const dx = x - g.x, dy = y - g.y, u = dx * g.u[0] + dy * g.u[1], n = dx * g.n[0] + dy * g.n[1]; if (Math.abs(u) < 46 && n > -8 && n < 80 || Math.abs(u) < HALF + 3 && n > -124 && n < 20) return true; } return false; };
@@ -103,6 +104,7 @@ window.BORDER = (() => {
   const S = GAME.S, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), REACH = 230, quiet = () => DEMO.on || STRESS.on || S.state !== "play" || S.dead || S.busted || MISSIONS.cur;
   const HI = ["\"turn around, please.\"", "\"nobody gets out. i've been trying.\"", "\"they didn't tell us what it's for either.\"", "\"it was supposed to be two weeks.\"", "\"you got any tacos on you?\"", "\"i'm from nebraska. is it always like this?\"", "\"sir. ma'am. truck. that's far enough.\"", "\"we're not keeping you in. we're keeping you here.\""],
     EXIT = { HOUSTON: ["\"houston's closed. try dallas. that's closed too.\"", "\"if it helps, you'd still be in katy.\""], LOUISIANA: ["\"louisiana's closed. no, we can't get you a daiquiri.\"", "\"lake charles will be there when we're done. probably.\""] }, BUST = ["\"HEY. that fence was brand new.\"", "\"uh. sarge? they just drove through it.\"", "\"that's coming out of somebody's check.\"", "\"you can't... okay. you can.\""], OUT = ["you got out. it's just more trees.", "you're outside. nobody's ever made it this far, mostly because there's nothing here."], DOWN = ["\"i was up there.\"", "\"that's the third one this month.\""];
+  const BACK = ["\"uh. sarge? they broke back in.\"", "\"who breaks INTO boomont?\"", "\"we would've opened it.\""];      // that's not a crime. nobody's ever thought to make it one
   let think = 0, n = Math.floor(Math.random() * 99), hush = 0, told = -1e9, clock = 0, gone = 0; const say = l => { if (!quiet() && !POPS.few() && HUD.chat(l[n % l.length], 3.6) !== false) { n++; hush = 14; return true; } return false; };
   function hire(t) {
     const r = k => Math.floor(Math.random() * k), mk = LOOKS.read(LOOKS.code({ ...LOOKS.read(LOOKS.START), body: 3, build: 2 + r(2), skin: r(10), hair: 0, dye: r(3), eyes: r(3) ? 0 : 3, face: r(4) ? 0 : 3, hat: 2, hatc: 8, shirt: 17, pants: 17, top: 0 }));
@@ -110,7 +112,7 @@ window.BORDER = (() => {
   }
   const drop = t => { const i = people.indexOf(t.who); if (i >= 0) people.splice(i, 1); t.who = null; };
   // somebody ran into the fence. it only counts if it was you
-  function broke(f) { if (D(f, car) > 14 || quiet()) return; if (clock - told < 45) return; told = clock; hush = 0; if (towers.some(t => !t.down && D(t, f) < 260)) { say(BUST); GAME.crime(1.1); } }
+  function broke(f) { if (D(f, car) > 14 || quiet()) return; if (clock - told < 45) return; told = clock; hush = 0; if (gone || window.ROAM?.deep) { say(BACK); return; } if (towers.some(t => !t.down && D(t, f) < 260)) { say(BUST); GAME.crime(1.1); } }
   function fell(t) { t.down = 1; if (t.who && !t.who.down) t.who.fall = 0.01; if (D(t, car) < 14 && !quiet()) { hush = 0; say(DOWN); GAME.crime(1.1); } }
   hooks.step.push(dt => {
     clock += dt; hush -= dt; for (const t of towers) {
@@ -119,7 +121,7 @@ window.BORDER = (() => {
     }
     if ((think -= dt) > 0) return; think = 0.4; if (DEMO.on || STRESS.on) return; let near = null, best = 42;
     for (const t of towers) { const d = D(t, car); if (t.who && !people.includes(t.who)) t.who = null; if (t.who) { if (d > REACH + 50) { drop(t); t.off = 0; } } else if (d < REACH && !t.off && !t.down) { t.who = hire(t); people.push(t.who); } if (t.who && t.who.down) t.off = 1; if (d < best && t.who && !t.who.down && !t.down) { best = d; near = t; } }
-    if (near && hush <= 0 && !S.stars) say(near.gate && n % 2 ? EXIT[near.gate.who] : HI); const out = !inside(car.x, car.y) && off(car.x, car.y, 25) === false; if (out && !gone) { hush = 0; gone = say(OUT) ? 1 : 0; } else if (!out && inside(car.x, car.y)) gone = 0;
+    if (near && hush <= 0 && !S.stars && !gone) say(near.gate && n % 2 ? EXIT[near.gate.who] : HI); const out = !inside(car.x, car.y) && off(car.x, car.y, 25) === false; if (out && !gone) { hush = 0; gone = say(OUT) ? 1 : 0; } else if (!out && inside(car.x, car.y)) gone = 0;
   });
   // after dark they shine a light around. it finds you, eventually
   hooks.frame.push((dt, night) => { if (night < 0.05) return; for (const t of towers) { if (t.down || D(t, car) > REACH) continue; const d = D(t, car), a = clock * 0.35 + t.id * 1.7, mark = d < 38 ? { x: car.x, y: car.y } : t.at(Math.sin(a) * 26, 17 + Math.cos(a * 1.3) * 9), q = t.at(1.35, 2.1), k = night; t.spot = t.spot || mark; const s = Math.min(1, dt * 1.6); t.spot = { x: lerp(t.spot.x, mark.x, s), y: lerp(t.spot.y, mark.y, s) }; R3.light(t.spot.x, t.spot.y, 9, 2.2 * k, 2.2 * k, 2 * k); R3.glow(q.x, q.y, FLOOR + 1.45, 1.5, 2.6 * k, 2.6 * k, 2.3 * k); } });
@@ -129,5 +131,7 @@ window.BORDER = (() => {
   for (const g of GATES) { const q = snapToRoad(g.pin[0], g.pin[1], 220, 8); WORLD.landmarks.push({ n: g.name, x: g.pin[0], y: g.pin[1], gx: q.x, gy: q.y, k: 8, look: ["#c22f26", "#ffffff", "#ffd23f"], late: 1 }); }
   // any of these blocks that were already up before this file got here
   for (const k of busy) { const [i, j] = k.split(",").map(Number), x = i * CH + 1, y = j * CH + 1; for (const c of WORLD.near(x, y, 1)) if (c.trees) place(c); WORLD.mend(x, y); }
-  return { EDGE, GATES, AHEAD, towers, raise, place, trace, inside, by, off };
+  return { EDGE, GATES, AHEAD, towers, raise, place, trace, inside, by, off, word, blocks, HALF, tell(l) { hush = 0; return say(l); } };
 })();
+// what's past the fence. it needs all of this, so it goes second
+{ const e = document.createElement("script"); e.src = "roam.js"; document.head.append(e); }
