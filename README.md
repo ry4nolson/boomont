@@ -1027,6 +1027,20 @@ carrying the gator is `cradle` in people.js. it measures whoever's got it, puts 
 
 guns are `web/guns.js`, hung on the right hand's bone. `p.gun` is which one ("pistol", "smg", "shotgun") or 0. the crew's hands are all different sizes, so `GRIP` says where the grip goes for each of them. add somebody to the crew and check theirs from both sides, or it ends up inside the hand like ryan's did. `wield` in people.js puts both hands on it: `HOLD` is where the grip goes from the shoulder and where the other hand grabs. it points at the ground till somebody aims.
 
+## what people on the sidewalk say
+
+ryan: "the overwhelming sentiment of the town is god i can't wait to get out of boomont". so walk up to somebody, or roll up slow, and they'll tell you. it's all in `web/gripes.js`, and it comes down after the title.
+
+- ten voices, and which one somebody gets goes by which body they've got (`VOICE`, and `PAINTED` for the same body with a different paint job). a new body in the crowd needs a line in there or they don't talk.
+- one person at a time, then nobody for 22 to 45 seconds. nobody says it twice. some lines are only for rain, night, or a hot afternoon. run into somebody and there's a couple for that, unless you've got a gun out.
+- they're quiet on a job, with cops on you, and while monica or anybody else is talking. out in the other towns nobody says boomont.
+- the sound comes from where they are and moves with them (`place`). it's under the radio on purpose.
+- the recordings are `web/voices/town/<voice>-<line>.mp3`, counted from 0. h1 and h2 are the ones for running into them. change a line and it needs a new recording. put new ones on the end, or every number after it is wrong.
+- it's the regular crowd. people with names, family, corky and ron aren't in it.
+- characters people made say their own lines out loud too (`read`). those are `web/voices/folks/`, named by a hash of who it is and what the line says, and `list.json` says which ones exist. one with no recording just gets the words on screen, same as before. who reads for who is in `tools/voices/folks.json`, and `node tools/voices/jobs.js` prints every line that still needs recording. if ryan changes a line on his page, the old recording quits matching, so it's never the wrong words.
+
+`node tools/gripecheck.js` checks every recording and when they talk, about 20 seconds.
+
 ## making yourself
 
 ![make yourself](plans/make.jpg)
