@@ -35,7 +35,7 @@ const LOCALART = (() => {
       if (k === "box") { const b = all().map(b => [Math.hypot(b.x - x, b.y - y), b]).sort((a, b) => a[0] - b[0])[0]; if (!b || b[0] > 45) return; Object.assign(s, { on: "signalbox", x: b[1].x, y: b[1].y, nx: b[1].nx, ny: b[1].ny, tall: 1 }); }
       if (k === "mural") { const w = side(x, y); if (!w) return console.warn("no wall for " + id); Object.assign(s, w, { tall: w.h / 2 }); } spots.push(s); });
   }
-  // the jelly rooms has two. the shed out back is low. the front's only the black part under the white stripe, and the picture fills it edge to edge, door and all. whatever doesn't fit gets cut off even on both sides
+  // the jelly rooms has two. the shed out back is low. the front's only the black part under the brick, and the picture fills it edge to edge, door and all. whatever doesn't fit gets cut off even on both sides
   const JELLY = { front: { h: 4.45, out: 0.17, fill: 1 }, back: { h: 3.7 } };
   function side(x, y) { for (const b of query(x - 2, y - 2, x + 2, y + 2, "buildings")) { const p = b.p, n = p.length / 2; for (let i = 0; i < n; i++) { const j = (i + 1) % n, dx = p[2 * j] - p[2 * i], dy = p[2 * j + 1] - p[2 * i + 1], L = Math.hypot(dx, dy); if (Math.hypot(p[2 * i] + dx / 2 - x, p[2 * i + 1] + dy / 2 - y) < 0.7) return { nx: dy / L, ny: -dx / L, l: L, h: b.h, ...(b.lm === "boomont jelly rooms" && L < 20 ? JELLY[dx > 0 ? "back" : "front"] : 0) }; } } return null; }
 
