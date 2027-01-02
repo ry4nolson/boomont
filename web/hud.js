@@ -116,6 +116,7 @@ const HUD = (() => {
     if (exit && exit.e.gore) { const g = exit.e.gore, x = X(g.x - Math.sin(g.a) * 16), y = Y(g.y + Math.cos(g.a) * 16), t = "409" + exit.id; ctx.save(); ctx.translate(x, y); ctx.rotate(-rot); ctx.font = `800 ${19 * d}px "Barlow Condensed", sans-serif`; const w = ctx.measureText(t).width + 9 * d; ctx.fillStyle = "#fff"; ctx.fillRect(-2 * d, -13 * d, w + 3 * d, 26 * d); ctx.fillStyle = "#0b6b3a"; ctx.fillRect(-0.5 * d, -11.5 * d, w, 23 * d); ctx.fillStyle = "#fff"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.fillText(t, 4 * d, 1 * d); ctx.restore(); }
     for (const [x, y, c, ch, only] of icons()) put(x, y, c, ch, 7, only); const fl = Math.floor(performance.now() / 260) % 2; if (GAME.S.stars) for (const c of cars) if (c.cop && !c.dead) put(c.x, c.y, fl ? "#ff4a4a" : "#4a7dff", "", 4, 1); if (GAME.S.stars) for (const p of people) if (p.cop && !p.down) put(p.x, p.y, "#7da2ff", "", 2.6, 1);
     ctx.rotate(car.a); ctx.fillStyle = "#fff"; ctx.strokeStyle = "#000"; ctx.lineWidth = 2 * d; ctx.beginPath(); ctx.moveTo(0, -8 * d); ctx.lineTo(6 * d, 7 * d); ctx.lineTo(0, 4 * d); ctx.lineTo(-6 * d, 7 * d); ctx.closePath(); ctx.stroke(); ctx.fill();
+    window.ROAM?.blind(ctx, w, h, d);
     if (GAME.S.stars) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineWidth = 6 * d; ctx.strokeStyle = GAME.S.unseen > 1 ? "rgba(255,255,255,.35)" : fl ? "rgba(255,60,50,.8)" : "rgba(70,110,255,.8)"; ctx.strokeRect(0, 0, w, h); }
   }
   const view = { s: 1, x: 0, y: 0 };

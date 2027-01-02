@@ -61,6 +61,8 @@ people on the sidewalk and the characters people made (`web/voices/town/` and `w
 
 everybody in boudin & backroads (`web/voices/boudin/`): elevenlabs library voices, made on magica.com on a paid plan. same deal as the radio, never a copy of anybody, and mit doesn't cover them.
 
+everybody else in the missions (`web/voices/jobs/`): elevenlabs library voices, made on magica.com on a paid plan. same deal.
+
 the singing on the open mic (`web/voices/carolyn-sings-*.mp3`): that's carolyn, really singing amazing grace, recorded for this game. it's hers, mit doesn't cover it, and don't use it anywhere else or to copy her voice.
 
 ## the sounds

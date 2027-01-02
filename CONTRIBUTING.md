@@ -45,6 +45,7 @@ run these on your own machine before you send it. github's copy is only there to
 | the cows, or the pen at NotOK | `node tools/cowcheck.js` | no line says BAD |
 | the shack | `node tools/shackcheck.js` | no line says BAD |
 | the fence, or anything new out by the edge | `node tools/bordercheck.js` | no line says BAD |
+| anything that remembers where stuff near you is, or paints the ground | `node tools/roamcheck.js` | no line says BAD |
 | stores, builds.js | `node tools/frontcheck.js` | under 1 in 20 show a big road a blank wall |
 | the big map, tags.js, a new landmark | `node tools/mapcheck.js` | no line says BAD |
 | the ad at the end, beard.js | `node tools/beardcheck.js` | no line says BAD |

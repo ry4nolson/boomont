@@ -1,0 +1,15 @@
+{
+  // the carport's stream, https://radio.boomont.com/carport.mp3. it's its own worker, apart from the game, because every update restarts a worker and that would cut everybody off.
+  // cloudflare only builds this one when something in here or server/songs.js changes. README "the station"
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "boomont-radio",
+  "main": "radio.js",
+  "compatibility_date": "2026-12-17",
+  "routes": [{ "pattern": "radio.boomont.com", "custom_domain": true }],
+  "workers_dev": false,
+  "durable_objects": { "bindings": [{ "name": "TOWER", "class_name": "Tower" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tower"] }],
+  "r2_buckets": [{ "binding": "SONGS", "bucket_name": "boomont-songs" }],
+  // darlene's voice. wrangler dev wants a cloudflare login for this one, so run it with --local
+  "ai": { "binding": "AI" }
+}

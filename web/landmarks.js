@@ -18,7 +18,7 @@ const LANDMARKS = T => {
 
   return {
     // the old dance hall. six bays along the street, then a low shed out back
-    "sound check"(b, S) {
+    "boomont jelly rooms"(b, S) {
       const F = S.Es.find(e => e.l < 20 && e.ny > 0), street = S.Es[(F.i + 1) % 4], yard = S.Es[(F.i + 3) % 4];
       const w = F.l, c = w / 2, len = 36.6, h = 9.4, brick = [0.89, 1.24, 1.25], chalk = [1.33, 1.36, 1.42], iron = [0.1, 0.11, 0.12], stone = [0.68, 0.56, 0.42];
       const hall = [...at(F, 0, 0), ...at(F, w, 0), ...at(F, w, -len), ...at(F, 0, -len)];
@@ -46,12 +46,13 @@ const LANDMARKS = T => {
         }
         kit(E, c - 0.72, c + 0.72, 11.36, 12.86, 0.18, CELL.vent, iron);
         bump(E, c - 2.2, c + 2.2, 10.6, 11.32, 0.14, 0.2, stone);
+        if (E === F) { const [x, z] = at(E, c, 0.215); HOMES.write({ quad: (p, q, r, t) => bucket("kit").quad([...p, ...plain], [...q, ...plain], [...r, ...plain], [...t, ...plain], [E.nx, 0, E.ny], iron) }, "jelly rooms", [x, 10.96, z], [-E.ux, 0, -E.uy], [0, 1, 0], 0.075); }
       }
       bump(F, 0, w, 8.56, 8.8, 0.15, 0.25, brick, "brick");
       post(F, c, 0.2, 5.2, 8.8, 0.44, brick, "brick");
       [0.17, 0.35, 0.65, 0.83].forEach((u, i) => board(F, w * u, 6, 0.5, 0.16, i % 2 ? [0.52, 0.32, 0.19] : chalk));
       bump(F, 0, w, 0, 4.45, 0, 0.12, [0.032, 0.032, 0.035]);
-      bump(F, 0, w, 4.45, 5.2, 0, 0.13, chalk);
+      bump(F, 0, w, 4.45, 5.2, 0, 0.15, brick, "brick");
       kit(F, c - 0.55, c + 0.55, 0, 2.34, 0.15, CELL.steel, iron);
       post(F, 0.3, 0.57, 0, 10.4, 0.14, chalk);
       bump(street, 0, len, 5.2, h, -0.08, 0.09, brick, "brick");

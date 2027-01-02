@@ -38,8 +38,8 @@ const TOWNS = (() => {
   // wait means come back next frame. asking again right away used up all its patience in one go
   function work(ms) { const t = performance.now(); while (job) { const j = job; try { const r = j.g.next(); if (r.done) { job = null; j.ok(); } else if (r.value === "wait" && !hurry) break; } catch (e) { job = null; j.no(e); } if (performance.now() - t > ms) break; } }
   hooks.frame.push(() => {      // a few milliseconds a frame, more if you're about to run out of road
-    if (job) return work(hurry ? 200 : far(job.w, car.x, car.y) < 900 ? 12 : 3); const now = performance.now(); if (now < lookT) return; lookT = now + 500;
-    for (const w of all) { const d = Math.min(far(w, car.x, car.y), far(w, camX, camY)); if (d < FIT.come) { if (!here.has(w.id) && !w.busy && now > w.wait) load1(w); } else if (d > FIT.go && here.has(w.id) && !hurry) leave(w); }
+    if (job) return work(hurry ? 200 : far(job.w, car.x, car.y) < 900 || WORLD.ahead ? 12 : 3); const now = performance.now(); if (now < lookT) return; lookT = now + 500;
+    for (const w of all) { const d = Math.min(far(w, car.x, car.y), far(w, camX, camY), WORLD.ahead ? far(w, ...WORLD.ahead[0]) : 1e9); if (d < FIT.come) { if (!here.has(w.id) && !w.busy && now > w.wait) load1(w); } else if (d > FIT.go && here.has(w.id) && !hurry) leave(w); }
   });
   // for getting put somewhere all at once. gets whatever's around there up first, or says there's nothing to wait for
   let hurry = 0;
@@ -72,5 +72,7 @@ const TOWNS = (() => {
   async function first(spots) { const l = all.filter(w => w.first || spots.some(([x, y]) => far(w, x, y) < FIT.come)); for (const w of l) { const p = load1(w); let on = true; p.finally(() => on = false); while (on) { work(1e4); await new Promise(r => setTimeout(r, 0)); } } }
   // the game's stopped while the map's open, and so is everything in `hooks.frame`. so main.js calls this, or a town you picked on the map never shows up
   const wait = () => { if (job && hurry) work(100); };
-  return { know, make, arrive, load, first, bring, wait, streets, all, here, get start() { return start; }, get note() { return note; } };
+  // is everything around there up? one that wouldn't download doesn't count
+  const there = (x, y) => all.every(w => here.has(w.id) || far(w, x, y) > 400 || performance.now() < w.wait);
+  return { there, know, make, arrive, load, first, bring, wait, streets, all, here, get start() { return start; }, get note() { return note; } };
 })();
