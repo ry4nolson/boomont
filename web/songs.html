@@ -73,10 +73,9 @@
   }
   $("add").addEventListener("submit", async e => {
     e.preventDefault(); if (busy) return; busy = true; const b = $("add").querySelector("button"), o = { title: $("title").value.trim(), by: $("by").value.trim() }; b.disabled = true;
-    try { tell("opening it"); const m = await press($("file").files[0]); tell("sending it"); const l = await ask("", { method: "POST", body: m, headers: { "x-song": encodeURIComponent(JSON.stringify(o)) } }), q = l[0]; draw(l); $("add").reset(); let she = "";
-      // every new one gets a plain hello from darlene, so he doesn't have to remember. if that doesn't work the song's on anyway
-      try { tell("it's on. getting darlene to say hello"); const s = plain(q); draw(await air(q, await read(s), s)); } catch (x) { console.warn(x); she = " darlene couldn't do her part, try \"hear it\" under it later."; }
-      tell(`"${o.title}" is on the radio. it can take a minute to show up in the game.${she}`); } catch (x) { console.warn(x); tell(WHY[x.why] || `didn't go through. try again. (${x.status || x.message || "no reason"})`); } busy = false; b.disabled = false;
+    try { tell("opening it"); const m = await press($("file").files[0]); tell("sending it"); const l = await ask("", { method: "POST", body: m, headers: { "x-song": encodeURIComponent(JSON.stringify(o)) } }); draw(l); $("add").reset();
+      // no darlene by itself for now. ryan's picking her voice, and cloudflare's isn't it
+      tell(`"${o.title}" is on the radio. it can take a minute to show up in the game.`); } catch (x) { console.warn(x); tell(WHY[x.why] || `didn't go through. try again. (${x.status || x.message || "no reason"})`); } busy = false; b.disabled = false;
   });
   ask().then(l => { draw(l); $("all").hidden = false; tell(""); }).catch(e => { console.warn(e); tell(e.status === 403 ? "this page is ryan's. if that's you, open the link with your key in this browser once, then come back." : "can't get through right now. try again in a minute."); });
 }
