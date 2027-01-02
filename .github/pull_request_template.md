@@ -1,7 +1,7 @@
 **what changed**
 
 
-**how i checked it** (screenshot if you can see it in the game)
+**how i checked it** (screenshot if you can see it in the game, and the `?at=x,y` spot)
 
 
 - [ ] no real business names, not even inside the fake ones
