@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## january 1, 2027
 
 - HELL's got a front now. it was facing the wrong way this whole time. there's a big mouth with teeth you walk in through, and another door under the sign. all sales eternal.
+- it doesn't snow anymore if you get way, way off the map. the dirt ran out before the grass did.
 - walk past sara at HELL and she'll get up out of her chair and hit you with her purse. she does it to everybody. she doesn't need a reason.
 - sara moved her lawn chair and the blue heeler around to the parking lot at HELL. she was out back, where nobody could find her. she's there every time you jump over now, too, and so is everybody else with a spot in town.
 - the carport's got a dj. it's darlene, it's her carport, and she tells you what's coming up before every song.
@@ -45,6 +46,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - try to get in from the roof of a car that's going too fast and it says so now. it used to just ignore you.
 - two lumber yards on college dropout, EMPTY DEEZ and SUFFERLAKES, right across the street from each other, and they hate each other. nail guns, two by fours out of a bazooka, potato cannons. drive through it or get out, stand behind the lumber and pick a side.
 - you can get past the fence now and keep going. it doesn't help. go try it.
+- overpasses aren't hollow anymore. stand under a ramp and it's concrete, not sky.
+- seven overpasses had a gap in the rail you could drive right off of. there's a rail there now.
 - found the rest of what was freezing phones at the start. everybody's custom people were getting their hair done one at a time while you were trying to drive. they've got a salon for that now.
 - there's a big tree down across i-10 once you get past the fence. nobody's coming to move it.
 - houston's closed too, so's austin. everybody that moved there is stuck on the other side of that tree trying to come back.
