@@ -51,7 +51,7 @@ const LANDMARKS = T => {
       bump(F, 0, w, 8.56, 8.8, 0.15, 0.25, brick, "brick");
       post(F, c, 0.2, 5.2, 8.8, 0.44, brick, "brick");
       [0.17, 0.35, 0.65, 0.83].forEach((u, i) => board(F, w * u, 6, 0.5, 0.16, i % 2 ? [0.52, 0.32, 0.19] : chalk));
-      bump(F, 0, w, 0, 4.45, 0, 0.12, [0.032, 0.032, 0.035]);
+      bump(F, 0, w, 0, 4.45, 0, 0.12, [0.13, 0.2, 0.25], "brick");
       bump(F, 0, w, 4.45, 5.2, 0, 0.15, brick, "brick");
       kit(F, c - 0.55, c + 0.55, 0, 2.34, 0.15, CELL.steel, iron);
       post(F, 0.3, 0.57, 0, 10.4, 0.14, chalk);
