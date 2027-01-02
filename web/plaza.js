@@ -30,7 +30,7 @@ const PLAZA = (() => {
   // before the map gets indexed: no trees and no parking in it, and the ground goes up
   function build(map) {
     map.areas.push({ k: "clear", own: 1, p: Array.from({ length: 24 }, (_, i) => [C.x + Math.sin(i / 24 * TAU) * 28, C.y - Math.cos(i / 24 * TAU) * 28]).flat() }, { k: "clear", own: 1, p: [[-9, 14], [9, 14], [9, 31], [-9, 31]].flatMap(([u, n]) => { const p = at(u, n); return [p.x, p.y]; }) });
-    mounds.push({ x: C.x, y: C.y, r: GRASS, high, foot });
+    mounds.push(new Mound(C.x, C.y, GRASS, high, foot));
   }
   const here = c => c.i === Math.floor(C.x / 250) && c.j === Math.floor(C.y / 250);
   const LAMPS = [1.95, -1.95].map(k => ({ x: C.x + Math.sin(OUT + k) * 26.6, y: C.y - Math.cos(OUT + k) * 26.6, a: OUT + k + Math.PI / 2 }));

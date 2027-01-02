@@ -189,6 +189,7 @@ how many people play, how long, what they're on, which missions they take, beat 
 - **playing with friends**: `f.link` is somebody making a link, `f.open` is somebody opening one they got, `f.2` to `f.5` go out once each when a game gets to that many people (5 is five or more), and `f.sec` is the time spent in there with somebody. everybody in the room counts for themselves. the link's code never gets sent.
 - the server only takes what's on its list (`OK`). a new thing to count goes there, in `web/count.js` and on the page. a new mission counts by itself.
 - **the little games** (pool, hoops, golf and so on): `GAMES` in `web/count.js` is the list, and the names on the page come from there. for a new one add a line, then call `COUNT.game("its id", "go")` when a round starts and `"won"`, `"lost"` or `"quit"` when it ends. if you can't win it, `COUNT.game("its id")` is enough. the server and the page don't need anything. a game played inside a mission doesn't count, the mission does.
+- **who they play as**: `p.` and who it is, then `go` (a game, ten seconds of being them, once for each if they switch), `who` (one person, once a day on each phone) and `pick` (they went over to that one in the lineup on purpose). the lineup starts on ryan, so his `go` has everybody who only hit play in it, and `pick` doesn't. all the homemade ones are `p.mine`, and nothing about them gets sent. somebody new in the lineup counts by themselves.
 - **local songs**: `s.` and the song's id, then `go` (a listen, thirty seconds of it), `all` (the whole thing) and `who` (one person, once a day on each phone). `listened()` in audio.js adds up time really heard, so the radio off, the volume at zero, paused, or parked three minutes with nobody there doesn't count. only ids get sent, the page gets the names from `/song/live`.
 - **the characters people made** are on the page too, the ones ryan said yes to. a look is only sixteen letters, so the page opens the game out of sight with `?snap` and `web/snap.js` takes their pictures. the device keeps them a week. that doesn't count as somebody playing.
 - **day by day**: everything on the page is a column a day, `by()` in `web/numbers.html`. percents are out of that same day, so a busy day doesn't look like a better one. today's striped because it isn't over, and days before something got counted stay empty instead of zero. when a change ought to move the numbers, add its day to `CHANGED` and it gets a dashed line.
@@ -517,6 +518,8 @@ the shop loads the same files the game does, the list is `NEEDS`. if a car or so
 the other half of it is shaders. the graphics chip has to put a program together for every kind of material, a phone can freeze for a good while on a big one, and three.js doesn't ask till the first time something's on screen. so the first dog, the first open car door and the first painted sign each used to stop the game, mostly while you were pulling out. `warmUp` in render3d.js asks for everything in the scene while the loading screen's up, and `warm` keeps asking for whatever's new after that, a couple at a time. if you make a material that won't be on anything till later, hand it to `R3.soon(mat, true)` when you make it (dogs.js does). leave off the `true` if it's not a pile.
 
 `play.boomont.com/first` records it on a real phone: play like normal for 30 seconds and it lists the longest frames, how much of each was our code, and the name of the code that was running (chrome only, `?first` is the same without the names). copy it and paste it to whoever's fixing it. it's `web/first.js`, and nobody downloads it unless they ask.
+
+**the hill that froze phones.** `groundAt` runs for every foot and wheel in town, every frame. chrome builds a fast version of code like that, and it goes by what shape things are. the plaza's hill was a plain `{ x, y, r }`, chrome changed its mind about that shape, and then it threw out the fast version and made it again thousands of times. on ryan's phone that was most of the freezing in the first 15 seconds. so things hot code looks at every frame, and there's only a couple of, get a class of their own (`Mound` in core.js). `node tools/deoptcheck.js` plays for 15 seconds and says if anything's doing it again.
 
 the game also doesn't judge your phone for the first 3 seconds (`began` in main.js), and the small background stuff (`some` in things.js) takes smaller bites once you're playing.
 
@@ -2014,11 +2017,24 @@ the carport 88.1 plays real bands from around here. **no song ever goes in this 
 - **what he can pick.** mp3, wav, whatever the browser opens, up to 15 minutes. `web/songs-mp3.js` turns it into a 128k mp3 about as loud as the rest of the radio, and leaves out anything written in the file, like names and emails.
 - **on stage.** the bands at the tornado and on crockpot street play the same songs (`web/gigs.js`), every song once before one comes around again. the band's name comes up when they start. the people on stage are made up, and the made up bands' jokes stay out of it. it counts as a listen if you're within 100 meters. the guy at badisons only knows his four songs.
 - **the server** is `server/songs.js`. the list is just what's in the bucket.
-- **in the game.** `locals` in audio.js gets the list after you press start. nobody on it and the station's not on the dial. the name comes up when a song plays.
-- **before one goes on,** everybody who wrote it or played on it says yes in writing, plus the label if there is one. no covers. they're saying yes to it playing in a free game, and being in videos of the game. it's on the internet, so somebody could save a copy.
+- **in the game.** `locals` in audio.js finds out what's on after you press start. nobody on it and the station's not on the dial. the name comes up when a song plays. the car plays whatever the real station's playing, see "the station" below.
+- **before one goes on,** everybody who wrote it or played on it says yes in writing, plus the label if there is one. no covers. they're saying yes to it playing in a free game, streaming online at boomont.com/carport, and being in videos of the game. has to come from them, straight to ryan. if one of the writers is with sesac or gmr, leave it off till that's sorted out, those two usually own that right themselves. it's on the internet, so somebody could save a copy.
 - the songs belong to whoever made them, not this repo's license. take one off and it's off the radio in a couple minutes. a browser that already played it can hang on to it for a day.
 
 to try it: `node tools/radiocheck.js`, under a minute. it uses a pretend bucket, so nothing real gets touched.
+
+### the station
+
+`boomont.com/carport` is the carport without the game. press the radio and it plays. everybody on it hears the same song at the same second, and so does everybody in a car.
+
+- **there's no stream.** it's a clock. `/song/now` (`rota` in `server/songs.js`) works out the song and how far into it we are from nothing but the time and what's in the bucket, so nothing has to stay running and everybody gets the same answer. every time through is a different order.
+- **keeping up.** `web/air.js` asks once a song and counts from there. the page and the car radio both use it. tune in and you land in the middle, like a radio. when one ends the next one starts from the top, even if you're a couple seconds behind. lose the signal and it keeps trying.
+- **how long a song is** comes from its size, because songs.html makes them all 128k. put one on some other way and its length will be wrong.
+- putting a song on or taking one off moves everybody to a new spot, after the song they're on.
+- listens on the page go in with the ones from the game, same rules (see "counting").
+- the page is `web/carport.html`. `site/carport.html` is only there for the preview and sends you to it.
+
+to try it: `node tools/stationcheck.js`, about a minute and a half. two people on the page, one in a car, and it measures how far apart they are.
 
 ## local art
 

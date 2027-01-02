@@ -44,7 +44,7 @@
   #songs td:first-child { white-space: normal; overflow-wrap: anywhere; }
   #folks { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 14px; } #folks li { min-width: 0; overflow-wrap: anywhere; line-height: 1.2; } #folks img, #folks i { display: block; width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 6px; background: #1a1b1f; margin-bottom: 8px; } #folks b { display: block; font-size: 23px; } #folks p { color: var(--dim); font-size: 17px; margin-top: 4px; }
   #snap { position: fixed; left: 0; top: 0; width: 360px; height: 480px; border: 0; opacity: 0; pointer-events: none; z-index: -1; }
-  @media (max-width: 480px) { #games :is(th, td):not(:first-child), #songs :is(th, td):not(:first-child), #sides :is(th, td):not(:first-child) { padding-left: 10px; } }
+  @media (max-width: 480px) { #games :is(th, td):not(:first-child), #songs :is(th, td):not(:first-child), #sides :is(th, td):not(:first-child), #as :is(th, td):not(:first-child) { padding-left: 10px; } }
   details { margin-top: 40px; } summary { cursor: pointer; min-height: 44px; } #foot { margin-top: 36px; display: grid; gap: 14px; justify-items: start; }
 </style>
 </head>
@@ -72,6 +72,7 @@
     <h2>games in the game</h2><p class="dim" id="g-say"></p><div class="by" id="g-by"></div><div class="wide"><table id="games"></table></div>
     <h2>songs on the carport</h2><p class="dim" id="s-say"></p><div class="by" id="s-by"></div><div class="wide"><table id="songs"></table></div>
     <h2>missions</h2><p class="dim" id="j-none"></p><div class="by" id="j-by"></div><div class="wide"><table id="jobs"></table></div>
+    <h2>who they play as</h2><p class="dim" id="p-say"></p><div class="by" id="p-by"></div><div class="wide"><table id="as"></table></div>
     <h2>characters people made</h2><p class="dim" id="f-say" role="status"></p><ul id="folks"></ul>
     <h2>the website</h2><div class="by" id="site"></div>
     <details><summary>every day, in a table</summary><div class="wide"><table id="days"></table></div></details>
@@ -85,7 +86,7 @@
   const el = (t, text, ...kids) => { const e = document.createElement(t); if (text !== undefined && text !== null) e.textContent = text; e.append(...kids); return e; };
   const n = v => Math.round(v).toLocaleString("en-US"), many = (v, one, more) => `${n(v)} ${v === 1 ? one : more}`, time = s => s < 60 ? `${Math.round(s)} sec` : s < 5400 ? `${n(s / 60)} min` : s < 36e3 ? `${(s / 3600).toFixed(1)} hours` : `${n(s / 3600)} hours`;
   const date = (d, o = { month: "short", day: "numeric" }) => new Date(d + "T12:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o }).toLowerCase(), hour = h => h === 0 ? "midnight" : h === 12 ? "noon" : `${h % 12} ${h < 12 ? "am" : "pm"}`;
-  const key = location.hash.slice(1) || box.get("gtb-numbers") || ""; let days = [], names = {}, games = {}, back = 7, now = null, picked = "";
+  const key = location.hash.slice(1) || box.get("gtb-numbers") || ""; let days = [], names = {}, games = {}, who = { mine: "one they made" }, back = 7, now = null, picked = "";
   // when something changed that ought to move these. it puts a dashed line on that day. add the next one here
   const CHANGED = { "2026-12-30": "the start of the game got redone, about 4 pm" };
 
@@ -169,6 +170,12 @@
     const s1 = days.find(d => Object.keys(d).some(k => /^s\..*\.go$/.test(k))), songs = new Map(); for (const i of new Set([...live, ...l.flatMap(d => Object.keys(d)).map(k => (/^s\.(.+)\.go$/.exec(k) || [])[1]).filter(Boolean)])) { const t = tunes[i] || "one that's off now", q = songs.get(t) || { on: false, v: [0, 0, 0] }; q.on ||= live.includes(i); ["go", "who", "all"].forEach((w, k) => { q.v[k] += sum(l, `s.${i}.${w}`); }); songs.set(t, q); }
     by("s-by", l, s1 ? [S("listens", ends("s.", ".go"), null, { from: s1.day })] : []); $("s-say").textContent = `thirty seconds is a listen. people is added up a day at a time, so somebody who hears it two days is two.${s1 ? ` counted since ${date(s1.day)}.` : " no listens yet."}`;
     if (songs.size) table("songs", ["", "listens", "people", "all of it"], [...songs].sort((a, b) => b[1].v[0] - a[1].v[0]).map(([t, q]) => [t + (q.on || t === "one that's off now" ? "" : " (off now)"), ...q.v])); else $("songs").replaceChildren();
+    // who they play as. everybody you can be is on here, so you can see the ones nobody picks. this one goes by the day you tapped
+    const p0 = from(d => Object.keys(d).some(k => /^p\..*\.go$/.test(k))), pf = { from: p0 }, went = ends("p.", ".go"), cast = new Map(Object.entries(who).map(([i, w]) => [i, [w, 0, 0, 0]])), gone = ["somebody who's not in it now", 0, 0, 0];
+    for (const d of one) for (const k of Object.keys(d)) { const m = /^p\.(.+)\.(who|go|pick)$/.exec(k); if (m) (cast.get(m[1]) || gone)[{ who: 1, go: 2, pick: 3 }[m[2]]] += d[k]; }
+    by("p-by", l, p0 ? [S("somebody besides ryan", d => went(d) - (d["p.ryan.go"] || 0), went, pf), S("one they made", K("p.mine.go"), went, pf)] : []);
+    $("p-say").textContent = `the line starts on ryan, so plenty of his are people who only hit play. "picked" is somebody who went over to that one on purpose. ten seconds is a game, and switching counts for both. people is added up a day at a time.${p0 ? ` counted since ${date(p0)}.` : " nothing yet."}`;
+    if (p0) table("as", [picked ? full(picked) : "", "people", "games", "picked"], [...cast.values(), ...gone.some(v => v > 0) ? [gone] : []].sort((a, b) => b[1] - a[1] || b[2] - a[2])); else $("as").replaceChildren();
     by("site", l, [S("looked at the front page", K("site")), S("looked at the map", K("map")), S("looked at who people made", K("folks")), S("hit play there", K("tap"))]);
     const p = (d, k) => d.open ? pct((d[k] || 0) / d.open) : ""; table("days", ["", "people", "new", "games", "time", "saw the title", "got in", "1 min", "5 min", "15 min"], [...days].reverse().map(d => [short(d.day), d.people || 0, d.new || 0, d.play || 0, time(d.sec || 0), d.open || 0, p(d, "play"), p(d, "m1"), p(d, "m5"), p(d, "m15")]));
   }
@@ -202,6 +209,8 @@
   for (const b of document.querySelectorAll("#span button")) b.onclick = () => { back = +b.dataset.n; draw(); };
   // the missions' real names come out of the game, so there's no second list to keep up
   fetch("/missions.js").then(r => r.text()).then(t => { for (const m of t.matchAll(/\{ id: "([a-z0-9]+)", letter: "[^"]*", name: "([^"]+)"/g)) names[m[1]] = m[2]; if (days.length) draw(); }).catch(() => {});
+  fetch("/crew/list.json").then(r => r.json()).then(t => { for (const f of t.people) if (!f.town) who[f.name] = f.name; if (days.length) draw(); }).catch(() => {});
+  fetch("/pick.js").then(r => r.text()).then(t => { for (const m of t.matchAll(/^ {4}(\w+|""): \{ n: "([^"]+)"/gm)) who[m[1] === '""' ? "nobody" : m[1]] = m[2]; if (days.length) draw(); }).catch(() => {});
   fetch("/count.js").then(r => r.text()).then(t => { for (const m of (/const GAMES = \{([^}]*)\}/.exec(t) || ["", ""])[1].matchAll(/(\w+): "([^"]+)"/g)) games[m[1]] = m[2]; if (days.length) draw(); }).catch(() => {});
   get(); setInterval(() => { if (!document.hidden) get(); }, 60000); document.addEventListener("visibilitychange", () => { if (!document.hidden) get(); });
 }
