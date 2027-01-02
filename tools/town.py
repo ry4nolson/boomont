@@ -282,8 +282,12 @@ def within(q, p):
 made = [(a, b, h["w"]) for h in H for a, b in zip(h["p"], h["p"][1:])] + [(a, b, 10) for a, b, _ in crossed]
 fits = lambda p: all(gap(v)[0] > 4 and all(to_seg(v, a, b) > w / 2 + 3 for a, b, w in made) for v in around(p)) and not any(within(v, o) for o in theirs_b for v in p) and not any(within(v, p) for o in theirs_b for v in o)
 house = [{**b, "p": flat(p)} for b in m["buildings"] for p in [pts(b["p"])] if all(map(inside, p)) and fits(p)]
+# the houses microsoft drew aren't in the repo. so somebody who only came to fix a town that's already here keeps the ones it's got
+WAS = json.load(open(f"{DIR}/map.json")) if os.path.exists(f"{DIR}/map.json") else {}
+kept = not os.path.exists(HOUSES) and WAS.get("box") == BOX and len(WAS["buildings"]) > len(house)
+if kept: house = [b for b in WAS["buildings"] if not b.get("mine") and fits(two(b["p"]))]
 # the ones in town.json, made by hand. anything in the way goes
-mine = [{"t": 1, **b} for b in T.get("buildings", [])]
+mine = [{"t": 1, **b, "mine": 1} for b in T.get("buildings", [])]
 for b in mine:
     if "round" in b: x, y, r = b.pop("round"); b["p"] = [r1(v) for i in range(16) for v in (x + r * math.cos(i * math.pi / 8), y + r * math.sin(i * math.pi / 8))]
     o = [min(b["p"][::2]) - 3, min(b["p"][1::2]) - 3, max(b["p"][::2]) + 3, max(b["p"][1::2]) + 3]; house = [h for h in house if not (min(h["p"][::2]) < o[2] and max(h["p"][::2]) > o[0] and min(h["p"][1::2]) < o[3] and max(h["p"][1::2]) > o[1])]
@@ -310,7 +314,8 @@ res = {"box": BOX, "bounds": bounds, "names": list(names), "roads": roads, "buil
 f = f"{DIR}/map.json"; json.dump(res, open(f, "w"), separators=(",", ":"))
 json.dump({"box": BOX, "bounds": bounds}, open(f"{DIR}/near.json", "w"), separators=(",", ":"))      # all the game knows about it till you're close
 print(f"{T['name']}: {len(roads)} roads, {len(house)} buildings, {len(signals)} signals, {len(pois)} places, {os.path.getsize(f) / 1e3:.0f} kb")
-if not os.path.exists(HOUSES) and len(house) < 200: print("not many buildings. see \"the houses\" in CONTRIBUTING.md for how to get the rest")
+if kept: print("kept the houses it already had")
+elif not os.path.exists(HOUSES) and len(house) < 200: print("not many buildings. see \"the houses\" in CONTRIBUTING.md for how to get the rest")
 print(f"it covers {BOX} in the game. {gone} scraps at the edge and {len(lost)} streets you couldn't get to were left out")
 for o in sorted(need): print(f"it hangs off {o}, so {o} has to be in the game too. to look at it: ?town={o},{ID}")
 for r in trap: print("  one way trouble:", r.get("name") or (m["names"][r["n"]] if "n" in r else "no name"), r["p"][0])

@@ -1,0 +1,42 @@
+name: my town needs something
+description: you know the town, you don't have to code. tell us what's missing.
+title: "my town: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        you're from there and we're not, so this helps a lot. fill in what you can. one thing or ten, either's good.
+  - type: dropdown
+    id: town
+    attributes:
+      label: which town
+      options:
+        - noperland (nederland)
+        - port nachos (port neches)
+        - gropes (groves)
+        - port anger (port arthur)
+        - grudge city (bridge city)
+        - ernge (orange)
+        - avoider (vidor)
+        - slumbertown (lumberton)
+        - hilsbilee (silsbee)
+        - one that's not in the game yet
+    validations:
+      required: true
+  - type: textarea
+    id: missing
+    attributes:
+      label: what's missing, or what's wrong
+      description: the place everybody knows, the street everybody complains about, the thing only people from there would get.
+    validations:
+      required: true
+  - type: textarea
+    id: where
+    attributes:
+      label: where is it, and what's it look like
+      description: the closest cross streets are plenty. a link to a public picture helps. no houses, no plates, nobody's address.
+  - type: textarea
+    id: joke
+    attributes:
+      label: got a fake name for it?
+      description: nothing in the game has its real name. if you've got a good one, we want it.
