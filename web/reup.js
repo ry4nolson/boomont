@@ -27,6 +27,6 @@ const REUP = (() => {
     lamp(T, 5.6, 7.5, 2.35, 12, [2, 1.3, 0.6]); for (const u of [-5, 5]) { lamp(G, u, 17, 4.4, 17, [2.1, 2.1, 1.9]); lamp(G, u, 8, 3, 12, [1.6, 1.7, 1.6]); } lamp(W, 3, 9.5, 4.2, 16, [2.2, 1.5, 0.7]); lamp(W, -20, 20, 5.5, 18, [1.7, 1.2, 0.6]);
   }
   // the pictures come later. if you're already standing there, it's a plain building till you leave and come back
-  const shapes = K => Object.fromEntries([...LMS].map(n => [n, (b, S) => { b.ownSign = 1; if (window.BOUDIN) return BOUDIN.shape[n](K, b, S); K.walls(b.p, 0, b.h, "siding", [0.7, 0.68, 0.62], 3.2, 3, false); K.deck(b, b.p, b.h, 0.3, "siding", [0.7, 0.68, 0.62], [0.4, 0.4, 0.4], []); }])), raise = (c, K) => { if (window.BOUDIN) for (const q of [T, G, W]) if (here(c, q)) BOUDIN.raise(q, K); };
+  const shapes = K => Object.fromEntries([...LMS].map(n => [n, (b, S) => { b.ownSign = 1; if (window.BOUDIN) return BOUDIN.shape[n](K, b, S); K.walls(b.p, 0, b.h, "siding", [0.7, 0.68, 0.62], 3.2, 3, false); K.deck(b, b.p, b.h, 0.3, "siding", [0.7, 0.68, 0.62], [0.4, 0.4, 0.4], S.R); }])), raise = (c, K) => { if (window.BOUDIN) for (const q of [T, G, W]) if (here(c, q)) BOUDIN.raise(q, K); };
   return { STREET, STORE, TRAP, SHED, LMS, T, G, W, CUT, BACK, NORTH, DRIVE, build, place, raise, shapes, under, get cut() { return cut; } };
 })();
