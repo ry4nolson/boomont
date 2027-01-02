@@ -485,7 +485,7 @@ const WORLD = (() => {
     }
   }
   function spire(x, y, z, r, h) { const b = bucket("shingle"), c = [0.4, 0.44, 0.5]; for (let i = 0; i < 4; i++) { const a = i / 4 * TAU + TAU / 8, e = a + TAU / 4, m = a + TAU / 8; b.tri([x + Math.cos(a) * r * 1.41, y, z + Math.sin(a) * r * 1.41, 0, 0], [x + Math.cos(e) * r * 1.41, y, z + Math.sin(e) * r * 1.41, 0.5, 0], [x, y + h, z, 0.25, 1.5], [Math.cos(m) * 0.96, 0.28, Math.sin(m) * 0.96], c); } }
-  const KK = { loose, solid, floor, chunkAt, bucket, tw, box, flat, inset, slope, walls, strip, spire, rng, toned, SHING, Y, polyArea: p => polyArea(p), notes: b => cur ? cur.notes[quarter(b)] : null, clearOfRoads: (...a) => clearOfRoads(...a) }, shapes = BUILDS(KK);
+  const KK = { loose, solid, floor, chunkAt, bucket, tw, box, flat, inset, slope, walls, strip, spire, rng, toned, SHING, Y, polyArea: p => polyArea(p), notes: b => cur ? cur.notes[quarter(b)] : null, clearOfRoads: (...a) => clearOfRoads(...a), named: nm => named(nm) }, shapes = BUILDS(KK);
   const streets = STREETS({ loose, bucket, tw, box, tex, patch, mats, rng, Y, clearOfRoads: (...a) => clearOfRoads(...a) });
   function polyArea(p) { let a = 0; for (let i = 0, n = p.length / 2; i < n; i++) { const j = (i + 1) % n; a += p[2 * i] * p[2 * j + 1] - p[2 * j] * p[2 * i + 1]; } return a / 2; }
 

@@ -1991,6 +1991,8 @@ crashes take health off (`hurtCar`), but `dent` in game.js lets little ones go f
 
 ## signs and landmarks
 
+HELL's front is the east side, where the lot is. the map puts the nearest road behind it, so `HELL` in landmarks.js picks its own walls instead of asking `frontOf`. two ways in: the mouth with the horns, and one under the long sign. `b.ways` on a building says which walls people can walk in and how far out they head for first, so nobody goes through the glass or sara. the gas station and slumbertown's still get the small front.
+
 poleSigns() in world.js stands a tall two sided sign on the street in front of every named place, and sign() puts one flat on the walls as well as the old one on the roof (that one is for the straight down view). anything in SPOTS.LOOK (places.js) counts as a landmark: bigger sign, its own colors, and a label on the big map and the radar. the map label's jump lands you on the street its tall sign is on, a little short of it. to add a landmark, give it a LOOK. never add a home.
 
 HELL is the one name that isn't type. its two Ls sit one on top of the other, and `TEX.hell` at the bottom of textures.js draws it for the wall sign, the tall sign and the map label. a longer name that starts with HELL, like the car wash, gets the same thing from `TEX.name`. anywhere new that shows a business name should draw it with that.
