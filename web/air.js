@@ -21,7 +21,7 @@ const AIR = (() => {
 
   // one radio. `el` is the audio tag. song(s) when a new one comes on, lost() when there's nothing at all, count(id, how) for the numbers page, loud() is can they hear it, and dead() is true if nothing's really coming out
   function radio(el, { song, lost, count, loud, dead }) {
-    let mode = "", cur = null, got = 0, was = false, mark = 0, base = 0, me = 0, redo = 0, tries = 0, still = 0, last = -1, hush = 0, talking = false;
+    let mode = "", cur = null, got = 0, was = false, mark = 0, base = 0, me = 0, redo = 0, tries = 0, still = 0, last = -1, hush = 0, talking = false, lostIt = false;
     const spot = () => !cur ? 0 : mode === "stream" ? (base + el.currentTime * 1000 - cur.from) / 1000 : talking ? -1 : el.currentTime;      // less than zero is darlene
     const play = () => { const p = el.play(); if (p) p.catch(() => {}); };
     // how many listens a local song gets. thirty seconds of really hearing it is one (half of it, if it's a short one), and the whole thing is another number. leaving and coming back to it is still the same listen
@@ -30,13 +30,13 @@ const AIR = (() => {
     function on() {
       if (mode) return; clearTimeout(redo); tries = 0; if (mute || Date.now() - down < SULK) return clock(); stream();
     }
-    function stream() { me++; mode = "stream"; talking = false; base = 0; still = hush = mark = 0; last = -1; el.src = STREAM + "?" + Date.now().toString(36); play(); if (Date.now() - at > 60e3) ask().catch(() => {}); }
+    function stream() { me++; mode = "stream"; talking = lostIt = false; base = 0; still = hush = mark = 0; last = -1; el.src = STREAM + "?" + Date.now().toString(36); play(); if (Date.now() - at > 60e3) ask().catch(() => {}); }
     async function clock(after) {
       const my = ++me; mode = "clock"; let e = now(after); if (!e) try { await ask(); e = now(after); } catch (x) {} else if (Date.now() - at > 60e3) ask().catch(() => {});
-      if (my !== me) return; if (!e) return gone(); put(e.song); talking = e.talk !== null; const from = talking ? e.talk : e.from; el.src = `/song/${talking ? "talk" : "play"}/${e.song.id}.mp3`; if (from) el.currentTime = from; mark = from; play();
+      if (my !== me) return; if (!e) return gone(); lostIt = false; put(e.song); talking = e.talk !== null; const from = talking ? e.talk : e.from; el.src = `/song/${talking ? "talk" : "play"}/${e.song.id}.mp3`; if (from) el.currentTime = from; mark = from; play();
     }
     function sing() { talking = false; el.src = `/song/play/${cur.id}.mp3`; mark = 0; play(); }      // she's done, or she wouldn't load
-    function gone() { const my = ++me; lost(); at = -1e15; redo = setTimeout(() => { if (my === me && mode) clock(); }, 6000); }      // no signal at all. keep trying
+    function gone() { const my = ++me; lostIt = true; lost(); at = -1e15; redo = setTimeout(() => { if (my === me && mode) clock(); }, 6000); }      // no signal at all. keep trying
     function off() { if (!mode) return; hear(); mode = ""; me++; clearTimeout(redo); el.pause(); if (el.src.startsWith(STREAM)) el.removeAttribute("src"), el.load(); }      // or it'd keep downloading
     // it got cut off. try once more, then go to the song files till they turn it off and on
     function cut() { if (++tries < 2) return stream(); down = Date.now(); clock(); }
@@ -48,7 +48,9 @@ const AIR = (() => {
       if (mode !== "stream") return; const c = el.currentTime; if (Date.now() - at > 300e3) ask().catch(() => {}); if (el.paused && !el.error) return; still = c === last ? still + 1 : 0; last = c; if (c > 60) tries = 0; if (still > 5) return cut();
       hush = !still && dead && dead() ? hush + 1 : 0; if (hush > 7) { mute = true; clock(); }      // some iphones won't run a live stream through the game's mixer. it plays, and nothing comes out
     }, 1000);
-    return { on, off, forget() { cur = null; }, get song() { return cur; }, get how() { return mode; }, get spot() { return Math.max(0, spot()); } };
+    // what's really coming out right now, for the name on the screen. getting back in starts on the song from before till the stream says where it is, so that one doesn't count
+    const live = () => cur && !lostIt && (mode === "clock" || mode === "stream" && base && spot() < cur.long + 10) ? cur : null;
+    return { on, off, forget() { cur = null; }, get song() { return cur; }, get live() { return live(); }, get how() { return mode; }, get spot() { return Math.max(0, spot()); } };
   }
   return { ask, now, radio, STREAM };
 })();

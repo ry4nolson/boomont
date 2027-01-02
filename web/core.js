@@ -419,17 +419,21 @@ function tidy(roads, h, extra) {
     r.p = q;
   }
 }
+// is this spot off past the very end of that street?
+function pastEnd(s, x, y) { const dx = s.bx - s.ax, dy = s.by - s.ay, L = Math.hypot(dx, dy) || 1, u = ((x - s.ax) * dx + (y - s.ay) * dy) / L; return s.i === 0 && u < -0.3 || s.i === s.r.p.length / 2 - 2 && u > L + 0.3; }
 // where the wall along one side of a raised road gets drawn. it stops wherever somebody else's pavement carries on at the same height, so merges and splits stay open.
 // r, segment, side (1 left, -1 right) -> [[from, to], ...] along the segment, 0 to 1
 function railsOf(r, i, k) {
   const p = r.p, o = offsets2(r), hw = r.w / 2 + walkW(r), L = Math.hypot(p[2 * i + 2] - p[2 * i], p[2 * i + 3] - p[2 * i + 1]), n = Math.max(1, Math.ceil(L)), out = []; let from = null;
   const at = (e, s) => [p[2 * (i + e)] + o[2 * (i + e)] * hw * k, p[2 * (i + e) + 1] + o[2 * (i + e) + 1] * hw * k][s], x0 = at(0, 0), y0 = at(0, 1), x1 = at(1, 0), y1 = at(1, 1);
   const near = query(Math.min(x0, x1), Math.min(y0, y1), Math.max(x0, x1), Math.max(y0, y1), "segs").filter(s => s.r !== r && s.r.c <= 7);
-  for (let m = 0; m < n; m++) {
-    const t = (m + 0.5) / n, x = lerp(x0, x1, t), y = lerp(y0, y1, t), z = lerp(r.z[i], r.z[i + 1], t); let hid = false;
-    for (const s of near) { const w = s.r.w / 2 + walkW(s.r) - 0.05; if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) < w * w && Math.abs(lerp(s.az, s.bz, segT(x, y, s.ax, s.ay, s.bx, s.by)) - z) < 1.5) { hid = true; break; } }
-    if (hid) { if (from !== null) out.push([from, m / n]); from = null; } else if (from === null) from = m / n;
+  // 0 is rail, 2 is somebody else's pavement, and 1 is only the round end of a street that stopped back there. nobody's driving over that, so if it goes on for a bit it gets a rail. a crack shorter than that is two streets meeting at an angle
+  const is = []; for (let m = 0; m < n; m++) {
+    const t = (m + 0.5) / n, x = lerp(x0, x1, t), y = lerp(y0, y1, t), z = lerp(r.z[i], r.z[i + 1], t); let v = 0;
+    for (const s of near) { const w = s.r.w / 2 + walkW(s.r) - 0.05; if (segDist2(x, y, s.ax, s.ay, s.bx, s.by) >= w * w || Math.abs(lerp(s.az, s.bz, segT(x, y, s.ax, s.ay, s.bx, s.by)) - z) >= 1.5) continue; if (pastEnd(s, x, y)) v = 1; else { v = 2; break; } }
+    is.push(v);
   }
+  for (let m = 0; m < n;) { let e = m; while (e < n && is[e] === is[m]) e++; const hid = is[m] === 2 || is[m] === 1 && (e - m) * L / n < 1.4; if (hid) { if (from !== null) out.push([from, m / n]); from = null; } else if (from === null) from = m / n; m = e; }
   if (from !== null) out.push([from, 1]); return out;
 }
 // the same walls as something to run into: one flat box for every stretch of wall on a piece of road. (nx, ny) points at the pavement, t0 and t1 are how high the top is at each end, b0 and b1 the bottom,
