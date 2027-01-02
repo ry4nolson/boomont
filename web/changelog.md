@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## january 1, 2027
 
 - no loitering shows up on the map without zooming in now, and everybody on the couches got their legs out of the cushions.
+- there's a second HELL, on the corner of college dropout and 11th hour. it's hotter than the other one. same deal with the doors.
 - everybody who walks in or out of HELL bursts into flames at the door. they're fine. it's just like that in there.
 - HELL's got a front now. it was facing the wrong way this whole time. there's a big mouth with teeth you walk in through, and another door under the sign. all sales eternal.
 - it doesn't snow anymore if you get way, way off the map. the dirt ran out before the grass did.
