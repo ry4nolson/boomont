@@ -18,7 +18,7 @@ const YOUREX = (() => {
   function place(c, prop) {
     for (const k of ["autoSpots", "lotSpots", "lotLamps"]) if (c[k]) c[k] = c[k].filter(s => !(Array.isArray(s) ? in_(s[0], s[1], 2) : in_(s.x, s.y, 2))); if (!mine(c)) return; c.props = c.props.filter(q => !((q.k === "ac" || q.k === "dumpster") && in_(q.x, q.y, 0)));
     const lamp = (u, n, z, wall, rgb) => c.lamps.push({ ...at(u, n), z, wall, lot: 1, rgb }), put = (k, u, n, a, col, s = 1, z = 0) => { const q = at(u, n); prop(k, q.x, q.y, z, a, col); c.props[c.props.length - 1].s = s; };
-    for (const u of [-27.5, 0, 27.5]) { put("lotlamp", u, 37, Math.PI / 2, 0x55585c); lamp(u, 35.5, 8.4, 22, [1.3, 1.15, 0.85]); } for (const u of [-6.5, 3.5, 13.5]) lamp(u, D + 2, 4.9, 12, [1.5, 1.35, 1]); lamp(-16.5, D + 2.4, 2.9, 10, [1.7, 1.2, 0.6]);
+    for (const u of [-29.4, 0, 29.4]) { put("lotlamp", u, 37, Math.PI / 2, 0x55585c); lamp(u, 35.5, 8.4, 22, [1.3, 1.15, 0.85]); } for (const u of [-6.5, 3.5, 13.5]) lamp(u, D + 2, 4.9, 12, [1.5, 1.35, 1]); lamp(-16.5, D + 2.4, 2.9, 10, [1.7, 1.2, 0.6]);
     c.lotSpots = c.lotSpots || []; DOCKS.forEach((u, i) => { if (i !== 2) c.lotSpots.unshift({ ...at(u, D + 3.7), a: 0, t: "yourex", used: false }); }); for (const u of [-19, -16, -13]) if (u !== -16) c.lotSpots.push({ ...at(u, D + 8), a: Math.PI });
     // the door nobody parked at, and what's been thrown at the practice house
     let s = 409; const R = () => (s = s * 16807 % 2147483647) / 2147483647, box = (u, n, k = 1, z = 0) => put("parcel", u, n, R() * 3, [0xeeece4, 0xf4f2ec, 0xc49a68][R() * 3 | 0], k, z); for (let i = 0; i < 9; i++) box(1 + (R() - 0.5) * 3, D + 1.2 + R() * 3.4, 0.9 + R() * 0.5); for (let i = 0; i < 8; i++) box(DUMMY[0] + (R() - 0.5) * 4.2, DUMMY[1] + 0.8 + R() * 3.2, 0.8 + R() * 0.5);

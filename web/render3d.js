@@ -256,7 +256,9 @@ const R3 = (() => {
       full = (t, g, n) => { split(t, g); const l = SEATS.open(t, g); slim(g, l); const w = vehGlass[t] = inst(l, cm(t, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, { clear: 1 }), n, va, false); w.renderOrder = 4; const m = bendy(t, inst(g, cm(t, { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }, { open: 1, calm: 1 }), n, va)); m.grate = g.attributes.part.array.includes(15); nearRuff[t] = rough(t, m, true); return m; };
     // two of each car, a plain one for far off and the full one for up close. the full ones come out of shop.js
     const va = [["iCol", 3], ["iSt", 4], ["iMo", 4], ["iRide", 4]], split = (t, g) => { if (!g.attributes.zone) WRECK.cut(g, t); BULBS.learn(t, g); if (!vehLoose[t]) { const q = new THREE.BufferGeometry(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setIndex(WRECK.only(g)); vehLoose[t] = inst(q, cm(t, { side: THREE.DoubleSide }), 24, va, false); } return g; }; const add = t => { veh[t] = bendy(t, inst(split(t, carGeometry(t, false)), vm(t), 60, va)); slim(veh[t].geometry, vehLoose[t].geometry); veh[t].grate = veh[t].geometry.attributes.part.array.includes(15); vehRuff[t] = rough(t, veh[t]); if (!VEH[t].tow) vehTodo.push(Object.assign(() => vehNear[t] = full(t, SHOP.car(t, veh[t].geometry.userData.cab), 24), { t })); }; for (const t in VEH) if (!VEH[t].late) add(t);
-    lateCars = () => { for (const t in VEH) if (!veh[t]) add(t); };      // the ones trailers.js makes
+    // the close up ones come out one at a time, so get their paint going now
+    for (const t of ["ratrod", "sedan"]) { soon(cm(t, { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }, { open: 1, calm: 1 }), true); soon(cm(t, { side: THREE.DoubleSide, shadowSide: THREE.DoubleSide }, { open: 1 }), true); soon(cm(t, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, { clear: 1 }), true); }
+    lateCars = only => { for (const t in VEH) if (!veh[t] && (only ? t === only : t !== "bucket")) add(t); };      // the ones trailers.js makes, or just the one linemen.js does
     BIKES.lids = inst(BIKES.helmet(), vm("dirtbike"), 30, va); BIKES.shells = inst(BIKES.helmet(true), vm("dirtbike"), 30, va);
     folk = FOLK.init(inst); if (!folk) peds = inst(pedGeometry(), patch(new THREE.MeshStandardMaterial({ roughness: 0.8 }), { ped: 1 }), 160, [["iA", 4], ["iShirt", 3], ["iPants", 3], ["iSkin", 3], ["iHair", 3]]); if (peds) peds.customDepthMaterial = pedDepth();
     // the canvas leaves the clear parts black, which would put a dark edge on every leaf once it's shrunk. so they get a middle gray
@@ -289,17 +291,11 @@ const R3 = (() => {
   }
   hooks.arrive.push(m => arms(m));
   hooks.leave.push(m => { sigArms = sigArms.filter(a => { if (a.town !== m.id) return true; if (a.box) BUMP.take(a.box); return false; }); });
-  // signals: an arm over each approach, on the far side of the junction
+  // signals: an arm over each approach. streets.js says where (poles)
   function arms(m) {
-    for (const [x, y, c] of m.signals) {
-      const q = WORLD.nodes.get(x + "," + y), K = MAP.ctrls[c], dirs = [];
-      for (const s of query(x, y, x, y, "segs")) { if (s.r.c > 6) continue; for (const [ax, ay, bx, by, z] of [[s.ax, s.ay, s.bx, s.by, s.az], [s.bx, s.by, s.ax, s.ay, s.bz]]) if (ax === x && ay === y) { const l = Math.hypot(bx - ax, by - ay) || 1; dirs.push({ x: (bx - ax) / l, y: (by - ay) / l, w: s.r.w, z }); } }
-      for (const d of dirs) {
-        const hx = -d.x, hy = -d.y; if (q && q.n < 3) { const tx = K.x - x, ty = K.y - y; if (Math.hypot(tx, ty) > 2 && tx * hx + ty * hy < 0) continue; }
-        const fwd = q && q.n >= 3 ? q.w / 2 + 2 : 1, off = d.w / 2 + 0.9, px = x + hx * fwd - hy * off, py = y + hy * fwd + hx * off; if (buildingAt(px, py)) continue;
-        const dd = Math.abs(((Math.atan2(hy, hx) - K.a) % Math.PI + Math.PI) % Math.PI);
-        sigArms.push({ k: "signal", pose: WORLD.hang, x0: px, y0: py, col: 0x44474a, x: px, y: py, z: d.z || 0, a: Math.atan2(hy, hx), hx: px + hy * 4.3, hy: py - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1, town: m.id }); const a = sigArms[sigArms.length - 1]; if (a.town) a.box = BUMP.addProp(a); else BUMP.addProp(a);
-      }
+    for (const { x, y, hx, hy, z, c } of WORLD.poles(m)) {
+      const dd = Math.abs(((Math.atan2(hy, hx) - MAP.ctrls[c].a) % Math.PI + Math.PI) % Math.PI), a = { k: "signal", pose: WORLD.hang, x0: x, y0: y, col: 0x44474a, x, y, z, a: Math.atan2(hy, hx), hx: x + hy * 4.3, hy: y - hx * 4.3, c, axis: dd < Math.PI / 4 || dd > Math.PI * 3 / 4 ? 0 : 1, town: m.id };
+      sigArms.push(a); const b = BUMP.addProp(a); if (a.town) a.box = b;
     }
   }
   const hexCache = new Map(); function hex(c) { let v = hexCache.get(c); if (!v) { C.set(c); hexCache.set(c, v = [C.r, C.g, C.b]); } return v; }
@@ -346,6 +342,22 @@ const R3 = (() => {
     matDown = sm(DOWN_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()), uFirst: v(0) }); matUp = sm(UP_FRAG, { tA: v(null), uPx: v(new THREE.Vector2()) }); matUp.transparent = true; matUp.blending = THREE.CustomBlending; matUp.blendSrc = THREE.OneFactor; matUp.blendDst = THREE.OneFactor;
     resize(); const look = () => { loose = true; }; addEventListener("resize", look); new ResizeObserver(look).observe(gl);
   }
+  // the graphics chip has to put a program together for every kind of material, and a phone can stop dead for a good part of a second on a big one. three.js doesn't ask for it until the first time something's
+  // on screen, so dogs and car doors used to do it while you were pulling out. this asks ahead for everything in the scene, a few at a time on the chip's own time, and only looks again once they say they're done
+  const asked = new WeakMap(), baking = new Set(), ahead = [], blank = new THREE.BufferGeometry(); let warmOn = false, askT = 0;
+  function warm(most = 2, all = false) {
+    for (const p of baking) if (p.isReady() || performance.now() - p.since > 8000) { baking.delete(p); if (all || GAME.S.state === "title") p.getUniforms(); }      // it's done, so this just picks up the paperwork. before you play, because that part can still wait on the chip
+    if (baking.size >= most) return false; const todo = [], P = renderer.properties;
+    const ask = o => { if (todo.length + baking.size >= most || !o.material) return; for (const m of [o.material, o.castShadow && o.customDepthMaterial].flat()) { if (!m) continue; const k = (o.isInstancedMesh ? "i" : "m") + (o.instanceColor ? "c" : ""); if (asked.get(m) === k) continue; asked.set(m, k); if (P.get(m).currentProgram && P.get(m).__version === m.version) continue; todo.push([o, m]); } }; ahead.forEach(ask); scene.traverse(ask);
+    if (!todo.length) return !baking.size;
+    const was = renderer.getRenderTarget(), one = [], look = { traverse: f => one.forEach(f), traverseVisible() {} }; renderer.setRenderTarget(hdr);      // what it's going to get drawn on is part of the program too
+    for (const [o, m] of todo) { const q = Object.create(o, { material: { value: m } }); one[0] = q; try { renderer.compile(look, camera, scene); const p = P.get(m).currentProgram; if (p && !p.was) { p.was = 1; p.since = performance.now(); baking.add(p); } } catch (e) { console.warn("warm: " + e.message); } }
+    renderer.setRenderTarget(was); return false;
+  }
+  // for a material nothing's wearing yet. crowd means a lot of them get drawn in one go
+  function soon(m, crowd) { ahead.push(crowd ? new THREE.InstancedMesh(blank, m, 1) : new THREE.Mesh(blank, m)); }
+  // the loading screen waits on this one. not forever though
+  async function warmUp(ms) { if (!scene.environment) scene.environment = envs[0][0]; const t = performance.now(); while (!warm(8, true) && performance.now() - t < ms) await new Promise(r => setTimeout(r, 8)); if (!(FIT.small > 1)) for (const k in WORLD.mats) if (WORLD.mats[k].isMeshStandardMaterial) soon(WORLD.mats[k]); warmOn = true; }
   // go by the box the picture sits in, not by what the window says. turn an iphone and it says "resize" while it's still handing out the old numbers, and nothing comes after that. half a screen, for good.
   // the new size waits for the next frame, because a picture that just changed size is blank until it gets drawn on
   const gl = document.getElementById("gl"), room = () => [gl.clientWidth || innerWidth || 1, gl.clientHeight || innerHeight || 1, devicePixelRatio || 1]; let had = "", loose = false;
@@ -455,6 +467,7 @@ const R3 = (() => {
   let shOdd = false, shX = 1e9, shY = 0;
   function frame(dt, focus) {
     if (loose) fits();
+    if (warmOn && (askT += dt) > (GAME.S.state === "title" ? 0.05 : 0.5)) { askT = 0; warm(); }
     frameDt = dt; ln = pnA = pnB = pnC = 0; U.uT.value = (U.uT.value + dt) % 5000;
     GLIDE.before(camera, focus); setCamera(dt, focus); GLIDE.after(camera, focus, dt, camPos, camLook, FOV);
     const mode = env.camMode || 0, lo = env.cine ? 1 : GLIDE.low; WORLD.signs(lo); const far = lo > 0.003, vx = env.cine ? camLook.x : focus.x + look.px, vy = env.cine ? camLook.z : focus.y + look.py, viewR = far ? quality.view || 620 : Math.max(Math.hypot(Wd, Hd) / 2 / scale + (mode === 1 || GLIDE.on ? 190 : 60), dip ? 180 : 0);      // lo is 0 looking down, 1 from down low, and in between on the way from one to the other
@@ -566,7 +579,7 @@ const R3 = (() => {
   }
   let frameDt = 0.016;
   let tickV = 0;
-  const WHEEL = { digger: 0.4, minidigger: 0.25, compact: 0.315, tantrum: 0.305, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, stepvan: 0.39, yourex: 0.39, truck: 0.46, hauler: 0.5, tbox: 0.5, ttank: 0.5, tpipe: 0.5, tscrap: 0.5, tboat: 0.31, tjet: 0.28, tjunk: 0.32, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32, sxs: 0.33, cart: 0.35, dirtbike: 0.34, quad: 0.275, possum: 0.33, badidea: 0.305, scooter: 0.215, minibike: 0.19, earlybird: 0.27, creek: 0.33, getter: 0.375, dreamsicle: 0.345, whale: 0.392, heeler: 0.435, slab: 0.345, junebug: 0.33, ambulance: 0.4, firetruck: 0.52, jacked: 0.66, f409: 0.43 };      // how big around the tires are
+  const WHEEL = { digger: 0.4, minidigger: 0.25, compact: 0.315, tantrum: 0.305, muscle: 0.345, pickup: 0.4, suv: 0.38, van: 0.36, stepvan: 0.39, yourex: 0.39, truck: 0.46, hauler: 0.5, tbox: 0.5, ttank: 0.5, tpipe: 0.5, tscrap: 0.5, tboat: 0.31, tjet: 0.28, tjunk: 0.32, bus: 0.5, swat: 0.48, lifted: 0.54, ratrod: 0.32, sxs: 0.33, cart: 0.35, dirtbike: 0.34, quad: 0.275, possum: 0.33, badidea: 0.305, scooter: 0.215, minibike: 0.19, earlybird: 0.27, creek: 0.33, getter: 0.375, dreamsicle: 0.345, whale: 0.392, heeler: 0.435, slab: 0.345, junebug: 0.33, ambulance: 0.4, firetruck: 0.52, bucket: 0.46, jacked: 0.66, f409: 0.43 };      // how big around the tires are
   const NOB = [0, 0, 0];
   // the close up cars, one at a time as they come out of the shop. putting one out still costs a phone most of a frame, so once you're playing it's the kinds you're looking at and the rest get one a second
   const wanted = new Set(); function putOut() {
@@ -635,6 +648,6 @@ const R3 = (() => {
   function ground(mx, my, h = 0) { V.set(mx / Wd * 2 - 1, 1 - my / Hd * 2, 0.5).unproject(camera).sub(camera.position); if (V.y > -0.01) V.y = -0.01; const t = Math.min(400, (h - camera.position.y) / V.y); return [camera.position.x + V.x * t, camera.position.z + V.z * t]; }
   // paint for a car that only half made it (stupid.js). the same kind the loose parts have, so there's nothing new to get ready
   const halfCar = (t, g) => inst(g, cutPaint(t), 4, [["iCol", 3], ["iSt", 4], ["iMo", 4], ["iRide", 4]]), halfShade = (x, y, z, a, w, l) => { if (under.count >= under.max) return; Eu.set(0, -a, 0); Q.setFromEuler(Eu); M4.compose(V.set(x, z + 0.15, y), Q, S.set(w * 1.5, 1, l * 1.3)); under.setMatrixAt(under.count++, M4); };
-  const R3api = { secs, inst, halfCar, halfShade, hex, place, done, carShape: t => veh[t] && veh[t].geometry, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t] || veh.truck).geometry; }, lateCars: () => lateCars(), allCars() { while (vehTodo.length) vehTodo.shift()(); }, names() { for (const [w, l] of [["far car", veh], ["car", vehNear], ["glass", vehGlass], ["parts", vehLoose], ["far rough car", vehRuff], ["rough car", nearRuff], ["prop", props], ["tree", trees]]) for (const t in l) if (l[t]) l[t].name = w + " " + t; }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, behind, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, thrift, resize, reshade() { shadowRoom(sun); U.uNighK.value = 0; }, get hdr() { return hdr; }, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
+  const R3api = { secs, warmUp, soon, inst, halfCar, halfShade, hex, place, done, carShape: t => veh[t] && veh[t].geometry, carGeo(t) { const i = vehTodo.findIndex(f => f.t === t); if (i >= 0) vehTodo.splice(i, 1)[0](); return (vehNear[t] || veh[t] || veh.truck).geometry; }, lateCars: only => lateCars(only), allCars() { while (vehTodo.length) vehTodo.shift()(); }, names() { for (const [w, l] of [["far car", veh], ["car", vehNear], ["glass", vehGlass], ["parts", vehLoose], ["far rough car", vehRuff], ["rough car", nearRuff], ["prop", props], ["tree", trees]]) for (const t in l) if (l[t]) l[t].name = w + " " + t; }, get scene() { return scene; }, eye: { x: 0, y: 0 }, get low() { return low; }, trees, init, frame, behind, project, ground, light, glow, aim, haze, puff, skid, splat, drawHeli, setMarkers, setQuality, quality, thrift, resize, reshade() { shadowRoom(sun); U.uNighK.value = 0; }, get hdr() { return hdr; }, sunDir, dayAt, darkAt, get renderer() { return renderer; }, get camera() { return camera; } };
   return R3api;
 })();

@@ -51,14 +51,25 @@ const COUNT = (() => {
   function mark(k) { if (!S.rookie || seen.has(k)) return; seen.add(k); add("n." + k); }
   // how long they looked at the loading screen, in buckets. index.html writes down when they got here, before the trip to the old address and back
   function waited() { let t0 = 0; try { t0 = +sessionStorage.getItem("gtb-came"); sessionStorage.removeItem("gtb-came"); } catch (e) {} const s = (t0 ? Date.now() - t0 : performance.now()) / 1000; add("w" + ([5, 15, 30, 60].find(m => s < m) || 99)); }
+  // is this the first one of these today on this phone? the phone keeps the list, and starts a new one every day
+  function today1(k, id) { const day = bmt.format(Date.now()), [was, ...ids] = (get(k) || "").split(" "), l = was === day ? ids : []; if (l.includes(id)) return false; put(k, [day, ...l, id].join(" ")); return true; }
+  // who they're playing as. ten seconds of it and that game counts for them, once for each, so somebody who switches is in two. `who` is once a day on each phone.
+  // `pick` is somebody going over to them in the line on purpose. the line starts on ryan, so that's how you tell who wanted him from who only hit play.
+  // everybody's homemade ones are all "mine". what it looks like and what it's called never get sent
+  const been_ = {}, whoIs = n => n === "mine" ? n : !n ? "nobody" : PICK.is(n) || CREW.list.some(f => f.name === n && !f.town) ? n : null;
+  function as() { const n = whoIs(SAVE.me); if (!n || (been_[n] = (been_[n] || 0) + 1) !== WITH) return; add(`p.${n}.go`); if (today1("gtb-as", n)) add(`p.${n}.who`); }
+  function picked(n) { if ((n = whoIs(n))) add(`p.${n}.pick`); }
   // the little games, and what the numbers page calls them. a new one needs a line here, COUNT.game("its id", "go") when a round starts, and "won", "lost" or "quit" when it ends if it's got an end. that's all of it.
   // `who` goes up once a day on each phone, so one guy playing pool all night is one person. in a mission it's the mission that counts, not the game in it
   const GAMES = {
     pool: "pool", hoops: "hoops", golf: "golf", basketball: "basketball", pickleball: "pickleball", softball: "softball", range: "gun range", fights: "bar fights", burnouts: "burnouts", carshow: "car show", booth: "photo booth", rings: "ring toss", football: "touchdowns", fireworks: "fireworks (won is they saw it all)",
   };
   function game(id, how = "go") {
-    if (!on || !played || !Object.hasOwn(GAMES, id) || MISSIONS.cur || DEMO.on) return; add(`g.${id}.${how}`); if (how !== "go") return;
-    const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`, [was, ...ids] = (get("gtb-games") || "").split(" "), l = was === day ? ids : []; if (!l.includes(id)) { add(`g.${id}.who`); put("gtb-games", [day, ...l, id].join(" ")); }
+    if (!on || !played || !Object.hasOwn(GAMES, id) || MISSIONS.cur || DEMO.on) return; add(`g.${id}.${how}`); if (how === "go" && today1("gtb-games", id)) add(`g.${id}.who`);
+  }
+  // a song from a local band (the carport, audio.js): "go" is a listen, "all" is they heard the whole thing. `who` is once a day on each phone, same as the games. a car left parked with the radio on doesn't count
+  function song(id, how) {
+    if (!on || !played || DEMO.on || still > IDLE) return; add(`s.${id}.${how}`); if (how === "go" && today1("gtb-songs", id)) add(`s.${id}.who`);
   }
   function job(d, how) { if (how === "go") mark("job"); if (!played) return; add(`j.${d.id}.${how}`); }
   // time only counts while you're really playing. paused, in another app, or parked for three minutes with nobody touching it doesn't
@@ -67,11 +78,11 @@ const COUNT = (() => {
     addEventListener("pointerdown", e => { if (e.pointerType === "touch") { fingers.add(e.pointerId); finger = true; } }, true); for (const k of ["pointerup", "pointercancel"]) addEventListener(k, e => { fingers.delete(e.pointerId); }, true); addEventListener("keydown", e => { if (KEYMAP[e.code]) typed = true; }, true);
     setInterval(() => {
       if (!opened && S.state !== "load") { opened = true; add("open"); what(); waited(); send(); } if (S.state === "play" && !DEMO.on) { play(); if (!document.hidden) been(); if (S.rookie) { mark("play"); from ??= [car.x, car.y]; if (Math.hypot(car.x - from[0], car.y - from[1]) > 8) mark("move"); const m = MISSIONS.cur; if (m && m.d.id === "gator" && m.i > 2) mark("gator"); } }
-      const now = performance.now(), dt = Math.min(6, (now - last) / 1000); last = now; if (!played || S.state !== "play" || DEMO.on || document.hidden) { finger = typed = false; return; } hands();
+      const now = performance.now(), dt = Math.min(6, (now - last) / 1000); last = now; if (!played || S.state !== "play" || DEMO.on || document.hidden) { finger = typed = false; return; } hands(); as();
       const at = `${car.x.toFixed(1)} ${car.y.toFixed(1)}`; still = at === was ? still + dt : 0; was = at; if (still > IDLE) return;
       const a = sec; sec += dt; company(dt); for (const m of MARKS) if (a < m * 60 && sec >= m * 60) { add("m" + m); if (m === 1) { side("m1"); send(); } } if (sec - sent >= EVERY) send();
     }, 2000);
     document.addEventListener("visibilitychange", () => { if (document.hidden) { smooth(); send(); } }); addEventListener("pagehide", () => { smooth(); send(); });
   }
-  return { on, frame, kindOf, browser, start, mark, job, game, friend, GAMES, send, get sec() { return sec; } };
+  return { on, picked, frame, kindOf, browser, start, mark, job, game, song, friend, GAMES, send, get sec() { return sec; } };
 })();

@@ -1,6 +1,6 @@
 // the tornado. a little music place on 11th hour, north of i-10 and a ways past hamish's, with a stage out in the lot and a band that's too loud for it, 8 at night till 2.
 // you hear it before you see it. pull in and your ears ring for two minutes, and so does your horn: it shoves whatever's in front of you out of the way.
-// nobody in here is real, and neither are the bands. SONGS is where real local music goes: { file: "/song/play/id.mp3", by, name }, a song that's already on the carport. never a file in the repo, and nothing goes in till whoever made it said yes.
+// nobody in here is real. the songs are, when there's any on the carport: gigs.js picks one and the band acts like they're playing it. with none, it's the made up bands.
 // to move the place, change C. `build` puts it on the map when the game loads, there's no map tool to run.
 "use strict";
 const TORNADO = (() => {
@@ -9,16 +9,13 @@ const TORNADO = (() => {
   const LOT = [-42, W, -D, 22], WAY = -33, STAGE = { u: -18, n: -9.6, w: 9.6, d: 6.4, h: 1 }, MID = at(STAGE.u, STAGE.n), SPOT = at(-27, 12.5), POLE = { u: 4.5, n: 20.5, z: 6.6 }, STALLS = [-11, -8, -5, -2, 1, 4];
 
   // ---------------------------------------------------------------- the music
-  // a real song is one line: { file: "songs/whatever.mp3", by: "who", name: "what it's called" }. with any in here the made up bands stay home and these play in order.
-  // put who made it in CREDITS.md too
-  const SONGS = [];
   // four bands, one a night. bpm, the lowest note, how the chords move, and how much the guy on lead has to say
   const BANDS = [
     { n: "the teacup ride", bpm: 168, root: 40, go: [0, 0, 5, 3, 0, 0, 7, 5], feel: "fast", lead: 0.35 }, { n: "mildred's inner ear", bpm: 74, root: 36, go: [0, 0, 0, 1, 0, 0, -2, 1], feel: "slow", lead: 0.2 },
     { n: "three guys and a box fan", bpm: 124, root: 43, go: [0, 5, 7, 5, 0, 5, 7, 7], feel: "swing", lead: 0.6 }, { n: "ceiling fan on high", bpm: 142, root: 38, go: [0, 0, 3, 5, 0, 0, 3, -2], feel: "fast", lead: 0.5 },
   ];
   const SAYS = ["this one's about a ceiling fan.", "we've got shirts. we've got one shirt.", "can we get less of everything in the monitor?", "this next one's new. so were the last six.", "whoever's truck is idling, it's in tune with us. leave it.", "is my mom still here?", "this is our last song. we've got nine more."];
-  let bus = null, tape = null, night = Math.floor(Math.random() * 4), band = BANDS[0], playing = false, left = 0, nth = 0, step = 0, nextT = 0, pulse = 0;
+  let bus = null, night = Math.floor(Math.random() * 4), band = BANDS[0], playing = false, left = 0, nth = 0, step = 0, nextT = 0, pulse = 0;
   const hz = n => 440 * 2 ** ((n - 69) / 12), chance = n => { const x = Math.sin(n * 91.7 + night * 37.3 + nth * 11.9) * 43758.5453; return x - Math.floor(x); };
   // everything goes through here. close up you get all of it, down the street it's mostly bass coming through a wall
   function wire(A) {
@@ -36,12 +33,10 @@ const TORNADO = (() => {
     if (bar % 8 > 3 && k % 2 === 0 && chance(s % 32 + 50) < B.lead) { const sc = [0, 3, 5, 7, 10, 12, 15], n = root + 36 + sc[chance(s % 32) * 7 | 0]; tone(dirt, t, q * 2.6, "square", hz(n) * 0.97, hz(n), 0.13, 0.01); }
     if (bar % 8 < 4 && k % 4 === 0 && chance(s % 64 + 9) < 0.75) { const n = root + 24 + [0, 3, 5, 7][chance(s % 64) * 4 | 0]; tone(g, t, q * 3, "sawtooth", hz(n) * 0.94, hz(n), 0.07, 0.03); tone(g, t, q * 3, "triangle", hz(n), hz(n) * 0.99, 0.12, 0.03); }      // that's him singing
   }
-  function stopTape() { if (!tape) return; tape.el.pause(); tape.el.removeAttribute("src"); try { tape.src.disconnect(); } catch (e) {} tape = null; }
-  function song() {
-    playing = true; nth++; step = 0; nextT = 0; left = 46; const A = SFX.kit, s = SONGS.length && SONGS[(nth - 1) % SONGS.length]; stopTape(); if (!s || !A) return;
-    const el = new Audio(s.file), me = tape = { el, s, src: null }; me.src = A.ac.createMediaElementSource(el); me.src.connect(wire(A).g); left = 900; el.onended = () => { if (tape === me) left = 0; }; el.onerror = () => { if (tape === me) { stopTape(); left = 46; } }; el.play().catch(() => el.onerror && el.onerror());
-  }
-  const now = () => tape ? `${tape.s.by}, "${tape.s.name}"` : band.n;
+  // a song off the carport if there's one (gigs.js), so the name that goes up is a real band's. if not, one of the four
+  const real = () => GIGS.on(NAME), quit = () => { playing = false; GIGS.stop(NAME); };
+  function song() { playing = true; nth++; step = 0; nextT = 0; const A = SFX.kit; left = A && GIGS.play(NAME, MID, wire(A).g, ok => { nextT = 0; left = ok ? -9 : 46; }) ? 900 : 46; }
+  const now = () => real() ? GIGS.name(real()) : band.n;
 
   // ---------------------------------------------------------------- the signs. a small picture of their own, 512 by 256
   const CELL = { name: [0, 0, 512, 128], live: [0, 128, 256, 64], cover: [256, 128, 256, 64], hours: [0, 192, 256, 64], ears: [256, 192, 256, 64] };
@@ -145,10 +140,10 @@ const TORNADO = (() => {
     clear(); if (fresh) { fresh = false; night++; band = BANDS[night % BANDS.length]; nth = 0; } left = 1.5; for (const g of PLAY) { const p = makePerson(0, 0, { who: g.who, hp: 40, tall: 1, wide: 1, a: OUT }); p.gig = g; p.bend = arms; Object.assign(p, at(STAGE.u + g.u, STAGE.n + g.n), { z: STAGE.h }); people.push(p); crew.push(p); }
     const off = Math.floor(Math.random() * FANS.length); for (let i = 0; i < 15; i++) { const row = i / 5 | 0, q = at(STAGE.u + (i % 5 - 2) * 1.75 + (row % 2 ? 0.8 : 0) + rand(-0.25, 0.25), STAGE.n + STAGE.d / 2 + 1.5 + row * 1.5 + rand(-0.2, 0.2)), p = makePerson(q.x, q.y, { who: FANS[(off + i) % FANS.length], hp: 40, a: OUT + Math.PI }); p.gig = { home: [q.x, q.y], fun: rand(0, 3) }; people.push(p); fans.push(p); }
   }
-  function clear() { for (const p of all()) { take(p); drop(p); } crew = []; fans = []; playing = false; stopTape(); }
+  function clear() { for (const p of all()) { take(p); drop(p); } crew = []; fans = []; quit(); }
   // everybody runs, the band too. they leave the drums
   function scatter(why) {
-    if (!crew.length) return; const l = all(); crew = []; fans = []; shut = 75; playing = false; stopTape(); for (const p of l) { drop(p); if (p.down) continue; p.z = 0; NPC.joinWalk(p); if (!p.walk) { take(p); continue; } const a = Math.atan2(p.y - MID.y, p.x - MID.x) + rand(-0.4, 0.4); Object.assign(p, { flee: rand(4, 8), fx: Math.cos(a), fy: Math.sin(a) }); if (Math.random() < 0.3) SFX.scream(p); }
+    if (!crew.length) return; const l = all(); crew = []; fans = []; shut = 75; quit(); for (const p of l) { drop(p); if (p.down) continue; p.z = 0; NPC.joinWalk(p); if (!p.walk) { take(p); continue; } const a = Math.atan2(p.y - MID.y, p.x - MID.x) + rand(-0.4, 0.4); Object.assign(p, { flee: rand(4, 8), fx: Math.cos(a), fy: Math.sin(a) }); if (Math.random() < 0.3) SFX.scream(p); }
     SFX.clank(MID.x, MID.y); if (why && dist(MID, car) < 80) HUD.toast(why, 3.2);
   }
   function scare(x, y, rad) { if (crew.length && Math.hypot(MID.x - x, MID.y - y) < rad + 7) scatter("the band stopped. first time all night anybody clapped."); }
@@ -181,14 +176,15 @@ const TORNADO = (() => {
     if (quiet()) { if (crew.length) clear(); return; } const d = dist(MID, car), jump = wasX === null || Math.hypot(car.x - wasX, car.y - wasY) > 60; wasX = car.x; wasY = car.y; if (shut > 0) shut -= dt;
     if (crew.length ? d > 235 || !late() && d > 90 : false) clear(); else if (!crew.length && d < 215 && shut <= 0 && late() && (jump || d > 60 || NPC.hiddenSpot(MID.x, MID.y, 5))) gather();
     if (!crew.length) return;
-    crowd(dt); if (!crew.length) return; if ((left -= dt) < 0) { if (playing) { playing = false; stopTape(); left = 7; SFX.cheer(MID.x, MID.y, 1); if (d < 45 && !S.stars && !MISSIONS.cur) HUD.toast(`"${SAYS[nth % SAYS.length]}"`, 3.4); } else { song(); if (d < 60 && !S.stars && !MISSIONS.cur && (nth === 1 || tape)) HUD.toast(`tonight at ${NAME}: ${now()}`, 3.6); } }
+    crowd(dt); if (!crew.length) return; if ((left -= dt) < 0) { if (playing) { const had = real() || left < -5;      // no jokes in between when it's a real band. we don't put words in their mouth
+      quit(); left = 7; SFX.cheer(MID.x, MID.y, 1); if (!had && d < 45 && !S.stars && !MISSIONS.cur) HUD.toast(`"${SAYS[nth % SAYS.length]}"`, 3.4); } else { song(); if (d < 60 && !S.stars && !MISSIONS.cur && (nth === 1 || real())) HUD.toast(`tonight at ${NAME}: ${now()}`, 3.6); } }
     const sp = Math.hypot(car.vx, car.vy); if (car !== player && sp > 5) { const m = at(STAGE.u, STAGE.n + 5.5), k = clamp(((m.x - car.x) * car.vx + (m.y - car.y) * car.vy) / sp / sp, 0, 0.9); if (Math.hypot(car.x + car.vx * k - m.x, car.y + car.vy * k - m.y) < 6) return scatter("you drove into the show. the drummer saw it coming, he was looking for a way out."); }
   });
   // sound and lights
   hooks.frame.push(dt => {
     if (!S) return; const T = U.uT.value, A = SFX.kit, d = dist(MID, car), near = Math.hypot(R3.camera.position.x - C.x, R3.camera.position.z - C.y) < 420, live = crew.length && playing && !quiet();
-    if (A && (live || bus)) mix(A, live); if (tape && A && S.state === "play") { if (tape.el.paused && !tape.el.ended && tape.el.readyState > 2) tape.el.play().catch(() => {}); }
-    if (A && live && !tape) { const q = 60 / band.bpm / 4, n = A.now(); if (nextT < n - 0.3) nextT = n + 0.05; while (nextT < n + 0.18) { if (d < 190) note(A, step, nextT + (band.feel === "swing" && step % 2 ? q * 0.25 : 0), q); step++; nextT += q; } }
+    if (A && (live || bus)) mix(A, live);
+    if (A && live && left > 0 && !real()) { const q = 60 / band.bpm / 4, n = A.now(); if (nextT < n - 0.3) nextT = n + 0.05; while (nextT < n + 0.18) { if (d < 190) note(A, step, nextT + (band.feel === "swing" && step % 2 ? q * 0.25 : 0), q); step++; nextT += q; } }
     // their speakers are louder than your radio
     const hush = !!(live && d < 48 && car !== player); if (A && hush !== hushed) { hushed = hush; if (hush) SFX.radio(-1); else if (car !== player && !car.spec.bike && SFX.station < SFX.names.length) SFX.radio(SFX.station); }
     if (rig.length && near) { const beat = T * band.bpm / 60, hot = Math.exp(-(beat % 1) * 3), k = Math.floor(beat), COL = [[1, 0.12, 0.5], [0.1, 0.75, 1], [1, 0.55, 0.08], [0.55, 0.2, 1]]; for (const s of rig) { const c = COL[(s.k + (k >> 2)) % 4], v = live ? (s.k + k) % 2 ? 0.5 + hot * 1.7 : 0.55 : late() && crew.length ? 0.45 : 0.05; for (let i = 0; i < 3; i++) s.c[i] = c[i] * v; } }
@@ -202,7 +198,5 @@ const TORNADO = (() => {
       cone.count = n; R3.done(cone); }
     let n = 0; for (const p of crew) if (p.gig.part === "axe" && !p.down) R3.place(axe, n++, p.x, p.y, p.z, p.a, 0, 0, FOLK.hips(p) * 1.058); axe.count = n; R3.done(axe); sticks(stix, crew);
   });
-  // paused, or you left the tab: a real song would keep right on going
-  setInterval(() => { if (tape && !tape.el.paused && (!SFX.kit || document.hidden || S.state !== "play")) tape.el.pause(); }, 300);
-  return { NAME, C, MID, SPOT, STAGE, SONGS, BANDS, build, place, raise, shapes, sheet, scare, scatter, honk, strum, sticks, get axe() { if (!axe) make(); return axe; }, get stix() { if (!axe) make(); return stix; }, bare, at, OUT, get crew() { return crew; }, get fans() { return fans; }, get playing() { return playing; }, get tape() { return tape; }, get now() { return now(); }, end() { left = 0; } };
+  return { NAME, C, MID, SPOT, STAGE, BANDS, build, place, raise, shapes, sheet, scare, scatter, honk, strum, sticks, get axe() { if (!axe) make(); return axe; }, get stix() { if (!axe) make(); return stix; }, bare, at, OUT, get crew() { return crew; }, get fans() { return fans; }, get playing() { return playing; }, get now() { return now(); }, end() { left = 0; } };
 })();

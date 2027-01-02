@@ -6,7 +6,7 @@ const SHAPE = (() => {
   const ss = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, Q = 12000, KEEP = 24, TAU = Math.PI * 2, spots = new WeakMap(), made = new Map(); let D = null, asked = -1, tick = 0;
   // which tube each bone's part of, and which bones it runs between. -1 is a bone that doesn't change: hands, feet and heads
   const TUBE = [0, 0, 0, 0, 1, -1, 0, 2, 3, 3, -1, 0, 2, 3, 3, -1, 4, 5, 5, -1, 4, 5, 5, -1];
-  function load() { asked = performance.now() + 20000; LOAD.get("shapes.json").then(r => r.json()).then(d => { for (const s of ["m", "f"]) for (const k in d[s]) { const un = v => Int8Array.from(atob(v), c => c.charCodeAt(0)); d[s][k] = Array.isArray(d[s][k]) ? d[s][k].map(un) : un(d[s][k]); } d.lo = Object.values(d.tubes).map(q => q[0]); d.hi = Object.values(d.tubes).map(q => q[1]); D = d; }).catch(e => console.warn("couldn't load the shapes", e)); }
+  function load() { asked = performance.now() + 20000; LOAD.get("shapes.json").then(r => r.json()).then(d => { for (const s of ["m", "f"]) for (const k in d[s]) { const un = v => new Int8Array(unpack64(v).buffer); d[s][k] = Array.isArray(d[s][k]) ? d[s][k].map(un) : un(d[s][k]); } d.lo = Object.values(d.tubes).map(q => q[0]); d.hi = Object.values(d.tubes).map(q => q[1]); D = d; }).catch(e => console.warn("couldn't load the shapes", e)); }
   // the make page asks for it early, so nobody watches it change
   const want = () => { if (!D && performance.now() > asked) load(); };
   // is there one for this look? nothing if they left it all how their clothes came

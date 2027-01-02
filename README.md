@@ -189,6 +189,8 @@ how many people play, how long, what they're on, which missions they take, beat 
 - **playing with friends**: `f.link` is somebody making a link, `f.open` is somebody opening one they got, `f.2` to `f.5` go out once each when a game gets to that many people (5 is five or more), and `f.sec` is the time spent in there with somebody. everybody in the room counts for themselves. the link's code never gets sent.
 - the server only takes what's on its list (`OK`). a new thing to count goes there, in `web/count.js` and on the page. a new mission counts by itself.
 - **the little games** (pool, hoops, golf and so on): `GAMES` in `web/count.js` is the list, and the names on the page come from there. for a new one add a line, then call `COUNT.game("its id", "go")` when a round starts and `"won"`, `"lost"` or `"quit"` when it ends. if you can't win it, `COUNT.game("its id")` is enough. the server and the page don't need anything. a game played inside a mission doesn't count, the mission does.
+- **who they play as**: `p.` and who it is, then `go` (a game, ten seconds of being them, once for each if they switch), `who` (one person, once a day on each phone) and `pick` (they went over to that one in the lineup on purpose). the lineup starts on ryan, so his `go` has everybody who only hit play in it, and `pick` doesn't. all the homemade ones are `p.mine`, and nothing about them gets sent. somebody new in the lineup counts by themselves.
+- **local songs**: `s.` and the song's id, then `go` (a listen, thirty seconds of it), `all` (the whole thing) and `who` (one person, once a day on each phone). `listened()` in audio.js adds up time really heard, so the radio off, the volume at zero, paused, or parked three minutes with nobody there doesn't count. only ids get sent, the page gets the names from `/song/live`.
 - **the characters people made** are on the page too, the ones ryan said yes to. a look is only sixteen letters, so the page opens the game out of sight with `?snap` and `web/snap.js` takes their pictures. the device keeps them a week. that doesn't count as somebody playing.
 - **day by day**: everything on the page is a column a day, `by()` in `web/numbers.html`. percents are out of that same day, so a busy day doesn't look like a better one. today's striped because it isn't over, and days before something got counted stay empty instead of zero. when a change ought to move the numbers, add its day to `CHANGED` and it gets a dashed line.
 - the page is `/numbers`, and it needs a key on the end of the link. ryan's got it. the repo only has a scrambled copy (`LOCK`), and changing that shuts off the old link.
@@ -298,6 +300,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `hop.js` jumping: onto things, over them, and standing on top. see "jumping"
 - `wreck.js` car parts coming off
 - `shop.js` makes the close up cars and the skeleton yard on a spare core
+- `first.js` is `?first`, it records the first 30 seconds on a real phone
 - `crew.js` the one of a kind people, and maloo and moon
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
@@ -324,6 +327,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `dip.js` where college goes down under mlk: the hole, the walls, the water, and the people who drive into it
 - `range.js` family fun range, the three gun ranges the city put in the parks
 - `shack.js` the shack out by the bayou, the signs, and aaron, who wants you gone
+- `gigs.js` real local songs for the stages
 - `tornado.js` the tornado, the music place on 11th hour. the building, the stage, the band and the crowd
 - `fraud.js` fraud park: the arena, the exhibit hall, the pavilion, the cattle barns and the fair
 - `butch.js` the butch llamas football center, and the game that's always going on in it
@@ -353,6 +357,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `playball.js` is you playing pickleball and softball there
 - `showroom.js` the one out on the feeder: the toilets, the bathrooms, the appliances and the huge toilet
 - `drops.js` what you see when a delivery truck stops: the driver, the uniform, the boxes and what they say. the thinking's in rust
+- `linemen.js` the power company: the bucket truck, the crew, and the street lights going out when you knock a pole down. it comes down after the title's up
 - `rescue.js` the ambulance and the fire truck: where they go, who rides in them, and what they do when they get there
 - `trains.js` the freight line, the crossings and what happens if you race it
 - `stupid.js` the light at 11th and washyursister, and cars in two pieces
@@ -509,6 +514,12 @@ node tools/budget.js
 
 the shop loads the same files the game does, the list is `NEEDS`. if a car or something in the yard starts using another file, add it there, or that one quietly goes back to being slow. `node tools/shopcheck.js` catches that, and checks everything comes out exactly the same both ways. half a minute or so. nothing in the shop can see the page, the map or your save.
 
+the other half of it is shaders. the graphics chip has to put a program together for every kind of material, a phone can freeze for a good while on a big one, and three.js doesn't ask till the first time something's on screen. so the first dog, the first open car door and the first painted sign each used to stop the game, mostly while you were pulling out. `warmUp` in render3d.js asks for everything in the scene while the loading screen's up, and `warm` keeps asking for whatever's new after that, a couple at a time. if you make a material that won't be on anything till later, hand it to `R3.soon(mat, true)` when you make it (dogs.js does). leave off the `true` if it's not a pile.
+
+`play.boomont.com/first` records it on a real phone: play like normal for 30 seconds and it lists the longest frames, how much of each was our code, and the name of the code that was running (chrome only, `?first` is the same without the names). copy it and paste it to whoever's fixing it. it's `web/first.js`, and nobody downloads it unless they ask.
+
+**the hill that froze phones.** `groundAt` runs for every foot and wheel in town, every frame. chrome builds a fast version of code like that, and it goes by what shape things are. the plaza's hill was a plain `{ x, y, r }`, chrome changed its mind about that shape, and then it threw out the fast version and made it again thousands of times. on ryan's phone that was most of the freezing in the first 15 seconds. so things hot code looks at every frame, and there's only a couple of, get a class of their own (`Mound` in core.js). `node tools/deoptcheck.js` plays for 15 seconds and says if anything's doing it again.
+
 the game also doesn't judge your phone for the first 3 seconds (`began` in main.js), and the small background stuff (`some` in things.js) takes smaller bites once you're playing.
 
 **simple from far away.** anything new that shows up more than once around town has to come with simple versions for when it's far off. you don't make them, `lod.js` does. put it in a pile (`inst`, then `done`) and the first time it's needed a worker on the side takes corners out of it one at a time, the ones that matter least first. there's one version that's within 2 cm of the real thing, one within 6, and a third just for its shadow. a version only gets its own trip to the chip if it saves 4000 triangles, or 800 in the driver's seat, where there's the most to draw. each copy picks its own by how big it is on the screen, and it only switches once the difference is under about half a pixel, so nothing pops and up close it's still the real one. they share the big one's corners, so all they cost is a shorter list of triangles. it won't move a door line, slide paint around or bury a light. the props out of `things.js` get two more rules. no color on them loses more than a quarter of what there was, or the slats on an a/c fold into the dark box behind them. and `LOD.bare` marks faces too thin to see from about 60 m (chain, wire, the sides of a fence board), so the 6 cm version goes without those.
@@ -635,6 +646,15 @@ the potholes and cracks don't change how anything drives. the curbs on the big r
 `r.five` is major: two lanes each way and a turn lane in the middle. it's paint, plus where traffic sits (`lanes` in roads.rs). signals lie on their side, red on the left.
 
 where two streets cross, only one gets drawn. two at the same height makes the graphics chip flip between them every frame, and the corner flickers. `beats` in world.js picks who's on top (bigger road first, then the wider street), and `lay` cuts everybody else out around it. bridges are left alone. anything new that's flat and sits at road height should go through `lay` too.
+
+## poles and the road
+
+stoplights, street lights, stop signs, power poles and street name signs get measured off of the street they belong to, and that street doesn't know about the other ones. any corner that isn't square put them in the middle of the road. so ask `paved(x, y, z, pad)` in core.js before you stand something up next to a street. it knows every road, and it doesn't care about one going over or under you.
+
+- a stoplight that's in a road goes to the closest spot that isn't (`poles` in streets.js): farther on, farther over, or your side of the light if there's nothing over there. two facing the same way right next to each other turn into one.
+- a stop sign backs up the smaller street till there's grass next to it (`backUp` in world.js).
+- a town can put a street where boomont already had a pole. those get checked again when the block goes up, and the wires skip it.
+- after moving a road or adding anything on a pole run `node tools/polecheck.js`. it puts up every block in boomont and every town and looks at all of them, a bit over a minute. `plans/out-of-the-road.jpg` is the difference.
 
 ## bends
 
@@ -1297,6 +1317,19 @@ ryan wrote it, story and lines both. unc's out, ray won't open the gate without 
 
 `node tools/missioncheck.js boudin --talk` plays it and prints every line. `plans/boudin.jpg` is what it looks like.
 
+## the power company
+
+somebody'd been running over power poles all morning and figured the crew on call would have something to say about it. `web/linemen.js`. they're lights out power & light, which is ours. no real power company on any of it, and don't add one.
+
+- knock a pole down and every street light within 85 m goes out till it's fixed (`l.off = 2`. 1 is still somebody hitting the light itself). a bucket truck gets sent, the same way the ambulance does (`RESCUE.send`), no siren.
+- two of them get out. one cusses at you and walks the pole back up, the other one rides the bucket up and hooks the wires. then the lights come on and they leave. usually 10 to 40 seconds to get there and about 15 to fix it. drive more than 260 m off and it's just fixed.
+- `heat` is how mad they are. one for every pole, and they forget one about every 75 seconds. at `FED_UP` (4), or if you knock one down right in front of them, they quit on the pole and come after you in the truck. the chasing is rage.js, with their own things to yell.
+- the truck's made in linemen.js too, not models.js, so nobody waits on it. the arm is its own few boxes that get bent every frame: `aim` works out how to get the bucket next to the top of a pole, `bent` is where it is right now.
+- take their truck and that's stealing. shoot near them and they pack up. they don't show up during a mission or when the cops are on you.
+- how many poles, how long they stay mad and everything they say is our guess.
+
+`node tools/linemencheck.js` does all of it, two parts at a time. about a minute and a half. picture: `plans/linemen.jpg`.
+
 ## ambulances and fire trucks
 
 somebody asked for them running around all the time. `web/rescue.js`, shapes in carkinds.js, driving in `rust/logic`.
@@ -1629,7 +1662,7 @@ the big concrete letters on the corner are `letters` in the same file, and `N1` 
 
 awful house is the diner that never closes. there's three. two are right across i-10 from each other south of the plazas, and each one's sign says the good one's across the highway. the third's on downleaux by colder, where the real one is, and its sign says there's two more and they're worse. it's got a red wood fence down its south side, like the real one, and it comes apart. all of it is `web/awful.js`, no map tool to run. `SITES` is where they are and which way they face, and `build` puts the building, the lot and a driveway off the frontage road on the map when the game loads, so another one is one more line there, one in `LOT` and one in `POLE` for the tall sign. the third one already had a drive around it, so it doesn't get a driveway. there's a real room behind the glass, with two people working. the big yellow letters are shapes and not a picture (`ABC`), so they're sharp from any distance and cost no picture memory. the little signs are one 512 by 320 picture of their own, because the big picture of tall signs is full. eating there is `PERKS.eat` with its own lines, and different ones late at night or with water in the street. the fight in the lot at the southbound one is the third bar in `web/brawl.js`, and it goes from 11 at night to 5. the jokes are on the place and the hour, not on who works there. the waffle on the roof is how you find it from straight above. the one in avoider is only a sign on a regular store, in its `town.json`, but the food works. `plans/awful.jpg` is what it looks like.
 
-the tornado is a little music place on 11th hour north of i-10, up past hamish's, with a stage out in the lot. all of it is `web/tornado.js`, no map tool to run. `C` is where it is, and `build` puts the building, the lot and the driveway on the map when the game loads. there's a band from 8 at night till 2, unless it's raining, and you can hear it down the street. stop in the blue circle and your horn shoves whatever's in front of you out of the way for two minutes. it doesn't hurt anybody or dent anything. it's $10 with cops on and free with them off. shoot, or drive at them, and everybody runs. the four bands in `BANDS` are made up and the game plays every note itself, a different one each night. the top of the sign and the spiral on the roof turn (`cone` and `swirl`), and if you knock the sign over the top comes off and keeps spinning. on the map it's a purple m, once you zoom in. `node tools/tornadocheck.js` tests all of it in about 15 seconds. `plans/tornado.jpg` is what it looks like.
+the tornado is a little music place on 11th hour north of i-10, up past hamish's, with a stage out in the lot. all of it is `web/tornado.js`, no map tool to run. `C` is where it is, and `build` puts the building, the lot and the driveway on the map when the game loads. there's a band from 8 at night till 2, unless it's raining, and you can hear it down the street. stop in the blue circle and your horn shoves whatever's in front of you out of the way for two minutes. it doesn't hurt anybody or dent anything. it's $10 with cops on and free with them off. shoot, or drive at them, and everybody runs. what they play is a real local song when there's one on the carport (see "local bands"). if not, the four bands in `BANDS` are made up and the game plays every note itself, a different one each night. the top of the sign and the spiral on the roof turn (`cone` and `swirl`), and if you knock the sign over the top comes off and keeps spinning. on the map it's a purple m, once you zoom in. `node tools/tornadocheck.js` tests all of it in about 15 seconds. `plans/tornado.jpg` is what it looks like.
 
 fraud park is the arena and the fairgrounds on i-10 southwest of town, and the name's ryan's. going out it's the big sign, fraud park, then badmonth. what stands there is `web/fraud.js`. `tools/fraud.py` put it there: it used to be up in the northwest corner on a leftover piece of i-10, so that picks up the real parking lots, buildings, trees and ground, turns them to line up with i-10 and sets them down, moves badmonth out, and puts grass where the leftover interstate was. it runs last on map.json, then ties.py and squeeze.py. `was` in fraud.js turns a spot on the full size map into where it ended up. `build` changes the map when the game loads: it cuts the parking lot roads out of the way (`PLAZA`), adds the arena and the hall, and gives the pavilion and the barns that were already there something to say. the arena's where the real one is, the loop's not in the way out here. the hall's roof is a ticket. out back there's a fair that never packs up: the ring toss is $5 and one throw in 41 pays $409, about one in five pays you $4, and the box office always has a reason you can't get in. fried butter works like tacos do. hit the ferris wheel's legs hard and it comes off, rolls and falls over (`off`, `roll`), and it's back once you've gone about 400 m. everything but the buildings knocks down.
 
@@ -1637,7 +1670,7 @@ the butch llamas football center is the school district's stadium, `web/butch.js
 
 both of those: buildings have to go around the same way the map's do or the walls only show from the inside. `node tools/fraudcheck.js` plays both in about half a minute. picture: `plans/fraud-park.jpg`.
 
-crockpot street is the bar block downtown, between pearl clutcher and mainge, set up like it was when it opened as an entertainment district in 2002 and not how it sits now. all of it is `web/crockpot.js`, no map tool to run. it's one block of red brick with no cars on it, a lit arch at each end, and five old brick buildings down the north side with eight doors in them. `ROW` is the buildings, `DOORS` is the doors, `STAGE` is the stage. it's open from 7 at night till 2. there's a band and a crowd unless it's raining, and `BANDS` are made up. walking in a door the first time each night gets you a $10 wristband (free with cops off), every door gets you a little health, and all eight gets you full health, $80 with cops on, and beads. the kids can only go in the deli and the mexican place. shoot, or drive down it, and everybody takes off. the names on the doors are ours. the arches, the bricks, the balconies and the train in the deli come from what's been written about the real one. which building had what in it is a guess. `node tools/crockpotcheck.js` tests it in about a minute. picture: `plans/crockpot.jpg`.
+crockpot street is the bar block downtown, between pearl clutcher and mainge, set up like it was when it opened as an entertainment district in 2002 and not how it sits now. all of it is `web/crockpot.js`, no map tool to run. it's one block of red brick with no cars on it, a lit arch at each end, and five old brick buildings down the north side with eight doors in them. `ROW` is the buildings, `DOORS` is the doors, `STAGE` is the stage. it's open from 7 at night till 2. there's a band and a crowd unless it's raining. they play the carport's songs like the tornado does, and `BANDS` are the made up ones for when there aren't any. walking in a door the first time each night gets you a $10 wristband (free with cops off), every door gets you a little health, and all eight gets you full health, $80 with cops on, and beads. the kids can only go in the deli and the mexican place. shoot, or drive down it, and everybody takes off. the names on the doors are ours. the arches, the bricks, the balconies and the train in the deli come from what's been written about the real one. which building had what in it is a guess. `node tools/crockpotcheck.js` tests it in about a minute. picture: `plans/crockpot.jpg`.
 
 11th hour drag is the car show, for the one that used to line up on 11th street. it's in the big empty lot on the west side of 11th hour between i-10 and calder, 7 at night to 1, unless it's raining. the spot, the hours and the cars are our guess. it's a show, nobody races. `web/drag.js` is the lot (chairs, lights, signs, they're out all day and they all fall over) and loads with the game. `web/dragshow.js` is the cars, the people, the two regulars and the judge, and it loads once you're playing, because the download's at its limit. `CARS` is what's parked. hoods are `v.popped`: it's the hole a wreck leaves, with the lid drawn on its hinge. the two in `LOUD` pull out of the lot, do a burnout and some donuts, make a u-turn up the road and come home. they both go at 11. they don't do it with a cop around, or while you're on a job. the judge scores out of 409 and the golf cart always wins.
 
@@ -1932,7 +1965,7 @@ ryan drove around town with the camera on and called out what was missing. it's 
 
 the names are in the STREET list at the bottom of web/names.js. real name on the left without the north, south, street or drive, ours on the right. anything not in the list keeps its real name. web/streets.js puts them on the hud, the big map, monica's calls and the green signs on the corners. missions still match roads by their real names, so changing a joke can't break one.
 
-every name is drawn once on one sheet (`sheet()`), as wide as it needs to be, and the console says so if they ever stop fitting. there are three kinds of sign and you never see them all at once. from down low it's a real sized one on a post at the corner (`plate`), and a big one on top of the signal arm with the name of the street you're about to cross (`arms`, same math as the arms in render3d.js, so change both). looking down, an upright sign is just a line, so those hide and a flat one lies along each street instead, always reading left to right (`label`). `see()` swaps them. `plans/street-signs-before-after.jpg` is the difference. a sign over a light has no collision of its own, it falls with the pole (`hang` in world.js). stop and speed limit signs get their words from `letters()` in models.js.
+every name is drawn once on one sheet (`sheet()`), as wide as it needs to be, and the console says so if they ever stop fitting. there are three kinds of sign and you never see them all at once. from down low it's a real sized one on a post at the corner (`plate`), and a big one on top of the signal arm with the name of the street you're about to cross (`arms`. `poles` right above it says where every stoplight stands, and render3d.js puts them up from the same list). looking down, an upright sign is just a line, so those hide and a flat one lies along each street instead, always reading left to right (`label`). `see()` swaps them. `plans/street-signs-before-after.jpg` is the difference. a sign over a light has no collision of its own, it falls with the pole (`hang` in world.js). stop and speed limit signs get their words from `letters()` in models.js.
 
 mlk keeps its real name and gets the good stuff: median with palms and azaleas where it's wide enough, live oaks, globe lamps ("finelamp"), fresh blacktop, brick in the walks, no poles, litter or cones. that's `r.nice` and `r.med` on the road, and the rest of web/streets.js.
 
@@ -1970,12 +2003,26 @@ the carport 88.1 plays real bands from around here. **no song ever goes in this 
 
 - **putting one on.** people send ryan a file. he opens `play.boomont.com/songs` (`web/songs.html`), picks it, types the title and who it's by, and it's on. same key as his page for people. taking one off is on there too. there's no way for anybody else to send one in.
 - **what he can pick.** mp3, wav, whatever the browser opens, up to 15 minutes. `web/songs-mp3.js` turns it into a 128k mp3 about as loud as the rest of the radio, and leaves out anything written in the file, like names and emails.
+- **on stage.** the bands at the tornado and on crockpot street play the same songs (`web/gigs.js`), every song once before one comes around again. the band's name comes up when they start. the people on stage are made up, and the made up bands' jokes stay out of it. it counts as a listen if you're within 100 meters. the guy at badisons only knows his four songs.
 - **the server** is `server/songs.js`. the list is just what's in the bucket.
-- **in the game.** `locals` in audio.js gets the list after you press start. nobody on it and the station's not on the dial. the name comes up when a song plays.
-- **before one goes on,** everybody who wrote it or played on it says yes in writing, plus the label if there is one. no covers. they're saying yes to it playing in a free game, and being in videos of the game. it's on the internet, so somebody could save a copy.
+- **in the game.** `locals` in audio.js finds out what's on after you press start. nobody on it and the station's not on the dial. the name comes up when a song plays. the car plays whatever the real station's playing, see "the station" below.
+- **before one goes on,** everybody who wrote it or played on it says yes in writing, plus the label if there is one. no covers. they're saying yes to it playing in a free game, streaming online at boomont.com/carport, and being in videos of the game. has to come from them, straight to ryan. if one of the writers is with sesac or gmr, leave it off till that's sorted out, those two usually own that right themselves. it's on the internet, so somebody could save a copy.
 - the songs belong to whoever made them, not this repo's license. take one off and it's off the radio in a couple minutes. a browser that already played it can hang on to it for a day.
 
 to try it: `node tools/radiocheck.js`, under a minute. it uses a pretend bucket, so nothing real gets touched.
+
+### the station
+
+`boomont.com/carport` is the carport without the game. press the radio and it plays. everybody on it hears the same song at the same second, and so does everybody in a car.
+
+- **there's no stream.** it's a clock. `/song/now` (`rota` in `server/songs.js`) works out the song and how far into it we are from nothing but the time and what's in the bucket, so nothing has to stay running and everybody gets the same answer. every time through is a different order.
+- **keeping up.** `web/air.js` asks once a song and counts from there. the page and the car radio both use it. tune in and you land in the middle, like a radio. when one ends the next one starts from the top, even if you're a couple seconds behind. lose the signal and it keeps trying.
+- **how long a song is** comes from its size, because songs.html makes them all 128k. put one on some other way and its length will be wrong.
+- putting a song on or taking one off moves everybody to a new spot, after the song they're on.
+- listens on the page go in with the ones from the game, same rules (see "counting").
+- the page is `web/carport.html`. `site/carport.html` is only there for the preview and sends you to it.
+
+to try it: `node tools/stationcheck.js`, about a minute and a half. two people on the page, one in a car, and it measures how far apart they are.
 
 ## local art
 

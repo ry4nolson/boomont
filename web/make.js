@@ -62,7 +62,7 @@ const MAKE = (() => {
   }
   function close() { if (!on) return; on = false; sign("/make", "/"); MAIN.pose(false); const me = p; PICK.refill(was, q => q === me); p = null; box.hidden = true; }
   const keep = () => { SAVE.look = LOOKS.code(l); save(); };
-  function done() { if (!awake()) return; const title = was.from === "title"; keep(); PICK.be("mine"); close(); if (title) MAIN.play(); }
+  function done() { if (!awake()) return; const title = was.from === "title"; keep(); if (SAVE.me !== "mine") COUNT.picked("mine"); PICK.be("mine"); close(); if (title) MAIN.play(); }
   function frame(dt) { t += dt; const o = PICK.spot(); near += ((asks() || CLOSE.includes(tab) ? 1 : 0) - near) * Math.min(1, dt * 6); if (Math.abs(pad.rx) > 0.3) spin += pad.rx * dt * 3; Object.assign(p, { x: o.x, y: o.y, vx: 0, vy: 0, amp: 0, down: 0 }); p.a = Math.PI + spin + (drag ? 0 : Math.sin(t * 0.5) * 0.3); shoot(dt, p, near); }
   function key(c, e) {
     if (asks()) { if (/^(Escape|PadB|PadMenu)$/.test(c)) asking(false); return; } if (/^(Escape|KeyP|PadB|PadMenu)$/.test(c)) return close(); if (!awake()) return;

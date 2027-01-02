@@ -670,7 +670,7 @@ const WORLD = (() => {
     for (const s of c.segs) {
       const r = s.r; if (r.c > 6 || r.c === 5) continue; prepRoad(r); if (r.nice) { streets.plant(c, s, prop); continue; }
       const L = Math.hypot(s.bx - s.ax, s.by - s.ay), ux = (s.bx - s.ax) / L, uy = (s.by - s.ay) / L, d0 = r._d[s.i], gap = r.back || r.dirt ? 130 : r.c === 6 ? 60 : r.c <= 1 ? 46 : 34;
-      const place = (step, phase, off, f) => { for (let k = Math.ceil((d0 - phase) / step); k * step + phase < d0 + L; k++) { const t = k * step + phase - d0; if (t < 0) continue; const side = (k & 1 ? 1 : -1), o = side * (r.w / 2 + off), x = s.ax + ux * t - uy * o, y = s.ay + uy * t + ux * o, z = lerp(s.az, s.bz, t / L); if (nearSegOther(x, y, r)) continue; f(x, y, z, side, k); } };
+      const place = (step, phase, off, f) => { for (let k = Math.ceil((d0 - phase) / step); k * step + phase < d0 + L; k++) { const t = k * step + phase - d0; if (t < 0) continue; const side = (k & 1 ? 1 : -1), o = side * (r.w / 2 + off), x = s.ax + ux * t - uy * o, y = s.ay + uy * t + ux * o, z = lerp(s.az, s.bz, t / L); if (nearSegOther(x, y, r) || paved(x, y, z, 0.2)) continue; f(x, y, z, side, k); } };
       place(gap, 9, 0.7, (x, y, z, side) => { const a = Math.atan2(uy * side, ux * side); prop("lamp", x, y, z, a, 0x55585c); c.lamps.push({ x: x + Math.sin(a) * 2.2, y: y - Math.cos(a) * 2.2, z: z + 7.7, col: r.c <= 1 ? 1 : 0 }); });
       if (r.z && (s.az > 0.3 || s.bz > 0.3)) continue;
       if (walkW(r)) {
@@ -688,7 +688,7 @@ const WORLD = (() => {
       for (let k = 0; k < m; k++) { const t = (k + 0.5) / m, x = p[2 * e] + dx * t + dy / l * 1.1, y = p[2 * e + 1] + dy * t - dx / l * 1.1; if (buildingAt(x, y) || ARTSPOTS.wall(p[2 * e] + dx / 2, p[2 * e + 1] + dy / 2)) continue; left--; const cool = R() < 0.35; prop("wallpack", x - dy / l * 1.02, y + dx / l * 1.02, 2.7, Math.atan2(dy, dx), 0x3a3c3e); c.lamps.push({ x, y, z: 2.7, n: [dy / l, -dx / l], wall: st === 1 ? 15 : 9, rgb: st === 1 ? (cool ? [1.0, 1.15, 1.25] : [1.5, 1.05, 0.55]) : cool ? [0.75, 0.85, 0.95] : [1.0, 0.68, 0.32] }); } } }
     for (const s of c.signs) { const q = new THREE.Color(signCol(s.nm)); const m = Math.max(q.r, q.g, q.b, 0.1); c.lamps.push({ x: s.x, y: s.y + 1.5, z: s.h, wall: 15, sign: 1, rgb: [q.r / m * 1.7 + 0.25, q.g / m * 1.7 + 0.25, q.b / m * 1.7 + 0.25] }); }
     for (const q of c.poles || []) { prop("powerpole", q.x, q.y, 0, q.a, 0xffffff); if (q.pr) c.props[c.props.length - 1].pr = q.pr; }
-    for (const [x, y, a] of c.lotLamps || []) { if (CROWBAR.bare({ x, y })) continue; prop("lotlamp", x, y, 0, a, 0x55585c); for (const k of [-1, 1]) c.lamps.push({ x: x - Math.sin(a) * 1.2 * k, y: y + Math.cos(a) * 1.2 * k, z: 8.6, wall: 24, lot: 1, rgb: [0.95, 0.86, 0.68] }); }
+    for (const [x, y, a] of c.lotLamps || []) { if (CROWBAR.bare({ x, y }) || paved(x, y, 0, 0.3)) continue; prop("lotlamp", x, y, 0, a, 0x55585c); for (const k of [-1, 1]) c.lamps.push({ x: x - Math.sin(a) * 1.2 * k, y: y + Math.cos(a) * 1.2 * k, z: 8.6, wall: 24, lot: 1, rgb: [0.95, 0.86, 0.68] }); }
     for (const [x, y, a] of c.carts || []) prop("cart", x, y, 0, a, 0xc02a1e);
     yield;
     { const Q = rng(c.i * 131 + c.j * 9176 + 2); for (const b of c.blds) yard(c, b, prop, Q); }
@@ -697,7 +697,7 @@ const WORLD = (() => {
     TALL.place(c, prop); WORKS.place(c, CH, r => Y.road + LIFT(r)); TRAINS.clean(c); TRAINS.place(c, prop);
     for (const s of MAP._stops.get(c.k) || []) {
       const nr = nearestRoad(s[0], s[1], 6, false, 6); if (!nr || nr.s.az > 0.3) continue;
-      const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7; prop("stop", s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, 0, u + Math.PI / 2, 0xb3140f);
+      const u = Math.atan2(nr.s.by - nr.s.ay, nr.s.bx - nr.s.ax), o = nr.s.r.w / 2 + 0.7, at = [s[0] - Math.sin(u) * o, s[1] + Math.cos(u) * o, u], [x, y, a] = paved(at[0], at[1], 0, 0.2) || buildingAt(at[0], at[1]) ? backUp(s) || [] : at; if (x !== undefined) prop("stop", x, y, 0, a + Math.PI / 2, 0xb3140f);
     }
     // parking: a car in some of the driveways and some of the stalls
     c.spots = (c.autoSpots || []).filter(s => !TRAINS.over(s.x, s.y, 4.5));
@@ -705,14 +705,21 @@ const WORLD = (() => {
     c.spots.push(...c.lotSpots || []); SLAB.park(c, CH);
     for (const s of c.spots) s.used = false;
   }
+  // the map puts a lot of stop signs right on the corner, and beside that spot is the middle of the other street. so back up the smaller street till there's grass next to you
+  function backUp([X, Y]) {
+    const ways = []; for (const s of query(X - 4, Y - 4, X + 4, Y + 4, "segs")) { if (s.r.c > 6 || Math.max(s.az, s.bz) > 0.3 || segDist2(X, Y, s.ax, s.ay, s.bx, s.by) > 16) continue; const t = segT(X, Y, s.ax, s.ay, s.bx, s.by); for (const [x, y, k] of [[s.ax, s.ay, t], [s.bx, s.by, 1 - t]]) { const px = lerp(s.ax, s.bx, t), py = lerp(s.ay, s.by, t), l = Math.hypot(x - px, y - py); if (l > 3) ways.push({ r: s.r, px, py, l, ux: (px - x) / l, uy: (py - y) / l }); } }
+    ways.sort((a, b) => b.r.c - a.r.c || a.r.w - b.r.w);      // u is the way you're going when you get to it
+    for (const w of ways) for (let d = 1; d <= Math.min(w.l, 20); d += 0.5) { const o = w.r.w / 2 + 0.7, x = w.px - w.ux * d - w.uy * o, y = w.py - w.uy * d + w.ux * o; if (!paved(x, y, 0, 0.2) && !buildingAt(x, y) && !inWater(x, y)) return [x, y, Math.atan2(w.uy, w.ux)]; }
+    return null;
+  }
   const k3 = (x, y) => Math.abs(Math.round(x * 3.7 + y * 9.1));
   function nearSegOther(x, y, r) { for (const s of query(x, y, x, y, "segs")) if (s.r !== r && s.r.c <= 7 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 1.2) ** 2) return true; return false; }
 
   // rows of stalls in the lots the map does know about. tries a few layouts and keeps whichever fits the most cars
   function* layout(a) {
     const p = a.p, n = p.length / 2; let best = [], bl = 0, ang = 0; for (let i = 0; i < n; i++) { const j = (i + 1) % n, l = Math.hypot(p[2 * j] - p[2 * i], p[2 * j + 1] - p[2 * i + 1]); if (l > bl) { bl = l; ang = Math.atan2(p[2 * j + 1] - p[2 * i + 1], p[2 * j] - p[2 * i]); } }
-    const cx = (a.bb[0] + a.bb[2]) / 2, cy = (a.bb[1] + a.bb[3]) / 2, H = Math.hypot(a.bb[2] - a.bb[0], a.bb[3] - a.bb[1]) / 2, big = H > 160;
-    for (const an of [ang, ang + Math.PI / 2]) { const c = Math.cos(an), s = Math.sin(an); for (let o = 0; o < 18; o += big ? 4.25 : 2.1) { const l = []; for (let g = Math.floor(-H / 18); g * 18 < H; g++) { yield; for (const [dv, f] of [[2.5, 0], [14.5, Math.PI]]) { const v = g * 18 + o + dv; for (let k = Math.floor(-H / 2.75); k * 2.75 < H; k++) { const u = k * 2.75, x = cx + u * c - v * s, y = cy + u * s + v * c, fx = -s * 2, fy = c * 2; if (!inPoly(x + fx, y + fy, p) || !inPoly(x - fx, y - fy, p) || buildingAt(x, y) || !clearOfRoads(x, y, 1.9) || [-3, 0, 3].some(d => inWater(x - s * d, y + c * d))) continue; l.push({ x, y, a: an + f, g: g + "," + f, k, row: dv }); } } } if (l.length > best.length * 1.04) best = l; } }
+    const cx = (a.bb[0] + a.bb[2]) / 2, cy = (a.bb[1] + a.bb[3]) / 2, H = Math.hypot(a.bb[2] - a.bb[0], a.bb[3] - a.bb[1]) / 2, big = H > 160, wet = ["water", "rivers"].some(k => query(a.bb[0] - 5, a.bb[1] - 5, a.bb[2] + 5, a.bb[3] + 5, k).length);      // most lots aren't near any water, so don't ask about every stall
+    for (const an of [ang, ang + Math.PI / 2]) { const c = Math.cos(an), s = Math.sin(an); for (let o = 0; o < 18; o += big ? 4.25 : 2.1) { const l = []; for (let g = Math.floor(-H / 18); g * 18 < H; g++) { yield; for (const [dv, f] of [[2.5, 0], [14.5, Math.PI]]) { const v = g * 18 + o + dv; for (let k = Math.floor(-H / 2.75); k * 2.75 < H; k++) { const u = k * 2.75, x = cx + u * c - v * s, y = cy + u * s + v * c, fx = -s * 2, fy = c * 2; if (!inPoly(x + fx, y + fy, p) || !inPoly(x - fx, y - fy, p) || buildingAt(x, y) || !clearOfRoads(x, y, 1.9) || wet && [-3, 0, 3].some(d => inWater(x - s * d, y + c * d))) continue; l.push({ x, y, a: an + f, g: g + "," + f, k, row: dv }); } } } if (l.length > best.length * 1.04) best = l; } }
     yield; return best.filter(q => !buildingAt(q.x + 1.6, q.y) && !buildingAt(q.x - 1.6, q.y) && !buildingAt(q.x, q.y + 1.6) && !buildingAt(q.x, q.y - 1.6) && clearOfRoads(q.x - Math.sin(q.a) * 2.2, q.y + Math.cos(q.a) * 2.2, 0.2) && clearOfRoads(q.x + Math.sin(q.a) * 2.2, q.y - Math.cos(q.a) * 2.2, 0.2));
   }
   const line2 = (x, y, a, w, l, col, mat = "paint", h = Y.paint - 0.06) => { const c = Math.cos(a), s = Math.sin(a), P = (u, v, tu, tv) => [x + u * c - v * s, h, y + u * s + v * c, tu, tv]; bucket(mat).quad(P(-w / 2, -l / 2, 0, 0), P(w / 2, -l / 2, 1, 0), P(w / 2, l / 2, 1, 1), P(-w / 2, l / 2, 0, 1), UP, col); };
@@ -735,24 +742,25 @@ const WORLD = (() => {
     const mine = [];
     for (const r of m.roads) { if (!(r.c === 6 || r.c === 4 || r.c === 3 || r.c === 2) || r.nice || r.x === "place") continue; prepRoad(r); const T = r._d[r._d.length - 1]; if (T < 24) continue; const n = Math.max(1, Math.round(T / 44)); let last = null;
       for (let k = 0; k < n; k++) { const d = TRAINS.beside(r, (k + 0.5) * T / n); let i = 0; while (r._d[i + 1] < d) i++; const t = (d - r._d[i]) / (r._d[i + 1] - r._d[i]), ax = r.p[2 * i], ay = r.p[2 * i + 1], ux = r.p[2 * i + 2] - ax, uy = r.p[2 * i + 3] - ay, L = Math.hypot(ux, uy) || 1; let nx = -uy / L, ny = ux / L; if (nx + ny * 1.3 < 0) { nx = -nx; ny = -ny; }
-        const o = r.w / 2 + walkW(r) + 0.9, x = ax + ux * t + nx * o, y = ay + uy * t + ny * o; if ((r.z && (r.z[i] > 0.2 || r.z[i + 1] > 0.2)) || (x > 60 && x < 1350 && y > 20 && y < 1100) || buildingAt(x, y) || nearSegOther(x, y, r) || inWater(x, y) || TRAINS.over(x, y, 2.6)) { last = null; continue; }
+        const o = r.w / 2 + walkW(r) + 0.9, x = ax + ux * t + nx * o, y = ay + uy * t + ny * o; if ((r.z && (r.z[i] > 0.2 || r.z[i + 1] > 0.2)) || (x > 60 && x < 1350 && y > 20 && y < 1100) || buildingAt(x, y) || nearSegOther(x, y, r) || paved(x, y, 0, 0.3) || inWater(x, y) || TRAINS.over(x, y, 2.6)) { last = null; continue; }
         const g = Math.floor(x / PC) + "," + Math.floor(y / PC); if (polesNear(x, y, 14).some(q => Math.hypot(q.x - x, q.y - y) < 14)) { last = null; continue; }
         const q = { x, y, a: Math.atan2(uy, ux) + Math.PI / 2, ux: ux / L, uy: uy / L, to: [], n: 0, town: m.id, pr: r.back ? CALDER.lean(x, y) : 0 }; mine.push(q); if (!pg.has(g)) pg.set(g, []); pg.get(g).push(q); if (last && Math.hypot(last.x - x, last.y - y) < 62) { last.to.push(q); last.n++; q.n++; } last = q; } }
     poles.push(...mine); for (const q of mine) if (q.n < 2) { let b = null, bd = 68; for (const o of polesNear(q.x, q.y, 68)) { if (o === q || o.n > 2 || q.to.includes(o) || o.to.includes(q)) continue; const d = Math.hypot(o.x - q.x, o.y - q.y), al = Math.abs((o.x - q.x) * q.ux + (o.y - q.y) * q.uy) / d; if (al > 0.97 && Math.abs(Math.sin(o.a - q.a)) < 0.5 && d < bd) { bd = d; b = o; } } if (b) { q.to.push(b); q.n++; b.n++; } }
   }
   // would these wires hang across a bridge? then there aren't any. they came out about windshield high
   function overBridge(a, b) { for (let i = 1; i < 12; i++) { const x = lerp(a.x, b.x, i / 12), y = lerp(a.y, b.y, i / 12); if (query(x, y, x, y, "segs").some(s => s.r.c <= 7 && Math.max(s.az, s.bz) > 1.2 && segDist2(x, y, s.ax, s.ay, s.bx, s.by) < (s.r.w / 2 + 0.5) ** 2)) return true; } return false; }
+  const under = q => paved(q.x, q.y, 0, 0.1);      // a town showed up later and put a street where this pole was
   function wires(c) {
     if (!poles) planPoles(); const X0 = c.i * CH, Y0 = c.j * CH, P = []; const run = (a, b, sag, n = 7) => { let p = a; for (let i = 1; i <= n; i++) { const t = i / n, q = [lerp(a[0], b[0], t), lerp(a[1], b[1], t) - sag * 4 * t * (1 - t), lerp(a[2], b[2], t)]; P.push(...p, ...q); p = q; } };
-    const mine = polesNear(X0 + CH / 2, Y0 + CH / 2, CH / 2).filter(q => q.x >= X0 && q.x < X0 + CH && q.y >= Y0 && q.y < Y0 + CH); c.poles = mine;
-    for (const q of mine) for (const o of q.to) { if (q.down || o.down || overBridge(q, o)) continue; const f = Math.cos(q.a - o.a) < 0 ? -1 : 1; const on = (p, k, h) => { const e = k - h * p.pr; return [p.x + Math.cos(p.a) * e, h + k * p.pr, p.y + Math.sin(p.a) * e]; }; for (const k of [-1.15, 0.5, 1.15]) run(on(q, k, 9.43), on(o, k * f, 9.43), 0.9); for (const h of q.pr && o.pr ? [5.7, 5.9, 6.4, 6.6] : [6.4, 6.6]) run(on(q, 0, h), on(o, 0, h), 1.1); }
-    for (const b of c.blds) { if (b.t > 1 || b.p.length < 6) continue; let w = null, bd = 42; for (const q of polesNear(b.cx, b.cy, 42)) { const d = Math.hypot(q.x - b.cx, q.y - b.cy); if (d < bd) { bd = d; w = q; } } if (!w || w.down) continue; let e = null, ed = 1e9; for (let i = 0; i < b.p.length; i += 2) { const d = Math.hypot(b.p[i] - w.x, b.p[i + 1] - w.y); if (d < ed) { ed = d; e = [b.p[i], b.h + 0.3, b.p[i + 1]]; } } run([w.x, 8, w.y], e, 0.5, 5); }
+    const mine = polesNear(X0 + CH / 2, Y0 + CH / 2, CH / 2).filter(q => q.x >= X0 && q.x < X0 + CH && q.y >= Y0 && q.y < Y0 + CH && !under(q)); c.poles = mine;
+    for (const q of mine) for (const o of q.to) { if (q.down || o.down || under(o) || overBridge(q, o)) continue; const f = Math.cos(q.a - o.a) < 0 ? -1 : 1; const on = (p, k, h) => { const e = k - h * p.pr; return [p.x + Math.cos(p.a) * e, h + k * p.pr, p.y + Math.sin(p.a) * e]; }; for (const k of [-1.15, 0.5, 1.15]) run(on(q, k, 9.43), on(o, k * f, 9.43), 0.9); for (const h of q.pr && o.pr ? [5.7, 5.9, 6.4, 6.6] : [6.4, 6.6]) run(on(q, 0, h), on(o, 0, h), 1.1); }
+    for (const b of c.blds) { if (b.t > 1 || b.p.length < 6) continue; let w = null, bd = 42; for (const q of polesNear(b.cx, b.cy, 42)) { const d = Math.hypot(q.x - b.cx, q.y - b.cy); if (d < bd && !under(q)) { bd = d; w = q; } } if (!w || w.down) continue; let e = null, ed = 1e9; for (let i = 0; i < b.p.length; i += 2) { const d = Math.hypot(b.p[i] - w.x, b.p[i + 1] - w.y); if (d < ed) { ed = d; e = [b.p[i], b.h + 0.3, b.p[i + 1]]; } } run([w.x, 8, w.y], e, 0.5, 5); }
     if (P.length) { const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3)); const m = new THREE.LineSegments(g, mats.wire); m.matrixAutoUpdate = false; m.castShadow = true; m.renderOrder = 4; scene.add(m); c.meshes.push(m); c.wire = m; }
   }
-  // a pole came down, and it took its wires with it
-  function snip(x, y) {
-    for (const q of polesNear(x, y, 1)) if (Math.hypot(q.x - x, q.y - y) < 1) q.down = 1;
-    for (const c of near(x, y, 70)) if (c.built && c.wire) { scene.remove(c.wire); c.wire.geometry.dispose(); c.meshes.splice(c.meshes.indexOf(c.wire), 1); c.wire = null; wires(c); }
+  // a pole came down, and it took its wires with it. back: somebody stood it up again (linemen.js)
+  function snip(x, y, back) {
+    for (const q of polesNear(x, y, 1)) if (Math.hypot(q.x - x, q.y - y) < 1) q.down = back ? 0 : 1;
+    for (const c of near(x, y, 70)) if (c.built && (c.wire || back)) { if (c.wire) { scene.remove(c.wire); c.wire.geometry.dispose(); c.meshes.splice(c.meshes.indexOf(c.wire), 1); c.wire = null; } wires(c); }
   }
 
   // ---------------------------------------------------------------- back yards
@@ -927,7 +935,7 @@ const WORLD = (() => {
     want.sort((a, b) => a[0] - b[0]); if (lastSweep % 10 === 0) for (const c of up) if (c.fine) { const d = Math.hypot((c.i + 0.5) * CH - x, (c.j + 0.5) * CH - y); c.fine.visible = d < 230; if (d > 330 && c.sent) { c.fine.geometry.dispose(); c.sent = false; } else if (d < 230) c.sent = true; } if (lastSweep % 10 === 0) near3(x, y);      // the sills and rails are hidden from far off, so the graphics chip gets that memory back too. three.js sends them again when you come back
     const t0 = performance.now(); let n = 0;
     const late = () => performance.now() - t0 > budget;
-    for (let i = -1; i < want.length; i++) { if (i >= 0) { if (want[i][1].built) continue; if (late()) break; job = buildChunk(want[i][1]); } else if (!job) continue; while (job) { if (job.next().done) { job = null; n++; version++; } else if (late()) break; } if (job) break; }
+    for (let i = -1; i < want.length; i++) { if (i >= 0) { if (want[i][1].built) continue; if (waitUp || late()) break; job = buildChunk(want[i][1]); } else if (!job) continue; while (job) { if (job.next().done) { job = null; n++; version++; } else if (late()) break; } if (job) break; }
     if (!job) { if (n) near3(x, y); dress(late); }
     if (++lastSweep > 120) { lastSweep = 0; for (const c of up) if (Math.hypot((c.i + 0.5) * CH - x, (c.j + 0.5) * CH - y) > keep(radius)) { dropChunk(c); version++; } }
     return want.length - n;
@@ -975,7 +983,8 @@ const WORLD = (() => {
   // how many ways out of each corner there are
   function arms(r, only) { for (let i = 0; i < r.p.length; i += 2) { const k = NK(r.p[i], r.p[i + 1]); if (only && only !== k) continue; let q = nodes.get(k); if (!q) nodes.set(k, q = { n: 0, w: 0 }); q.n += i === 0 || i === r.p.length - 2 ? 1 : 2; q.w = Math.max(q.w, r.w); } }
   // a block that's half built has everybody's paint. a town waits for it, and if it's taking too long it finishes it
-  function* calm() { for (let n = 0; job && n < 90; n++) yield; done(); }
+  // nobody starts another block while it waits. they used to, so it always took too long, and finishing one all at once is a hitch you can feel
+  let waitUp = false; function* calm() { waitUp = true; for (let n = 0; job && n < 90; n++) yield "wait"; waitUp = false; done(); }
   function done() { if (!job) return; for (const _ of job); job = null; version++; }
   // start a block over with only what's on the map in it, less whatever's in gone
   function renew(k, gone) {
@@ -1010,5 +1019,5 @@ const WORLD = (() => {
   }
   // put a block back the way it was before somebody drove through it
   function mend(x, y) { const c = chunks.get(ck(x, y)); if (c && c.built) { c.broke.clear(); dropChunk(c); version++; } }
-  return { set level(v) { level = v; lastSweep = 0; }, init, stream, near, mend, signs: streets.see, hang, treesAt, standing(f) { for (const c of up) f(c.i, c.j); }, keep, snip, landmarks, get blades() { return [...chunks.values()].flatMap(c => c.blades || []); }, get posts() { return [...chunks.values()].flatMap(c => c.posts); }, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
+  return { set level(v) { level = v; lastSweep = 0; }, init, stream, near, mend, signs: streets.see, poles: m => streets.poles(m, nodes, NK), hang, treesAt, standing(f) { for (const c of up) f(c.i, c.j); }, keep, snip, landmarks, get blades() { return [...chunks.values()].flatMap(c => c.blades || []); }, get posts() { return [...chunks.values()].flatMap(c => c.posts); }, urbanAt, nodes, mats, get version() { return version; }, set version(v) { version = v; }, clearOfRoads };
 })();

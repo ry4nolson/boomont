@@ -23,13 +23,17 @@ async function run(crime) {
   { const was = CREW.no; CREW.no = () => true; const c0 = SAVE.cash; S.loud = 0; come(); step(1); say("no kids", !(S.loud > 0) && SAVE.cash === c0 && /21/.test(GAME.hint), GAME.hint); CREW.no = was; }
   if (crime) { const c0 = SAVE.cash; SAVE.cash = 5; S.loud = 0; come(); say("no money, no show", !(S.loud > 0) && SAVE.cash === 5 && /don't have/.test(GAME.hint), GAME.hint); SAVE.cash = c0; }
   come(); const wet = T.crew.length; rain = 1; step(1); away(); put(spot.x, spot.y); step(1); say("nobody plays in the rain", wet === 4 && !T.crew.length, GAME.hint); rain = 0;
-  // a real song, if there was one. borrows one off the radio
-  if (!crime) { T.SONGS.push({ file: "sounds/radio/whiskey.mp3", by: "somebody", name: "a song" }); come(); step(3); say("a real song gets its own name up", T.now === 'somebody, "a song"', T.now); if (SFX.kit) { for (let i = 0; i < 30 && !(T.tape && T.tape.el.currentTime > 0.2); i++) { await real(100); step(0.05); } say("and it plays", T.tape && T.tape.el.currentTime > 0.2); MAIN.pause(true); await real(900); say("it stops when you pause", T.tape && T.tape.el.paused); MAIN.pause(false); await real(400); step(1); await real(300); say("and picks back up", T.tape && !T.tape.el.paused); } else say("the sound's on", false);
-    away(); say("and it quits when you leave", !T.tape); T.SONGS[0] = { file: "sounds/nope.mp3", by: "x", name: "y" }; come(); step(3); for (let i = 0; i < 20 && T.tape; i++) await real(100); say("a missing file gets you the made up band", T.playing && !T.tape, T.now); T.SONGS.length = 0; }
+  // real songs, the way they come off the carport. the files are two off the radio, standing in
+  if (!crime) {
+    const ID = n => String(n).repeat(16), A = { id: ID(1), title: "a song", by: "somebody" }, B = { id: ID(2), title: "another", by: "somebody else" }, until = async (f, n = 40) => { for (let i = 0; i < n && !f(); i++) { await real(100); step(0.05); } return f(); }, el = () => GIGS.el, counted = []; COUNT.song = (id, how) => counted.push(id[0] + how); away(); GIGS.list = [A, B]; come(); step(3);
+    const first = T.now; say("a real band's name goes up", /^somebody( else)?, "/.test(first), toast()); say("and the song plays", await until(() => GIGS.on(T.NAME) && el().currentTime > 0.2)); MAIN.pause(true); await real(900); say("it stops when you pause", el().paused); MAIN.pause(false); say("and picks back up", await until(() => !el().paused));
+    el().playbackRate = 4; await until(() => counted.length, 120); say("thirty seconds of it is a listen", counted.join() === (first.includes("else") ? "2go" : "1go"), counted); el().pause(); el().dispatchEvent(new Event("ended")); step(0.1); say("the song ends, and nobody makes a joke for them", !T.playing && !/^"/.test(toast()), toast()); step(8); say("then it's the other one", T.playing && T.now !== first, T.now);
+    away(); say("it quits when you leave", !GIGS.on(T.NAME) && el().paused); GIGS.list = [{ id: ID(3), title: "x", by: "y" }]; come(); step(3); await until(() => !GIGS.on(T.NAME), 20); say("a missing file gets you the made up band", T.playing && !GIGS.on(T.NAME), T.now); GIGS.list = [];
+  }
   return out;
 }
 (async () => {
-  const srv = http.createServer((q, r) => fs.readFile(path.join(WEB, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")), (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TYPES[path.extname(q.url.split("?")[0]) || ".html"] || "application/octet-stream" }); r.end(b); })).listen(0);
+  const srv = http.createServer((q, r) => fs.readFile(/^\/song\/play\/[12]/.test(q.url) ? path.join(WEB, "sounds/radio", q.url[11] === "1" ? "whiskey.mp3" : "bama.mp3") : path.join(WEB, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")), (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": TYPES[path.extname(q.url.split("?")[0]) || ".html"] || "application/octet-stream" }); r.end(b); })).listen(0);
   const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--autoplay-policy=no-user-gesture-required"] }), broke = new Set();
   const one = async crime => {
     const c = await browser.newContext(), p = await c.newPage(); p.setDefaultTimeout(180000); p.on("pageerror", e => broke.add(e.message));
