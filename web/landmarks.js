@@ -18,7 +18,7 @@ const LANDMARKS = T => {
 
   return {
     // the old dance hall. six bays along the street, then a low shed out back
-    "sound check"(b, S) {
+    "boomont jelly rooms"(b, S) {
       const F = S.Es.find(e => e.l < 20 && e.ny > 0), street = S.Es[(F.i + 1) % 4], yard = S.Es[(F.i + 3) % 4];
       const w = F.l, c = w / 2, len = 36.6, h = 9.4, brick = [0.89, 1.24, 1.25], chalk = [1.33, 1.36, 1.42], iron = [0.1, 0.11, 0.12], stone = [0.68, 0.56, 0.42];
       const hall = [...at(F, 0, 0), ...at(F, w, 0), ...at(F, w, -len), ...at(F, 0, -len)];
@@ -46,6 +46,7 @@ const LANDMARKS = T => {
         }
         kit(E, c - 0.72, c + 0.72, 11.36, 12.86, 0.18, CELL.vent, iron);
         bump(E, c - 2.2, c + 2.2, 10.6, 11.32, 0.14, 0.2, stone);
+        if (E === F) { const [x, z] = at(E, c, 0.215); HOMES.write({ quad: (p, q, r, t) => bucket("kit").quad([...p, ...plain], [...q, ...plain], [...r, ...plain], [...t, ...plain], [E.nx, 0, E.ny], iron) }, "jelly rooms", [x, 10.96, z], [-E.ux, 0, -E.uy], [0, 1, 0], 0.075); }
       }
       bump(F, 0, w, 8.56, 8.8, 0.15, 0.25, brick, "brick");
       post(F, c, 0.2, 5.2, 8.8, 0.44, brick, "brick");
