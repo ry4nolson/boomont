@@ -5,7 +5,7 @@
 "use strict";
 const PLANTS = (() => {
   const KEEP = 0.3, GROW = 1.62, NEAR = 24, SAME = 46, SWAP = 74;      // share of leaves a far tree keeps, how much bigger they get, and in meters: starts thinning, done thinning, handed over. drawTrees sorts them every 24 m, so there's slack
-  const pics = {}, D = { value: 1 }, sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const pics = {}, D = { value: 1 }, R = { value: 345 }, sub = (a, b) => a.map((v, i) => v - b[i]), add = (a, b, k = 1) => a.map((v, i) => v + b[i] * k), unit = v => { const l = Math.hypot(...v) || 1; return v.map(q => q / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   async function load() {
     for (const [k, n] of [["leaves", 1024], ["bark", 512], ["turf", 1024]]) try {
       const r = await LOAD.get("m/" + k + ".webp"), im = await createImageBitmap(await r.blob(), { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none" }), t = new THREE.Texture(im);
@@ -113,5 +113,5 @@ else { if (vGone < .97 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06
     for (const k in trees) { const g = grow(k, trees[k].geometry), near = inst(g.near, m, k === "bush" ? 400 : 240, [["iCol", 3]], false), far = inst(g.far, m, trees[k].max, [["iCol", 3]], false); near.close = true; far.skip = new Uint8Array(far.max); low[k] = { near, far }; }
     return low;
   }
-  return { load, init, D, dress, pics, NEAR, SAME, SWAP };
+  return { load, init, D, R, dress, pics, NEAR, SAME, SWAP };
 })();
