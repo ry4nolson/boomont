@@ -222,7 +222,9 @@ one file that never showed up used to leave you on the black screen forever, wit
 
 found something broken? open an issue. say where you were (the street name on the screen is enough) and add a screenshot.
 
-want to fix it yourself, or add your own town? CONTRIBUTING.md has how, the checks and the rules. names and jokes are all in `web/names.js`.
+from nederland, port arthur, orange, lumberton or anywhere else around here? your town's in the game and it needs you. [here's how](CONTRIBUTING.md#make-a-town-better), no code needed.
+
+want to fix it yourself, or add a town that isn't in yet? CONTRIBUTING.md has how, the checks and the rules. names and jokes are all in `web/names.js`.
 
 ## license
 
