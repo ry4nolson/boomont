@@ -309,6 +309,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
 - `swat.js` sara getting up out of it to hit people
+- `burst.js` shoppers catching fire at HELL's doors
 - `picker.js` the guitar player in the median on downleaux: his guitar, how he holds it, his songs and what he says. it comes down after the title's up
 - `namer.js` the guy out front of the hospital who can't quit singing: what he says, his songs and his dancing. it comes down after the title's up
 - `rage.js` road rage: who gets mad at you and what they do about it. it comes down after the title's up
@@ -2005,6 +2006,8 @@ crashes take health off (`hurtCar`), but `dent` in game.js lets little ones go f
 ## signs and landmarks
 
 HELL's front is the east side, where the lot is. the map puts the nearest road behind it, so `HELL` in landmarks.js picks its own walls instead of asking `frontOf`. two ways in: the mouth with the horns, and one under the long sign. `b.ways` on a building says which walls people can walk in and how far out they head for first, so nobody goes through the glass or sara. the gas station and slumbertown's still get the small front.
+
+everybody who goes through those doors catches fire, `web/burst.js`. it goes by the store's name, which npc.js puts on the door (`d[4]`), so slumbertown's does it too. it's only for looks, they don't get hurt and it's not a crime. somebody comes back out every few seconds so you see it both ways. `node tools/burstcheck.js` after touching it.
 
 poleSigns() in world.js stands a tall two sided sign on the street in front of every named place, and sign() puts one flat on the walls as well as the old one on the roof (that one is for the straight down view). anything in SPOTS.LOOK (places.js) counts as a landmark: bigger sign, its own colors, and a label on the big map and the radar. the map label's jump lands you on the street its tall sign is on, a little short of it. to add a landmark, give it a LOOK. never add a home.
 
