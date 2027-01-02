@@ -29,7 +29,7 @@ const POPS = (() => {
     if (show.includes("again") && !E.again.classList.contains("roll")) box($e("tzone"), 60);      // one that's a button stays out from under your steering thumb
     const S = GAME.S, s = Math.sin(car.a), c = -Math.cos(car.a), z = car.z || 0, L = car.isPed ? 1.2 : car.len / 2, B = (car.isPed ? 1 : car.wid / 2) + 0.2, spot = (f, r, h) => R3.project(car.x + s * f - c * r, car.y + c * f + s * r, z + h);
     const around = (l, k) => { let a = 1e9, b = 1e9, x = -1e9, y = -1e9; for (const q of l) { if (!q[2]) return; a = Math.min(a, q[0]); b = Math.min(b, q[1]); x = Math.max(x, q[0]); y = Math.max(y, q[1]); } if (x > 0 && y > 0 && a < W && b < H) out.push([a, b, x, y, k]); };
-    if (env.camMode !== 4 || car === player) { const l = [], [w, t] = S.mount ? [1.3, 2.9] : car.isPed ? [B, 1.9] : [B, 1.3]; for (const f of [-L, L]) for (const r of [-w, w]) for (const h of [0, t]) l.push(spot(f, r, h)); around(l, 40); }
+    if (env.camMode !== 4 || car === player) { const l = [], [w, t] = S.mount ? [1.3, 2.9] : car.isPed ? [B, 1.9] : [B, window.PIZZA?.top(car) || 1.3]; for (const f of [-L, L]) for (const r of [-w, w]) for (const h of [0, t]) l.push(spot(f, r, h)); around(l, 40); }
     for (let f = L; f < AHEAD;) { const g = f + Math.max(1.5, f * 0.1); around([spot(f, -SIDE, 0), spot(f, SIDE, 0), spot(g, -SIDE, 0), spot(g, SIDE, 0)], car === player ? 1 : f < 40 ? 25 : 15); f = g; }      // short bits up close and long ones far off, about even on the screen. walking or riding you can take the grass, so it barely counts
     return out;
   }
