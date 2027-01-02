@@ -17,10 +17,25 @@ const LOCALART = (() => {
   }
   const mine = (c, q) => Math.floor(q.x / 250) === c.i && Math.floor(q.y / 250) === c.j, all = () => boxes || layout();
   function place(c) { for (const q of all()) if (mine(c, q)) for (const k of ["trees", "props"]) if (c[k]) c[k] = c[k].filter(t => Math.hypot(t.x - q.x, t.y - q.y) > (k === "trees" ? 2.2 : 1.1)); }
+  // keep the slab level across the curb. sample the center, edges and corners once per box.
+  const padW = W + 0.34, padD = D + 0.34;
+  function base(q) {
+    if (q.base) return q.base;
+    let low = Infinity, high = -Infinity;
+    for (const u of [-padW / 2, 0, padW / 2]) for (const v of [-padD / 2, 0, padD / 2]) {
+      const x = q.x - q.ny * u + q.nx * v, y = q.y + q.nx * u + q.ny * v;
+      const ground = groundAt(x, y, 0).z, curb = kerbAt(x, y);
+      low = Math.min(low, ground);
+      high = Math.max(high, ground, curb ? lerp(0.075, 0.105 + CURB, curb) : 0);
+    }
+    return q.base = { z: high, depth: high - low + 0.05 };
+  }
   function raise(c, { loose, box }) {
     const AL = [0.56, 0.58, 0.57], DK = [0.36, 0.38, 0.37], BK = [0.05, 0.05, 0.055];
-    for (const q of all()) { if (!mine(c, q)) continue; const a = Math.atan2(q.nx, -q.ny), ux = Math.cos(a), uy = Math.sin(a), z = groundAt(q.x, q.y, 0).z, B = (u, n, h, w, t, d, col) => box(q.x + ux * u + q.nx * n, z + h, q.y + uy * u + q.ny * n, w, t, d, a, "kit", col); B(0, 0, 0, W + 0.34, PAD, D + 0.34, [0.6, 0.58, 0.53]);      // the slab stays when the box goes
-      loose("signalbox", q.x, q.y, a, W / 2, D / 2, PAD + H, () => { B(0, 0, PAD, W, H, D, AL); B(0, 0, PAD + H, W + 0.08, 0.06, D + 0.1, DK); B(0, 0, PAD, W + 0.03, 0.07, D + 0.03, DK); for (const e of [-1, 1]) { const n = e * (D / 2 + 0.008); B(0, n, PAD + H - 0.1, W - 0.1, 0.03, 0.016, DK); B(W / 2 - 0.1, n * 1.03, PAD + 0.78, 0.035, 0.17, 0.05, BK); } }, { keep: 0.86, hard: 2.2, col: AL }); }
+    for (const q of all()) { if (!mine(c, q)) continue; const a = Math.atan2(q.nx, -q.ny), ux = Math.cos(a), uy = Math.sin(a), { z, depth } = base(q), B = (u, n, h, w, t, d, col, top = "kit", bottom = false) => box(q.x + ux * u + q.nx * n, z + h, q.y + uy * u + q.ny * n, w, t, d, a, "kit", col, top, bottom);
+      B(0, 0, -depth, padW, PAD + depth, padD, [0.6, 0.58, 0.53]);      // the slab stays when the box goes
+      // the lid covers the cabinet. spend its hidden top face on the underside of the overhang.
+      loose("signalbox", q.x, q.y, a, W / 2, D / 2, PAD + H, () => { B(0, 0, PAD, W, H, D, AL, null); B(0, 0, PAD + H, W + 0.08, 0.06, D + 0.1, DK, "kit", true); B(0, 0, PAD, W + 0.03, 0.07, D + 0.03, DK); for (const e of [-1, 1]) { const n = e * (D / 2 + 0.008); B(0, n, PAD + H - 0.1, W - 0.1, 0.03, 0.016, DK); B(W / 2 - 0.1, n * 1.03, PAD + 0.78, 0.035, 0.17, 0.05, BK); } }, { keep: 0.86, hard: 2.2, col: AL }); }
   }
 
   // ---------------------------------------------------------------- what's up, and where
@@ -32,7 +47,7 @@ const LOCALART = (() => {
     for (const s of spots) drop(s); spots = []; const by = new Map(); for (const q of l) if (q && /^[0-9a-f]{16}$/.test(q.id) && typeof q.title === "string" && typeof q.by === "string" && q.w > 0 && q.h > 0) { if (!by.has(q.spot)) by.set(q.spot, []); by.get(q.spot).push(q); }
     for (const k of ["board", "mural", "box"]) ARTSPOTS[k].forEach(([id, x, y], i) => { const a = by.get(id); if (!a) return; const q = a[day % a.length], s = { id, k, q, x, y, url: `/localart/pic/${q.id}` };      // more than one on a spot and they take turns, a day each
       if (k === "board") { const b = FLAGS.BOARDS[i >> 1], e = i % 2 ? -1 : 1; Object.assign(s, { on: "roadboard", x: b[0], y: b[1], nx: Math.cos(b[2]) * e, ny: Math.sin(b[2]) * e, tall: 11 }); }
-      if (k === "box") { const b = all().map(b => [Math.hypot(b.x - x, b.y - y), b]).sort((a, b) => a[0] - b[0])[0]; if (!b || b[0] > 45) return; Object.assign(s, { on: "signalbox", x: b[1].x, y: b[1].y, nx: b[1].nx, ny: b[1].ny, tall: 1 }); }
+      if (k === "box") { const b = all().map(b => [Math.hypot(b.x - x, b.y - y), b]).sort((a, b) => a[0] - b[0])[0]; if (!b || b[0] > 45) return; Object.assign(s, { on: "signalbox", base: base(b[1]), x: b[1].x, y: b[1].y, nx: b[1].nx, ny: b[1].ny, tall: 1 }); }
       if (k === "mural") { const w = side(x, y); if (!w) return console.warn("no wall for " + id); Object.assign(s, w, { tall: w.h / 2 }); } spots.push(s); });
   }
   // the jelly rooms has two. the shed out back is low. the front's only the black part under the brick, and the picture fills it edge to edge, door and all. whatever doesn't fit gets cut off even on both sides
@@ -41,7 +56,7 @@ const LOCALART = (() => {
 
   // ---------------------------------------------------------------- one picture, stuck to one thing
   function shape(s) {
-    const P = [], N = [], T = [], z = s.on === "signalbox" ? groundAt(s.x, s.y, 0).z : 0, flat = (nx, ny, d, w, y0, h, u0 = 0, u1 = 1, v0 = 0, v1 = 1) => { const V = (e, v, u) => [nx * d + ny * e * w / 2, y0 + v * h, ny * d - nx * e * w / 2, u, v0 + (v1 - v0) * v]; for (const q of [V(-1, 0, u0), V(1, 0, u1), V(1, 1, u1), V(-1, 0, u0), V(1, 1, u1), V(-1, 1, u0)]) { P.push(q[0], q[1], q[2]); T.push(q[3], q[4]); N.push(nx, 0, ny); } };
+    const P = [], N = [], T = [], z = s.on === "signalbox" ? s.base.z : 0, flat = (nx, ny, d, w, y0, h, u0 = 0, u1 = 1, v0 = 0, v1 = 1) => { const V = (e, v, u) => [nx * d + ny * e * w / 2, y0 + v * h, ny * d - nx * e * w / 2, u, v0 + (v1 - v0) * v]; for (const q of [V(-1, 0, u0), V(1, 0, u1), V(1, 1, u1), V(-1, 0, u0), V(1, 1, u1), V(-1, 1, u0)]) { P.push(q[0], q[1], q[2]); T.push(q[3], q[4]); N.push(nx, 0, ny); } };
     if (s.k === "board") flat(s.nx, s.ny, 0.335, 12, 8.5, 6);
     if (s.fill) { const w = s.l - 0.1, h = s.h - 0.1; flat(s.nx, s.ny, s.out, w, 0.05, h, 0, w / 4, 0, h / 3.2); }      // laid out like the brick is, 4 m across and 3.2 up, so the two share their bumps
     else if (s.k === "mural") { const r = Math.max(0.3, Math.min(4, s.q.w / s.q.h)), h = Math.min(s.h - 1.5, (s.l - 1.4) / r); flat(s.nx, s.ny, 0.045, h * r, 0.9 + (s.h - 1.5 - h) / 2, h); }
