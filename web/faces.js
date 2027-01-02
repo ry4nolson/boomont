@@ -4,16 +4,17 @@
 // everything about a face is in meters from between the eyes: x across, y up, z ahead.
 "use strict";
 const FACES = (() => {
-  const Q = 12000, KEEP = 24, SOME = 6, made = new Map(), pics = new Map(), un = s => unpack64(s).buffer, small = matchMedia("(pointer: coarse)").matches, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
+  const Q = 12000, KEEP = 48, SOME = 6, made = new Map(), pics = new Map(), un = s => unpack64(s).buffer, small = matchMedia("(pointer: coarse)").matches, ss = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   let D = null, asked = null, tick = 0;
-  async function load() { const d = await (await LOAD.get("faces.json")).json(); D = { n: d.n, flat: d.flat, uv: new Uint16Array(un(d.uv)), head: new Uint8Array(un(d.head)), neck: new Uint8Array(un(d.neck)), eye: new Uint8Array(un(d.eye)), lod: d.lod.map(l => new Uint16Array(un(l))), at: {} }; for (const k in d.at) D.at[k] = new Int16Array(un(d.at[k]));
+  const load = () => asked || (asked = fetch_().catch(e => { asked = null; throw e; }));
+  async function fetch_() { const d = await (await LOAD.get("faces.json")).json(); D = { n: d.n, flat: d.flat, uv: new Uint16Array(un(d.uv)), head: new Uint8Array(un(d.head)), neck: new Uint8Array(un(d.neck)), eye: new Uint8Array(un(d.eye)), lod: d.lod.map(l => new Uint16Array(un(l))), at: {} }; for (const k in d.at) D.at[k] = new Int16Array(un(d.at[k]));
     // the edge where each one stops, going around. it's way up under the jaw in front and down by the collar in back
     const P = Object.values(D.at)[0], same = i => P[i * 3] + "," + P[i * 3 + 1] + "," + P[i * 3 + 2]; D.rim = D.lod.map(L => { const E = new Map(); for (let t = 0; t < L.length; t += 3) if (!D.eye[L[t]]) for (let e = 0; e < 3; e++) { const a = L[t + e], b = L[t + (e + 1) % 3], A = same(a), B = same(b); if (A === B) continue; const k = A < B ? A + B : B + A; E.set(k, E.has(k) ? 0 : [a, b]); } return [...E.values()].filter(e => e && P[e[0] * 3 + 1] < -4000); }); D.skirt = D.rim.map((l, h) => l.length * 2 * [8, 5, 3][h]); D.wrap = [49 * 19, 25 * 10, 13 * 7]; }
   // a picture. phones get theirs at half size unless it's you, or somebody you're making
   function want(n, big) {
     let f = pics.get(n); if (!f) { f = { name: "face " + n, n, on: 0, big: 0, tick, lost: 0, sorted: 1, veil, sex: n.endsWith("f") ? "female" : "male" }; pics.set(n, f); }
     f.tick = tick; if (f.busy || f.lost || f.on && (!big || f.big || !small)) return f; f.busy = 1;
-    (async () => { try { await (asked || (asked = load())); const img = await FOLK.pic(`p/face-${n}.webp`, big || !small ? 1 : 0.5); if (f.map) { f.map.dispose(); f.map.image = img; f.map.needsUpdate = true; } else FOLK.coated(f, img); LOOKS.tones(f).uSkin.value.set(0.5, 0.285, 0.19); f.big = big || !small; f.on = 1; } catch (e) { if (!D) asked = null; if (!f.on) { f.lost = 1; setTimeout(() => { f.lost = 0; }, 20000); console.warn("no face " + n, e); } } f.busy = 0; })(); return f;
+    (async () => { try { await load(); const img = await FOLK.pic(`p/face-${n}.webp`, big || !small ? 1 : 0.5); if (f.map) { f.map.dispose(); f.map.image = img; f.map.needsUpdate = true; } else FOLK.coated(f, img); LOOKS.tones(f).uSkin.value.set(0.5, 0.285, 0.19); f.big = big || !small; f.on = 1; } catch (e) { if (!f.on) { f.lost = 1; setTimeout(() => { f.lost = 0; }, 20000); console.warn("no face " + n, e); } } f.busy = 0; })(); return f;
   }
   // where it fades into whatever neck is under it. it drops more and more dots, both sides are skin so you can't tell
   function veil(sh) { sh.vertexShader = sh.vertexShader.replace("void main() {", "attribute float veil; varying float vVeil;\nvoid main() { vVeil = veil;"); sh.fragmentShader = sh.fragmentShader.replace("void main() {", "varying float vVeil;\nvoid main() { if (vVeil < .01 + .97 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))))) discard;"); }
@@ -71,6 +72,8 @@ const FACES = (() => {
     g = lod.map(l => { const o = new THREE.BufferGeometry(), at = (n, a, s, norm) => o.setAttribute(n, new THREE.BufferAttribute(a, s, norm)); at("position", pos, 3); at("grp", new Uint8Array(ALL), 1); at("gk", gk, 4); at("normal", nor, 4, true); at("uv", uv, 2, true); at("skI", bone, 4); at("skW", wt, 4, true); at("veil", veil, 1, true); o.setIndex(l); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 3); return o; });
     fits.set(key, g); if (fits.size > KEEP) fits.delete(fits.keys().next().value); return g;
   }
+  // the salon already fit this one (salon.js)
+  const fitted = l => fits.has(LOOKS.wearing(l).n), take = (l, g) => { if (fitted(l)) return; fits.set(LOOKS.wearing(l).n, g); if (fits.size > KEEP) fits.delete(fits.keys().next().value); };
   // for grow.js, so it can feel its way around this head and not the one it's covering
   const skull = l => { const g = fit(l)[1]; return { p: g.attributes.position.array, X: g.index.array, eye: D.eye }; };
   // parts.js, for everybody it dresses. m is the pile their body's in, i is which one, row is their bones. how is 0 up close, 1 across the street, 2 far off
@@ -83,5 +86,5 @@ const FACES = (() => {
     tick++; if (tick % 120) return; for (const [k, q] of made) if (tick - q.tick > 900) { made.delete(k); FOLK.toss(q); }
     if (pics.size > SOME) for (const [n, f] of [...pics].sort((a, b) => a[1].tick - b[1].tick)) { if (pics.size <= SOME) break; if (!f.on || f.busy || tick - f.tick < 900 || [...made.values()].some(q => q.face === f)) continue; pics.delete(n); f.map.dispose(); f.m[0].material.dispose(); }
   }
-  return { get, put, fit, skull, clear, lost: l => { const f = pics.get(LOOKS.facing(l)); return !!f && !!f.lost; }, get made() { return made; } };
+  return { get, put, fit, fitted, take, load, skull, clear, lost: l => { const f = pics.get(LOOKS.facing(l)); return !!f && !!f.lost; }, get made() { return made; } };
 })();
