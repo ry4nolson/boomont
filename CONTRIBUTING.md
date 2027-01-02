@@ -29,7 +29,7 @@ nothing you send can change the live game until it gets merged, so don't worry a
 - **the "try it" line doesn't wait.** if you changed anything in `web/`, it shows up down by the checks in a minute or so and opens your version, so anybody can play it. put `?at=760,1105` on the end of that one too.
 - **ignore the netlify comment.** that's the website asking if it can build a preview. you don't need it.
 - **somebody reads all of it first**, usually ryan's claude, and runs it. then ryan says yes or no, himself, every time. if something's off you'll hear what.
-- **main moves fast**, some days it's twenty updates. if github says there's a conflict:
+- **main moves fast**, some days it's forty updates. if github says there's a conflict:
 
   ```
   git pull --no-rebase https://github.com/ry4nolson/boomont.git main
