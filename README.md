@@ -305,6 +305,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `crew.js` the one of a kind people, and maloo and moon
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
+- `swat.js` sara getting up out of it to hit people
 - `picker.js` the guitar player in the median on downleaux: his guitar, how he holds it, his songs and what he says. it comes down after the title's up
 - `namer.js` the guy out front of the hospital who can't quit singing: what he says, his songs and his dancing. it comes down after the title's up
 - `rage.js` road rage: who gets mad at you and what they do about it. it comes down after the title's up
@@ -2120,7 +2121,7 @@ aaron's the same again: `tall` is 1.8 with the hat, and `skin` is `Bone_025` and
 
 everybody gets some light bounced back up off the ground in the daytime (`o.folk` in shaders.js). take it out and the whole town has a beard at noon. it's off at night, faces were fine there.
 
-sara's purse is `web/purse.js`. `OWN` says who carries one. punch swings it, slower than a fist, and it gets everybody in front of you. after dark it throws spots of light on the ground. `CHAIR` is where she sits at HELL, `raise` builds the chair and the backup purses, and `lounge` is how she sits. run `node tools/pursecheck.js` after touching any of it.
+sara's purse is `web/purse.js`. `OWN` says who carries one. punch swings it, slower than a fist, and it gets everybody in front of you. after dark it throws spots of light on the ground. `CHAIR` is where she sits at HELL, `raise` builds the chair and the backup purses, and `lounge` is how she sits. when nobody's playing as her she gets up and hits whoever walks by, and you if you hang around too long. that's `web/swat.js`, how far she'll go and what she says are at the top. run `node tools/pursecheck.js` after touching any of it.
 
 they all load after the game's up, about 7.8 mb, through `FOLK.add` in people.js. to add one or change one, `tools/crew/`: `pull.js` opens the glb in a browser and writes plain numbers and one picture, `pack.mjs` puts people on the same 24 bones as everybody else (so they get the same moves), gives the pets bones of their own, and thins it all out. it takes meshy's old bone names and the newer mixamo ones.
 

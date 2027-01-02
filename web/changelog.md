@@ -6,6 +6,8 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- walk past sara at HELL and she'll get up out of her chair and hit you with her purse. she does it to everybody. she doesn't need a reason.
+- sara moved her lawn chair and the blue heeler around to the parking lot at HELL. she was out back, where nobody could find her. she's there every time you jump over now, too, and so is everybody else with a spot in town.
 - people on the sidewalk talk now, out loud. walk up to somebody. most of them can't wait to get out of here.
 - if you made a character and it's walking around town, it says your lines out loud now.
 - sound check, the old practice hall downtown, got its brick front and fire escape back.
