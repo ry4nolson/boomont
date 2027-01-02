@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## january 1, 2027
 
 - people on the sidewalk talk now, out loud. walk up to somebody. most of them can't wait to get out of here.
+- if you made a character and it's walking around town, it says your lines out loud now.
 - the carport 88.1 is a real station now. listen at boomont.com/carport, no game needed. everybody hears the same song at the same time, and so does your car.
 - the bands at the tornado and on crockpot street play real songs now, from real local bands. same ones that are on the carport. go at night.
 - pulling out for the first time doesn't freeze up your phone anymore, or at least a whole lot less.

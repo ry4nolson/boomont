@@ -1028,6 +1028,7 @@ ryan: "the overwhelming sentiment of the town is god i can't wait to get out of 
 - the sound comes from where they are and moves with them (`place`). it's under the radio on purpose.
 - the recordings are `web/voices/town/<voice>-<line>.mp3`, counted from 0. h1 and h2 are the ones for running into them. change a line and it needs a new recording. put new ones on the end, or every number after it is wrong.
 - it's the regular crowd. people with names, family, corky and ron aren't in it.
+- characters people made say their own lines out loud too (`read`). those are `web/voices/folks/`, named by a hash of who it is and what the line says, and `list.json` says which ones exist. one with no recording just gets the words on screen, same as before. who reads for who is in `tools/voices/folks.json`, and `node tools/voices/jobs.js` prints every line that still needs recording. if ryan changes a line on his page, the old recording quits matching, so it's never the wrong words.
 
 `node tools/gripecheck.js` checks every recording and when they talk, about 20 seconds.
 
