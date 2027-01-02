@@ -12,8 +12,8 @@ const FOLK = (() => {
   // whose town is this. a little past the edge still counts, and with two of them it's the closer one
   function mix(x, y) { let m = HOME, best = NEARBY; if (typeof TOWNS !== "undefined") for (const w of TOWNS.all) { const [a, b, c, d] = w.near.box, k = Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d)); if (k < best && w.t.mix) { best = k; m = w.t.mix; } } return m; }
   const paint = ([who, , skin, dye]) => { const k = who + skin + dye; if (!looks.has(k)) looks.set(k, { ...LOOKS.read(LOOKS.code({ ...LOOKS.read(LOOKS.START), body: LOOKS.BODY.findIndex(b => b.n === who), skin, dye })), crowd: 1 }); return looks.get(k); };
-  // two of them come down after the title (crew.js), and their hair might still be getting made. till then it's somebody else from the same pile
-  function cast(p) { const m = mix(p.x, p.y), l = PILE[draw_(Object.keys(PILE), k => m[k] || 0)], q = draw_(l, q => find(q[0]) && (q.length < 3 || SALON.ready(paint(q))) ? q[1] : 0); if (q.length > 2) p.mk = paint(q); return p.who = q[0]; }
+  // two of them come down after the title (crew.js), and their hair might still be getting made (salon.js, and that comes after the title too). till then it's somebody else from the same pile
+  function cast(p) { const m = mix(p.x, p.y), l = PILE[draw_(Object.keys(PILE), k => m[k] || 0)], q = draw_(l, q => find(q[0]) && (q.length < 3 || window.SALON && SALON.ready(paint(q))) ? q[1] : 0); if (q.length > 2) p.mk = paint(q); return p.who = q[0]; }
   const LOCKS = { dark: ["#1b1410", "#241a14", "#120e0c"], light: ["#2f2015", "#4a3220", "#6e4e2c", "#a07a48", "#1d1611", "#7a3a1c"], old: ["#9a9690", "#c4c0b8", "#6f6b66"] }, OF = { overall: "old", stripes: "old", skirt: "old", tee: "light", dad: "light", plant: "light", jeans: "light", track: "light", sunday: "light", cop: "light" };
   const HATS = ["#7a2620", "#23395c", "#c9c2ae", "#8a7a52", "#2c2f33", "#b05a20", "#33472f"], HER = ["#7d2f4a", "#2f6b6a", "#c9a23f", "#5a4a86", "#d8d2c6", "#a8433a", "#36557f", "#1f2022"];
   const DENIM = ["tee", "gym", "dad", "long", "stripes", "overall", "plant", "jeans", "shorts"];

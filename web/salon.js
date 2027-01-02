@@ -2,7 +2,7 @@
 // them stopped the game, and that was most of the freezing in the first 15 seconds on a phone. same file on both sides, like shop.js. if the browser won't do it, everybody gets done in the game like before, just slower about it.
 // README, "the first ten seconds"
 "use strict";
-const SALON = (() => {
+self.SALON = (() => {
   const NEEDS = ["lib/three.min.js", "names.js", "core.js", "looks.js", "locks.js", "grow.js", "crop.js", "faces.js"];
   // ---------------------------------------------------------------- in the back
   const back = typeof document === "undefined"; if (back) {
