@@ -61,6 +61,8 @@ everybody in boudin & backroads (`web/voices/boudin/`): elevenlabs library voice
 
 everybody else in the missions (`web/voices/jobs/`): elevenlabs library voices, made on magica.com on a paid plan. same deal.
 
+darlene on the carport (`web/voices/darlene/`): an elevenlabs library voice, made on magica.com on a paid plan. same deal.
+
 the singing on the open mic (`web/voices/carolyn-sings-*.mp3`): that's carolyn, really singing amazing grace, recorded for this game. it's hers, mit doesn't cover it, and don't use it anywhere else or to copy her voice.
 
 ## the sounds
