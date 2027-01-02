@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- the carport's got a dj. it's darlene, it's her carport, and she tells you what's coming up before every song.
 - people on the sidewalk talk now, out loud. walk up to somebody. most of them can't wait to get out of here.
 - if you made a character and it's walking around town, it says your lines out loud now.
 - sound check, the old practice hall downtown, got its brick front and fire escape back.
