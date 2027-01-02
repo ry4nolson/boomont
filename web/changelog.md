@@ -7,6 +7,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## january 1, 2027
 
 - no loitering shows up on the map without zooming in now, and everybody on the couches got their legs out of the cushions.
+- everybody who walks in or out of HELL bursts into flames at the door. they're fine. it's just like that in there.
 - HELL's got a front now. it was facing the wrong way this whole time. there's a big mouth with teeth you walk in through, and another door under the sign. all sales eternal.
 - it doesn't snow anymore if you get way, way off the map. the dirt ran out before the grass did.
 - walk past sara at HELL and she'll get up out of her chair and hit you with her purse. she does it to everybody. she doesn't need a reason.
@@ -52,6 +53,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - found the rest of what was freezing phones at the start. everybody's custom people were getting their hair done one at a time while you were trying to drive. they've got a salon for that now.
 - there's a big tree down across i-10 once you get past the fence. nobody's coming to move it.
 - houston's closed too, so's austin. everybody that moved there is stuck on the other side of that tree trying to come back.
+- new job: 30 minutes or less. big brutus needs a driver. there's fourteen pizzas on the roof, nothing's tied down, and he put orange circles around the potholes. beat it and you can keep delivering for cash.
 - the song on the radio stays on the screen now, name and band, the whole time it's playing. under the street name on a phone, over your speed on a computer.
 
 ## december 31, 2026
