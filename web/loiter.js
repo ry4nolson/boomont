@@ -94,7 +94,7 @@ window.LOITER = (() => {
   const NODS = ["{} nods at you.", "{} looked up, then back down.", "{} doesn't say much.", "{} gave you the chin."];
   function talk(dt) {
     if ((rest -= dt) > 0) return; rest = 0.4; if (S.stars || S.dead || S.busted || MISSIONS.cur || GAME.shop || Math.hypot(car.vx, car.vy) > 6) return; const r = car === player ? 7 : 9; let f = null, best = 99; for (const p of here) { const d = D(p); if (d > r || p.down) continue; const k = d + (n - (p.loiter.said ?? -99) < 6 ? 6 : 0); if (k < best) { best = k; f = p; } } if (!f) return;
-    const q = f.guest, s = q.lines.length ? GUESTS.line(q) : null, long = s ? 2 + s.length * 0.05 : 2.2; if (HUD.chat(s ? `${q.name}: "${s}"` : pick(NODS).replace("{}", q.name), long)) { f.loiter.said = n++; f.loiter.t = long; rest = long + 1.6; } else if (s) GUESTS.line(q, -1);
+    const q = f.guest, s = q.lines.length ? GUESTS.line(q) : null, long = s ? 2 + s.length * 0.05 : 2.2; if (HUD.chat(s ? `${q.name}: "${s}"` : pick(NODS).replace("{}", q.name), long)) { f.loiter.said = n++; f.loiter.t = long; rest = long + 1.6; if (s) window.GRIPES?.read(f, s); } else if (s) GUESTS.line(q, -1);
   }
   let px = 0, py = 0;
   hooks.step.push(dt => {
