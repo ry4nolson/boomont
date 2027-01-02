@@ -18,7 +18,7 @@ const GUESTS = (() => {
   hooks.step.push(dt => {
     sew();     if ((t -= dt) <= 0) { t = OFTEN; get(); } talk -= dt; if ((quick -= dt) > 0 || talk > 0 || !list.length) return; quick = 0.3; const S = GAME.S; if (S.stars || S.dead || S.busted || MISSIONS.cur || DEMO.on || STRESS.on || Math.hypot(car.vx, car.vy) > 9) return;
     let f = null, near = car === player ? 5 : 8; for (const p of people) if (p.guest && p.guest.lines.length && !p.loiter && !p.down && !p.hidden) { const d = Math.hypot(p.x - car.x, p.y - car.y); if (d < near) { near = d; f = p; } } if (!f) return;
-    const n = said.get(f.guest.id) || 0, s = line(f.guest); if (HUD.chat(`${f.guest.name}: "${s}"`, 2 + s.length * 0.05)) talk = 14; else { said.set(f.guest.id, n); talk = 1; }
+    const n = said.get(f.guest.id) || 0, s = line(f.guest); if (HUD.chat(`${f.guest.name}: "${s}"`, 2 + s.length * 0.05)) { talk = 14; window.GRIPES?.read(f, s); } else { said.set(f.guest.id, n); talk = 1; }
   });
   return { cast, line, sew, take, get, all() { full = performance.now() + 3000; }, get list() { return list; } };
 })();
