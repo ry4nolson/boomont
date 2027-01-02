@@ -309,6 +309,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `pick.js` who you are, and the screen that asks
 - `purse.js` sara's disco ball purse, and her lawn chair at HELL
 - `swat.js` sara getting up out of it to hit people
+- `burst.js` shoppers catching fire at HELL's doors
 - `picker.js` the guitar player in the median on downleaux: his guitar, how he holds it, his songs and what he says. it comes down after the title's up
 - `namer.js` the guy out front of the hospital who can't quit singing: what he says, his songs and his dancing. it comes down after the title's up
 - `rage.js` road rage: who gets mad at you and what they do about it. it comes down after the title's up
@@ -382,7 +383,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `corky.js` the councilman, his posts, and where he stands
 - `sinkhole.js` the street caving in, who falls in, and the wrecker. it comes down after the title's up
 - `trailers.js` 18 wheelers, everything that gets towed, and the hitch. it comes down after the title's up
-- `fireworks.js` new year's eve: the illegal ones all over town, the show downtown at 8, the banner and its button, and effoff's flares. it goes by beaumont's clock and does nothing the rest of the year. `window.SHOW` says how long till it starts. `?fireworks` in the address plays it now. it comes down after the title's up. `node tools/fireworkscheck.js` tests it
+- `fireworks.js` new year's eve: the illegal ones all over town, the show downtown at 8, the banner and its button, and effoff's flares. it goes by beaumont's clock and does nothing the rest of the year. `window.SHOW` says how long till it starts. `?fireworks` in the address plays it now. it comes down after the title's up. `node tools/fireworkscheck.js` tests it swipe the banner away and it stays gone till next year (`SAVE.fwk`).
 - `posted.js` the cop who parks by the road and tells you fireworks are illegal while they go off behind him. `SPOTS` is where, `BITS` is what he says, `lean` is how he hangs out the window. `DAYS` is when, by beaumont's calendar: new year's eve and new year's day. put `"7/4"` on that list and he's back for the fourth, with his own fireworks. it comes down after the title's up. `node tools/postedcheck.js` tests it, half a minute
 - `ron.js` the mayor, his truck and his ribbons
 - `boards.js` the message boards over the interstate
@@ -2005,6 +2006,10 @@ crashes take health off (`hurtCar`), but `dent` in game.js lets little ones go f
 ## signs and landmarks
 
 HELL's front is the east side, where the lot is. the map puts the nearest road behind it, so `HELL` in landmarks.js picks its own walls instead of asking `frontOf`. two ways in: the mouth with the horns, and one under the long sign. `b.ways` on a building says which walls people can walk in and how far out they head for first, so nobody goes through the glass or sara. the gas station and slumbertown's still get the small front.
+
+there's a second one on the corner of college dropout and 11th hour, same as real life. `python3 tools/hell2.py` puts the building, the lot and the driveway on map.json, after everything else, then ties.py and squeeze.py. there's only room for it between the tracks and the street, so it's smaller than the real one, and there's no gas or car wash. it's the same `HELL` in landmarks.js with the front on the south side (`two`).
+
+everybody who goes through those doors catches fire, `web/burst.js`. it goes by the store's name, which npc.js puts on the door (`d[4]`), so slumbertown's does it too. it's only for looks, they don't get hurt and it's not a crime. somebody comes back out every few seconds so you see it both ways. `node tools/burstcheck.js` after touching it.
 
 poleSigns() in world.js stands a tall two sided sign on the street in front of every named place, and sign() puts one flat on the walls as well as the old one on the roof (that one is for the straight down view). anything in SPOTS.LOOK (places.js) counts as a landmark: bigger sign, its own colors, and a label on the big map and the radar. the map label's jump lands you on the street its tall sign is on, a little short of it. to add a landmark, give it a LOOK. never add a home.
 
