@@ -13,7 +13,7 @@ const FOLK = (() => {
   function mix(x, y) { let m = HOME, best = NEARBY; if (typeof TOWNS !== "undefined") for (const w of TOWNS.all) { const [a, b, c, d] = w.near.box, k = Math.hypot(Math.max(a - x, 0, x - c), Math.max(b - y, 0, y - d)); if (k < best && w.t.mix) { best = k; m = w.t.mix; } } return m; }
   const paint = ([who, , skin, dye]) => { const k = who + skin + dye; if (!looks.has(k)) looks.set(k, { ...LOOKS.read(LOOKS.code({ ...LOOKS.read(LOOKS.START), body: LOOKS.BODY.findIndex(b => b.n === who), skin, dye })), crowd: 1 }); return looks.get(k); };
   // two of them come down after the title (crew.js), and their hair might still be getting made. till then it's somebody else from the same pile
-  function cast(p) { const m = mix(p.x, p.y), l = PILE[draw_(Object.keys(PILE), k => m[k] || 0)], q = draw_(l, q => find(q[0]) && (q.length < 3 || PARTS.ready(paint(q))) ? q[1] : 0); if (q.length > 2) p.mk = paint(q); return p.who = q[0]; }
+  function cast(p) { const m = mix(p.x, p.y), l = PILE[draw_(Object.keys(PILE), k => m[k] || 0)], q = draw_(l, q => find(q[0]) && (q.length < 3 || SALON.ready(paint(q))) ? q[1] : 0); if (q.length > 2) p.mk = paint(q); return p.who = q[0]; }
   const LOCKS = { dark: ["#1b1410", "#241a14", "#120e0c"], light: ["#2f2015", "#4a3220", "#6e4e2c", "#a07a48", "#1d1611", "#7a3a1c"], old: ["#9a9690", "#c4c0b8", "#6f6b66"] }, OF = { overall: "old", stripes: "old", skirt: "old", tee: "light", dad: "light", plant: "light", jeans: "light", track: "light", sunday: "light", cop: "light" };
   const HATS = ["#7a2620", "#23395c", "#c9c2ae", "#8a7a52", "#2c2f33", "#b05a20", "#33472f"], HER = ["#7d2f4a", "#2f6b6a", "#c9a23f", "#5a4a86", "#d8d2c6", "#a8433a", "#36557f", "#1f2022"];
   const DENIM = ["tee", "gym", "dad", "long", "stripes", "overall", "plant", "jeans", "shorts"];
@@ -21,9 +21,10 @@ const FOLK = (() => {
   const get = LOAD.get;      // a few tries each. one bad download used to turn the whole town blocky
   // a picture, k times its size. it has to come through fetch and not new Image(). if the host sends you somewhere else for the file (the try it
   // links do), the browser won't let a plain image into webgl and everybody goes invisible
+  // willReadFrequently keeps it off the graphics chip. lacy and a few others look at the colors right after, and getting a picture back from the chip makes a phone stop and wait for it, every person
   async function pic(u, k = 1) {
     const b = await createImageBitmap(await (await get(u)).blob(), { premultiplyAlpha: "none", colorSpaceConversion: "none" }); if (k === 1) return b;
-    const c = document.createElement("canvas"); c.width = b.width * k; c.height = b.height * k; const g = c.getContext("2d"); g.imageSmoothingQuality = "high"; g.drawImage(b, 0, 0, c.width, c.height); b.close(); return c;
+    const c = document.createElement("canvas"); c.width = b.width * k; c.height = b.height * k; const g = c.getContext("2d", { willReadFrequently: true }); g.imageSmoothingQuality = "high"; g.drawImage(b, 0, 0, c.width, c.height); b.close(); return c;
   }
   // who you are comes down with the rest of the game, everybody else's friends wait until it's up. otherwise you start out as somebody else
   const parts = n => Promise.all([get(`crew/${n}.json`).then(r => r.json()), pic(`crew/${n}.webp`, matchMedia("(pointer: coarse)").matches ? 0.5 : 1)]); let mine = null;

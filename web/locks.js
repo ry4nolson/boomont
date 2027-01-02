@@ -27,7 +27,11 @@ const LOCKS = (() => {
       } } g.restore();
     }
     const I = g.getImageData(0, 0, W, H).data; for (let i = 0; i < W * H; i++) { const o = (W * H + i) * 4, a = I[i * 4 + 3]; D[o] = a > 8 ? I[i * 4] : 110; D[o + 1] = a > 8 ? I[i * 4 + 1] : 128; D[o + 3] = a; }
-    pic = new THREE.DataTexture(D, W, H * 2, THREE.RGBAFormat); pic.wrapS = THREE.RepeatWrapping; pic.magFilter = THREE.LinearFilter; pic.minFilter = THREE.LinearMipmapLinearFilter; pic.generateMipmaps = true; pic.anisotropy = 4; pic.needsUpdate = true; return pic;
+    return framed(D);
+  }
+  // the salon sends its picture over too (salon.js), so it only ever gets painted once
+  function framed(D) {
+    if (pic) return pic; pic = new THREE.DataTexture(D, W, H * 2, THREE.RGBAFormat); pic.wrapS = THREE.RepeatWrapping; pic.magFilter = THREE.LinearFilter; pic.minFilter = THREE.LinearMipmapLinearFilter; pic.generateMipmaps = true; pic.anisotropy = 4; pic.needsUpdate = true; return pic;
   }
 
   // ---------------------------------------------------------------- a pile of ribbons and sheets. dir is which way the hair runs there, for the shine. lk is how light, how much of it's there (0 to 1) and how shiny
@@ -250,5 +254,5 @@ const LOCKS = (() => {
 #endif`).replace("#include <opaque_fragment>", "#include <opaque_fragment>\ngl_FragColor.a = cover;");
   }
   function cut(h, n, far, brim, under) { const S = pile(h, far), c = chair(h, S, far); HAIR[n](c, brim); return [S.done(brim ? under : null, brim), picture()]; }
-  return { cut, has: n => n in HAIR, picture, pile, shine };
+  return { cut, has: n => n in HAIR, picture, framed, pile, shine };
 })();

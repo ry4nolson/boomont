@@ -301,6 +301,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `hop.js` jumping: onto things, over them, and standing on top. see "jumping"
 - `wreck.js` car parts coming off
 - `shop.js` makes the close up cars and the skeleton yard on a spare core
+- `salon.js` makes hair, faces and cut up shirts for the people folks made, on a spare core
 - `first.js` is `?first`, it records the first 30 seconds on a real phone
 - `crew.js` the one of a kind people, and maloo and moon
 - `pick.js` who you are, and the screen that asks
@@ -520,6 +521,10 @@ the other half of it is shaders. the graphics chip has to put a program together
 `play.boomont.com/first` records it on a real phone: play like normal for 30 seconds and it lists the longest frames, how much of each was our code, and the name of the code that was running (chrome only, `?first` is the same without the names). copy it and paste it to whoever's fixing it. it's `web/first.js`, and nobody downloads it unless they ask.
 
 **the hill that froze phones.** `groundAt` runs for every foot and wheel in town, every frame. chrome builds a fast version of code like that, and it goes by what shape things are. the plaza's hill was a plain `{ x, y, r }`, chrome changed its mind about that shape, and then it threw out the fast version and made it again thousands of times. on ryan's phone that was most of the freezing in the first 15 seconds. so things hot code looks at every frame, and there's only a couple of, get a class of their own (`Mound` in core.js). `node tools/deoptcheck.js` plays for 15 seconds and says if anything's doing it again.
+
+**the salon.** the people folks made (guests.js) each need hair, a beard, a face that fits their neck, maybe a shirt with the sleeves cut off, and it's all worked out on your phone. it used to happen in the game, one person after another, as soon as the list showed up. with 41 people on the list that was 14 seconds of freezing on a pretend phone, and about the same on ryan's. nobody saw it at home because the list only comes down on boomont.com or with `?guests`. so `web/salon.js` does it on another core, same idea as the shop. ask `SALON.ready(look)` before somebody like that comes to town: it's a no till everything they wear is made, and asking is what gets it started. it goes home after 20 seconds of nothing to do. if the browser won't let it, the game does it the old way. you (and anybody who can't wait) still get made right in the game.
+
+growing hair asks "how far out is the head from here" thousands of times a person, and that used to go through every triangle every time. `probe` in grow.js puts them in boxes first now, same answers, about 7 times faster. if any of that code starts using another file, add it to `NEEDS` in salon.js. `node tools/saloncheck.js` catches that, and checks that everything comes out exactly the same both ways. half a minute.
 
 the game also doesn't judge your phone for the first 3 seconds (`began` in main.js), and the small background stuff (`some` in things.js) takes smaller bites once you're playing.
 
