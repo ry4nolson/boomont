@@ -257,6 +257,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `holidays.js` monica on about 40 holidays, each on its real day by your own clock, plus a few lines for the gator job, the saucer and the scanner. loaded after the title. `web/voices/spare/` is the recordings. they were made by hand and that voice is gone, so don't change the words. the ones that go by the moon are a table through 2035. `node tools/holidaycheck.js` tests it
 - `showtalk.js` monica on the new year's eve fireworks: before, during and after the show, and complaints about everybody else's. it reads the show's clock in one place, `show()`. `web/voices/fireworks/` is the recordings, made by hand the last day that voice was around, so don't change the words. `node tools/showtalkcheck.js` tests it
 - `callouts.js` monica on what's going on around you: sinkholes, road rage, riding on roofs, the three grandmas and the saucer. it only watches those files. only on the scanner station, five minutes between two about the same thing, never on a job or with cops on you. `web/voices/last/` is the recordings, made by hand the last day that voice was around, so don't change the words. `node tools/calloutcheck.js` tests it, about a minute.
+- `spoken.js` everybody else talking in the missions. it's the list of every line that got recorded, and when one of them comes up on the screen you hear it. `web/voices/jobs/` is the recordings. see "everybody talks"
 - `voices/` the recordings. made by `tools/voices.js`, which only redoes the lines that changed. how each line is read is in `tools/voices/acting.txt`, who reads it is in `tools/voices/cast.json`
 - `towns.js` loads the towns around boomont when you get close and lets them go when you leave, see "the towns"
 - `core.js` map loading, collision grid, road lookups, input, saves
@@ -1299,6 +1300,17 @@ the pub at the top of 11th hour, north of i-10, just before fine print. ryan ask
 - everything but the two buildings falls over.
 
 `node tools/queencheck.js` checks it, under a minute. `plans/queen-marys.jpg` is what it looks like.
+
+## everybody talks
+
+the boss, the green thing, the hoa, the guy with the bees, all of them out loud, in all the missions. you too.
+
+- the words are still in `missions.js` and `hoops.js`. `SAID` in `web/spoken.js` is a copy, sorted by job and who's talking. when something comes up on the screen and it's in there, it plays. change a line in a mission and it goes quiet till you change it in `SAID` and record it again. the words still show up.
+- the recordings are `web/voices/jobs/`, named job, who, which line, counting from 0 (`clean-boss-2.mp3`). yours come twice, `m` and `f`, and you get the one that fits who you're playing. they load when the job starts.
+- porch gator, good boy, under the limit, copper season and pop the wheel don't have anybody standing around talking, so it's somebody on the phone reading you what to do. you hear each one once a try, not every time you get out of the car.
+- one at a time. if somebody's still talking the next one waits, and after 5 seconds it gives up. monica waits too.
+- made on magica, elevenlabs v4, everything on default, all library voices: the boss is wyatt, the phone guy is jedediah, animal control is cat, the photo booth is ed, the treasurer is hey its brad, the secretary is juniper, the president is zeus epic, the volunteer is eryn, the crowd's mark (american)_1, the green thing is jason (american), the bee truck driver is cletus hillbilly, the beekeeper is jon, the motel clerk is jessa, the bee cop is mike, the guys at the strip mall are hobbs, jw and locke, the ones in the water are finn, adam baruch, chelsea and kw smith, and the ones on the roofs are peter, dakota h, cowboy bob and clara (american)_2. you're young jamal or kayla.
+- `node tools/spokencheck.js` makes sure every line's recorded, the words match, and a robot playing it hears them one at a time.
 
 ## boudin & backroads
 

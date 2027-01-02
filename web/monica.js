@@ -20,7 +20,7 @@ const MONICA = (() => {
     const files = clips && SFX.on ? parts.map(p => clips[`${who}: ${p}`]) : [null], me = ++turn; if (!files.every(Boolean)) return; talking = true;
     SFX.speak(files.map(f => "voices/" + f), who === C).then(d => { if (me !== turn) return; talking = false; if (d) { gap = d + (q.length ? 0.4 : 1.4); HUD.scanTime(d); } });
   }
-  function hush() { if (q.some(l => his.has(l))) calm = 0; q = []; gap = 0; talking = false; turn++; SFX.quiet(); HUD.scan(null); }
+  function hush() { if (q.some(l => his.has(l))) calm = 0; q = []; gap = 0; talking = false; turn++; if (!window.SPOKEN?.on) SFX.quiet(); HUD.scan(null); }
   const say = (call, now) => { if (now) hush(); q.push(...call); };
   // is that her son? only if you're him or nobody in particular, about one call in five, more in a car she knows, and then she lets it go for a while. if a new call cuts her off first it doesn't count
   const son = k => { const rod = car.type === "ratrod"; if (calm > 0 || SAVE.me && SAVE.me !== "ryan" || Math.random() > (rod ? 0.35 : 0.2)) return []; calm = 300; return any(rod && (k === "fast" || k === "chase") ? SON.car : SON[k]); };
@@ -34,8 +34,8 @@ const MONICA = (() => {
       if (!q.length && gap <= 0 && (wait -= dt) < 0) { wait = 9 + Math.random() * 12; say(pick() || (env.rain > 0.5 && Math.random() < 0.35 ? any(RAIN) : (env.hour > 21 || env.hour < 5) && Math.random() < 0.2 ? any(NIGHT) : next())); }
     }
     if (gap > 0) { gap -= dt; if (talking && gap < 0.6) gap = 0.6; if (gap <= 0) HUD.scan(null); }
-    if (gap <= 0 && q.length) { const [who, raw] = q.shift(), parts = fill(raw), t = parts.join(" "); gap = 1.5 + t.length * 0.055; HUD.scan(who, t, gap - 0.6); SFX.squelch(); speak(who, parts); }
+    if (gap <= 0 && q.length && !window.SPOKEN?.on) { const [who, raw] = q.shift(), parts = fill(raw), t = parts.join(" "); gap = 1.5 + t.length * 0.055; HUD.scan(who, t, gap - 0.6); SFX.squelch(); speak(who, parts); }
   }
   hooks.step.push(step); GAME.on.crash.push(n => { if (n > 13) hit = 4; }); GAME.on.death.push(how => { cool = 8; stars = 0; say(how === "busted" ? [...any(GOT), ...son("got")] : any(DOWN), true); });
-  return { say, hush, learn, CALLS, son, get queue() { return q; }, get busy() { return q.length > 0 || gap > 0; } };
+  return { say, hush, learn, CALLS, son, get queue() { return q; }, get busy() { return q.length > 0 || gap > 0; }, get talking() { return talking; } };
 })();
