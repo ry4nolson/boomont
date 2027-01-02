@@ -18,7 +18,7 @@ async function list(env) {
   const l = []; let cursor; do { const r = await env.SONGS.list({ include: ["customMetadata"], cursor }); l.push(...r.objects); cursor = r.truncated ? r.cursor : undefined; } while (cursor);
   last = l.sort((a, b) => b.uploaded - a.uploaded).map(o => ({ id: o.key, title: decodeURIComponent(o.customMetadata.title), by: decodeURIComponent(o.customMetadata.by), size: o.size, at: +o.uploaded })); lastAt = Date.now(); return last;
 }
-const heard = async env => last && Date.now() - lastAt < KEEP ? last : list(env);
+export const heard = async env => last && Date.now() - lastAt < KEEP ? last : list(env);
 // the station. there's no stream running anywhere, just a clock: the songs go around forever in an order that only depends on what time it is, so anybody who asks gets the same spot in the same song.
 // every lap is shuffled different, and the last song of one is never the first of the next. `in` is how many seconds into it we are, less than zero is how long till it starts
 export const GAP = 0.4, AHEAD = 12, seconds = q => q.size / 16000;      // they're all 128k, songs.html makes them that way
