@@ -10,7 +10,7 @@ async function lengths() { const ac = new OfflineAudioContext(1, 1, 24000), long
 // the robot goes a lot faster than real time, so the speaker's a stand in that runs on the game's clock
 async function play([id, long]) {
   const log = [], show = []; R3.frame = (dt, f) => { WORLD.stream(f.x, f.y, 170, 3); }; HUD.update = () => {}; MAIN.play(); MAIN.setCam(2);
-  Object.defineProperty(SFX, "on", { get: () => true }); Object.defineProperty(SFX, "kit", { get: () => ({ ac: { get currentTime() { return __k.t; } } }) }); SFX.warm = SFX.quiet = () => {}; for (const k of ["toast", "objective"]) { const f = HUD[k]; HUD[k] = (t, s) => { const l = SPOKEN.find(t); if (l) show.push({ k, t, at: __k.t, f: SPOKEN.file(l) }); f(t, s); }; }
+  Object.defineProperty(SFX, "on", { get: () => true }); Object.defineProperty(SFX, "kit", { get: () => ({ ac: { get currentTime() { return __k.t; } }, play() {} }) }); SFX.warm = SFX.quiet = () => {}; for (const k of ["toast", "objective"]) { const f = HUD[k]; HUD[k] = (t, s) => { const l = SPOKEN.find(t); if (l) show.push({ k, t, at: __k.t, f: SPOKEN.file(l) }); f(t, s); }; }
   // has to answer right now, a real promise wouldn't get a turn till the robot's done
   SFX.speak = (u, p) => { const v = u[0].includes("jobs/"), d = v ? long[u[0]] || 2 : 0; if (v) log.push({ f: u[0], at: __k.t, d }); return { then(g) { g(d); return this; }, catch() { return this; } }; };
   __k.step(5); const r = await BOT.play(id, { how: "behind" }); return { won: r.won, log, show };

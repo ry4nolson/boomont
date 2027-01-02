@@ -369,7 +369,7 @@ const GAME = (() => {
     const had = v.driver; if (had) { e.had = v.cop || v.type === "cop" ? 2 : 1; const k = DOORS.tight(v, -e.k) ? e.k : -e.k; eject(v, true, k); } DOORS.into(player, v, e.k, (had ? 0.72 : 0.62) + (e.k > 0 ? 0.12 : 0), () => { if (S.enter === e) finishEnter(); });
   }
   function finishEnter() {
-    const v = S.enter.v, had = S.enter.had || v.driver && (v.cop || v.type === "cop" ? 2 : 1); S.enter = null; if (player.climb) DOORS.finish(player); if (v.dead || dist(v, player) > 7 || v.prop && v.prop.o.hit) return; if (v.prop) DIGGER.wake(v);
+    const v = S.enter.v, far = S.enter.far, had = S.enter.had || v.driver && (v.cop || v.type === "cop" ? 2 : 1); S.enter = null; if (player.climb) DOORS.finish(player); if (v.dead || !far && dist(v, player) > 7 || v.prop && v.prop.o.hit) return; if (v.prop) DIGGER.wake(v);
     if (had) { eject(v, true); if (!v.ron && !v.ex) { crime(had > 1 ? 1.3 : 0.4); SFX.scream(v); } } else if (v.type === "cop" && !v.mission) crime(0.8); else if (v.lock && v.parked && !v.mission) { SFX.alarm(v); crime(0.15); }
     const cold = !had && !v.driver && v.mode !== "lane" && !v.hush && Math.hypot(v.vx, v.vy) < 2;      // nobody was in it, so you have to start it. somebody else's is already running, and so's one they only hopped out of for a second
     if (v.parked) v.parked = null; loosen(v, 0); v.driver = 1; v.mode = "player"; v.trip = v.way = v.plan = null; v.wild = v.halt = v.nuts = 0; v.idle = 0; v.cop = 0; player.hidden = 1; v.sig = 0; S.run = S.swim = S.hopV = player.hop = 0; car = v; S.last = v; HUD.carName(v.spec.name); SFX.engineOn(v, cold); fire("enter", v);
@@ -598,6 +598,6 @@ const GAME = (() => {
     env.hurt = Math.max(player.hp < 30 && !S.dead ? 0.22 + Math.sin(clockT * 5) * 0.08 : 0, env.hurt - dt * 0.8); if (S.dead) env.grey = Math.min(0.9, env.grey + dt * 1.5);
     for (const f of hooks.step) f(dt);
   }
-  return { S, player, on, tick, drive, lights, roof, blink, jump, hurt, ram, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, pushOut, makeCop, rolls, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, hitWalls, hitProps, hitRails, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0 }; finishEnter(); }, clearHeli() { heli = null; } };
+  return { S, player, on, tick, drive, lights, roof, blink, jump, hurt, ram, hurtCar, crime, setStars, useDoor, leave, giveGun, cycleGun, holster, buy, pay, drop, boom, eject, curb, pushOut, makeCop, rolls, spawnCop, bringCar, KEPT, trail, plow, knockBack, smash, loosen, hitWalls, hitProps, hitRails, fire, items, places, nearestCar, dist, smoke, sparks, get hint() { return atPlace; }, get shop() { return shop; }, get heli() { return heli; }, enterNow(v) { S.enter = { v, t: 0, far: 1 }; finishEnter(); }, clearHeli() { heli = null; } };
 })();
 const touch = { x: 0, y: 0, gas: 0, hb: false, fire: false, on: false };
