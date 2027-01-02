@@ -54,17 +54,18 @@ const PURSE = (() => {
     }
     balls.length = 0;
   });
-  // ---------------------------------------------------------------- her lawn chair, out front of HELL, and the purses that didn't make the cut today
-  const CHAIR = { x: -2499, y: -701.6, a: 0 };
+  // ---------------------------------------------------------------- her lawn chair, in the parking lot at HELL, and the purses that didn't make the cut today
+  const CHAIR = { x: -2442.5, y: -639.5, a: Math.PI / 2 }, out = (u, v) => { const s = Math.sin(CHAIR.a), c = Math.cos(CHAIR.a); return [CHAIR.x + u * c - v * s, CHAIR.y + u * s + v * c]; };      // out: u to the chair's side, v behind it. she used to be around back, in the grass, where nobody ever found her
   function raise(c, { loose, box }) {
     const { x, y } = CHAIR; if (c.i !== Math.floor(x / 250) || c.j !== Math.floor(y / 250)) return; const st = [0.6, 0.62, 0.64], gn = [0.2, 0.52, 0.36], wt = [0.92, 0.92, 0.88], gold = [0.75, 0.5, 0.12];
-    loose("lawnchair", x, y + 0.08, 0, 0.34, 0.36, 0.95, () => {
-      for (const e of [-0.31, 0.31]) { for (const [v, h] of [[-0.24, 0.62], [0.3, 0.5]]) box(x + e, 0, y + v, 0.03, h, 0.03, 0, "kit", st); box(x + e, 0.62, y + 0.02, 0.055, 0.03, 0.56, 0, "kit", wt); box(x + e, 0.02, y + 0.03, 0.03, 0.03, 0.56, 0, "kit", st); for (let i = 0; i < 7; i++) box(x + e, 0.38 + i * 0.09, y + 0.24 + i * 0.028, 0.03, 0.1, 0.035, 0, "kit", st); }
-      for (let i = 0; i < 6; i++) box(x, 0.375, y - 0.23 + i * 0.09, 0.6, 0.012, 0.075, 0, "kit", i & 1 ? wt : gn); for (let i = 0; i < 6; i++) box(x, 0.47 + i * 0.088, y + 0.262 + i * 0.028, 0.6, 0.072, 0.012, 0, "kit", i & 1 ? wt : gn);
+    const A = CHAIR.a, put = (u, z, v, w, h, l, col) => { const q = out(u, v); box(q[0], z, q[1], w, h, l, A, "kit", col); };
+    loose("lawnchair", ...out(0, 0.08), A, 0.34, 0.36, 0.95, () => {
+      for (const e of [-0.31, 0.31]) { for (const [v, h] of [[-0.24, 0.62], [0.3, 0.5]]) put(e, 0, v, 0.03, h, 0.03, st); put(e, 0.62, 0.02, 0.055, 0.03, 0.56, wt); put(e, 0.02, 0.03, 0.03, 0.03, 0.56, st); for (let i = 0; i < 7; i++) put(e, 0.38 + i * 0.09, 0.24 + i * 0.028, 0.03, 0.1, 0.035, st); }
+      for (let i = 0; i < 6; i++) put(0, 0.375, -0.23 + i * 0.09, 0.6, 0.012, 0.075, i & 1 ? wt : gn); for (let i = 0; i < 6; i++) put(0, 0.47 + i * 0.088, 0.262 + i * 0.028, 0.6, 0.072, 0.012, i & 1 ? wt : gn);
     }, { keep: 0.7, hard: 0.8, col: gn });
     // a pink one, a gold one and one that used to be an alligator
-    for (const [i, dx, dy, a, w, h, l, col] of [[0, -0.74, 0.12, 0.3, 0.36, 0.25, 0.14, [0.92, 0.2, 0.5]], [1, -1.08, -0.12, -0.4, 0.28, 0.2, 0.12, [0.85, 0.62, 0.2]], [2, -0.95, 0.42, 0.1, 0.42, 0.29, 0.17, [0.1, 0.3, 0.14]]]) {
-      const X = x + dx, Y = y + dy, s = Math.sin(a), k = Math.cos(a), at = (u, v) => [X + u * k - v * s, Y + u * s + v * k]; loose("bag" + i, X, Y, a, w / 2, l / 2, h + 0.14, () => {
+    for (const [i, dx, dy, b, w, h, l, col] of [[0, -0.74, 0.12, 0.3, 0.36, 0.25, 0.14, [0.92, 0.2, 0.5]], [1, -1.08, -0.12, -0.4, 0.28, 0.2, 0.12, [0.85, 0.62, 0.2]], [2, -0.95, 0.42, 0.1, 0.42, 0.29, 0.17, [0.1, 0.3, 0.14]]]) {
+      const [X, Y] = out(dx, dy), a = A + b, s = Math.sin(a), k = Math.cos(a), at = (u, v) => [X + u * k - v * s, Y + u * s + v * k]; loose("bag" + i, X, Y, a, w / 2, l / 2, h + 0.14, () => {
         box(X, 0, Y, w, h * 0.7, l, a, "kit", col); box(X, h * 0.7, Y, w * 0.94, h * 0.3, l * 0.8, a, "kit", col.map(q => q * 0.8)); const f = at(0, -l / 2 - 0.006); box(f[0], h * 0.52, f[1], 0.055, 0.045, 0.014, a, "kit", gold);
         for (const e of [-1, 1]) { const q = at(e * w * 0.3, 0); box(q[0], h, q[1], 0.016, 0.13, 0.016, a, "kit", gold); } box(X, h + 0.12, Y, w * 0.6, 0.016, 0.016, a, "kit", gold);
         if (i === 2) for (let n = -3; n < 4; n++) { const q = at(n * 0.055, 0); box(q[0], h, q[1], 0.03, 0.022, 0.05, a, "kit", [0.06, 0.2, 0.09]); }

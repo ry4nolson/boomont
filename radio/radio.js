@@ -1,7 +1,6 @@
 // the carport 88.1, as real internet radio. one address, /carport.mp3, and it never ends: a 128k mp3 stream, the kind every radio app knows how to open. the car in the game and boomont.com/carport play this same one.
 // what's on comes from the same clock as /song/now (rota in server/songs.js), so they always agree. the tower only runs while somebody's listening. nobody on, nothing's running and it costs nothing, and the next person lands right where it would've been.
 import { DurableObject } from "cloudflare:workers";
-import { DOOR, hash } from "../server/folks.js";
 import { GAP, heard, rota } from "../server/songs.js";
 
 const FRAME = 1152 / 44100, BURST = 6, META = 16000, BEHIND = 30 * 16000, MOST = 500;      // how long one piece of an mp3 is, how many seconds you get up front so it starts right away (air.js knows this one too), how often apps that ask get the song's name, how far behind somebody can fall before we hang up, and how many at once
@@ -10,21 +9,12 @@ const HEAD = { "content-type": "audio/mpeg", "cache-control": "no-store, no-tran
 
 export default {
   async fetch(req, env) {
-    const { pathname: at, searchParams: q } = new URL(req.url); if (at === "/say") return say(req, env, q.get("voice") || ""); if (at === "/") return Response.redirect("https://boomont.com/carport", 302); if (at !== "/carport.mp3") return new Response("nothing here", { status: 404 });
+    const { pathname: at } = new URL(req.url); if (at === "/") return Response.redirect("https://boomont.com/carport", 302); if (at !== "/carport.mp3") return new Response("nothing here", { status: 404 });
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "icy-metadata, range" } });
     if (req.method === "HEAD") return new Response(null, { headers: HEAD }); if (req.method !== "GET") return new Response("nope", { status: 405 });
     return env.TOWER.getByName("all").fetch(req);
   },
 };
-
-// darlene's voice. ryan's songs page (web/songs.html) sends what she says and gets a recording back. his key only. it's cloudflare's own text to speech, free for about 3,600 letters a day
-const VOICE = "janus", DOORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "x-door" };
-async function say(req, env, voice) {
-  const no = (status, why) => new Response(JSON.stringify({ why }), { status, headers: { ...DOORS, "content-type": "application/json" } });
-  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: { ...DOORS, "access-control-allow-methods": "POST", "access-control-max-age": "86400" } }); if (req.method !== "POST") return no(405);
-  if (await hash(req.headers.get("x-door") || "") !== (env.DOOR || DOOR)) return no(403); const text = (await req.text()).trim(); if (!text || text.length > 400) return no(400, "say");
-  try { const r = await env.AI.run("@cf/deepgram/aura-2-en", { text, speaker: /^[a-z]{3,12}$/.test(voice) ? voice : VOICE, encoding: "mp3" }, { returnRawResponse: true }); if (!r.ok) throw new Error(`${r.status} ${(await r.text()).slice(0, 300)}`); return new Response(r.body, { headers: { ...DOORS, "content-type": "audio/mpeg", "cache-control": "no-store" } }); } catch (e) { console.error(e); return no(502, "voice"); }
-}
 
 // where every piece of a song starts. skips anything stuck on the front, and the piece that only says how long the song is, or players get confused when it goes by in the middle
 const RATES = [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
