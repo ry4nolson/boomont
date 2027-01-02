@@ -43,6 +43,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - try to get in from the roof of a car that's going too fast and it says so now. it used to just ignore you.
 - two lumber yards on college dropout, EMPTY DEEZ and SUFFERLAKES, right across the street from each other, and they hate each other. nail guns, two by fours out of a bazooka, potato cannons. drive through it or get out, stand behind the lumber and pick a side.
 - you can get past the fence now and keep going. it doesn't help. go try it.
+- there's a big tree down across i-10 once you get past the fence. nobody's coming to move it.
 
 ## december 31, 2026
 
