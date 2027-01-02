@@ -9,5 +9,7 @@
   "workers_dev": false,
   "durable_objects": { "bindings": [{ "name": "TOWER", "class_name": "Tower" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tower"] }],
-  "r2_buckets": [{ "binding": "SONGS", "bucket_name": "boomont-songs" }]
+  "r2_buckets": [{ "binding": "SONGS", "bucket_name": "boomont-songs" }],
+  // darlene's voice. wrangler dev wants a cloudflare login for this one, so run it with --local
+  "ai": { "binding": "AI" }
 }

@@ -2044,6 +2044,8 @@ the carport's real internet radio. it's one address that never ends, **https://r
 
 - **the stream** is `radio/radio.js`, its own cloudflare worker called `boomont-radio`. it's apart from the game because every update restarts a worker, and that would cut everybody off. cloudflare only builds it when something in `radio/` or `server/songs.js` changes.
 - **what's on** comes off a clock. `rota` in `server/songs.js` works out the song and how far into it we are from the time and what's in the bucket, a different order every time through. so the stream only runs while somebody's listening, and the next person still lands where it would've been. `/song/now` on the game's server gives the same answer.
+- **darlene's the dj.** she's made up, it's her carport. what she says before a song is its own little mp3 next to the song in the bucket (`dj-` and the song's id), and it's part of that song's turn on the clock (`talk` in `rota`), so radio apps, the page and the car all hear her. the stages don't. a song without one just plays.
+- **giving her something to say:** a new song gets a plain hello by itself. to say more, on play.boomont.com/songs, type it, press "hear it", and "put her on" if it's good. no update needed. the voice is cloudflare's own (`/say` in `radio/radio.js`, `VOICE` is which one, `?voice=` on the songs page tries another). free for about 3,600 letters a day, then it quits till the next one. ryan's rule: no jokes about the music. any joke's about her carport, before the song.
 - **it's 128k mp3, all the way through,** songs cut up into pieces and sent out at the speed you hear them, with a hair of silence between. you get 6 seconds up front so it starts right away, so you're about 6 behind the clock. radio apps that ask for it get the band and the song (`StreamTitle`).
 - **the game and the page** use `web/air.js`. a stream can't tell a web page what song it's on, so the names come off `/song/now`. if the stream dies or won't play, it goes to the song files at the same spot until you turn it off and on, and tries the stream again after a couple minutes. same if it's playing and nothing's coming out, because some iphones might not run a live stream through the game's mixer.
 - putting a song on or taking one off moves everybody to a new spot, after the song they're on.
@@ -2051,7 +2053,7 @@ the carport's real internet radio. it's one address that never ends, **https://r
 - listens from the game and the page get counted, same rules (see "counting"). radio apps don't, we can't tell who's really listening.
 - 500 people at once, then it says it's full and the game and the page go to the song files. that's `MOST`.
 
-to try it: `node tools/stationcheck.js`, under two minutes. it listens the way a radio app does, puts the page and a car on it, then kills it. by hand: `npx wrangler dev -c radio/wrangler.jsonc --port 8798`.
+to try it: `node tools/stationcheck.js`, under two minutes. it listens the way a radio app does, puts the page and a car on it, then kills it. by hand: `npx wrangler dev -c radio/wrangler.jsonc --port 8798 --local`.
 
 ## local art
 
