@@ -239,7 +239,7 @@ the code is mit, see LICENSE. that's only the code. the map data, photos, textur
 - paint shops clear your stars. pawn shops sell guns, four of them, the blue dots with a pistol on the map. both sit where osm says those businesses are. the pawn shops are on the map with cops off too, and tell you to turn on "cops and missions" if you stop at one. `node tools/guncheck.js` tests that.
 - raised overpasses, from the osm bridge tags. you can drive over and under. a bridge is a lid, a bottom and two sides, and the low end of a ramp is walls down to the ground with nothing inside, so every end and every gap in a rail needs something across it or you see sky through it from underneath. that's `plug()` and `belly()` in `web/world.js`. run `node tools/bellycheck.js` after touching either one, or a bridge. it stands under all of them and looks for holes. where there's a rail and where there isn't is `railsOf()` in `web/core.js`, and cars hit whatever it says.
 - traffic that keeps right and obeys the real signals and stop signs. people on sidewalks.
-- fifteen missions. ten come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage, beeline, it ain't that deep. action shots, past due, clean getaway and bad hair day are made up. boudin & backroads is ryan's, he wrote the whole script. how they work is under "the missions".
+- sixteen missions. ten come from local news stories: porch gator, good boy, under the limit, copper season, pop the wheel, dry town, not my barrels, leverage, beeline, it ain't that deep. action shots, past due, clean getaway, bad hair day and 30 minutes or less are made up. boudin & backroads is ryan's, he wrote the whole script. how they work is under "the missions".
 - three radio stations with real songs, and real recordings of engines, tires, sirens, crashes and rain.
 
 ## the code
@@ -345,6 +345,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `loiter.js` no loitering, the lot on 11th where everybody people made hangs out: the signs, the couches, who gets which spot and how they sit. it loads after the title
 - `queen.js` queen mary's, the pub at the top of 11th hour: the building, the lot, the barn next door and the cue in the rock
 - `reup.js` where boudin & backroads happens: hella big road and the trap house, the boudin store out on 90, the cut-through, the dirt road and ray's. `boudin.js` is the mission, the people and everything they say
+- `pizza.js` 30 minutes or less, the pizzas on the roof, the potholes with orange circles, and delivering for cash after
 - `lumber.js` where the two rival lumber yards on college dropout are. `lumberwar.js` is what they look like and the war
 - `pool.js` 13 break, the pool hall on college dropout. the building and the front door
 - `rack.js` the pool table in there: how the balls move, who you play, the rules and the picture. it only downloads once you're playing
@@ -1334,6 +1335,18 @@ the boss, the green thing, the hoa, the guy with the bees, all of them out loud,
 - made on magica, elevenlabs v4, everything on default, all library voices: the boss is wyatt, the phone guy is jedediah, animal control is cat, the photo booth is ed, the treasurer is hey its brad, the secretary is juniper, the president is zeus epic, the volunteer is eryn, the crowd's mark (american)_1, the green thing is jason (american), the bee truck driver is cletus hillbilly, the beekeeper is jon, the motel clerk is jessa, the bee cop is mike, the guys at the strip mall are hobbs, jw and locke, the ones in the water are finn, adam baruch, chelsea and kw smith, and the ones on the roofs are peter, dakota h, cowboy bob and clara (american)_2. you're young jamal or kayla.
 - `node tools/spokencheck.js` makes sure every line's recorded, the words match, and a robot playing it hears them one at a time.
 
+## 30 minutes or less
+
+`web/pizza.js`, loaded after the title. big brutus's car is parked in the hole with fourteen pizzas on the roof and nothing holding them down. four houses, then no HOA gets whatever's left. every pizza that makes it is $110 on top of the $400.
+
+- the stack leans with the car. `TIP` is how hard you have to turn or brake to lose one, `JOLT` is how fast is too fast for a pothole, `GAP` is how far apart the potholes are. a tap from another car only rocks it.
+- the potholes aren't the ones in the pavement picture, those are paint. these are real spots on the road, picked off the street map so they're always in the same places, and they only show up while you're on the clock. you can put one between your wheels.
+- `ORDERS` is who ordered, where and what they say. `n` is how many.
+- once you've beat it there's a marker out front for delivering for cash, as many times as you want, with cops and missions on or off. eight pizzas at a time, three houses, back for more. every stop buys time and it runs out eventually. you keep what you made.
+- `MISSIONS.side({ id, name, at, open, run })` is how you make another job like that one. it runs on the same steps as a mission but it doesn't count toward winning, and running out of time is clocking out, not failing.
+- nobody in this one's recorded. it's all words on the screen.
+- `node tools/pizzacheck.js` does the cash job. `node tools/missioncheck.js pizza --with behind --seeds 1,2,3` does the mission.
+
 ## boudin & backroads
 
 ryan wrote it, story and lines both. unc's out, ray won't open the gate without hot boudin, and there's a train on the shortcut. names, pay and everything else that isn't dialogue is ours.
@@ -1914,7 +1927,7 @@ they're in the `DEFS` list in missions.js. each one is a start (`at`) and a list
 - **what it says on screen:** on a phone the clock and the meter share a line up top, and the radio, the job and little messages stack under them. the radio is one line at a time there, like subtitles, in step with the recording (`oneLine` in hud.js). a computer gets the whole call at once. a job over 45 letters goes away after ten seconds of driving (`objFade` in hud.js). stop, or open the menu, and it's back.
 - **cops:** `S.cap` is the most stars you can get, `S.copK` how many show up, `S.slip` how long it takes to get busted in a car, `armorK` how much the car can take. 2 stars is a chase you can win. 3 is guns and roadblocks. `S.lockHeat` means they always know where you are and never get tired of it. under 3 they come up behind you, not head on. `cleanup` puts it all back.
 
-`node tools/missioncheck.js` has a robot play all fourteen start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
+`node tools/missioncheck.js` has a robot play all sixteen start to finish in a couple of minutes. `--with pad,keys,touch,behind,chase` tries every kind of control. touch is from straight down, chase is a controller from behind the car and behind is a thumb on the screen from behind the car, which is how it mostly gets played, so run that one, `--seeds 1,2,3` rolls different traffic, `--talk` prints what it was told to do. `--flop` blows it on purpose after every checkpoint and picks it back up. it's an ok driver, not a good one, so losing one now and then is normal. never winning isn't. setup is the same as the budget check.
 
 ### it ain't that deep
 
