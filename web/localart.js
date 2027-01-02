@@ -32,10 +32,10 @@ const LOCALART = (() => {
   }
   function raise(c, { loose, box }) {
     const AL = [0.56, 0.58, 0.57], DK = [0.36, 0.38, 0.37], BK = [0.05, 0.05, 0.055];
-    for (const q of all()) { if (!mine(c, q)) continue; const a = Math.atan2(q.nx, -q.ny), ux = Math.cos(a), uy = Math.sin(a), { z, depth } = base(q), B = (u, n, h, w, t, d, col, bottom = false) => box(q.x + ux * u + q.nx * n, z + h, q.y + uy * u + q.ny * n, w, t, d, a, "kit", col, "kit", bottom);
+    for (const q of all()) { if (!mine(c, q)) continue; const a = Math.atan2(q.nx, -q.ny), ux = Math.cos(a), uy = Math.sin(a), { z, depth } = base(q), B = (u, n, h, w, t, d, col, top = "kit", bottom = false) => box(q.x + ux * u + q.nx * n, z + h, q.y + uy * u + q.ny * n, w, t, d, a, "kit", col, top, bottom);
       B(0, 0, -depth, padW, PAD + depth, padD, [0.6, 0.58, 0.53]);      // the slab stays when the box goes
-      // the lid overhangs the cabinet, so its underside shows from the street
-      loose("signalbox", q.x, q.y, a, W / 2, D / 2, PAD + H, () => { B(0, 0, PAD, W, H, D, AL); B(0, 0, PAD + H, W + 0.08, 0.06, D + 0.1, DK, true); B(0, 0, PAD, W + 0.03, 0.07, D + 0.03, DK); for (const e of [-1, 1]) { const n = e * (D / 2 + 0.008); B(0, n, PAD + H - 0.1, W - 0.1, 0.03, 0.016, DK); B(W / 2 - 0.1, n * 1.03, PAD + 0.78, 0.035, 0.17, 0.05, BK); } }, { keep: 0.86, hard: 2.2, col: AL }); }
+      // the lid covers the cabinet. spend its hidden top face on the underside of the overhang.
+      loose("signalbox", q.x, q.y, a, W / 2, D / 2, PAD + H, () => { B(0, 0, PAD, W, H, D, AL, null); B(0, 0, PAD + H, W + 0.08, 0.06, D + 0.1, DK, "kit", true); B(0, 0, PAD, W + 0.03, 0.07, D + 0.03, DK); for (const e of [-1, 1]) { const n = e * (D / 2 + 0.008); B(0, n, PAD + H - 0.1, W - 0.1, 0.03, 0.016, DK); B(W / 2 - 0.1, n * 1.03, PAD + 0.78, 0.035, 0.17, 0.05, BK); } }, { keep: 0.86, hard: 2.2, col: AL }); }
   }
 
   // ---------------------------------------------------------------- what's up, and where
