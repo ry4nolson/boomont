@@ -57,6 +57,8 @@ the logo (`web/beard.svg`), the name and the bottle in `web/beard.js` belong to 
 
 the voices on the 911 radio (`web/voices/`, and a few calls in `site/sound/`): made with elevenlabs.io on a paid plan, stock and library voices, never a copy of anybody in the game. mit doesn't cover them. if you want your own, `tools/voices.js` records them.
 
+people on the sidewalk and the characters people made (`web/voices/town/` and `web/voices/folks/`): elevenlabs library voices, made on magica.com on a paid plan. never a copy of anybody, whoever made the character included, and mit doesn't cover them.
+
 everybody in boudin & backroads (`web/voices/boudin/`): elevenlabs library voices, made on magica.com on a paid plan. same deal as the radio, never a copy of anybody, and mit doesn't cover them.
 
 everybody else in the missions (`web/voices/jobs/`): elevenlabs library voices, made on magica.com on a paid plan. same deal.

@@ -130,6 +130,8 @@ const BUMP = (() => {
     }
     if (moving.length) env.treeHit = env.fenceHit = 0.2; for (const d of downs) d.t += dt;
   }
+  // the same thing in another spot takes over from here. roam.js
+  function pass(p, q) { const i = moving.indexOf(p); if (i >= 0) moving[i] = q; for (const d of downs) if (d.p === p) d.p = q; for (const e of new Set([...cells.values()].flat())) if (e.o === q) take(e); }
   function land(p) { const l = p.ht * 0.6, x = p.x + Math.sin(p.fa) * l, y = p.y - Math.cos(p.fa) * l; SFX.crash(x, y, 7); if (p.lie < 1.5 && Array.isArray(p.col)) leaves(x, y, 0.6, 30, 2.4, p.col); for (let i = 0; i < 8; i++) R3.puff({ x: lerp(p.x, x, i / 6), y: lerp(p.y, y, i / 6), z: 0.2, vx: rand(-1.5, 1.5), vy: rand(-1.5, 1.5), vz: 0.6, life: 1.1, size: 0.5, grow: 1.6, r: 0.5, g: 0.44, b: 0.35, a: 0.35, drag: 1.4 }); }
   // run over something that's already down and there's nothing left of it. flat stuff just stays there under you
   function trample(v) {
@@ -214,5 +216,5 @@ const BUMP = (() => {
   function open(v, r0 = 1) { for (let r = r0; r < 30; r += 1) for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, x = v.x + Math.cos(a) * r, y = v.y + Math.sin(a) * r; if (!hits(v, x, y, v.a, 0.1) && !inWater(x, y) && Math.abs(groundAt(x, y, v.z).z - v.z) < 1 && !railed(v, x, y)) return [x, y]; } return null; }
 
   hooks.step.push(dt => { DT = dt; step(dt); });
-  return { carBox, pokes, over, round, corners, inside, learn, near, hits, wall, scene, blocked, house, index, clear, addProp, put, take, knock, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };
+  return { carBox, pokes, over, round, corners, inside, learn, near, hits, wall, scene, blocked, house, index, clear, addProp, put, take, knock, pass, trample, pose, around, hold, open, bits, leaves, tint, stats, DIM, SOFT, downs, moving, get dt() { return DT; } };
 })();

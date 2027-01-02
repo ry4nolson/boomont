@@ -7,6 +7,10 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 ## january 1, 2027
 
 - the carport's got a dj. it's darlene, it's her carport, and she tells you what's coming up before every song.
+- people on the sidewalk talk now, out loud. walk up to somebody. most of them can't wait to get out of here.
+- if you made a character and it's walking around town, it says your lines out loud now.
+- sound check, the old practice hall downtown, got its brick front and fire escape back.
+- the electrical boxes at stoplights sit level on uneven ground, and you can't see sky through the lids anymore.
 - the jelly rooms has a mural on the front now, edge to edge, by a real local artist. no parkin' street, south end downtown.
 - everybody in the missions talks out loud now. the boss, the hoa, the thing in the green costume, all of them. you too.
 - the carport's real internet radio now. any radio app can play it, radio.boomont.com/carport.mp3, and the one in your car is that same stream.
@@ -38,6 +42,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 - try to get in from the roof of a car that's going too fast and it says so now. it used to just ignore you.
 - two lumber yards on college dropout, EMPTY DEEZ and SUFFERLAKES, right across the street from each other, and they hate each other. nail guns, two by fours out of a bazooka, potato cannons. drive through it or get out, stand behind the lumber and pick a side.
 - you can get past the fence now and keep going. it doesn't help. go try it.
+- there's a big tree down across i-10 once you get past the fence. nobody's coming to move it.
 
 ## december 31, 2026
 

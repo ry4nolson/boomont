@@ -28,11 +28,28 @@ window.ROAM = (() => {
   const TAR = [0.72, 0.67, 0.58], GREEN = [0.03, 0.2, 0.1], WHITE = [0.92, 0.91, 0.86], TIN = [0.42, 0.44, 0.45], UP = [0, 1, 0], SIGN = 150;
   const signs = []; for (const [side, g] of [[0, HOU], [1, LOU]]) { const q = g.at(HALFOFF(side), -SIGN), f = { x: q.x, y: q.y, u: g.u, n: [-g.n[0], -g.n[1]] }; f.at = (a, b) => ({ x: f.x + f.u[0] * a + f.n[0] * b, y: f.y + f.u[1] * a + f.n[1] * b }); signs.push(f); }
   function HALFOFF(side) { const g = B.GATES[side], k = Math.sign(g.u[0] * -g.n[1] - g.u[1] * -g.n[0]); return k * 21; }      // on your right when you're coming in
+  // ryan: "there should be a fallen tree boxing the road". it's right in the middle, where you get slid over, so it's in both copies. there's room to go around either end.
+  // hit it hard enough and it rolls, and it's back next time you come out here
+  const LOG = (() => { const q = LINK[MID], a = Math.atan2(q.ux, -q.uy) + 0.2, u = [Math.cos(a), Math.sin(a)], n = [-u[1], u[0]]; return { x: q.x, y: q.y, u, n }; })(), BARK = [0.2, 0.15, 0.11], DIRT = [0.17, 0.1, 0.06], RAW = [0.52, 0.38, 0.22];
+  // nothing grows here, so you can always get by
+  const gap = (x, y) => SIDES.some(([ox, oy]) => { const q = LINK[MID], dx = x - ox - q.x, dy = y - oy - q.y; return Math.abs(dx * q.ux + dy * q.uy) < 22 && Math.abs(dx * -q.uy + dy * q.ux) < 23; });
+  const logs = () => SIDES.map(([ox, oy]) => { const x = LOG.x + ox, y = LOG.y + oy; for (const c of WORLD.near(x, y, 5)) for (const t of c.things || []) if (t.k === "log" && Math.hypot(t.x0 - x, t.y0 - y) < 1) return t; return null; });
+  function fell(f, bucket) {      // u is along it, roots at the low end. h is up
+    const { limb, blob } = CROWBAR.shaper(bucket("kit"), f.at, f.u, f.n), R = (() => { let s = 409; return () => (s = s * 16807 % 2147483647) / 2147483647; })(), j = k => (R() - 0.5) * k, tone = (c, k = 0.3) => { const v = 1 + j(k); return c.map(q => q * v); };
+    const S = [[-8.6, 0.85, 0, 0.95], [-7.4, 0.8, 0.05, 0.78], [-4.6, 0.76, 0.16, 0.7], [-1.6, 0.7, 0.05, 0.64], [1.4, 0.68, -0.14, 0.57], [4.2, 0.76, -0.05, 0.47], [6.8, 0.92, 0.22, 0.34], [9, 1.15, 0.1, 0.2], [10.8, 1.2, -0.3, 0.07]];
+    for (let i = 0; i + 1 < S.length; i++) { const [a, h, n, r] = S[i], [b, g, m, s] = S[i + 1]; limb([a, h, n], [b, g, m], r, s, tone(BARK, 0.2), 12); for (let k = 0; k < 9; k++) { const w = k / 9 * TAU + j(0.4), c = Math.cos(w), d = Math.sin(w), e = 0.96; limb([a, h + d * r * e, n + c * r * e], [b, g + d * s * e, m + c * s * e], 0.07, 0.05, tone(BARK, 0.9), 4); } }      // bark's in ridges
+    blob(-8.7, 0.85, 0, 0.42, 1.25, 1.35, DIRT, 11, 7); for (let i = 0; i < 20; i++) { const w = i / 20 * TAU + j(0.3), l = 1.5 + R() * 1.1, c = Math.cos(w), d = Math.sin(w), p = [-8.8 - R() * 0.3, 0.9 + d * 0.7, c * 0.75], q = [p[0] - 0.3 + j(0.5), Math.max(0.05, 0.9 + d * l * 0.75), c * l * 0.8], e = [q[0] - 0.2 + j(0.8), Math.max(0.03, q[1] + j(0.7)), q[2] + c * 0.45 + j(0.4)]; limb(p, q, 0.17, 0.08, tone(DIRT, 0.7), 6); limb(q, e, 0.08, 0.02, tone(DIRT, 0.7), 5); }      // it came up roots and all
+    const twig = (p, d, l, r, n) => { const q = p.map((v, i) => v + d[i] * l); q[1] = Math.max(0.06, q[1]); limb(p, q, r, r * 0.55, tone(BARK, 0.5), n > 1 ? 7 : 5); if (!n) return; for (let i = 0; i < 3; i++) { const e = [d[0] + j(1.1), d[1] + j(1) - 0.05, d[2] + j(1.3)], m = Math.hypot(...e); twig(q, e.map(v => v / m), l * (0.5 + R() * 0.25), r * 0.55, n - 1); } };
+    for (const [i, t, h, n, l, r] of [[3, 0.5, 0.9, 0.5, 1.5, 0.17], [4, 0.3, 0.5, -0.9, 1.9, 0.2], [4, 0.9, 1, 0.3, 2.1, 0.19], [5, 0.3, 0.3, 1, 1.9, 0.18], [5, 0.7, 0.9, -0.6, 1.8, 0.16], [6, 0.2, 0.8, 0.6, 1.6, 0.13], [6, 0.7, 0.2, -1, 1.5, 0.12], [7, 0.1, 0.9, -0.1, 1.3, 0.1]]) { const a = S[i], b = S[i + 1], m = Math.hypot(0.55, h, n); twig([0, 1, 2].map(k => lerp(a[k], b[k], t)), [0.55 / m, h / m, n / m], l, r, 2); }
+    limb([-2.9, 1.1, 0.3], [-2.75, 1.85, 0.5], 0.15, 0.12, BARK, 8); limb([-2.75, 1.85, 0.5], [-2.72, 1.96, 0.53], 0.11, 0.02, RAW, 8);      // where one snapped off
+  }
   function raise(c, { loose, box, bucket }) {
     const mine = (x, y) => ck(x, y) === c.i + "," + c.j; let b = null, k = null;
     for (const [ox, oy] of SIDES) for (let i = 0; i + 1 < LINK.length; i++) { const p = LINK[i], q = LINK[i + 1]; if (!mine((p.x + q.x) / 2 + ox, (p.y + q.y) / 2 + oy)) continue; b ||= bucket("concrete"); k ||= bucket("kit");
       const P = (p, e, h, s, t) => [p.x + ox - p.uy * e, h, p.y + oy + p.ux * e, s, t], col = TAR.map(v => v * (0.93 + (i * 5 % 7) * 0.014)); b.quad(P(p, -p.w, 0.05, -p.w / 11, p.d / 11), P(p, p.w, 0.05, p.w / 11, p.d / 11), P(q, q.w, 0.05, q.w / 11, q.d / 11), P(q, -q.w, 0.05, -q.w / 11, q.d / 11), UP, col);
       if (i % 2) { const y = [0.5, 0.36, 0.06], m = { ...q, x: lerp(p.x, q.x, 0.45), y: lerp(p.y, q.y, 0.45) }; for (const e of [-0.2, 0.2]) k.quad(P(p, e - 0.07, 0.07, 0.125, 0.875), P(p, e + 0.07, 0.07, 0.125, 0.875), P(m, e + 0.07, 0.07, 0.125, 0.875), P(m, e - 0.07, 0.07, 0.125, 0.875), UP, y); } }
+    for (const [ox, oy] of SIDES) { const f = { x: LOG.x + ox, y: LOG.y + oy, u: LOG.u, n: LOG.n }; if (!mine(f.x, f.y)) continue; f.at = (a, b) => ({ x: f.x + f.u[0] * a + f.n[0] * b, y: f.y + f.u[1] * a + f.n[1] * b }); const way = (dx, dy) => { const k = dx * LOG.n[0] + dy * LOG.n[1] < 0 ? -1 : 1, v = Math.hypot(dx, dy); return [LOG.n[0] * k * v, LOG.n[1] * k * v]; };
+      loose("log", f.x, f.y, Math.atan2(f.u[1], f.u[0]), 9.2, 0.68, 1.4, () => fell(f, bucket), { keep: 0.3, hard: 9, col: BARK, away: way }); }
     for (const f of signs) if (mine(f.x, f.y)) loose("bigsign", f.x, f.y, Math.atan2(f.u[1], f.u[0]), 5, 0.15, 6.6, () => {
       const P = B.blocks(f, box), kit = bucket("kit"); for (const u of [-3.4, 3.4]) P(u, -0.25, 0, 0.25, 6.3, 0.25, TIN); P(0, 0, 2.4, 10, 4, 0.12, WHITE); P(0, 0.02, 2.52, 9.76, 3.76, 0.12, GREEN);
       B.word(kit, f, "WELCOME TO", 0, 5.55, 0.1, 6, 0.6, WHITE, 0.55); B.word(kit, f, "BOOMONT", 0, 4.45, 0.1, 8.8, 1.1, WHITE, 0.6); B.word(kit, f, "POP. NOT GOING ANYWHERE", 0, 3.15, 0.1, 8.8, 0.55, WHITE, 0.5);
@@ -59,7 +76,8 @@ window.ROAM = (() => {
   // who's coming with you: you, whatever you're pulling, whoever's chasing you, and the pets. not the soldiers, and not your friends, their phones know where they are
   function crowd() { const near = o => !o.away && !o.guard && D(o, car) < ROOM; return new Set([car, player, ...cars.filter(near), ...people.filter(near), ...(env.pets || []).filter(p => !p.away && D(p, car) < ROOM), ...cars.filter(near).map(v => v.rig).filter(r => r && r.spec)]); }
   function slide(dx, dy) {
-    const hit = crowd(), from = { x: car.x, y: car.y }; for (const o of hit) moved(o, dx, dy, "x", "y", "ax", "ay", "qx", "qy", "vx0", "vy0", "px", "py"); camX += dx; camY += dy; R3.slide(dx, dy); LIFE.slide(dx, dy); U.uRoam.value.x -= dx; U.uRoam.value.y -= dy;
+    const hit = crowd(), from = { x: car.x, y: car.y }, [a, b] = plan.link ? logs() : [], [p, q] = dx > 0 ? [a, b] : [b, a]; if (p && q && p.hit && !q.hit) { for (const k of ["hit", "z", "a", "fa", "th", "sq", "up", "hop", "vx", "vy", "vz", "w", "lie", "ht", "D", "t", "air", "gone"]) q[k] = p[k]; q.x = p.x + dx; q.y = p.y + dy; BUMP.pass(p, q); q.pose(q); }      // if you hit the tree, the other one's been hit too
+    for (const o of hit) moved(o, dx, dy, "x", "y", "ax", "ay", "qx", "qy", "vx0", "vy0", "px", "py"); camX += dx; camY += dy; R3.slide(dx, dy); LIFE.slide(dx, dy); U.uRoam.value.x -= dx; U.uRoam.value.y -= dy;
     S.lastSafe = [car.x, car.y, 0]; HUD.dirty(); moves++; since = 0; last = { dx, dy, x: car.x, y: car.y };
     for (const l of [cars, people]) for (const o of l) if (o.away && o.net && D(o, from) < 400) { moved(o, dx, dy, "x", "y"); moved(o.net, dx, dy, "x", "y"); }      // a friend who's still back there. from here it looks like they're still right behind you, till their phone gets to the same spot
   }
@@ -84,9 +102,13 @@ window.ROAM = (() => {
     if (plan.link) { const l = onLink(car.x, car.y); if (l.d > 260 || l.side !== (plan.dx < 0 ? 1 : 0)) { drop(); return false; } const q = LINK[l.i], s = (car.x - q.x - SIDES[l.side][0]) * q.ux + (car.y - q.y - SIDES[l.side][1]) * q.uy + q.d - LINK[MID].d; return l.side ? s < -6 : s > 6; }
     return o.d > GO && car.vx * o.x + car.vy * o.y > 0.3 && (!last || D(car, last) > 90) && past(car.x + plan.dx, car.y + plan.dy).d > 290;
   }
+  // back in town and nowhere near it: somebody put the tree back
+  let tree = 0; GAME.on.broke.push(k => { if (k === "log") tree = 1; });
+  function clean() { if (!tree) return; tree = 0; for (const [ox, oy] of SIDES) { const x = LOG.x + ox, y = LOG.y + oy, [c] = WORLD.around(x, y, 0); if (!c || !c.broke) continue; if (c.built) WORLD.mend(x, y); else c.broke.clear(); } }
   const off = () => DEMO.on || STRESS.on || env.cine || S.dead || S.busted || car.away;
   hooks.step.push(dt => {
     since += dt; if (off()) { if (plan) drop(); if (!env.cine) deep = 0; return; } const o = past(car.x, car.y), k = clamp((o.d - 45) / 190, 0, 1); deep = k * k * (3 - 2 * k); if (deep > 0) env.fog = Math.max(env.fog || 0, clamp((o.d - 30) / 260, 0, 1));
+    if (!o.d && tree && D(car, B.GATES[0]) > 700 && D(car, B.GATES[1]) > 700) clean();
     doors(dt, o); if (o.d < 40) { if (plan && since > 4) drop(); return; }
     if ((think -= dt) < 0) { think = 0.3; if (plan && plan.over) { if (since > 4) drop(); } else aim(o); }
     if (!plan || plan.over) return; const set = ready(); if (!set || !time(o)) return;      // it's not built yet. keep driving, it's all woods anyway
@@ -117,5 +139,5 @@ window.ROAM = (() => {
   // the little map quits out there too. it's the one thing that'd tell you
   function blind(g, w, h, d) { if (deep < 0.02) return; g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = Math.min(1, deep * 1.6); g.fillStyle = "#22251d"; g.fillRect(0, 0, w, h); g.fillStyle = "#b9b49f"; g.textAlign = "center"; g.textBaseline = "middle"; g.font = `800 ${15 * d}px "Barlow Condensed", sans-serif`; g.fillText("no signal", w / 2, h / 2); g.restore(); }
   for (const [ox, oy] of SIDES) for (const q of LINK) WORLD.mend(q.x + ox, q.y + oy);      // in case you're already standing out there
-  return { raise, woods, past, landing, seen, blind, ready, LINK, OVER, onLink, slide, signs, get deep() { return deep; }, get moves() { return moves; }, get plan() { return plan; }, get last() { return last; } };
+  return { raise, gap, logs, LOG, woods, past, landing, seen, blind, ready, LINK, OVER, onLink, slide, signs, get deep() { return deep; }, get moves() { return moves; }, get plan() { return plan; }, get last() { return last; } };
 })();
