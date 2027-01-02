@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- the electrical boxes at stoplights sit level on uneven ground, and you can't see sky through the lids anymore.
 - found a big piece of what was freezing up phones for the first 15 seconds. it was one little hill by the plaza. it's fixed.
 - the carport 88.1 is a real station now. listen at boomont.com/carport, no game needed. everybody hears the same song at the same time, and so does your car.
 - the bands at the tornado and on crockpot street play real songs now, from real local bands. same ones that are on the carport. go at night.
