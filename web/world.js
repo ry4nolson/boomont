@@ -958,6 +958,7 @@ const WORLD = (() => {
   function init(sc, rd) {
     scene = sc; renderer = rd; makeMaterials(); makeUrban();
     const B = MAP.bounds, g = new THREE.PlaneGeometry(B[2] - B[0] + 5000, B[3] - B[1] + 5000, 110, 110).rotateX(-Math.PI / 2), uv = g.attributes.uv, gp = g.attributes.position;
+    const X = gp.getX(gp.count - 1), Z = gp.getZ(gp.count - 1), OUT = 40000; for (let i = 0; i < gp.count; i++) { const x = gp.getX(i), z = gp.getZ(i); if (Math.abs(x) > X - 1) gp.setX(i, x + Math.sign(x) * OUT); if (Math.abs(z) > Z - 1) gp.setZ(i, z + Math.sign(z) * OUT); }      // the last row goes way out past everything, where there's no roads to stay under. it used to stop 2500 m out, and past that it was grass with nothing under it. somebody thought it snowed
     const cx = (B[0] + B[2]) / 2, cz = (B[1] + B[3]) / 2; for (let i = 0; i < uv.count; i++) uv.setXY(i, (gp.getX(i) + cx) / 14, -(gp.getZ(i) + cz) / 14);
     DIP.hole(g, cx, cz); const ground = new THREE.Mesh(g, mats.ground); ground.position.set(cx, -0.05, cz);      // cut into squares because two 25 km triangles don't have the depth precision to stay under the roads
      ground.receiveShadow = true; scene.add(ground);
