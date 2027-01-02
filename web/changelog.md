@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- it doesn't snow anymore if you get way, way off the map. the dirt ran out before the grass did.
 - walk past sara at HELL and she'll get up out of her chair and hit you with her purse. she does it to everybody. she doesn't need a reason.
 - sara moved her lawn chair and the blue heeler around to the parking lot at HELL. she was out back, where nobody could find her. she's there every time you jump over now, too, and so is everybody else with a spot in town.
 - the carport's got a dj. it's darlene, it's her carport, and she tells you what's coming up before every song.
