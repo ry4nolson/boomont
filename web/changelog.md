@@ -6,6 +6,7 @@ adding to it: one line that starts with a dash, at the top of today's list. no l
 
 ## january 1, 2027
 
+- the electrical boxes at stoplights sit level on uneven ground, and you can't see sky through the lids anymore.
 - the jelly rooms has a mural on the front now, edge to edge, by a real local artist. no parkin' street, south end downtown.
 - everybody in the missions talks out loud now. the boss, the hoa, the thing in the green costume, all of them. you too.
 - the carport's real internet radio now. any radio app can play it, radio.boomont.com/carport.mp3, and the one in your car is that same stream.
