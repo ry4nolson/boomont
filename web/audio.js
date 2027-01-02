@@ -126,7 +126,7 @@ const SFX = (() => {
     grey(p) { if (limit("gy", 350)) return; play(p.x, p.y, 13, (o, t) => { const n = 3 + Math.random() * 5 | 0; for (let i = 0; i < n; i++) { const f = 700 + Math.random() * 900, d = t + i * (0.05 + Math.random() * 0.05); tone(o, d, 0.05, "sine", f, f * (Math.random() < 0.5 ? 1.7 : 0.6), 0.16); burst(o, d, 0.025, "bandpass", 2200 + f, 1500, 0.22, 5); } }); },
     get scanner() { return !!ac && !!STATIONS[cur] && !!STATIONS[cur].scan; },
     start, update, nextStation, get station() { return cur; }, get names() { return STATIONS.map(s => s.name); }, setVol(v) { SAVE.vol = v; if (ac) master.gain.setTargetAtTime(v, now(), 0.05); save(); }, get on() { return !!ac; },
-    radio(i) { play_ = i; if (ac) music.gain.setTargetAtTime(i < 0 ? 0 : 0.36, now(), 0.25); }, pause(p) { held = p; if (!ac) return; p ? ac.suspend() : ac.resume(); if (tape && real() && on === play_) p ? tape.pause() : STATIONS[on].who && AIR.off(STATIONS[on].who.at(-1), tape.currentTime) ? put() : go(); },
+    radio(i) { play_ = i; if (ac) music.gain.setTargetAtTime(i < 0 ? 0 : 0.36, now(), 0.25); }, pause(p) { held = p; if (!ac) return; p ? ac.suspend() : ac.resume(); if (tape && real() && on === play_) STATIONS[on].who ? p ? dial.off() : dial.on() : p ? tape.pause() : go(); },
   };
 
   for (const k in LEVEL) { const f = api[k]; api[k] = (...a) => { who = k; heft = 1; try { return f(...a); } finally { who = null; } }; }
@@ -228,41 +228,29 @@ const SFX = (() => {
   cur = (SAVE.radio ?? 3) > 3 ? STATIONS.length : Math.max(0, SAVE.radio ?? 3);
   // a song streams off one audio tag instead of loading whole, because three minutes of music is 60 mb once it's unpacked. a station keeps your place while
   // you're out of the car or on another one
-  let tape = null, tapeG = null, on = -1, told = -1; const spot = STATIONS.map(s => ({ n: s.songs ? Math.random() * s.songs.length | 0 : 0, t: 0, bad: 0 }));
+  let tape = null, tapeG = null, on = -1, dial = null, held = false; const spot = STATIONS.map(s => ({ n: s.songs ? Math.random() * s.songs.length | 0 : 0, t: 0, bad: 0 }));
   function tune(i) {
-    if (i === on) return; if (tape && on >= 0 && STATIONS[on].songs) { spot[on].t = tape.currentTime || 0; tape.pause(); } on = i; if (i < 0 || !STATIONS[i].songs || spot[i].bad > 2) return;
+    if (i === on) return; if (tape && on >= 0 && STATIONS[on].who) dial.off(); else if (tape && on >= 0 && STATIONS[on].songs) { spot[on].t = tape.currentTime || 0; tape.pause(); } on = i; if (i < 0 || !STATIONS[i].songs || spot[i].bad > 2) return;
     put();
   }
   // made when you press start, because an iphone only lets a tag play if it got played once from a tap. so it plays a blip of nothing first
   function deck() {
-    tape = new Audio(); tape.crossOrigin = "anonymous"; tapeG = ac.createGain(); tapeG.gain.value = 1.5; ac.createMediaElementSource(tape).connect(tapeG).connect(music); tape.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=="; go();
-    tape.onended = () => { if (on < 0) return; listened(true); if (STATIONS[on].who) return void live(STATIONS[on].who.at(-1)); spot[on].n++; spot[on].t = 0; put(); }; tape.ontimeupdate = () => listened(); tape.onplaying = () => { if (on < 0) return; const p = spot[on], s = STATIONS[on], l = s.who; p.bad = 0; if (l?.length && told !== p.n && typeof HUD !== "undefined") { told = p.n; const n = `${l[p.n % l.length].title}  ·  ${l[p.n % l.length].by}`; HUD.station(n); if (touch.on) HUD.toast(n, 3); } };
-    tape.onerror = () => { if (on < 0) return; if (STATIONS[on].who) return lost(); const p = spot[on]; p.n++; p.t = 0; if (++p.bad <= 2) put(); };
+    tape = new Audio(); tape.crossOrigin = "anonymous"; tapeG = ac.createGain(); tapeG.gain.value = 1.5; const src = ac.createMediaElementSource(tape); src.connect(tapeG).connect(music); scope = ac.createAnalyser(); scope.fftSize = 2048; src.connect(scope); tape.src = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA=="; go();
+    tape.onended = () => { if (on < 0 || STATIONS[on].who) return; spot[on].n++; spot[on].t = 0; put(); }; tape.onplaying = () => { if (on >= 0) spot[on].bad = 0; }; tape.onerror = () => { if (on < 0 || STATIONS[on].who) return; const p = spot[on]; p.n++; p.t = 0; if (++p.bad <= 2) put(); };
   }
-  // how many listens a local song gets. thirty seconds of really hearing it is one (half of it, if it's a short one), and the whole thing is another number. leaving and coming back to it is still the same listen
-  let mark = 0;
-  function listened(end) {
-    const l = on >= 0 && STATIONS[on].who?.length && STATIONS[on].who, c = tape.currentTime, d = c - mark; mark = c; if (!l) return; const p = spot[on], id = l[p.n % l.length].id, long = end ? c : tape.duration || 1e9; if (d > 0 && d < 2 && SAVE.vol > 0 && ac.state === "running") p.got = (p.got || 0) + d; if (typeof COUNT === "undefined") return;      // at the end, where it stopped is how long it was. what the file says about itself can be wrong
-    if (!p.was && p.got >= Math.min(30, long / 2)) { p.was = 1; COUNT.song(id, "go"); } if (end && p.got > long * 0.9) COUNT.song(id, "all");
-  }
-  function put() { const p = spot[on], l = STATIONS[on].songs; if (!l) return; if (STATIONS[on].who) return void live(); const f = l[p.n % l.length]; tape.src = f[0] === "/" ? f : `sounds/radio/${f}.mp3`; if (p.t) tape.currentTime = p.t; go(); }
-  // the carport's a real station, boomont.com/carport, and air.js knows what it's playing this second. so the car doesn't pick, it goes to wherever the song's at. `after` is the one that just ended
-  let tuned = 0, redo = 0, held = false;
-  async function live(after) {
-    const me = ++tuned, i = on, l = STATIONS[i].who, p = spot[i], e = await AIR.tune(after); if (me !== tuned || on !== i) return; if (!e) return lost();
-    if (after || l.at(-1)?.id !== e.song.id) { l.push(e.song); p.n = l.length - 1; p.got = p.was = 0; } tape.src = `/song/play/${e.song.id}.mp3`; if (e.from) tape.currentTime = e.from; mark = e.from; if (!held) go();
-  }
-  function lost() { AIR.forget(); clearTimeout(redo); redo = setTimeout(() => { if (on >= 0 && STATIONS[on].who && (tape.paused || tape.error)) live(); }, 8000); }      // no signal. keep trying
+  function put() { const p = spot[on], l = STATIONS[on].songs; if (!l) return; if (STATIONS[on].who) return void (held || dial.on()); tape.src = `sounds/radio/${l[p.n % l.length]}.mp3`; if (p.t) tape.currentTime = p.t; go(); }
+  let scope = null; const flat = new Uint8Array(2048);
   function go() { const q = tape.play(); if (q) q.catch(() => {}); }
   const real = () => play_ >= 0 && STATIONS[play_].songs && spot[play_].bad <= 2;
   function band() { tune(play_); if (play_ < 0 || real()) return; const s = STATIONS[play_], q = 60 / s.bpm / 4; if (nextT < now()) nextT = now() + 0.05; while (nextT < now() + 0.22) { s.play(step, nextT + (step % 2 ? q * 0.08 : 0), q); step++; nextT += q; } }
-  // the carport, 88.1. real bands from around here. their songs aren't in the repo, they're on the game's server (server/songs.js), and ryan puts them on from his page, songs.html. nobody on it, no server or no internet and it's not on the dial.
+  // the carport, 88.1. real bands from around here, and real internet radio: the car plays the same stream anybody else can, radio/radio.js. air.js does the playing. their songs aren't in the repo, they're on the game's server (server/songs.js), and ryan puts them on from his page, songs.html. nobody on it, no server or no internet and it's not on the dial.
   // it's saved as 5, because 4's been "radio off" in everybody's save since before this was here. so until the list shows up, a 5 is off too
   async function locals() {
     try { await new Promise((yes, no) => { const e = document.createElement("script"); e.src = "air.js"; e.onload = yes; e.onerror = no; document.head.append(e); }); await AIR.ask(); } catch (e) { return; } if (!AIR.now()) return;
-    const off = cur === STATIONS.length; STATIONS.push({ name: "the carport 88.1  ·  nobody but locals", songs: [], who: [], bpm: 60, play() {} }); spot.push({ n: 0, t: 0, bad: 0 }); if (!off) return;
+    dial = AIR.radio(tape, { song(s) { if (typeof HUD === "undefined") return; const n = `${s.title}  ·  ${s.by}`; HUD.station(n); if (touch.on) HUD.toast(n, 3); }, lost() {}, count(id, how) { if (typeof COUNT !== "undefined") COUNT.song(id, how); }, loud: () => SAVE.vol > 0 && ac.state === "running", dead() { if (ac.state !== "running") return false; scope.getByteTimeDomainData(flat); return flat.every(v => v === 128); } });
+    const off = cur === STATIONS.length; STATIONS.push({ name: "the carport 88.1  ·  nobody but locals", songs: [], who: 1, bpm: 60, play() {} }); spot.push({ n: 0, t: 0, bad: 0 }); if (!off) return;
     if (SAVE.radio !== 5) { cur = STATIONS.length; return; } if (eng && !eng.v.spec.bike && play_ < 0) { api.radio(cur); HUD.station(STATIONS[cur].name); }
   }
-  function nextStation() { cur = (cur + 1) % (STATIONS.length + 1); told = -1; SAVE.radio = STATIONS[cur]?.who ? 5 : cur === STATIONS.length ? 4 : cur; save(); step = 0; songSeed = Math.random() * 90 | 0; const off = cur === STATIONS.length; api.radio(off || !eng || eng.v.spec.bike ? -1 : cur); api.tick(); if (touch.on) HUD.toast(off ? "radio off" : STATIONS[cur].name, 1.8); HUD.station(off ? "radio off" : STATIONS[cur].name); }
+  function nextStation() { cur = (cur + 1) % (STATIONS.length + 1); dial?.forget(); SAVE.radio = STATIONS[cur]?.who ? 5 : cur === STATIONS.length ? 4 : cur; save(); step = 0; songSeed = Math.random() * 90 | 0; const off = cur === STATIONS.length; api.radio(off || !eng || eng.v.spec.bike ? -1 : cur); api.tick(); if (touch.on) HUD.toast(off ? "radio off" : STATIONS[cur].name, 1.8); HUD.station(off ? "radio off" : STATIONS[cur].name); }
   return api;
 })();

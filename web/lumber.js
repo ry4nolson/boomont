@@ -20,6 +20,6 @@ const LUMBER = (() => {
     for (const [x, y, z, rgb] of [[-1930, 1197, 4.6, [2.3, 1.6, 0.9]], [-1909, 1197, 4.6, [2.3, 1.6, 0.9]], [-1888, 1197, 4.6, [2.3, 1.6, 0.9]], [-1908, 1219, 6, [2, 1.7, 1.3]], [-1922, 1285, 4.6, [1, 1.9, 2.2]], [-1890, 1285, 4.6, [1, 1.9, 2.2]], [-1908, 1261, 6, [1.5, 1.8, 2]]]) if (here(c, x, y)) c.lamps.push({ x, y, z, wall: 15, lot: 1, rgb });
   }
   // the pictures come later. if you're already standing there, it's a plain building till you leave and come back
-  const shapes = K => Object.fromEntries([...LMS].map(n => [n, (b, Z) => { b.ownSign = 1; if (window.LUMBERWAR) return LUMBERWAR.shape[n](K, b, Z); K.walls(b.p, 0, b.h, "metal", [0.7, 0.68, 0.62], 3.2, 3, false); K.deck(b, b.p, b.h, 0.3, "metal", [0.7, 0.68, 0.62], [0.4, 0.4, 0.4], []); }])), raise = (c, K) => { if (window.LUMBERWAR && c.i === -8 && (c.j === 4 || c.j === 5)) LUMBERWAR.raise(c.j === 4 ? 0 : 1, K); };
+  const shapes = K => Object.fromEntries([...LMS].map(n => [n, (b, Z) => { b.ownSign = 1; if (window.LUMBERWAR) return LUMBERWAR.shape[n](K, b, Z); K.walls(b.p, 0, b.h, "metal", [0.7, 0.68, 0.62], 3.2, 3, false); K.deck(b, b.p, b.h, 0.3, "metal", [0.7, 0.68, 0.62], [0.4, 0.4, 0.4], Z.R); }])), raise = (c, K) => { if (window.LUMBERWAR && c.i === -8 && (c.j === 4 || c.j === 5)) LUMBERWAR.raise(c.j === 4 ? 0 : 1, K); };
   return { EMPTY, SUFFER, LMS, E, S, build, place, raise, shapes, under, get on() { return !!window.LUMBERWAR?.on; } };
 })();

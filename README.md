@@ -257,6 +257,7 @@ plain scripts, loaded in this order, all in `web/`:
 - `holidays.js` monica on about 40 holidays, each on its real day by your own clock, plus a few lines for the gator job, the saucer and the scanner. loaded after the title. `web/voices/spare/` is the recordings. they were made by hand and that voice is gone, so don't change the words. the ones that go by the moon are a table through 2035. `node tools/holidaycheck.js` tests it
 - `showtalk.js` monica on the new year's eve fireworks: before, during and after the show, and complaints about everybody else's. it reads the show's clock in one place, `show()`. `web/voices/fireworks/` is the recordings, made by hand the last day that voice was around, so don't change the words. `node tools/showtalkcheck.js` tests it
 - `callouts.js` monica on what's going on around you: sinkholes, road rage, riding on roofs, the three grandmas and the saucer. it only watches those files. only on the scanner station, five minutes between two about the same thing, never on a job or with cops on you. `web/voices/last/` is the recordings, made by hand the last day that voice was around, so don't change the words. `node tools/calloutcheck.js` tests it, about a minute.
+- `spoken.js` everybody else talking in the missions. it's the list of every line that got recorded, and when one of them comes up on the screen you hear it. `web/voices/jobs/` is the recordings. see "everybody talks"
 - `voices/` the recordings. made by `tools/voices.js`, which only redoes the lines that changed. how each line is read is in `tools/voices/acting.txt`, who reads it is in `tools/voices/cast.json`
 - `towns.js` loads the towns around boomont when you get close and lets them go when you leave, see "the towns"
 - `core.js` map loading, collision grid, road lookups, input, saves
@@ -1300,6 +1301,17 @@ the pub at the top of 11th hour, north of i-10, just before fine print. ryan ask
 
 `node tools/queencheck.js` checks it, under a minute. `plans/queen-marys.jpg` is what it looks like.
 
+## everybody talks
+
+the boss, the green thing, the hoa, the guy with the bees, all of them out loud, in all the missions. you too.
+
+- the words are still in `missions.js` and `hoops.js`. `SAID` in `web/spoken.js` is a copy, sorted by job and who's talking. when something comes up on the screen and it's in there, it plays. change a line in a mission and it goes quiet till you change it in `SAID` and record it again. the words still show up.
+- the recordings are `web/voices/jobs/`, named job, who, which line, counting from 0 (`clean-boss-2.mp3`). yours come twice, `m` and `f`, and you get the one that fits who you're playing. they load when the job starts.
+- porch gator, good boy, under the limit, copper season and pop the wheel don't have anybody standing around talking, so it's somebody on the phone reading you what to do. you hear each one once a try, not every time you get out of the car.
+- one at a time. if somebody's still talking the next one waits, and after 5 seconds it gives up. monica waits too.
+- made on magica, elevenlabs v4, everything on default, all library voices: the boss is wyatt, the phone guy is jedediah, animal control is cat, the photo booth is ed, the treasurer is hey its brad, the secretary is juniper, the president is zeus epic, the volunteer is eryn, the crowd's mark (american)_1, the green thing is jason (american), the bee truck driver is cletus hillbilly, the beekeeper is jon, the motel clerk is jessa, the bee cop is mike, the guys at the strip mall are hobbs, jw and locke, the ones in the water are finn, adam baruch, chelsea and kw smith, and the ones on the roofs are peter, dakota h, cowboy bob and clara (american)_2. you're young jamal or kayla.
+- `node tools/spokencheck.js` makes sure every line's recorded, the words match, and a robot playing it hears them one at a time.
+
 ## boudin & backroads
 
 ryan wrote it, story and lines both. unc's out, ray won't open the gate without hot boudin, and there's a train on the shortcut. names, pay and everything else that isn't dialogue is ours.
@@ -1757,12 +1769,27 @@ there's a five meter chain link fence with razor wire around all of southeast te
 it's all in `web/border.js`. nobody can see it from downtown, so it loads after the title's up and doesn't count against the download. ask for `window.BORDER?.` from anywhere else.
 
 - `EDGE` is the fence, corner to corner. if you add a road, a building or a town and it lands outside, move the corners. the two sides with gates in them stay put.
-- every panel, tower, sign and wall is its own `loose()`, so it all breaks. a slow bump doesn't get you out, a fast one does. with cops on that's a crime.
+- every panel, tower, sign and wall is its own `loose()`, so it all breaks. a slow bump doesn't get you out, a fast one does. with cops on that's a crime. coming back in isn't, and they'll open the gate for you.
 - soldiers only exist when you're close. knock the tower over and he rides it down, he's fine.
 - the words are on the pavement too, because straight down you can't read a sign.
 - it's a dashed red line on both maps.
 
 `node tools/bordercheck.js` makes sure everything's inside the fence and nothing's standing in a road, then drives out through houston and knocks a tower over. about 15 seconds. picture: `plans/quarantine.jpg`.
+
+### you can't leave
+
+ryan: "Beaumont is fuckin fromville". get past the fence and it's woods, and if you keep going you come out of the woods on the other side of town. nobody thinks it's weird and nothing in the game explains it. keep it that way too. `web/roam.js`, border.js loads it. ask for `window.ROAM?.`.
+
+- there's no cut. you and everything within 265 meters slide over by a whole number of 250 meter blocks, same speed, pointed the same way. if you can tell when it happened, that's a bug.
+- i-10 keeps going past both gates and it's one road, in the world twice (`LINK`, `OVER`). go out houston, come in louisiana. it isn't in the map's roads, so nobody else drives on it and directions never use it.
+- anywhere else, `landing()` goes back along the way you're headed, clear through town and out the other side, and slides over if there's water there.
+- it gets built before you're in it (`WORLD.ahead`) and the trees from around you get planted in it. if it isn't ready yet you just keep driving till it is.
+- anything painted on the ground by where it is (dirt, grass, leaves, clouds) has to add `uRoam`, or it jumps. `uWild` is how deep in the woods you are, 0 to 1.
+- something new that remembers a spot near you? if it's in `cars`, `people` or `env.pets` it comes along. if it keeps its own list, move it in `slide()`.
+- a friend's phone says where they really are. `seen()` draws them where you'd see them if it was all one woods.
+- the little map says no signal out there.
+
+`node tools/roamcheck.js` drives out every which way, with a trailer, on a job, on foot, and makes sure you end up back in town. about a minute.
 
 ## the towns
 
@@ -2005,7 +2032,7 @@ the carport 88.1 plays real bands from around here. **no song ever goes in this 
 - **what he can pick.** mp3, wav, whatever the browser opens, up to 15 minutes. `web/songs-mp3.js` turns it into a 128k mp3 about as loud as the rest of the radio, and leaves out anything written in the file, like names and emails.
 - **on stage.** the bands at the tornado and on crockpot street play the same songs (`web/gigs.js`), every song once before one comes around again. the band's name comes up when they start. the people on stage are made up, and the made up bands' jokes stay out of it. it counts as a listen if you're within 100 meters. the guy at badisons only knows his four songs.
 - **the server** is `server/songs.js`. the list is just what's in the bucket.
-- **in the game.** `locals` in audio.js finds out what's on after you press start. nobody on it and the station's not on the dial. the name comes up when a song plays. the car plays whatever the real station's playing, see "the station" below.
+- **in the game.** `locals` in audio.js finds out what's on after you press start. nobody on it and the station's not on the dial. the name comes up when a song plays. the car plays the real stream, see "the station" below.
 - **before one goes on,** everybody who wrote it or played on it says yes in writing, plus the label if there is one. no covers. they're saying yes to it playing in a free game, streaming online at boomont.com/carport, and being in videos of the game. has to come from them, straight to ryan. if one of the writers is with sesac or gmr, leave it off till that's sorted out, those two usually own that right themselves. it's on the internet, so somebody could save a copy.
 - the songs belong to whoever made them, not this repo's license. take one off and it's off the radio in a couple minutes. a browser that already played it can hang on to it for a day.
 
@@ -2013,23 +2040,28 @@ to try it: `node tools/radiocheck.js`, under a minute. it uses a pretend bucket,
 
 ### the station
 
-`boomont.com/carport` is the carport without the game. press the radio and it plays. everybody on it hears the same song at the same second, and so does everybody in a car.
+the carport's real internet radio. it's one address that never ends, **https://radio.boomont.com/carport.mp3**, and any radio app can play it. the car in the game plays that same stream, and so does `boomont.com/carport`, which is just for when the game's closed.
 
-- **there's no stream.** it's a clock. `/song/now` (`rota` in `server/songs.js`) works out the song and how far into it we are from nothing but the time and what's in the bucket, so nothing has to stay running and everybody gets the same answer. every time through is a different order.
-- **keeping up.** `web/air.js` asks once a song and counts from there. the page and the car radio both use it. tune in and you land in the middle, like a radio. when one ends the next one starts from the top, even if you're a couple seconds behind. lose the signal and it keeps trying.
-- **how long a song is** comes from its size, because songs.html makes them all 128k. put one on some other way and its length will be wrong.
+- **the stream** is `radio/radio.js`, its own cloudflare worker called `boomont-radio`. it's apart from the game because every update restarts a worker, and that would cut everybody off. cloudflare only builds it when something in `radio/` or `server/songs.js` changes.
+- **what's on** comes off a clock. `rota` in `server/songs.js` works out the song and how far into it we are from the time and what's in the bucket, a different order every time through. so the stream only runs while somebody's listening, and the next person still lands where it would've been. `/song/now` on the game's server gives the same answer.
+- **darlene's the dj.** she's made up, it's her carport. what she says before a song is its own little mp3 next to the song in the bucket (`dj-` and the song's id), and it's part of that song's turn on the clock (`talk` in `rota`), so radio apps, the page and the car all hear her. the stages don't. a song without one just plays.
+- **giving her something to say:** a new song gets a plain hello by itself. to say more, on play.boomont.com/songs, type it, press "hear it", and "put her on" if it's good. no update needed. the voice is cloudflare's own (`/say` in `radio/radio.js`, `VOICE` is which one, `?voice=` on the songs page tries another). free for about 3,600 letters a day, then it quits till the next one. ryan's rule: no jokes about the music. any joke's about her carport, before the song.
+- **it's 128k mp3, all the way through,** songs cut up into pieces and sent out at the speed you hear them, with a hair of silence between. you get 6 seconds up front so it starts right away, so you're about 6 behind the clock. radio apps that ask for it get the band and the song (`StreamTitle`).
+- **the game and the page** use `web/air.js`. a stream can't tell a web page what song it's on, so the names come off `/song/now`. if the stream dies or won't play, it goes to the song files at the same spot until you turn it off and on, and tries the stream again after a couple minutes. same if it's playing and nothing's coming out, because some iphones might not run a live stream through the game's mixer.
 - putting a song on or taking one off moves everybody to a new spot, after the song they're on.
-- listens on the page go in with the ones from the game, same rules (see "counting").
-- the page is `web/carport.html`. `site/carport.html` is only there for the preview and sends you to it.
+- how long a song is comes from its size, because songs.html makes them all 128k.
+- listens from the game and the page get counted, same rules (see "counting"). radio apps don't, we can't tell who's really listening.
+- 500 people at once, then it says it's full and the game and the page go to the song files. that's `MOST`.
 
-to try it: `node tools/stationcheck.js`, about a minute and a half. two people on the page, one in a car, and it measures how far apart they are.
+to try it: `node tools/stationcheck.js`, under two minutes. it listens the way a radio app does, puts the page and a car on it, then kills it. by hand: `npx wrangler dev -c radio/wrangler.jsonc --port 8798 --local`.
 
 ## local art
 
 murals, billboards and painted traffic boxes by people from around here, like the real ones. same deal as the songs: **none of it goes in this repo.** it's in its own cloudflare bucket (`boomont-art`), and new art doesn't need an update.
 
 - **putting it up.** people send ryan a picture. he opens `play.boomont.com/localart` (`web/localart.html`, same key as the songs page), picks it, picks where it goes, types what it's called and who made it. it shows him how it'll fit. the browser makes the picture smaller, and anything written in the file, like where it was taken, gets left out. taking it down is on there too.
-- **where it can go** is `web/artspots.js`: six billboards, both sides, 16 walls and 23 boxes. two things on one spot take turns, a day each. a wall on the list stays plain, no windows, doors or lights, even with nothing on it, and no trees grow in front of it. to add a wall: the middle of one side of a store, and which way it faces. never mlk, never a house.
+- **where it can go** is `web/artspots.js`: six billboards, both sides, 17 walls and 23 boxes. two things on one spot take turns, a day each. a wall on the list stays plain, no windows, doors or lights, even with nothing on it, and no trees grow in front of it. to add a wall: the middle of one side of a store, and which way it faces. never mlk, never a house.
+- **painted on the brick.** the jelly rooms front (`JELLY` in `web/localart.js`) fills the wall edge to edge and mixes the picture with the brick under it, so the joints show through. `paint` does it, once, when the picture loads. it draws with the brick's own shader. the other walls still get the picture stuck on flat.
 - **the boxes** run the traffic lights. there's one at just about every light, `layout` in `web/localart.js` finds the corner with room. they fall over like everything else.
 - **what it costs.** with nothing up, one short list. a picture loads when you're close and gets thrown out when you leave, a phone gets a smaller one, and there's never more than a few at once (`FAR`, `MOST`). it's its own piece stuck on over what's there, so the billboards keep their ads underneath. if the thing it's on gets knocked down it goes with it.
 - **the server** is `server/art.js`. the list is just what's in the bucket.
