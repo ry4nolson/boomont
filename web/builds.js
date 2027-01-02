@@ -264,7 +264,7 @@ const BUILDS = K => {
   // glass and piers along a stretch of wall
   function shopfront(b, E, u0, u1, y1, hs, o = {}) {
     const n = Math.max(1, Math.round((u1 - u0) / (o.bay || 3.4))), w = (u1 - u0) / n, pc = o.pier || [0.95, 0.9, 0.82], dn = o.doors || Math.max(1, Math.round(n / 6)), fm = [[0.24, 0.2, 0.17], ALU, [0.5, 0.52, 0.53], DARK][(hs >> 4) % 4];
-    for (let i = 0; i < n; i++) { const a = u0 + i * w, dr = i % Math.ceil(n / dn) === (Math.ceil(n / dn) >> 1); kit(E, a + 0.1, a + w - 0.1, 0.02, y1, 0.03, dr ? CELL.shopdoor : CELL.shop, W1, (hs + i * 3) % 11 + (o.kind !== undefined ? o.kind * 16 : place(b, (hs >> 3) + (o.units ? Math.floor(i / o.units) * 5 : 0)))); if (o.sill !== 0 && !dr) bump(E, a + 0.1, a + w - 0.1, 0, 0.42, 0, 0.09, mul(pc, 0.7), o.pm || "kit"); glazed(E, a + 0.1, a + w - 0.1, o.sill !== 0 && !dr ? 0.42 : 0.02, y1, 0.03, dr, fm); }
+    for (let i = 0; i < n; i++) { const a = u0 + i * w, dr = !o.glass && i % Math.ceil(n / dn) === (Math.ceil(n / dn) >> 1); kit(E, a + 0.1, a + w - 0.1, 0.02, y1, 0.03, dr ? CELL.shopdoor : CELL.shop, W1, (hs + i * 3) % 11 + (o.kind !== undefined ? o.kind * 16 : place(b, (hs >> 3) + (o.units ? Math.floor(i / o.units) * 5 : 0)))); if (o.sill !== 0 && !dr) bump(E, a + 0.1, a + w - 0.1, 0, 0.42, 0, 0.09, mul(pc, 0.7), o.pm || "kit"); glazed(E, a + 0.1, a + w - 0.1, o.sill !== 0 && !dr ? 0.42 : 0.02, y1, 0.03, dr, fm); }
     for (let i = 0; i <= n; i++) { const a = clamp(u0 + i * w, u0 + 0.16, u1 - 0.16); bump(E, a - 0.16, a + 0.16, 0, y1 + 0.05, 0, 0.2, pc, o.pm || "kit"); nib(E, a - 0.2, a + 0.2, 0, 0.26, 0, 0.24, mul(pc, 0.72), "fst"); nib(E, a - 0.19, a + 0.19, y1 - 0.1, y1 + 0.05, 0, 0.235, mul(pc, 1.05), "fsb"); }
     E.res.push([u0, u1]);
   }

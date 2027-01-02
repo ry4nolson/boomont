@@ -5,7 +5,7 @@ const OILS = (() => {
   const S = GAME.S, D = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), QUOTE = "i can't believe you're sold out of essential oils!";
   // where the two of them stand: the middle, and which way the store is
   const SPOTS = [
-    { n: "HELL", x: -2485, y: -694.6, a: Math.PI, shirt: "#a02318", bit: ["her:this whole place is on fire and there's not one drop of lavender.", "him:it's HELL, ma'am.", "her:i KNOW where i am."] },
+    { n: "HELL", x: -2435.5, y: -603, a: -Math.PI / 2, shirt: "#a02318", bit: ["her:this whole place is on fire and there's not one drop of lavender.", "him:it's HELL, ma'am.", "her:i KNOW where i am."] },
     { n: "marked casket", x: -3031, y: 300, a: Math.PI / 2, shirt: "#5b2330", bit: ["her:a whole store full of caskets and no tea tree oil.", "him:it's just the name, ma'am.", "her:well it's about to be a coincidence."] },
     { n: "wahblues", x: -2183.4, y: 654, a: Math.PI / 2, shirt: "#23395c", bit: ["her:it's a drugstore. how are you out of medicine?", "him:we've got medicine.", "her:not THAT kind."] },
     { n: "one open register", x: -2462, y: -1330, a: 0, shirt: "#23395c", bit: ["her:i stood in line forty minutes to hear this.", "him:we've only got the one register.", "her:i've SEEN the sign."] },

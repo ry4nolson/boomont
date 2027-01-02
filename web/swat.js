@@ -14,7 +14,7 @@ window.SWAT = (() => {
   const reach = p => fair(p) && D(p, C) < LEASH && !buildingAt(p.x, p.y) && clearLine(her.x, her.y, p.x, p.y);
   const next = r => { let b = null, bd = r; for (const p of NPC.near(her.x, her.y, r)) if (p.isPed && p !== her && p !== player) { const d = D(p, her); if (d < bd && reach(p)) { bd = d; b = p; } } return b; };
   // it's a slow parking lot. nobody around for a while, and somebody comes around the corner of the building and walks right by her. `mark` is them
-  const WAY = [[-2445, -698], [-2436.6, -692], [-2436.6, -655], [-2437, -638], [-2434, -600], [-2437, -575], [-2441, -553]]; let mark = null, slow = 0;
+  const WAY = [[-2445, -698], [-2436.6, -692], [-2436.6, -655], [-2437, -638], [-2433.4, -627], [-2433, -600], [-2437, -575], [-2441, -553]]; let mark = null, slow = 0;
   function lure() {
     const l = [WAY, [...WAY].reverse()].filter(w => NPC.hiddenSpot(...w[0], 2) && !buildingAt(...w[0]) && !inWater(...w[0])); if (!l.length) return; const w = pick(l); mark = makePerson(...w[0], { stroll: 1 }); mark.way = w.slice(1); mark.z = groundAt(...w[0], 0).z; people.push(mark);
   }
