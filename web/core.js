@@ -131,7 +131,10 @@ function snapToRoad(x, y, rad = 300, maxClass = 6) {
   const s = n.s, t = segT(x, y, s.ax, s.ay, s.bx, s.by);
   return { x: lerp(s.ax, s.bx, t), y: lerp(s.ay, s.by, t), z: lerp(s.az, s.bz, t), a: Math.atan2(s.bx - s.ax, -(s.by - s.ay)), r: s.r };
 }
-// little hills that aren't a road's: { x, y, r, high(x, y), foot(x, y) }. nothing past r. high is what cars ride on, foot is the same with any steps in it. plaza.js has the only one
+// little hills that aren't a road's: new Mound(x, y, r, high(x, y), foot(x, y)). nothing past r. high is what cars ride on, foot is the same with any steps in it. plaza.js has the only one
+// it has to be a class with its numbers in an array, not a plain { x, y, r }. chrome keeps track of what shape a thing is, and every plain { x, y, r } in the game counts as the same kind. one of those gets a decimal where there used to be
+// a whole number, chrome throws out the old shape, and the hill's still wearing it. so the fast version of groundAt came out broken, got thrown out and got made again, thousands of times, and a phone froze for up to a second at a time. tools/deoptcheck.js
+class Mound { constructor(x, y, r, high, foot) { this.at = Float64Array.of(x, y, r); this.high = high; this.foot = foot; } }
 const mounds = [];
 // what's underfoot at height z: the road surface closest to where you already are, or dirt
 const _g = { z: 0, road: null, seg: null, bank: false, wall: false, gx: 0, gy: 0 };
@@ -153,7 +156,7 @@ function groundAt(x, y, z) {
     const over = (t <= 0 || t >= 1) && dd > 0.0001 && Math.abs(dx * (s.bx - s.ax) + dy * (s.by - s.ay)) > 0.01, slope = best && Math.abs(h - bh) > 0.002 && Math.abs(h - bh) < 0.8;
     if (slope && over !== past ? past : slope && s.r === best ? dd < bdd : d < bd - 0.05 || (d < bd + 0.05 && best && s.r.c < best.c)) { bd = slope ? d : Math.min(bd, d); best = s.r; bh = h; bs = s; bdd = dd; past = over; }
   }
-  for (const m of mounds) if (Math.abs(x - m.x) < m.r && Math.abs(y - m.y) < m.r) { const h = m.high(x, y); if (h > eh) { eh = h; ex = (m.high(x + 0.1, y) - m.high(x - 0.1, y)) * 5; ey = (m.high(x, y + 0.1) - m.high(x, y - 0.1)) * 5; } }
+  for (const m of mounds) if (Math.abs(x - m.at[0]) < m.at[2] && Math.abs(y - m.at[1]) < m.at[2]) { const h = m.high(x, y); if (h > eh) { eh = h; ex = (m.high(x + 0.1, y) - m.high(x - 0.1, y)) * 5; ey = (m.high(x, y + 0.1) - m.high(x, y - 0.1)) * 5; } }
   if (bs && bs.berm && bh > z + 0.35 && z < eh + 0.3) wall = true;      // you're on the grass, looking at the side of the wall
   _g.z = bh; _g.road = best; _g.seg = bs; _g.bank = false; _g.wall = wall; _g.gx = _g.gy = 0;
   if (eh > bh && !(best && best.c <= 6)) { _g.z = eh; _g.road = _g.seg = null; _g.bank = true; _g.gx = ex; _g.gy = ey; }
@@ -271,7 +274,7 @@ function floorAt(x, y) {
 }
 // how high somebody's feet go at (x, y), on top of p.z. dirt is how thick the plain ground is there
 function footing(x, y, z, dirt) {
-  for (const m of mounds) if (Math.hypot(x - m.x, y - m.y) < m.r && z < 5) { const h = m.foot(x, y); if (h > 0 || z > 0.02) return h - z + 0.062; }
+  for (const m of mounds) if (Math.hypot(x - m.at[0], y - m.at[1]) < m.at[2] && z < 5) { const h = m.foot(x, y); if (h > 0 || z > 0.02) return h - z + 0.062; }
   if (z >= 0.5) return groundAt(x, y, z).road ? 0.105 : dirt; const k = kerbAt(x, y);
   return Math.max(k ? lerp(0.075, 0.105 + CURB, k) : groundAt(x, y, z).road ? 0.105 : dirt, floorAt(x, y));
 }

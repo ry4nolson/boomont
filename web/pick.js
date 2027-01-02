@@ -87,7 +87,7 @@ const PICK = (() => {
   }
   function close() { if (!on) return; on = false; refill(was, p => line.some(q => q.p === p)); line = []; down = null; box.hidden = true; }
   function be(n) { if (S.state === "title" && fresh()) S.rookie = 1; SAVE.me = n; SAVE.picked = 2; save(); dress(player, n); player.wear = null; CREW.ui(); WEAR.look(); WEAR.ui(); NET.hello(); ui(); }
-  function go() { if (!awake()) return; const title = was.from === "title"; const n = at.moved || CREW.done ? at.n : want; be(n); close(); if (title) MAIN.play(); }
+  function go() { if (!awake()) return; const title = was.from === "title"; const n = at.moved || CREW.done ? at.n : want; if (at.moved) COUNT.picked(n); be(n); close(); if (title) MAIN.play(); }
   function key(c, e) {
     if (/^(Escape|KeyP|PadB|PadMenu)$/.test(c)) return close(); if (!awake()) return;
     if (/^(ArrowLeft|KeyA|PadLeft)$/.test(c)) step(-1); else if (/^(ArrowRight|KeyD|PadRight)$/.test(c)) step(1);
